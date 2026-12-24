@@ -26,6 +26,8 @@ Finisher: finish1, 23 December. "Proven" at the end says how it was checked, and
 | "The red gate" is white (GATE-GIFT row 5) | game | "the small gate" |
 | The strip lies on the sign it talks about | game | above the board |
 | A click on the tortoise that has risen does nothing | game | It blinks, very slowly, and hums |
+| The first lantern hangs itself up; the pointer says "tsuki" before she has compared anything | game | It goes into her hand, and two boards can be meant: one light for every sound. The boards keep their reading to themselves until she has matched them |
+| The crocodiles are one click | game | One bow is enough. Whoever bows again gets a deeper one back, four times |
 
 ## II-2
 
@@ -36,7 +38,9 @@ Finisher: finish1, 23 December. "Proven" at the end says how it was checked, and
 | She walks into the woman on the bridge and is gone (act2 line 409) | game | Nobody can stand there; whoever goes round her has passed |
 | Another word than "te" in the big sleeping pool: nothing | game | Three slow bubbles, a snore, and the frogs say again what one has to call |
 | A leaf dropped on the water, or held out to it, comes back without a sign | game | It lies on the water when the board opens: what is missing is the word |
-| 木 + 喬 = 橋, and the narrator says "You did not need that one" | left | True, and rare: she has to find it before the rain |
+| 木 + 喬 = 橋, and the narrator says "You did not need that one" | game | This place knows it now: no such remark |
+| Red bridge, all clicks on the woman, she looks up at the rain and says kasa again (289, 641) | game | A click on her, or standing before her, asks. The second time she steps half aside, sparkles lie on the free middle, and the middle lane is broader |
+| The big paper from the big pool: useless, and nobody says so | game | The picture goes to Kachi, he shakes his head and points at the small bowl |
 
 ## II-3
 
@@ -49,7 +53,12 @@ Finisher: finish1, 23 December. "Proven" at the end says how it was checked, and
 | A huge orange half-disc for a second (act2 07:41, 601-film.jpg) | game | The moon came out of the cat in the size it has in the sky. Now it is small from its first frame |
 | Four blue flags on the three frogs (act2 07:06) | game | Everybody still says かえる, but only two flags at a time, and none in front of the frogs |
 | She stands in front of the words one needs (act2 06:42, 09:52) | game | After a moment she goes back to her place |
+| 来 has to be hung up a second time for the moon (act2, 22:35 report) | game | After a refused leaf 来 stays where it was. At night the paper moon looks over the edge of the stage and waits to be called |
+| The writing on the drawers is pale on white | game | It is ink while the wood is white |
+| A word she holds stays in her hand for ever | game | A click on anything that is no word puts it back |
+| After the last curtain: "and now?" | game | The front row calls out what it would like to see (seven encores) |
 | **"How do I go on?" 51 seconds after the last curtain** (act2 10:02 to 10:53) | game | A warm light sets out along the road of the moon, again and again, when she does nothing with the stage or comes to the end of the boards. The road is as wide as it looks, the fox has a hint for it, the pause page its line |
+| **The fox's last help for the last ending never worked** (nobody wrote it down; found with the player that only asks the fox, which used to stop during the old ending without a word) | game | It hung up the right sentence and never pulled the cord, so one could ask for ever. Now it pulls. The fox alone leads from the first card into II-4 |
 | One leaf only for the heart in the script (act2 07:57) | left | Six would be nicer; the scene allows only signs that make sense there |
 
 ## II-4, II-F
@@ -94,10 +103,14 @@ Finisher: finish1, 23 December. "Proven" at the end says how it was checked, and
 | Stumble | Whose | Now |
 |---|---|---|
 | **She cannot count what is on the tray**: it is behind her head (act3 21:04, 21:46, 22:25) | game | She carries it over her head with both arms. Up to four things stand in one row, toast on its edge |
+| Four presents, six wrong doors, "this is not thinking any more, it's going from door to door" (act3 27:04 to 29:05), and the hint said "the somebody" | old build and game | The hint names the girl with the cap, the collar of the tin dog, the small lamp under the tree. *Handed to the owner of III-4 as a patch, not on main yet:* whoever gets a wrong parcel has always pointed at the right one; now that one jumps and glitters, so one sees whom he means. The fox sniffs at the label and points, too: held out to it, a parcel is a question |
+| She stands behind the machine (act3 27:24) | game | *In the same patch:* the whole machine is the button, in front, before and after the tree is lit |
 | Everything glows, the machine does not react, one minute (act3 23:43 to 24:40): the card stall looked done | game | Its lamps try, and Chika points at what is still dark. A click on her does the same |
 | The same four words to the same four pictures for the third time (act3 20:27) | left | A minute of joy in recognising for most; the coffee stall follows |
 | Prices on the small board hardly readable | left | They are not needed |
 
 ## Proven
 
-(see the end of the evening)
+On 23 December, before the last landing (22:44): `dry.mjs` a2s3, a3s2, a3s3, a3s4 and a2s2, a3s2 with `--touch` play through; the whole climb with `--all --first hand` ends well, with `--all --first drag` nothing gets stuck; with `--help-only` a2s2, a3s3, a3s2, a4s2, a3s1 and a2s4 end by the fox's help alone, and a2s3 does since its last help pulls the cord. 176 hints read against their pictures (HINTS.md). Pictures looked at: II-2 bridge, II-3 road of light, III-1 car, III-2 gate, III-3 robot and the walk with the hand, the tray of III-4.
+
+Not proven that evening: the rows about the woman on the bridge, the big paper, 来, the paper moon and the drawers of II-2 and II-3. They were played on 24 December, see below.

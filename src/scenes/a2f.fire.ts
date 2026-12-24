@@ -10,7 +10,7 @@
  * Sparks are strokes of a dry brush: a ray is drawn from where it was a moment ago to where it is now. Drawn a second time upside down and torn into
  * strips they lie on the water; what is written in the sky is shaken there until nobody can read it (no mirrored writing on screen).
  */
-import { BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, Vector3, Vector4, type IUniform } from 'three';
+import { BufferAttribute, DynamicDrawUsage, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, Vector3, Vector4, type IUniform } from 'three';
 import { FX_HIDE } from '../core/look';
 import { fxMaterial, U } from '../core/materials';
 import type { SceneCtx } from '../core/scene';
@@ -101,8 +101,8 @@ export class Show {
     this.put(at, t, [0, 0, 0], 4, 1.6, R * 1.5, o.hue ?? 0, 0.55, 0, 0);
   }
   /** A sign written in sparks. Middle, second, edge of its square in metres. */
-  sign(ch: string, at: V3, t: number, o: { size: number; known: boolean; hold: number; rise?: number; w?: number; life?: number } ): void {
-    const S = o.size, hue: Hue = o.known ? 0 : 1; if (o.rise) this.rocket(at, t, o.rise, hue);
+  sign(ch: string, at: V3, t: number, o: { size: number; known: boolean; hold: number; rise?: number; w?: number; life?: number; /** instead of gold or white */ hue?: Hue } ): void {
+    const S = o.size, hue: Hue = o.hue ?? (o.known ? 0 : 1); if (o.rise) this.rocket(at, t, o.rise, hue);
     for (const s of glyph(ch).strokes) { const c = s.curve, n = (c.length / 2 - 1) / 3; for (let i = 0; i < n; i++) { const q = i * 6, P = (u: number): readonly [number, number] => { const v = 1 - u, a = v * v * v, b = 3 * v * v * u, d = 3 * v * u * u, e = u * u * u; return [a * c[q] + b * c[q + 2] + d * c[q + 4] + e * c[q + 6], a * c[q + 1] + b * c[q + 3] + d * c[q + 5] + e * c[q + 7]]; };
       let L = 0; for (let k = 0, p = P(0); k < 8; k++) { const p2 = P((k + 1) / 8); L += Math.hypot(p2[0] - p[0], p2[1] - p[1]); p = p2; } const m = Math.max(1, Math.round(L / 0.046)); for (let k = 0; k < m; k++) { const [x0, y0] = P(k / m), [x1, y1] = P((k + 1) / m), x = (x0 + x1) / 2 - 0.5, y = 0.5 - (y0 + y1) / 2, j = 0.004; this.put(at, t, [(x + this.r.range(-j, j)) * S, (y + this.r.range(-j, j)) * S, 0], 1, o.hold + (o.life ?? 1.5), (o.w ?? 0.030) * S * this.r.range(0.8, 1.2), hue, this.r.range(0.85, 1.1), o.hold, S * 0.030, Math.atan2(y0 - y1, x1 - x0)); } } }
     this.put(at, t, [0, 0, 0], 4, 1.2, S * 0.95, hue, 0.34, 0, 0);
@@ -113,20 +113,41 @@ export class Show {
       while (k < p.length && q.length <= m) { const d = Math.hypot(p[k][0] - from[0], p[k][1] - from[1]); if (d >= left) { const f = left / d; from = [from[0] + (p[k][0] - from[0]) * f, from[1] + (p[k][1] - from[1]) * f, 0]; q.push(from); left = step; } else { left -= d; from = p[k]; k++; } } while (q.length < 2) q.push(p[p.length - 1]);
       for (let j = 1; j < q.length; j++) { const [ax, ay] = q[j - 1], [bx, by] = q[j]; this.put(at, t + (o.delay ?? 0.12), [((ax + bx) / 2 - 0.5 + x0 + i * w) * S, (0.62 - (ay + by) / 2) * S, 0], 1, o.hold + 1.2, S * 0.062, o.hue, 0.95, o.hold, S * 0.080, Math.atan2(ay - by, bx - ax)); } } });
   }
+  /** Half a circle that grows from the left to the right, like somebody drawing it: a bridge. */
+  bow(at: V3, t: number, o: { r: number; hold: number; hue: Hue; seconds?: number; w?: number }): void {
+    const n = Math.round(o.r * 6.5), sec = o.seconds ?? 1.1; for (let i = 0; i < n; i++) { const a = Math.PI * (1 - (i + 0.5) / n), late = sec * (i / n); this.put([at[0] + Math.cos(a) * o.r, at[1] + Math.sin(a) * o.r * 0.62, at[2]], t + late, [0, 0, 0], 1, o.hold - late + 1.5, (o.w ?? 0.2) * this.r.range(0.7, 1.2), o.hue, this.r.range(0.8, 1.1), o.hold - late, 0.30, Math.atan2(-Math.cos(a) * 0.62, Math.sin(a))); }
+  }
+  /** What falls: heavy = lines of rain, light = snow that takes its time. */
+  fall(at: V3, t: number, o: { wide: number; n: number; seconds: number; hue: Hue; light?: boolean }): void {
+    const { r } = this; for (let i = 0; i < o.n; i++) { const p: V3 = [at[0] + r.range(-0.5, 0.5) * o.wide, at[1] + r.range(-1.2, 1.2), at[2] + r.range(-1, 1)], t0 = t + r() * o.seconds; if (o.light) this.put(p, t0, [r.range(-1, 1), -r.range(2.6, 4.2), 0], 3, r.range(3.4, 4.8), r.range(0.10, 0.17), o.hue, 1, 0, 0); else this.put(p, t0, [0, -7, 0], 0, 1.7, 0.085, o.hue, r.range(0.6, 1), 5.5, 0.26); }
+  }
+  /** A stone that was meant to be a rocket: from here it only knows one way. */
+  drop(at: V3, t: number, hue: Hue): void { for (let i = 0; i < 9; i++) this.put([at[0] + this.r.range(-0.3, 0.3), at[1] + this.r.range(-0.3, 0.3), at[2]], t, [0, 0.4, 0], 0, 1.7, 0.16, hue, 0.9, 7, 0.12); }
   /** Something happens at this second: a drum, a flash in the sky. */
   at(t: number, fn: () => void): void { this.events.push({ t, do: fn }); }
-  done(): void {
-    const n = this.count, d = new Float32Array(this.rows); this.events.sort((a, b) => a.t - b.t);
-    const quad = (): InstancedBufferGeometry => { const g = new InstancedBufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = n; return g; }, col = (k: number) => { const a = new Float32Array(n * 4); for (let i = 0; i < n; i++) for (let c = 0; c < 4; c++) a[i * 4 + c] = d[i * 16 + k * 4 + c]; const b = new InstancedBufferAttribute(a, 4); return b; }, at = ['iP', 'iD', 'iE', 'iC'].map((name, i) => [name, col(i)] as const);
+  /** room = 0: the whole evening, once and for all. Else a list with this many places that is written on while it plays: see more(). */
+  done(room = 0): void {
+    const n = room || this.count, d = room ? new Float32Array(n * 16) : new Float32Array(this.rows); this.events.sort((a, b) => a.t - b.t); this.room = room; if (room) for (let i = 0; i < n; i++) d[i * 16 + 3] = -99; // born long ago, and over
+    const quad = (): InstancedBufferGeometry => { const g = new InstancedBufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.instanceCount = n; return g; }, col = (k: number) => { const a = new Float32Array(n * 4); for (let i = 0; i < n; i++) for (let c = 0; c < 4; c++) a[i * 4 + c] = d[i * 16 + k * 4 + c]; const b = new InstancedBufferAttribute(a, 4); if (room) { b.setUsage(DynamicDrawUsage); this.live.push(b); } return b; }, at = ['iP', 'iD', 'iE', 'iC'].map((name, i) => [name, col(i)] as const);
     for (const u of [this.unm, this.uni]) { const g = quad(); for (const [name, b] of at) g.setAttribute(name, b); const m = new Mesh(g, this.ctx.own(fxMaterial(VERT, FRAG, u))); m.frustumCulled = false; m.visible = false; m.name = u === this.uni ? 'fireworks' : 'fireworks on the water'; this.ctx.mesh(m, 'fx'); this.meshes.push(m); }
     this.rows.length = 0; this.ctx.onUpdate((dt) => this.update(dt));
   }
+  private room = 0; private head = 0; private readonly live: InstancedBufferAttribute[] = []; private until = 0;
+  /** What was written since the last time goes up now; the oldest sparks make room for it. Returns which ones, for let(). */
+  more(): V2 {
+    const n = Math.min(this.count, this.room), from = this.head, R = this.rows; for (let i = 0; i < n; i++) { const q = (from + i) % this.room; for (let k = 0; k < 4; k++) { const a = this.live[k].array as Float32Array; for (let c = 0; c < 4; c++) a[q * 4 + c] = R[i * 16 + k * 4 + c]; } this.until = Math.max(this.until, R[i * 16 + 3] + R[i * 16 + 8]); }
+    for (const b of this.live) b.needsUpdate = true; this.head = (from + n) % this.room; R.length = 0; return [from, n];
+  }
+  /** These let go now: what stood still in the sky begins to fall. */
+  let([from, n]: V2): void { const [P, D, E, C] = this.live.map((b) => b.array as Float32Array); for (let i = 0; i < n; i++) { const q = ((from + i) % this.room) * 4; if (D[q + 3] !== 1) continue; const age = Math.max(0.1, this.clock - P[q + 3]); if (age < C[q + 2]) { C[q + 2] = age; E[q] = age + 1.1; } } this.live[2].needsUpdate = this.live[3].needsUpdate = true; }
+  /** These stay up for so many more seconds, if they are still there. */
+  stay([from, n]: V2, seconds: number): void { const [P, D, E, C] = this.live.map((b) => b.array as Float32Array); for (let i = 0; i < n; i++) { const q = ((from + i) % this.room) * 4, age = this.clock - P[q + 3]; if (D[q + 3] !== 1 || C[q + 2] < 2.5 || age > C[q + 2]) continue; const more = Math.max(C[q + 2], age + seconds); E[q] += more - C[q + 2]; C[q + 2] = more; this.until = Math.max(this.until, P[q + 3] + E[q]); } this.live[2].needsUpdate = this.live[3].needsUpdate = true; }
   start(at = 0): void { this.clock = at; this.running = true; this.next = 0; while (this.next < this.events.length && this.events[this.next].t < at) this.next++; }
   stop(): void { this.running = false; this.clock = -1; }
   get over(): boolean { return this.clock >= this.end; }
   private update(dt: number): void {
-    if (this.running) { this.clock += dt * this.pace; while (this.next < this.events.length && this.events[this.next].t <= this.clock) this.events[this.next++].do(); if (this.clock > this.end + 8) this.running = false; }
-    const on = this.running; for (const m of this.meshes) m.visible = on; this.v.x = this.m.x = this.clock;
+    if (this.running) { this.clock += dt * this.pace; while (this.next < this.events.length && this.events[this.next].t <= this.clock) this.events[this.next++].do(); if (!this.room && this.clock > this.end + 8) this.running = false; }
+    const on = this.running && (!this.room || this.clock < this.until); for (const m of this.meshes) m.visible = on; this.v.x = this.m.x = this.clock;
   }
 }
 

@@ -24,7 +24,9 @@ wait 2
 hang 夜 stage/beam2
 until night
 wait 6
-use tag:stage/stand &
+use tag:stage/stand &         # come! But who?
+wait 5
+hang 月 stage/stand
 until moon
 wait 3
 use plate:tsuki &
@@ -57,6 +59,19 @@ use brush &                  # the drawer that is called かく
 write
 until open8
 expect ended
+# the front row has a wish: くまが おどる. Every word that is too much goes down to the ledge
+wait 5
+use plate:neko &
+use ledge &
+use plate:to &
+use ledge &
+use plate:sakana &
+use ledge &
+use drawer:who &
+use plate:kuma &
+use hook:0 &
+use cord &
+until encore
 use drawer:thing
 use drawer:act
 walk 9.1,2.5            # to the right of the stage the picture opens up: there lies the road of the moon

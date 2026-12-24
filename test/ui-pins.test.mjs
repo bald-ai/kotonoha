@@ -41,3 +41,7 @@ test('two labels never cover each other: the older one stays', () => {
 test('behind the camera a pin is gone, and it comes back', () => {
   const { put, frame } = desk(), a = put(640, 400, 200, 60, -1); frame(); assert.equal(a.el.style.visibility, 'hidden'); a.at = [640, 400, 1]; frame(); assert.equal(a.el.style.visibility, '');
 });
+test('a label that belongs to a place goes with it, instead of sticking to the edge', () => {
+  const { put, frame } = desk(), a = put(640, 400, 200, 60, 0, { leave: 2 }), seen = []; a.el.classList.toggle = (c, on) => { seen.push([c, on]); };
+  a.at = [-20, 400, 0]; frame(); assert.deepEqual(seen, [], 'just outside: it stays at the edge'); a.at = [-90, 400, 0]; frame(); frame(); a.at = [640, 400, 0]; frame(); assert.deepEqual(seen, [['away', true], ['away', false]]);
+});

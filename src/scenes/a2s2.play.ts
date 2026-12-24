@@ -7,7 +7,7 @@
  */
 import { Vector3, type Mesh } from 'three';
 import { audio } from '../audio/index.ts';
-import type { Courier } from '../chars';
+import type { Courier, Frog } from '../chars';
 import { ease } from '../core/ease';
 import { MOODS, type MoodSpec } from '../core/mood';
 import { worldMaterial } from '../core/materials';
@@ -22,6 +22,7 @@ import type { PoolWater } from '../game/pool/water';
 import type { Reply } from '../game/pool/words';
 import type { WrittenSign } from '../game/signs';
 import type { Stage } from '../game/stage';
+import { fx } from '../fx';
 import { rng, type V2, type V3 } from '../kit/geo';
 import { Crossing } from './a2s2.bridge';
 import { Cast } from './a2s2.cast';
@@ -39,6 +40,11 @@ const GUARD = Crossing.mid + 0.85;
 const DRY_NEAR: V2 = [AT.brella[0], AT.brella[1]], DRY_FAR: V2 = [AT.shelter[0] - 0.25, AT.shelter[1] + 0.35];
 const circle = ([x, z]: V2, r: number): V2[] => Array.from({ length: 12 }, (_, i) => [x + Math.cos((i / 12) * 6.283) * r, z + Math.sin((i / 12) * 6.283) * r] as const);
 
+interface Wish { readonly who: 'ka' | 'e' | 'ru' | 'kachi'; readonly kana: string; readonly romaji: string; readonly eat?: true }
+/** One after the other, from two sounds to four. */
+const WISHES: readonly Wish[] = [
+  { who: 'e', kana: 'いか', romaji: 'ika', eat: true }, { who: 'ru', kana: 'いす', romaji: 'isu' }, { who: 'ka', kana: 'ねこ', romaji: 'neko' }, { who: 'kachi', kana: 'はさみ', romaji: 'hasami' }, { who: 'e', kana: 'みかん', romaji: 'mikan', eat: true }, // (nothing with two drops: those come with the rain)
+];
 export class Play {
   tools!: PoolTools; cup!: EchoPool; moon!: EchoPool; cast!: Cast; way!: Crossing;
   private readonly her: Courier; private brella!: Mesh; private cloud!: Mesh; private board!: Mesh; private readonly boardText: WrittenSign[] = [];
@@ -140,14 +146,37 @@ export class Play {
   private async callIt(): Promise<void> { const k = this.cast; for (const f of k.frogs) { f.side = 1; void f.play('highfive'); } void k.says.e.say('fr.hand'); k.give('て'); await this.ctx.wait(1.1); }
   /** What the frogs think of it. */
   private comment(p: EchoPool, l: Live | null, r: Reply): void {
+    if (r.kind === 'answer' && !l && p !== this.moon && r.text === this.wishing?.kana) { void this.thanked(this.wishing); return; } // the hand has kept it, and he has seen it all the same
     if (r.kind !== 'answer' || !l) return; const big = p === this.moon;
     if (r.result.id === 'candy' && !big) { this.g.mark('ame'); this.sweet(l); }
-    if (r.result.id === 'god' && !big) { this.g.mark('god'); void this.ctx.wait(0.6).then(() => { game.ui.say({ pos: l.thing.pos, lift: 0.75 }, { who: 'river', text: 'かみです。', romaji: 'kami desu.' }); void l.thing.do('bow'); }); }
+    if (r.result.id === 'god' && !big) { this.g.mark('god'); void this.ctx.wait(0.6).then(() => { game.ui.say({ pos: l.thing.pos, lift: 0.75 }, { who: 'river', text: 'かみです。', romaji: 'kami desu.' }); void l.thing.do('bow'); void this.ctx.wait(0.7).then(() => { this.g.keep('god', 'god', { at: { pos: l.thing.pos, lift: 0.5 }, r: 1.3 }); }); }); }
+    if (!big && r.text === this.wishing?.kana) { void this.granted(l, this.wishing); return; }
     const n = this.ctx.flags.add('a2s2.comments'); if (n <= 2 || n % 5 === 0) this.cast.chorus(big ? 'fr.ookii' : 'fr.chiisai');
   }
   /** Candy rolls to the nearest open mouth. */
   private sweet(l: Live): void { const c = this.ctx, e = this.cast.e, t = l.thing; void c.wait(2.2).then(async () => { if (l.where !== 'bank' || l.busy) return; l.busy = true; await t.walkTo([e.pos.x + 0.25, t.pos.y, e.pos.z + 0.75], { free: true }); if (l.where !== 'bank') return; await this.swallow(l); }); }
-  private async swallow(l: Live): Promise<void> { const e = this.cast.e; await this.cup.bank.hop(l, [e.pos.x, e.pos.y + 0.52, e.pos.z + 0.28], { high: 0.5, seconds: 0.4 }); this.cup.bank.remove(l); audio.sfx('pop'); await e.play('gulp'); }
+  private async swallow(l: Live): Promise<void> { const e = this.cast.e; await this.cup.bank.hop(l, [e.pos.x, e.pos.y + 0.52, e.pos.z + 0.28], { high: 0.5, seconds: 0.4 }); this.cup.bank.remove(l); audio.sfx('pop'); if (l.id === 'candy') void this.ctx.wait(0.35).then(() => { this.g.keep('sweet', 'sweet', { at: { pos: e.pos, lift: 0.6 }, r: 1.3 }); }); await e.play('gulp'); }
+
+  // ───────────────────────────────────────── what else they would like
+  /** When the three presents are there, somebody at the small bowl has a wish. He says it, its sounds fall into the water and are hers, and what comes out of the bowl is his. */
+  private get wishing(): Wish | null { return this.is('ame') && this.is('kami') && this.is('hana') ? (WISHES[this.g.num('wish')] ?? null) : null; }
+  private wishT = 6;
+  private async wishFor(w: Wish): Promise<void> { const k = this.cast, who = k[w.who]; k.pool = this.cup; if (w.who === 'kachi') void k.kachi.play('scratch'); else void (who as Frog).play('gasp'); await k.say(w.who, { text: `${w.kana}！`, romaji: `${w.romaji}!` }); }
+  private async thanked(w: Wish): Promise<void> {
+    const c = this.ctx, k = this.cast; this.g.mark('wish', this.g.num('wish') + 1); this.wishT = 5; await c.wait(1.6); this.talking = true;
+    try { if (w.who === 'kachi') void k.kachi.play('joy'); else void (k[w.who] as Frog).play('highfive'); await k.say(w.who, { text: 'ありがとう！', romaji: 'arigatou!' }); } finally { this.talking = false; }
+  }
+  private async granted(l: Live, w: Wish): Promise<void> {
+    const c = this.ctx, k = this.cast, who = k[w.who], t = l.thing; this.g.mark('wish', this.g.num('wish') + 1); this.wishT = 5; void (w.who === 'kachi' ? k.kachi.play('surprise') : (who as Frog).play('gasp')); await c.wait(1.8); let n = 0; await c.until(() => !l.busy || (n += 1 / 60) > 9); this.talking = true; // (somebody may have sat down in it first)
+    try {
+      l.busy = true; if (l.where === 'bank') await t.walkTo([who.pos.x + 0.35, t.pos.y, who.pos.z + 0.75], { free: true }); if (l.where !== 'bank' && !(w.eat && l.where === 'pool')) return;
+      if (w.eat) { await this.swallow(l); audio.sfx('hiccup', { delay: 0.5 }); if (w.kana === 'いか') { await c.wait(0.6); fx?.puff([who.pos.x + 0.2, who.pos.y + 0.9, who.pos.z + 0.4], { size: 0.5, color: '#2a2630' } as never); void (who as Frog).play('gasp'); } }
+      else if (w.kana === 'ねこ') { // he had not thought this through
+        void t.do('proud'); await c.wait(0.5); audio.sfx('ribbit', { pitch: 9 }); const f = k.frogs, y = f.map((x) => x.pos.y); for (const x of f) void x.play('gasp'); await c.tween(0.55, (q) => { f.forEach((x, i) => { x.pos.y = y[i] + 1.1 * Math.sin(Math.PI * Math.min(1, Math.max(0, q * 1.3 - i * 0.12))); }); }, (q) => q); f.forEach((x, i) => { x.pos.y = y[i]; }); audio.sfx('land', { on: 'grass' }); await c.wait(0.4); void t.do('bow'); await c.wait(0.8); for (const x of f) void x.play('friends');
+      } else { void t.do('bow'); await c.wait(0.5); if (w.who === 'kachi') void k.kachi.play('joy'); else void (who as Frog).play('highfive'); audio.sfx('clap', { gain: 0.5 }); }
+      await c.wait(0.5); await k.say(w.who, { text: 'ありがとう！', romaji: 'arigatou!' }); if (this.g.num('wish') === WISHES.length) { audio.cue('secret'); for (const x of k.frogs) void x.play('sing'); }
+    } finally { l.busy = false; this.talking = false; if (!this.is('rain')) k.settle(); this.wetPoses(); }
+  }
 
   // ───────────────────────────────────────── E1: the frogs show how it is done
   private trickT = 2.0; private turn = 0;
@@ -174,7 +203,10 @@ export class Play {
   // ───────────────────────────────────────── E3: forty sheets
   private async paper(p: EchoPool): Promise<void> {
     const c = this.ctx, w = p.o.water, big = p === this.moon, k = this.cast.kachi, first = !this.is('kami'); p.caption('Paper. The fox pretends not to know it.'); p.o.water.glow = 1; await p.up('fist'); p.hand.settle('open'); audio.sfx('flutter'); audio.sfx('pof'); p.hand.hold('top', v); this.tools.sheets.go([v.x, v.y, v.z], big ? [w.at[0], w.at[1], w.at[2]] : [AT.tray[0], land(...AT.tray) + 0.07, AT.tray[1]], big ? 4 : 1.15); for (let i = 0; i < 7; i++) audio.sfx('page', { delay: 0.2 + i * 0.22, gain: 0.5 }); void k.play('surprise'); this.cast.e.settle('stand');
-    await p.pause(1.6); await p.down(); if (big || !first) { await p.pause(0.8); return; }
+    await p.pause(1.6); await p.down(); if (big && first) { // much too large for him, and he shows where he wants it: from the small bowl
+      const c0: V3 = [CUP.x, 0.9, CUP.z]; await p.pause(0.5); await c.cam.play({ look: [(k.pos.x + CUP.x) / 2, 0.95, (k.pos.z + CUP.z) / 2], frame: [8.4, 4.7], pitch: 15, follow: 0 }, 1.5); void k.play('shake'); await c.wait(0.9); await k.turnTo([CUP.x, CUP.z]); void k.play('point'); void this.cast.say('kachi', { text: 'かみ…', romaji: 'kami…' }); for (const d of [-0.5, 0, 0.5]) fx.sparkle([c0[0] + d, c0[1], c0[2] + 0.3], { size: 0.9, n: 7, quiet: d !== 0 }); await c.wait(2.0); k.settle('stand'); await c.cam.play(p.open ? p.o.shot : this.shot(), 1.4); return;
+    }
+    if (big || !first) { await p.pause(0.8); return; }
     this.g.mark('kami'); void c.name('かみ', [k.pos.x, k.pos.y + 0.8, k.pos.z]); this.g.confirm(['紙'], 'cup', { at: [k.pos.x, k.pos.y + 1.7, k.pos.z] }); this.g.sound('紙', 'cup'); await c.wait(0.9); void k.play('happyTears'); await this.cast.say('kachi', { text: 'ありがとう。', romaji: 'arigatou.' }); this.cast.settle(); k.settle('stand');
   }
   /** He folds one: it comes out as a ball. What he wants is written with a stone that nobody has. */
@@ -283,6 +315,7 @@ export class Play {
     g.ring({ id: 'bridge', at: [this.d.ki[0] + 1.02, this.d.ki[1], this.d.ki[2] + 0.05], stand: [this.d.ki[0] - 1.75, this.d.ki[2] + 1.15], fixed: ['木'], thing: 'rock with half a sign', wants: () => (g.has('喬') && !g.has('橋') ? ['喬'] : null), signs: {}, makes: { 橋: async (a: { live: boolean; ring: { solved(): void } }) => { if (a.live) { audio.sfx('fuse'); void c.name('木', this.d.ki); g.take('橋', this.d.ki); a.ring.solved(); this.halves.ki.opacity(0.0); await c.wait(1.2); } else this.halves.ki.opacity(0); } }, when: () => this.is('rain') && !g.has('橋') && dry() } as never);
     g.hint({ id: 'ha-shi with a sign', open: () => g.has('橋') && !this.is('bridge'), look: () => ({ at: [SPAN.x0 + 1, 0.4, SPAN.z], thing: 'two very long chopsticks' }), think: () => ({ a: this.d.ki, aName: 'sign on the rock', b: [POOL.x, WATER + 0.4, POOL.z], bName: 'big pool' }), sign: () => '橋', act: (s) => this.spark(s, () => [SPAN.x0 + 1, 0.5, SPAN.z], this.d.ki, [POOL.x, WATER + 0.3, POOL.z]), show: () => this.auto(this.moon, 'はし', '橋'), about: { verb: 'spell', needs: ['はし', '橋'], kanji: 'bridge, edge or chopsticks', funny: 'the Hand runs one finger along the edge' } as never });
     g.hint({ id: 'this ha-shi', open: () => this.is('bridge') && !this.is('passed'), look: () => ({ at: [this.way.arc.value > 0 ? (SPAN.x0 + SPAN.x1) / 2 : SPAN.x0, 1.5, SPAN.z], thing: 'middle of the bridge' }), act: (s) => this.spark(s, () => [SPAN.x0, 0.6, SPAN.z], [SPAN.x0, 0.6, SPAN.z], [SPAN.x1, 0.6, SPAN.z]), show: async () => { if (this.lane === 0) await this.dash(1); await this.pass(); }, about: { verb: 'walk', needs: ['はし'], funny: 'she is always there first' } as never });
+    g.onJoin((ch) => { if (ch !== '橋' || !this.is('rain')) return false; void c.name('木', this.d.ki); this.halves.ki.opacity(0); return true; }); // made in the bag instead of at the rock: she does need it
     void her;
   }
   /** The fox does it: her stones hop on the water by themselves. */
@@ -292,7 +325,7 @@ export class Play {
 
   private async bridge(p: EchoPool): Promise<void> {
     const c = this.ctx, h = p.hand; this.show = true; if (this.way.state < 1) { this.way.set(1); this.g.mark('sticks'); } p.caption('A red bridge, still dripping.'); void c.cam.play('hand', 1.1); await p.up('open'); const scale = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23, 24, 26];
-    await this.way.planksDown(h, (i) => { audio.sfx('tok', { pitch: scale[i] - 7, pan: (i / 16 - 0.5) * 1.2 }); }); h.settle('cup'); for (const q of this.daiSigns) q.opacity(0); await this.way.bend(() => { audio.cue('word'); void c.name('橋', [Crossing.mid, 1.4, SPAN.z]); }); await c.wait(0.4); await this.way.tune(h); await p.down(); this.g.mark('bridge'); this.way.state = 2; this.g.confirm(['橋'], 'pool'); this.g.sound('橋', 'pool'); this.cover(); this.show = false; p.leave(); await c.wait(0.6); await this.nagiComes();
+    await this.way.planksDown(h, (i) => { audio.sfx('tok', { pitch: scale[i] - 7, pan: (i / 16 - 0.5) * 1.2 }); }); h.settle('cup'); for (const q of this.daiSigns) q.opacity(0); await this.way.bend(() => { audio.cue('word'); void c.name('橋', [Crossing.mid, 1.4, SPAN.z]); }); await c.wait(0.4); c.after(1.0, () => { this.g.keep('planks'); }); await this.way.tune(h); await p.down(); this.g.mark('bridge'); this.way.state = 2; this.g.confirm(['橋'], 'pool'); this.g.sound('橋', 'pool'); this.cover(); this.show = false; p.leave(); await c.wait(0.6); await this.nagiComes();
   }
 
   // ───────────────────────────────────────── E12: this ha-shi
@@ -302,13 +335,16 @@ export class Play {
     this.ctx.on('walk:click', (e) => { if (!this.wetNow) return; const d = this.nearDry(); if (Math.hypot(e.x - d[0], e.z - d[1]) > 0.7) this.refuse(); });
     const c = this.ctx, x = GUARD, z = SPAN.z; this.gate = c.nav.block([[x - 0.95, z - 2.2], [x + 0.95, z - 2.2], [x + 0.95, z + 2.2], [x - 0.95, z + 2.2]], { on: false });
     c.zone([[SPAN.x0 - 3.2, SPAN.z - 3.4], [SPAN.x1 + 0.8, SPAN.z - 3.4], [SPAN.x1 + 0.8, SPAN.z + 3.4], [SPAN.x0 - 3.2, SPAN.z + 3.4]], { enter: () => { if (this.guarding && !this.show) void c.cam.play(this.lanes, 1.3); }, leave: () => { if (this.guarding && !this.show) void c.cam.play('main', 1.4); } });
-    for (const [n, s] of [['left', -1], ['middle', 0], ['right', 1]] as const) c.interact({ id: `lane:${n}`, at: { pos: new Vector3(x - 2.3, 1.3, z + s * 1.3) }, lift: 0, r: 0.62, remote: true, priority: 0.1, when: () => this.guarding && !this.show, use: () => { this.tryLane(s, true); } });
+    for (const [n, s] of [['left', -1], ['middle', 0], ['right', 1]] as const) c.interact({ id: `lane:${n}`, at: { pos: new Vector3(x - 2.3, 1.3, z + s * 1.3) }, lift: 0, r: s ? 0.72 : 0.95, remote: true, priority: 0.1, when: () => this.guarding && !this.show, use: () => { this.tryLane(s, true); } });
+    c.interact({ id: 'guard', at: this.cast.nagi, lift: 0.9, r: 1.0, remote: true, quiet: true, priority: 0.12, when: () => this.guarding && !this.show && !this.dashing, use: () => { this.tryLane(0, true); } }); // whoever clicks the woman wants to get past her: she knocks, and the second time she steps aside
     c.on('walk:click', (e) => { if (!this.guarding || this.show) return; const side = this.way.on(e) && Math.abs(e.z - z) > 0.72 ? (Math.sign(e.z - z) as -1 | 1) : 0, near = this.her.pos.x < x; if (side || e.x < x !== near) this.tryLane(side, false); });
   }
   private tryLane(side: -1 | 0 | 1, walk: boolean): void {
     const x = GUARD, z = SPAN.z, near = this.her.pos.x < x ? -1 : 1; if (walk && (side || this.lane === 0)) void this.her.walkTo([x + near * 1.5, z + side * 1.2], { face: [x, z + side * 1.2] });
-    if (side) void this.dash(side); else if (this.lane === 0) { this.asked++; void this.knock(); } else void this.pass();
+    if (side) void this.dash(side); else if (this.lane === 0) { this.met = true; this.asked++; void this.knock(); } else void this.pass();
   }
+  /** She has walked up to the woman and stands before her: that is asking, too. */
+  private met = false;
   private get guarding(): boolean { return this.is('sign') && !this.is('passed'); }
   /** From which bank she came. Once she is behind Nagi, however she did it, she has walked over the bridge. */
   private side = 0;
@@ -318,7 +354,7 @@ export class Play {
     const c = this.ctx, n = this.cast.nagi, x = GUARD, z = SPAN.z; this.show = true; void c.cam.play('board', 1.8); n.staff = 'hands'; n.place([SPAN.x0 - 2.6, land(SPAN.x0 - 2.6, z + 4.6), z + 4.6], 2.6); n.settle('ride'); await n.walkTo([this.boardAt[0] - 1.02, this.boardAt[2] + 0.42], { speed: 1.9, free: true, face: 0.5 }); await n.play('stamp'); this.board.visible = true; audio.sfx('thud'); audio.sfx('knock'); this.g.mark('sign'); for (const s of this.boardText) void s.write(0.5); await c.wait(0.5); await n.turnTo(0.3);
     let i = 0; const knock = c.every(0.27, () => { if (i++ < 12) audio.sfx('knock', { pitch: i % 3 }); }); await this.cast.says.nagi.say('n.sign'); knock(); this.cast.give('このはしわたるべからず'); await c.wait(0.5); void c.cam.play(this.lanes, 2.2); await n.walkTo([SPAN.x0 - 1.0, z], { speed: 2.0, free: true }); await n.walkTo([x, this.way.height(x), z], { speed: 2.0, free: true, face: -Math.PI / 2 }); this.stand(0); n.settle('cross'); this.show = false; if (this.her.pos.x < SPAN.x0 - 3.5 || this.her.pos.x > SPAN.x1 + 1) void c.cam.play('main', 1.6);
   }
-  private stand(lane: -1 | 0 | 1): void { this.lane = lane; const n = this.cast.nagi, x = GUARD, z = SPAN.z + lane * 1.32; n.nav = null; n.pos.set(x, this.way.height(x), z); if (this.gate) this.gate.on = lane === 0; this.ctx.nav.touch(); n.settle('cross'); void n.turnTo(this.her.pos.x < x ? -Math.PI / 2 : Math.PI / 2); }
+  private stand(lane: -1 | 0 | 1): void { this.lane = lane; const n = this.cast.nagi, x = GUARD, z = SPAN.z + lane * 1.32; n.nav = null; n.pos.set(x, this.way.height(x), z); if (this.gate) this.gate.on = lane === 0; this.ctx.nav.touch(); if (lane) for (const d of [-0.5, 0.1, 0.7]) fx.sparkle([x + d, this.way.height(x + d) + 0.25, SPAN.z], { size: 0.8, n: 6, quiet: d !== 0.1 }); /* now the middle is free */ n.settle('cross'); void n.turnTo(this.her.pos.x < x ? -Math.PI / 2 : Math.PI / 2); }
   /** She is there first. */
   private async dash(side: -1 | 1): Promise<void> { const n = this.cast.nagi; if (this.lane === side || this.dashing) return; this.dashing = true; const x = GUARD; n.settle('ride'); await n.walkTo([x, this.way.height(x), SPAN.z + side * 1.32], { free: true, speed: 4.6 }); this.stand(side); this.dashing = false; audio.sfx('giantstep', { gain: 0.4, pitch: 9 }); void n.play('stamp'); void this.cast.says.nagi.say({ text: 'はし！', romaji: 'hashi!' }, { now: true }); }
   private dashing = false;
@@ -368,11 +404,12 @@ export class Play {
     const c = this.ctx, k = this.cast, her = this.her.pos; if (this.far !== this.moonFar && !this.show) { this.moonFar = this.far; void c.mood.to(this.air(), 1.8); }
     if (this.show || this.talking || this.cup.open || this.moon.open || c.app.input.locked || c.time < 2) return;
     const near = Math.hypot(her.x - CUP.x, her.z - CUP.z) < 9 && her.x < 0;
+    { const w = near && !this.is('rain') && !this.wetNow ? this.wishing : null; if (w && (this.wishT -= dt) < 0) { this.wishT = 18; this.trickT = 60; this.talking = true; void this.wishFor(w).finally(() => { this.talking = false; }); return; } }
     this.trickT -= dt; if (this.trickT < 0 && near && !this.is('rain')) { this.trickT = this.is('spelled') ? 45 : 12; void this.trick(); return; }
     this.kaT -= dt; if (this.kaT < 0 && near && !this.is('origami')) { this.kaT = this.is('kami') ? 24 : 15; this.talking = true; if (this.is('kami')) { void this.kachiFolds(); return; } void (async () => { k.pool = this.cup; void k.kachi.play('drawer'); await k.say('kachi', { text: 'かみ…', romaji: 'kami…' }); })().finally(() => { this.talking = false; }); return; }
     this.noteT -= dt; if (this.noteT < 0 && !this.is('sticks') && (this.is('kami') || Math.hypot(her.x - AT.note[0], her.z - AT.note[1]) < 3.4) && her.x < 0) { this.noteT = 26; this.talking = true; void this.readNote().finally(() => { this.talking = false; }); return; }
     // with the keys: she walks down the middle by herself
-    if (this.guarding && !this.dashing) { const x = GUARD, dz = her.z - SPAN.z; if (Math.abs(her.x - x) < 2.4 && Math.abs(dz) > 0.8 && this.her.gait > 0.3) void this.dash(dz > 0 ? 1 : -1); else if (this.lane !== 0 && Math.abs(her.x - x) < 0.5 && Math.abs(dz) < 0.8) { void this.pass(); return; } }
+    if (this.guarding && !this.dashing) { const x = GUARD, dz = her.z - SPAN.z; if (Math.abs(her.x - x) < 2.4 && Math.abs(dz) > 0.8 && this.her.gait > 0.3) void this.dash(dz > 0 ? 1 : -1); else if (this.lane !== 0 && Math.abs(her.x - x) < 0.5 && Math.abs(dz) < 0.8) { void this.pass(); return; } if (Math.abs(her.x - x) > 2.8) this.met = false; else if (!this.met && this.lane === 0 && Math.abs(her.x - x) < 1.8 && Math.abs(dz) < 0.8 && this.her.gait < 0.1) { this.met = true; this.asked++; void this.knock(); } }
     if (this.is('sticks') && !this.is('tried') && !this.is('rain') && her.x < 4) { this.g.mark('tried'); void this.kachiTries(); }
     this.dryT -= dt; if (this.dryT < 0 && this.is('crossed') && !this.is('rain') && her.x > 6) { this.dryT = 13; this.talking = true; k.pool = this.moon; for (const d of k.dry) void d.play('sing'); void k.say('dry', 'fr.ame').finally(() => { this.talking = false; }); }
   }

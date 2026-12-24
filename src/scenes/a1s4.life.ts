@@ -10,6 +10,7 @@ import { ease } from '../core/ease';
 import { fxMaterial, worldMaterial } from '../core/materials';
 import type { SceneCtx } from '../core/scene';
 import { fx } from '../fx';
+import { game } from '../game/game';
 import { CH_ALWAYS, len2, lerp, type V3 } from '../kit/geo';
 import { AT, Y } from './a1s4.plan';
 import { is } from './a1s4.facts';
@@ -62,7 +63,7 @@ void main() { vec2 p = vec2(dot(vP, vD), dot(vP, vec2(-vD.y, vD.x))); p.y *= vD.
   private drop(): void {
     const { ctx, fruit: f } = this, x = TREE[0] - 0.9 - (this.n++ % 3) * 0.35, z = TREE[2] + 0.35; this.falling = true; f.visible = true; f.scale.setScalar(1); audio.sfx('leaves', { gain: 0.3 });
     void (async () => {
-      await ctx.tween(0.55, (k) => { f.position.set(x, lerp(2.9, 0, k * k), z); f.rotation.x = k * 1.4; }, ease.linear); audio.sfx('pof', { gain: 0.5, pitch: 3 }); fx.dust([x, 0.04, z], 'ground', { n: 5 });
+      await ctx.tween(0.55, (k) => { f.position.set(x, lerp(2.9, 0, k * k), z); f.rotation.x = k * 1.4; }, ease.linear); audio.sfx('pof', { gain: 0.5, pitch: 3 }); fx.dust([x, 0.04, z], 'ground', { n: 5 }); game.stage?.keep('fruit', 'fruit', { at: [x + 0.3, 1.6, z], r: 2.2 });
       await ctx.tween(1.3, (k) => { f.position.set(x - 1.5 * k, 0.16 * Math.abs(Math.sin(k * 7)) * (1 - k), z + 0.7 * k); f.rotation.z = k * 9; }, ease.out); await ctx.wait(5); await ctx.tween(0.5, (k) => { f.scale.setScalar(1 - k + 0.001); }); f.visible = false; this.falling = false;
     })();
   }

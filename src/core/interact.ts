@@ -41,6 +41,8 @@ export interface InteractDef {
   under?: boolean;
   /** The Japanese sign on it, if any: the hover card shows what the player already knows (or guessed) about it. */
   sign?: string;
+  /** How that is said is the riddle: the card keeps it to itself until she has found it out. */
+  mum?: boolean;
   /** Only there while this is true. */
   when?: () => boolean;
   /** Wins over others that overlap on screen. Default 0. */

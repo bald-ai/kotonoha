@@ -23,9 +23,12 @@ put 水 hill                   # hiss
 put 休 hill
 until named.a1s3.休火山
 put 木 r1
-put 木 r2
+# from now on she writes on the word over the tree. A person beside it is the word of this place
+put 人 crown
+wait 5
+put 木 crown
 expect known:林
-put 木 r3
+put 木 crown
 until mori
 expect known:森
 walk 2.0,-9.8

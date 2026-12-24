@@ -241,7 +241,7 @@ export class Heard {
     for (let i = 0; i < n; i++) { this.signs.add(cs[i], { position: d.at, size: d.size, style: d.pale ? 'paint' : 'ink', ...(d.pale ? { color: [0.95, 0.92, 0.84] as [number, number, number] } : {}), hand: cs.indexOf(cs[i]) < i ? 1 : 0, wet: 0.2 }); b.slots.push({ sign: cs[i], a: this.light(), b: this.light(), hx: 0, hy: 0, hz: 0 }); }
     this.place(b, d.at, d.yaw ?? 0);
     this.g.sign({ id: `board.${d.id}`, text: d.text, at: d.at, size: d.size, drawn: false, touch: false, notice: 90, when: () => b.shown > 0.5 });     // what stands on it counts as seen as soon as it is in the picture
-    this.ctx.interact({ id: `board:${d.id}`, at: { pos: b.mid }, lift: 0, r: d.r ?? d.size * (0.62 + 0.45 * n), remote: true, priority: 0.1, sign: d.text, when: () => this.live(b), use: () => this.tapBoard(b) });
+    this.ctx.interact({ id: `board:${d.id}`, at: { pos: b.mid }, lift: 0, r: d.r ?? d.size * (0.62 + 0.45 * n), remote: true, priority: 0.1, sign: d.text, mum: true, when: () => this.live(b), use: () => this.tapBoard(b) });
     return b;
   }
   /** Boards on something that moves: call it when it has moved. `quat` turns the board as a whole. */
@@ -279,7 +279,7 @@ export class Heard {
     this.g.progress();
     if (this.held === w) { this.release(); return; }
     w.def.say?.(); this.speak(w);
-    const target = this.wants ?? (s.def.judge === 'now' && s.def.boards.length === 1 ? this.boards.get(s.def.boards[0])! : null);
+    const target = this.wants; // it lies in her hand now: also the first one of all is hung up by her, not by itself
     if (target && s.def.boards.includes(target.def.id)) { this.wants = null; this.hang(w, target); return; }
     this.take(w);
   }

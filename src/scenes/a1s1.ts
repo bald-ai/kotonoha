@@ -113,22 +113,21 @@ export default defineScene({
 /** Back in a place she knows she comes in from the edge again, and the edge is no place to stand. */
 function walkIn(ctx: SceneCtx): void { const p = ctx.player.pos; if (p.x < -15.6 && Math.hypot(p.x - AT.spawn[0], p.z - AT.spawn[2]) < 1) void ctx.player.walkTo([-13.6, 8.7]); }
 
-/** 一, 二, 三: one pebble, two, three. Touched, the pebbles hop: tok, tok. */
+/** 一, 二, 三: one pebble, two, three. She counts them: every touch lets one of them hop, a little higher each time, and when all have had their turn the stone nods and says what it is. */
 function miles(ctx: SceneCtx, g: Stage, stones: Mesh[][]): void {
   const at = [AT.mile1, AT.mile2, AT.mile3], sign = ['一', '二', '三'], top = (i: number): V3 => [at[i][0], ground(at[i][0], at[i][2]) + 1.5, at[i][2]];
-  const hop = async (i: number): Promise<void> => { for (const [k, m] of stones[i].entries()) { audio.sfx('pebbles', { pitch: k * 4 }); const y = m.position.y; await ctx.tween(0.26, (t) => { m.position.y = y + Math.sin(t * Math.PI) * 0.16; m.rotation.y = t * 2.4 + k; }, (t) => t); m.position.y = y; } };
+  const told = [0, 0, 0], one = async (i: number, k: number): Promise<void> => { const m = stones[i][k]; if (!m) return; audio.sfx('pebbles', { pitch: k * 4 }); const y = m.position.y; await ctx.tween(0.26, (t) => { m.position.y = y + Math.sin(t * Math.PI) * 0.16; m.rotation.y = t * 2.4 + k; }, (t) => t); m.position.y = y; };
+  const hop = async (i: number): Promise<void> => { for (let k = 0; k < stones[i].length; k++) await one(i, k); };
   const know = async (list: number[]): Promise<void> => {
-    if (g.is(`mile${list[list.length - 1]}`)) return;
-    g.mark(`mile${list[list.length - 1]}`);
-    for (const i of list) { void hop(i); g.confirm(sign[i], 'mile', { at: top(i) }); await ctx.wait(1.3); }
+    for (const i of list) { if (g.is(`mile${i + 1}`)) continue; g.mark(`mile${i + 1}`); void hop(i); g.confirm(sign[i], 'mile', { at: top(i) }); await ctx.wait(1.3); }
   };
-  at.forEach((p, i) => ctx.interact({ id: `mile${i + 1}`, at: [p[0], ground(p[0], p[2]) + 0.6, p[2]], r: 0.55, near: 1.35, label: 'A milestone', priority: -0.3, when: () => g.is('met') && g.looking === null && !(i === 2 && g.is('whole')), use: async () => { await hop(i); if (ctx.named('山')) void know(i === 2 ? [2] : [0, 1]); } }));
+  at.forEach((p, i) => ctx.interact({ id: `mile${i + 1}`, at: [p[0], ground(p[0], p[2]) + 0.6, p[2]], r: 0.55, near: 1.35, label: 'A milestone', priority: -0.3, when: () => g.is('met') && g.looking === null && !(i === 2 && g.is('whole')), use: async () => { if (g.is(`mile${i + 1}`) || !ctx.named('山')) { await hop(i); return; } await one(i, told[i]++); if (told[i] < stones[i].length) return; told[i] = 0; await ctx.wait(0.35); void know([i]); } }));
   const near = (x: number, z: number, r: number): V2[] => [[x - r, z - r], [x + r, z - r], [x + r, z + r], [x - r, z + r]];
-  // Who walks past hears them: tok, tok. They say what they are to somebody who stops beside them, or touches them. To see it by herself first is half of the fun.
+  // Who walks past hears them: tok, tok. To somebody who stops beside them and only looks they say what they are after a while. To count by herself first is half of the fun.
   const stay = (i: number, r: number, list: number[]) => ctx.zone(near(at[i][0], at[i][2], r), { enter: async () => {
     if (!ctx.named('山') || g.is(`mile${list[list.length - 1]}`)) return;
     if (i < 2) void hop(i);
-    for (let t = 0; t < 1.6; t += 0.2) { await ctx.wait(0.2); const p = ctx.player; if (ctx.gone || Math.hypot(p.pos.x - at[i][0], p.pos.z - at[i][2]) > r + 1) return; if (p.walking || ctx.app.input.locked) t = 0; }
+    for (let t = 0; t < 4.6; t += 0.2) { await ctx.wait(0.2); const p = ctx.player; if (ctx.gone || Math.hypot(p.pos.x - at[i][0], p.pos.z - at[i][2]) > r + 1) return; if (p.walking || ctx.app.input.locked) t = 0; }
     void know(list);
   } });
   stay(1, 1.7, [0, 1]); stay(2, 1.9, [2]);
@@ -163,7 +162,7 @@ function koi(ctx: SceneCtx, g: Stage, splash: (at: V3, o: { strength: number; sp
   ctx.interact({ id: 'koi', at: [2.4, WATER, 6.6], r: 1.5, stand: [-1.72, 6.9], label: 'The river', priority: -0.5, when: () => ctx.named('川') && g.looking === null && !m.visible, use: async () => {
     await her.turnTo([2.4, 6.6]); void her.play('peek'); await ctx.wait(0.5);
     const a: V3 = [1.0, WATER, 7.4], b: V3 = [3.5, WATER, 5.9]; m.visible = true; m.rotation.y = Math.atan2(b[0] - a[0], b[2] - a[2]);
-    audio.sfx('splash', { gain: 0.6 }); splash(a, { strength: 0.8, spread: 0.7 });
+    audio.sfx('splash', { gain: 0.6 }); splash(a, { strength: 0.8, spread: 0.7 }); ctx.after(0.5, () => { g.keep('koi', 'koi', { at: [2.3, WATER + 0.7, 6.7], r: 1.9 }); });
     await ctx.tween(1.05, (k) => { m.position.set(a[0] + (b[0] - a[0]) * k, WATER - 0.25 + Math.sin(k * Math.PI) * 1.55, a[2] + (b[2] - a[2]) * k); m.rotation.x = -1.05 + k * 2.1; m.rotation.z = Math.sin(k * 14) * 0.12; }, (t) => t);
     m.visible = false; audio.sfx('splash', { pitch: -3 }); splash(b, { strength: 1.0, spread: 1.0 }); void her.play('delight');
   } });

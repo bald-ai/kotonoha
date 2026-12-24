@@ -179,7 +179,7 @@ export class Play {
       case 'topic': if (now.light) break; now.light = true; sfx('light', AT.lantern); void ctx.reveal.flood(CH_LIGHT, AT.lantern, { seconds: 0.8, reach: 3 }); this.big.power = 1; break;
       case 'hoop': small.roll(); sfx('roll', [-6, 1, 2]); break;
       case 'door': if (now.door) break; now.door = small.on.door = true; ctx.after(0.32, () => sfx('thud', [AT.door[0], 1, AT.door[1]])); this.funny(); break;
-      case 'cockle': if (now.shell) break; now.shell = small.on.shell = true; gv.swell(2, AT.shell[0], AT.shell[1], 0.5); sfx('clap', [AT.shell[0], 1, AT.shell[1]], { pitch: 4 }); this.learn('とりがい', [AT.shell[0], 2.0, AT.shell[1]], true); g.once('cockle', () => { audio.cue('secret'); }); break;
+      case 'cockle': if (now.shell) break; now.shell = small.on.shell = true; gv.swell(2, AT.shell[0], AT.shell[1], 0.5); sfx('clap', [AT.shell[0], 1, AT.shell[1]], { pitch: 4 }); this.learn('とりがい', [AT.shell[0], 2.0, AT.shell[1]], true); g.once('cockle', () => { audio.cue('secret'); }); ctx.after(1.0, () => { g.keep('cockle'); }); break;
       case 'there': if (now.there) break; now.there = true; this.wakes(true); break;
       default: break;
     }
@@ -310,7 +310,7 @@ export class Play {
       gama.wind = 0; audio.cue('solved'); audio.sfx('right');
       const h = this.hens; for (const [w, p] of [['にわ', [0, 1, 0]], ['にわとり', [AT.nest1[0], 1, AT.nest1[2]]], ['とり', [AT.stoneWa[0], 1, AT.stoneWa[2]]]] as const) void ctx.name(w, p as unknown as V3, { seconds: 2.2, reach: 22 });
       this.wakes(true); this.now.there = true; h[1].place([AT.nest2[0], G + 0.28, AT.nest2[2]], -0.35); h[1].visible = true; fx?.feathers([AT.nest2[0], G + 1.2, AT.nest2[2]], { n: 12 }); fx?.gold([AT.nest2[0], G + 1.5, AT.nest2[2]], { n: 9 }); audio.sfx('crow', { gain: 0.6, pitch: 3 }); void h[0].play('startle'); void h[1].play('flap'); void ctx.cam.play('nests', 2.4); await ctx.wait(1.3); h[0].lookAt(h[1]); h[1].lookAt(h[0]); await ctx.wait(0.9); void h[0].play('bow'); void h[1].play('bow'); void her.play('delight'); for (const f of [this.ka, this.e, this.ru]) f.settle('cheer'); audio.sfx('laugh', { gain: 0.5 }); await ctx.wait(1.6);
-      void ctx.cam.play('gama', 2.4); void gama.play('relief'); await ctx.wait(1.6); gama.lookAt(her); void this.says.gama.say('ga.thanks', { now: true }); void gama.play('bow'); await ctx.wait(2.0); for (const f of [this.ka, this.e, this.ru]) f.settle('stand'); void ctx.cam.play('main', 2.6); await g.tell('s24.breathe');
+      void ctx.cam.play('gama', 2.4); void gama.play('relief'); await ctx.wait(1.6); g.keep('breath'); gama.lookAt(her); void this.says.gama.say('ga.thanks', { now: true }); void gama.play('bow'); await ctx.wait(2.0); for (const f of [this.ka, this.e, this.ru]) f.settle('stand'); void ctx.cam.play('main', 2.6); await g.tell('s24.breathe');
     }, { skip: true });
     audio.hush(1, 0.5); for (const w of WORDS) if (!ctx.named(w) && !['わに', 'はにわ'].includes(w)) void ctx.name(w, [2, 1, -2], { seconds: 1.5, reach: 20 }); for (const w of ['庭', '羽', '鳥', '二羽', 'にわとり', 'いる', 'とり']) this.learn(w, [0, 5, -3], true); g.mark('sung'); await this.eggs();
   }
@@ -338,7 +338,7 @@ export class Play {
       // three times round, once straight across: Gama has only just raked it
       const way: readonly (readonly [number, number])[] = [[-6.9, 4.7], [-7.2, -1.8], [-3.5, -5.9], [3.6, -6.0], [6.9, 0.4], [5.6, 4.9], [-5.6, 4.8], [-6.9, -2.2], [2.4, 0.1], [6.7, 3.9], [0.5, 5.2]], sp = 7.4; garden.gravel.steps(1);
       const goes = async (a: Actor, d: number) => { await ctx.wait(d); for (const [x, z] of way) { await a.walkTo([x + (a === hens[1] ? 0.5 : 0), G, z], { free: true, speed: sp }); } }; const beat = ctx.every(0.42, () => { const h = hens[0].pos; fx?.feathers([h.x, G + 0.9, h.z], { n: 2 }); audio.sfx('wings', { gain: 0.25, pan: g.pan([h.x, 1, h.z]) }); audio.sfx('step', { on: 'grass', gain: 0.4 }); }); void this.gama.play('surprise'); this.funny();
-      const f = goes(fox.body, 0); void goes(hens[0], 0.32); void goes(hens[1], 0.55); her.lookAt(fox.body); await Promise.race([f, ctx.wait(11)]); beat(); her.lookAt(null);
+      const f = goes(fox.body, 0); void goes(hens[0], 0.32); void goes(hens[1], 0.55); her.lookAt(fox.body); ctx.after(2.6, () => { g.keep('chase'); }); await Promise.race([f, ctx.wait(11)]); beat(); her.lookAt(null);
       // and up
       const a = fox.body.pos.clone(); audio.sfx('foxhop'); fox.body.stop(); await ctx.tween(0.55, (k) => { fox.body.pos.set(a.x + (p.x - a.x) * k, a.y + (p.y + 1.06 - a.y) * k + Math.sin(k * Math.PI) * 1.0, a.z + (p.z + 0.02 - a.z) * k); }, ease.linear); fox.settle('sit'); audio.sfx('thud', { gain: 0.25 }); her.play('look'); for (const h of hens) { h.stop(); void h.walkTo([p.x + (h === hens[0] ? 0.9 : 1.6), G, p.z - 0.5], { free: true, speed: 3, face: -1.4 }); } await ctx.wait(1.6); for (const h of hens) void h.play('tilt'); await ctx.wait(1.2);
     }, { skip: true });

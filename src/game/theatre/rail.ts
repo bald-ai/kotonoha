@@ -121,6 +121,9 @@ export class Rail {
   /** Whole again: the row without its holes. */
   get tiles(): string[] { return this.row.filter((x): x is string => x !== null).map(base); }
 
+  /** The rail is hers: with a word in her hand a touch below the rail lays it down on the ledge. (In the riddles it only goes back.) */
+  loose = false; private low: Interactable | null = null;
+  private lay(): void { this.low ??= this.ctx.interact({ id: 'ledge', at: { position: new Vector3(6.6, LEDGE_Y, Z) }, lift: 0, r: 12, /* beside the last word: wherever nothing else is */ remote: true, quiet: true, priority: -0.4, when: () => this.loose && this.open && this.held !== null && this.held.hook >= 0, use: () => { this.down(); } }); }
   tap(p: Plate): void {
     const h = this.held;
     if (!h) { this.held = p; p.lift = 1; this.sfx('unhang', p.pos.x / 7); return; }
@@ -146,8 +149,9 @@ export class Rail {
   // ───────────────────────── fingers and keys
   private px = 0; private py = 0; private drag = false;
   private listen(): void {
+    this.lay();
     const c = this.ctx, el = c.app.canvas;
-    const down = (e: PointerEvent): void => { this.px = e.clientX; this.py = e.clientY; this.drag = false; };
+    const down = (e: PointerEvent): void => { this.px = e.clientX; this.py = e.clientY; this.drag = false; const h = this.held, on = h ? c.items.pick(e.clientX, e.clientY, c.cam, c.app.input.touch) : null; if (h && !(on && /^(plate|hook|cord|ledge)/.test(on.id))) this.ctx.after(0.15, () => { if (this.held === h && !this.drag && !c.app.input.down) { if (h.hook >= 0 && this.below(this.px, this.py)) this.down(); else this.back(); } }); }; // a click on anything that is no word and no hook: it goes back, instead of floating over the next thing she wants (once it hung before the frame in the door)
     const move = (e: PointerEvent): void => { if (this.held && c.app.input.down && Math.hypot(e.clientX - this.px, e.clientY - this.py) > 14) this.drag = true; };
     const up = (e: PointerEvent): void => {
       if (!this.drag || !this.held || !this.open) { this.drag = false; return; } this.drag = false;

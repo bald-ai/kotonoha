@@ -193,7 +193,7 @@ export class Cast {
   // ─────────────────────────────────────────── bath house, crow
   /** A wooden bucket, thrown by nobody one can see. */
   async flung(from: V3, n: 0 | 1): Promise<void> {
-    const { ctx } = this, b = this.bucket2, p = this.her.pos, x1 = lerp(from[0], p.x, 0.55) + (n ? 0.5 : -0.5), z1 = from[2] + 2.2; b.visible = true; audio.sfx('whoosh', { gain: 0.5 }); fx.smoke([from[0], from[1] + 0.5, from[2]], { n: 4, size: 0.5, color: '#efeadd' });
+    const { ctx } = this, b = this.bucket2, p = this.her.pos; ctx.after(0.42, () => { this.g.keep('bath', 'bath', { at: from, r: 2.2 }); }); const x1 = lerp(from[0], p.x, 0.55) + (n ? 0.5 : -0.5), z1 = from[2] + 2.2; b.visible = true; audio.sfx('whoosh', { gain: 0.5 }); fx.smoke([from[0], from[1] + 0.5, from[2]], { n: 4, size: 0.5, color: '#efeadd' });
     await ctx.tween(0.62, (k) => { b.position.set(lerp(from[0], x1, k), 0.1 + from[1] * (1 - k) + 3.0 * k * (1 - k), lerp(from[2], z1, k)); b.rotation.set(k * 8, 0.4, k * 5); }, ease.linear); audio.sfx('clank', { gain: 0.3, pitch: -7 }); audio.sfx('thud', { gain: 0.5 }); void this.her.play('surprise');
     await ctx.tween(0.45, (k) => { b.position.set(x1 + 0.4 * k, 0.1 + 0.5 * k * (1 - k) * 2, z1 + 0.35 * k); b.rotation.x = 8 + k * 3; b.rotation.z = 5 + k * 1.28; }, ease.linear); await ctx.wait(2.2); await ctx.tween(0.3, (k) => { b.scale.setScalar(1 - k + 0.001); }); b.visible = false; b.scale.setScalar(1);
   }
@@ -209,7 +209,7 @@ export class Cast {
       g.saw('大', 'scarecrow'); await ctx.wait(0.8); if (!on()) return; const a = crow.pos.clone(); void crow.play('flap'); audio.sfx('wings', { gain: 0.5 }); crow.yaw = 0.7; this.p.life.scare(1);
       await ctx.tween(0.9, (k) => { crow.pos.set(lerp(a.x, perch[0], k), lerp(a.y, perch[1], k) + 0.5 * Math.sin(k * Math.PI), lerp(a.z, perch[2], k)); }, ease.soft); void crow.play('look'); await ctx.wait(0.9); if (!on()) return;
       audio.sfx('bark'); fx.rays([S[0], 1.95, S[2] + 0.3], { size: 0.7, n: 8 }); ctx.cam.shake(0.25, 0.2); void crow.play('startle'); await ctx.wait(0.5); g.saw('犬', 'scarecrow'); g.confirm('犬', 'scarecrow', { at: [S[0], 2.75, S[2]] }); g.take('犬', [S[0], 1.9, S[2]]); if (first) { g.mark('dog'); audio.cue('secret'); }
-      await ctx.wait(1.4); // embarrassed. Everybody looks the other way
+      g.keep('dog'); await ctx.wait(1.4); // embarrassed. Everybody looks the other way
       audio.sfx('crow', { gain: 0.3 }); void crow.play('call'); void this.v.child.play('surprise'); await ctx.wait(2);
     } finally { const a = crow.pos.clone(), h = this.crowHome(); if (a.y > 0.3) { audio.sfx('wings', { gain: 0.3 }); void crow.play('flap'); await ctx.tween(0.9, (k) => { crow.pos.set(lerp(a.x, h[0], k), lerp(a.y, h[1], k) + 0.4 * Math.sin(k * Math.PI), lerp(a.z, h[2], k)); }, ease.soft); void crow.play('shake'); } this.crowBusy = false; }
   }

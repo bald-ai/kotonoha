@@ -224,7 +224,7 @@ const TABLE: ReadonlyArray<readonly [kana: string, romaji: string, ...results: R
   ['おかね', 'okane', ['money', 'money', 'A coin with a square hole in it. Good only here.', 3]],
   ['まくら', 'makura', ['pillow', 'pillow', 'A pillow. Do not. There is a letter to find.', 3]],
   ['こたつ', 'kotatsu', ['kotatsu', 'heated table', 'A low table with a blanket and a heater. If you sit down you will never leave.', 2]],
-  ['おりがみ', 'origami', ['origami', 'origami', 'A paper boat, a paper crane, a paper frog.', 1]],
+  ['おりがみ', 'origami', ['origami', 'origami', 'A paper cat and a paper fish.', 1]],
 
   // ── To eat
   ['たまご', 'tamago', ['egg', 'egg', 'An egg. Something inside is knocking.', 2]],

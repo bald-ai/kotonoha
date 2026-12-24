@@ -318,6 +318,9 @@ export interface OldClimb {
   readonly key: string;
   readonly save: SaveFile;
 }
+/** One place in the album. Without `taken` it is an empty corner, and the caption is half a sentence in pencil. */
+export interface AlbumPage { readonly id: string; readonly place: SceneId; readonly title: string; readonly act: number; /** She is there now. */ readonly here: boolean; readonly pics: readonly { readonly id: string; readonly caption: string; readonly was?: string; readonly taken: boolean }[] }
+
 export interface GamePort {
   // ── what she carries
   leaves(): readonly LeafView[];
@@ -345,6 +348,8 @@ export interface GamePort {
   kana(): { readonly hira: ReadonlySet<string>; readonly kata: ReadonlySet<string> };
   /** Small prints with captions in her hand; `was` = the caption that has been crossed out. */
   pictures(): readonly { readonly id: string; readonly caption: string; readonly was?: string }[];
+  /** The album: a page for every place she has been to, with what she has a picture of and the corners that are still empty (src/game/album.ts). */
+  album(): readonly AlbumPage[];
   /** '' while it is still blank. */
   envelope(): string;
   goal(): string | null;

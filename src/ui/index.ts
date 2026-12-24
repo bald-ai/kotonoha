@@ -60,6 +60,7 @@ export class Ui implements UiPort {
     this.book = new Book(this.desk, game); installSnaps(app); installTracks(app);
     this.menu = new Menu(this.desk, game, { book: () => this.openBook(), cover: () => { void this.toCover(); }, old: () => { void this.climbed(); }, postcard: () => postcardLine(app), quality: (q) => applyQuality(app, q) });
     this.marks = new Marks(this.desk, game, { book: () => this.openBook(), bag: () => this.hand.toggleBag(), menu: () => { this.hand.dismiss(); this.menu.show(); }, out: () => { this.hand.dismiss(); game.out(); } });
+    bus.on('print', ({ id, src }) => { const p = game.pictures().find((x) => x.id === id); if (p) void this.marks.print(src, p.caption); });
     this.giver = new Giver(this.desk, game);
     this.front = new Cover(this.desk, game, () => this.menu.show(undefined, { fromCover: true }), () => { void this.giver.show(); });
     if (settings.get().picture !== 'auto') applyQuality(app, settings.get().picture);

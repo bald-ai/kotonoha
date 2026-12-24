@@ -42,7 +42,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a1s3 | `ring:guard` | goal.1-3.a | Get past the guard. | from the first moment until he leans on his tree (`rest`) |
 | a1s3 | `set:hill`, `ring:r1`, `ring:r2`, `ring:r3` | goal.1-3.b | The small hill is smoking. Find out what it is. | the guard sleeps, until 火山 hangs on the hill |
 | a1s3 | `ring:hill`, `ring:r1`, `ring:r2`, `ring:r3` | goal.1-3.c | The small volcano is awake. Calm it down. | the hill has its name, until 休 lies in its ring |
-| a1s3 | `ring:r1`, `ring:r2`, `ring:r3` | goal.1-3.d | The path goes on up there. You need trees to climb on. | the hill sleeps, until the third tree stands |
+| a1s3 | `ring:r1`, `ring:r2`, `ring:r3`, then `ring:crown` | goal.1-3.d | The path goes on up there. You need trees to climb on. | the hill sleeps, until the third tree stands |
 | a1s3 | `onward` | goal.1-3.e | Walk over the treetops. | the forest is up (`mori`), until she leaves |
 
 ## I-4 · Somebody Has to Hold the Wall
@@ -78,7 +78,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
 | a2s1 | `ki` | goal.2-1.a | Give the tree its name back. The woman in the boat knows it. | from the first moment until “ki” hangs under 木 |
-| a2s1 | `kawa` | goal.2-1.b | Give the river its name back, too. No water, no boat. | the willow is green, until “ka-wa” hangs under 川 |
+| a2s1 | `kawa` | goal.2-1.b | Give the river its name back, too. No water, no boat. | “ki” hangs under 木, until “ka-wa” hangs under 川 |
 | a2s1 | `crank` | goal.2-1.c | Get the boat moving. Something holds it. | the river runs, until the anchor is up (`up`) |
 | a2s1 | `four` | goal.2-1.d | Four passengers, four places. Find out who wants to go where. | the passengers queue, until the four are home (`tour`) |
 | a2s1 | `wani` | goal.2-1.e | Get past the four logs. They have eyes. | after the tour, until the crocodiles have bowed (`wani`) |
@@ -148,7 +148,8 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 |---|---|---|---|---|
 | a2f | `tube` | goal.2-f.a | Find out what the big tube is for. | from the first moment until 花 and 火 are in the tube |
 | a2f | `sounds` | goal.2-f.b | The tube has its picture. Now it wants to hear the word. | `pictures`, until はなび is spelled and the two drops have fallen |
-| a2f | - | goal.2-f.c | There is nothing to do now. Look up. | `sounds`, until the evening is over |
+| a2f | - | goal.2-f.c | There is nothing to do now. Look up. | `sounds`, while it is loud, and again from `own` until the evening is over |
+| a2f | `own` | goal.2-f.d | Write something on the sky. | `shown`, while there is powder left |
 
 ## III-1 · One Passenger
 

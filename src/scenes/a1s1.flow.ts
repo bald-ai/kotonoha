@@ -351,7 +351,7 @@ export class Trailhead {
     g.mark('stone'); magic.sparkle([at[0], at[1] + 0.5, at[2]], { size: 1.5, n: 9 });
     g.confirm('石', 'dolmen', { at: [at[0], at[1] + 0.4, at[2]] });
     g.take('石', [at[0], at[1], at[2]]);
-    await ctx.wait(0.8); void small.play('joy');
+    await ctx.wait(0.8); void small.play('joy'); await ctx.wait(0.5); g.keep('dolmen');
   }
   private seeTree(): void { if (!this.valley.done) void this.small.play('木', { times: 3 }); }
 
@@ -396,7 +396,7 @@ export class Trailhead {
     await ctx.wait(0.22);
     // He flies like a cork.
     audio.sfx('cork'); ctx.cam.shake(0.25, 0.4); small.settle('stand'); void small.play('pop'); drops.at([SEAT.notch[0], SEAT.notch[1], SEAT.notch[2] + 0.4], { strength: 1.1, spread: 1.6 }); magic.rays([SEAT.notch[0], SEAT.notch[1] + 0.2, SEAT.notch[2] + 0.5], { size: 1.0, n: 11, quiet: true });
-    void ctx.cam.play('falls', 1.0);
+    void ctx.cam.play('falls', 1.0); ctx.after(1.0, () => { this.g.keep('cork', 'cork', { at: small, r: 2.4 }); });
     void ctx.tween(0.55, (k) => { p.falls[1].scale.y = Math.max(0.001, k); }, ease.in).then(() => { const m = p.foam[1]; m.visible = true; void ctx.tween(0.4, (k) => m.scale.setScalar(0.2 + 0.8 * k), ease.back); });
     void r.flood(FALL[1], fallTop(1), { seconds: 1.0, reach: 11 });
     const P = SEAT.notch, Q = SEAT.pool;
@@ -437,7 +437,7 @@ export class Trailhead {
     await ctx.wait(1.9);
     p.root.grow(1); for (const f of p.east) f.on = true;
     void ctx.mood.to({ leaves: 1, wind: 0.85 }, 1.2);
-    await ctx.wait(1.6);
+    await ctx.wait(1.6); g.keep('root');
   }
 
   private async herself(s: TagSet): Promise<void> {

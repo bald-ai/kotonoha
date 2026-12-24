@@ -4,6 +4,7 @@
  *   0  three frogs and one match: "hi! hi! hi!". Two square holes in the tube, 花 beside 火
  *   1  three round ones: は な ひ. It coughs. Two drops of river, and ひ is び
  *   2  か え る line up in the right order, and then it is loud: the whole table of sounds in the sky
+ *      there is powder left, and no words: any leaf she gives them is written in the sky (a2f.own.ts), for as long as she likes
  *   3  smoke, the moon, two old neighbours, a very long pause
  *   4  one last spark does not go out. It is snow
  */
@@ -31,6 +32,7 @@ import { Glows } from './a2s3.crowd';
 import { Sky } from './a2s4.sky';
 import { easy } from './a2s4.things';
 import { evening, HUES, Show, type Hue } from './a2f.fire';
+import { Own } from './a2f.own';
 import { AT, BANK, BOATS, DECK, SHOTS, SKY, TABLE, WALK } from './a2f.plan';
 import { bankY, buildBank, CRATE, crateFace, Everybody, KX, lanternFace, PICNIC, Sounds, Tube } from './a2f.things';
 
@@ -46,7 +48,7 @@ const BURSTS = 74;
 export class Play {
   g!: Stage; sky!: Sky; water!: Lagoon; tube!: Tube; sounds!: Sounds; signs!: InkGlyphs; show!: Show; all!: Everybody; glows!: Glows; turtle!: Turtle;
   nagi!: Nagi; gama!: Gama; kachi!: Kachi; ka!: Frog; e!: Frog; ru!: Frog; private raftLight!: Light; private flash!: Light;
-  private says!: Record<'nagi' | 'gama' | 'frogs' | 'boats', Voice>; busy = true; private hands = false; private wet = false; private t = 0; private tug = 0; private inWater = 0; private flame = 0; private flameG = 0; private spark = -1; private sparkG = 0; private plates0 = 0; private readonly plate = new Float32Array(11); private readonly plateN = new Float32Array(11);
+  says!: Record<'nagi' | 'gama' | 'frogs' | 'boats', Voice>; private own!: Own; busy = true; private hands = false; private wet = false; private t = 0; private tug = 0; /** 1 = only the heads look out, more = not even those */ inWater = 0; private flame = 0; private flameG = 0; private spark = -1; private sparkG = 0; private plates0 = 0; private readonly plate = new Float32Array(11); private readonly plateN = new Float32Array(11);
   private far: readonly { on: boolean }[] = []; private burstK = 0; private next = 0; private readonly bursts = new Float32Array(6 * 5); private fast = 0;
   constructor(readonly ctx: SceneCtx) {}
   get her(): Courier { return this.ctx.player as Courier; }
@@ -66,12 +68,12 @@ export class Play {
     { const y = bankY(CRATE[0], CRATE[1]) + 0.13; this.hens = [ctx.actor(new Hen({ word: on, look: 'white', scale: 2.0 }), [CRATE[0] - 0.33, y, CRATE[1] - 0.05], Math.PI + 0.35), ctx.actor(new Hen({ word: on, look: 'brown', scale: 2.0 }), [CRATE[0] + 0.33, y, CRATE[1] - 0.05], Math.PI - 0.30)]; for (const h of this.hens) h.nav = null; { const f = crateFace(); g.sign({ id: 'crate', text: '鳥 二羽', at: [f[0] + 0.05, f[1], f[2]], size: 0.35, yaw: 0.10, style: 'paint', color: '#f3ead2', where: 'crate with the two hens', notice: 9 }); } g.sign({ id: 'lantern', text: '庭', at: lanternFace(), size: 0.27, style: 'ink', where: "Gama's lantern" }); } await ctx.breathe();
     this.turtle = ctx.actor(new Turtle(on), AT.turtle, -1.25); this.turtle.scale = 0.72; this.turtle.set({ lid: 1, rise: 0.42, neck: 0.9, swim: 0.15, stone: 1, birds: 1 }); await ctx.breathe(); for (const a of [...this.frogs, this.nagi, this.gama, this.kachi, this.turtle]) a.nav = null; this.water.mirrorPuppet(this.turtle.body);
     // light: lanterns, and small ones that move
-    for (const [i, l] of this.all.lights.entries()) { const k = this.glows.add(); this.glows.set(k, l.x, l.y, l.z, 0.85, 0.55); if (l.z < 6) this.water.shine(5 + i, l.x, l.y, l.z, 0.85, 0.27); } this.flameG = this.glows.add(); this.sparkG = this.glows.add(); this.plates0 = this.glows.add(); for (let i = 1; i < 11; i++) this.glows.add();
+    for (const [i, l] of this.all.lights.entries()) { const k = this.glows.add(); if (!i) this.lamp0 = k; this.glows.set(k, l.x, l.y, l.z, 0.85, 0.55); if (l.z < 6) this.water.shine(5 + i, l.x, l.y, l.z, 0.85, 0.27); } this.flameG = this.glows.add(); this.sparkG = this.glows.add(); this.plates0 = this.glows.add(); for (let i = 1; i < 11; i++) this.glows.add();
     this.raftLight = ctx.light([AT.raft[0] - 2.24, 2.5, AT.raft[2] - 1.22], { r: 1.7 }); ctx.light([AT.tube[0] - 0.2, DECK + 0.7, AT.tube[2] + 1.9], { r: 1.7, word: hanabi }); ctx.light([PICNIC[0] + 0.72, BANK + 0.25, PICNIC[1] + 0.75], { r: 1.25 }); this.flash = ctx.light([0, 12, 46], { r: 70, color: '#ffc36a' }); this.flash.power = 0; /* behind the viewer: only its light is seen */ for (const i of [0, 3, 6, 9]) { const l = this.all.lights[i]; if (l) ctx.light([l.x, l.y, l.z], { r: 1.9 }); }
     afloat(ctx, { boats: true, path: [[-27, 0.16, -22], [-9, 0.16, -15], [6, 0.16, -14.5], [28, 0.16, -21]], count: 9, seconds: 480, width: 2.6, size: 0.40 });
     await ctx.breathe();
     // the evening
-    const s = (this.show = new Show(ctx, AT.muzzle)); await evening(s, TABLE, (c) => WORD.includes(c) || game.lex.knows(c), { fly: (at, r) => { const k = Math.min(1, r / 11); audio.sfx('rocket', { gain: 0.35 + 0.6 * k, pan: at[0] / 24, pitch: 5 - 8 * k }); }, burst: (at, r, hue) => this.burst(at, r, hue), sing: (c, row, i, at) => this.sing(c, row, i, at), row: (n) => this.row(n), all: () => this.whole(), last: () => { audio.sfx('gong', { gain: 0.5 }); } }); await ctx.breathe(); s.done(); await ctx.breathe();
+    const s = (this.show = new Show(ctx, AT.muzzle)); await evening(s, TABLE, (c) => WORD.includes(c) || game.lex.knows(c), { fly: (at, r) => { const k = Math.min(1, r / 11); audio.sfx('rocket', { gain: 0.35 + 0.6 * k, pan: at[0] / 24, pitch: 5 - 8 * k }); }, burst: (at, r, hue) => this.burst(at, r, hue), sing: (c, row, i, at) => this.sing(c, row, i, at), row: (n) => this.row(n), all: () => this.whole(), last: () => { audio.sfx('gong', { gain: 0.5 }); } }); await ctx.breathe(); s.done(); await ctx.breathe(); this.own = new Own(this); await ctx.breathe();
     // floors
     ctx.nav.area([...WALK.raft], () => DECK); ctx.nav.area([...WALK.pier], () => DECK); this.far = [ctx.nav.area([...WALK.pier2], (x, z) => (z > 6.3 ? BANK + 0.02 : DECK), { on: false }), ctx.nav.area([...WALK.bank], bankY, { on: false })]; // the bank is out of the picture until they go back to it ctx.nav.block({ x: AT.tube[0], z: AT.tube[2], r: 0.95 });
     this.puzzles(); const sp = (id: string, name: string, pos: Vector3, lift: number, pitch: number) => g.speaker({ id, name, folk: 'river', at: { pos, lift }, pitch }); this.says = { nagi: sp('nagi', 'Nagi', this.nagi.pos, 2.05, 0), gama: sp('gama', 'Gama', this.gama.pos, 1.9, -7), frogs: sp('frogs', 'the three frogs', this.e.pos, 1.55, 5), boats: g.speaker({ id: 'boats', name: 'people on the boats', folk: 'river', at: [2.2, 2.2, -9], pitch: 2 }) };
@@ -79,7 +81,7 @@ export class Play {
     ctx.onUpdate((dt) => this.update(dt)); ctx.app.report('finale', () => (ctx.gone ? null : { busy: this.busy, state: this.state, holes: this.word(), wet: this.wet, clock: Math.round(this.show.clock * 10) / 10 }));
   }
   /** She only comes to see it again: the tube is loaded, she lights it herself, and when the snow falls she is back where she was. */
-  private again = 0; private waits = false;
+  again = 0; private waits = false;
   get state(): number { const g = this.g; if (this.again) return this.again; return g.is('closed') ? 5 : g.is('quiet') ? 4 : g.is('shown') ? 3 : g.is('sounds') ? 2 : g.is('pictures') ? 1 : 0; }
 
   // ═══════════════════════════════════════════════════════════════ what can be touched
@@ -139,8 +141,13 @@ export class Play {
   }
   /** Sign i stands at v, turned like q0. Written directly: a call with numbers per sign and frame would make garbage. */
   private glyph(i: number, size: number): void { const p = SPOT; p[0] = v.x; p[1] = v.y; p[2] = v.z; p[3] = size; p[4] = q0.x; p[5] = q0.y; p[6] = q0.z; p[7] = q0.w; this.signs.put(i, p); }
+  /** Light on everybody, as strong as this at least. */
+  light(k: number): void { this.burstK = Math.max(this.burstK, k * (settings.calm ? 0.35 : 1)); }
+  /** Every lantern on the boats and on the bank: 1 = burning. */
+  lamps(k: number): void { for (const [i, l] of this.all.lights.entries()) { this.glows.set(this.lamp0 + i, l.x, l.y, l.z, 0.85, 0.55 * k); if (l.z < 6) this.water.shine(5 + i, l.x, l.y, l.z, 0.85 * k, 0.27); } }
+  private lamp0 = 5;
   /** Something bursts. */
-  private burst(at: V3, r: number, hue: Hue): void {
+  burst(at: V3, r: number, hue: Hue): void {
     const soft = settings.calm ? 0.35 : 1, c = HUES[hue], k = Math.min(1, r / 11), i = this.next++ % 6, B = this.bursts, o = i * 5; this.sky.flash(at[0], at[1], at[2], (0.55 + 1.5 * k) * soft, 0.24 + 0.50 * k, c[0], c[1], c[2]); this.burstK = Math.max(this.burstK, (0.45 + 0.6 * k) * soft); B[o] = at[0]; B[o + 1] = 7; B[o + 2] = Math.max(-26, at[2]); B[o + 3] = (hue === 3 ? -1 : 1) * 0; B[o + 3] = 0.55 + 0.45 * k; B[o + 4] = 0.9 + 2.6 * k;
     if (r > 7) { void this.hens[this.next & 1].play('startle'); void this.hens[1 - (this.next & 1)].play('flap'); audio.sfx('wings', { gain: 0.3, delay: 0.15, pan: 0.5 }); this.ctx.cam.shake(0.10); this.all.joy = 1; this.ctx.after(1.6, () => { this.all.joy = 0; }); } this.sky.veil = Math.min(0.92, this.sky.veil + 0.035 + 0.03 * k);
   }
@@ -155,7 +162,7 @@ export class Play {
     if (this.g.is('closed') && game.visiting) this.again = 2; const { ctx, g } = this, s = this.state; audio.loop('river', 0.35); audio.loop('insects', 0.25); ctx.own({ dispose: () => { for (const l of ['river', 'insects', 'fire'] as const) audio.loop(l, 0); audio.intensity(0.5); } }); /* they stay until somebody ends them, and up there it is winter */ this.sky.moon = 0; this.sky.veil = 0.42; this.water.moon = 0;
     { const p = String(store.get(`${ctx.id}.pics`) ?? '__'); for (const h of [0, 1]) { const c = s >= 1 ? '花火'[h] : p[h]; if (c && c !== '_') void this.picture(h, c, true); } } if (s === 1) [...String(store.get(`${ctx.id}.holes`) ?? '')].forEach((c, h) => { if (c !== '_') this.sounds.put(Number(c), h, true); }); if (s >= 1) { ctx.reveal.set(ctx.ch('花火'), 1); this.tube.hum = 1; } if (s >= 2) { for (const [h, c] of WORD.entries()) this.sounds.put(LIGHTS.indexOf(c), h, true); this.sounds.change(0, 'び'); } if (s >= 3) this.after();
     await ctx.opened; if (this.again) { this.waits = this.hands = true; this.busy = false; this.gama.settle('sit'); void ctx.cam.play('tube', 1.6); await ctx.until(() => !this.waits); this.hands = false; this.busy = true; }
-    if (s === 0) await this.argue(); else if (s === 1) await this.sounding(); else if (s === 2) await this.lineUp(); else if (s === 3) await this.quiet(); else await this.snow();
+    if (s === 0) await this.argue(); else if (s === 1) await this.sounding(); else if (s === 2) await this.lineUp(); else if (s === 3) { await this.own.run(); await this.quiet(); } else await this.snow();
   }
 
   // ═══════════════════════════════════════════════════════════════ 0: one match
@@ -172,7 +179,7 @@ export class Play {
   /** 火花: small, pretty, and right in front of somebody's nose. */
   private async sparks(): Promise<void> {
     const { ctx, g, nagi } = this; const at: V3 = [AT.tube[0] + 0.5, AT.muzzle[1] - 0.1, AT.tube[2] + 0.5]; audio.sfx('fire', { gain: 0.9 }); g.saw('ひばな', 'tube'); nagi.lookAt([at[0], at[1], at[2]]);
-    for (let i = 0; i < 9; i++) ctx.after(i * 0.09, () => { fx?.gold([at[0] + 0.25 * Math.sin(i * 2), at[1] - i * 0.12, at[2] + 0.2], { n: 5 }); fx?.sparkle([nagi.pos.x - 0.25, nagi.pos.y + 1.5, nagi.pos.z + 0.2], { n: 3 } as never); audio.sfx('sparkle', { gain: 0.3, pitch: i }); }); this.raftLight.power = 2; await ctx.wait(0.55); void nagi.play('surprise'); void this.says.boats.say({ text: 'ひばな', romaji: 'hibana' }, { now: true }); await ctx.wait(0.5); this.raftLight.power = 1; fx?.puff([nagi.pos.x - 0.1, nagi.pos.y + 1.45, nagi.pos.z + 0.35], { size: 0.8 }); this.bald(true); audio.sfx('pof'); g.confirm('火花', 'tube', { quiet: true }); await ctx.wait(1.0); for (const f of this.frogs) void f.play('laugh'); void nagi.play('innocent'); audio.sfx('laugh', { gain: 0.5 }); await ctx.wait(1.6); nagi.lookAt(null); ctx.after(20, () => this.bald(false));
+    for (let i = 0; i < 9; i++) ctx.after(i * 0.09, () => { fx?.gold([at[0] + 0.25 * Math.sin(i * 2), at[1] - i * 0.12, at[2] + 0.2], { n: 5 }); fx?.sparkle([nagi.pos.x - 0.25, nagi.pos.y + 1.5, nagi.pos.z + 0.2], { n: 3 } as never); audio.sfx('sparkle', { gain: 0.3, pitch: i }); }); this.raftLight.power = 2; await ctx.wait(0.55); void nagi.play('surprise'); void this.says.boats.say({ text: 'ひばな', romaji: 'hibana' }, { now: true }); await ctx.wait(0.5); this.raftLight.power = 1; fx?.puff([nagi.pos.x - 0.1, nagi.pos.y + 1.45, nagi.pos.z + 0.35], { size: 0.8 }); this.bald(true); audio.sfx('pof'); ctx.after(0.9, () => { g.keep('brows', 'brows', { at: { pos: nagi.pos, lift: 1.4 }, r: 1.2 }); }); g.confirm('火花', 'tube', { quiet: true }); await ctx.wait(1.0); for (const f of this.frogs) void f.play('laugh'); void nagi.play('innocent'); audio.sfx('laugh', { gain: 0.5 }); await ctx.wait(1.6); nagi.lookAt(null); ctx.after(20, () => this.bald(false));
   }
   /** Nagi was very close. Two white eyes are left, no eyebrows. */
   private bald(on: boolean): void { const s = this.soot, a = s.w; void this.ctx.tween(on ? 0.12 : 2.5, (k) => { s.w = a + ((on ? 1 : 0) - a) * k; }); }
@@ -237,7 +244,7 @@ export class Play {
     try { await ctx.cutscene(async () => {
       show.start(0); tube.shake(0.05); fx?.smoke([AT.muzzle[0], AT.muzzle[1] + 0.2, AT.muzzle[2]], { size: 1.6 } as never); ctx.cam.shake(0.08); await ctx.until(() => show.clock > 3.5); void this.says.boats.say('boats', { now: true }); await ctx.until(() => show.clock > show.end - 0.05);
     }, { skip: true }); } finally { off(); }
-    g.confirm([...ALL], 'fireworks', { quiet: true, gift: true }); g.mark('shown'); if (this.again) this.again = 3; show.stop(); this.after(); this.busy = false; await this.seen(); await this.quiet();
+    g.confirm([...ALL], 'fireworks', { quiet: true, gift: true }); g.mark('shown'); if (this.again) this.again = 3; show.stop(); this.after(); this.busy = false; await this.seen(); await this.own.run(); await this.quiet();
   }
   /** A test that turns the clock by hand looks at every state for a moment. For a player one scene follows the other at once: her buttons would blink into the silence. */
   private seen(): Promise<void> { return this.ctx.app.params.manual ? this.ctx.wait(1.3) : Promise.resolve(); }

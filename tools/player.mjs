@@ -111,7 +111,7 @@ export function steps(b, { film = false, touch = false } = {}) {
         await b.click(id); await step(0.2); if (!held) await b.dom(`leaf:${a[0]}`); break;
       }
       case 'back': await b.click(await b.find(a[0], ['tag', 'slip', 'ring'])); await step(0.2); await b.dom('back'); break;
-      case 'drag': { const id = await b.find(a[1], ['tag', 'slip', 'ring', 'give']); await b.drag(a[0], () => b.spot(id)); break; }
+      case 'drag': { const id = a[1].startsWith('=') ? a[1].slice(1) /* any other thing: drag 雨 =cup */ : await b.find(a[1], ['tag', 'slip', 'ring', 'give']); await b.drag(a[0], () => b.spot(id)); break; }
       case 'join': { const r = await b.call('join', a); if (!r || r.reason) throw new Stuck(`${a.join(' + ')}: ${r?.reason ?? 'nothing'}`); break; }
       case 'greet': { const p = await b.call('person', a[0]); if (!p) throw new Stuck(`nobody called ${a[0]} can be clicked`); await b.tap(p.x, p.y); await step(3); break; }
       case 'look': await b.click(`look:${a[0]}`); break;
@@ -254,7 +254,7 @@ export async function onlyFox(b, max = 240) { // (four questions for one puzzle:
   for (; n < max; ) {
     const s = await b.st(); if (s.scene !== from) break; const leaf = s.items.find((i) => i.active && i.onScreen && i.id.startsWith('leaf:'));
     if (leaf && n % 4 === 0) { try { await b.click(leaf.id); await b.settle(120); n++; continue; } catch (e) { if (!(e instanceof Stuck)) throw e; } }
-    if (!s.game.puzzle) { if (++quiet > 4) break; await b.step(3); await b.settle(120); continue; } // something may still be going on
+    if (!s.game.puzzle) { if (++quiet > 14) break; await b.step(3); await b.settle(120); continue; } // something may still be going on (the old ending in the theatre takes 20 s, and the run ended there without a word)
     quiet = 0; n++; await b.do('help'); await b.step(6); await b.settle(120);
   }
   const z = await b.st(); return { calls: n, left: z.scene === from ? z.game.puzzle ?? null : null }; // gone on to the next place: nothing was left here

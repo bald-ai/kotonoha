@@ -5,6 +5,7 @@
  * One rule carries everything: `real` is the last sky she wrote (none, day, night, both). Who is awake, what stands on the step, where the cat
  * lies and what the sand says all follow from it. So any order of play works, and arrange() can put the place back after a reload.
  */
+import { Vector3 } from 'three';
 import { audio } from '../audio/index.ts';
 import type { Cat } from '../chars';
 import { ease } from '../core/ease';
@@ -180,11 +181,19 @@ export class Shrine {
     };
     later('ring:sky', 0, () => !this.did.apart); later('ring:both/0', -APART, () => this.did.apart); later('ring:both/1', APART, () => this.did.apart);
 
+    // The door is open, and the two halves of the mirror still do as they are told: a sea, a river of stars, a sky on fire. Nobody needs that any more, so now it is a toy
+    const SKIES: Readonly<Record<string, SkyKind>> = { 火: 'fire', 水: 'sea', 川: 'stars' };
+    for (const [i, dx] of [-APART, APART].entries()) {
+      const at: V3 = [dx, up[1], up[2] + 0.55], on = (): boolean => this.did.met && !this.busy && !this.visit && !this.gone;
+      g.addTarget({ id: `tag:toy/${i}`, pos: new Vector3(...at), r: 1.1, foot: { pos: new Vector3(...disc(dx).at), r: disc(dx).r }, size: 0.95, cord: 0, purpose: 'set', stand: [Math.sign(dx) * 3.2, STAND[1]], knot: () => [at[0], at[1] + 0.35, at[2] + 0.1], active: on, soon: () => this.did.met && !this.gone, text: () => '', current: () => null,
+        take: async (item, sheet) => { const c = game.bag.glyph(item), kind = SKIES[c]; sheet.free(); if (kind) await this.show(kind); else if (c && game.lex.knows(c) && game.gag) await game.gag(c, { at, size: 1, ctx }); else g.fox.shrug(); } });
+    }
+
     // a secret: from the mossy stone the sun stands in the middle of the pine
     let there = 0;
     const eye: V3 = [AT.look[0], 1.5, AT.look[2]], heart: V3 = [AT.pine[0] + 0.9, 6.4, AT.pine[2]], east = g.look({
-      id: 'east', at: [AT.look[0], 0.12, AT.look[2]], mossy: true, when: () => this.real === 'day' && !this.visit && !this.busy, shot: { eye, look: heart, fov: 50 }, fit: { at: [lerp(eye[0], heart[0], 0.8), lerp(eye[1], heart[1], 0.8), lerp(eye[2], heart[2], 0.8)], size: 8.4 }, seconds: 1.6,
-      enter: async () => { await ctx.wait(1.2); if (g.looking !== east) return; east.lay('東'); await ctx.wait(1.6); if (g.looking !== east) return; g.saw('東', 'look.east'); g.confirm('東', 'look.east', { quiet: true }); audio.cue('secret'); },
+      id: 'east', at: [AT.look[0], 0.12, AT.look[2]], mossy: true, when: () => (this.real === 'day' || this.did.met) && !this.visit && !this.busy, shot: { eye, look: heart, fov: 50 }, fit: { at: [lerp(eye[0], heart[0], 0.8), lerp(eye[1], heart[1], 0.8), lerp(eye[2], heart[2], 0.8)], size: 8.4 }, seconds: 1.6,
+      enter: async () => { await ctx.wait(1.2); if (g.looking !== east) return; east.lay('東'); await ctx.wait(1.6); if (g.looking !== east) return; g.saw('東', 'look.east'); g.confirm('東', 'look.east', { quiet: true }); audio.cue('secret'); ctx.after(0.9, () => { if (g.looking === east) g.keep('east'); }); },
       // half way there the painted sun takes its place behind the tree, on the way back it goes home
       update: (_x, _y, dt) => { if (there >= 0 && (there += dt) > 0.8) { there = -1; this.sky.sunBehind(eye, heart, 3.3); } },
       leave: () => { east.lay(''); there = 0; ctx.after(0.4, () => this.sky.sunBehind()); },
@@ -323,7 +332,7 @@ export class Shrine {
     if (kind === 'sea') void ctx.tween(1.3, (k) => { sandU.uSand.value.z = k; });
     if (kind === 'fire') { void this.cat.play('wash'); if (back !== 'both') void this.keeper[back].play('surprise'); } else if (kind === 'sea') this.fish?.(true);
     await sky.turn(kind, 1.5);
-    this.busy = false;
+    this.busy = false; if (kind !== 'fire') ctx.after(1.6, () => { if (mine === this.visits) this.g.keep(kind); });
     ctx.after(6, () => { if (mine === this.visits) void this.comeBack(); });
   }
   /** The last real sky returns. */
@@ -494,7 +503,7 @@ export class Shrine {
       this.put(place.cup, GIFT.cup); this.put(place.bowl, GIFT.bowl); day.settle('stand'); night.settle('stand');
       await ctx.wait(0.5);
       void day.play('bow'); void night.play('bow'); await ctx.wait(0.46);
-      audio.sfx('knock'); ctx.cam.shake(0.18, 0.25); day.hop(0.05); night.hop(0.05); void this.person(); await ctx.wait(1.6);
+      audio.sfx('knock'); ctx.cam.shake(0.18, 0.25); day.hop(0.05); night.hop(0.05); void this.person(); this.g.keep('meet'); await ctx.wait(1.6);
       void day.play('laugh'); void night.play('laugh'); await ctx.wait(1.4);
       // two handles, two people
       await Promise.all((['day', 'night'] as const).map(async (w) => { const k = this.keeper[w]; k.lookAt(null); await pair.send(w, 'door', 1.9); k.settle('push'); }));

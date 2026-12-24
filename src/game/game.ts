@@ -17,7 +17,8 @@ import { inOrder, lookAt } from './old';
 import { entry, entryOf, signsIn } from './dict';
 import { Diary } from './diary';
 import { Lexicon } from './lexicon';
-import { NullUi, type BookPlace, type GamePort, type JoinAnswer, type LeafView, type MapPlace, type MapView, type OldClimb, type SignView, type UiPort } from './ports';
+import { ALBUM } from './album';
+import { NullUi, type AlbumPage, type BookPlace, type GamePort, type JoinAnswer, type LeafView, type MapPlace, type MapView, type OldClimb, type SignView, type UiPort } from './ports';
 import { hasStr, str, strs, type StrId } from './strings';
 import { FoxMind } from './fox';
 import { installGreetings } from './greet';
@@ -287,11 +288,20 @@ export class Game implements GamePort {
     const told = !this.lex.isSecret('tegami');
     return this.prints.map(({ id, text }) => { const a = `pic.${text}.a`, b = `pic.${text}.b`; return !hasStr(a) ? { id, caption: text } : told && hasStr(b) ? { id, caption: str(b), was: str(a) } : { id, caption: str(a) }; });
   }
+  album(): AlbumPage[] {
+    const all = this.pictures(), been = new Set(this.visited.map((v) => v.id)), out: AlbumPage[] = [];
+    for (const p of climbOf(this.have)) {
+      const mine = all.filter((x) => x.id.startsWith(`${p.id}.`)).map((x) => ({ ...x, taken: true })), want = ALBUM[p.id] ?? []; if (!mine.length && !(want.length && been.has(p.id))) continue;
+      const pics = [...want.map((n) => { const q = `pic.${n}.q`; return mine.find((x) => x.id === `${p.id}.${n}`) ?? { id: `${p.id}.${n}`, caption: hasStr(q) ? str(q) : '', taken: false }; }), ...mine.filter((x) => !want.includes(x.id.slice(p.id.length + 1)))];
+      out.push({ id: p.id, place: p.place, title: placeTitle(p), act: p.act, here: this.app.ctx?.id === p.id, pics });
+    }
+    return out;
+  }
   private get prints(): { id: string; text: string }[] { return store.section('prints', () => ({ list: [] as { id: string; text: string }[] })).list; }
   /** Keep the picture that is on the screen now. Once per id. take = false: only the caption, the picture was taken before. */
-  keep(id: string, text: string, take = true): void {
+  keep(id: string, text: string, take = true, near?: { x: number; y: number; r: number }): void {
     if (this.prints.some((p) => p.id === id)) return;
-    this.prints.push({ id, text }); store.touch(); bus.emit('book:changed'); if (take) bus.emit('picture', { id });
+    this.prints.push({ id, text }); store.touch(); bus.emit('book:changed'); if (take) bus.emit('picture', { id, ...(near ? { near } : {}) });
   }
   envelope(): string { return String(store.get('envelope') ?? ''); }
   goal(): string | null { return this.goalText; }
@@ -322,7 +332,7 @@ export class Game implements GamePort {
   async begin(fresh = false): Promise<void> {
     const a = this.app;
     if (fresh) {
-      const keep = KEEP.map((n) => [n, store.section(n, nothing)] as const), before = this.here.done || this.here.before;
+      const before = this.here.done || this.here.before, keep = [...KEEP, ...(before ? ['prints'] : [])].map((n) => [n, store.section(n, nothing)] as const); // who walks up again takes the album along: there are corners left in it
       store.reset();
       for (const [n, v] of keep) Object.assign(store.section(n, nothing), v);
       this.here.before = before; bus.emit('book:changed');
@@ -377,7 +387,7 @@ export class Game implements GamePort {
     if (!i || !c) { this.ui.hover(null); return; }
     const t = s?.targets.find((x) => x.id === id), w = s?.signs.signOf(i.id), text = t ? t.text() : (w?.text ?? i.def.sign ?? '');
     if (w && s) { const n = s.signs; const it = n.entry(i.id); if (it) n.notice(it); }
-    const signs = text ? this.signs(text) : [];
+    const signs = (text ? this.signs(text) : []).map((v) => { if (!i.def.mum || v.state === 'known' || !v.sound) return v; const { sound: _mum, ...rest } = v; return rest; });
     if (!signs.length && !i.def.label) { this.ui.hover(null); return; }
     this.ui.hover({ at: { pos: i.pos }, ...(i.def.label ? { label: i.def.label } : {}), ...(signs.length ? { signs } : {}), ...(i.def.under ? { under: true } : {}) });
   }

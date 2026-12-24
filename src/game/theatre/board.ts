@@ -25,7 +25,9 @@ export function writeBoard(ctx: SceneCtx, word: number): Board {
     const chars = [...text]; chars.forEach((ch, i) => { const small = ch === '。' || ch === '、' ? 0.8 : 1; const id = n.add(ch, { position: onWing(-1, x + size * 0.5 + i * size * 0.98, y, 0.115), size: size * small, rotation: yaw, hand: i % 2 }); if (y < 0) low.push({ i: id, x: x + size * 0.5 + i * size * 0.98, y, size: size * small }); });
     lines.push({ text, at: onWing(-1, x + (chars.length * size) / 2, y, 0.12), w: chars.length * size });
   }
-  const w = turned(-WING_YAW); for (const [text, y] of [['かく', 2.94], ['よむ', 2.02]] as const) [...text].forEach((ch, i) => { n.add(ch, { position: onWing(1, -0.36 + i * 0.52, y - 3.62, 0.17), size: 0.5, rotation: w, color: [0.98, 0.93, 0.80] as never }); });
+  const w = turned(-WING_YAW), drawers: number[] = [], door = onWing(1, 0, 2.48 - 3.62, 0.17); for (const [text, y] of [['かく', 2.94], ['よむ', 2.02]] as const) [...text].forEach((ch, i) => { drawers.push(n.add(ch, { position: onWing(1, -0.36 + i * 0.52, y - 3.62, 0.17), size: 0.5, rotation: w })); });
+  // Pale on brown wood. While the wood is still white paper they are ink, like everything else that is written here.
+  let tone = -1; const ink0 = [0.15, 0.12, 0.10], pale = [0.98, 0.93, 0.80]; ctx.onUpdate(() => { const k = Math.round(ctx.reveal.reached(word, door[0], door[1], door[2]) * 24) / 24; if (k === tone) return; tone = k; const m = (j: number): number => ink0[j] + (pale[j] - ink0[j]) * k; for (const i of drawers) n.setColor(i, m(0), m(1), m(2)); });
   const gap = (k: number): void => { for (const l of low) n.place(l.i, onWing(-1, l.x, l.y + 0.84 * (1 - k), 0.115), yaw, l.size); }; gap(0);
   void c; void s;
   const f = new Geo(64), q0 = FRAME.size / 2 + 0.05, q1 = FRAME.size / 2 - 0.03; f.paint({ word, kind: 'wood', color: '#b5452a', line: 'use' });

@@ -47,7 +47,7 @@ export class Life {
     this.pecker = ctx.prop(a, { shadow: false }); this.peck = ctx.prop(b, { shadow: false }); this.dozer = ctx.prop(c, { shadow: false }); this.dozing = ctx.prop(d, { shadow: false }); this.squirrel = ctx.prop(e, { shadow: false }); this.tail = ctx.prop(f, { shadow: false });
     const k = 0.95, P: V3 = [-9.25, Y.shoulder + 2.9, -5.30]; for (const m of [this.pecker, this.peck]) m.scale.setScalar(k);
     this.pecker.position.set(P[0], P[1], P[2]); this.pecker.rotation.set(-1.12, TURN, 0); this.head(0);
-    ctx.interact({ id: 'woodpecker', at: P, r: 0.75, remote: true, priority: -0.5, use: () => { audio.sfx('flutter'); this.knocks = 0; this.wait = 2.2; this.puff = 1; } });
+    ctx.interact({ id: 'woodpecker', at: P, r: 0.75, remote: true, priority: -0.5, use: () => { audio.sfx('flutter'); this.knocks = 0; this.wait = 2.2; this.puff = 1; ctx.after(0.5, () => { g.keep('bird', 'bird', { at: P, r: 1.4 }); }); } });
     ctx.interact({ id: 'squirrel', at: { position: this.squirrel.position }, lift: 0.3, r: 0.5, remote: true, priority: -0.4, when: () => this.out > 0.5, use: () => { this.want = 0; this.seen = 5; audio.sfx('pop', { gain: 0.5 }); } });
     ctx.interact({ id: 'sleepy bird', at: { position: this.dozer.position }, lift: 0.3, r: 0.5, remote: true, priority: -0.4, when: () => this.dozer.visible, use: () => { audio.sfx('wings', { gain: 0.3 }); this.puff = 1; } });
     this.squirrel.visible = this.tail.visible = this.dozer.visible = this.dozing.visible = false;

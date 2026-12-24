@@ -307,6 +307,12 @@ class Prologue {
     } });
     // The mountain can wait: there is still a light down here.
     ctx.interact({ id: 'path', at: [1.7, 1.5, -5.2], r: 1.6, stand: [1.05, 2.1], when: busy, use: async () => { await this.her.play('look'); await this.her.play('shake'); this.calls(); await ctx.wait(0.9); } });
+    // The lanterns on the way up are bells for whoever touches them: the higher, the higher. When five of them have rung, the star up there has heard it.
+    const rung = new Set<number>(), TUNE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28, 31];
+    for (let i = 0; i < LAMPS - 1; i++) { const l = st.lights[LAMPS - 2 - i], far = Math.hypot(l[0] - HER[0], l[2] - HER[2]), n = LAMPS - 2 - i; ctx.interact({ id: `bell${n}`, at: [l[0], l[1], l[2]], r: 0.9 + far * 0.022, remote: true, quiet: true, priority: 0.1, when: busy, use: async () => {
+      audio.sfx('chime', { pitch: TUNE[i] - 7, gain: 0.55, pan: this.g.pan([l[0], l[1], l[2]]) }); void ctx.tween(0.9, (k) => st.lamp(n, 1 + 0.9 * Math.sin(Math.PI * Math.min(1, k * 1.15)) * (1 - k)), ease.linear).then(() => { if (this.now === 'window') st.lamp(n, 1); }); rung.add(n);
+      if (rung.size === 5) { rung.clear(); await ctx.wait(0.7); if (this.now !== 'window') return; audio.sfx('rin', { pitch: 12, gain: 0.5 }); audio.sfx('sparkle', { gain: 0.4, delay: 0.1 }); void ctx.tween(1.6, (k) => { if (this.now === 'window') this.shine(1 + 1.4 * Math.sin(k * Math.PI)); }, ease.linear); void this.her.play('look'); }
+    } }); }
     ctx.interact({ id: 'up', at: [1.4, 1.2, -4.6], r: 1.9, stand: [0.95, -4.9], when: () => this.now === 'leave', use: () => this.leave() });
     // Whoever points at the mountain or at one of its lanterns means "up there".
     for (const [i, p] of ([[SUMMIT[0], SUMMIT[1] - 7, SUMMIT[2] + 12, 13], [st.lights[4][0] - 1, st.lights[4][1], st.lights[4][2], 9], [st.lights[7][0] + 2.5, st.lights[7][1], st.lights[7][2], 7], [st.lights[10][0], st.lights[10][1], st.lights[10][2], 4]] as const).entries()) ctx.interact({ id: `far${i}`, at: [p[0], p[1], p[2]], r: p[3], stand: [0.95, -4.9], priority: -0.5, when: () => this.now === 'leave', use: () => this.leave() });
@@ -366,7 +372,7 @@ class Prologue {
       void ctx.cam.play('main', 2.2); this.take(true); st.window(0); this.look(null);
       await ctx.player.walkTo(UNDER_LAMP, { speed: 1.9 }); await ctx.player.turnTo([SUMMIT[0], SUMMIT[2]]);
       await ctx.wait(0.9);
-      audio.cue('wind'); const t0 = ctx.time, at = (t: number) => ctx.until(() => ctx.time - t0 >= t);
+      this.g.keep('before'); audio.cue('wind'); const t0 = ctx.time, at = (t: number) => ctx.until(() => ctx.time - t0 >= t);
       audio.loop('snow', 0, 2);
       void ctx.mood.to({ wind: 0.9, snowfall: 0.9 }, 5.5);
       void ctx.tween(6, (k) => { this.snow.speed.set(lerp(0.25, -3.2, k), lerp(-0.62, -1.1, k), lerp(0.05, -1.8, k)); }, ease.in);
@@ -399,7 +405,7 @@ class Prologue {
     await ctx.wait(0.28);
     this.inHand = false; const hx = p.pos.x, hz = p.pos.z, hy = p.pos.y, front = (d: number, y: number) => { hold.pos.set(p.pos.x + Math.sin(p.yaw) * d, hy + y, p.pos.z + Math.cos(p.yaw) * d); };
     // Slap. It turns her right round, arms out.
-    this.now = 'slap'; audio.sfx('slap'); her.settle('slapped');
+    this.now = 'slap'; audio.sfx('slap'); her.settle('slapped'); ctx.after(0.55, () => { this.g.keep('slap'); });
     const y0 = p.yaw, spin = Math.PI * 0.94;
     await ctx.tween(0.30, (k) => { p.yaw = y0 + spin * k; const q = smoothstep(0, 0.3, k); front(lerp(0.27, 0.175, q), lerp(0.56, 0.80, q)); hold.rot.set(0, p.yaw, 0.12 * k); pg.wrap(q, 0.17); }, ease.out);
     await ctx.tween(0.55, (k) => { p.yaw = y0 + spin + 0.10 * Math.sin(k * 15) * (1 - k); front(0.175, 0.80 + 0.012 * Math.sin(k * 20)); hold.rot.set(0, p.yaw, 0.12 * Math.cos(k * 14)); pg.flutter(0.35, 16); }, ease.linear);
@@ -452,7 +458,7 @@ class Prologue {
     this.now = 'white';
     await ctx.cutscene(async () => {
       her.settle('lookup');
-      await ctx.wait(0.55); audio.sfx('glass'); await ctx.wait(1.9);   // the last sign has just gone
+      await ctx.wait(0.55); audio.sfx('glass'); await ctx.wait(1.9); this.g.keep('after');   // the last sign has just gone
       her.settle('stand');
       await this.line('pro.7', 2.0); await ctx.wait(0.5);
       void her.play('empty'); await this.line('pro.8', 3.6);

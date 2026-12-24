@@ -21,6 +21,15 @@ wait 1
 use drop:hi
 until sounds
 until shown
+# there is powder left: two of hers side by side make a word, a third one does what it says
+wait 3
+hang 花 sky
+wait 5
+hang 火 sky
+wait 9
+hang 雨 sky
+wait 6
+until own
 until quiet
 until closed
 wait 4

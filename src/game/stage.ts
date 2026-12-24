@@ -433,7 +433,11 @@ export class Stage {
     this.aimed = at; this.own = own; this.goal(own !== undefined ? own : l![at][0]);
   }
   /** A small print of what is on the screen now, for the notebook. g.keep('nagi') has the caption pic.nagi.a of the story, which corrects itself later. */
-  keep(name: string, caption = name): void { game.keep(`${this.ctx.id}.${name}`, caption); }
+  keep(name: string, caption = name, near?: { /** what it is about, when that is small */ at: Where; /** metres around it */ r: number }): void {
+    const c = this.ctx, p = near && whereTo(near.at, t1); let box: { x: number; y: number; r: number } | undefined;
+    if (p && near && c.cam.project(p.x, p.y, p.z, spot)) { const x = spot.x, y = spot.y; if (c.cam.project(p.x, p.y + near.r, p.z, spot)) box = { x, y, r: Math.hypot(spot.x - x, spot.y - y) }; }
+    game.keep(`${c.id}.${name}`, caption, true, box);
+  }
   card(): Promise<void> { return game.card(); }
   /** On to the next place that exists (docs: src/game/climb.ts). */
   next(spawn?: string): Promise<void> { return game.next(spawn); }

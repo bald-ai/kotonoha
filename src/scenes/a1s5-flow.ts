@@ -142,7 +142,7 @@ export class Flow {
     g.look({
       id: 'road', at: [HOME.look[0], 0.04, HOME.look[2]], shot: { eye: [0, 1.6, HOME.look[2]], look: [0, 7.6, -8], fov: 52 }, spells: '門', fit: { at: [0, 7.6, -6.6], size: 21 }, tag: this.set.tag('board'), thing: 'flat stone in the road',
       when: () => !this.hold, about: { verb: 'look', needs: 'one step in the right place', kanji: 'the gate is the sign' },
-      enter: () => { if (this.turned) g.once('moon', () => { audio.cue('secret'); game.lex.see('月', `${g.place}:doorway`); }); },
+      enter: () => { if (this.turned) g.once('moon', () => { audio.cue('secret'); game.lex.see('月', `${g.place}:doorway`); ctx.after(0.8, () => { g.keep('doorway'); }); }); },
     });
     this.gap = g.look({
       id: 'gap', at: [0, 0.05, EYE[2]], shot: { eye: EYE, look: [0, EYE[1] + 0.06, -7.4], fov: 40, slide: SLIDE }, seconds: 1.1, when: () => this.awake && !this.hold && !this.turned && (this.sign === '日' || this.sign === '月'), thing: 'light on the road',
@@ -514,7 +514,7 @@ export class Flow {
   }
   private async flash(live: boolean): Promise<void> {
     const { gate, blade } = this.p, c = this.ctx; this.say('閃', '人', !live); this.melt(live); gate.feel('wide', { ring: 0 }); if (!live) { gate.settle(); return; }
-    await c.wait(0.4); for (let i = 0; i < 2; i++) { blade.k.value = 1.6; gate.now.gap = 1; fx.rays([0, 5, -6.4], { size: 5.2, n: 16, quiet: true, color: '#fff6dc' }); audio.sfx('sparkle'); await c.wait(0.12); blade.goal = this.asked >= 2 ? 0.2 : 0; gate.goal.gap = 0; await c.wait(0.22); } (c.player as Courier).scarf.mood = 'up'; await c.wait(0.8); (c.player as Courier).scarf.mood = 'free'; gate.feel('curious', { ring: 0 });
+    await c.wait(0.4); for (let i = 0; i < 2; i++) { blade.k.value = 1.6; gate.now.gap = 1; fx.rays([0, 5, -6.4], { size: 5.2, n: 16, quiet: true, color: '#fff6dc' }); audio.sfx('sparkle'); await c.wait(0.12); if (i) this.g.keep('flash'); blade.goal = this.asked >= 2 ? 0.2 : 0; gate.goal.gap = 0; await c.wait(0.22); } (c.player as Courier).scarf.mood = 'up'; await c.wait(0.8); (c.player as Courier).scarf.mood = 'free'; gate.feel('curious', { ring: 0 });
   }
   /** Peace and quiet. Six seconds in which nothing happens, on purpose. */
   private async quiet(live: boolean): Promise<void> {
@@ -525,7 +525,7 @@ export class Flow {
     const { gate, hands, dust } = this.p, c = this.ctx; this.say('閊', '山', !live); this.melt(live); gate.feel('wide', { ring: 0, brow: -0.4 }); if (!live) { gate.feel('cross', { ring: 0 }); gate.settle(); return; }
     await c.wait(0.4); for (const h of hands) h.set({ nod: 0.6, curl: 0.1 });
     for (let i = 0; i < 3; i++) { audio.sfx('creak', { pitch: -2 + i }); await c.tween(0.24, (k) => { gate.squash = Math.sin(k * Math.PI) * 1.2; }, ease.linear); }
-    audio.sfx('cork', { pitch: -8 }); gate.shock(1.2); fx.puff([0, 4.6, -5.6], { size: 2.4, quiet: true }); this.shed(10); c.cam.shake(0.25, 0.3); for (const h of hands) h.set({}); gate.feel('sleepy', { ring: 0 }); this.ctx.after(0.05, () => { if (this.sign === '山') this.ring.pop(); });
+    this.g.keep('stuck'); audio.sfx('cork', { pitch: -8 }); gate.shock(1.2); fx.puff([0, 4.6, -5.6], { size: 2.4, quiet: true }); this.shed(10); c.cam.shake(0.25, 0.3); for (const h of hands) h.set({}); gate.feel('sleepy', { ring: 0 }); this.ctx.after(0.05, () => { if (this.sign === '山') this.ring.pop(); });
   }
   private async bolted(live: boolean): Promise<void> { const { gate, bar } = this.p; this.say('閂', '', !live); this.melt(live); gate.feel('cross', { ring: 0 }); if (!live) { gate.settle(); return; } audio.sfx('bolt'); await this.ctx.tween(0.3, (k) => { bar.position.y = M.bar + 0.5 * (1 - k); }, ease.bounce); gate.shock(0.8); await this.ctx.wait(0.7); }
   /** 水門, a floodgate. */
@@ -627,7 +627,7 @@ export class Flow {
     // on its back sticks something white. A letter? She runs
     const her = c.player as Courier;
     void c.cam.play('back', 1.3); her.scarf.mood = 'up'; void her.walkTo([1.2, 0, 3.9], { speed: 5.2, face: [2.9, 3, -3] }).then(() => { her.scarf.mood = 'free'; her.lookAt([2.9, 4, -3]); });
-    await c.until(() => c.time >= T0 + 11);
+    await c.until(() => c.time >= T0 + 11); this.g.keep('turned');
     // 11.0: silence. The doors swing open, night comes through
     her.lookAt(null); void her.turnTo(Math.PI);
     this.fall(5); gate.feel('wide', { ring: 0, swing: 1, ears: 1 }); gate.lookAt(0, 4, -80); audio.sfx('gate'); audio.sfx('creak', { delay: 0.4 }); audio.loop('river', 0.35); await c.wait(0.9); void c.cam.play('valley', 4.6);

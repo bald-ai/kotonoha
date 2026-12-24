@@ -3,6 +3,12 @@ import type { BookPlace, BookWord, GamePort, LeafView, OldClimb, SignView } from
 import { bus } from '../../core/events';
 import { placesAll, placeTitle } from '../../game/climb';
 import { fuse, KANJI, kanji, WORDS } from '../../lang';
+import { ALBUM } from '../../game/album';
+import { str, type StrId } from '../../game/strings';
+import { snaps } from '../snaps';
+
+/** Something that looks like a print from far away. */
+function fake(id: string, k: number): void { if (snaps.get(id)) return; const c = document.createElement('canvas'); c.width = 480; c.height = 296; const g = c.getContext('2d')!, d = g.createLinearGradient(0, 0, 0, 296), T = ['#f0b04a', '#3f6e8c', '#7d9a5c', '#c8504a']; d.addColorStop(0, '#dfe6df'); d.addColorStop(1, T[k % 4]); g.fillStyle = d; g.fillRect(0, 0, 480, 296); g.fillStyle = '#2b2430'; g.beginPath(); g.arc(150 + k * 60, 190, 46, 0, 7); g.fill(); snaps.put(id, c.toDataURL('image/jpeg', 0.8)); }
 
 const guess = new Map<string, string>([['木', 'tree'], ['川', '']]);
 const known = new Set(['山', '日', '月', '火', '水', '明', '林', '人']);
@@ -28,7 +34,10 @@ export function mockGame(): GamePort {
     ],
     lookup, setGuess: (k, t) => { const g = [...k].length === 1 ? k : (WORDS.find((w) => w.id === k)?.kanji ?? k); if (t) guess.set(g, t); else guess.delete(g); },
     kana: () => (/empty/.test(location.hash) ? { hira: new Set<string>(), kata: new Set<string>() } : FULL ? { hira: new Set('あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんがぎ'), kata: new Set('アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲンードガ') } : { hira: new Set('かわにたこいやまみずきつゆが'), kata: new Set('ドアヨシライト') }),
-    pictures: () => [{ id: 'nagi', caption: '"Tegami is here. Your Tegami?"' }, { id: 'frogs', caption: '"A fox?" "No. That\'s Tegami."' }, { id: 'stone', caption: 'A very small stone.' }],
+    album: () => (/empty/.test(location.hash) ? [] : (['a1s1', 'a1s2'] as const).map((id, k) => ({
+      id, place: (k ? 'a1.shrine' : 'a1.trailhead') as BookPlace['place'], title: k ? 'Two Who Never Met' : 'The Smallest Stone', act: 1, here: k === 0,
+      pics: ALBUM[id].map((n, i) => { const taken = (i + k) % 3 !== 2; if (taken) fake(`${id}.${n}`, i + k); return { id: `${id}.${n}`, caption: str(`pic.${n}.${taken ? 'a' : 'q'}` as StrId), taken }; }),
+    }))), pictures: () => [{ id: 'nagi', caption: '"Tegami is here. Your Tegami?"' }, { id: 'frogs', caption: '"A fox?" "No. That\'s Tegami."' }, { id: 'stone', caption: 'A very small stone.' }],
     envelope: () => (FULL ? 'テレザへ' : ''), goal: () => null, said: () => [], help: () => null, askHelp: () => {}, back: () => false, out: () => {},
     climb: () => (/climb=done/.test(location.hash) ? 'done' : 'going'), places: () => [{ id: 'a1s1', title: 'The Smallest Stone', act: 1 }, { id: 'a1s2', title: 'Two Who Never Met', act: 1 }, { id: 'a1s3', title: 'The Guard Is Not Tired', act: 1 }],
     oldClimbs: () => { // #found=2

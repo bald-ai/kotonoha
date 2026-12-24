@@ -23,4 +23,7 @@ until apart                # the mirror was two all the time
 put 日 both/0
 put 月 both/1
 expect met
+wait 9
+hang 川 toy/0              # the mirrors stay a toy: a river of stars
+wait 11
 use exit

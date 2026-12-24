@@ -41,3 +41,14 @@ test('from following her to a close-up and back: straight there, never past it',
   void r.play('play', 1.8); let low = 99; for (let i = 0; i < 240; i++) { r.update(1 / 60); low = Math.min(low, r.look.x); }
   near(r.look.x, 8.5, 0.05); assert.ok(low > 8.2, `swings out to ${low}`);
 });
+test('holds() says of a shot what the picture itself would show', () => {
+  const S = { look: [2, 1.5, -1], yaw: 25, pitch: 18, fov: 22, frame: [14, 8], tall: { frame: [9, 13] } };
+  for (const [w, h] of [[1280, 720], [390, 844]]) {
+    const r = new CameraRig(), q = { x: 0, y: 0 }; r.shots = { main: S, C }; r.resize(w, h); r.cut('main'); let yes = 0, no = 0;
+    for (let i = 0; i < 400; i++) {
+      const p = { x: 2 + Math.sin(i * 12.9) * 9, y: 1.5 + Math.sin(i * 7.7) * 6, z: Math.cos(i * 3.1) * 9 }, inside = r.project(p.x, p.y, p.z, q) && q.x >= w * 0.05 && q.x <= w * 0.95 && q.y >= h * 0.05 && q.y <= h * 0.95;
+      assert.equal(r.holds(S, [p]), inside, `${p.x} ${p.y} ${p.z} at ${q.x} ${q.y}`); if (inside) yes++; else no++;
+    }
+    assert.ok(yes > 20 && no > 20, `${yes} ${no}`); assert.equal(r.holds(C, [{ x: 2.5, y: 3.85, z: -3.5 }]), false, 'a fixed eye is a view of its own');
+  }
+});

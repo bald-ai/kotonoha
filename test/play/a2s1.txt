@@ -2,9 +2,13 @@
 until woke
 wait 3
 use word:ki
-until named.a2s1.き
-wait 3
+# one light on the board with two signs: it squeaks. Down again, and to the other one
+use board:kawa
+wait 2
+use board:kawa
+use board:ki
 use word:kawa
+use board:kawa
 until named.a2s1.かわ
 wait 8
 use crank
@@ -22,7 +26,11 @@ use word:kachi
 use board:raft
 until tour
 wait 12
-use logs
+use logs &
+wait 7
+use logs &               # he bows deeper. So does she
+wait 2.6
+use logs &
 until wani
 wait 14
 use word:kame

@@ -109,7 +109,7 @@ export class Hand {
     const d = this.desk, g = this.game, fan = new Fan(d, g, g.leaves()), table = el('div', 'fuse');
     fan.root.prepend(table); fan.root.classList.add('bag');
     // The lesson stands where her fingers are, until two signs have become one for the first time. Three times is enough: it lies across the picture.
-    const tip = g.canJoin() && !craft().joined && (craft().told = (craft().told ?? 0) + 1) <= 3 ? el('div', 'fan-tip paper s', el('i', 'shade'), picture('drag'), verse(str('nud.fuse'))) : null; if (tip) fan.root.append(tip);
+    const tip = g.canJoin() && !craft().joined && !document.querySelector?.('.nudge.on') /* one strip of paper at a time */ && (craft().told = (craft().told ?? 0) + 1) <= 3 ? el('div', 'fan-tip paper s', el('i', 'shade'), picture('drag'), verse(str('nud.fuse'))) : null; if (tip) fan.root.append(tip);
     const bag = { fan, table, tip, busy: false, close: () => { if (this.bag !== bag) return; this.bag = null; offKeys(); this.answered(q); fan.close(); } }, q: Question = { close: bag.close };
     this.ask(q); this.bag = bag;
     fan.onPick = (id) => {
@@ -202,7 +202,7 @@ export class Hand {
       for (const s of ['hira', 'kata'] as const) for (const r of CHART_ROWS) { if (r.row === 'nn') continue; const list = r.row === 'w' ? [...r[s], ...(CHART_ROWS.find((q) => q.row === 'nn')?.[s] ?? [])] : r[s], have = list.filter((c) => c && own.has(c)); if (have.length) rows.append(el('span', 'spell-row', ...have.map((c) => key(c)))); }
       const charted = (g: string) => CHART_ROWS.some((r) => r.hira.includes(g) || r.kata.includes(g)), small = a.signs.filter((s) => !charted(s.glyph) && !(a.marks.length && /dakuten/.test(kanaOf(s.glyph)?.mark ?? '')));
       if (small.length) rows.append(el('span', 'spell-row', ...small.map((s) => key(s.glyph, 'small'))));
-      if (a.leaves?.length) rows.append(el('span', 'spell-row pics', ...a.leaves.map((l) => { const b = button('spell-pic', l.glyph, () => { d.sfx('leaf'); set(text, leaf === l.id ? null : l.id, middle(b)); }, leafFace(l, this.game.lookup(l.glyph), rem() * 3.7)); b.dataset.k = `leaf:${l.id}`; return b; })));
+      if (a.leaves?.length) rows.append(el('i', 'spell-break'), el('span', 'spell-row pics', ...a.leaves.map((l) => { const b = button('spell-pic', l.glyph, () => { d.sfx('leaf'); set(text, leaf === l.id ? null : l.id, middle(b)); }, leafFace(l, this.game.lookup(l.glyph), rem() * 3.7)); b.dataset.k = `leaf:${l.id}`; return b; })));
       const marks: ['rain' | 'bubble', HTMLButtonElement][] = a.marks.map((m) => { const b = button('spell-mark', str(m === 'rain' ? 'spell.rain' : 'spell.bubble'), () => { const x = marked(last(), m); if (x) { d.sfx('inkdrop'); set(text.slice(0, -1) + x, leaf, middle(b)); } }, svg('0 0 32 32', m === 'rain' ? '<path d="M11 7c4 6 5 9 5 11a4.500 4.500 0 0 1-9 0c0-2 1-5 4-11zM23 11c3.500 5 4 7 4 9a4 4 0 0 1-8 0c0-2 1-4 4-9z"/>' : '<circle cx="16" cy="16" r="7.500"/><path d="M12.500 13.500a5 5 0 0 1 3.500-2.500"/>', `mark-${m}`)); b.dataset.k = `option:${m}`; return [m, b]; });
       const undo = button('spell-undo', str('spell.undo'), () => { typed = ''; d.sfx('unhang'); if (text) set([...text].slice(0, -1).join(''), leaf); else set(text, null); }, svg('0 0 32 32', '<path d="M12 9l-6 6 6 6M7 15h12a7 7 0 0 1 0 13h-3"/>')); undo.dataset.k = 'back';
       const go = button('btn', str('spell.go'), () => { d.sfx('pool'); end({ text, leaf }); }, str('spell.go')); go.dataset.k = 'spell:go';

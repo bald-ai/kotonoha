@@ -6,7 +6,7 @@
 import { keep } from '../core/keep';
 import { bus } from '../core/events';
 import { store } from '../core/store';
-import type { BookPlace, BookWord, GamePort, SignView } from '../game/ports';
+import type { AlbumPage, BookPlace, BookWord, GamePort, SignView } from '../game/ports';
 import { climbOf, CLIMB, placeTitle } from '../game/climb';
 import { pictureOf } from '../game/doodles';
 import { str } from '../game/strings';
@@ -62,13 +62,13 @@ export class Book {
     root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', str('book.title'));
     this.narrow = d.stage.width <= d.stage.height; root.classList.toggle('narrow', this.narrow); this.list = this.spreads();
     let to = this.list.findIndex((s) => s.key === memory().at);
-    if (typeof where === 'string') to = this.list.findIndex((s) => s.tab === where);
+    if (typeof where === 'string') to = this.tabAt(where);
     else if (where) { to = this.findWord(where.word); } else { const sheet = ready(this.game).findIndex((x) => freshPrint(x.id)), fresh = this.news(); if (sheet >= 0) to = this.list.findIndex((x) => x.key === `prints.${this.narrow ? sheet : sheet - (sheet % 2)}`); else if (fresh >= 0) to = fresh; } // a sheet that has just come from the printer lies on top
     this.at = Math.max(0, to);
 
     const tabs = el('nav', 'nb-tabs');
     const has = new Set(this.list.map((x) => x.tab));
-    for (const t of TABS) { if (!has.has(t)) continue; const b = button(`nb-tab t-${t}`, str(`book.${t}`), () => { const i = this.list.findIndex((s) => s.tab === t); if (i >= 0) this.go(i); }, words(this.narrow ? str(`book.${t}`).replace(/^The (.)/, (_m, c: string) => c.toUpperCase()) : str(`book.${t}`))); b.dataset.k = `option:${t}`; tabs.append(b); }
+    for (const t of TABS) { if (!has.has(t)) continue; const b = button(`nb-tab t-${t}`, str(`book.${t}`), () => { const i = this.tabAt(t); if (i >= 0) this.go(i); }, words(this.narrow ? str(`book.${t}`).replace(/^The (.)/, (_m, c: string) => c.toUpperCase()) : str(`book.${t}`))); b.dataset.k = `option:${t}`; tabs.append(b); }
     const back = button('nb-turn prev', str('book.prev'), () => this.go(this.at - 1), svg('0 0 60 60', '<path class="corner" d="M4 60C6 34 16 16 40 4 34 24 26 44 4 60z"/><path class="corner-l" d="M4 60C6 34 16 16 40 4"/>')), next = button('nb-turn next', str('book.next'), () => this.go(this.at + 1), svg('0 0 60 60', '<path class="corner" d="M56 60C54 34 44 16 20 4 26 24 34 44 56 60z"/><path class="corner-l" d="M56 60C54 34 44 16 20 4"/>'));
     back.dataset.k = 'option:prev'; next.dataset.k = 'option:next';
     const close = button('nb-close', str('book.close'), () => this.close(), knows(this.game, '閉') ? inkGlyph('閉', rem() * 1.9, { color: '#fbf2df', weight: 1.1 }) : svg('0 0 40 40', '<path d="M10 9c7 6 13 13 20 22M30 9C23 16 17 23 10 31"/>')); close.dataset.k = 'close';
@@ -102,21 +102,23 @@ export class Book {
     if (!book.length) out.push({ key: 'words', tab: 'words', left: () => this.empty('emp.words'), right: () => el('div', 'nb-in') });
     for (const p of book) for (let k = 0; k * PER_PAGE < p.words.length; k++) out.push({ key: `${p.place}.${k}`, tab: 'words', left: () => this.place(p, k), right: () => this.word(p) });
     const prints = this.printPages(); // what she prints herself comes first, then what the way has kept
-    const pics = this.game.pictures(), none = () => el('div');
+    const album = this.game.album(), none = () => el('div'), each = (n: number, fn: (p: AlbumPage, k: number) => Spread): void => { if (!album.length && !prints.length) out.push({ key: 'pictures', tab: 'pictures', left: () => this.empty('emp.pictures'), right: none }); for (const p of album) for (let k = 0; k * n < p.pics.length; k++) out.push(fn(p, k * n)); };
     if (this.narrow) {
       out.push({ key: 'sounds', tab: 'sounds', left: () => this.shell(), right: none }, { key: 'sounds.2', tab: 'sounds', left: () => this.house(), right: none });
       prints.forEach((page, i) => out.push({ key: `prints.${i}`, tab: 'pictures', left: page, right: none }));
-      for (let k = 0; (k === 0 && !prints.length) || k * 2 < pics.length; k++) out.push({ key: `pictures.${k}`, tab: 'pictures', left: () => this.pictures(k * 2), right: none });
+      each(2, (p, k) => ({ key: `pictures.${p.id}.${k}`, tab: 'pictures', left: () => this.pictures(p, k, k === 0), right: none }));
       out.push({ key: 'envelope', tab: 'envelope', left: () => this.envelope(), right: none }); return out;
     }
     out.push({ key: 'sounds', tab: 'sounds', left: () => this.shell(), right: () => this.house() });
     for (let i = 0; i < prints.length; i += 2) out.push({ key: `prints.${i}`, tab: 'pictures', left: prints[i], right: prints[i + 1] ?? (() => el('div', 'nb-in')) });
-    for (let k = 0; (k === 0 && !prints.length) || k * 4 < pics.length; k++) out.push({ key: `pictures.${k}`, tab: 'pictures', left: () => this.pictures(k * 4), right: () => this.pictures(k * 4 + 2) });
+    each(4, (p, k) => ({ key: `pictures.${p.id}.${k}`, tab: 'pictures', left: () => this.pictures(p, k, true), right: () => this.pictures(p, k + 2, false) }));
     out.push({ key: 'envelope', tab: 'envelope', left: () => this.envelopeText(), right: () => this.envelope() });
     return out;
   }
   /** One page for every sheet she can read, and one for the next that is still at the printer's. */
   private printPages(): (() => HTMLElement)[] { const all = ready(this.game); if (!all.length) return []; return [...all.map((s) => () => printPage(this.desk, s, () => { if (this.root) { this.fill(); this.stage.querySelector<HTMLElement>(`[data-k="option:print.${s.id}"]`)?.focus({ preventScroll: true }); } })), ...(more(this.game) ? [() => nextPage()] : [])]; }
+  /** Where a tab opens. The pictures: at the page of the place she is in, unless a sheet of the printer's waits to be printed. */
+  private tabAt(t: Tab): number { const here = t === 'pictures' && !ready(this.game).some((x) => freshPrint(x.id)) ? this.list.findIndex((s) => s.key === `pictures.${this.game.album().find((p) => p.here)?.id}.0`) : -1; return here >= 0 ? here : this.list.findIndex((s) => s.tab === t); }
   private news(): number { const done = new Set(memory().stamped), p = this.game.book().find((x) => x.words.some((w) => w.state === 'known' && !done.has(w.id))); if (!p) return -1; const w = p.words.find((x) => x.state === 'known' && !done.has(x.id))!; this.picked.set(p.place, w.id); return this.findWord(w.id); }
   private findWord(id: string): number { for (const p of this.game.book()) { const i = p.words.findIndex((w) => w.id === id); if (i >= 0) { this.picked.set(p.place, id); return this.list.findIndex((s) => s.key === `${p.place}.${Math.floor(i / PER_PAGE)}`); } } return -1; }
   private remember(): void { memory().at = this.list[this.at]?.key ?? ''; store.touch(); }
@@ -297,13 +299,15 @@ export class Book {
     return b;
   }
 
-  private pictures(from: number): HTMLElement {
-    const box = el('div', 'nb-in nb-pictures'), all = this.game.pictures(), some = all.slice(from, from + 2);
-    if (!all.length && from % 4 === 0) return this.empty('emp.pictures');
-    some.forEach((p, i) => {
-      const f = el('figure', 'nb-print'), src = snaps.get(p.id), sign = climbOf(CLIMB.map((c) => c.id)).find((c) => p.id.startsWith(c.id) || p.id === c.place)?.sign;
-      const pic = el('div', 'nb-photo'); if (src) { const im = el('img'); im.src = src; im.alt = ''; im.draggable = false; pic.append(im); } else { pic.classList.add('blank'); if (sign) pic.append(inkLater(sign, this.em * 6, { color: '#cbbd9e', thirst: 0.7 })); }
-      const cap = el('figcaption', 'pencil'); if (p.was) cap.append(el('s', '', p.was), ' '); cap.append(words(p.caption)); f.style.rotate = `${[-1.4, 1.1, 0.8, -0.9][(from + i) % 4]}deg`; f.append(pic, cap); box.append(f);
+  /** Two pictures of a place, or the pencil corners where they belong. */
+  private pictures(p: AlbumPage, from: number, head: boolean): HTMLElement {
+    const box = el('div', 'nb-in nb-pictures'), sign = CLIMB.find((c) => c.id === p.id)?.sign ?? '';
+    if (head) { const h = el('header', 'nb-album'); if (sign) h.append(inkLater(sign, this.em * 1.9, { color: ACT_TONE[p.act] ?? ACT_TONE[1], thirst: 0.5 })); h.append(el('span', 'pencil', words(p.title))); box.append(h); }
+    p.pics.slice(from, from + 2).forEach((x, i) => {
+      const f = el('figure', 'nb-print'), src = x.taken ? snaps.get(x.id) : undefined, pic = el('div', 'nb-photo'); f.style.rotate = `${[-1.4, 1.1, 0.8, -0.9][(from + i) % 4]}deg`;
+      if (!x.taken) { pic.classList.add('want'); pic.append(svg('0 0 226 124', '<path d="M4 26C3 16 4 8 5 4 12 3 20 3 28 4M198 3C206 4 214 3 222 5 223 11 222 20 223 27M223 98C222 106 223 114 221 120 213 121 206 120 199 121M27 121C19 120 12 121 5 120 4 113 5 106 4 97"/>', 'nb-corners'), el('p', 'pencil', words(x.caption))); f.append(pic); box.append(f); return; }
+      if (src) { const im = el('img'); im.src = src; im.alt = ''; im.draggable = false; pic.append(im); } else { pic.classList.add('blank'); if (sign) pic.append(inkLater(sign, this.em * 6, { color: '#cbbd9e', thirst: 0.7 })); }
+      const cap = el('figcaption', 'pencil'); if (x.was) cap.append(el('s', '', x.was), ' '); cap.append(words(x.caption)); f.append(pic, cap); box.append(f);
     });
     return box;
   }

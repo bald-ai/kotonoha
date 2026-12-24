@@ -2,6 +2,7 @@
  * I-3, what happens. The rules are the systems' (src/game); this is the order of events, the jokes and the timing.
  * Spec: docs/acts/act1.md §4. Facts of this place: bench, woke, rest, t1 t2 t3, mori, echo (g.mark); named: named.a1s3.火山, .休火山 …
  */
+import { Vector3 } from 'three';
 import { audio } from '../audio/index.ts';
 import type { Courier } from '../chars';
 import type { SceneCtx } from '../core/scene';
@@ -9,6 +10,7 @@ import { ease } from '../core/ease';
 import { MOODS } from '../core/mood';
 import { store } from '../core/store';
 import { game, stage, type Stage } from '../game';
+import { v3 } from '../game/stage';
 import { ink } from '../ink/app';
 import { len2, type V2, type V3 } from '../kit/geo';
 import type { Face } from '../kit/arch';
@@ -19,7 +21,7 @@ import { Grove, NEST } from './a1s3.world';
 import { Life } from './a1s3.life';
 
 const TREES = ['r1', 'r2', 'r3'] as const, DONE = ['t1', 't2', 't3'] as const, WORDS = ['one', 'two', 'three'] as const;
-const PLACE = [AT.r1, AT.r2, AT.r3] as const;
+const PLACE = [AT.r1, AT.r2, AT.r3] as const, CROWN = new Float32Array(8);
 type I = 0 | 1 | 2;
 /** The facts of this place, kept at hand: asked many times a frame, and asking the store builds a key every time. */
 const FACTS = ['rest', 'woke', 'mori', 't1', 't2', 't3', 'hayashi', 'echo', 'below'] as const;
@@ -79,6 +81,7 @@ export class Play {
     // ── what she can do, in the order of play
     this.bench(); this.ringGuard(); await ctx.breathe(); this.hillNames(); this.hillRests(); await ctx.breathe();
     for (const i of [0, 1, 2] as const) this.ringTree(i);
+    this.crown();
     this.onward(); this.secret(); this.touches();
 
     await ctx.breathe(); new Life(ctx, v, g, p.stumps); await ctx.breathe();
@@ -113,7 +116,7 @@ export class Play {
     this.dress(); this.goals(); this.score(); this.look(7);
     if (this.where() === 'main' && !is.woke) { ctx.cam.cut({ ...ctx.cam.shots.main, look: [0.2, 6.1, -3.3], frame: [36.5, 20.5] }); void ctx.opened.then(() => ctx.cam.play('main', 6.5)); } else ctx.cam.cut(this.where());
     void (async () => {
-      await ctx.opened; this.open = true; this.wantShot = this.where();
+      this.crowned(); await ctx.opened; this.open = true; this.wantShot = this.where();
       if (!is.rest) void g.tell('s13.arrive');
       void this.duty(); void this.snoring();
       if (DONE.filter((t) => is[t]).length > 1 && !is.hayashi) { g.confirm('林', 'trees', { quiet: true }); g.take('林'); this.fact('hayashi'); }
@@ -292,7 +295,7 @@ export class Play {
       await ctx.wait(1.5);
     }, { home: 0 });
     // Skipped or watched: from here on it is like this.
-    v.his.set(1); v.asleep(); v.guard.lookAt(null); g.take('休'); g.confirm('休', 'guard', { quiet: true }); void v.spill('rest', 0.01); if (!ctx.reveal.isOpen(0)) ctx.reveal.set(0, this.daylight); this.fact('rest'); this.done(mine);
+    v.his.set(1); v.asleep(); v.guard.lookAt(null); g.take('休'); g.confirm('休', 'guard', { quiet: true }); void v.spill('rest', 0.01); if (!ctx.reveal.isOpen(0)) ctx.reveal.set(0, this.daylight); this.fact('rest'); this.done(mine); g.keep('rest', 'rest', { at: { pos: v.guard.pos, lift: 1.2 }, r: 2.4 });
     this.floors(); this.goals(); this.score(); game.openJoining();
     this.look(6); void this.home(1.8); void g.tell('s13.rest');
     // A hint, not a notice board: gone when she has joined two signs, when she climbs the stairs (up there the hill needs the room), or when it has been read.
@@ -412,16 +415,43 @@ export class Play {
     const many = (n: number) => async () => { await this.plant(i, n); };
     g.ring({
       id: TREES[i], at: [P[0], P[1] + 0.95, P[2] + 0.1], foot: { at: [P[0], P[1] + 0.12, P[2] + 0.2], r: 0.95 }, drawn: false, r: 0.46, stand: [AT.lift[0], AT.lift[2] + 0.05], thing: 'empty ring of stones', clue: { at: v.place.hayashi.faces.front.at, name: 'stone with the small trees' },
-      when: () => is.rest && !is[DONE[i]] && !is.mori && !this.show, wants: () => (ctx.named('休火山') ? ['木'] : null),
+      when: () => is.rest && !is[DONE[i]] && !is.mori && !this.show && !this.word1(), wants: () => (ctx.named('休火山') ? ['木'] : null),
       about: { verb: 'plant', needs: '木', kanji: '木 + 木 is 林, and a third one makes 森', funny: 'tree, burnt match, ash' },
       signs: { 木: many(1), 林: many(2), 森: many(3) },
       other: async (s) => { if (s === '火' || s === '水' || s === '休') { v.fx.many(s === '火' ? 'flame' : s === '水' ? 'drop' : 'leaf', 14, [P[0], P[1] + 0.3, P[2]], { v: [0, s === '水' ? 3 : 1, 0], kick: 0.6, g: s === '水' ? 8 : 0, life: 0.9, size: s === '水' ? 0.08 : 0.24, over: 0.6, color: '#5c97c4' }); audio.sfx(s === '火' ? 'light' : s === '水' ? 'splash' : 'leaves'); if (s === '火' && !ctx.named('休火山')) { void v.hill.play('sky'); } await ctx.wait(1.2); return true; } return false; },
     });
   }
 
+  // ── beside the word
+  /** Over the first tree that stays stands its word, and beside the word there is room. She writes on, and the wood does the same: 木, 木木, 森. The other two rings are only moss from then on. */
+  private readonly free3 = new Vector3(0, -60, 0); private over!: ReturnType<typeof ink.signs>;
+  private standing(): I[] { return ([0, 1, 2] as I[]).filter((k) => is[DONE[k]]); }
+  private word1(): boolean { return this.ctx.named('休火山') && !is.mori && this.standing().length > 0; }
+  private crown(): void {
+    const { g, ctx, v } = this; this.over = ink.signs(ctx, 1); this.over.add('木', { position: [0, -60, 0], size: 2, style: 'ink', wet: 0.3, opacity: 0 });
+    const grow = (n: number) => async (): Promise<void> => { const up = this.standing(), next = up.length === 1 ? (up[0] === 0 ? 1 : 0) : ([0, 1, 2] as I[]).find((k) => !up.includes(k)); if (next !== undefined) await this.plant(next as I, n); };
+    g.ring({
+      id: 'crown', at: { pos: this.free3 }, r: 0.95, stand: [AT.lift[0], AT.lift[2] + 0.05], thing: 'gold ring over the trees', clue: { at: v.place.hayashi.faces.front.at, name: 'stone with the small trees' },
+      when: () => this.word1() && !this.show, wants: () => ['木'], about: { verb: 'write on a word', needs: '木 beside 木, and one more on top', kanji: '木 + 木 is 林, and a third one makes 森', funny: '人 beside the tree is 休: the fox lies down there' },
+      signs: { 木: grow(1), 林: grow(2), 森: grow(3) },
+      other: async (s) => {
+        if (s === '人' && this.standing().length === 1) { // that is the word of this place, too
+          const P = PLACE[this.standing()[0]]; this.show++; try { this.over.setChar(0, '休'); audio.sfx('leaves', { gain: 0.5 }); g.fox.show([P[0] + 0.9, P[1], P[2] + 1.2], -0.6); g.fox.settle('sleep'); audio.sfx('snore', { gain: 0.35, pitch: 9 }); await ctx.wait(3.4); this.over.setChar(0, '木'); g.fox.follow(); } finally { this.show--; } return true;
+        }
+        if (game.gag && g.knows(s)) await game.gag(s, { at: v3(this.free3), size: 1.2, ctx }); else audio.sfx('leaf'); return true;
+      },
+    });
+  }
+  /** Word and ring go where they belong: over the only tree, or between two of them. */
+  private crowned(): void {
+    const up = this.standing(), on = this.word1() && up.length < 3, F = this.free3; if (!on) { this.over.setOpacity(0, 0); F.set(0, -60, 0); return; }
+    const A = PLACE[up[0]], B = PLACE[up[1] ?? up[0]], side = up.length === 2 ? 0 : up[0] === 0 ? 1 : -1, x = (A[0] + B[0]) / 2 - side * 0.35, y = Math.max(A[1], B[1]) + 7.0, z = (A[2] + B[2]) / 2 + 0.5, k = up.length === 2 ? 2.7 : 2.2;
+    F.set(side ? x + side * 2.3 : x, side ? y : y + 2.5, z); this.over.setChar(0, up.length === 2 ? '林' : '木'); const p = CROWN; p[0] = x; p[1] = y; p[2] = z; p[3] = k; p[4] = p[5] = p[6] = 0; p[7] = 1; this.over.put(0, p); void this.ctx.tween(0.6, (q) => { this.over.setOpacity(0, q); });
+  }
+
   private async plant(i: I, count: number): Promise<void> {
     const { ctx, g, v } = this;
-    for (const r of g.rings) if (r.def.id === TREES[i]) r.clear();
+    for (const r of g.rings) if (r.def.id === TREES[i] || r.def.id === 'crown') r.clear();
     await this.free();
     if (!ctx.named('休火山')) { await this.burns(i); return; }
     // The hill is asleep: it stays.
@@ -432,9 +462,9 @@ export class Play {
       await Promise.all(spots.map(async (k, n) => { await ctx.wait(n * 0.35); await this.grows(k, 1.5); void v.spill(WORDS[k]); this.fact(DONE[k]); }));
       for (const r of g.rings) if (r.def.id === 'r1' || r.def.id === 'r2' || r.def.id === 'r3') if (is[DONE[TREES.indexOf(r.def.id)]]) r.solved();
       this.score();
-      if (!last) { const up = [0, 1, 2].filter((k) => is[DONE[k]]); if (up.length === 2 && !is.hayashi) await this.pair(up[0] as I, up[1] as I); }
+      if (!last) { const up = [0, 1, 2].filter((k) => is[DONE[k]]); if (up.length === 2 && !is.hayashi) { this.over.setOpacity(0, 0); /* it slides together with the new one */ await this.pair(up[0] as I, up[1] as I); } }
       if (last) { if (!is.hayashi) { g.confirm('林', 'trees', { quiet: true }); g.take('林'); this.fact('hayashi'); } await this.forest(); }
-    } finally { this.show--; if (!is.mori) { this.look(3); void this.home(1.6); } }
+    } finally { this.show--; this.crowned(); if (!is.mori) { this.look(3); void this.home(1.6); } }
   }
   private async grows(i: I, seconds: number): Promise<void> {
     const { ctx, v } = this, P = PLACE[i];
@@ -457,7 +487,7 @@ export class Play {
         h.onSpit = null; audio.sfx('pon', { pitch: -3 }); const T = 0.62, g0 = 9;
         v.fx.one('spark', [c.x, c.y, c.z], { v: [(top[0] - c.x) / T, (top[1] - c.y) / T + 0.5 * g0 * T, (top[2] - c.z) / T], g: g0, life: T + 0.05, size: 0.13, color: '#ffa53f' }); v.fx.many('soot', 3, [c.x, c.y, c.z], { v: [0, 1.2, 0], life: 1.1, size: 0.34 }); ctx.after(T, () => hit());
       };
-      void h.play('spit'); await Promise.race([flown, ctx.wait(3)]);
+      void h.play('spit'); await Promise.race([flown, ctx.wait(3)]); ctx.after(0.75, () => { g.keep('burnt', 'burnt', { at: [P[0], P[1] + 2.6, P[2]], r: 4 }); });
       audio.sfx('light'); audio.loop('fire', 0.6); const H = t.h, ends = [[0, 0.97], [-0.40, 0.69], [0.42, 0.73], [-0.22, 0.45], [0.22, 0.45], [0, 0.68]] as const;
       for (let k = 0; k < 9; k++) for (const [x, y] of ends) v.fx.many('flame', 1, [P[0] + x * H, P[1] + y * H, P[2] + 0.35], { v: [0, 0.9, 0], kick: 0.25, spread: 0.42, life: 0.62, size: 0.62, delay: k * 0.11 + 0.10 * Math.abs(x) }); v.fx.many('soot', 12, [P[0], P[1] + 4.6, P[2]], { v: [0, 1.6, 0], kick: 0.5, life: 1.9, size: 0.62, spread: 0.9, over: 0.9, delay: 0.3 });
       await t.char(0.95); audio.loop('fire', 0); h.lookAt(null); h.settle(flood ? 'proud' : 'stand'); await ctx.wait(0.55);
@@ -575,7 +605,7 @@ export class Play {
     g.look({
       id: 'root', at: [AT.secret[0], s.at.stand[1] - 0.12, AT.secret[2]], drawn: false, mossy: true, when: () => is.rest && !this.show && !(is.mori && this.up), seconds: 1.4,
       shot: { eye: [AT.secret[0] + 0.25, 1.22, AT.secret[2] + 0.18], look: [T[0], 2.3, T[2]], fov: 52 },
-      enter: () => { ctx.after(0.7, () => { g.confirm('本', 'root', { at: [T[0], 4.9, T[2]] }); g.once('hon', () => { audio.cue('secret'); g.take('本', [T[0], 2.6, T[2]]); }); }); },
+      enter: () => { ctx.after(0.7, () => { g.confirm('本', 'root', { at: [T[0], 4.9, T[2]] }); g.once('hon', () => { audio.cue('secret'); g.take('本', [T[0], 2.6, T[2]]); }); ctx.after(1.0, () => { g.keep('hon'); }); }); },
     });
   }
   private milestone(f: Face): void {

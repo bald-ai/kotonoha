@@ -25,10 +25,12 @@ export const SHOTS = {
   garden: { look: [12.6, 2.1, -10.6], yaw: 16, pitch: 11, fov: 38, frame: [15.5, 8.7], parallax: 0.5 },
   moon: { look: [-5.0, 3.5, -12], yaw: 13, pitch: 8.5, fov: 38, frame: [22, 12.4], parallax: 0.4 },
   wani: { look: [-7.3, 1.05, -3.2], yaw: -9, pitch: 12, fov: 38, frame: [14.4, 8.1], parallax: 0.5 },
+  /** Close to the four of them and to her, for whoever wants to know who is the most polite. */
+  bows: { look: [-6.2, 0.9, -4.0], yaw: -12, pitch: 20, fov: 36, frame: [10.5, 5.91], parallax: 0.5 },
   kame: { look: [3.0, 1.8, -1.5], yaw: -17, pitch: 13, fov: 40, frame: [16.8, 9.45], parallax: 0.5 },
   /** On the way from the garden to the moon the eye rises over the island, or a board would fly into its face. */
   over: { look: [5.0, 2.4, -11.4], yaw: 3, pitch: 27, fov: 38, frame: [24, 13.5], parallax: 0.3 },
-  eye: { look: [-1.42, 1.22, -0.7], yaw: -12, pitch: 7, fov: 40, frame: [7.6, 4.28], parallax: 0.4 },
+  eye: { look: [-1.42, 1.22, -0.7], yaw: -12, pitch: 7, fov: 52, frame: [7.6, 4.28], parallax: 0.4 },
   rise: { look: [3.0, 3.4, -4.4], yaw: 6, pitch: 10, fov: 40, frame: [24, 13.5], parallax: 0.4 },
   leave: { look: [3.0, 4.6, -10], yaw: 0, pitch: 9, fov: 30, frame: [31, 17.4], parallax: 0.4 },
 } satisfies Record<string, Shot> & { main: Shot };
@@ -84,6 +86,8 @@ export const WALK = {
 export const LOGS = {
   drift: [[-9.5, -1.2, 1.15], [-8.0, 0.2, 1.85], [-11.4, 0.2, 1.4], [-7.0, -1.7, 1.0]],
   bar: [[-10.2, -2.3, 1.45], [-7.6, -1.9, 1.68], [-3.0, -2.2, -1.50], [-5.4, -1.8, -1.72]],
+  /** Round the front of the boat, all four noses towards her. */
+  fan: [[-8.7, -3.3, 2.46], [-7.0, -2.7, 2.93], [-5.4, -2.7, -2.93], [-3.8, -3.3, -2.48]],
   aside: [[-10.6, 0.4, 0.5], [-9.2, 1.2, 0.15], [-3.2, -4.9, 0.5], [-8.9, -5.6, 0.2]],
 } as const;
 
