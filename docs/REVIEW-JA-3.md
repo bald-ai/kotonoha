@@ -96,3 +96,106 @@ No new place says てがみ, テガミ, 手 or 紙. 一人 and 二人 stand near
 ## 7. Sources
 
 Counters: JapanKnowledge, 数え方のナゾ (rabbits 2, butterflies 10) · the names of the noodles: hugkum.sho.jp/468601 · house rules of しりとり: dic.pixiv.net · the rock that does not fall: Tsuriishi Shrine, mlit.go.jp/tagengo-db/en/R1-02089 · the fires of Kyoto: ja.kyoto.travel (okuribi) · strokes: KanjiVG. The rest is what an educated reader knows.
+
+---
+
+## 8. Signature for the stage of 24 December (everything new or changed since 6353998)
+
+Read on 24 December from 21:26 on. **Signed by: the language lead (jareview3). An AI that reads Japanese well, not a native speaker**; so is the second reader. If a Japanese friend can look at the game before it is given, that is worth more than both of us.
+Compared: `git diff 6353998..main` (src, STORY, docs/acts, docs/design), and what lies ready in the trees feel, finish1, a3s4-next, a4s2, a3d, a1d, a2d, a3c, a4d, lights, fork.
+*ok* = right as it was · *corrected* = by me · *told* = the owner has the correction by mail · *mine* = I wrote it, so I do not sign it: `REVIEW-JA-3-second.md` does.
+
+### What had to be corrected
+| # | Place | Was | Is | Why | State |
+|---|---|---|---|---|---|
+| 1 | III-4, stalls (a3s4-next) | for some names the mixed-up signs read シャブ, パンツ, トマラ, マラィン, デブート, カスー, フン, バカナ, ハメ, and Karel reads them aloud | such mixtures are never dealt, and he does not read them | coarse words or insults. Tried on all 1,566 names in the table: Sarah, Lisa, Simona, Adam and others had one, now none has | told, patch ready: `mail/a3s4-mix.patch`. **Must be in before III-4 lands** |
+| 2 | prints, title slip | コ ー ヒ ー from top to bottom with the bars lying | the bars stand | upright writing. She learns the sign from this slip | corrected (`print/engine.ts`), looked at |
+| 3 | mountain page, {name}の山 | ャ ュ ョ ッ in the middle of their cell | in the upper right | upright writing | corrected (`mountain/page.ts`), read in the code, not looked at |
+| 4 | II-F, the boats call for a sign (finish1) | 羽: わ！ | はね！ | わ only counts birds; a wing is はね. And nobody can call for 晶 杲 杳 仙 閑: they have a sound, but are no words | told |
+| 5 | a3d, Beru's list | … ホテル ボタン … | … ボタン ホテル … | dictionary order; found by the second reader, overlooked by me | told |
+
+### Forks, mountain page, cover, words along the way
+| String | Read | Means | Place | |
+|---|---|---|---|---|
+| 山 · 一 | yama · ichi | mountain · one, a line | fork I | ok |
+| にわ · 竹 | niwa · take | garden · bamboo | fork II | ok |
+| ゆき · 雨 | yuki · ame | snow · rain | fork II/III | ok |
+| 人 · 本 | hito · hon | people · book | fork III | ok |
+| 庭 · 車 | niwa · kuruma | garden · cart | fork III/IV | ok |
+| 上 · 茶 | ue · cha | up · tea | fork IV | ok |
+| 言ノ葉 · ことのは | kotonoha | leaves of words | title of the scroll, two columns from right to left | ok |
+| テレザの山 (her name) | tereza no yama | Tereza's mountain | scroll, after the end | corrected, 3 |
+| 一 二 三 | ichi ni san | 1 2 3 | steps on the page "I have climbed before" | ok |
+| 水 | mizu | water | bucket beside the fireworks, as in Japan | ok |
+| 間 | aida | gap | post between platform and car | ok |
+| 男 · 女 | otoko · onna | men · women | toilet hut III-2, blue and pink, as in Japan | ok. Taste: lantern people write katakana; these are old signs |
+| 耳 | mimi | ear | parcel for the robot | ok |
+
+### The eight prints (red signs, title slips; other ways of writing at the second pull)
+| Sheet | Strings, read | |
+|---|---|---|
+| morning | 日 hi sun · 山 やま ヤマ yama · 川 かわ カワ kawa · 林 はやし hayashi grove · 木 き キ ki tree · 人 ひと hito person | ok |
+| guard | 日 hi · 森 もり mori forest · 火山 kazan volcano · 休 (as 人 + 木) rest · 人 ひと hito | ok |
+| ferry | つき 月 ツキ tsuki moon · 山 やま ヤマ · かわ 川 カワ · かめ kame turtle · き 木 キ · かさ kasa umbrella | ok, looked at |
+| rain | 雨 あめ ame · 橋 はし hashi bridge · 川 かわ カワ · かさ · 花 hana flower · 人 ひと | ok |
+| fireworks | はなび 花火 hanabi · 夜 よる yoru night · かわ 川 カワ · ねこ neko cat | ok, looked at |
+| lamps | 夜 よる · コーヒー koohii · ピアノ piano · ホテル hoteru · 明 (as 日 + 月) bright | corrected, 2 |
+| seasons | 春 はる haru · 夏 なつ natsu · 秋 あき aki · 冬 ふゆ fuyu · 川 かわ | ok |
+| window (only after the end) | 夜 よる · 山 · 人 人, two people · 手紙 てがみ テガミ tegami letter | ok, looked at |
+
+### What people say and what words do
+| String | Read | Means | Place | |
+|---|---|---|---|---|
+| signs on things (`obey.ts`), about 70 | not spoken | the thing does what the sign says | everywhere (feel) | ok: each does something a Japanese would expect. Taste: 川 thrown at the night sky is 天の川, the Milky Way, as in I-2; here it rains |
+| き · かわ | ki · kawa | tree · river | II-1, Nagi | ok |
+| わに | wani | crocodile | II-1, board | ok |
+| いか いす ねこ はさみ おにぎり | ika isu neko hasami onigiri | squid, chair, cat, scissors, rice ball | II-2, wishes | ok |
+| ありがとう！ · かみです。 · かみ… | arigatou! · kami desu. · kami… | Thank you! · I am a kami (god, hair, paper) · Kami… | II-2 | ok |
+| だれが？ | dare ga? | Who? (is to come) | II-3, audience | ok |
+| もう いっかい！ | mou ikkai! | Once more! | II-3 | ok |
+| 月 in the place of 来 | tsuki | the moon, please | II-3 | ok |
+| とりがい | torigai | cockle, "bird shell" | II-4 | ok |
+| ひばな · はなび | hibana · hanabi | sparks · fireworks | II-F | ok |
+| もっと！ · やった！ · まだ。 · あ。 | motto! · yatta! · mada. · a. | More! · Hooray! · Not yet. · Oh. | II-F | ok |
+| what the sky and the boats call: 明 あかるい, 火山 かざん, 花 はな, 月 つき and all other signs of Acts I and II | first reading in `kanji.ts` | | II-F | ok but 羽, see 4 |
+| 林 森 休 beside the tree | not spoken | grove, forest, rest | I-3 | ok |
+| チカ！ モカ！ カレル タロ？ ワン！ ノエル… ノエル？ ノエル！ | chika moka kareru taro wan noeru | their names; the dog says "wan", which is also *one* | III-4 | ok |
+| アナタ！ · ナマエ！ | anata! · namae! | You! · The name! | III-4 | ok |
+| チカ、ヨシ！！ · タロ、ヨシ！ · ノエル、ヨシ！ · テガミ、ヨシ！ | … yoshi! | …, good! | III-4 | ok |
+| コーヒー！ ケーキ！ ココア！ スープ！ · コーヒー、ノム？ | koohii! keeki! kokoa! suupu! · koohii, nomu? | what is in their cups · Want some coffee? | III-4 | ok |
+| サムイ… スキ… キス？ ピカピカ！ ガタガタ… ドウゾ！ | samui… suki… kisu? pikapika! gatagata… douzo! | cold… I like… kiss? shining! rattle… here you are! | III-4 | ok |
+| ヒトツ！ マタ ヒトツ！ · 一つ · また 一つ | hitotsu! mata hitotsu! | one! and another! | III-4 | ok |
+| ハイッテマス！ メリークリスマス！ イッテラッシャイ！ アレ？ ダメ… | haittemasu! … itterasshai! are? dame… | Occupied! Merry Christmas! Go, and come back! Huh? No good… | III-2, III-4 | ok |
+| the stall signs with one letter of another one | none is a word | | III-4 | told, 1 |
+| コーヒー and ホテル change places | koohii · hoteru | coffee · hotel | III-2 | ok |
+| たかい！ · ひくい？ · かわ？ | takai! · hikui? · kawa? | High! (and: expensive!) · Low? · A river? | IV-2 | ok |
+| 大きい · 葉 with は above it | ookii · ha | big · leaf | IV-2, IV-3 | ok |
+
+### Long ways round, if they are in tonight's build
+| String | Read | Means | Place | |
+|---|---|---|---|---|
+| ライト トイレ レコード ドア アイス スープ プリン プリンス プリント スタート トレイン ンジャメナ | raito toire rekoodo doa aisu suupu purin purinsu purinto sutaato torein njamena | light, toilet, record, door, ice lolly, soup, pudding, prince, print, start, train, N'Djamena | a3d, the train | ok (read a second time) |
+| ストップ → トップ · スップ | sutoppu → toppu | stop → top · nothing | a3d, signal | ok |
+| 力 · 上 下 · 車 (new, over the shed) | chikara · ue shita · kuruma | strength · up, down · cart | a3d | ok |
+| Beru's list アイス エンジン コーヒー チケット ベル ホテル ボタン ワイン ン; crossed out ンア ンキ ンム ンロ | aisu enjin koohii chiketto beru hoteru botan wain n | one word for every sign | a3d | told, 5 |
+| シリトリ？ (new) | shiritori? | Shall we play? | a3d, Beru | ok, short and natural |
+| ヨシ！ ゼロ。 アレ？ スミマセン。 コンコン | yoshi! zero. are? sumimasen. konkon | Good! None. Huh? Sorry. Knock, knock | a3d | ok |
+| シュッパツ、シンコウ！ ポッポー！ ンンン… ンンン？ ユキ！ ユキ！ ハイッテマス！ エート… ン！ アハハ！ | shuppatsu, shinkou! poppoo! nnn yuki! haittemasu! eeto… n! ahaha! | the signal says go · toot · its hum · Snow! · Occupied! · Let me see · N! · laughing | a3d | some the designer's, some *mine*: second reader |
+| the cards of the word game | see `shiritori.ts` | | a3d | *mine*: second reader |
+| 一 二 三 十 · 日 目 田 · 大 天 太 犬 · 人 大 · 木 本 · 水 氷 | not spoken | one, two, three, ten · sun, eye, field · big, sky, fat, dog · … | a1d | ok; 十 (new): right, ten stones |
+| たまご ぬき · そば · ねぎ ぬき · きつね | tamago nuki · soba · negi nuki · kitsune | no egg · noodles · no leek · fox (noodles with fried tofu) | a2d, stall | ok |
+| かたさの たなか → かさの なか · たはしの うたえ → はしの うえ | kasa no naka · hashi no ue | in the umbrella · on the bridge | a2d, notes | ok |
+| いし かめ つぼ とうろう いたし · たけ け たけのこ ふくろう · ほたる → ほる · から → たから · みつけた | ishi kame tsubo tourou · take ke takenoko fukurou · hotaru → horu · kara → takara · mitsuketa | stone, tortoise, jar, lantern · bamboo, fur, bamboo shoot, owl · firefly → dig · empty → treasure · found you | a2d | ok |
+| what is called in the wood and at the stall; the things of the toy | `d2.*`, `bamboo.ts` | | a2d | partly *mine*: second reader |
+| 傘 · スタッフ オンリー · 一枚 一本 一羽 一杯 一匹 一人 二人 | kasa · sutaffu onrii · ichimai ippon ichiwa ippai ippiki hitori futari | umbrella · staff only · one flat, long, winged, cupful, small animal, person; two people | a3c (not tonight) | ok as used there; the tables are *mine* |
+| 茶 氷 春 夏 秋 冬 ゆのみ | cha koori haru natsu aki fuyu yunomi | tea, ice, four tins of tea, tea cup | a4d (not tonight) | ok; the flags of the till are *mine* |
+
+### Asked in the notes of the designers (nothing of it is built)
+- `mail.md`: all addresses are clear, へ after 人 is right, 木と 人へ is odd and clear, ナマエハ カレル。 is just what a machine would print, お休みです。 is *day off* at once. **One change:** a mother says 大きく なったね。 (*ookiku natta ne*, "how you have grown"), not もう 大きいね。
+- `karuta.md`: はじめ！ はい！ おてつき！ もう いちど · おねがいします before and ありがとうございました after the bow · かち まけ 勝: all right. The real game is described rightly: the words are read out, the pictures lie on the floor.
+- `post.md`: all twelve cards are right. たあけまたして おめたでとう！ without た is あけまして おめでとう！ A Japanese will laugh out loud.
+- `bigger.md`: かわは さむいです。はしは ありません。 right.
+- a3c: umbrellas that hop on one leg are からかさ小僧 for every Japanese, true and in good taste · the rabbit that goes home to the moon: lovely · 羽 and 匹 both right · only 人 for Beru.
+
+### What I did not check
+Pictures of the running game: only four prints are looked at. Whether something is cut off, upside down or stands in the wrong script on the screen has to be seen in tonight's build. English lines only where they say something about Japanese.
