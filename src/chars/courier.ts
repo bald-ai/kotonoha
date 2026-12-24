@@ -12,7 +12,7 @@
  */
 import { Object3D, Vector3 } from 'three';
 import type { BufferAttribute } from 'three';
-import { CH_ALWAYS, Geo, curve, deg, mix, type Col, type V3 } from '../kit/geo';
+import { CH_ALWAYS, Geo, curve, deg, mix, type Col, type V2, type V3 } from '../kit/geo';
 import { INK as INKS, PIGMENT as P } from '../core/look-palette';
 import { U } from '../core/materials';
 import { Rig } from '../core/puppet';
@@ -41,8 +41,9 @@ function model(look: CourierLook, dark: boolean): Geo {
   g.paint({ line: 'bold' });
   // ── coat: three soft puffs on a bell
   const E = 0.89; // a little flatter from the side
-  g.lathe([[0, 0.196], [0.2, 0.18], [0.236, 0.166], [0.247, 0.186], [0.243, 0.214], [0.231, 0.226], [0.238, 0.27], [0.226, 0.325], [0.205, 0.350], [0.212, 0.39], [0.199, 0.445], [0.178, 0.467], [0.182, 0.505], [0.163, 0.56], [0.128, 0.612], [0.086, 0.645], [0, 0.66]],
-    { sides: 20, color: coat, kind: 'cloth', word: W, crease: 34 }).skin(j.hem, j.chest, 'y', 0.22, 0.62).tint((_x, y) => (y < 0.2255 ? trim : undefined)).scale(1, 1, E);
+  const puff = (n: number, ...p: V2[]): V2[] => curve(p.map(([r, y]): V3 => [r, y, 0]), n).map((q) => [q[0], q[1]] as V2); // round enough that the edge of a wash runs over it as a curve: in the last evening she fills half of the picture
+  g.lathe([[0, 0.196], [0.2, 0.18], [0.236, 0.166], [0.247, 0.186], [0.243, 0.214], ...puff(6, [0.231, 0.226], [0.240, 0.262], [0.232, 0.315], [0.205, 0.350]), ...puff(6, [0.205, 0.350], [0.213, 0.386], [0.204, 0.434], [0.178, 0.467]).slice(1), ...puff(8, [0.178, 0.467], [0.183, 0.505], [0.163, 0.56], [0.128, 0.612], [0.086, 0.645]).slice(1), [0, 0.66]],
+    { sides: 28, color: coat, kind: 'cloth', word: W, crease: 34 }).skin(j.hem, j.chest, 'y', 0.22, 0.62).tint((_x, y) => (y < 0.2255 ? trim : undefined)).scale(1, 1, E);
   // front edge and two toggles
   const R = (y: number) => 0.244 - 0.10 * Math.max(0, y - 0.22) - 0.55 * Math.max(0, y - 0.47) ** 1.15;
   const edge: V3[] = [0.21, 0.27, 0.34, 0.41, 0.48, 0.55, 0.60].map((y) => { const a = 0.20 - (y - 0.2) * 0.12; return [Math.sin(a) * R(y), y, Math.cos(a) * R(y) * E + 0.001]; });
