@@ -242,6 +242,7 @@ export async function reload(b) {
   if (a.scene !== z.scene) bad(`the place: ${a.scene} -> ${z.scene}`);
   const gone = (l, m) => (l ?? []).filter((x) => !(m ?? []).includes(x)), leaves = gone(a.game?.bag, z.game?.bag), known = gone([...(a.game?.known ?? '')], [...(z.game?.known ?? '')]), words = Object.keys(a.words).filter((w) => a.words[w] && !z.words[w]);
   if (leaves.length) bad(`leaves ${leaves.join(' ')}`); if (known.length) bad(`signs ${known.join('')}`); if (words.length) bad(`the colour of ${words.join(' ')}`);
+  if (a.ground >= 0.99 && z.ground < 0.5) bad(`the colour of the ground: ${a.ground} -> ${z.ground}`); // (white sky and white land until the end of the place: IV-2, 24 December)
   for (const x of a.game?.sets ?? []) { const y = z.game?.sets?.find((q) => q.id === x.id); if (!y || (x.done && !y.done) || (!x.done && !y.done && JSON.stringify([x.on, x.misses]) !== JSON.stringify([y.on, y.misses]))) bad(`the set ${x.id}: ${JSON.stringify([x.done, x.on, x.misses])} -> ${JSON.stringify(y && [y.done, y.on, y.misses])}`); }
   const flags = Object.keys(a.flags).filter((f) => a.flags[f] && !z.flags[f] && !/^(n\.|nud|told)/.test(f)); if (flags.length) bad(`flags ${flags.map((f) => `${f}: ${JSON.stringify(a.flags[f])} -> ${JSON.stringify(z.flags[f])}`).join(', ')}`);
 }

@@ -99,7 +99,7 @@ export default defineScene({
   },
 
   async start(ctx) {
-    const play = plays.get(ctx)!, g = stage(ctx); if (play.lost()) play.feet(); play.begin();
+    const play = plays.get(ctx)!, g = stage(ctx); if (play.lost()) play.feet(); play.ground(); play.begin();
     if (play.done) return; await ctx.opened; void g.card(); await play.arrive();
   },
 });

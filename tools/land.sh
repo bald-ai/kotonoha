@@ -10,7 +10,8 @@ branch=$(git rev-parse --abbrev-ref HEAD)
 [ -z "$(git status --porcelain)" ] || { echo "commit your changes first:"; git status --short | head; exit 1; }
 for id in $(git diff --name-only "$(git merge-base main HEAD)" HEAD -- src/scenes test/play | sed -E 's#^(src/scenes|test/play)/##; s#[.-].*$##' | sort -u); do
   [ -f "test/play/$id.txt" ] && [ -f "src/scenes/$id.ts" ] && [ -f tools/dry.mjs ] || continue
-  if ! nice -n 6 timeout 600 node tools/dry.mjs "$id" >"/tmp/play.$branch.log" 2>&1; then
+  if ! nice -n 6 timeout 3000 node tools/dry.mjs "$id" >"/tmp/play.$branch.log" 2>&1; then # (most of it is waiting for a slot: on a full day more than ten minutes)
+    [ -s "/tmp/play.$branch.log" ] || { echo "NEVER GOT ITS TURN: $id waited 50 minutes for a slot and was not played. Nothing is wrong with it, run land again"; exit 1; }
     why=$(grep -m1 STUCK "/tmp/play.$branch.log" || tail -1 "/tmp/play.$branch.log")
     [ "${1:-}" = "--wip" ] || { echo "PLAY FAILED, not landed: $why"; echo "(node tools/dry.mjs $id --verbose shows every step. Not finished yet and you want it on main anyway? tools/land.sh --wip)"; exit 1; }
     echo "$(date +%H:%M) land.sh: $branch landed $id with --wip: ${why:0:300}" >>/home/claude/mail/release.md

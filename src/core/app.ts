@@ -716,7 +716,7 @@ export class App {
     const c = this.ctx, p = this.player, r: Record<string, unknown> = {
       scene: c?.id ?? null, title: c?.def.title ?? null, time: round(this.time), sceneTime: round(c?.time ?? 0), stopped: this.stopped, busy: this.busy, cover: round(this.cover), locked: this.input.lockNames,
       player: { at: [round(p.pos.x), round(p.pos.y), round(p.pos.z)], yaw: round(p.yaw), walking: p.walking },
-      words: Object.fromEntries((c?.def.words ?? []).map((w) => [w, c!.named(w)])), hover: this.hover?.id ?? null, using: this.using?.id ?? null, flags: { ...store.flags() },
+      words: Object.fromEntries((c?.def.words ?? []).map((w) => [w, c!.named(w)])), /** colour of what no word names: 0 paper, 1 all of it */ ground: round(c?.reveal.strength(0) ?? 0), hover: this.hover?.id ?? null, using: this.using?.id ?? null, flags: { ...store.flags() },
       items: c?.items.list.map((i) => { const s = { x: 0, y: 0 }, on = this.cam.project(i.pos.x, i.pos.y, i.pos.z, s); return { id: i.id, label: i.def.label ?? null, active: i.active, x: Math.round(s.x), y: Math.round(s.y), onScreen: on && s.x >= 0 && s.y >= 0 && s.x < this.cssW && s.y < this.cssH, world: [round(i.pos.x), round(i.pos.y), round(i.pos.z)] }; }) ?? [],
     };
     for (const k in this.reporters) { try { r[k] = this.reporters[k](); } catch (err) { r[k] = String(err); } }

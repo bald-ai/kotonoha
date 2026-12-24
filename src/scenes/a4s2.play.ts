@@ -573,6 +573,8 @@ export class Play {
   jump(ops: readonly string[]): void { let s = start(); for (const op of ops) { const n = apply(s, op); if (!n) throw new Error(`a4s2: cannot do ${op}`); s = n; } this.set(s); }
   /** Somewhere sensible for the state she is in: the entrance of this place depends on what the stones say. */
   feet(): void { const s = this.s, p = this.ctx.player, at: readonly [number, number] = s.at === 'top' ? [6.7, -0.75] : s.at === 'west' ? SPAWN : small(s) ? [-7.7, 3.05] : s.B === '大' ? [-6.9, 3.6] : [-7.3, 3.4]; this.world.at(at[0], s.at === 'top' ? LEDGE.y : 0, at[1], s.at === 'west' ? GROUP.west : GROUP.east, v); this.ctx.nav.snap(v); p.nav = this.ctx.nav; p.place([v.x, v.y, v.z], s.at === 'west' ? 2.1 : 0.5); }
+  /** The land has its colour since she grew. The engine sets the ground back to nearly blank after build() (restoreWords), so whoever comes back gets it here. */
+  ground(): void { if (this.seen('night')) this.ctx.reveal.set(0, 1); }
   /** Is she where the state says she is? (A save from another moment, an entrance that belongs to another size.) */
   lost(): boolean { const s = this.s, y = this.ctx.player.pos.y; if ((s.at === 'top') !== y > 15) return true; if (s.at === 'top') return false; const l = this.local(); return (l[0] < riverX(l[1]) ? 'west' : 'east') !== s.at || (small(s) && (Math.abs(l[0] + 9.8) > 3.4 || Math.abs(l[1] - 2.6) > 1.9)); }
 }
