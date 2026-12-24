@@ -11,15 +11,16 @@ import { STROKE_CREDIT } from '../ink';
 import { onKeys, typing, type Desk } from './desk';
 import { button, el, leave, rem, sentences, svg, words } from './dom';
 import { FONT_CREDIT, loadFonts } from './fonts';
-import { isPersonal } from './gift';
+import { gift, isPersonal } from './gift';
 import { step } from './hand';
 import { knows } from './learn';
+import { beforeHer, keepClimb } from './old';
 import { makePaper } from './paper';
 import { settings, type Settings } from './settings';
 import { inkGlyph } from './brush';
 
 type Page = 'settings' | 'letter' | 'save' | 'credits' | 'postcard' | 'again';
-export interface MenuHooks { book(): void; cover(): void; postcard(): string; quality(q: Settings['picture']): void }
+export interface MenuHooks { book(): void; cover(): void; /** The page for a climb from an older copy of the game. */ old(): void; postcard(): string; quality(q: Settings['picture']): void }
 
 /** A choice in a row: the one that counts is circled with the brush, as on a Japanese form. */
 export function circled<T>(name: string, options: readonly { value: T; text: string }[], now: () => T, set: (v: T) => void, sfx: () => void = () => {}): HTMLElement {
@@ -53,6 +54,7 @@ export class Menu {
     const list = el('nav', 'menu-list');
     if (!o.fromCover) list.append(item('pause.go', () => shut(), 'go'), item('pause.book', () => shut(() => this.hooks.book()), 'book'));
     list.append(item('pause.settings', () => open(root.dataset.page === 'settings' ? null : 'settings'), 'settings'));
+    if (this.game.climb() === 'new' || (this.game.places().length <= 3 && (gift().begun || beforeHer(this.game).length > 0))) list.append(item('old.title', () => shut(() => this.hooks.old()), 'old')); // not in the settings: whoever needs it does not like settings
     if (!o.fromCover) list.append(item('pause.cover', () => shut(() => this.hooks.cover()), 'cover')); else list.append(item('close', () => shut(), 'close'));
     const goal = o.fromCover ? null : this.game.goal();
     a.append(svg('0 0 120 60', '<path class="mz-l" d="M6 46c14-3 18-16 30-24 6-4 9 2 14 6 6 4 10-6 16-10 10-6 14 14 24 20 8 5 14 7 24 8"/><path class="mz-w" d="M4 26c20-6 26 6 44 2M60 8c16-4 24 4 42 0M82 22c10-3 18 1 30-2"/>', 'menu-draw'), words(str('pause.title'), 'menu-title'), goal ? el('p', 'menu-goal it', sentences(goal)) : el('span'), list, el('p', 'menu-foot', words(str(store.persistent ? 'pause.saved' : 'sys.nosave'))));
@@ -101,14 +103,14 @@ export class Menu {
         el('div', 'set-links', link('pause.settings', 'settings')),
       ]];
       case 'save': {
-        const out = el('textarea', 'save-text'); out.readOnly = true; out.rows = 7; out.value = store.export(); out.setAttribute('aria-label', str('save.title'));
-        const said = el('span', 'save-said it'), back = el('textarea', 'save-text'); back.rows = 7; back.placeholder = str('save.paste'); back.setAttribute('aria-label', str('save.paste')); const said2 = el('span', 'save-said it');
+        const out = el('textarea', 'save-text'); out.readOnly = true; out.rows = 3; out.value = store.export(); out.setAttribute('aria-label', str('save.word')); const said = el('span', 'save-said it'), said2 = el('span', 'save-said it');
         return [[
-          words(str('save.title'), 'page-title'), el('p', 'page-text', words(str('save.about'))), out,
-          el('div', 'set-links', button('btn small', str('save.copy'), () => copy(out, () => { said.textContent = str('save.copied'); }), words(str('save.copy'))), said),
+          words(str('save.title'), 'page-title'), el('p', 'page-text', words(str('save.about'))),
+          el('div', 'set-links', button('btn', str('save.file'), () => { void keepClimb().then((ok) => { said.textContent = str(ok ? 'save.kept' : 'save.nofile'); if (ok) d.sfx('stamp'); }); }, words(str('save.file'))), said),
+          words(str('save.word'), 'set-name'), out, el('div', 'set-links', button('btn small', str('save.copy'), () => copy(out, () => { said2.textContent = str('save.copied'); }), words(str('save.copy'))), said2),
         ], [
-          words(str('save.paste'), 'page-title'), back,
-          el('div', 'set-links', button('btn small', str('save.load'), () => { if (store.import(back.value)) { said2.textContent = str('save.ok'); d.sfx('stamp'); settings.apply(); bus.emit('book:changed'); void d.wait(1).then(() => shut(() => void this.game.begin())); } else said2.textContent = str('save.no'); }, words(str('save.load'))), said2, link('pause.settings', 'settings')),
+          words(str('save.bring'), 'page-title'), el('p', 'page-text', words(str('save.bring.about'))),
+          el('div', 'set-links', button('btn', str('save.bring.go'), () => shut(() => this.hooks.old()), words(str('save.bring.go')))), el('div', 'set-links', link('pause.settings', 'settings')),
         ]];
       }
       case 'credits': return [[

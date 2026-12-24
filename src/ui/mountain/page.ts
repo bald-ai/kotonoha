@@ -24,7 +24,8 @@ import { karel, knot, lamp, paintScroll, TALL, VH, VW, walker, WIDE, window1, ty
 
 interface Memory { /** places that have taken their colour before her eyes */ seen: string[]; /** she has been told about lamps that were not there before */ told: boolean }
 const memory0 = (): Memory => ({ seen: [], told: false }), memory = (): Memory => store.section('mountain', memory0);
-const sign: Sign = (g, c, x, y, z, color, down) => { const bar = down && verticalForm(c) === 'bar'; g.save(); g.translate(x, y); if (bar) { g.rotate(Math.PI / 2); g.scale(1, -1); } drawInk(g, c, -z / 2, -z / 2, z, { color, weight: 1.15, hairs: false, seed: 3 }); g.restore(); };
+/** One sign of a vignette in ink. */
+export const sign: Sign = (g, c, x, y, z, color, down) => { const bar = down && verticalForm(c) === 'bar'; g.save(); g.translate(x, y); if (bar) { g.rotate(Math.PI / 2); g.scale(1, -1); } drawInk(g, c, -z / 2, -z / 2, z, { color, weight: 1.15, hairs: false, seed: 3 }); g.restore(); };
 /** Whose mountain it is, once she has read the letter: from her own copy, or what the giver has typed. */
 const owner = (game: GamePort): string => (game.climb() === 'done' ? gift().kana : '');
 /** The last scroll, so that it lies there at once when she opens the notebook again and nothing has changed. */

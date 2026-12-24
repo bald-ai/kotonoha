@@ -26,12 +26,14 @@ export interface Gift {
   drawing: readonly Stroke[];
   /** Line 11 of the letter: コーヒー, ココア, ワイン, ビール, おちゃ. */
   drink: string;
+  /** Has she begun in an older copy? null = he has not said: then her cover asks when it finds another climb in the browser (src/ui/old.ts). true: it asks in any case. false: it is a present, the envelope is closed, whatever he has tried there. */
+  begun: boolean | null;
   readonly set?: boolean;
 }
 export const HAIR = ['#2a2226', '#4a2f22', '#7a4526', '#a9552b', '#d2a75c', '#ead7a4', '#9b9793', '#8a3f55'] as const;
 export const COAT = ['#e0a63a', '#3f6f95', '#4f8f86', '#6f8450', '#7d4f73', '#d98a90', '#27406a', '#efe6d2'] as const;
 export const DRINKS = ['コーヒー', 'ココア', 'おちゃ', 'ワイン', 'ビール'] as const;
-export const NO_GIFT: Gift = { name: '', kana: '', from: '', fromKana: '', hair: HAIR[0], coat: COAT[0], note: '', drawing: [], drink: DRINKS[0] };
+export const NO_GIFT: Gift = { name: '', kana: '', from: '', fromKana: '', hair: HAIR[0], coat: COAT[0], note: '', drawing: [], drink: DRINKS[0], begun: null };
 const DRAFT = 'kotonoha.gift';
 
 const text = (x: unknown, max: number): string => (typeof x === 'string' ? x.replace(/[\u0000-\u0009\u000b-\u001f]/g, '').slice(0, max) : '');
@@ -40,13 +42,13 @@ const colour = (x: unknown, other: string): string => (typeof x === 'string' && 
 export function cleanGift(x: unknown): Gift {
   const o = (x && typeof x === 'object' ? x : {}) as Record<string, unknown>;
   const drawing = Array.isArray(o.drawing) ? o.drawing.filter((s): s is number[] => Array.isArray(s) && s.length >= 3 && s.length < 6000 && s.every((n) => typeof n === 'number' && Number.isFinite(n))).slice(0, 400) : [];
-  return { name: text(o.name, 40), kana: text(o.kana, 12), from: text(o.from, 40), fromKana: text(o.fromKana, 12), hair: colour(o.hair, NO_GIFT.hair), coat: colour(o.coat, NO_GIFT.coat), note: text(o.note, 160), drawing, drink: (DRINKS as readonly string[]).includes(o.drink as string) ? (o.drink as string) : DRINKS[0] };
+  return { name: text(o.name, 40), kana: text(o.kana, 12), from: text(o.from, 40), fromKana: text(o.fromKana, 12), hair: colour(o.hair, NO_GIFT.hair), coat: colour(o.coat, NO_GIFT.coat), note: text(o.note, 160), drawing, drink: (DRINKS as readonly string[]).includes(o.drink as string) ? (o.drink as string) : DRINKS[0], begun: typeof o.begun === 'boolean' ? o.begun : null };
 }
 let now: Gift | null = null;
 export function gift(): Gift {
   if (now) return now;
   let g: unknown = null;
-  if (['name', 'hair', 'coat', 'from', 'note'].some((k) => params.has(k))) { const n = params.get('name') ?? ''; g = { name: n, kana: params.get('kana') ?? (/^[\u30a1-\u30fc・]+$/.test(n) ? n : ''), from: params.get('from') ?? '', fromKana: params.get('fromKana') ?? '', hair: params.get('hair') ?? '', coat: params.get('coat') ?? '', note: params.get('note') ?? '' }; }
+  if (['name', 'hair', 'coat', 'from', 'note', 'begun'].some((k) => params.has(k))) { const n = params.get('name') ?? ''; g = { name: n, kana: params.get('kana') ?? (/^[\u30a1-\u30fc・]+$/.test(n) ? n : ''), from: params.get('from') ?? '', fromKana: params.get('fromKana') ?? '', hair: params.get('hair') ?? '', coat: params.get('coat') ?? '', note: params.get('note') ?? '', begun: params.has('begun') ? params.get('begun') !== '0' : null }; }
   if (!g && typeof document !== 'undefined') { try { const t = document.getElementById('gift')?.textContent; g = t ? JSON.parse(t) : null; } catch { /* an empty slot */ } }
   if (!g) g = draft();
   now = { ...cleanGift(g), set: !!g };

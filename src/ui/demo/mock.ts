@@ -1,5 +1,5 @@
 /** A game that knows a few things, for the lab. */
-import type { BookPlace, BookWord, GamePort, LeafView, SignView } from '../../game/ports';
+import type { BookPlace, BookWord, GamePort, LeafView, OldClimb, SignView } from '../../game/ports';
 import { bus } from '../../core/events';
 import { placesAll, placeTitle } from '../../game/climb';
 import { fuse, KANJI, kanji, WORDS } from '../../lang';
@@ -31,6 +31,11 @@ export function mockGame(): GamePort {
     pictures: () => [{ id: 'nagi', caption: '"Tegami is here. Your Tegami?"' }, { id: 'frogs', caption: '"A fox?" "No. That\'s Tegami."' }, { id: 'stone', caption: 'A very small stone.' }],
     envelope: () => (FULL ? 'テレザへ' : ''), goal: () => null, said: () => [], help: () => null, askHelp: () => {}, back: () => false, out: () => {},
     climb: () => (/climb=done/.test(location.hash) ? 'done' : 'going'), places: () => [{ id: 'a1s1', title: 'The Smallest Stone', act: 1 }, { id: 'a1s2', title: 'Two Who Never Met', act: 1 }, { id: 'a1s3', title: 'The Guard Is Not Tired', act: 1 }],
+    oldClimbs: () => { // #found=2
+      const n = Number(new URLSearchParams(location.hash.slice(1)).get('found') ?? 0), one = (id: string, words: number, when: number, aside = false): OldClimb => { const p = placesAll().find((x) => x.id === id)!; return { title: placeTitle(p), view: { id: p.id, sign: p.sign, act: p.act, whole: true }, far: 0, words, when, made: Date.UTC(2026, 11, 24, 17, 31), who: when ? 'テレザ' : '', aside, key: 'kotonoha.her.x', save: { v: 1, scene: id, spawn: '', flags: {}, sec: {} } }; };
+      return [one('a2s2', 58, Date.UTC(2026, 11, 21, 12)), one('a1s3', 12, 0), one('a1s1', 3, 0, true)].slice(0, n);
+    },
+    readClimb: (t) => (/KOTONOHA/.test(t) ? { title: 'Two Who Never Met', view: { id: 'a1s2', sign: '日', act: 1, whole: true }, far: 2, words: 9, when: 0, made: 0, who: '', aside: false, key: '', save: { v: 1, scene: 'a1s2', spawn: '', flags: {}, sec: {} } } : null), load: async () => {},
     begin: async () => {}, visit: async () => {}, goBack: async () => {}, map: () => { // the lab: #at=a2s3 (default: everything), #dark=a1d,a2d, #back=1
       const q = new URLSearchParams(location.hash.slice(1)), at = q.get('at') ?? 'a4s4', dark = (q.get('dark') ?? '').split(','), all = placesAll(), end = all.findIndex((p) => p.id === at), back = q.has('back') ? { id: 'a4s4', title: '' } : null;
       return { at: back ? 'a1s3' : at, home: at, back, karel: q.has('karel') ? 'a1s4' : null, may: true, places: all.slice(0, end + 1).filter((p) => !p.after || dark.includes(p.id) || q.has('ways')).map((p) => ({ id: p.id, title: placeTitle(p), sign: p.sign, act: p.act, detour: !!p.after, state: dark.includes(p.id) ? 'dark' as const : p.id === at && at !== 'a4s4' ? 'ink' as const : 'colour' as const, lamp: q.has('karel') ? (/^a[123]/.test(p.id) ? (p.id === 'a1s4' ? 'white' as const : 'lit' as const) : 'none' as const) : 'white' as const })) };

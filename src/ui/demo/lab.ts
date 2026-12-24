@@ -16,6 +16,7 @@ import { Hand } from '../hand';
 import { Marks } from '../marks';
 import { StripView } from '../strip';
 import { Menu } from '../menu';
+import { OldPage } from '../old';
 import { Cover } from '../cover';
 import { Book } from '../book';
 import { PrintTable } from '../print/table';
@@ -69,7 +70,7 @@ let desk!: Desk, speech!: Speech, tell!: Teller, hand!: Hand, marks!: Marks, str
 /** A fresh interface on an empty page. */
 function mount(): void {
 desk = new Desk(stage, game); speech = new Speech(desk); tell = new Teller(desk);
-hand = new Hand(desk, game); marks = new Marks(desk, game, { book: () => {}, bag: () => hand.toggleBag(), menu: () => {}, out: () => {} }); strip = new StripView(desk); menu = new Menu(desk, game, { book: () => {}, cover: () => {}, quality: () => {}, postcard: () => 'KOTONOHA 1a2b3c4 | Intel(R) Iris(R) Xe Graphics | screen 1536x864 @1.25 | painted 1920x1080 | 60 Hz | median 16.7 ms | worst 1% 17.1 ms | longest 21.0 ms | on time 99.8% of 7200 | scene a1s2 built in 212 ms' });
+hand = new Hand(desk, game); marks = new Marks(desk, game, { book: () => {}, bag: () => hand.toggleBag(), menu: () => {}, out: () => {} }); strip = new StripView(desk); menu = new Menu(desk, game, { old: () => { void new OldPage(desk, game).show(); }, book: () => {}, cover: () => {}, quality: () => {}, postcard: () => 'KOTONOHA 1a2b3c4 | Intel(R) Iris(R) Xe Graphics | screen 1536x864 @1.25 | painted 1920x1080 | 60 Hz | median 16.7 ms | worst 1% 17.1 ms | longest 21.0 ms | on time 99.8% of 7200 | scene a1s2 built in 212 ms' });
 Object.assign(window, { hand, marks, strip, desk, speech, tell, game, settings, card, P });
 }
 const P = (x: number, y: number): Anchor => [x, y, 0];
@@ -81,6 +82,7 @@ const pages: Record<string, () => void | Promise<void>> = {
   letter: () => { const p = new LetterPage({ gift: { ...NO_GIFT, from: 'Martin', fromKana: 'マルティン' }, fold: (q.get('fold') as 'shut') ?? 'shut', furigana: q.has('furi'), size: 31, word: (t, _l, b) => { const r = b.getBoundingClientRect(); tell.readCard({ at: { x: r.left + r.width / 2, y: r.top }, base: t.text, kana: t.kana, romaji: t.romaji, meaning: t.gloss }); } }); p.root.style.cssText = 'position:absolute;inset:0'; ui.prepend(p.root); },
   book: () => { const b = new Book(desk, game); Object.assign(window, { book: b }); b.show((q.get('tab') as 'words') ?? undefined); },
   cover: () => { game.climb = () => (q.get('climb') as 'new') ?? 'new'; void new Cover(desk, game, () => menu.show(undefined, { fromCover: true }), () => { void new Giver(desk, game).show(); }).show().then((c) => console.log(JSON.stringify(c))); },
+  old: () => { void new OldPage(desk, game).show().then((c) => console.log('climb', c?.title ?? 'none')); },
   menu: () => { menu.show(); },
   settings: () => { menu.show('settings'); },
   save: () => { menu.show('save'); },

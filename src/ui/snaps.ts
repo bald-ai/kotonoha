@@ -9,6 +9,7 @@ declare module '../core/events' { interface Events { /** Keep the picture that i
 const KEY = 'kotonoha.print.', have = new Map<string, string>();
 export const snaps = {
   get(id: string): string | undefined { let s = have.get(id); if (!s) { try { s = localStorage.getItem(KEY + id) ?? undefined; } catch { /* sandbox */ } if (s) have.set(id, s); } return s; },
+  all(): [string, string][] { const out = new Map(have); try { for (const k of Object.keys(localStorage)) if (k.startsWith(KEY)) out.set(k.slice(KEY.length), localStorage.getItem(k) ?? ''); } catch { /* sandbox */ } return [...out].filter(([, s]) => s); },
   put(id: string, src: string): void { have.set(id, src); try { localStorage.setItem(KEY + id, src); } catch { /* full or forbidden: it lives until the page is closed */ } },
   clear(): void { have.clear(); try { for (const k of Object.keys(localStorage)) if (k.startsWith(KEY)) localStorage.removeItem(k); } catch { /* nothing to clear */ } },
 };

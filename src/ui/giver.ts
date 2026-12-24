@@ -78,6 +78,7 @@ export class Giver {
     const note = el('textarea', 'gv-input gv-note pencil'); note.rows = 3; note.maxLength = 160; note.value = g.note; note.setAttribute('aria-label', str('gp.note')); note.addEventListener('input', () => change({ note: note.value })); field('gp.note', note);
     const drawn = field('gp.draw'), host = el('div', 'gv-pad paper m'); const pad = new BrushPad(host, { ratio: 1.9, strokes: g.drawing, change: (s) => change({ drawing: s }), speed: (v) => { void v; } }); drawn.append(host, el('div', 'gv-row left', button('btn small', str('gp.undo'), () => pad.undo(), words(str('gp.undo'))), button('btn small', str('gp.clear'), () => pad.clear(), words(str('gp.clear')))));
     field('gp.drink', circled(str('gp.drink'), DRINKS.map((v) => ({ value: v as string, text: DRINK[v][1] })), () => g.drink, (v) => change({ drink: v }), () => d.sfx('tick')));
+    field('gp.begun', circled<boolean | null>(str('gp.begun'), [{ value: false, text: str('gp.begun.no') }, { value: true, text: str('gp.begun.yes') }], () => g.begun, (v) => change({ begun: v }), () => d.sfx('tick')));
 
     // The letter, behind its own small door.
     const spoiler = el('div', 'gv-field gv-spoiler'), lid = button('btn', str('gp.read'), () => { const open = spoiler.classList.toggle('open'); d.sfx(open ? 'unfold' : 'fold'); inside.replaceChildren(); if (open) { const page = new LetterPage({ gift: g, lying: true, english: true, furigana: true, fold: 'open', size: rem() * 1.75 }); inside.append(page.root, letterBack(g, Math.min(rem() * 24, spoiler.clientWidth * 0.8))); inside.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }, words(str('gp.read'))), inside = el('div', 'gv-inside'); lid.dataset.k = 'option:letter'; spoiler.append(lid, inside); form.append(spoiler);
@@ -86,7 +87,7 @@ export class Giver {
     void viewerHands(); let making = false;
     const make = button('btn gv-make', str('gp.make'), () => { // the door of the browser, or of the viewer around the page
       saveDraft(g); if (making) return; making = true;
-      void (async () => { let ok = false; try { ok = await giveFile(g); } catch { /* no way out of here */ } making = false; if (ok) { d.sfx('stamp'); said.textContent = `${str('gp.done')} ${str('gp.again')}`; } else said.textContent = str('gp.web'); })();
+      void (async () => { let ok = false; try { ok = await giveFile(g); } catch { /* no way out of here */ } making = false; if (ok) { d.sfx('stamp'); said.textContent = `${str('gp.done')} ${str(g.begun ? 'gp.newer' : 'gp.again')}`; } else said.textContent = str('gp.web'); })();
     }, words(str('gp.make'))); make.dataset.k = 'option:make';
     form.append(el('div', 'gv-field', make, said));
     const how = el('ol', 'gv-how'); for (const l of strs('give.')) how.append(el('li', '', words(l))); form.append(el('div', 'gv-field', words(str('gp.how'), 'gv-label'), how));

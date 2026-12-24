@@ -69,6 +69,22 @@ The copy is the same single file with the settings inside `<script id="gift" typ
 Every copy carries an `id` and keeps its climb in a drawer of its own (`kotonoha.her.<id>`, `src/core/store.ts`): whatever he has tried in the same browser, her present begins with the envelope.
 What he types is also kept in this browser (`localStorage` `kotonoha.gift`). Tests: `#name=テレザ&hair=%23d2a75c&coat=…&from=…&note=…`.
 
+## 4b. A newer copy, and the climb she has begun (`src/ui/old.ts`, `src/game/old.ts`, `store.others()`)
+
+She opens the new copy, and the cover asks: "You have been here before. Go on from …, or open the envelope again", with the name, the day and the place of the climb it has found.
+Nothing is taken over by itself, no old climb is ever deleted: the old copy keeps its own, and what was in the new copy is put aside (`<drawer>.was`) and lies on the page "I have climbed before".
+More than one climb in the browser (the giver plays, too): the cover leads to that page, the newest first. The giver's page asks "Has she begun already?": *No* = the cover of this copy never asks (it is a present);
+*Yes* = it asks in any case; not answered = it asks when it finds something. The page is also in the rest page (≡) of the cover, and in the settings.
+
+| Where the old copy was opened | What happens (measured 24 December 2026 with files from the disk) |
+|---|---|
+| Chrome 159, WebKitGTK | All files on the disk share one cupboard, whatever their name and folder. The new copy finds the climb wherever it lies. (Edge is built like Chrome; Safari on a Mac: not tried.) |
+| Firefox 162 | One cupboard for every path. The new file finds the climb only when it lies in the place of the old one, under its name. (Under WebDriver Firefox behaves like Chrome, because geckodriver switches the rule off: measure with `--screenshot`.) |
+| Another browser, another computer, a private window | Nothing can be found. The long word from the settings of the old copy, pasted into the page; a newer copy also gives a small file (`kotonoha-climb.txt`, with the small prints), which can be dropped on the page. |
+
+A save from before 24 December says neither whose it is nor when it was played; then the slip says when its copy was made (that is in the name of the drawer), and the name as soon as she has written it on the envelope (III-4).
+Proof: `node tools/oldclimb.mjs old.html new.html --out dir --saves dir`: copies from both giver's pages, three climbs, every flag compared.
+
 ## 5. Fonts
 
 `python3 tools/fonts.py` reads all strings (`src/game`, `src/ui`, `src/lang`, `src/scenes`, docs with word lists), cuts the three fonts down to them and writes `assets/fonts/*.woff2` (budget 450 KB, now about 322 KB).
@@ -130,13 +146,41 @@ set.english | What a line says, in English
 set.english.line | After every line
 set.english.tap | When you ask
 save.title | Take your climb with you
-save.about | Everything you know, as one long word. Paste it into the game on another computer.
+save.about | Everything you know, in one small file. It fits into any pocket and into any newer copy of this game.
+save.file | Keep it as a file
+save.kept | Kept: kotonoha-climb.txt. Look in your downloads.
+save.nofile | This page may not hand out files. The long word does the same.
+save.word | Or as one long word
 save.copy | Copy it
 save.copied | Copied. Keep it somewhere dry.
-save.paste | Paste a climb here
-save.load | Go on from there
+save.bring | Another climb
+save.bring.about | You have begun in an older copy of this game, or on another computer? Bring that climb here. The one you are on is kept.
+save.bring.go | Bring it here
 save.ok | Welcome back. The snow kept your place.
 save.no | This is not a climb from this mountain.
+old.title | I have climbed before
+old.here | The mountain remembers. Which one is you?
+old.none | Nobody has climbed in this browser yet. Then your climb is still at home, in the old game. Three steps:
+old.fox | Firefox keeps a cupboard for every file. Give this file the name and the folder of the old one, and your climb is here by itself. Or in three steps:
+old.found | There it is.
+old.go | Go on from here
+old.words | {n} words in the notebook
+old.when | last opened {day}
+old.made | in the copy made {day}
+old.plain | in the game without a name
+old.before | You have been here before.
+old.from | Go on from “{place}”
+old.mine | Go on with my climb
+old.open | Open the envelope again
+old.top | To the top, and home again
+old.aside | You left this one here when you took the other.
+old.else | That was somebody else
+old.way | My climb is somewhere else
+old.step.1 | Open the old game, in the browser where you played it.
+old.step.2 | In there: A short rest, Settings, Take your climb with you. Copy the long word. A newer copy can also keep it as a file.
+old.step.3 | Come back and paste it here. Or drop the file anywhere on this page.
+old.paste | The long word goes here
+old.file | Choose the file
 post.title | A postcard from this computer
 post.about | One line about how smoothly the mountain runs here.
 post.copy | Copy it
@@ -160,6 +204,10 @@ gp.drink | What the letter invites her to drink
 gp.undo | One stroke back
 gp.clear | A clean sheet
 gp.how | How to give it
+gp.begun | Has she begun already?
+gp.begun.no | No, this is her present
+gp.begun.yes | Yes, in an older copy
+gp.newer | She opens it in the browser where she has played, and the first picture finds her climb. In Firefox it must lie in the place of the old file, under the old name.
 gp.again | If you try it first, make a fresh one for her after that. Every new copy begins with the closed envelope.
 gp.web | This page lies inside another page and cannot save a file. Download the game and open it on your computer. On the first picture, type the word giver, and you are here again.
 ```

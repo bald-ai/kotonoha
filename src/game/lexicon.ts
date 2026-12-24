@@ -176,6 +176,8 @@ export class Lexicon {
     return l.length < 2 ? entryOf(text) : (l.find((e) => w[e.id]?.m) ?? l.find((e) => w[e.id]) ?? l[0]);
   }
 
+  /** How many words she knows, by whichever face. */
+  known(): number { return Object.values(this.d.words).filter((w) => w.k || w.m || w.ok).length; }
   /** Kanji she knows, oldest first: the leaves she always carries. */
   knownKanji(): string[] { const s = this.d.signs; return Object.keys(s).filter((c) => s[c].ok && scriptOf(c) === 'kanji').sort((a, b) => s[a].n - s[b].n); }
   kana(): { hira: ReadonlySet<string>; kata: ReadonlySet<string> } {

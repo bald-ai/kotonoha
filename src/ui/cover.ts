@@ -1,27 +1,31 @@
 /**
  * The cover. First time: the title, one word, "Open", over the picture of two mittens and a blank envelope. No menu.
+ * In a copy for somebody who has begun already (gift().begun): "I have climbed before" comes first (old.ts).
  * With a saved climb: "Go on" and the places she knows. After the end: おかえり, read it again, walk up again, write back.
  * The scene behind it is live (app.go(..., { backdrop: true })); its first click also wakes the sound.
  */
 import { keep } from '../core/keep';
 import { bus } from '../core/events';
-import type { GamePort } from '../game/ports';
+import type { GamePort, OldClimb } from '../game/ports';
 import { str } from '../game/strings';
 import { InkWriter, inkGlyph } from './brush';
 import { sealPath } from './cut';
 import { onKeys, type Desk } from './desk';
 import { button, el, ja, leave, rem, svg, words } from './dom';
 import { step } from './hand';
-import { isPersonal } from './gift';
+import { gift, isPersonal } from './gift';
 import { Mountain } from './mountain/page';
+import { beforeHer, OldPage, whose } from './old';
 import { settings } from './settings';
 
-export type CoverChoice = { go: 'begin' | 'fresh' | 'read' | 'answer' } | { visit: string };
+export type CoverChoice = { go: 'begin' | 'fresh' | 'read' | 'answer' } | { visit: string } | { climb: OldClimb };
 
 export class Cover {
   private root: HTMLElement | null = null;
   constructor(private readonly desk: Desk, private readonly game: GamePort, private readonly rest: () => void, private readonly giver: () => void = () => {}) {}
   get open(): boolean { return this.root !== null; }
+  /** While it is up: the page for a climb from an older copy. */
+  old: (() => void) | null = null;
 
   /** Shows the cover and waits for her choice. It fades as soon as she has chosen; what happens then is the caller's business. */
   show(o: { extras?: boolean } = {}): Promise<CoverChoice> {
@@ -31,16 +35,24 @@ export class Cover {
     const seal = el('div', 'cover-seal seal', svg('0 0 100 100', `<path d="${sealPath(8, 10, 1.6)}" fill="var(--shu)"/>`)); for (const c of 'ことのは') seal.append(inkGlyph(c, rem() * 1.12, { color: '#fff4e0', weight: 1.5, hairs: false }));
     name.append(el('span', 'sr', str('cover.title')), brush, seal);
     const title = str('cover.title'), latin = el('div', 'cover-latin it', title[0] + title.slice(1).toLowerCase()); latin.setAttribute('aria-hidden', 'true');
-    const menu = state === 'new' ? el('nav', 'cover-menu') : el('nav', 'cover-menu paper m', el('i', 'shade')); // the first time one word over a calm picture; later a slip of paper, the picture may be anything
+    const before = state === 'new' ? beforeHer(this.game) : [], asks = before.length > 0; if (asks) root.classList.add('asks');
+    const menu = state === 'new' && !asks ? el('nav', 'cover-menu') : el('nav', 'cover-menu paper m', el('i', 'shade')); // the first time one word over a calm picture; later a slip of paper, the picture may be anything
     root.append(el('div', 'cover-title', name, latin), menu);
     d.full.append(root); d.show(root);
     void this.write(brush.getContext('2d', { willReadFrequently: true })!, px * k, seal, day ? '#241f26' : '#fdf4e2');
 
     return new Promise((done) => {
       let over = false;
-      const go = (c: CoverChoice) => { if (over) return; over = true; off(); bus.emit('gesture'); d.sfx('click'); this.root = null; root.classList.remove('on'); leave(root, 'out', 1300); done(c); };
-      const item = (id: 'cover.open' | 'cover.go' | 'cover.read' | 'cover.walk' | 'cover.answer', c: CoverChoice, cls = '') => { const b = button(`btn ${cls}`, str(id), () => go(c), words(str(id))); b.dataset.k = `option:${'go' in c ? c.go : 'visit'}`; menu.append(b); return b; };
-      if (state === 'new') item('cover.open', { go: 'begin' }, 'first');
+      const go = (c: CoverChoice) => { if (over) return; over = true; off(); this.old = null; bus.emit('gesture'); d.sfx('click'); this.root = null; root.classList.remove('on'); leave(root, 'out', 1300); done(c); };
+      const item = (id: 'cover.open' | 'old.open' | 'cover.go' | 'cover.read' | 'cover.walk' | 'cover.answer', c: CoverChoice, cls = '') => { const b = button(`btn ${cls}`, str(id), () => go(c), words(str(id))); b.dataset.k = `option:${'go' in c ? c.go : 'visit'}`; menu.append(b); return b; };
+      this.old = () => { void new OldPage(d, this.game).show().then((climb) => { if (climb) go({ climb }); }); };
+      if (state === 'new') { // one word. Only a copy that finds another climb in this browser asks, and says whose it is; nothing is taken over by itself
+        const other = (id: 'old.title' | 'old.mine' | 'old.else', cls: string) => { const b = button(`btn ${cls}`, str(id), () => this.old?.(), words(str(id))); b.dataset.k = 'option:old'; menu.append(b); }, one = before.length === 1 ? before[0] : null;
+        if (asks) menu.append(el('p', 'cover-before it', words(str('old.before'))));
+        if (one) { const b = button('btn first cover-on', str('old.from', { place: one.title }), () => go({ climb: one }), words(str('old.from', { place: one.title }))); b.dataset.k = 'option:climb'; menu.append(b, el('p', 'cover-whose', words(whose(one)))); }
+        else if (asks) other('old.mine', 'first'); else if (gift().begun) other('old.title', 'first');
+        item(asks ? 'old.open' : 'cover.open', { go: 'begin' }, menu.querySelector('.first') ? '' : 'first'); if (one) other('old.else', 'small');
+      }
       else if (state === 'going') item('cover.go', { go: 'begin' }, 'first');
       else {
         const home = button('cover-home', str('cover.home'), () => { hello.hidden = !hello.hidden; }, ja(str('cover.home'))), hello = el('span', 'cover-hello it', str('cover.home.en')); hello.hidden = true;

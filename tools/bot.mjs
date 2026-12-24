@@ -40,7 +40,12 @@ const [W, H] = String(o.size ?? '1280x720').split('x').map(Number), touch = !!o.
 /** A game in a browser. scene null = through the cover, as a player. */
 export async function session(scene, { hash = '', fresh = false } = {}) {
   const s = await open({ file: o.file ?? path.join(root, 'dist/index.html'), w: W, h: H, touch, init: ear, hash: [scene ? `scene=${scene}` : 'cover', 'cut', fresh ? 'fresh' : '', hash].filter(Boolean).join('&') });
-  await boot(s.page);
+  await boot(s.page); const b = driver(s);
+  if (!scene) await b.enter();
+  return b;
+}
+/** Hands and eyes for a page that is open already. s: { page, close }, page.problems = what the console said. */
+export function driver(s) {
   const { page } = s, b = {
     page, size: [W, H], shots: 0, clicks: 0, close: s.close, problems: () => page.problems,
     st: () => page.evaluate(() => window.__k.state()),
@@ -101,7 +106,6 @@ export async function session(scene, { hash = '', fresh = false } = {}) {
     reopen: async () => { await page.evaluate(() => { history.replaceState(null, '', location.pathname + '#manual&cut&cover'); }); await page.reload(); await boot(page); },
   };
   steps(b, { film: !!o.film });
-  if (!scene) await b.enter();
   return b;
 }
 if (direct) process.exit(await command(o, { name: 'bot', session, sets: async () => (await import('../test/_load.mjs')).load('src/game/sets.ts') }));

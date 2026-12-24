@@ -6,6 +6,8 @@
  *   with a climb    the place where she stopped lies behind it, exactly as she left it, "Go on"
  *   after the end   the window (docs/acts/act4.md §4)
  *
+ * A climb from an older copy of the game (src/ui/old.ts) is taken in here as well, over the first page.
+ *
  * Anybody can bring it back: bus.emit('cover:wanted'). When the picture behind it is the scene on stage already, nothing is built again: the last
  * scene can turn into the title screen without a cut.
  */
@@ -13,8 +15,9 @@ import { audio } from '../audio/index.ts';
 import type { App } from '../core/app';
 import { bus } from '../core/events';
 import type { Game } from './game';
+import type { OldClimb } from './ports';
 
-export type FrontChoice = { go: 'begin' | 'fresh' | 'read' | 'answer' } | { visit: string };
+export type FrontChoice = { go: 'begin' | 'fresh' | 'read' | 'answer' } | { visit: string } | { climb: OldClimb };
 export interface FrontUi { cover(o?: { extras?: boolean }): Promise<FrontChoice> }
 
 /** Pictures of the last chapter that are not places of the climb. */
@@ -37,7 +40,8 @@ async function run(app: App, game: Game, ui: FrontUi, later: boolean, up: () => 
     const c = await choice; audio.over(null, 3);
     free?.(); app.hasten(); await app.settled;
     if (!('go' in c) || c.go !== 'begin') await going; // another place: only when this one has opened
-    if ('visit' in c) await game.visit(c.visit);
+    if ('climb' in c) await game.load(c.climb); // (now that nothing opens any more: it must not write into the climb that comes)
+    else if ('visit' in c) await game.visit(c.visit);
     else if (c.go === 'fresh') await game.begin(true);
     else {
       if (c.go === 'read' && has(LETTER)) await app.go(LETTER); else app.begin();

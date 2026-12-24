@@ -19,6 +19,7 @@ import { Giver } from './giver';
 import { Hand } from './hand';
 import { Marks } from './marks';
 import { applyQuality, Menu } from './menu';
+import { beforeHer, OldPage } from './old';
 import { makePaper } from './paper';
 import { Speech } from './say';
 import { settings } from './settings';
@@ -53,15 +54,16 @@ export class Ui implements UiPort {
     settings.apply();
     // Somebody who opens it for the first time sees two words on a picture: no paper, no pencil. Those are made while she reads them.
     const paper = () => makePaper(() => app.breathe()), all = () => Promise.all([loadFonts(), paper()]).then(() => undefined);
-    if (app.params.scene || app.params.manual || game.climb() !== 'new') this.ready = all(); else { this.ready = loadPrint(); app.behind(() => loadFonts()); app.behind(paper); }
+    if (app.params.scene || app.params.manual || game.climb() !== 'new' || beforeHer(game).length) this.ready = all(); else { this.ready = loadPrint(); app.behind(() => loadFonts()); app.behind(paper); }
     this.desk = new Desk(app, game); app.ui.append(el('div', 'tiny', el('span', '', words(str('sys.small')))));
     this.speech = new Speech(this.desk); this.teller = new Teller(this.desk); this.hand = new Hand(this.desk, game); this.sentence = new StripView(this.desk);
     this.book = new Book(this.desk, game); installSnaps(app); installTracks(app);
-    this.menu = new Menu(this.desk, game, { book: () => this.openBook(), cover: () => { void this.toCover(); }, postcard: () => postcardLine(app), quality: (q) => applyQuality(app, q) });
+    this.menu = new Menu(this.desk, game, { book: () => this.openBook(), cover: () => { void this.toCover(); }, old: () => { void this.climbed(); }, postcard: () => postcardLine(app), quality: (q) => applyQuality(app, q) });
     this.marks = new Marks(this.desk, game, { book: () => this.openBook(), bag: () => this.hand.toggleBag(), menu: () => { this.hand.dismiss(); this.menu.show(); }, out: () => { this.hand.dismiss(); game.out(); } });
     this.giver = new Giver(this.desk, game);
     this.front = new Cover(this.desk, game, () => this.menu.show(undefined, { fromCover: true }), () => { void this.giver.show(); });
     if (settings.get().picture !== 'auto') applyQuality(app, settings.get().picture);
+    bus.on('climb:loaded', () => settings.apply());
     // Clicks on buttons never reach the canvas, so the page tells the sound module itself.
     app.ui.addEventListener('pointerdown', () => { if (!this.woke) { this.woke = true; bus.emit('gesture'); } }, { capture: true });
     bus.on('action', (e) => { if (this.busy) return; if (e.name === 'menu') { if (this.hand.open) this.hand.dismiss(); else if (!this.game.back()) this.menu.show(); } else if (e.name === 'book') this.openBook(); });
@@ -112,6 +114,8 @@ export class Ui implements UiPort {
   /** Shows the cover over whatever scene is on stage and resolves with what she chose. */
   async cover(o?: { extras?: boolean }): Promise<CoverChoice> { await this.ready; this.playing = false; this.refresh(); const c = this.front.show(o); if (this.app.params.has('giver') && !this.asked) { this.asked = true; void this.giver.show(); } const r = await c; if ('go' in r && r.go === 'begin') { this.playing = true; this.refresh(); } return r; }
   private asked = false;
+  /** A climb from an older copy of the game: over the cover it is one of its choices, anywhere else she goes there at once. */
+  private async climbed(): Promise<void> { if (this.front.old) return this.front.old(); const c = await new OldPage(this.desk, this.game).show(); if (c) await this.game.load(c); }
   private async toCover(): Promise<void> { bus.emit('cover:wanted'); }
   /** Opens the notebook: where she left it, where something new has been written, or at a tab or word. */
   openBook(where?: Parameters<Book['show']>[0]): void { if (this.busy) return; this.hand.dismiss(); this.marks.read(); this.book.show(where); }

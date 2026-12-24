@@ -42,6 +42,11 @@ test('visit, walk up again, and a scene from the address', async () => {
   await front(v.app, v.game, v.ui, true); assert.equal(v.covers.length, 0, 'no cover before somebody asks');
   bus.emit('cover:wanted'); await tick(); assert.equal(v.covers.length, 1);
 });
+test('a climb from an older copy is taken in when the first page has opened, not before', async () => {
+  const w = world(['prologue', 'a1s1'], { now: 'new' }, { now: 'prologue' }); let open; w.app.go = async (id) => { w.log.push(`go ${id}`); w.app.ctx = { id }; await new Promise((r) => { open = r; }); w.log.push('open'); };
+  w.game.load = async (c) => { w.log.push(`load ${c.title}`); }; void front(w.app, w.game, w.ui); await tick(); bus.emit('scene:ready', { id: 'prologue' }); await tick(); await w.choose({ climb: { title: 'x' } }); assert.deepEqual(w.log, ['go prologue']);
+  open(); await tick(); await tick(); assert.deepEqual(w.log, ['go prologue', 'open', 'load x']);
+});
 test('after the end the window lies behind the cover', async () => {
   const w = world(['prologue', 'a4s4', HOME, LETTER], { now: 'done' }, { now: 'a4s4' });
   await front(w.app, w.game, w.ui);

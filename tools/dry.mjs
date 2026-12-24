@@ -18,6 +18,7 @@
 //   node tools/bot.mjs --all --load dir/a1s5.json --places 2
 //   node tools/dry.mjs --all --heap         the climb, and after every place what is still held in memory (GATE B8: at the end 1.2 times the first place at most)
 //   node tools/dry.mjs --all --places 5 --leaks   after five places: who still holds the ones that are over? (tools/leaks.mjs)
+//   node tools/dry.mjs --visits [a1s4 a2s1] [--load save.json]   from the mountain page to every finished place (or to these) and back: does it open calm?
 //   --stubs                               every detour that is not built yet is an empty place with a way on and a way back: for the forks, the map and these tools
 //   --verbose  --ledger  --keep  --until n  --size 1280x720  --touch  --json file  --profile (where the time goes)
 import fs from 'node:fs';

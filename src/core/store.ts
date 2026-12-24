@@ -12,10 +12,13 @@ import { bus } from './events';
 export type Flag = boolean | number | string;
 export const SAVE_VERSION = 1;
 /** Her own copy (src/ui/copy.ts writes a gift with an id into the page) has a drawer of its own: the giver may have tried the game in the same browser, and her present must still begin with the envelope. */
-function drawer(): string { try { const g = JSON.parse(globalThis.document?.getElementById('gift')?.textContent || 'null') as { id?: unknown } | null; return g ? `kotonoha.her.${String(g.id ?? '').slice(0, 24)}` : 'kotonoha.save'; } catch { return 'kotonoha.save'; } }
-const KEY = drawer();
+const OWNER = ((): { id?: unknown; kana?: unknown; name?: unknown } | null => { try { return JSON.parse(globalThis.document?.getElementById('gift')?.textContent || 'null'); } catch { return null; } })();
+const KEY = OWNER ? `kotonoha.her.${String(OWNER.id ?? '').slice(0, 24)}` : 'kotonoha.save', WHO = String(OWNER?.kana || OWNER?.name || '').slice(0, 40);
 
-interface SaveFile { v: number; scene: string; spawn: string; flags: Record<string, Flag>; sec: Record<string, unknown> }
+export interface SaveFile { v: number; scene: string; spawn: string; flags: Record<string, Flag>; sec: Record<string, unknown>; /** When it was written last (saves from before 24 December have none). */ t?: number; /** Whose copy wrote it: her name, if the giver gave one. */ who?: string; /** The drawer it was taken from, see take(). */ from?: string }
+/** A climb in another drawer of this browser: an older copy of the game, or the one this copy has put aside. */
+export interface Drawer { readonly key: string; readonly save: SaveFile; /** This copy itself put it aside when another climb was taken in. */ readonly aside: boolean }
+const ASIDE = '.was', DRAWERS = /^kotonoha\.(save|her\.[^.]*)(\.was)?$/;
 const blank = (): SaveFile => ({ v: SAVE_VERSION, scene: '', spawn: '', flags: {}, sec: {} });
 
 /** migrations[n] turns a version-n save into version n+1. */
@@ -74,6 +77,7 @@ export class Store {
   touch(): void { if (!this.timer && this.disk) this.timer = setTimeout(() => this.save(), 500) as unknown as number; }
   save(): void {
     if (this.timer) { clearTimeout(this.timer); this.timer = 0; }
+    this.data.t = Date.now(); if (WHO) this.data.who = WHO; else delete this.data.who;
     try { this.disk?.setItem(KEY, JSON.stringify(this.data)); } catch { this.persistent = false; }
   }
   reset(): void { this.data = blank(); this.save(); }
@@ -84,23 +88,42 @@ export class Store {
     let s = ''; for (const x of b) s += String.fromCharCode(x);
     return 'KOTONOHA' + SAVE_VERSION + '-' + btoa(s).replace(/=+$/, '');
   }
-  import(text: string): boolean {
-    const m = /KOTONOHA\d+-([A-Za-z0-9+/]+)/.exec(text.replace(/\s+/g, ''));
-    if (!m) return false;
+  import(text: string): boolean { const s = this.read(text); if (!s) return false; this.data = s; this.save(); return true; }
+  /** What a long word (or a file with one in it) holds, without going there. */
+  read(text: string): SaveFile | null {
+    const m = /KOTONOHA\d+-([A-Za-z0-9+/]+)/.exec(text.replace(/\s+/g, '')); if (!m) return null;
+    try { return whole(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(m[1]), (c) => c.charCodeAt(0))))); } catch { return null; }
+  }
+  /**
+   * The climbs that other copies of the game have left in this browser. In Chrome and WebKit all pages opened from the disk share one cupboard, whatever
+   * their name and folder; Firefox has one for every path, so there a new file finds the old climb when it lies in the place of the old file, under its name
+   * (measured on 24 December, docs/UI.md §4b). Every personal copy has a drawer of its own in the cupboard.
+   */
+  others(): Drawer[] {
+    const d = this.disk, out: Drawer[] = []; if (!d) return out;
     try {
-      const s = atob(m[1]), b = Uint8Array.from(s, (c) => c.charCodeAt(0));
-      if (!this.adopt(JSON.parse(new TextDecoder().decode(b)))) return false;
-      this.save();
-      return true;
-    } catch { return false; }
+      for (let i = 0; i < d.length; i++) { const key = d.key(i) ?? ''; if (key === KEY || !DRAWERS.test(key)) continue;
+        const text = d.getItem(key) ?? ''; if (`${key}@${text.length}` === this.data.from) continue; // it is the one she is walking on with
+        try { const save = whole(JSON.parse(text)); if (save) out.push({ key, save, aside: key === KEY + ASIDE }); } catch { /* not ours, or torn */ } }
+    } catch { /* closed again */ }
+    return out;
   }
-  private adopt(x: unknown): boolean {
-    if (!x || typeof x !== 'object') return false;
-    let s = x as SaveFile;
-    if (typeof s.v !== 'number' || s.v > SAVE_VERSION || s.v < 1) return false;
-    while (s.v < SAVE_VERSION) { const up = migrations[s.v]; if (!up) return false; s = up(s); s.v++; }
-    this.data = { ...blank(), ...s, flags: { ...s.flags }, sec: { ...s.sec } };
-    return true;
+  /** Go on with another climb. The one that was here is put aside, not thrown away: others() has it. The old drawer stays as it is. */
+  take(s: SaveFile, from = ''): boolean {
+    const next = whole(JSON.parse(JSON.stringify(s))); if (!next) return false;
+    let size = 0; try { size = (from && this.disk?.getItem(from)?.length) || 0; } catch { /* closed */ }
+    if (this.data.scene || Object.keys(this.data.flags).length) { try { this.disk?.setItem(KEY + ASIDE, JSON.stringify(this.data)); } catch { /* full: then without */ } }
+    this.data = next; if (size && from !== KEY + ASIDE) this.data.from = `${from}@${size}`; else delete this.data.from;
+    this.save(); return true;
   }
+  private adopt(x: unknown): boolean { const s = whole(x); if (s) this.data = s; return !!s; }
+}
+/** A save of any version, brought up to date; null when it is none. */
+function whole(x: unknown): SaveFile | null {
+  if (!x || typeof x !== 'object') return null;
+  let s = x as SaveFile;
+  if (typeof s.v !== 'number' || s.v > SAVE_VERSION || s.v < 1) return null;
+  while (s.v < SAVE_VERSION) { const up = migrations[s.v]; if (!up) return null; s = up(s); s.v++; }
+  return { ...blank(), ...s, flags: { ...s.flags }, sec: { ...s.sec } };
 }
 export const store = new Store();

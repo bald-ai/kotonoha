@@ -320,6 +320,25 @@ export async function climb(b, o, say) {
   }
   return total;
 }
+/**
+ * She walks from the mountain page to every place that is behind her, looks round, presses F5 there and goes back. A finished place must open calm: nobody
+ * holds her, it does not send her on by itself, and she comes back to the very spot she left.
+ */
+export async function visits(b, ids, say) {
+  const s0 = await b.settle(120), from = s0.scene, spot = (s) => s.player?.at ?? null, first = JSON.stringify(spot(s0)), bad = []; let n = 0;
+  const all = ids.length ? ids : (await b.call('map')).places.map((p) => p.id).filter((id) => id !== from);
+  for (const id of all) {
+    const wrong = [], t0 = Date.now(); let s;
+    try {
+      await b.do(`visit ${id}`); s = await b.settle(60); if (s.scene !== id) wrong.push(`is in ${s.scene}`);
+      for (let t = 0; t < 40 && !wrong.length; t += 2) { await b.step(2); s = await b.st(); if (s.scene !== id) wrong.push(`left by itself for ${s.scene} after ${t + 2} s`); }
+      if (!wrong.length) { if (s.locked.length) wrong.push(`she is held: ${s.locked}`); const open = (s.game?.sets ?? []).filter((x) => x.open && !x.done).map((x) => x.id); if (open.length) wrong.push(`not finished: ${open.join(' ')}`); await reload(b); s = await b.st(); if (s.scene !== id) wrong.push(`after F5 in ${s.scene}`); }
+      wrong.push(...errors(b)); await b.do('home'); s = await b.settle(120); if (s.scene !== from) wrong.push(`back in ${s.scene}, not in ${from}`); else if (JSON.stringify(spot(s)) !== first) { const p = spot(s), q = JSON.parse(first), d = p && q ? Math.hypot(p[0] - q[0], p[2] - q[2]) : 9; if (d > 0.3) wrong.push(`comes back ${d.toFixed(1)} m beside the spot she left`); }
+    } catch (e) { wrong.push(`in ${(await b.st()).scene}: ${e.message}`); }
+    n++; say(`${id}  ${wrong.length ? wrong.join(' · ') : 'calm'}  ${((Date.now() - t0) / 1000).toFixed(0)} s`); if (wrong.length) { bad.push(id); if ((await b.st()).scene !== from) { try { await b.call('home'); await b.settle(120); } catch { /* the next visit says it */ } } }
+  }
+  say(`${n} visits from ${from}, ${bad.length ? `not calm: ${bad.join(' ')}` : 'all calm'}`); return bad;
+}
 /** The command line that both players share. session(scene, { fresh }) opens a game; needs(…) loads src/game/sets.ts. Returns the exit code. */
 export async function command(o, { name, session: open, sets, say = (...a) => console.log(...a) }) {
   const vsay = o.verbose ? say : undefined, result = {}, hints = o.hints ? new Map() : null, session = async (...a) => Object.assign(await open(...a), { first: o.first, ...(goals ? { goals } : {}), ...(hints ? { hints } : {}) }), goals = o.goals ? new Goals(o.goals === 'quiet' ? null : say) : undefined; let code = 0;
@@ -329,6 +348,9 @@ export async function command(o, { name, session: open, sets, say = (...a) => co
       result.steps = await climb(b, { reload: o.reload, heap: o.heap, places: o.places, saves: o.saves, detours: o.detours, say: vsay }, say);
       if (o.leaks && b.leaks) { for (const l of await b.leaks()) say(l); await b.close(); return 0; }
       result.ledger = await ledger(b, (await sets()).guessTries, say); await b.close();
+    } else if (o.visits) {
+      const b = await session(null, { fresh: false }); await b.load(Object.entries(JSON.parse(fs.readFileSync(String(o.load ?? 'test/saves-whole/a4s3.json'), 'utf8'))));
+      result.visits = await visits(b, [...(typeof o.visits === 'string' ? [o.visits] : []), ...o._], say); if (result.visits.length) code = 1; await b.close();
     } else {
       const id = o._[0]; if (!id) { console.error(`which scene? node tools/${name}.mjs a1s1`); return 2; }
       if (o.random) {

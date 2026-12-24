@@ -151,7 +151,7 @@ A looking stone and a pool show a small mark at the upper left that leads out; E
 `src/scenes/<id>.ts` does; then `g.next()` of the place before it leads to its fork, `src/scenes/<id>-fork.ts` (`fork.ts`: two signs, two ways, no puzzle), and there she chooses.
 From the mountain page she can walk to every place she has been to and to every detour she has passed (`game.visit(id)`), and back (`game.goBack()`, or simply that place's own way out, or F5 in between:
 `here.back` is saved). So **every place must open finished and calm when everything in it is done**, with a way out that calls `g.next()`, and must not call it by itself then: look with
-`node tools/dry.mjs --visits a1s4`. Things with `here: true` wait for her in their place. `game.visiting` says whether she only looks.
+`node tools/dry.mjs --visits a1s4` (without a name: all of them, from a climb that stands in IV-3; nobody walks away from the last evening). Things with `here: true` wait for her in their place. `game.visiting` says whether she only looks.
 
 ### 2.7 What is saved, and where (don't save it twice)
 Store sections `lexicon`, `bag`, `sets`, `hollows`, `slips`, `here`; flags `named.<scene>.<word>` (engine), `<scene>.look.<id>`, `<scene>.<ring>.solved`, `<scene>.plate.<id>`, `told.<line>`, `nud.<line>`. Everything of your own: `g.mark()`.

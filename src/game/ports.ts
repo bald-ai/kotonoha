@@ -25,6 +25,7 @@
  *   One leaf dropped on another in the hand: game.join([a, b]).
  */
 import type { Vector3 } from 'three';
+import type { SaveFile } from '../core/store';
 import type { V3 } from '../kit/geo';
 import type { SceneId } from '../lang/types';
 
@@ -297,6 +298,26 @@ export interface MapView {
   /** May she walk away from here at all? */
   readonly may: boolean;
 }
+/** A climb that began in another copy of the game (src/game/old.ts). */
+export interface OldClimb {
+  /** Where she stands in it. */
+  readonly title: string;
+  /** A place for the small picture; whole = she has brought it to its end. */
+  readonly view: { readonly id: string; readonly sign: string; readonly act: number; readonly whole: boolean };
+  readonly far: number;
+  /** How many words she knows. */
+  readonly words: number;
+  /** When it was played last, 0 = it does not say. */
+  readonly when: number;
+  /** When the copy it was played in was made, 0 = it was the game without a name, or nobody knows. */
+  readonly made: number;
+  /** Whose copy it was, '' = it does not say. */
+  readonly who: string;
+  /** This copy itself has put it aside. */
+  readonly aside: boolean;
+  readonly key: string;
+  readonly save: SaveFile;
+}
 export interface GamePort {
   // ── what she carries
   leaves(): readonly LeafView[];
@@ -349,6 +370,12 @@ export interface GamePort {
   visit(id: string): Promise<void>;
   goBack(): Promise<void>;
   map(): MapView;
+  /** Climbs that older copies of the game have left in this browser, the likeliest first. */
+  oldClimbs(): readonly OldClimb[];
+  /** What a long word or a climb file holds; null when it is none. */
+  readClimb(text: string): OldClimb | null;
+  /** Goes on with that climb. The one that was here is put aside. */
+  load(c: OldClimb): Promise<void>;
 }
 
 declare module '../core/events' {

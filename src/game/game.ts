@@ -13,10 +13,11 @@ import { fuse, joinKanji, kanji, newIn } from '../lang';
 import type { SceneId } from '../lang/types';
 import { Bag, type Item, type Rec } from './bag';
 import { CLIMB, climbOf, forkId, forkOf, nextPlace, onward, opensAct, passed, placeDef, placesAll, placeTitle, roadOf, type PlaceDef } from './climb';
+import { inOrder, lookAt } from './old';
 import { entry, entryOf, signsIn } from './dict';
 import { Diary } from './diary';
 import { Lexicon } from './lexicon';
-import { NullUi, type BookPlace, type GamePort, type JoinAnswer, type LeafView, type MapPlace, type MapView, type SignView, type UiPort } from './ports';
+import { NullUi, type BookPlace, type GamePort, type JoinAnswer, type LeafView, type MapPlace, type MapView, type OldClimb, type SignView, type UiPort } from './ports';
 import { hasStr, str, strs, type StrId } from './strings';
 import { FoxMind } from './fox';
 import { installGreetings } from './greet';
@@ -329,6 +330,12 @@ export class Game implements GamePort {
     // Through the cover picture, because the first scene begins with it. Built anew even if she is there already: it is another story now.
     await a.go(this.where, undefined, { backdrop: true });
     a.begin();
+  }
+  oldClimbs(): readonly OldClimb[] { return inOrder(store.others().map((d) => lookAt(d.save, d)).filter((c): c is OldClimb => !!c)); }
+  readClimb(text: string): OldClimb | null { const s = store.read(text); return s && lookAt(s); }
+  async load(c: OldClimb): Promise<void> {
+    if (!store.take(c.save, c.key)) return; bus.emit('climb:loaded'); bus.emit('book:changed');
+    if (this.climb() === 'done') bus.emit('cover:wanted'); else await this.begin(); // after the end the cover with the window is where she lives
   }
   /**
    * She walks to a place she has been to, or to a detour she has passed, and can go back to where she stood: with its own way out, with "Back to where you
