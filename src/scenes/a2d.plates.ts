@@ -9,6 +9,9 @@
  *   note.text                               // what the row says now
  *   { empty: [0] }                          // hooks that wait for a plate: p.fill(row, i, sign, n) hangs loose plate n there
  *
+ *   p.turn(note, true)                      // they hang with their backs to us; p.turn(note, false): clack, clack, clack, one after the other
+ *   p.breathe(row)                          // the empty places move once: something belongs here
+ *
  * One drawing for all plates that hang, one for the loose ones (they move all the time), one for all sticks, the signs are in the sheet of the place. Whoever hangs still costs nothing.
  */
 import { Vector3, type InstancedMesh } from 'three';
@@ -35,11 +38,11 @@ export interface RowDef {
   /** The pointer on a plate: this is what the card says something about. Default: the word as it stands. */ priority?: number;
 }
 export class Slot {
-  on: boolean; hop = -1; k = 1; x = 0; v = 0; a = 0; w = 0; readonly pos = new Vector3(); hit: Interactable | null = null; read = ''; hollow = -1;
+  on: boolean; hop = -1; k = 1; x = 0; v = 0; a = 0; w = 0; readonly pos = new Vector3(); hit: Interactable | null = null; read = ''; hollow = -1; /** half turns: 0 = one can read it, 1 = its back */ turn = 0;
   constructor(public c: string, readonly plate: number, readonly glyph: number, public gap: boolean, readonly hook: boolean, on: boolean) { this.on = on; this.k = on ? 1 : 0; }
 }
 export class Row {
-  readonly slots: Slot[] = []; shown: number; show: number; awake = 2; readonly stick: number; /** pushes and pulls it, metres */ readonly off = new Vector3(); readonly size: number; readonly mid = new Vector3();
+  readonly slots: Slot[] = []; shown: number; show: number; awake = 2; readonly stick: number; /** pushes and pulls it, metres */ readonly off = new Vector3(); readonly size: number; readonly mid = new Vector3(); back = false; since = 9; breath = 0;
   constructor(readonly def: RowDef, stick: number) { this.size = def.size ?? 0.42; this.show = this.shown = def.shown ?? 1; this.stick = stick; this.mid.set(...def.at); }
   /** What it says now, a space where two words meet. */
   get text(): string { let t = ''; for (const s of this.slots) { if (s.gap && t) t += ' '; if (s.on && s.hop < 0) t += s.c; } return t.trim(); }
@@ -80,7 +83,7 @@ export class Plates {
     g.group(() => { g.plate(face, 0.085, { bevel: 0.018, crease: 30 }); g.tube([[-0.07, h * 0.80, 0.0], [-0.05, h + 0.11, 0], [0.05, h + 0.11, 0], [0.07, h * 0.80, 0]], 0.018, { sides: 4, color: '#c8472e', line: 'thin' }); }, { kind: 'paper', color: '#f0d9a8', word: o.word, line: 'normal', oneId: true }); return g; };
     this.mesh = ctx.instances(board(301), Array.from({ length: N }, () => away), { shadow: false }); this.mesh.frustumCulled = false; this.mesh.name = 'plates';
     this.free_ = ctx.instances(board(303), Array.from({ length: L }, () => away), { shadow: false, live: true }); this.free_.frustumCulled = false; this.free_.name = 'loose plates';
-    { const h = ctx.geo(304), f = (k: number): V2[] => { const w = (W / 2) * k, t = (H / 2) * k; return [[-w * 0.94, -t], [w * 0.94, -t], [w * 0.94, t * 0.70], [0, t], [-w * 0.94, t * 0.70]]; }; h.plate(f(1.0), 0.02, { kind: 'matte', color: '#2b1d17', word: o.word, line: 'use', bevel: 0.004 }).move(0, 0, -0.02); h.group(() => { h.tube([[0, H * 0.36, -0.01], [0, H * 0.36, 0.09], [0, H * 0.43, 0.115]], 0.020, { sides: 5 }); }, { kind: 'metal', color: '#c9a45a', word: o.word, line: 'normal' });
+    { const h = ctx.geo(304), f = (k: number): V2[] => { const w = (W / 2) * k, t = (H / 2) * k; return [[-w * 0.94, -t], [w * 0.94, -t], [w * 0.94, t * 0.70], [0, t], [-w * 0.94, t * 0.70]]; }; h.plate(f(1.0), 0.02, { kind: 'paper', color: '#e9cf9c', word: o.word, line: 'use', bevel: 0.004 }).move(0, 0, -0.02); h.group(() => { h.tube([[0, H * 0.36, -0.01], [0, H * 0.36, 0.09], [0, H * 0.43, 0.115]], 0.020, { sides: 5 }); }, { kind: 'metal', color: '#c9a45a', word: o.word, line: 'normal' });
       this.hollows = ctx.instances(h, Array.from({ length: 6 }, () => away), { shadow: false, live: true }); this.hollows.frustumCulled = false; this.hollows.name = 'hollows'; }
     const q = ctx.geo(302); q.cyl(0.5, 0.42, 1, { sides: 6, kind: 'wood', color: '#8f9a4e', word: o.word, line: 'thin' }); this.sticks = ctx.instances(q, Array.from({ length: 72 }, () => away), { shadow: false }); this.sticks.frustumCulled = false; this.sticks.name = 'sticks';
     for (let i = 0; i < L; i++) this.loose.push(new Loose(i, this.signs.add('た', { position: [0, -40, 0], size: 0.3, style: 'ink', wet: 0, opacity: 0 })));
@@ -98,8 +101,11 @@ export class Plates {
   }
   /** Another word on the same stick (as long as there are plates enough). A space = a wider gap. */
   write(r: Row, text: string): void { let gap = false, i = 0; for (const c of text) { if (c === ' ') { gap = true; continue; } const s = r.slots[i++]; if (!s) break; s.c = c; s.gap = gap; gap = false; s.on = true; s.hop = -1; this.signs.setChar(s.glyph, c); } for (; i < r.slots.length; i++) r.slots[i].on = false; this.settle(r); }
+  /** Shows its back, or its face again. */
+  turn(r: Row, back: boolean, delay = 0): void { if (r.back === back) return; r.back = back; r.since = -delay; r.wake(); r.awake += delay; }
+  breathe(r: Row): void { r.breath = 1; r.wake(); }
   /** Everything at once where it belongs. */
-  settle(r: Row): void { this.target(r); for (const s of r.slots) { s.x = this.want[s.plate]; s.v = s.a = s.w = 0; s.k = s.on || s.hook ? 1 : 0; s.hop = -1; } r.shown = r.show; r.wake(); this.reads(r); this.pose(r); this.send(); }
+  settle(r: Row): void { for (const s of r.slots) s.turn = r.back ? 1 : 0; this.target(r); for (const s of r.slots) { s.x = this.want[s.plate]; s.v = s.a = s.w = 0; s.k = s.on || s.hook ? 1 : 0; s.hop = -1; } r.shown = r.show; r.wake(); this.reads(r); this.pose(r); this.send(); }
   private readonly want: Record<number, number> = {};
   /** Where each of its plates wants to hang, metres from the middle. */
   private target(r: Row): number { const w = r.size * W * 1.04; let x = 0, first = true; for (const s of r.slots) { const here = (s.on && !this.off(s)) || (s.hook && !s.on); if (!here) { this.want[s.plate] = x; continue; } if (s.gap && !first) x += r.size * GAP; this.want[s.plate] = x + w / 2; x += w; first = false; } for (const s of r.slots) this.want[s.plate] -= x / 2; return x; }
@@ -142,9 +148,9 @@ export class Plates {
       } else px += Math.sin(s.a) * 0.55 * S * c;
       s.pos.set(hx, Y, hz); if (s.on || s.hook) { x0 = Math.min(x0, s.x); x1 = Math.max(x1, s.x); }
       if (size < 0.004) { lay(0, -40, 0, 0.001, 0, 0, 0); this.put(s.plate, s.glyph); continue; }
-      lay(px, py, pz, size, yaw, lean, roll); this.put(s.plate, s.glyph);
+      lay(px, py, pz, size, yaw + s.turn * Math.PI, lean, roll); this.put(s.plate, s.glyph);
     }
-    for (const s of r.slots) if (s.hook && s.hollow >= 0) { const on = !s.on && k > 0.05; lay(on ? X + c * s.x : 0, on ? Y : -40, on ? Z - q * s.x : 0, S * k, yaw, 0, 0); (this.hollows.instanceMatrix.array as Float32Array).set(M, s.hollow * 16); }
+    for (const s of r.slots) if (s.hook && s.hollow >= 0) { const on = !s.on && k > 0.05; lay(on ? X + c * s.x : 0, on ? Y : -40, on ? Z - q * s.x : 0, S * k * (1 + 0.16 * Math.sin(r.breath * Math.PI)), yaw, 0, 0); (this.hollows.instanceMatrix.array as Float32Array).set(M, s.hollow * 16); }
     const bar = Y + S * (H / 2 + 0.10), len = Math.max(0.01, x1 - x0 + S * 1.55) * (k > 0.02 && !def.bare ? k : 0.001), m = (x0 + x1) / 2, bx = X + c * m, bz = Z - q * m, th = S * 0.10 + 0.012, B = -0.02;
     this.stick(r.stick, bx - (c * len) / 2 + q * B, k > 0.02 && !def.bare ? bar : -40, bz + (q * len) / 2 + c * B, len, th, yaw, true);
     if (def.legs) for (const e of [-1, 1]) { const l = e * (len / 2 - S * 0.16); this.stick(r.stick + (e < 0 ? 1 : 2), bx + c * l + q * B, k > 0.02 ? floor : -40, bz - q * l + c * B, Math.max(0.01, (bar - floor + S * 0.16) * k), th * 1.1, yaw, false); }
@@ -155,7 +161,8 @@ export class Plates {
     const h = Math.min(dt, 0.033); let any = false;
     for (const r of this.rows) {
       if (r.shown !== r.show) { r.shown += (r.show - r.shown) * (1 - Math.exp(-9 * dt)); if (Math.abs(r.shown - r.show) < 0.004) r.shown = r.show; r.wake(); }
-      if (r.awake <= 0) continue; r.awake -= dt; any = true; this.target(r); let busy = false;
+      if (r.awake <= 0) continue; r.awake -= dt; any = true; this.target(r); let busy = false; r.since += dt; if (r.breath > 0) { r.breath = Math.max(0, r.breath - dt * 0.9); busy = true; }
+      for (let j = 0; j < r.slots.length; j++) { const s = r.slots[j], goal = r.back ? 1 : 0; if (s.turn === goal || r.since < j * 0.09) continue; const was = s.turn; s.turn += (goal - s.turn) * (1 - Math.exp(-13 * dt)); if (Math.abs(goal - s.turn) < 0.006) s.turn = goal; if ((was - 0.5) * (s.turn - 0.5) <= 0) { s.w += 3; this.clack(r, j); } }
       for (const s of r.slots) {
         if (s.hop >= 0) { s.hop += dt; busy = true; if (s.hop >= AWAY) { s.hop = -1; s.w += 5; this.landed(r, r.slots.indexOf(s)); this.reads(r); } }
         const w = this.want[s.plate], F = 190, D = 17; s.v += ((w - s.x) * F - s.v * D) * h; s.x += s.v * h; s.w += (-s.a * 150 - s.w * 5.5 - s.v * 5) * h; s.a += s.w * h; if (s.a > 0.6) s.a = 0.6; else if (s.a < -0.6) s.a = -0.6;
@@ -171,6 +178,8 @@ export class Plates {
     }
     if (any || this.dirty) this.send();
   }
+  /** A plate has turned round. */
+  clack: (row: Row, i: number) => void = () => { /* clack */ };
   /** A plate is back on its hook. */
   landed: (row: Row, i: number) => void = () => { /* tok */ };
 }

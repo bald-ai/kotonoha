@@ -17,7 +17,9 @@ import type { Row } from './a2d.plates';
 import { COUNT, round, type Round, type Standing } from './a2d.rounds';
 
 /** Where they stand: three loose rows, everything can be read at once. */
-export const PLACES: readonly (readonly [number, number])[] = [[-1.6, 0.9], [1.4, 0.7], [4.4, 0.9], [7.0, 0.4], [-5.8, -2.6], [0.2, -2.7], [3.6, -2.4], [6.6, -2.9], [-2.4, -6.2], [1.2, -6.5], [4.6, -6.2], [8.2, -6.4]];
+export const PLACES: readonly (readonly [number, number])[] = [[-1.0, 1.3], [2.5, 1.0], [5.2, 1.2], [7.6, 0.7], [-3.6, -2.4], [-0.4, -2.1], [3.9, -1.9], [7.0, -2.3], [-3.0, -6.3], [0.6, -6.6], [4.4, -6.4], [8.2, -6.5]];
+/** How large, and how high the name hangs: what stands in front must not hide what the ones behind it say. */
+const ROWS: readonly (readonly [number, number, number])[] = [[0.80, 0.50, 0.38], [0.95, 0.66, 0.54], [1.12, 1.02, 0.90]];
 const JOKES: Partial<Record<string, readonly [Act, Parameters<typeof audio.sfx>[0], number]>> = {
   turtle: ['peek', 'thud', 6], umbrella: ['spin', 'flutter', 0], box: ['jump', 'thud', 2], chair: ['wobble', 'creak', 0], boat: ['wobble', 'splash', 4], house: ['nod', 'knock', 0], castle: ['proud', 'gong', 6], key: ['spin', 'ding', 4], sieve: ['shake', 'plip', 0], shoes: ['stamp', 'step', 0], book: ['shake', 'page', 0], clock: ['nod', 'tick', 0], spring: ['jump', 'boing', 0], kimono: ['bow', 'flutter', 2], tea: ['sniff', 'bubble', 6], riceball: ['startle', 'pop', 0],
   persimmon: ['wobble', 'tok', 0], chestnut: ['spin', 'tok', 5], peach: ['wobble', 'knock', 6], pear: ['no', 'tok', -3], mandarin: ['jump', 'pop', 5], strawberry: ['dance', 'pop', 8], mushroom: ['stretch', 'grow', 0], rose: ['bow', 'leaf', 0], moon: ['spin', 'glass', 0], star: ['cheer', 'sparkle', 0], cloud: ['shake', 'plip', 5], cat: ['stretch', 'purr', 0], dog: ['cheer', 'bark', 0], monkey: ['dance', 'laugh', 8], horse: ['shake', 'honk', 3], cow: ['eat', 'honk', -8], bear: ['proud', 'purr', -9], deer: ['bow', 'rin', 0], rabbit: ['jump', 'foxhop', 0], crocodile: ['bow', 'bubble', -6], snake: ['stretch', 'whistle', 0], chick: ['cheer', 'crow', 9],
@@ -28,7 +30,7 @@ export class Toy {
   constructor(readonly p: Play) {}
   async build(): Promise<void> {
     const { p } = this, { ctx, plates } = p; PLACES.forEach(([x, z], i) => {
-      this.at.push(new Vector3(x, land(x, z) + 0.55, z)); this.rows.push(plates.row({ id: `t${i}`, text: 'いろはにほ', at: [x, 0.52, z + 0.95], size: 0.52, legs: 0.40, floor: 0, shown: 0, when: () => this.open(i) }));
+      this.at.push(new Vector3(x, land(x, z) + 0.55, z)); this.rows.push(plates.row({ id: `t${i}`, text: 'いろはにほ', at: [x, ROWS[i >> 2][1], z + 0.95], size: 0.52, legs: ROWS[i >> 2][2], floor: 0, shown: 0, when: () => this.open(i) }));
       ctx.interact({ id: `toy:${i}`, at: { pos: this.at[i] }, lift: 0, r: 0.62, near: 1.25, when: () => this.open(i), use: () => this.poke(i) });
     });
     this.note = plates.row({ id: 'where', text: 'いろはにほへとち', at: [9.3, 2.55, 1.0], size: 0.42, bare: true, floor: 0, shown: 0 }); await ctx.breathe();
@@ -64,7 +66,7 @@ export class Toy {
   private clear(): void { this.now = null; this.things.forEach((t, i) => { if (t) { this.p.ctx.dismiss(t); t.dispose(); this.things[i] = null; } this.rows[i].show = 0; }); this.note.show = 0; this.out.fill(false); }
   private deal(n: number): void {
     const { p } = this, { ctx, g, plates } = p, last = String(store.get('a2d.last') ?? '').split(',').filter(Boolean), r = (this.now = round(n, g.num('seed') || 1, last)); g.mark('seed', (g.num('seed') || 1) + 1); store.set('a2d.last', r.things.map((t) => t.id).join(','));
-    r.things.forEach((s, i) => { const m = MODELS[s.id as ModelId], [x, z] = PLACES[i], t = new Thing(m, 2.05 / Math.max(0.62, Math.sqrt(m.h * 1.9))); t.fx.uFx.value.x = 1; ctx.actor(t, [x, land(x, z), z], (m.pose ?? 0.4) + (i % 3 - 1) * 0.25); t.nav = null; t.ground = land; this.things[i] = t; plates.write(this.rows[i], s.says); this.rows[i].show = 1; fx?.puff([x, 0.6, z], { size: 0.5, quiet: true }); });
+    r.things.forEach((s, i) => { const m = MODELS[s.id as ModelId], [x, z] = PLACES[i], t = new Thing(m, ROWS[i >> 2][0] * 2.05 / Math.max(0.62, Math.sqrt(m.h * 1.9))); t.fx.uFx.value.x = 1; ctx.actor(t, [x, land(x, z), z], (m.pose ?? 0.4) + (i % 3 - 1) * 0.25); t.nav = null; t.ground = land; this.things[i] = t; plates.write(this.rows[i], s.says); this.rows[i].show = 1; fx?.puff([x, 0.6, z], { size: 0.5, quiet: true }); });
     audio.sfx('pof', { gain: 0.5 }); this.notes = r.notes.slice(); this.showNote();
   }
   private showNote(): void { const s = this.notes[0]; if (!s) { this.note.show = 0; return; } this.p.plates.write(this.note, s); this.note.show = 1; audio.sfx('ribbit', { pitch: 3 }); void this.p.says.e; }
