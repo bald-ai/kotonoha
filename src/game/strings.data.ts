@@ -835,7 +835,7 @@ export const STRINGS = {
   "goal.3-d.a": "The first car has a light. Find out who can hold on to it.",
   "goal.3-d.b": "Make the train longer. Look at the end of each word.",
   "goal.3-d.c": "Nobody can hold on to the engine. Find out why.",
-  "goal.3-d.d": "The engine has to be the last one. It needs a sign to hold on to.",
+  "goal.3-d.d": "The engine has to be last. It needs a sign to hold on to.",
   "goal.3-d.e": "The pudding has room for one more lamp. Two are loose.",
   "goal.3-d.f": "One car is left, and one engine. Say it.",
   "goal.3-d.g": "The engine still looks behind itself. Look there, too.",

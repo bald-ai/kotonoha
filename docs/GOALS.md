@@ -207,6 +207,18 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a3s4 | `envelope` | goal.3-4.i | Find out who your envelope is for. | until the name is on the envelope (`name`) |
 | a3s4 | - | goal.3-4.j | Go up the stairs. The lamps show the way. | from then until she takes the stairs |
 
+## III-D · Nothing Begins with N (the long way round behind III-4)
+
+| place | puzzle | id | line | from when to when |
+|---|---|---|---|---|
+| a3d | `first` | goal.3-d.a | The first car has a light. Find out who can hold on to it. | from the first moment until the second car hangs on and it is night (`night`) |
+| a3d | `middle` | goal.3-d.b | Make the train longer. Look at the end of each word. | until the soup hangs on and the engine has left alone (`alone`) |
+| a3d | `lever` | goal.3-d.c | Nobody can hold on to the engine. Find out why. | until the lever says 下 (`low`) |
+| a3d | `plug` | goal.3-d.d | The engine has to be last. It needs a sign to hold on to. | until a wrong pair has met down there (`seen`) |
+| a3d | `plug` | goal.3-d.e | The pudding has room for one more lamp. Two are loose. | until プリン is プリンス (`prince`) |
+| a3d | `start`, `go` | goal.3-d.f | One car is left, and one engine. Say it. | until the train is at the top (`top`) |
+| a3d | `far`, `out` | goal.3-d.g | The engine still looks behind itself. Look there, too. | from the top until she takes the white path |
+
 ## IV-1 · Four Kinds of Weather
 
 | place | puzzle | id | line | from when to when |
