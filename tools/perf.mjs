@@ -3,8 +3,8 @@
 //
 //   node tools/perf.mjs                     all scenes (except those starting with _), both colour states
 //   node tools/perf.mjs a1s1 a1s2           only these
-//   node tools/perf.mjs --quick             the graphics card does nothing: pictures come as quickly as on a computer that keeps up, so the code gets as warm
-//                                           as it does there, and a scene takes one minute instead of four. Everything is counted all the same
+//   node tools/perf.mjs --quick             the graphics card does nothing and the page has its own beat: pictures come as on a computer that keeps up, so the
+//                                           code gets as warm as it does there, and a place takes seconds instead of minutes. Everything is counted all the same
 //   node tools/perf.mjs --climb --quick     all places one after the other in ONE game, as she meets them: work and longest block of every change, heap and buffers after it
 //   node tools/perf.mjs a1s1 --who          where the allocated bytes come from (uses a readable build)
 //   node tools/perf.mjs --md docs/PERF.md   also write the table as Markdown (if the file has the two marks, only what stands between them)
@@ -68,7 +68,16 @@ async function part() {
 /** Runs inside the page before anything else: counts WebGL work per frame. idle: the card gets nothing to draw. */
 function hook(idle) {
   const S = (globalThis.__pf = { calls: 0, tris: 0, full: 0, fbo: 0, tex: 0, buf: 0, links: 0, sync: 0, uni: 0, rows: [], on: false });
-  if (idle) for (const n of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'clear', 'blitFramebuffer', 'generateMipmap']) WebGL2RenderingContext.prototype[n] = function () {};
+  if (idle) {
+    // A card that takes no orders: only programs are really made, because the game asks them for their uniforms.
+    const G = WebGL2RenderingContext.prototype, none = function () {}; for (const n of Object.getOwnPropertyNames(G)) if (/^(draw|clear|blit|generateMipmap|uniform(?!BlockB)|bind(?!Attrib)|enable|disable|blend|depth|cull|frontFace|viewport|scissor|activeTexture|useProgram|vertexAttrib|tex|bufferData|bufferSubData|framebuffer|renderbuffer|polygon|colorMask|pixelStore)/.test(n)) { const d = Object.getOwnPropertyDescriptor(G, n); if (typeof d.value === 'function') G[n] = none; }
+    G.checkFramebufferStatus = () => 36053;
+    // Its own beat: a picture, a pause of ten milliseconds in which the game may prepare things, the next picture. The browser's beat waits for four processes, and on a busy machine that is nearly all it does.
+    let at = performance.now(), waiting = [], resting = [], n = 0; const beat = new MessageChannel(), rest = new MessageChannel(); let going = false; const go = () => { if (!going) { going = true; beat.port2.postMessage(0); } };
+    globalThis.requestAnimationFrame = (f) => { waiting.push([++n, f]); go(); return n; }; globalThis.cancelAnimationFrame = (k) => { waiting = waiting.filter((x) => x[0] !== k); }; globalThis.requestIdleCallback = (f) => { resting.push(f); go(); return ++n; };
+    beat.port1.onmessage = function picture60() { const l = waiting; waiting = []; at += 1000 / 60; for (let i = 0; i < l.length; i++) l[i][1](at); rest.port2.postMessage(0); };
+    rest.port1.onmessage = function pause60() { const l = resting, t = performance.now(), d = { didTimeout: false, timeRemaining: () => Math.max(0, 10 - (performance.now() - t)) }; resting = []; for (let i = 0; i < l.length; i++) l[i](d); if (waiting.length || resting.length) beat.port2.postMessage(0); else going = false; };
+  }
   const P = WebGL2RenderingContext.prototype, plain = new Map(), counting = new Map(), w = (n, f) => { const g = P[n]; if (!plain.has(n)) plain.set(n, g); P[n] = function (...x) { f(x); return g.apply(this, x); }; counting.set(n, P[n]); };
   // Every counted call collects its arguments in a new array, and Chrome builds that into the game's own functions: while bytes are counted the counters are out.
   S.bare = (on) => { for (const [n, g] of on ? plain : counting) P[n] = g; };
@@ -104,7 +113,7 @@ async function diary(browser) {
     for (const e of events) { const k = `${e.pid}/${e.tid}`; if (e.ph === 'X' && e.tdur && pages.has(k)) sum.set(k, (sum.get(k) ?? 0) + e.tdur); }
     const page = [...sum].sort((a, b) => b[1] - a[1])[0]?.[0], mine = events.filter((e) => e.ph === 'X' && e.tdur !== undefined && `${e.pid}/${e.tid}` === page).sort((a, b) => a.ts - b.ts || b.dur - a.dur), tasks = []; let end = -1;
     for (const e of mine) if (e.ts >= end) { tasks.push(e.tdur / 1000); end = e.ts + e.dur; }
-    return { tasks, frames: mine.filter((e) => e.name === 'FireAnimationFrame').map((e) => e.tdur / 1000) };
+    return { tasks, frames: mine.filter((e) => e.name === 'FireAnimationFrame' || (e.name === 'FunctionCall' && e.args?.data?.functionName === 'picture60')).map((e) => e.tdur / 1000) };
   };
 }
 
