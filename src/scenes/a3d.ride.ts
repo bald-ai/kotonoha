@@ -70,7 +70,7 @@ export class Ride {
   private async trip(): Promise<void> {
     const { p, ctx } = this, e = p.engine, f = p.g.fox, her = p.her;
     // ── it goes. Nothing moves at first but the wheels
-    e.face = 0; e.mood('push'); e.effort = 1; audio.sfx('honk'); void p.beru.play('wave'); this.speed = 0; this.goal = 0; void her.walkTo([-6, 7.3], { speed: 3.4 }); const r0 = e.rolled; await ctx.tween(1.1, (k) => { e.rolled = r0 - 3.4 * k * k; }, ease.linear); audio.sfx('honk', { pitch: 2 }); this.goal = 2.6; this.pull = 0.55;
+    audio.mood('ride'); e.face = 0; e.mood('push'); e.effort = 1; audio.sfx('honk'); void p.beru.play('wave'); this.speed = 0; this.goal = 0; void her.walkTo([-6, 7.3], { speed: 3.4 }); const r0 = e.rolled; await ctx.tween(1.1, (k) => { e.rolled = r0 - 3.4 * k * k; }, ease.linear); audio.sfx('honk', { pitch: 2 }); this.goal = 2.6; this.pull = 0.55;
     for (const [i, id] of p.train.entries()) void ctx.wait(0.5 + (8 - i) * 0.22).then(() => { const c = p.carOf(id); audio.sfx('snowfall', { gain: 0.3 }); fx.puff([c.pos.x, c.pos.y + 1.9, c.pos.z + 0.9], { size: 1.1, quiet: true }); }); await ctx.wait(4.6);
     // ── the picture for the wall: over the viaduct, with everything she has done beneath it
     this.seated = true; this.foxAt = false; f.show([0, 0, 0]); f.body.nav = null; f.settle('sit'); f.look(null); f.body.yaw = -0.5; her.stop(); her.nav = null as never; her.settle('sit'); her.yaw = -0.15; her.scarf.reset(); void ctx.mood.to({ wind: 0.75, windYaw: 90, snowfall: 0.2 }, 1); p.beru.settle('stand'); p.beru.yaw = -0.4;
@@ -93,7 +93,7 @@ export class Ride {
   // ───────────────────────────────────────────────────────── the top
 
   arrive(live: boolean): void {
-    const { p, ctx } = this, e = p.engine; p.up = true; p.mark('top'); p.shift = 0; p.track = UP; p.wire.hide(); this.brushed = p.g.num('brushed'); this.heap(); p.settle(); ctx.cam.floorY = 0; e.effort = 0; e.mood('hope'); e.face = 2.7; ctx.mood.set({ wind: 0.08, snowfall: 0.35 }); p.sky.at(TOP.x - 26, 23, 0.72, 0.9, -7, 40, TOP.x + 34); this.beam(0); p.her.nav = ctx.nav; p.g.fox.body.nav = ctx.nav; p.her.settle('stand'); p.her.lookAt(null);
+    const { p, ctx } = this, e = p.engine; audio.mood('wait'); p.up = true; p.mark('top'); p.shift = 0; p.track = UP; p.wire.hide(); this.brushed = p.g.num('brushed'); this.heap(); p.settle(); ctx.cam.floorY = 0; e.effort = 0; e.mood('hope'); e.face = 2.7; ctx.mood.set({ wind: 0.08, snowfall: 0.35 }); p.sky.at(TOP.x - 26, 23, 0.72, 0.9, -7, 40, TOP.x + 34); this.beam(0); p.her.nav = ctx.nav; p.g.fox.body.nav = ctx.nav; p.her.settle('stand'); p.her.lookAt(null);
     if (live) { p.her.place([TOP.x + 1.0, 0, 3.0], 1); p.her.scarf.reset(); p.g.fox.show([TOP.x + 1.8, 0, 3.4]); p.g.fox.follow(); p.g.progress(); } p.beru.place([TOP.x - 7.4, 0, 2.7], 0.5); p.beru.settle('stand'); ctx.cam.target = p.her; ctx.cam.cut('top'); if (p.is('far')) this.restoreFar();
   }
   /** Three strokes with the mitten, from the wrong end; then she leans on it with both hands. */
