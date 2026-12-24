@@ -5,7 +5,7 @@ import { load } from './_load.mjs';
 
 const { CameraRig } = await load('src/core/camera.ts'), { Lens } = await load('src/core/lens.ts');
 // (parallax: 0, because the picture turns a little with the pointer, the whole one as well)
-const SHOTS = { main: { look: [0, 1.6, 0], yaw: 7, pitch: 15, fov: 20, frame: [26.6, 14.96], parallax: 0 }, low: { look: [2, 6, -3], yaw: -20, pitch: 4, fov: 30, frame: [40, 22.5], parallax: 0 }, still: { look: [0, 1.6, 0], yaw: 0, pitch: 12, fov: 24, frame: [26, 14.6], near: false } };
+const SHOTS = { main: { look: [0, 1.6, 0], yaw: 7, pitch: 15, fov: 20, frame: [26.6, 14.96], parallax: 0 }, low: { look: [2, 6, -3], yaw: -20, pitch: 4, fov: 30, frame: [40, 22.5], parallax: 0 }, close: { look: [-2, 1.2, 1], yaw: 0, pitch: 14, fov: 24, frame: [11, 6.2], parallax: 0 }, still: { look: [0, 1.6, 0], yaw: 0, pitch: 12, fov: 24, frame: [26, 14.6], near: false } };
 const D = Math.PI / 180, v = (x, y, z) => ({ x, y, z, copy(p) { this.x = p.x; this.y = p.y; this.z = p.z; return this; } });
 function world(w = 1280, h = 720) {
   const cam = new CameraRig(); cam.shots = SHOTS; cam.resize(w, h); cam.cut('main'); cam.update(1 / 60);
@@ -59,4 +59,8 @@ test('it stays back when grass would come between, and does not mind water or gr
   const at = (kind) => { const o = world(), t = new Thicket(); for (const _ of t.fill({ children: [board(-2.55, 3.4, 14, kind)] }, 0, 0, 0)); o.s.thicket = t; o.run(1); o.s.using = o.thing(-2.4, 1.2, 1.4); o.run(3); return o; };
   const free = at(2), grass = at(1); assert.ok(free.cam.nearness > 0.4, `free ${free.cam.nearness}`); assert.ok(grass.cam.nearness < free.cam.nearness - 0.05, `grass ${grass.cam.nearness}`);
   const e = grass.cam.cam.position; assert.ok([0.35, 0.92].filter((h) => grass.s.thicket.blocks(e.x, e.y, e.z, -4, h, 2, 0.8)).length < 2);
+});
+test('from a near picture of a wide shot to a close shot: she stays in the picture all the way', () => {
+  const o = world(), q = { x: 0, y: 0 }; o.cam.cut('low'); o.s.her.pos.x = -2; o.s.her.pos.z = 1; o.run(1.2); o.s.using = o.thing(-1, 1, 1); o.run(3); assert.ok(o.cam.nearness > 0.5, `${o.cam.nearness}`);
+  let worst = 99; void o.cam.play('close', 1.1); o.run(2.5, () => { worst = Math.min(worst, o.cam.dist); assert.ok(o.cam.project(-2, 0.6, 1, q) && q.x > 0 && q.x < 1280 && q.y > 0 && q.y < 720, `${q.x} ${q.y}`); }); assert.ok(worst > 4, `${worst}`);
 });

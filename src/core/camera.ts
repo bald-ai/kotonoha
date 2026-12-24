@@ -87,12 +87,14 @@ export class CameraRig {
   /** How near the lens is: 0 = the whole picture, towards 1 = right in it. */
   get nearness(): number { return this.in_[0] / Math.max(1e-3, this.distWide); }
   private distWide = 30.5;
+  private wideWas = -0;
   /**
    * The eye of the whole picture moves by a vector (forwards, right, up). As long as this vector points into the picture itself, everything that is seen lies
    * inside it; and all vectors that do form a cone, so on the way from one to the next nothing outside comes into view either.
    */
   private lean(dt: number, half: number, free: number): void {
-    const a = this.ask, t = this.to_, n = this.in_, R = this.right, U = this.up, F = this.fwd, L = this.look, D0 = this.distWide; t[0] = t[1] = t[2] = 0;
+    const a = this.ask, t = this.to_, n = this.in_, R = this.right, U = this.up, F = this.fwd, L = this.look, D0 = this.distWide, was = this.wideWas; t[0] = t[1] = t[2] = 0; this.wideWas = D0;
+    if (D0 !== was && was > 0) { const k = D0 / was; for (let i = 0; i < 6; i++) n[i] *= k; } // on the way to a closer shot the same number of metres would carry the eye past everything: it is a share of the way that counts
     if (a[3] > 0 && free > 0.999) {
       const x = a[0] - L.x, y = a[1] - L.y, z = a[2] - L.z, d = D0 + x * F.x + y * F.y + z * F.z, ex = edge(this.px) * a[5], ey = edge(this.py) * a[5], W = d * half * this.aspect, H = d * half;
       let r = x * R.x + y * R.y + z * R.z, u = x * U.x + y * U.y + z * U.z, w = (a[3] / 2) * this.aspect, h = a[3] / 2;
@@ -106,6 +108,7 @@ export class CameraRig {
     if (this.jump) { this.jump = false; for (let i = 0; i < 3; i++) { n[i] = t[i]; n[i + 3] = 0; } } else if (dt > 0) for (let i = 0; i < 3; i++) { // a spring without bounce: it starts and stops softly
       const e = t[i] - n[i]; if (Math.abs(e) < 1e-3 && Math.abs(n[i + 3]) < 1e-3) { n[i] = t[i]; n[i + 3] = 0; continue; } calm = false; const q = i && a[5] > 0 && edge(i === 1 ? this.px : this.py) > 0 ? w * 1.7 : w; n[i + 3] = (n[i + 3] + q * q * e * dt) / (1 + q * dt) ** 2; n[i] += n[i + 3] * dt;
     }
+    if (n[0] > D0 * 0.86) { n[0] = D0 * 0.86; if (n[3] > 0) n[3] = 0; }
     n[1] = clamp(n[1], -n[0] * half * this.aspect, n[0] * half * this.aspect); n[2] = clamp(n[2], -n[0] * half, n[0] * half); // sideways is quicker than forwards: never out of the cone
     if (!calm) this.still = false;
   }
