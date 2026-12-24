@@ -108,11 +108,11 @@ Compared: `git diff 6353998..main` (src, STORY, docs/acts, docs/design), and wha
 ### What had to be corrected
 | # | Place | Was | Is | Why | State |
 |---|---|---|---|---|---|
-| 1 | III-4, stalls (a3s4-next) | for some names the mixed-up signs read シャブ, パンツ, トマラ, マラィン, デブート, カスー, フン, バカナ, ハメ, and Karel reads them aloud | such mixtures are never dealt, and he does not read them | coarse words or insults. Tried on all 1,566 names in the table: Sarah, Lisa, Simona, Adam and others had one, now none has | told, patch ready: `mail/a3s4-mix.patch`. **Must be in before III-4 lands** |
+| 1 | III-4, stalls (a3s4-next) | for some names the mixed-up signs read シャブ, パンツ, トマラ, マラィン, デブート, カスー, フン, バカナ, ハメ, and Karel reads them aloud | such mixtures are never dealt, and he does not read them | coarse words or insults. Tried on all 1,566 names in the table: Sarah, Lisa, Simona, Adam and others had one, now none has | corrected by the owner (db4f91c): the patch is in, and Karel reads only what is decent |
 | 2 | prints, title slip | コ ー ヒ ー from top to bottom with the bars lying | the bars stand | upright writing. She learns the sign from this slip | corrected (`print/engine.ts`), looked at |
 | 3 | mountain page, {name}の山 | ャ ュ ョ ッ in the middle of their cell | in the upper right | upright writing | corrected (`mountain/page.ts`), read in the code, not looked at |
-| 4 | II-F, the boats call for a sign (finish1) | 羽: わ！ | はね！ | わ only counts birds; a wing is はね. And nobody can call for 晶 杲 杳 仙 閑: they have a sound, but are no words | told |
-| 5 | a3d, Beru's list | … ホテル ボタン … | … ボタン ホテル … | dictionary order; found by the second reader, overlooked by me | told |
+| 4 | II-F, the boats call for a sign (finish1) | 羽: わ！ | はね！ | わ only counts birds; a wing is はね. And nobody can call for 晶 杲 杳 仙 閑: they have a sound, but are no words | corrected by the owner (e21d6d7) |
+| 5 | a3d, Beru's list | … ホテル ボタン … | … ボタン ホテル … | dictionary order; found by the second reader, overlooked by me | corrected by the owner (32df4dd) |
 
 ### Forks, mountain page, cover, words along the way
 | String | Read | Means | Place | |
@@ -166,7 +166,7 @@ Compared: `git diff 6353998..main` (src, STORY, docs/acts, docs/design), and wha
 | サムイ… スキ… キス？ ピカピカ！ ガタガタ… ドウゾ！ | samui… suki… kisu? pikapika! gatagata… douzo! | cold… I like… kiss? shining! rattle… here you are! | III-4 | ok |
 | ヒトツ！ マタ ヒトツ！ · 一つ · また 一つ | hitotsu! mata hitotsu! | one! and another! | III-4 | ok |
 | ハイッテマス！ メリークリスマス！ イッテラッシャイ！ アレ？ ダメ… | haittemasu! … itterasshai! are? dame… | Occupied! Merry Christmas! Go, and come back! Huh? No good… | III-2, III-4 | ok |
-| the stall signs with one letter of another one (836 different ones for all names) | no sense intended | with the patch: nothing coarse, and no foreign word she knows. A few short ones are words by chance (ハシ, タン, ザル): harmless | III-4 | told, 1 |
+| the stall signs with one letter of another one (836 different ones for all names) | no sense intended | with the patch: nothing coarse, and no foreign word she knows. A few short ones are words by chance (ハシ, タン, ザル): harmless | III-4 | corrected, 1 |
 | コーヒー and ホテル change places | koohii · hoteru | coffee · hotel | III-2 | ok |
 | たかい！ · ひくい？ · かわ？ | takai! · hikui? · kawa? | High! (and: expensive!) · Low? · A river? | IV-2 | ok |
 | 大きい · 葉 with は above it | ookii · ha | big · leaf | IV-2, IV-3 | ok |
@@ -177,7 +177,7 @@ Compared: `git diff 6353998..main` (src, STORY, docs/acts, docs/design), and wha
 | ライト トイレ レコード ドア アイス スープ プリン プリンス プリント スタート トレイン ンジャメナ | raito toire rekoodo doa aisu suupu purin purinsu purinto sutaato torein njamena | light, toilet, record, door, ice lolly, soup, pudding, prince, print, start, train, N'Djamena | a3d, the train | ok (read a second time) |
 | ストップ → トップ · スップ | sutoppu → toppu | stop → top · nothing | a3d, signal | ok |
 | 力 · 上 下 · 車 (new, over the shed) | chikara · ue shita · kuruma | strength · up, down · cart | a3d | ok |
-| Beru's list アイス エンジン コーヒー チケット ベル ホテル ボタン ワイン ン; crossed out ンア ンキ ンム ンロ | aisu enjin koohii chiketto beru hoteru botan wain n | one word for every sign | a3d | told, 5 |
+| Beru's list アイス エンジン コーヒー チケット ベル ホテル ボタン ワイン ン; crossed out ンア ンキ ンム ンロ | aisu enjin koohii chiketto beru hoteru botan wain n | one word for every sign | a3d | corrected, 5 |
 | シリトリ？ (new) | shiritori? | Shall we play? | a3d, Beru | ok, short and natural |
 | ヨシ！ ゼロ。 アレ？ スミマセン。 コンコン | yoshi! zero. are? sumimasen. konkon | Good! None. Huh? Sorry. Knock, knock | a3d | ok |
 | シュッパツ、シンコウ！ ポッポー！ ンンン… ンンン？ ユキ！ ユキ！ ハイッテマス！ エート… ン！ アハハ！ | shuppatsu, shinkou! poppoo! nnn yuki! haittemasu! eeto… n! ahaha! | the signal says go · toot · its hum · Snow! · Occupied! · Let me see · N! · laughing | a3d | some the designer's, some *mine*: second reader |
@@ -197,5 +197,8 @@ Compared: `git diff 6353998..main` (src, STORY, docs/acts, docs/design), and wha
 - `bigger.md`: かわは さむいです。はしは ありません。 right.
 - a3c: umbrellas that hop on one leg are からかさ小僧 for every Japanese, true and in good taste · the rabbit that goes home to the moon: lovely · 羽 and 匹 both right · only 人 for Beru.
 
+### Looked at in pictures (from the builders' runs of tonight, 21:00 to 22:00)
+a2d from the stall to the first round of the toy: every plate, both notes, the lantern そば from top to bottom, the rabbit's ears in the moon · a3d: train, wire with the whole word, signal ストップ and トップ, lever 上 下, plate 車, the yellow car · the mountain page: all place signs, 言ノ葉 from top to bottom, the seal ことのは in two columns from the right · four prints. All right side up, in the right script, nothing cut off.
+
 ### What I did not check
-Pictures of the running game: only four prints are looked at. Whether something is cut off, upside down or stands in the wrong script on the screen has to be seen in tonight's build. English lines only where they say something about Japanese.
+Pictures of the forks, III-4, II-1 to II-F and IV-2 in tonight's state, and small signs (ャ ッ) of a name on the mountain page: read in the code only. English lines only where they say something about Japanese.
