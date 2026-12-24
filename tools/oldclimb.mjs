@@ -2,7 +2,7 @@
 // Does her climb move? She has begun in a copy of an OLD release; a copy of a NEW one is opened in the same browser. Exactly his way: both copies come from the
 // giver's page (giftcheck.mjs), lie in two folders, and between the two the browser is closed. (docs/GATE-GIFT.md §8, line 3)
 //
-//   node tools/oldclimb.mjs old.html new.html --out dir [--saves dir] [--only a1s3]
+//   node tools/oldclimb.mjs old.html new.html --out dir [--saves dir] [--only a1s3] [--play dir: the play files of the old release, git show <commit>:test/play/a2s2.txt]
 //
 // Three climbs: in the middle of I-3, at the end of II-2, before the last evening. For each: the old copy plays on from a save and writes its own; then the new copy
 // asks on its cover, she clicks "Go on from …", and place, spot, bag, signs, words, colours, sets and every flag must be the same. The old drawer must not change.
@@ -40,13 +40,13 @@ for (const [place, what, until] of CLIMBS) for (let turn = 1; turn <= 3; turn++)
   const profile = path.join(out, `profile-${place}`); fs.rmSync(profile, { recursive: true, force: true });
   try {
     let s = await at(profile, copy.old), b = driver(s); const save = Object.values(JSON.parse(fs.readFileSync(path.join(saves, `${place}.json`), 'utf8')))[0];
-    await s.page.evaluate(([k, v]) => { localStorage.setItem(k, v); window.__k.store.open(); }, [drawer.old, save]); await b.reopen(); await b.enter(); await b.settle(120);
-    const list = until ? stepsOf(place) : [], n = until < 0 ? list.length + until : until; for (const l of list.slice(0, n)) await b.do(l); await b.settle(120); await b.call('save'); await drawn(s.page, `${place}-1-old`);
+    await s.page.evaluate(([k, v]) => { localStorage.setItem(k, v); window.__k.store.open(); }, [drawer.old, save]); await b.reopen(); await b.enter();
+    const list = !until ? [] : o.play ? fs.readFileSync(path.join(String(o.play), `${place}.txt`), 'utf8').split('\n').map((l) => l.replace(/\s+#.*$|^#.*$/, '').trim()).filter(Boolean) : stepsOf(place), rest = () => (place === 'a4s4' ? b.step(8) : b.settle(120)), n = until < 0 ? list.length + until : until; await rest(); for (const l of list.slice(0, n)) await b.do(l); await rest(); await b.call('save'); await drawn(s.page, `${place}-1-old`);
     const A = await b.st(), was = (await b.saved()).find(([k]) => k === drawer.old)[1], SA = JSON.parse(was); await s.close();
     s = await at(profile, copy.new); b = driver(s); await b.step(4, true); await s.page.waitForTimeout(1500); await b.step(1, true); await drawn(s.page, `${place}-2-asks`);
     const said = await s.page.evaluate(() => document.querySelector('.cover-menu')?.innerText.replace(/\s*\n+\s*/g, ' | ')), before = (await b.saved()).find(([k]) => k === drawer.new)?.[1] ?? null;
     ok(/before/.test(said ?? ''), `${what}: the new cover says: ${said}`); ok(!before || !JSON.parse(before).sec.here?.been?.some((x) => x !== 'prologue'), 'nothing has been taken over by itself');
-    await b.dom('option:climb'); for (let t = 0; t < 60 && (await b.st()).scene !== A.scene; t++) await b.step(0.5); await b.settle(120); await drawn(s.page, `${place}-3-new`);
+    await b.dom('option:climb'); for (let t = 0; t < 60 && (await b.st()).scene !== A.scene; t++) await b.step(0.5); await rest(); await drawn(s.page, `${place}-3-new`);
     const Z = await b.st(); await b.call('save'); const now = await b.saved(), SZ = JSON.parse(now.find(([k]) => k === drawer.new)[1]);
     ok(Z.scene === A.scene, `the place: ${A.scene} -> ${Z.scene}`); const d = Math.hypot(A.player.at[0] - Z.player.at[0], A.player.at[2] - Z.player.at[2]); ok(d < 1.5, `she stands ${d.toFixed(2)} m from where she stood`);
     ok(same([...(A.game?.bag ?? [])].sort(), [...(Z.game?.bag ?? [])].sort()), `the bag: ${(Z.game?.bag ?? []).join(' ')}`); ok([...(A.game?.known ?? '')].every((c) => Z.game.known.includes(c)), `the signs: ${Z.game?.known}`);
