@@ -9,7 +9,8 @@ import type { SceneCtx } from '../core/scene';
 import type { Stage, Voice } from '../game';
 import type { Tail } from '../lang/till';
 import { became, rung, seen, sent } from './a4d.air';
-import { Band, BAR, PLAYERS, VERBS, type VerbId } from './a4d.band';
+import { Tanuki } from './a2d.tanuki';
+import { Band, BAR, VERBS, type VerbId } from './a4d.band';
 import type { Guests } from './a4d.guests';
 import type { Kettle } from './a4d.kettle';
 import type { Place } from './a4d.place';
@@ -42,8 +43,9 @@ export class Play {
     ctx.interact({ id: 'parasol', at: [PARASOL[0], 3.2, PARASOL[2]], r: 1.0, remote: true, quiet: true, priority: -0.2, when: () => this.toy && !this.busy && this.p.parasol.visible, use: () => { this.band.clear(); this.name(); this.tune(); g.mark('band', ''); audio.sfx('rin', { gain: 0.4 }); this.till.lower(); } });
     ctx.interact({ id: 'seat', at: [TABLE.out[0], 0.5, TABLE.out[2] + 0.95], r: 0.45, remote: false, stand: [TABLE.out[0], TABLE.out[2] + 1.55], priority: 0.1, when: () => this.s.cheers && !this.busy && this.p.cushion.visible && !this.sitting, use: () => { this.sit(true); } });
     // in the toy a click on somebody turns the third wheel to him, and pointing at him shows what he is doing
-    for (const p of PLAYERS) { const s = this.guests.list.find((x) => x.id === p.ids[Math.floor(p.ids.length / 2)]); if (!s) continue; const def = { id: `guest:${p.who}`, at: { pos: s.body.pos }, lift: s.id === 'karel' ? 7.6 : s.id === 'guard' ? 2.0 : s.id === 'moka' || s.id === 'night' ? 1.2 : 0.65, r: s.id === 'karel' ? 0.9 : p.ids.length > 1 ? 0.75 : 0.36, remote: true, quiet: true, priority: -0.1, label: undefined as string | undefined, when: () => this.toy && this.guests.shown && !this.busy, use: () => { till.pick(p.who); this.guests.deed(s, 'nod'); this.guests.say(s, 0.5); } }; ctx.interact(def); this.tags.set(p.who, def); }
-    this.band = new Band(this.guests, this.kettle, () => this.her); this.band.say = (who, line) => { if (!this.busy) void this.voice(who).say(line, { now: true, hold: 0.5 }); }; this.band.seen = (p, verb, v, k, delay) => { seen(this.guests, p.who === 'you' ? this.her.pos : this.kettle.pos, p, verb, v, k, delay); }; this.band.beat = (n, loud) => { this.wishes.beat(); this.verbs.jolt(n === 0 ? 0.03 : 0.014, loud); };
+    this.band = new Band(this.guests, this.kettle, () => this.her);
+    for (const p of this.band.players) { const s = this.guests.list.find((x) => x.id === p.ids[Math.floor(p.ids.length / 2)]); if (!s) continue; const def = { id: `guest:${p.who}`, at: { pos: s.body.pos }, lift: s.id === 'karel' ? 7.6 : s.id === 'guard' ? 2.0 : s.id === 'moka' || s.id === 'night' ? 1.2 : 0.65, r: s.id === 'karel' ? 0.9 : p.ids.length > 1 ? 0.75 : 0.36, remote: true, quiet: true, priority: -0.1, label: undefined as string | undefined, when: () => this.toy && this.guests.shown && !this.busy, use: () => { till.pick(p.who); this.guests.deed(s, 'nod'); this.guests.say(s, 0.5); } }; ctx.interact(def); this.tags.set(p.who, def); }
+    this.band.say = (who, line) => { if (!this.busy) void this.voice(who).say(line, { now: true, hold: 0.5 }); }; this.band.seen = (p, verb, v, k, delay) => { if (p.who === 'tanuki' && verb === 'tataki') { const him = this.guests.list.find((x) => x.id === 'tanuki')?.body; if (him instanceof Tanuki) void ctx.wait(delay).then(() => { him.beat_(k); }); } seen(this.guests, p.who === 'you' ? this.her.pos : this.kettle.pos, p, verb, v, k, delay); }; this.band.beat = (n, loud) => { this.wishes.beat(); this.verbs.jolt(n === 0 ? 0.03 : 0.014, loud); };
     this.wishes = new Wishes(ctx, this.guests, this.kettle, till.bright, (who) => { till.pick(who); }); this.wishes.raised = (w) => { const s = this.guests.list.find((x) => x.id === (w.by ?? w.who)); if (s) { this.guests.deed(s, 'wave'); this.guests.say(s, 0.4, 2); } void g.tell('d4.wish'); };
     ctx.on('hover', (e) => { this.pointing = e.id === 'kettle'; }); ctx.interact({ id: 'kettle', at: { pos: this.kettle.pos }, lift: 0.4, r: 0.6, remote: true, quiet: true, priority: 0.1, when: () => this.kettle.visible && !this.busy, use: () => this.greet() });
     this.verbs.splash = (x, z, size) => { this.sky.puff(x, size * 1.6); audio.sfx('pof', { gain: 0.3, pan: Math.min(0.8, (x - 1) / 11), pitch: -6 + size * 3 }); void z; }; this.verbs.looking = () => this.pointing; this.verbs.guests = this.guests; this.verbs.seat = () => this.take(); ctx.own({ dispose: () => { ctx.app.rooted = false; } }); this.hints();
@@ -152,7 +154,7 @@ export class Play {
   sit(on: boolean): void { this.sitting = on; if (!on) return; const h = this.her; h.stop(); h.place([TABLE.out[0], DECK.y + 0.11, TABLE.out[2] + 0.98], Math.PI); h.settle('sit'); }
   /** The third wheel swings out, and the wheels carry other words: the table is an instrument now. */
   async play(on: boolean, live = true): Promise<void> {
-    const t = this.till; if (on === this.toy && live) return; this.toy = on; t.toy = true; t.lower(); if (on) { this.back(live); this.guests.jam(); t.guests = PLAYERS.map((p) => p.who); t.verbs = [...VERBS]; t.tails = [...tails(this.s)]; t.lay('utai', 'ます'); } else { t.verbs = []; t.guests = []; t.stems = stems(this.s); t.lay('nomi', 'ましょう'); }
+    const t = this.till; if (on === this.toy && live) return; this.toy = on; t.toy = true; t.lower(); if (on) { this.back(live); this.guests.jam(); t.guests = this.band.players.map((p) => p.who); t.verbs = [...VERBS]; t.tails = [...tails(this.s)]; t.lay('utai', 'ます'); } else { t.verbs = []; t.guests = []; t.stems = stems(this.s); t.lay('nomi', 'ましょう'); }
     if (!live) { t.wide(on ? 1 : 0); return; } audio.sfx('screw', { gain: 0.5, pan: -0.4 }); void this.view(on ? 'table' : STEM_SHOT[t.verb as StemId]); await this.ctx.tween(0.9, (k) => { t.wide(on ? k : 1 - k); }, ease.back); if (on && !this.band.rows.size && !this.ctx.gone) { await this.ctx.wait(0.4); if (this.toy) await t.pull(); }
   }
   /** Whatever she has done to them with the old words: when the table plays, they are here, and the table is outside. */
@@ -169,7 +171,7 @@ export class Play {
     const { ctx, g } = this; this.busy = true; this.band.long = 2; try { await ctx.wait(0.8); this.till.lower(); await ctx.until(() => this.band.together); this.till.away(true); this.shot = 'wall'; ctx.cam.cut('wall'); this.guests.lift(); became.song(); await ctx.wait(BAR * 2 - 0.2); this.guests.toast(); became.toast(); await ctx.wait(3.6); this.till.away(false); this.shot = 'table'; ctx.cam.cut('table'); this.band.pose_(); } finally { this.busy = false; this.till.away(false); } g.mark('wishes'); void g.tell('d4.wishes');
   }
   private voice(who: string): Voice {
-    const ids = PLAYERS.find((p) => p.who === who)?.ids ?? [], s = this.guests.list.find((x) => ids.includes(x.id)), k = this.kettle; let v = this.voices.get(who);
+    const ids = this.band.players.find((p) => p.who === who)?.ids ?? [], s = this.guests.list.find((x) => ids.includes(x.id)), k = this.kettle; let v = this.voices.get(who);
     if (!v) { v = this.g.speaker({ id: `d4.${who}`, name: who, folk: s?.voice === 'robot' ? 'lantern' : s?.voice ?? 'river', at: s ? { pos: s.body.pos, lift: s.id === 'moka' || s.id === 'night' ? 1.7 : s.id === 'guard' ? 2.4 : s.id === 'karel' ? 9 : 1.15 } : who === 'you' ? { pos: this.her.pos, lift: 1.2 } : { pos: k.pos, lift: 1.0 }, pitch: s?.pitch ?? 0, ...(s?.voice === 'stone' ? { stamps: [[s.at[0] * 0.7 - 0.8, DECK.y + 0.012, 1.72]] as const, stampSize: 0.5, keeps: ['好', '人', '月', '日'] } : {}) }); this.voices.set(who, v); } return v;
   }
 

@@ -6,14 +6,16 @@ import type { Actor } from '../core/actor';
 import { audio } from '../audio/index.ts';
 import { Cat, Child, DayKeeper, Frog, Gama, Kachi, Karel, LanternOne, LOOKS, NightKeeper, type Fox } from '../chars';
 import type { SceneCtx } from '../core/scene';
+import { store } from '../core/store';
 import type { V3 } from '../kit/geo';
 import { Guard } from './a1s3.guard';
+import { Tanuki } from './a2d.tanuki';
 import type { Kettle } from './a4d.kettle';
 import { C, CUPS, DECK, TABLE } from './a4d.plan';
 import type { How } from './a4d.rules';
 
 /** What everybody can do at a table, whatever kind of body they have. */
-export type Deed = 'sit' | 'sleep' | 'wake' | 'talk' | 'laugh' | 'clap' | 'sip' | 'cross' | 'cheer' | 'yawn' | 'look' | 'nod' | 'wave' | 'knock' | 'dance' | 'call' | 'surprise' | 'stare' | 'sing' | 'chew' | 'listen' | 'hold' | 'tip';
+export type Deed = 'sit' | 'sleep' | 'wake' | 'talk' | 'laugh' | 'clap' | 'sip' | 'cross' | 'cheer' | 'yawn' | 'look' | 'nod' | 'wave' | 'knock' | 'dance' | 'call' | 'surprise' | 'stare' | 'sing' | 'chew' | 'listen' | 'hold' | 'tip' | 'drum';
 type Acts = Partial<Record<Deed, string>>;
 const FOLK: Acts = { sit: 'sit', sleep: 'sleep', wake: 'wake', talk: 'talk', laugh: 'laugh', clap: 'clap', sip: 'sip', cross: 'cross', cheer: 'joy', yawn: 'yawn', look: 'look', nod: 'nod', wave: 'wave', knock: 'knock', dance: 'dance', call: 'call', surprise: 'surprise', stare: 'think', sing: 'call', chew: 'talk', listen: 'listen', hold: 'holdOut', tip: 'tip' };
 const FROG: Acts = { ...FOLK, sing: 'sing', cheer: 'cheer' };
@@ -21,6 +23,7 @@ const LAMP: Acts = { sit: 'sit', sleep: 'sleep', wake: 'surprise', talk: 'talk',
 const CAT: Acts = { sit: 'sit', sleep: 'sleep', wake: 'stretch', talk: 'blink', laugh: 'yawn', clap: 'knead', sip: 'wash', cross: 'loaf', cheer: 'stretch', yawn: 'yawn', look: 'look', nod: 'blink', wave: 'wash', knock: 'shove', dance: 'knead', call: 'yawn', surprise: 'look', stare: 'stand', sing: 'yawn', chew: 'wash', listen: 'look', hold: 'sit', tip: 'yawn' };
 /** He is too big for the table: he stands in the clouds and looks in over the edge. Asleep he sits down, and then one sees only his cap. */
 const ROBOT: Acts = { sit: 'stand', sleep: 'off', wake: 'jerk', talk: 'spell', laugh: 'happy', clap: 'happy', sip: 'nod', cross: 'off', cheer: 'happy', yawn: 'snow', look: 'me', nod: 'nod', wave: 'wave', knock: 'pat', dance: 'wag', call: 'spell', surprise: 'jerk', stare: 'stand', sing: 'spell', chew: 'nod', listen: 'you', hold: 'stand', tip: 'nod' };
+/** He drums on his belly for as long as somebody lets him (Band). */ const TANUKI: Acts = { ...FOLK, drum: 'drum' };
 const STONE: Acts = { sit: 'stand', sleep: 'sleep', wake: 'jolt', talk: 'mumble', laugh: 'both', clap: 'both', sip: 'warm', cross: 'cross', cheer: 'both', yawn: 'yawn', look: 'feel', nod: 'salute', wave: 'wave', knock: 'stamp', dance: 'both', call: 'point', surprise: 'jolt', stare: 'doze', sing: 'mumble', chew: 'mumble', listen: 'feel', hold: 'warm', tip: 'tip' };
 
 interface Body extends Actor { settle(a: string): unknown; play(a: string, o?: { speed?: number; times?: number }): Promise<boolean>; relax(): void; readonly act: string | null }
@@ -28,7 +31,7 @@ export interface Seated { readonly id: string; readonly body: Body; readonly act
 
 /** Seats 0..8 far side from left to right, 9 10 left end, 11 12 right end, 13 the kettle, 14 she. */
 const X0 = -2.9, DX = 0.725;
-const seatAt = (i: number): V3 => { const [x, , z] = TABLE.out, y = DECK.y + 0.06; return i < 9 ? [x + X0 + i * DX, y, z - 0.86] : i === 9 ? [x - 3.05, y - 0.06, z - 1.95] : i === 10 ? [x - 3.75, y, z + 0.45] : i === 11 ? [x + 3.85, y, z - 0.4] : i === 15 ? [6.7, -6.95, -7.5] : [x + 3.8, y, z + 0.42]; };
+const seatAt = (i: number): V3 => { const [x, , z] = TABLE.out, y = DECK.y + 0.06; return i < 9 ? [x + X0 + i * DX, y, z - 0.86] : i === 9 ? [x - 3.05, y - 0.06, z - 1.95] : i === 10 ? [x - 3.75, y, z + 0.45] : i === 11 ? [x + 3.85, y, z - 0.4] : i === 15 ? [6.7, -6.95, -7.5] : i === 16 ? [x + 3.05, y - 0.06, z + 1.28] : [x + 3.8, y, z + 0.42]; };
 
 /** Nobody works while he is not here, and at the far side of a table every other picture is enough. */
 function lazy(b: Actor, n: number): void { const full = b.update.bind(b); let owed = 0, turn = n & 1; b.update = (dt: number): void => { if (!b.visible) return; if (dt === 0) { full(0); return; } owed += dt; turn ^= 1; if (turn) { full(owed); owed = 0; } }; }
@@ -46,9 +49,10 @@ export class Guests {
     A('ka', new Frog('か', w), FROG, 4, 'river', 9); A('e', new Frog('え', w), FROG, 5, 'river', 5); A('ru', new Frog('る', w), FROG, 6, 'river', 0);
     A('night', new NightKeeper(w), FOLK, 7, 'stone', -5); A('chika', new LanternOne({ ...LOOKS.chika, word: C.people }, 'chika'), LAMP, 8, 'lantern', 4);
     A('gama', new Gama(w), FOLK, 12, 'river', -4, -0.9); A('cat', new Cat(w), CAT, 11, 'lantern', 3, -0.6);
+    if (store.is('a2d.found')) A('tanuki', new Tanuki(w), TANUKI, 16, 'river', -1, -2.5); // she has met him in the wood of lanterns; he has brought nobody, and eats for three
     const karel = new Karel(w); karel.pole = false; karel.heart = 1; karel.beam = 0.4; A('karel', karel, ROBOT, 15, 'robot', -12, -0.12); for (const p of karel.puppets) p.shadow.removeFromParent(); // (his shadow falls into the clouds)
   }
-  seatX(i: number): number { return i < 9 ? X0 + i * DX : i === 9 ? -3.05 : i === 10 ? -3.0 : i === 11 ? 3.05 : i === 12 ? 2.95 : i === 13 ? -1.55 : 0; }
+  seatX(i: number): number { return i < 9 ? X0 + i * DX : i === 9 ? -3.05 : i === 10 ? -3.0 : i === 11 ? 3.05 : i === 12 ? 2.95 : i === 13 ? -1.55 : i === 16 ? 3.0 : 0; }
   seatZ(i: number): number { return i < 9 ? -0.27 : i === 9 || i === 11 ? -0.12 : i === 10 || i === 12 ? 0.22 : 0.27; }
   turned(i: number): boolean { return !this.up[i]; }
   /** Nobody is here yet: her cup, and perhaps a second one. */

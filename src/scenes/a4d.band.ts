@@ -42,7 +42,7 @@ export interface Player { readonly who: string; readonly ids: readonly string[];
 export const PLAYERS: readonly Player[] = [
   { who: 'frog', ids: ['ka', 'e', 'ru'], low: 3, sings: 'かえる' }, { who: 'guard', ids: ['guard'], low: -8, sings: 'いし' }, { who: 'cat', ids: ['cat'], low: 6, sings: 'ねこ' },
   { who: 'moka', ids: ['moka'], low: -4, sings: 'モカ' }, { who: 'kachi', ids: ['kachi'], low: 0, sings: 'かち' }, { who: 'child', ids: ['child'], low: 7, sings: 'こ' }, { who: 'chika', ids: ['chika'], low: 5, sings: 'チカ' },
-  { who: 'night', ids: ['night'], low: -5, sings: 'つき' }, { who: 'day', ids: ['day'], low: -2, sings: 'ひ' }, { who: 'gama', ids: ['gama'], low: -6, sings: 'がま' }, { who: 'karel', ids: ['karel'], low: -10, sings: 'カレル' }, { who: 'kettle', ids: ['kettle'], low: 4, sings: 'やかん' }, { who: 'you', ids: ['you'], low: 2, sings: 'あなた' }, { who: 'all', ids: [], low: 0, sings: 'みんな' },
+  { who: 'night', ids: ['night'], low: -5, sings: 'つき' }, { who: 'day', ids: ['day'], low: -2, sings: 'ひ' }, { who: 'gama', ids: ['gama'], low: -6, sings: 'がま' }, { who: 'karel', ids: ['karel'], low: -10, sings: 'カレル' }, { who: 'tanuki', ids: ['tanuki'], low: 1, sings: 'たぬき' }, { who: 'kettle', ids: ['kettle'], low: 4, sings: 'やかん' }, { who: 'you', ids: ['you'], low: 2, sings: 'あなた' }, { who: 'all', ids: [], low: 0, sings: 'みんな' },
 ];
 /** Short names leave room in every other bar. */ const sings = (p: Player, k: number, bar: number): boolean => k < Math.max(2, p.sings.length) || bar % 2 === 1;
 /** His own word, when 言い is set: lines they have said before (src/lang/lines.ts), or the sign that a stone cuts. */
@@ -52,23 +52,24 @@ export class Band {
   readonly rows = new Map<string, { verb: VerbId; tail: Tail }>(); playing = false; private t = 0; private step = -1; private tutti: VerbId | null = null; private tuttiAt = -1; bar = 0; /** how many bars everybody does the same, the next time */ long = 1; /** They do it now. */ get together(): boolean { return this.tutti !== null && this.bar >= this.tuttiAt; }
   /** Called on every beat (0..3): cups hop, flags swing. */ beat: (n: number, loud: number) => void = () => { /* nobody listens */ }; say: (who: string, text: string) => void = () => { /* nobody speaks */ };
   /** Called for every sound, a sixteenth before one hears it. */ seen: (p: Player, verb: VerbId, v: number, k: number, delay: number) => void = () => { /* nobody looks */ };
-  constructor(readonly guests: Guests, readonly kettle: Kettle, readonly her: () => Courier) {}
+  /** Whoever is at the table today. */ readonly players: readonly Player[];
+  constructor(readonly guests: Guests, readonly kettle: Kettle, readonly her: () => Courier) { this.players = PLAYERS.filter((p) => p.who !== 'tanuki' || guests.list.some((s) => s.id === 'tanuki')); }
   /** A sentence from the till. */
   set(who: string, verb: VerbId, tail: Tail): void {
     if (tail === 'ましょう') { this.tutti = verb; this.tuttiAt = this.bar + 1; this.start(); return; }
-    if (who === 'all') { for (const p of PLAYERS) if (p.who !== 'all') this.rows.set(p.who, { verb, tail }); } else this.rows.set(who, { verb, tail }); this.start(); for (const p of PLAYERS) if (p.who === who || who === 'all') this.pose(p);
+    if (who === 'all') { for (const p of this.players) if (p.who !== 'all') this.rows.set(p.who, { verb, tail }); } else this.rows.set(who, { verb, tail }); this.start(); for (const p of this.players) if (p.who === who || who === 'all') this.pose(p);
   }
   start(): void { if (!this.playing) { this.playing = true; this.t = 0; this.step = -1; this.bar = 0; } }
-  clear(): void { this.rows.clear(); this.playing = false; this.tutti = null; for (const p of PLAYERS) this.each(p, (s) => this.guests.deed(s, 'sit', true)); this.kettle.settle('stand'); }
+  clear(): void { this.rows.clear(); this.playing = false; this.tutti = null; for (const p of this.players) this.each(p, (s) => this.guests.deed(s, 'sit', true)); this.kettle.settle('stand'); }
   save(): string { return [...this.rows].map(([w, r]) => `${w}:${r.verb}:${r.tail}`).join(' '); }
-  load(s: string): void { for (const x of s.split(' ')) { const [w, v, t] = x.split(':'); if (PLAYERS.some((p) => p.who === w) && v in PARTS) this.rows.set(w, { verb: v as VerbId, tail: t as Tail }); } if (this.rows.size) { this.start(); for (const p of PLAYERS) this.pose(p); } }
-  private readonly has = (id: string): boolean => { for (let i = 0; i < PLAYERS.length; i++) if (PLAYERS[i].ids.includes(id)) return this.rows.has(PLAYERS[i].who); return false; };
+  load(s: string): void { for (const x of s.split(' ')) { const [w, v, t] = x.split(':'); if (this.players.some((p) => p.who === w) && v in PARTS) this.rows.set(w, { verb: v as VerbId, tail: t as Tail }); } if (this.rows.size) { this.start(); for (const p of this.players) this.pose(p); } }
+  private readonly has = (id: string): boolean => { for (let i = 0; i < this.players.length; i++) if (this.players[i].ids.includes(id)) return this.rows.has(this.players[i].who); return false; };
   /** The sentence that is being played by this one. */
   line(who: string): { romaji: string; english: string } | null { const r = this.rows.get(who); return r ? flag(r.verb, r.tail, who) : null; }
   private each(p: Player, f: (s: Seated) => void): void { for (const s of this.guests.list) if (p.ids.includes(s.id)) f(s); }
-  /** Everybody goes back to his own. */ pose_(): void { for (const p of PLAYERS) this.pose(p); }
+  /** Everybody goes back to his own. */ pose_(): void { for (const p of this.players) this.pose(p); }
   /** Who sits there and does nothing, sits there like that. */
-  private pose(p: Player): void { const r = this.rows.get(p.who); if (!r) return; const d: Deed = r.tail === 'ません' ? 'cross' : r.verb === 'yasumi' ? 'sleep' : r.verb === 'odori' && r.tail === 'ます' ? 'dance' : 'sit'; this.each(p, (s) => this.guests.deed(s, d, true)); if (p.who === 'kettle') this.kettle.settle(d === 'cross' ? 'cross' : d === 'sleep' ? 'sleep' : d === 'dance' ? 'dance' : 'stand'); }
+  private pose(p: Player): void { const r = this.rows.get(p.who); if (!r) return; const d: Deed = r.tail === 'ません' ? 'cross' : r.verb === 'yasumi' ? 'sleep' : r.verb === 'odori' && r.tail === 'ます' ? 'dance' : p.who === 'tanuki' && r.verb === 'tataki' ? 'drum' : 'sit'; this.each(p, (s) => this.guests.deed(s, d, true)); if (p.who === 'kettle') this.kettle.settle(d === 'cross' ? 'cross' : d === 'sleep' ? 'sleep' : d === 'dance' ? 'dance' : 'stand'); }
 
   update(dt: number): void {
     if (!this.playing || dt <= 0) return; this.t += dt; const s = Math.floor(this.t / STEP); if (s === this.step) return; if (s > this.step + 4) this.step = s - 1; // (the window was hidden)
@@ -76,16 +77,16 @@ export class Band {
   }
   /** Everything that sounds at this step, `delay` seconds from now. */
   private play(step: number, delay: number): void {
-    const e = step % 16, bar = Math.floor(step / 16); this.bar = bar; const all = this.tutti && bar >= this.tuttiAt && bar < this.tuttiAt + this.long ? this.tutti : null; if (this.tutti && bar >= this.tuttiAt + this.long) { this.tutti = null; this.long = 1; for (const p of PLAYERS) this.pose(p); }
+    const e = step % 16, bar = Math.floor(step / 16); this.bar = bar; const all = this.tutti && bar >= this.tuttiAt && bar < this.tuttiAt + this.long ? this.tutti : null; if (this.tutti && bar >= this.tuttiAt + this.long) { this.tutti = null; this.long = 1; for (const p of this.players) this.pose(p); }
     if (e % 4 === 0) { this.beat(e / 4, this.rows.size); this.guests.bob(e / 4, this.has); } let hole = false; if (!all) for (const r of this.rows.values()) if (r.tail === 'ません') { const a = PARTS[r.verb].at; if (e === a[0] || (a.length > 3 && e === a[3])) { hole = true; break; } }
-    let n = 0; for (const p of PLAYERS) if (all || this.rows.has(p.who)) n++; const thin = 1 / Math.sqrt(Math.max(1, n * 0.5));
-    for (let i = 0; i < PLAYERS.length; i++) {
-      const p = PLAYERS[i]; if (p.who === 'all') continue; const r = this.rows.get(p.who), verb = all ?? r?.verb; if (!verb) continue; const tail: Tail = all ? 'ます' : r!.tail; if (tail === 'ません' || hole) continue;
+    let n = 0; for (const p of this.players) if (all || this.rows.has(p.who)) n++; const thin = 1 / Math.sqrt(Math.max(1, n * 0.5));
+    for (let i = 0; i < this.players.length; i++) {
+      const p = this.players[i]; if (p.who === 'all') continue; const r = this.rows.get(p.who), verb = all ?? r?.verb; if (!verb) continue; const tail: Tail = all ? 'ます' : r!.tail; if (tail === 'ません' || hole) continue;
       const echo = tail === 'ました', part = PARTS[verb], q = echo ? (e + 8) % 16 : e; for (let k = 0; k < part.at.length; k++) if (part.at[k] === q) this.note(p, verb, part.v[k], k, delay, thin * (echo ? 0.42 : 0.8), bar);
       if (q === 0 && !echo) this.act(p, part);
     }
   }
-  private act(p: Player, part: Part): void { if (part.d <= 0) return; const speed = (part.d * (part.times ?? 1)) / BAR; this.each(p, (s) => this.guests.perform(s, part.deed, speed, part.times ?? 1)); if (p.who === 'kettle') void this.kettle.play(part.deed === 'laugh' ? 'laugh' : part.deed === 'call' ? 'scream' : 'nod', { speed }); if (p.who === 'you') void this.her().play((part.deed === 'laugh' ? 'delight' : part.deed === 'look' ? 'look' : 'nod') as never, { speed }); }
+  private act(p: Player, part: Part): void { if (part.d <= 0 || (p.who === 'tanuki' && part.deed === 'knock')) return; const speed = (part.d * (part.times ?? 1)) / BAR; this.each(p, (s) => this.guests.perform(s, part.deed, speed, part.times ?? 1)); if (p.who === 'kettle') void this.kettle.play(part.deed === 'laugh' ? 'laugh' : part.deed === 'call' ? 'scream' : 'nod', { speed }); if (p.who === 'you') void this.her().play((part.deed === 'laugh' ? 'delight' : part.deed === 'look' ? 'look' : 'nod') as never, { speed }); }
   private pan(p: Player): number { for (const s of this.guests.list) if (s.id === p.ids[0]) return Math.max(-0.7, Math.min(0.7, s.at[0] / 5)); return p.who === 'kettle' ? -0.4 : 0; }
   private note(p: Player, verb: VerbId, v: number, k: number, delay: number, g: number, bar: number): void {
     if (verb !== 'utai' || sings(p, k, bar)) if (verb !== 'yasumi' || bar % 2 === 0) this.seen(p, verb, v, k, delay); const pan = this.pan(p), pitch = tone(p.low + (verb === 'tataki' ? v : v)), gain = (x: number): number => Math.min(1, x * g);
