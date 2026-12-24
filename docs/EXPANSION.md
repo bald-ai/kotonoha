@@ -660,6 +660,8 @@ Left wheel: a picture and the front half of a verb. Right wheel: its tail. Crank
 
 - One tail does the same to every verb. There is no table, no rule, no exception, and she never sees the words "past" or "polite". (All tails are the friendly, polite form: the one the Letter uses when it talks *to* her.)
 - The tails come one after another: at first the right wheel has only ます and ました; the others are rusted in and spring free when they are needed.
+- Each tail has a tiny picture cut into the brass: a figure that walks · a figure that sits, with its footprints behind it · a figure with crossed arms · **two** figures.
+- **ました always works, on everything.** That is its joke for five puzzles, and the point of the seventh.
 - The till never breaks anything. Every state can be cranked into every other.
 - The front halves carry her old kanji wherever there is one: 開き *open*, 来 *come*, 休み *rest*, 見 *look*, 聞き *listen*; in kana: おち *fall*, わき *boil*, はこび *carry*, のみ *drink*.
 
@@ -670,15 +672,15 @@ Left wheel: a picture and the front half of a verb. Right wheel: its tail. Crank
 
 **P3 · The kettle (1½ min).** Water in. *Clue:* わき, with bubbles. *Try:* ます: it takes its time. She looks at it. As long as she looks, nothing. She looks away: *blub*. She looks: nothing. (It is like that everywhere.) *Action:* ました. *Reward:* the kettle screams with joy, steam up to the roof, fire red, and the room gets its warm colours. *Funny:* ません: it freezes over and gives her a look.
 
-**P4 · Two (2 min).** The table has to go out into the sun. *Clue:* はこび, with a picture of a table and *four* feet under it. *Tries:* ます: she pulls. The table does not even notice. ました: it stands outside, a moment later the wind from the clouds has put it back in: nobody is holding the other end. *The fourth tail,* **ましょう**: *Reward:* the kettle puts its lid straight, takes the other end, and they carry it out together, in step, one-two. `d4.two` The parasol opens by itself, red, with a bamboo handle. Beside the door hangs the flag 氷, forgotten since summer. *Aha:* **this one needs somebody else.**
+**P4 · Out (½ min).** The long table has to go out into the sun. *Clue:* はこび, with a table on the picture. ます: she pulls; it moves by a finger. She knows better by now. ました. It stands outside, the parasol is open, red, and the cups are where they belong. A lap of honour: **the first puzzle she solves before it has been explained.** Beside the door hangs the flag 氷, forgotten since summer.
 
-**P5 · Drink (1 min).** Table, sun, tea. *Clue:* のみ. *Action:* ます: she drinks. It is good; she closes her eyes. The kettle waits for her to say something. And then of course she tries ましょう, because she knows it now: a second cup slides over to the other side of the table and stands there, steaming, in front of an empty cushion. Nothing else happens. The kettle looks at the cushion. Fourteen cups are still upside down. *(No fun here. A small quiet thing.)*
+**P5 · Two (1½ min, quiet).** Table, sun, tea. *Clue:* のみ. ます: she drinks. It is good; she closes her eyes. The kettle waits for her to say something (`d4.cup`). Then the last tail springs loose by itself, **ましょう**, and on it are two small figures. *Action:* she tries it. A second cup slides over to the other side of the table and stands there, steaming, in front of an empty cushion. Nothing else happens. The kettle looks at the cushion. `d4.two` Fourteen cups are still upside down. *(No joke here. The word is right. Somebody is missing.)*
 
 **P6 · Come (3 min, big moment).** *Clue:* the last picture on the left wheel: the way up, zigzag, with a lamp at each bend. **来**. *Action one:* ます. Far below, on the first bend, somebody. No bigger than a grain of rice. They come! Round one bend. Round the next. It is such a long way that the shadows begin to turn. `d4.far` *Try:* ません: down there he stops, stands, and turns round. Oh no. (The kettle puts its hands over its lid.) `d4.not` Quickly back. *Action two:* she lays her hand on the crank. **ました.** *Ching.*
 Nothing on the path. No one. She looks for a long time over the edge. Then behind her, a cup clinks on a saucer.
 They are here. All of them. They have been here for a while; somebody is already telling a story, somebody has taken his boots off, the frogs have eaten the sugar. The camera does not turn before she does. `d4.here`
 
-**P7 · Together (2 min).** They have walked all night. One after another their heads sink on the table. *Clue:* 休み, the oldest friend among her signs. ます: now even the dog snores. *Action:* 休み**ました**: *they have rested.* All eyes open at once, bright as the morning. And now, once more: **のみましょう**. *Reward:* fifteen cups go up. The sun comes over the last cloud, exactly behind the steam. The kettle has forgotten to breathe. Then, all in their own scripts: おいしい！ オイシイ！, and one of the stone people stamps 好. *Aha:* she tried exactly this an hour ago. **It was not the wrong word. Somebody was missing.**
+**P7 · Together (2 min).** They have walked all night. One after another their heads sink on the table. *Clue:* 休み, the oldest friend among her signs. ます: now even the dog snores. *Action:* 休み**ました**: *they have rested.* All eyes open at once, bright as the morning. And now the tea. *Try:* のみ**ました**, because ました has always worked: fifteen empty cups, everybody wipes his mouth, it is over, and nobody knows how it was. `d4.gone` (Crank back: the cups are full again.) *Action:* **のみましょう**, the word that did nothing an hour ago. *Reward:* fifteen cups go up. The sun comes over the last cloud, exactly behind the steam. The kettle has forgotten to breathe. Then, all in their own scripts: おいしい！ オイシイ！, and one of the stone people stamps 好. *Aha:* **it was not the wrong word, somebody was missing. And: some things one does not want to have done already.**
 The free place with the red cushion is hers.
 
 **Why it stands here.** 来ました, のみましょう and 言います are three lines of the Letter: *But you came. Let's have some coffee. So I will say it.* After this breakfast nobody has to explain them.
@@ -703,6 +705,7 @@ d4.open | It has always been open. You were just not here yet.
 d4.fall | It says that they do not fall. So they don’t.
 d4.boil | It does not boil while somebody is looking. It is like that everywhere.
 d4.two | Some words only work when there are two of you.
+d4.gone | It is over. It was probably very nice.
 d4.cup | It is good tea. The kettle would like to hear that from more people.
 d4.far | Somebody is coming. It is a very long way up.
 d4.not | He turns round. Nobody meant it like that.
@@ -712,10 +715,10 @@ d4.score | They will go on like this until somebody stops them. Nobody wants to.
 goal.4-d.a | The tea house is shut. Turn the wheels and see what happens.
 goal.4-d.b | The spring is on the other side. There are plenty of stones. They are only falling.
 goal.4-d.c | The kettle needs an hour. You do not have to wait that long.
-goal.4-d.d | The table has to go out into the sun. It is too heavy for one.
-goal.4-d.e | The tea is ready.
+goal.4-d.d | The table has to go out into the sun. It is much too heavy.
+goal.4-d.e | The tea is ready. There is one tail you have not tried yet.
 goal.4-d.f | There are fifteen cups. Somebody should come.
-goal.4-d.g | They are all here, and they are all asleep. Try the best word again.
+goal.4-d.g | They are all here, and they are all asleep. After that: tea, for everybody.
 goal.4-d.h | You can stay as long as you like. The path goes on behind the house.
 pic.d4table | They had been there for a while.
 ```
@@ -967,16 +970,16 @@ Everything Japanese here is mine and unchecked by the language lead. Please look
 ## 9. Just one more: the fourteen lights
 
 1. In the first minute of the game **fourteen lanterns** on the mountain path go out, one after another, from the summit down to her. The wind blew the flames off, as it did the words. Between the village and the summit lie exactly fourteen places (I-1 to III-4). Nobody has noticed yet; now it means something.
-2. The flames have not died. **They ran away and hid**, one in every place, somewhere warm: a small gold light with two dots for eyes that giggles when the pointer comes near. In a white world it is the only gold.
+2. The flames have not died. **They ran away and hid**, one in every place, somewhere warm: a small gold light with two dots for eyes that giggles when the pointer comes near. In a white world there is hardly any other gold.
 3. It is never in the way and never asked for: no counter, no "1 of 14", no line on the pause page. One sees a glow that should not be there, and touches it. It hops onto her hat, and then up, up, to its lantern.
 4. **Each hiding place is a joke of that place:** I-1 under the moss of the small stone (he kept it warm) · I-2 one star that stands *in front of* the roof · I-3 on the breath of the volcano, up and down · I-4 in the father's other boot · I-5 one eye of the gate has two sparks
 5. II-1 one light in the water has no lamp above it · II-2 the pool gives it to whoever asks for ひ · II-3 in the last row somebody with a hat on, through which it shines · II-4 one egg glows, and the hen does not want to know · II-F the one small rocket that never went off
 6. III-1 one of Beru's frozen meals shines from inside · III-2 the turtle's lens: she poses, it flashes · III-3 in Karel's chimney hat; he knows its name · III-4 one bulb of three hundred that blinks out of time. The detours hide one each, too: lamps *beside* the path.
 7. **At once:** a tiny scene, one note, and far behind, in the picture of that place where the mountain stands, one point of light goes on and stays on. The notes of the fourteen are the first line of the letter's melody; every new one is played with all that are already there.
 8. **On the mountain page** the path is dark where a lamp is missing. That is all it shows. From III-3 on a very small Karel stands beside the lowest dark lamp and lifts his pole: go and look there again. (`visit` brings her there and back.)
-9. The first time: `lamp.first`. After that no words at all.
+9. The first time: `lamp.first`. After that no words at all, until the fourteenth burns: `lamp.last`, once.
 10. **What they mean.** The last picture: the window, two cups, the mountain far away with her lamps. *One of these is yours. The other one is mine.* And then, high up on the path, one more light, a moving one: **somebody is coming down.** From lamp to lamp. Where they burn he walks quickly. Where it is dark he goes slowly, waits, feels his way. He arrives in any case. With all fourteen he never has to stop, and whistles the melody.
-11. So she did not collect anything. She lit the way home for somebody. The voice, which is his, says about it only: `lamp.last`.
+11. So she did not collect anything. She lit the way home for somebody. The voice, which is his, says about it only: `lamp.last`. (That is a wink at the last line of the game, no more. The keeper of the story decides whether it may stand there.)
 12. Nobody can miss anything: with no lamp at all the picture is complete and true as it is today, only the way is longer. Whoever then sees two dark places and goes up again to light them has understood the game.
 13. For replays: when all burn, the fourteen have a new game of their own: on the mountain page they change places now and then, and one is missing again. It is in the bath of the tortoise.
 14. Code: `g.flame({ at, glow, when, act })` in the stage (one interact, one light, flag `flame.<place>`), channel per lamp exists (`a4s4-home.ts`, `LAMP_CH`), walker = one point along the same path. One builder can do all fourteen in one go; each is 10 to 25 lines.
