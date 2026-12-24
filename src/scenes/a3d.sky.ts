@@ -28,7 +28,7 @@ void main() {
   vec2 s = vec2(vUv.x * uAspect, vUv.y) + uPan.xy * .12, B = B3.xy; float one = fwidth(B.y) * uPx, y = vUv.y;
   vec4 nz = texture(uNoise, s * vec2(.45, .9) + .13), n2 = texture(uNoise, B * .016 + .4), n3 = texture(uNoise, B * .043 + .1);
   float up = smoothstep(uDawn.x, uDawn.x + uDawn.y, B.y + (nz.r - .5) * 5.);
-  vec3 C = mix(vec3(.235, .355, .520), vec3(.085, .135, .300), smoothstep(0., .55, up)); C = mix(C, vec3(.040, .066, .170), smoothstep(.35, 1., up)); C = mix(C, vec3(.80, .47, .42), uDawn.z * smoothstep(.36, 0., up) * .8); C = mix(C, vec3(.98, .76, .52), uDawn.z * smoothstep(.12, 0., up) * .7);
+  vec3 C = mix(vec3(.235, .355, .520), vec3(.085, .135, .300), smoothstep(0., .55, up)); C = mix(C, vec3(.040, .066, .170), smoothstep(.35, 1., up)); float glow = exp(-pow((B.x - uDawn.w) / 60., 2.)); C = mix(C, vec3(.46, .33, .50), uDawn.z * smoothstep(.50, .0, up) * (.35 + .65 * glow)); C = mix(C, vec3(.90, .56, .46), uDawn.z * smoothstep(.20, 0., up) * glow * .85); C = mix(C, vec3(1., .82, .58), uDawn.z * smoothstep(.07, 0., up) * glow * .8);
   C *= .92 + .18 * nz.g;
   // the river of stars, steep, left of Orion
   vec2 O = (B - uOri.xy) / uOri.z, u = normalize(vec2(-.42, 1.)); float across = dot(O - vec2(-14.5, 0.), vec2(u.y, -u.x)), way = exp(-across * across / 60.) * (.35 + 1.1 * n2.r), rift = smoothstep(.10, 0., abs(across + 1.5 + (n2.g - .5) * 9.) * .05) * smoothstep(.35, .7, n3.r); way *= 1. - .7 * rift;
@@ -53,8 +53,10 @@ export class Sky {
   constructor(ctx: SceneCtx) {
     const tri = new BufferGeometry(); tri.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); tri.setIndex([0, 1, 2]);
     const back = ctx.mesh(new Mesh(tri, ctx.own(new RawShaderMaterial({ glslVersion: GLSL3, uniforms: { ...U, uOri: { value: this.orion }, uDawn: { value: this.dawn } }, vertexShader: VERT, fragmentShader: FRAG })))); back.frustumCulled = false; back.name = 'backdrop';
-    const mk = (inst: boolean): RawShaderMaterial => ctx.own(perStage(worldMaterial({ inst, head: '//#FAR', frag: `{ vec3 Rf = W - uEye; vec3 Ff = uEye + Rf * ((${WALL} - uEye.z) / Rf.z); if (W.z < ${WALL}) flood = floodAt(Ff, vRev, vRevX.x); }` }), '//#FAR', '', '')); this.far = mk(false); this.farInst = mk(true);
+    const mk = (inst: boolean): RawShaderMaterial => ctx.own(perStage(worldMaterial({ inst, head: '//#FAR', frag: `if (kind == 15) { // clouds by starlight: three washes, each with an edge where it has dried
+  float up = vUv.y, high = smoothstep(.72, .80, up + (nf.g - .5) * .16 + (nz.r - .5) * .10), ech = abs(fract(up * 7.) - .5) * 2.; C = mix(vec3(.115, .145, .300), vec3(.215, .265, .470), smoothstep(.34, .42, up + (nz.r - .5) * .34 + (nf.g - .5) * .10)); C = mix(C, vec3(.470, .550, .770), high * (.62 + .38 * nz.g)); C *= 1. - .14 * smoothstep(.80, .97, ech) * smoothstep(.40, .62, up) * smoothstep(.97, .85, up); C /= max(uAmb * 1.1 + uKey * .5, vec3(.05)); shadeOf = .0; tone = .04 + .08 * smoothstep(.42, .30, up); fog = farAt(dep) * .7; line *= .9; }
+  { vec3 Rf = W - uEye; vec3 Ff = uEye + Rf * ((${WALL} - uEye.z) / Rf.z); if (W.z < ${WALL}) flood = floodAt(Ff, vRev, vRevX.x); fog *= .52; }` }), '//#FAR', '', '')); this.far = mk(false); this.farInst = mk(true);
   }
   /** Orion for the yard, for the ride, for the clouds, for the top. */
-  at(x: number, y: number, size: number, dawn = 0, foot = -14, tall = 30): void { this.orion.set(x, y, size, 1); this.dawn.set(foot, tall, dawn, 0); }
+  at(x: number, y: number, size: number, dawn = 0, foot = -14, tall = 30, sun = 0): void { this.orion.set(x, y, size, 1); this.dawn.set(foot, tall, dawn, sun); }
 }

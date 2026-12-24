@@ -89,13 +89,14 @@ export class Engine extends Actor {
   mood(m: Mood): void { this.want = POSES[m]; } get feels(): Pose { return this.want; }
   look(p: Vector3 | V3 | null): void { this.looking = p !== null; if (p) { if (p instanceof Vector3) this.to.copy(p); else this.to.set(p[0], p[1], p[2]); } }
   jolt(k = 1): void { this.wobV += 3 * k; }
+  still = false;
   touch(): void { this.dirty = true; }
   /** Its middle when it stands in the train as a car. */ static readonly MID = 0;
   private slot(i: number): number { const e = 1.28, j = PITCH / 2, l = -e + (-j + e) * this.joinL, r = e + 0.06 + (j - e - 0.06) * this.joinR; return i === 0 ? l : i === 3 ? r : l + ((r - l) * i) / 3; }
   end(right: boolean, out: Vector3): Vector3 { return out.set(this.pos.x + this.slot(right ? 3 : 0), this.pos.y + ROW, this.pos.z + 0.9); }
   gild(k: number): void { const l = this.lamps[0], c = mix(HUE.engine, GOLD, k); l.color(c); l.touch(); }
   lay(): void {
-    const p = this.pos, w = this.last, y = this.body.j.body.y; if (!this.dirty && w.x === p.x && w.y === p.y && w.z === p.z && Math.abs(w.w - y) < 0.002) return; this.dirty = false; w.set(p.x, p.y, p.z, y);
+    const p = this.pos, w = this.last, y = this.body.j.body.y; if ((!this.dirty && w.x === p.x && w.y === p.y && w.z === p.z && Math.abs(w.w - y) < 0.002) || this.still) return; this.dirty = false; w.set(p.x, p.y, p.z, y);
     for (let i = 0; i < 4; i++) { const l = this.lamps[i], s = i === 0 ? this.joinL : 0; l.pos.set(p.x + this.slot(i), p.y + ROW + y, p.z + 0.905 + 0.02 * s); l.size = LAMP + (BIG - LAMP) * s; l.grow = !this.visible || (i === 3 && this.given) ? 0 : 1; l.touch(); }
   }
   /** Middle of its lamp, for light and steam. */ mouth(out: Vector3): Vector3 { return this.body.point('head', [FACE - 0.3, 1.16, 0], out); }
@@ -104,7 +105,7 @@ export class Engine extends Actor {
     if (!this.visible) return; this.t += dt; const d = Math.min(dt, 0.04), q = this.body.j, t = this.t, w = this.want, n = this.now, r = Math.min(1, dt * 5);
     n.pitch += (w.pitch - n.pitch) * r; n.eye += (w.eye - n.eye) * Math.min(1, dt * 11); n.squash += (w.squash - n.squash) * r; n.stack += (w.stack - n.stack) * r; n.roll += (w.roll - n.roll) * r; this.flameNow = damp(this.flameNow, w.flame, 3, dt);
     this.wobV += (-this.wob * 140 - this.wobV * 5) * d; this.wob += this.wobV * d;
-    let yaw = 0.55, pitch = 0; if (this.face !== null) yaw = this.face; else if (this.looking) { const dx = this.to.x - (this.pos.x - 0.7), dz = this.to.z - this.pos.z, dy = this.to.y - (this.pos.y + 1.16); yaw = Math.max(-0.5, Math.min(2.75, Math.atan2(dz, -dx))); if (dz < 0 && dx > 0) yaw = 2.75; pitch = -Math.max(-0.4, Math.min(0.4, Math.atan2(dy, Math.hypot(dx, dz)))) * 0.7; }
+    let yaw = 0.95, pitch = 0; if (this.face !== null) yaw = this.face; else if (this.looking) { const dx = this.to.x - (this.pos.x - 0.7), dz = this.to.z - this.pos.z, dy = this.to.y - (this.pos.y + 1.16); yaw = Math.max(-0.5, Math.min(2.75, Math.atan2(dz, -dx))); if (dz < 0 && dx > 0) yaw = 2.75; pitch = -Math.max(-0.4, Math.min(0.4, Math.atan2(dy, Math.hypot(dx, dz)))) * 0.7; }
     this.yawNow = damp(this.yawNow, yaw, 4.5, dt); this.pitchNow = damp(this.pitchNow, pitch, 5, dt); this.rollNow = n.roll;
     const br = Math.sin(t * 1.9), e = this.effort, sh = e * Math.sin(t * 47) * 0.010; q.body.sy = n.squash * (1 + 0.010 * br) + this.wob * 0.05; q.body.sx = 2 - n.squash - this.wob * 0.02; q.body.y = sh; q.body.rz = this.wob * 0.05;
     q.neck.ry = this.yawNow * 0.35; q.head.ry = this.yawNow * 0.65; q.head.rz = -(n.pitch + this.pitchNow) * -1; q.head.rx = this.rollNow * Math.sin(t * 0.9) * 0.6 + this.rollNow * 0.4; q.head.y = -0.10 * Math.max(0, n.pitch) + this.wob * 0.04;

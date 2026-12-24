@@ -1,36 +1,100 @@
 /**
- * III-D: the way up. The train goes out over the viaduct, through a tunnel, above the clouds, to a place where there is nothing but a buffer, a lamp and snow.
- * There stands somebody under a heap, who begins with ン.
+ * III-D: the way up. The train goes out over the viaduct, high above everything she has done; through a tunnel, where a small fox has a large shadow; above
+ * the clouds, where there is nothing but stars and somebody who apologises; and arrives where there is only a buffer, a lamp and snow. There stands
+ * somebody under a heap, who begins with ン.
+ *
+ * It really drives: `x` is how far, `goal` how fast it wants to be. All lamps go along with one matrix. Whoever wants may click on the cars meanwhile.
  */
-import { Vector3 } from 'three';
+import { Matrix4, Vector3 } from 'three';
 import { audio } from '../audio/index.ts';
 import { ease } from '../core/ease';
+import type { Shot } from '../core/camera';
 import type { SceneCtx } from '../core/scene';
 import { fx } from '../fx';
-import { C, PITCH, TOP } from './a3d.plan';
-import { FAR_AT, UP, type Play } from './a3d.play';
+import { lerp, smoothstep, type V3 } from '../kit/geo';
+import { CLOUDS, TUNNEL, type Tunnel } from './a3d.away';
+import { Beam } from './a3d.beam';
+import { DECK } from './a3d.cars';
+import { C, MAIN, PITCH, TOP } from './a3d.plan';
+import { FAR_AT, UP, YARD, type Play, type Track } from './a3d.play';
 
-const v = new Vector3();
+const v = new Vector3(), m4 = new Matrix4();
 export class Ride {
-  brushed = 0; private readonly ctx: SceneCtx;
+  brushed = 0; private readonly ctx: SceneCtx; tunnel!: Tunnel;
+  private readonly air: Beam; private power = 0; private lit = false; private reach = 24;
+  /** On the way. */ on = false; private speed = 0; private goal = 0; private pull = 1; private readonly from = new Vector3(); private metres = 0; private clacks = 0;
+  /** Seen from far away: larger clouds of steam. */ wide = false;
+  /** What the camera goes along with. */ private readonly anchor = { pos: new Vector3() }; private along: ((dt: number) => void) | null = null;
+  private seated = false; private late = -1; private lateT = 0;
   constructor(readonly p: Play) {
-    this.ctx = p.ctx; const { ctx } = this, far = p.cars.far;
+    this.ctx = p.ctx; this.air = new Beam(p.ctx); const { ctx } = this, far = p.cars.far;
     ctx.interact({ id: 'heap', at: { pos: far.pos }, lift: 0.9, r: 1.5, stand: [FAR_AT + 0.2, 2.3], when: () => p.up && !p.is('far') && !p.busy, use: () => p.run(() => this.brush()) });
     p.g.hint({ id: 'far', about: { verb: 'brush and push', needs: 'ン at the end of the engine', kanji: '', funny: 'a family that has never seen snow' }, open: () => p.up && !p.is('far'), look: () => ({ at: { pos: far.pos, lift: 1 }, thing: 'heap of snow on the track' }), show: () => p.run(() => this.brush()) });
     p.g.hint({ id: 'out', open: () => p.up && p.is('far'), look: () => ({ at: [TOP.x + 9.5, 0.6, 3], thing: 'white path' }), show: () => { void p.her.walkTo([TOP.x + 10.8, 3]); } });
   }
-  /** The beam of the searchlight, 0..1. */
-  beam(_k: number): void { /* later */ }
-  update(_dt: number): void { void v; }
+  /** The searchlight, 0..1. */
+  beam(k: number): void { this.power = k; }
+
+  // ───────────────────────────────────────────────────────── every frame
+
+  update(dt: number): void {
+    const { p } = this; if (this.on) this.drive(dt);
+    const l = p.cars.light; if (this.power > 0 || this.lit) { this.lit = this.power > 0; l.body.point('b', [-0.98, 1.81, 0], v); const a = l.k.b, n = Math.hypot(1, 0.15 + a); this.air.shine(v.x, v.y, v.z, -1 / n, (0.15 + a) / n, 0, this.power * (0.96 + 0.04 * Math.sin(l.t * 21)), this.reach); }
+  }
+  private drive(dt: number): void {
+    const { p, ctx } = this; this.speed += (this.goal - this.speed) * (1 - Math.exp(-dt * this.pull)); const d = this.speed * dt; p.shift -= d; this.metres += d; const e = p.engine;
+    // one matrix for all lamps
+    if (this.frozen) { const t = p.track; m4.makeTranslation(p.at(0) - this.from.x, t.y - this.from.y, t.z - this.from.z); p.letters.ride(m4); }
+    // wheels over the joints of the rails: da-dan
+    const n = Math.floor(this.metres / 3.4); if (n !== this.clacks) { this.clacks = n; const g = 0.10 + 0.05 * Math.min(1, this.speed / 4); audio.sfx('tok', { pitch: -10, gain: g }); audio.sfx('tok', { pitch: -7, gain: g * 0.8, delay: 0.13 }); }
+    if (this.seated) this.passengers(dt); this.along?.(dt); void e; void ctx;
+  }
+  /** She sits in the open side of the door car, the fox beside her; Beru goes from car to car. */
+  private passengers(dt: number): void {
+    const { p } = this, d = p.cars.door.pos, h = p.her, f = p.g.fox.body; h.pos.set(d.x - 0.02, d.y + DECK - 0.04, d.z + 0.70); if (!this.foxAt) f.pos.set(d.x - 0.58, d.y + DECK, d.z + 0.62); else { const l = p.cars.light.pos; f.pos.set(l.x - 1.32, l.y + DECK, l.z + 0.05); }
+    if (this.late >= 0) { this.lateT += dt; const t = this.lateT, step = 2.5, i = Math.min(this.late - 1, Math.floor(t / step)), u = t - i * step, k = smoothstep(0, 0.7, u), a = p.carOf(p.train[Math.max(0, 7 - i)]).pos.x, b = p.carOf(p.train[Math.max(0, 6 - i)]).pos.x; p.beru.pos.set(lerp(a, b, k) + 0.9, d.y + DECK + Math.sin(k * Math.PI) * 0.7, d.z + 0.45); if (this.bowed !== i && u > 0.8 && i < this.late) { this.bowed = i; void p.beru.play('bow'); if (i % 2 === 0) void p.say('スミマセン。', 'sumimasen.', 0.5); } } else { const s = p.cars.start.pos; p.beru.pos.set(s.x + 0.72, s.y + DECK, s.z + 0.50); }
+  }
+  private bowed = -1; private foxAt = false; private frozen = false;
+  /** From now on the lamps are not written any more. */
+  private freeze(on: boolean): void { const { p } = this; if (on === this.frozen) return; if (on) { this.from.set(p.at(0), p.track.y, p.track.z); p.update(0); for (const id of p.train) p.carOf(id).lay(); } this.frozen = on; for (const id of p.train) { const c = p.carOf(id); c.still = on; c.touch(); } if (!on) p.letters.ride(m4.identity()); }
+  /** The train is somewhere else now. */
+  private set(t: Track, shift: number): void { const { p } = this; p.track = t; p.shift = shift; p.settle(); }
+  private cut(name: string, x: number, o: Partial<Shot> = {}): void { const c = this.ctx.cam, s = c.shots[name]; this.anchor.pos.set(x, c.floorY, s.look[2]); c.target = this.anchor; c.cut({ ...s, ...o, look: [x, (o.look ?? s.look)[1], (o.look ?? s.look)[2]], follow: 1, dead: [0, 0], limit: undefined, eye: undefined }); }
+
+  // ───────────────────────────────────────────────────────── the way
 
   async go(): Promise<void> {
-    const { p, ctx } = this, e = p.engine; await ctx.cutscene(async () => {
-      e.face = 0; e.mood('push'); e.effort = 1; audio.sfx('honk'); await ctx.tween(3, (k) => { p.shift = -9 * k; }, ease.in); ctx.cam.cut('bridge'); await ctx.tween(11, (k) => { p.shift = -9 - 44 * k; }, ease.linear); void p.g.tell('d3.view'); p.g.keep('train', 'pic.d3train'); await ctx.wait(1); void p.g.tell('d3.late');
-    }, { skip: true }); this.arrive(true);
+    const { p, ctx } = this; this.on = true; ctx.app.rooted = true; const run = this.trip(); ctx.app.skippable(run); try { await run; } finally { this.on = false; this.seated = false; this.wide = false; this.along = null; this.late = -1; this.foxAt = false; this.freeze(false); ctx.app.rooted = false; ctx.cam.target = p.her; this.power = 0; this.tunnel.u.y = 0; for (const m of [this.tunnel.shade, this.tunnel.tail, ...this.tunnel.ribs]) m.visible = false; }
+    if (!ctx.gone) this.arrive(true);
   }
-  /** The top. */
+  private async trip(): Promise<void> {
+    const { p, ctx } = this, e = p.engine, f = p.g.fox, her = p.her;
+    // ── it goes. Nothing moves at first but the wheels
+    e.face = 0; e.mood('push'); e.effort = 1; audio.sfx('honk'); void p.beru.play('wave'); this.speed = 0; this.goal = 0; void her.walkTo([-6, 7.3], { speed: 3.4 }); const r0 = e.rolled; await ctx.tween(1.1, (k) => { e.rolled = r0 - 3.4 * k * k; }, ease.linear); audio.sfx('honk', { pitch: 2 }); this.goal = 2.6; this.pull = 0.55;
+    for (const [i, id] of p.train.entries()) void ctx.wait(0.5 + (8 - i) * 0.22).then(() => { const c = p.carOf(id); audio.sfx('snowfall', { gain: 0.3 }); fx.puff([c.pos.x, c.pos.y + 1.9, c.pos.z + 0.9], { size: 1.1, quiet: true }); }); await ctx.wait(4.6);
+    // ── the picture for the wall: over the viaduct, with everything she has done beneath it
+    this.seated = true; this.foxAt = false; f.show([0, 0, 0]); f.body.nav = null; f.settle('sit'); f.look(null); f.body.yaw = -0.5; her.stop(); her.nav = null as never; her.settle('sit'); her.yaw = -0.15; her.scarf.reset(); void ctx.mood.to({ wind: 0.75, windYaw: 90, snowfall: 0.2 }, 1); p.beru.settle('stand'); p.beru.yaw = -0.4;
+    p.wire.hide(); this.set(YARD, -8); this.freeze(true); p.sky.at(-46, 4.5, 0.86, 0, -16, 36); this.wide = true; let cx = -58; this.speed = this.goal = 3.5; this.cut('bridge', cx); this.along = (dt) => { cx -= dt * 0.9; this.anchor.pos.x = cx; };
+    await ctx.wait(7.5); void p.g.tell('d3.view'); await ctx.wait(3.6); p.g.keep('train', 'pic.d3train'); await ctx.wait(1.6);
+    // closer, and down: small lights go by under the arches
+    { const s = ctx.cam.shots.under; void ctx.cam.play({ ...s, look: [cx, s.look[1], s.look[2]], follow: 1, dead: [0, 0] }, 3.4); } await ctx.wait(6.4);
+    // ── the open door
+    this.along = () => { this.anchor.pos.x = p.cars.door.pos.x - 0.2; }; this.cut('door', p.cars.door.pos.x - 0.2); void ctx.wait(1.2).then(() => { if (this.on) void her.play('wave'); }); f.settle('stand'); await ctx.wait(2.6); f.look([-90, 6, 40]); await ctx.wait(3.4); her.lookAt(null);
+    // ── a tunnel: only the searchlight, and what stands before it
+    const T = this.tunnel, u = T.u, len = PITCH * 8; this.set({ open: TUNNEL.x + len + PITCH + 2.2, y: TUNNEL.y, z: TUNNEL.z }, 0); this.speed = this.goal = 0; this.pull = 3; this.foxAt = true; f.settle('sit'); f.body.yaw = -Math.PI / 2; f.look(null); u.y = 0; this.power = 0; for (const r of T.ribs) r.visible = true; T.shade.visible = T.tail.visible = true; T.shade.scale.set(1, 3.0, 3.0); T.tail.scale.set(1, 3.0, 3.0); let t = 0, wag = 0; const size = { k: 3.4 };
+    ctx.cam.cut('tunnel'); audio.sfx('whoosh', { gain: 0.6, pitch: -5 }); this.along = (dt) => { t += dt; u.x += dt * 2.6; this.metres += dt * 4; const k = size.k, ty = TUNNEL.y + 3.1 - 4.15, sway = Math.sin(t * 5.3) * 0.02; T.shade.scale.set(1, k, k); T.shade.position.set(T.shade.position.x, ty, 0.35 + sway); wag += dt * 7; T.tail.scale.set(1, k, k); T.tail.position.set(T.tail.position.x, ty + 0.02, 0.35 + 0.24 * k + sway); T.tail.rotation.x = 0.16 * Math.sin(wag); T.ribs.forEach((r, i) => { const q = ((t * 4.2 + i * 5) % 20); r.position.x = TUNNEL.x - 13 + q; }); };
+    await ctx.wait(0.7); audio.sfx('relay'); await ctx.wait(0.25); audio.sfx('light', { pitch: -6 }); this.reach = 14; void ctx.tween(0.35, (k) => { u.y = k; this.power = 0.7 * k; }); await ctx.wait(1.6); void f.do('look'); await ctx.wait(1.3); void ctx.tween(1.6, (k) => { size.k = 3.4 + 2.5 * k; }); f.settle('proud'); audio.sfx('purr', { gain: 0.3 }); await ctx.wait(3.0); await ctx.tween(0.5, (k) => { u.y = 1 - k; this.power = 0.7 * (1 - k); });
+    // ── above the clouds. Stars from edge to edge, and no sound but the wheels
+    for (const r of T.ribs) r.visible = false; T.shade.visible = T.tail.visible = false; this.foxAt = false; f.settle('sit'); f.body.yaw = -0.4; f.look([CLOUDS - 50, 60, -100]); audio.hush(0.15, 1.2); this.reach = 26; this.power = 1; this.set({ open: CLOUDS + 26, y: MAIN.y, z: MAIN.z }, 0); this.speed = this.goal = 2.6; this.pull = 1; p.sky.at(CLOUDS - 22, 33, 1.28, 0, -10, 60); p.steam.clear();
+    let sx = CLOUDS - 2; this.cut('stars', sx); this.along = (dt) => { sx -= dt * 1.9; this.anchor.pos.x = sx; }; this.late = 5; this.lateT = -1.6; this.bowed = -1; her.settle('lookup'); await ctx.wait(5.4); void p.g.tell('d3.late'); await ctx.wait(3.6); this.along = () => { this.anchor.pos.x += (p.cars.door.pos.x - 0.6 - this.anchor.pos.x) * 0.02; }; { const s = ctx.cam.shots.sit; void ctx.cam.play({ ...s, look: [sx - 5, s.look[1], s.look[2]], follow: 1, dead: [0, 0] }, 4.5); } await ctx.wait(7.5);
+    audio.hush(1, 3);
+  }
+
+  // ───────────────────────────────────────────────────────── the top
+
   arrive(live: boolean): void {
-    const { p, ctx } = this, e = p.engine; p.up = true; p.mark('top'); p.shift = 0; p.track = UP; p.wire.hide(); this.brushed = p.g.num('brushed'); this.heap(); p.update(0); ctx.cam.floorY = 0; e.effort = 0; e.mood('hope'); e.face = 2.7; p.her.settle('stand'); if (live) { p.her.place([TOP.x + 1.0, 0, 3.0], 1); p.g.fox.show([TOP.x + 1.8, 0, 3.4]); p.g.fox.follow(); } p.beru.place([TOP.x - 3.4, 0, 2.6], 0.6); ctx.cam.cut('top'); if (p.is('far')) this.restoreFar();
+    const { p, ctx } = this, e = p.engine; p.up = true; p.mark('top'); p.shift = 0; p.track = UP; p.wire.hide(); this.brushed = p.g.num('brushed'); this.heap(); p.settle(); ctx.cam.floorY = 0; e.effort = 0; e.mood('hope'); e.face = 2.7; ctx.mood.set({ wind: 0.08, snowfall: 0.35 }); p.sky.at(TOP.x - 26, 23, 0.72, 0.9, -7, 40, TOP.x + 34); this.beam(0); p.her.nav = ctx.nav; p.g.fox.body.nav = ctx.nav; p.her.settle('stand'); p.her.lookAt(null);
+    if (live) { p.her.place([TOP.x + 1.0, 0, 3.0], 1); p.her.scarf.reset(); p.g.fox.show([TOP.x + 1.8, 0, 3.4]); p.g.fox.follow(); p.g.progress(); } p.beru.place([TOP.x - 3.4, 0, 2.6], 0.6); p.beru.settle('stand'); ctx.cam.target = p.her; ctx.cam.cut('top'); if (p.is('far')) this.restoreFar();
   }
   /** Three strokes with the mitten, from the wrong end; then she leans on it with both hands. */
   private async brush(): Promise<void> {
@@ -47,3 +111,4 @@ export class Ride {
   private heap(): void { const f = this.p.cars.far, n = this.brushed; f.hood = n >= 3 ? 0 : 1; f.lamps.forEach((l, i) => { l.ink = i >= f.lamps.length - 1 - n * 1.5 || n >= 3 ? 1 : 0; }); f.touch(); }
   private restoreFar(): void { const f = this.p.cars.far, e = this.p.engine; f.hood = 0; f.pos.x = UP.open + PITCH / 2; f.joinL = 1; e.joinR = 1; e.given = true; f.gild(1); f.wake = 1; for (const l of f.lamps) { l.lit = 1; l.ink = 1; } f.touch(); e.touch(); e.face = 1.4; e.mood('glad'); this.ctx.reveal.set(C.far, 1); }
 }
+export type { V3 };

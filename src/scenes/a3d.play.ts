@@ -65,7 +65,7 @@ export class Play {
     this.voice = g.speaker({ id: 'beru', name: 'Beru', folk: 'lantern', at: { pos: this.beru.pos, lift: 1.75 }, pitch: -3 }); this.loco = g.speaker({ id: 'loco', name: 'the small engine', folk: 'lantern', at: { pos: this.engine.pos, lift: 2.5 }, pitch: 5 }); this.inside = g.speaker({ id: 'inside', name: 'somebody in there', folk: 'lantern', at: { pos: this.spoke, lift: 0 }, pitch: 2 });
     this.wrongs = new Wrong(ctx, letters, (c, text, romaji) => { this.spoke.set(c.pos.x, c.pos.y + c.top + 0.2, c.pos.z + 0.4); return this.inside.say({ text, romaji }, { now: true, hold: 0.5 }); }, (q) => this.pan(q));
 
-    for (const id of ['light', ...ROLLS] as const) { const c = this.cars[id]; ctx.interact({ id: `car:${id}`, at: { pos: c.pos }, lift: 1.0, r: 1.35, remote: true, sign: READS[id], under: true, when: () => c.visible && this.swept(id) && !this.up && !ctx.app.input.locked, use: () => this.click(() => this.use(id)) }); }
+    for (const id of ['light', ...ROLLS] as const) { const c = this.cars[id]; ctx.interact({ id: `car:${id}`, at: { pos: c.pos }, lift: 1.0, r: 1.35, remote: true, sign: READS[id], under: true, when: () => c.visible && this.swept(id) && !this.up && !ctx.app.input.locked, use: () => (this.ride.on ? void this.use(id) : this.click(() => this.use(id))) }); }
     // the last joint of the train: a click on the golden lamp opens it again
     const joint = new Vector3(); ctx.onUpdate(() => { const t = this.train; if (t.length > 1 && !this.up) this.first(t[t.length - 1], joint); else joint.set(0, -40, 0); });
     ctx.interact({ id: 'joint', at: { pos: joint }, lift: 0, r: 0.42, remote: true, quiet: true, priority: 0.5, when: () => this.train.length > 1 && !this.ready && !this.up, use: () => this.click(() => this.run(() => this.uncouple())) });
@@ -106,10 +106,12 @@ export class Play {
   /** Middle of the n-th car of the train. */
   at(i: number, n = this.train.length): number { return this.track.open - PITCH / 2 - PITCH * (n - 1 - i) + this.shift; }
   first(id: CarId, out: Vector3): Vector3 { return this.carOf(id).end(false, out); }
+  /** Every car where it belongs, at once, and nothing has rolled. */
+  settle(): void { this.was = this.at(0); this.place(0); }
+  private place(d: number): void { const t = this.train; for (let i = 0; i < t.length; i++) { const c = this.carOf(t[i]); c.pos.set(this.at(i), this.track.y, this.track.z); c.rolled += d; } }
   /** Every frame: the train is where it is. */
   update(dt: number): void {
-    const t = this.train, d = this.at(0) - this.was; this.was = this.at(0);
-    for (let i = 0; i < t.length; i++) { const c = this.carOf(t[i]); c.pos.set(this.at(i), this.track.y, this.track.z); if (Math.abs(d) < 2) c.rolled += d; }
+    const x = this.at(0), d = x - this.was; this.was = x; this.place(Math.abs(d) < 2 ? d : 0);
     if (this.hand) { const l = this.loose[this.hand], h = this.her; l.pos.set(h.pos.x + Math.sin(h.yaw) * 0.34, h.pos.y + 0.78, h.pos.z + Math.cos(h.yaw) * 0.34); l.touch(); }
     if (this.point) { this.beat += dt; const u = (this.beat * 1.55) % 1; this.swell(u < 0.16 ? u / 0.16 : u < 0.30 ? 1 - (u - 0.16) / 0.14 * 0.7 : u < 0.42 ? 0.3 + ((u - 0.30) / 0.12) * 0.55 : Math.max(0, 0.85 * (1 - (u - 0.42) / 0.36))); }
     this.flicker(dt); this.smoke(dt); this.steam.update(dt); this.ride.update(dt);
@@ -120,15 +122,15 @@ export class Play {
   }
   /** A little steam from the stack: a breath when it stands, one puff for every turn of the wheel when it works. */ private breath = 0; private puffed = 0;
   private smoke(dt: number): void {
-    const e = this.engine; if (!e.visible || e.pos.y < -20) return; this.breath -= dt; const turn = e.rolled / 1.25, go = Math.abs(turn - this.puffed) > 1; if (this.breath > 0 && !go) return; if (go) this.puffed = turn; this.breath = go ? 0.6 : e.feels.flame < 0.6 ? 3.6 : 2.1;
-    e.chimney(v); const f = go ? 1 : 0.55; this.steam.puff(v, 0.25 + (go ? 0.15 : 0.1), 0.9 + f * 0.5, (0.7 + 0.5 * f) * (e.effort > 0 ? 1.35 : 1), go ? 3.4 : 2.6);
+    const e = this.engine; if (!e.visible || e.pos.y < -20) return; this.breath -= dt; const turn = e.rolled / (this.ride.wide ? 2.7 : 1.25), go = Math.abs(turn - this.puffed) > 1; if (this.breath > 0 && !go) return; if (go) this.puffed = turn; this.breath = go ? 0.6 : e.feels.flame < 0.6 ? 3.6 : 2.1;
+    e.chimney(v); if (go && this.ride.wide) this.steam.puff(v, 0.5, 1.6, 2.3, 7.5); else if (go) this.steam.puff(v, 0.4, 1.5, 0.95, 3.0); else this.steam.puff(v, 0.10, 0.85, 0.34, 1.7);
   }
   /** Rolls a car along x and says where it is. */
   roll(c: Car | Engine, to: number, seconds: number, e = ease.inOut): Promise<void> { const a = c.pos.x, r = c.rolled; return this.ctx.tween(seconds, (k) => { c.pos.x = a + (to - a) * k; c.rolled = r + (to - a) * k; }, e); }
 
   // ───────────────────────────────────────────────────────── coupling
 
-  private use(id: CarId): Promise<void> | void { if (this.train.includes(id)) return this.run(() => this.toy(id)); if (this.ready) return; return this.run(() => (this.is('alone') && !this.low && !this.is('tried') && !fits(this.train, id, this.plug) ? this.behind(id) : this.come(id))); }
+  private use(id: CarId): Promise<void> | void { if (this.ride.on) return this.playing ? undefined : this.solo(id); if (this.train.includes(id)) return this.run(() => this.toy(id)); if (this.ready) return; return this.run(() => (this.is('alone') && !this.low && !this.is('tried') && !fits(this.train, id, this.plug) ? this.behind(id) : this.come(id))); }
   /** Down the siding, out of the picture, and back on the main track. */
   private async come(id: CarId): Promise<void> {
     const { ctx } = this, c = this.cars[id as RollId], fast = this.train.length > 2 ? 0.68 : 1; this.her.lookAt(c); this.engine.look(c.pos); void this.beru.play('wave'); audio.sfx('whistle', { gain: 0.3 });
@@ -176,9 +178,11 @@ export class Play {
     void ctx.tween(1.0, (k) => { this.shift = -PITCH * (1 - k); }).then(() => { this.shift = 0; }); if (c instanceof Car) { if (this.low) void this.roll(this.engine, AWAY.main + PITCH, 0.8, ease.in); await this.goHome(c, c.home); } else { c.mood('hope'); await this.roll(c, this.waiting, 0.9); }
     this.shift = 0; this.mark('all', false);
   }
+  /** On the way up every car is an instrument. */ private playing = false;
+  private async solo(id: CarId): Promise<void> { this.playing = true; try { await this.toy(id); } finally { this.playing = false; } }
   /** Each car has something it can do. */
   async toy(id: CarId): Promise<void> {
-    const c = this.carOf(id), { ctx } = this, pan = this.pan(c.pos.x); c.jolt(1.4); for (const l of c.lamps) { if (l.grow && l.ink) audio.beat(l.char, 0.7, this.pan(l.pos.x)); const was = l.lit; l.lit = was + 0.4; l.touch(); void ctx.wait(0.16).then(() => { l.lit = was; l.touch(); }); await ctx.wait(0.1); } if (!(c instanceof Car)) { audio.sfx('honk', { pan }); return; } const top: V3 = [c.pos.x, c.pos.y + c.top, c.pos.z + 0.3];
+    const c = this.carOf(id), { ctx } = this, pan = this.pan(c.pos.x); c.jolt(1.4); for (const l of c.lamps) { if (l.grow && l.ink) audio.beat(l.char, 0.7, pan); if (!this.ride.on) { const was = l.lit; l.lit = was + 0.4; l.touch(); void ctx.wait(0.16).then(() => { l.lit = was; l.touch(); }); } await ctx.wait(0.1); } if (!(c instanceof Car)) { audio.sfx('honk', { pan }); return; } const top: V3 = [c.pos.x, c.pos.y + c.top, c.pos.z + 0.3];
     switch (id) {
       case 'light': audio.sfx('switch', { pan }); await ctx.tween(1.6, (k) => { c.k.b = 0.35 * Math.sin(k * Math.PI * 2); }, ease.linear); c.k.b = 0; break;
       case 'toilet': this.spoke.set(...top); audio.sfx('knock', { pan }); await this.inside.say({ text: 'コンコン', romaji: 'konkon' }, { now: true, hold: 0.4 }); break;
@@ -201,7 +205,7 @@ export class Play {
     await ctx.reveal.flood(C.ground, [l.pos.x - 1.5, 2.5, -8], { seconds: 3.4, reach: 62 }); this.dress(); await this.sweepAll();
   }
   /** How the place looks at this moment of the story. */
-  private dress(): void { const r = this.ctx.reveal, on = this.is('night') ? 1 : 0; if (on) { r.set(C.ground, 1); r.set(C.shed, 1); r.set(C.beru, 1); r.set(C.engine, 1); } if (this.plug === 'ス') r.set(C.signal, 1); for (const k of Object.values(G)) this.L.set(k, on); if (on) this.ride.beam(1); }
+  private dress(): void { if (!this.up) this.sky.at(-20, 1, 0.42); const r = this.ctx.reveal, on = this.is('night') ? 1 : 0; if (on) { r.set(C.ground, 1); r.set(C.shed, 1); r.set(C.beru, 1); r.set(C.engine, 1); } if (this.plug === 'ス') r.set(C.signal, 1); for (const k of Object.values(G)) this.L.set(k, on); if (on) this.ride.beam(1); }
   private async sweepAll(): Promise<void> { for (const id of STAGES[this.stage - 1]) { const c = this.cars[id as RollId]; if (c.hood === 0) continue; audio.sfx('snowfall', { gain: 0.5, pan: this.pan(c.pos.x) }); fx.puff([c.pos.x, c.pos.y + 1, c.pos.z + 1], { size: 1.6, quiet: true }); void c.sweep(); await this.ctx.wait(0.35); } await this.ctx.wait(0.5); }
 
   /** Everybody thinks that it belongs in front. */

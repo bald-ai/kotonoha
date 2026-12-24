@@ -181,7 +181,7 @@ export class LampLetters {
     return cs.map((ch, i) => { const d = (i - (cs.length - 1) / 2) * step; return this.add(ch, { ...o, upright: !!o.down, at: o.down ? [o.at[0], o.at[1] - d, o.at[2]] : [o.at[0] + c * d, o.at[1], o.at[2] - si * d] }); });
   }
   /** The whole group sits on something that moves: lamps and letters go along with one matrix, their own places stay as they are. */
-  ride(m: Matrix4): void { for (const x of [this.mesh, this.glyphs.mesh]) { x.matrixWorldAutoUpdate = true; x.matrixWorld.copy(m); } }
+  ride(m: Matrix4): void { for (const x of this.halo ? [this.mesh, this.glyphs.mesh, this.halo.mesh] : [this.mesh, this.glyphs.mesh]) { x.matrixWorldAutoUpdate = true; x.matrixWorld.copy(m); } }
   /** Draw only the first n lamps (the ones for the close-up come last and are far away most of the time). */
   limit(n = this.list.length): void { this.mesh.count = Math.min(n, this.list.length); if (this.halo) (this.halo.mesh.geometry as InstancedBufferGeometry).instanceCount = this.mesh.count; }
   /** Turns a lamp into another letter. */
@@ -202,8 +202,8 @@ export class LampLetters {
 }
 const HALO_VERT = /* glsl */ `
 precision highp float;
-in vec3 position; in vec4 iPos; in vec4 iCol; uniform mat4 viewMatrix; uniform mat4 projectionMatrix; uniform float uTime; uniform vec4 uNight; out vec2 vP; out vec4 vC; out float vDep;
-void main() { vP = position.xy; vC = iCol * (uNight.x * (.94 + .06 * sin(uTime * 4. + iPos.x * 5.))); vec4 p = viewMatrix * vec4(iPos.xyz, 1.); vDep = -p.z - .3; p.xy += position.xy * iPos.w; gl_Position = projectionMatrix * p; }`;
+in vec3 position; in vec4 iPos; in vec4 iCol; uniform mat4 modelMatrix; uniform mat4 viewMatrix; uniform mat4 projectionMatrix; uniform float uTime; uniform vec4 uNight; out vec2 vP; out vec4 vC; out float vDep;
+void main() { vP = position.xy; vC = iCol * (uNight.x * (.94 + .06 * sin(uTime * 4. + iPos.x * 5.))); vec4 p = viewMatrix * modelMatrix * vec4(iPos.xyz, 1.); vDep = -p.z - .3; p.xy += position.xy * iPos.w; gl_Position = projectionMatrix * p; }`;
 /** `ember`: a lamp that burns low glows like an ember instead of turning grey. */
 const letterSurf = (ember: boolean): string => /* glsl */ `
 if (kind == 4) { lum = 0.; float a = clamp(vL.x, 0., 1.3), f = .97 + .03 * sin(uTime * 7. + W.x * 9.), edge = smoothstep(1., .55, abs(dot(N, normalize(uEye - W))));

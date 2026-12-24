@@ -9,12 +9,13 @@ import { clamp, curve, fbm2, Geo, lerp, mix, noise2, rng, smoothstep, type V2, t
 import { SNOW, WOOD_D } from './a3d.cars';
 import { BAY, C, MAIN, P, TOP } from './a3d.plan';
 import type { Sky } from './a3d.sky';
+import { sea } from './a3d.away';
 import { G, rails } from './a3d.yard';
 
 const STONE = '#6f7690', STONE_D = '#4d5470', FLOOR = -36;
 
 /** One arch: half a pier on each side, the ring of cut stones, the wall above it, a parapet with snow. */
-function bay(): Geo {
+export function bay(): Geo {
   const g = new Geo(21), W = BAY.w, R = W / 2 - 0.62, spring = -4.0, D = 1.32; g.paint({ word: C.ground, kind: 'stone', color: STONE });
   const arch = (r: number, n = 16): V2[] => Array.from({ length: n + 1 }, (_, i) => { const a = Math.PI - (i / n) * Math.PI; return [Math.cos(a) * r, spring + Math.sin(a) * r * 1.02] as V2; });
   // the wall with its hole, front only: nobody ever sees the back
@@ -22,10 +23,10 @@ function bay(): Geo {
   // under the arch: dark
   g.sheet(16, 1, (u, v) => { const a = u * Math.PI, z = lerp(-D, D, v); return [Math.cos(a) * R, spring + Math.sin(a) * R * 1.02, z]; }, { color: STONE_D, double: true, line: 'thin' }).shade(0.25, 0.55);
   // cut stones around it
-  for (let i = 0; i < 15; i++) { const a = Math.PI - ((i + 0.5) / 15) * Math.PI, k = i === 7 ? 1.25 : 1; g.box(0.62, 0.42 * k, 0.12, { color: i % 2 ? '#7f879f' : '#737b94', bevel: 0.02, line: 'thin' }).move(0, R + 0.02, 0).rotZ(a - Math.PI / 2).move(0, spring * 1 + 0, D + 0.03); }
+  for (let i = 0; i < 15; i++) { const a = Math.PI - ((i + 0.5) / 15) * Math.PI, k = i === 7 ? 1.25 : 1; g.box(0.62, 0.42 * k, 0.12, { color: i % 2 ? '#7f879f' : '#737b94', line: 'thin' }).move(0, R + 0.02, 0).rotZ(a - Math.PI / 2).move(0, spring * 1 + 0, D + 0.03); }
   // piers, wider towards the foot; a course every three metres with snow on it
   for (const s of [-1, 1]) { const x = s * W / 2; g.sheet(1, 6, (u, v) => { const y = lerp(-BAY.deep, spring - 0.3, v), w = 0.62 + 0.035 * (spring - y) * 0.5; return [x + (s < 0 ? lerp(0, w, u) : lerp(-w, 0, u)), y, D + 0.03 * (spring - y) * 0.5]; }, { line: 'normal' }); g.sheet(1, 6, (u, v) => { const y = lerp(-BAY.deep, spring - 0.3, v), w = 0.62 + 0.035 * (spring - y) * 0.5, z = D + 0.03 * (spring - y) * 0.5; return [x - s * w, y, s > 0 ? lerp(-z, z, u) : lerp(z, -z, u)]; }, { color: STONE_D, line: 'thin' }).shade(0.4, 0.6);
-    for (let y = spring - 0.55, k = 0; y > -26; y -= 3.4 + k * 0.4, k++) { const w = 0.62 + 0.035 * (spring - y) * 0.5, z = D + 0.03 * (spring - y) * 0.5; g.box(w + 0.12, 0.2, z * 2 + 0.24, { color: '#7f879f', bevel: 0.03, line: 'thin' }).move(x - s * (w - 0.12) / 2, y, 0); g.box(w + 0.12, 0.09, 0.30, { color: SNOW, kind: 'snow', line: 'thin' }).move(x - s * (w - 0.12) / 2, y + 0.19, z + 0.03); } }
+    for (let y = spring - 0.55, k = 0; y > -26; y -= 3.4 + k * 0.4, k++) { const w = 0.62 + 0.035 * (spring - y) * 0.5, z = D + 0.03 * (spring - y) * 0.5; g.box(w + 0.12, 0.2, z * 2 + 0.24, { color: '#7f879f', line: 'thin' }).move(x - s * (w - 0.12) / 2, y, 0); g.box(w + 0.12, 0.09, 0.30, { color: SNOW, kind: 'snow', line: 'thin' }).move(x - s * (w - 0.12) / 2, y + 0.19, z + 0.03); } }
   // course under the parapet, the parapet, a long back of snow with tongues
   g.box(W, 0.18, 0.26, { color: '#7f879f', line: 'thin' }).move(0, -0.50, D + 0.05); g.box(W, 0.52, 0.24, { line: 'normal' }).move(0, -0.32, D + 0.02); for (let i = 0; i < 4; i++) g.box(0.03, 0.4, 0.02, { color: STONE_D, line: 'thin' }).move((i - 1.5) * W / 4 + 0.3, -0.28, D + 0.15);
   g.sheet(12, 4, (u, v) => { const x = (u - 0.5) * W, a = v * Math.PI, q = Math.sin(u * Math.PI * 2) ; return [x, 0.19 + Math.sin(a) * 0.11 - (v > 0.9 || v < 0.1 ? 0.10 + 0.07 * q * q : 0), D + 0.02 + Math.cos(a) * -0.21]; }, { color: SNOW, kind: 'snow', double: true, line: 'thin' }).smooth(70);
@@ -82,6 +83,15 @@ function beyond(f: Geo, L: Lights): void {
 }
 
 /** The top: a buffer, a lamp, snow, a side track that ends in a heap, a white path. */
-export async function top(ctx: SceneCtx, L: Lights): Promise<void> {
-  const g = ctx.geo(31), { x, z } = TOP; g.paint({ word: C.ground, kind: 'snow', color: SNOW, line: 'thin' }); g.terrain(56, 24, 56, 24, (a, b) => -0.16 + smoothstep(-3, -9, b) * -3.0 + smoothstep(8, 14, a) * smoothstep(2, -4, b) * 1.8 + noise2(a * 0.3, b * 0.3, 4) * 0.1).move(x, 0, z); rails(g, x - 28, x + 16, 0, z); ctx.add(g); L.glow([x + 9, 2.6, 1.4], 2, '#ffb050', G.top); await ctx.breathe();
+export async function top(ctx: SceneCtx, sky: Sky, L: Lights): Promise<void> {
+  const g = ctx.geo(31), { x, z } = TOP, r = rng(17); g.paint({ word: C.ground, kind: 'snow', color: SNOW, line: 'thin' });
+  // a white ledge; behind the track it ends in the air. On the right it goes on, uphill
+  const way = (a: number, b: number): number => smoothstep(9.5, 17, a) * smoothstep(5.2, -4, b) * 3.4, h = (a: number, b: number): number => -0.16 + way(a, b) - 14 * smoothstep(-2.6 - smoothstep(6, 13, a) * 9, -5.2 - smoothstep(6, 13, a) * 9, b) + noise2(a * 0.3, b * 0.3, 4) * 0.10 * Math.min(1, Math.abs(b) * 0.5);
+  g.terrain(60, 30, 66, 34, (a, b) => h(a, b - 3), { tint: (a, b) => { const t = Math.exp(-(((b - 3 - pathZ(a)) / 0.6) ** 2)) * smoothstep(4, 7, a) * 0.8; return [lerp(0.975, 0.80, t), lerp(0.975, 0.85, t), lerp(0.955, 0.92, t)] as const; } }).move(x, 0, z - 3); await ctx.breathe(); rails(g, x - 30, x + 8.6, 0, z);
+  // the end of the line: a buffer with a lamp; a stone with a sign that she has not seen for a long time
+  for (const s of [-0.5, 0.5]) { g.beam([x + 8.7, -0.1, z + s], [x + 8.7, 1.0, z + s], 0.16, 0.16, { color: WOOD_D, kind: 'wood' }); g.beam([x + 9.5, -0.1, z + s], [x + 8.7, 0.7, z + s], 0.12, 0.12, { color: WOOD_D, kind: 'wood' }); } g.box(0.2, 0.32, 1.7, { color: Q.vermilionDeep, kind: 'wood', bevel: 0.02 }).move(x + 8.62, 0.6, z); g.box(0.34, 0.14, 1.8, { color: SNOW, kind: 'snow', bevel: 0.05 }).move(x + 8.64, 0.92, z);
+  for (const [a, b, H] of [[9.6, 1.4, 2.5], [13.4, 0.2, 2.3], [16.6, -1.6, 2.2]] as const) { const y = h(a, b); g.lathe([[0.15, 0], [0.16, 0.1], [0.07, 0.22], [0.05, 0.5], [0.045, H]], { sides: 9, color: '#33343f', kind: 'metal' }).move(x + a, y, b); g.lathe([[0.02, 0.16], [0.24, 0.02], [0.26, -0.03], [0.18, -0.03]], { sides: 12, color: '#33343f', kind: 'metal' }).move(x + a, y + H + 0.18, b); g.box(0.34, 0.1, 0.34, { color: SNOW, kind: 'snow', bevel: 0.04 }).move(x + a, y + H + 0.26, b); L.mark(L.paper.lathe([[0, -0.32], [0.10, -0.30], [0.16, -0.18], [0.14, -0.02], [0, 0]], { sides: 12, color: '#ffd48a', word: 63 }).move(x + a, y + H + 0.16, b), G.top); L.glow([x + a, y + H, b + 0.15], 1.9, '#ffb050', G.top); ctx.light([x + a, y + H - 0.2, b + 0.1], { r: 2.5, color: '#ffb455', word: C.ground }); }
+  for (const [a, b, q] of [[-9.5, 3.6, 1.3], [6.4, 4.6, 1.0], [-3.0, 5.4, 1.5], [12.0, 4.4, 1.2], [3.2, -2.2, 0.8]] as const) g.ico(0.7 * q, 2, { color: SNOW, kind: 'snow', line: 'thin' }).noise(0.2, 1.2, a).scale(1.9, 0.42, 1).move(x + a, h(a, b) - 0.02, b); ctx.add(g, { shadow: false }); await ctx.breathe();
+  const f = ctx.geo(32); f.paint({ word: C.ground }); await sea(ctx, f, x, [-9, -14, -20, -28, -38, -50, -64, -80, -98], 40, -7.5); for (const [a, w, H, zz, c] of [[-34, 34, 15, -88, '#3a4a80'], [22, 26, 10, -106, '#4a5b94'], [58, 40, 21, -112, '#33427a']] as const) { const at = (u: number, t: number): V3 => { const k = 0.32 * t ** 0.72 + 0.68 * t ** 1.3; return [x + a + u * w * 0.5 * k + 0.6 * noise2(t * 8 + a, u * 3), -10 + (H + 4) * (1 - t), zz + 5 * t ** 0.8 * (1 - Math.abs(u) ** 1.2)]; }; for (const s of [0, 1]) f.sheet(8, 10, (u, v) => at(s ? u : u - 1, Math.max(0.001, (1 - v) ** 1.12)), { kind: 'rock', color: s ? mix(c, '#141c3c', 0.35) : c }).smooth(26); for (const s of [0, 1]) f.sheet(12, 4, (u, v) => { const q = s ? u : u - 1, p = at(q, 0.001 + (0.22 + 0.3 * noise2(q * 6 + a, 4)) * (1 - v)); return [p[0], p[1], p[2] + 0.2]; }, { kind: 'snow', color: s ? '#8fa2cf' : '#e9effa', line: 'thin' }).smooth(50); } ctx.add(f, { material: sky.far, shadow: false }); await ctx.breathe(); void r;
 }
+/** The white path at the top. */ export const pathZ = (a: number): number => 3.0 - smoothstep(9, 17, a) * 4.2;

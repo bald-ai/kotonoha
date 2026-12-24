@@ -45,15 +45,15 @@ export class Car extends Actor {
   }
   /** World place of its first / last lamp. */
   end(right: boolean, out: Vector3): Vector3 { return out.set(this.pos.x + this.slot(right ? this.lamps.length - 1 : 0), this.pos.y + ROW, this.pos.z + 0.9); }
+  /** On the way up all lamps go along with one matrix (LampLetters.ride): nobody writes them one by one. */ still = false;
   /** Says that its lamps have to be laid out again. */
   touch(): void { this.dirty = true; }
   /** Lamps where they belong now. Only when something has moved. */
   lay(): void {
-    const p = this.pos, w = this.last, y = this.body.j.body.y; if (!this.dirty && w.x === p.x && w.y === p.y && w.z === p.z && Math.abs(w.w - y) < 0.002) return; this.dirty = false; w.set(p.x, p.y, p.z, y); const n = this.lamps.length, hid = this.hood > 0.55 || !this.visible;
+    const p = this.pos, w = this.last, y = this.body.j.body.y; if (!this.dirty && w.x === p.x && w.y === p.y && w.z === p.z && Math.abs(w.w - y) < 0.002) return; this.light?.move(p.x, p.y + this.top * 0.62, p.z + 0.5); if (this.still) return; this.dirty = false; w.set(p.x, p.y, p.z, y); const n = this.lamps.length, hid = this.hood > 0.55 || !this.visible;
     for (let i = 0; i < n; i++) {
       const l = this.lamps[i], s = i === 0 ? this.joinL : 0; l.pos.set(p.x + this.slot(i), p.y + ROW + y, p.z + 0.905 + 0.02 * s); l.size = LAMP + (BIG - LAMP) * s; l.grow = hid || (i === n - 1 && this.given) ? 0 : 1; l.touch();
     }
-    this.light?.move(p.x, p.y + this.top * 0.62, p.z + 0.5);
   }
   /** Colour of one of its lamps: its own, or gold when it is a joint. */
   gild(k: number): void { const l = this.lamps[0], c = mix(HUE[this.id], GOLD, k); l.color(c); l.touch(); }
