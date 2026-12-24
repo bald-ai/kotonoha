@@ -15,7 +15,7 @@ import { LG, OAK, OAK_D, OAK_L, PIPE } from './a3c.hall';
 import { C, P } from './a3c.plan';
 
 /** Where the birds sit; the rabbit has the place in the middle. */
-export const BIRDS: { x: number; tag: V3 }[] = [-1.55, -0.78, 0.62, 1.35].map((d) => ({ x: P.perch[0] - 0.45 + d, tag: [P.perch[0] - 0.45 + d, P.perch[1] - 0.24, P.perch[2] + 0.32] as V3 }));
+export const BIRDS: { x: number; tag: V3 }[] = [-1.88, -0.95, 0.95, 1.88].map((d) => ({ x: P.perch[0] - 0.45 + d, tag: [P.perch[0] - 0.45 + d, P.perch[1] - 0.30, P.perch[2] + 0.32] as V3 }));
 /** The part of the pipe that is a window: from and to, of 64. */
 const W0 = 21, W1 = 27;
 
@@ -23,7 +23,7 @@ export interface Small { mouse: Mesh; flow: Mesh; glass: GlassCat; stream: { val
 export function small(ctx: SceneCtx): Small {
   const g = ctx.geo(260), [px, py, pz] = P.perch; g.paint({ word: C.birds });
   // the perch: a long rod on two brackets, and on it four birds that have not moved for a hundred years
-  g.rod([px - 2.6, py, pz], [px + 1.5, py, pz], 0.045, { color: OAK_L, kind: 'wood', sides: 7 }); for (const x of [px - 2.3, px + 1.2]) g.beam([x, py - 0.05, pz], [x, py - 0.35, -4.6], 0.06, 0.08, { color: OAK_D, kind: 'wood' });
+  g.rod([px - 2.8, py, pz], [px + 1.85, py, pz], 0.045, { color: OAK_L, kind: 'wood', sides: 7 }); for (const x of [px - 2.55, px + 1.6]) g.beam([x, py - 0.05, pz], [x, py - 0.35, -4.6], 0.06, 0.08, { color: OAK_D, kind: 'wood' });
   const bird = (x: number, c: string, belly: string, s: number, k: number): void => { g.group(() => { g.sphere(0.17, { seg: 13, color: c, kind: 'cloth' }).scale(0.9, 1.2, 1).move(0, 0.24, 0).tint((_x, y, z) => (z > 0.05 && y < 0.30 ? belly : undefined)); g.sphere(0.115, { seg: 12, color: c, kind: 'cloth' }).move(0, 0.46, 0.05); g.cone(0.032, 0.11, { sides: 6, color: Q.ginkgo }).rotX(Math.PI / 2).move(0, 0.45, 0.15); for (const q of [-1, 1]) { g.sphere(0.022, { seg: 7, color: INK.sumi, kind: 'ink' }).move(q * 0.06, 0.49, 0.135); g.sphere(0.12, { seg: 9, color: c, kind: 'cloth' }).scale(0.35, 1.05, 0.8).move(q * 0.15, 0.25, -0.02); g.rod([q * 0.05, 0.05, 0.03], [q * 0.05, -0.01, 0.05], 0.012, { color: Q.ochre, sides: 4 }); } if (k === 1) for (const q of [-0.03, 0, 0.03]) g.cone(0.018, 0.10, { sides: 4, color: Q.vermilion }).rotZ(q * 9).move(q, 0.55, 0.03); if (k === 2) g.plate([[-0.03, 0], [0.03, 0], [0.06, 0.32], [-0.06, 0.32]] as V2[], 0.02, { color: c }).rotX(-0.7).move(0, 0.12, -0.13); if (k === 3) g.cyl(0.05, 0.065, 0.05, { sides: 9, color: INK.sumi }).move(0, 0.565, 0.04); }).scale(s).rotY(x * 0.35 - 2.3).move(x, py + 0.03, pz); };
   bird(BIRDS[0].x, Q.azurite, Q.azuritePale, 1.0, 0); bird(BIRDS[1].x, Q.barkDeep, Q.clay, 0.82, 1); bird(BIRDS[2].x, Q.malachite, '#e8e2b8', 0.9, 2); bird(BIRDS[3].x, '#4b4552', Q.stone, 1.12, 3);
   // the window in the pipe: the back half of a tube, dark inside, and a brass frame

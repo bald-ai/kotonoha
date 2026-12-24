@@ -29,21 +29,23 @@ export type LostAct = 'upright' | 'upsit' | 'hurry' | 'rap' | 'glasses' | 'inspe
 export class LostCat extends Cat {
   /** Metres between its front half and its back half. */ long = 0; private longV = 0; private longNow = 0;
   /** 0..1 */ wings = 0; cap = 0; specs = 0;
-  readonly u = { uCat: { value: new Float32Array(4) } };
+  readonly u = { uCat: { value: new Float32Array(8) } };
   readonly extras: Mesh;
   constructor(ctx: SceneCtx, o: { word: number; scale?: number }) {
     super({ ...o, rings: 44 }); this.spring(70, 1, 'chest');
     // between the halves it hangs through a little, and purrs: a wave runs along it
-    this.body.reskin({ head: 'uniform vec4 uCat;', uniforms: this.u, vert: 'if (uCat.x > .02 && bone.z > .5 && bone.x < .5) { float q = bone.z / 255.; wp.y += -uCat.y * 4. * q * (1. - q) + uCat.x * .0042 * sin(q * 34. - uTime * 15.) * smoothstep(0., .1, q) * smoothstep(1., .9, q); }' });
+    this.body.reskin({ head: 'uniform vec4 uCat[2];', uniforms: this.u, vert: `if (uCat[0].x > .02 && bone.z > .5 && bone.x < .5) { float q = bone.z / 255., L = uCat[0].x, s = q * L, e = smoothstep(0., .1, q) * smoothstep(1., .9, q); wp.y += -uCat[0].y * 4. * q * (1. - q) + L * .0042 * sin(q * 34. - uTime * 15.) * e - uCat[1].y * .13 * exp(-pow((q - uCat[1].x) * L / .55, 2.)) * e;
+      float up = position.y - .175 + .02 * sin(s * 9.), side = position.x; float k1 = smoothstep(.16, .0, abs(s - .30 * L) - .075 * L) * smoothstep(-.03, .02, up - side * .5), k2 = smoothstep(.16, .0, abs(s - .56 * L) - .10 * L) * smoothstep(-.05, .0, up + side * .6), k3 = smoothstep(.14, .0, abs(s - .80 * L) - .05 * L) * smoothstep(-.04, .01, up - side * .3), on = smoothstep(.3, .9, L);
+      vec3 pc = mix(vec3(.965, .925, .847), vec3(.29, .231, .22), max(k1, k3)); pc = mix(pc, vec3(.851, .541, .263), k2); col.rgb = mix(col.rgb, pc, on); }` });
     const uJ = (this.body.mesh.material as RawShaderMaterial).uniforms.uJ.value as Float32Array, g = new Geo(62), j = CAT_RIG.id;
     // wings (kind 1, 2), cap (3), glasses and a bunch of keys (4)
     const mark = (v0: number, k: number, at: V3): void => { for (let v = v0; v < g.nv; v++) { g.uvs[v * 2] = k; g.uvs[v * 2 + 1] = at[1]; g.bon[v * 4 + 2] = 0; } };
     for (const s of [1, -1] as const) { const v0 = g.nv, br: Brush = { color: P.gofun, kind: 'cloth', word: CH_ALWAYS, joint: j.chest, line: 'bold' }; const o: [number, number][] = [[0, -0.03], [0.10, -0.075], [0.17, -0.04], [0.21, -0.055], [0.26, 0], [0.305, -0.005], [0.35, 0.09], [0.29, 0.135], [0.16, 0.115], [0, 0.05]]; g.group(() => { g.plate(s > 0 ? o : o.map(([x, y]) => [-x, y] as [number, number]).reverse(), 0.018, { ...br, bevel: 0.005 }); for (const x of [0.09, 0.16, 0.23]) g.rod([s * x, -0.035, 0.012], [s * (x + 0.04), 0.06, 0.012], 0.0035, { color: INK.grey, sides: 4, word: CH_ALWAYS, joint: j.chest, line: 'thin' }); }).rotX(-0.9).move(s * 0.05, 0.285, 0.03); mark(v0, s > 0 ? 1 : 2, [0, 0.285, 0]); }
     { const v0 = g.nv, y = 0.395, b: Brush = { color: P.indigo, kind: 'cloth', word: CH_ALWAYS, joint: j.head, line: 'bold' }; g.group(() => { g.lathe([[0.078, 0], [0.082, 0.004], [0.084, 0.030], [0.104, 0.050], [0.102, 0.062], [0.07, 0.076], [0, 0.080]], { sides: 18, ...b, crease: 34 }); g.cyl(0.085, 0.086, 0.020, { sides: 18, caps: false, ...b, color: P.goldLeaf, kind: 'metal' }).move(0, 0.006, 0); g.sheet(8, 2, (u, v) => { const a = (u - 0.5) * 2.0, r = 0.08 + v * 0.045 * Math.cos(a * 0.75); return [Math.sin(a) * r, 0.004 - v * 0.018, Math.cos(a) * r]; }, { ...b, color: '#241d26', double: true }); g.sphere(0.012, { ...b, color: P.goldLeaf, seg: 7 }).move(0, 0.040, 0.094); }).rotX(-0.10).move(0, y, 0.19); mark(v0, 3, [0, y, 0]); }
     { const v0 = g.nv, b: Brush = { ...{ color: P.goldLeaf, kind: 'metal' as const }, word: CH_ALWAYS, joint: j.head, line: 'thin' }; for (const s of [1, -1]) g.tube(circle(0.034, 14).map(([x, y]) => [s * 0.045 + x, 0.308 + y, 0.318] as V3), 0.0042, { ...b, closed: true, sides: 5 }); g.rod([-0.012, 0.312, 0.318], [0.012, 0.312, 0.318], 0.004, b); mark(v0, 4, [0, 0.308, 0]); }
-    const [m] = puppetMaterials(uJ, { head: '//CATEX', uniforms: this.u, vert: `{ float k = uv.x; vec3 q = position; float a = k < 2.5 ? uCat.z : k < 3.5 ? uCat.w : max(uCat.w * 2. - 1., 0.); vec3 piv = vec3(k < 1.5 ? .05 : k < 2.5 ? -.05 : 0., uv.y, k < 2.5 ? .03 : .2);
+    const [m] = puppetMaterials(uJ, { head: '//CATEX', uniforms: this.u, vert: `{ float k = uv.x; vec3 q = position; float a = k < 2.5 ? uCat[0].z : k < 3.5 ? uCat[0].w : max(uCat[0].w * 2. - 1., 0.); vec3 piv = vec3(k < 1.5 ? .05 : k < 2.5 ? -.05 : 0., uv.y, k < 2.5 ? .03 : .2);
       if (k < 2.5) { float s = k < 1.5 ? 1. : -1., b = s * (sin(uTime * 13.) * .7 + .15), c = cos(b), d = sin(b); vec2 r = q.xy - piv.xy; q.xy = piv.xy + vec2(r.x * c - r.y * d, r.x * d + r.y * c); } q = piv + (q - piv) * a; wp = joint(bone.x) * vec4(q, 1.); }` });
-    ctx.own(perStage(m, '//CATEX', 'uniform vec4 uCat;', '')); this.extras = ctx.prop(g, { material: m, shadow: false }); this.extras.frustumCulled = false;
+    ctx.own(perStage(m, '//CATEX', 'uniform vec4 uCat[2];', '')); this.extras = ctx.prop(g, { material: m, shadow: false }); this.extras.frustumCulled = false;
     const G = this.g, self = this as unknown as { clips: Record<string, unknown>; seat(k: number): void };
     const up = (k = 1): void => { G.hips.rx = -1.32 * k; G.hips.y = 0.062 * k; G.hips.z = 0.09 * k; G.chest.rx = 0.05 * k; G.thighL.rx = G.thighR.rx = 1.30 * k; G.footL.rx = G.footR.rx = 0.06 * k; G.neck.rx = 0.52 * k; G.head.rx = 0.74 * k; G.foreL.rx = G.foreR.rx = 0.92 * k; G.foreL.rz = 0.24 * k; G.foreR.rz = -0.24 * k; this.tail(-1.0 * k, 0.32, 0.5); };
     const more: Record<LostAct, { d: number; f: (p: Cat, t: number) => void; k?: number; walk?: boolean; eyes?: boolean; loop?: boolean }> = {
@@ -72,9 +74,9 @@ export class LostCat extends Cat {
   protected override face(dt: number): void {
     super.face(dt); // the front half goes away by itself, like something on a very good spring
     const h = Math.min(dt, 0.05); this.longV = (this.longV + (this.long - this.longNow) * 62 * h) / (1 + 7.5 * h); this.longNow += this.longV * h; const L = Math.max(0, this.longNow), u = this.u.uCat.value; if (L > 0.004) this.g.chest.z += L / this.scale;
-    u[0] = L; u[1] = L * 0.028 + Math.min(0.1, Math.abs(this.longV) * 0.012) + this.weight; u[2] = this.wings; u[3] = this.cap; this.extras.visible = this.visible && (this.wings > 0.01 || this.cap > 0.01);
+    u[0] = L; u[1] = L * 0.028 + Math.min(0.1, Math.abs(this.longV) * 0.012); u[2] = this.wings; u[3] = this.cap; u[4] = this.stood; u[5] = this.weight; this.extras.visible = this.visible && (this.wings > 0.01 || this.cap > 0.01);
   }
-  /** Somebody stands on it. */ weight = 0;
+  /** Somebody stands on it, 0..1, and where: 0 = at its tail, 1 = at its shoulders. */ weight = 0; stood = 0.5;
   get stretched(): number { return this.longNow; }
   snapLong(m: number): void { this.long = this.longNow = m; this.longV = 0; this.cutNow = true; }
 }

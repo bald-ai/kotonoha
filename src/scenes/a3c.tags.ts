@@ -33,6 +33,8 @@ export interface TagDef {
   was?: Stamp;
   /** The number on it. Default 一. */
   num?: string;
+  /** The thing itself: a click on it means its tag. For something that moves: change `foot.pos` of the Tag. */
+  body?: { at: V3; r: number };
   /** It moves: its paper is a mesh of its own. */
   loose?: boolean;
   /** Where its thread goes up to, from the middle of the paper. */
@@ -57,11 +59,11 @@ const SEAL = rgb('#a3341f'), BLACK = rgb(INK.sumi), Z = 0.02;
 const NX = -0.44, HX = 0.40, W = 1.86;
 
 export class Tag implements Target {
-  readonly id: string; readonly pos = new Vector3(); readonly purpose = 'set' as const; readonly size: number; readonly cord = 0; readonly r: number; readonly stand?: V2; readonly only: readonly string[];
+  readonly id: string; readonly pos = new Vector3(); readonly purpose = 'set' as const; readonly size: number; readonly cord = 0; readonly r: number; readonly stand?: V2; readonly only: readonly string[]; readonly foot?: { readonly pos: Vector3; readonly r: number };
   stamp: string | null = null; busy = false; mesh: Mesh | null = null; private n0 = -1; private n1 = -1; private k = 1; seen = true;
   private readonly key: string;
   constructor(readonly T: Tags, readonly def: TagDef) {
-    this.id = `ring:${def.id}`; this.size = def.size ?? 0.32; this.r = Math.max(0.34, this.size * 1.1); this.only = def.only ?? FIRST; if (def.stand) this.stand = def.stand; this.pos.set(def.at[0], def.at[1], def.at[2]); this.key = `${T.ctx.id}.tag.${def.id}`;
+    this.id = `ring:${def.id}`; this.size = def.size ?? 0.32; this.r = Math.max(0.34, this.size * 1.1); this.only = def.only ?? FIRST; if (def.stand) this.stand = def.stand; if (def.body) this.foot = { pos: new Vector3(...def.body.at), r: def.body.r }; this.pos.set(def.at[0], def.at[1], def.at[2]); this.key = `${T.ctx.id}.tag.${def.id}`;
     const s = def.forget ? undefined : store.get(this.key); this.stamp = typeof s === 'string' ? (s === '-' ? null : s) : (def.was ?? null);
   }
   /** Paper and writing, in build(). */

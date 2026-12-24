@@ -36,5 +36,5 @@ export default defineScene({
 /** Beru is locked out of his own office, on the first free evening of his life. He has five things in his pocket that he cannot read. */
 async function arrive(ctx: SceneCtx, p: Parts, play: Play): Promise<void> {
   const { g, beru } = p; play.busy = true; void g.card().then(() => g.tell('d3c.arrive')); await ctx.wait(1.4); void beru.play('knock'); await ctx.wait(1.6); beru.lookAt(ctx.player); await ctx.wait(0.8); void beru.play('scratch'); g.mark('card');
-  play.busy = false; await ctx.until(() => ctx.player.pos.x > -39.5 || ctx.time > 9); if (g.is('stamps')) return; await play.stamps();
+  play.busy = false; void ctx.until(() => ctx.player.pos.x > -39.9).then(() => { if (!p.cats.shape && !g.is('in')) void p.cats.cat.do('yawn'); }); await ctx.until(() => ctx.player.pos.x > -39.5 || ctx.time > 9); if (g.is('stamps')) return; await play.stamps();
 }

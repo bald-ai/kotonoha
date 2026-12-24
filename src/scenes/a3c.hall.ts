@@ -16,7 +16,7 @@ const wood = (color = OAK, line: Brush['line'] = 'normal'): Brush => ({ color, k
 /** Where a thing stands on a shelf: feet, and the middle of its tag. */
 export interface Slot { at: V3; tag: V3 }
 export const SLOTS: Slot[] = [];
-const slot = (x: number, y: number, z: number): void => { SLOTS.push({ at: [x, y, z], tag: [x, y - 0.27, z + 0.36] }); };
+const slot = (x: number, y: number, z: number): void => { SLOTS.push({ at: [x, y, z], tag: [x, y - 0.32, z + 0.38] }); };
 const SHELF_Z = -4.35;
 // left gallery: two boards · right gallery: two boards · the ground: one on either side · under the roof
 for (const x of [-3.55, -4.85, -6.15, -7.45, -8.8]) slot(x, G1 + 1.35, SHELF_Z); slot(-8.75, G1 + 2.8, SHELF_Z);
@@ -70,8 +70,8 @@ export async function hall(ctx: SceneCtx, L: Lights): Promise<Hall> {
   { const x = P.ladder[0]; for (const s of [-1, 1]) g.beam([x + s * 0.30, 0, -0.72], [x + s * 0.30, G1 + 0.85, -1.22], 0.075, 0.10, { ...wood(OAK_L, 'use'), word: low }); for (let i = 1; i < 12; i++) { const t = i / 12; g.rod([x - 0.3, t * (G1 + 0.7), -0.72 - t * 0.48], [x + 0.3, t * (G1 + 0.7), -0.72 - t * 0.48], 0.026, { ...wood(OAK_L, 'use'), sides: 6, word: low }); } }
   { const [cx, cy, cz] = P.round, R = P.roundR; g.tube(circle(R, 48).map(([x, y]) => [cx + x, cy + y, cz + 0.02] as V3), 0.15, { closed: true, sides: 8, ...wood(OAK_D, 'bold'), word: mid }); for (const a of [0, Math.PI / 2]) g.beam([cx - Math.cos(a) * R, cy - Math.sin(a) * R, cz], [cx + Math.cos(a) * R, cy + Math.sin(a) * R, cz], 0.06, 0.06, { ...wood(OAK_D, 'thin'), word: mid }); g.tube(circle(R * 0.52, 30).map(([x, y]) => [cx + x, cy + y, cz] as V3), 0.035, { closed: true, sides: 5, ...wood(OAK_D, 'thin'), word: mid }); }
   const shelfY = [G1 + 1.35, G1 + 2.75]; // where things stand, there are no drawers
-  drawers(g, -9.6, -2.6, 2.35, 3.45, -4.95, 12, 3, low, 5); drawers(g, -9.6, -2.6, 0.10, 0.98, -4.95, 10, 2, low, 6);
-  drawers(g, -9.6, -2.6, G1 + 0.08, G1 + 0.80, -4.95, 10, 2, mid, 7); drawers(g, -7.4, -2.6, G1 + 2.45, G1 + 3.6, -4.95, 8, 3, mid, 8); drawers(g, 2.6, 8.2, G1 + 0.08, G1 + 0.56, -4.95, 8, 1, mid, 9);
+  drawers(g, -9.6, -2.6, 2.35, 3.45, -4.95, 12, 3, low, 5); drawers(g, -9.6, -2.6, 0.10, 0.92, -4.95, 10, 2, low, 6);
+  drawers(g, -9.6, -2.6, G1 + 0.08, G1 + 0.74, -4.95, 10, 2, mid, 7); drawers(g, -7.4, -2.6, G1 + 2.45, G1 + 3.6, -4.95, 8, 3, mid, 8); drawers(g, 2.6, 8.2, G1 + 0.08, G1 + 0.56, -4.95, 8, 1, mid, 9);
   drawers(g, -9.6, -5.7, LEDGE + 1.85, 10.1, -4.95, 6, 2, high, 10); drawers(g, 5.7, 9.6, LEDGE + 1.85, 10.1, -4.95, 6, 2, high, 11);
   await ctx.breathe();
   // shelves

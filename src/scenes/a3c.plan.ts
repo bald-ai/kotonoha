@@ -32,7 +32,7 @@ export const P = {
   ladder: [-8.6, 0, -1.15] as V3, rope: [9.28, 0, -1.15] as V3,
   /** The five metres of nothing. */ gapL: [-2.75, G1, -1.7] as V3, gapR: [2.75, G1, -1.7] as V3,
   mouth: [3.75, G1 + 0.92, -2.35] as V3, /** where one sees it go by */ glass: [2.35, 2.35, -2.25] as V3, out: [-2.55, 0.42, -1.75] as V3,
-  perch: [7.0, G1 + 1.12, -2.5] as V3, rabbit: [6.55, G1 + 1.15, -2.45] as V3,
+  perch: [7.0, G1 + 1.18, -2.5] as V3, rabbit: [6.55, G1 + 1.21, -2.45] as V3,
   cupboard: { x0: -5.4, x1: 5.4, y0: LEDGE, y1: 10.25, z: -4.55 }, ledgeZ: -3.55, rack: [4.2, LEDGE + 1.75, -4.42] as V3,
   skylight: [0, ROOF, -2.6] as V3, round: [0, 5.45, -4.9] as V3, roundR: 1.85,
   // ── the counter under the right gallery
@@ -44,7 +44,7 @@ export const P = {
 const T = (frame: V2, look?: V3) => ({ frame, ...(look ? { look } : {}) });
 export const shots: { main: Shot } & Record<string, Shot> = {
   /** The whole room. */
-  main: { look: [0, 6.05, -1], yaw: 0, pitch: 4, fov: 18, frame: [23, 12.94], parallax: 0.6, tall: T([13, 21], [0, 6.05, -1]) },
+  main: { look: [0, 5.95, -1], yaw: 0, pitch: 4, fov: 18, frame: [24.2, 13.6], parallax: 0.6, tall: T([13, 21], [0, 6.05, -1]) },
   out: { look: [-35.6, 2.45, -0.4], yaw: 3, pitch: 9.5, fov: 20, frame: [14.4, 8.1], tall: T([8.6, 13], [-34.9, 2.3, -0.4]) },
   door: { look: [-33.9, 1.25, -0.6], yaw: 3, pitch: 14, fov: 20, frame: [8.4, 4.73], tall: T([5.6, 8.4]) },
   bench: { look: [-36.6, 1.0, 0.1], yaw: 6, pitch: 15, fov: 20, frame: [6.2, 3.5], tall: T([4.4, 6.6]) },
@@ -56,7 +56,7 @@ export const shots: { main: Shot } & Record<string, Shot> = {
   pipe: { look: [1.2, 3.1, -1.6], yaw: 0, pitch: 5, fov: 18, frame: [13.6, 7.65], tall: T([9, 13.5]) },
   glass: { look: [2.35, 2.35, -2.2], yaw: 0, pitch: 3, fov: 18, frame: [4.6, 2.6], tall: T([3.4, 5.1]) },
   fire: { look: [-0.7, 1.9, -1.8], yaw: 0, pitch: 7, fov: 18, frame: [9.4, 5.3], tall: T([6.2, 9.3]) },
-  right: { look: [6.2, 5.6, -1.8], yaw: 0, pitch: 5, fov: 18, frame: [10.2, 5.74], tall: T([7, 10.5]) },
+  right: { look: [6.0, 5.6, -1.8], yaw: 0, pitch: 5, fov: 18, frame: [9.6, 5.4], tall: T([7, 10.5]) },
   /** The cupboard, the skylight, and Beru down there. */
   roof: { look: [0.6, 8.2, -2.4], yaw: 0, pitch: 3, fov: 18, frame: [15.6, 8.8], tall: T([10, 15]) },
   staff: { look: [3.0, 8.55, -3.2], yaw: 0, pitch: 4, fov: 18, frame: [6.8, 3.83], tall: T([4.8, 7.2]) },
@@ -66,7 +66,7 @@ export const shots: { main: Shot } & Record<string, Shot> = {
   one: { look: [0, 1.35, 0.6], yaw: 0, pitch: 6, fov: 18, frame: [6.4, 3.6], tall: T([4.4, 6.6]) },
   end: { look: [-0.4, 1.8, 0], yaw: 0, pitch: 6, fov: 18, frame: [10.4, 5.85], tall: T([6.8, 10.2]) },
   /** The counter, the chute, the big window with the valley in it. */
-  counter: { look: [6.35, 1.95, -1.6], yaw: 0, pitch: 4, fov: 18, frame: [8.7, 4.9], parallax: 0.6, tall: T([6, 9]) },
+  counter: { look: [5.35, 2.3, -1.6], yaw: 0, pitch: 4, fov: 18, frame: [10.6, 5.96], parallax: 0.6, tall: T([6, 9]) },
 };
 export const spawns = {
   gate: { at: [-41.2, 0, 1.2] as V3, yaw: 95 }, inside: { at: P.enter, yaw: 95 }, left: { at: [-4.4, G1, -1.7] as V3, yaw: 90 }, right: { at: [4.6, G1, -1.7] as V3, yaw: -90 },
