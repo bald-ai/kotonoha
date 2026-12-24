@@ -1,6 +1,6 @@
 # REVIEW-JA-3.md: the Japanese of the long way round
 
-Third reading, 24 Dec, 19:17 to 19:45 (first round). **Contains the ending in one place (§6).** Read: `EXPANSION.md` whole, `src/lang` as far as the new places touch it, the code of a1d and a3d as it stood at 19:20, the signs of the forks. The first nineteen places are not touched (`REVIEW-JA-2.md`).
+Third reading, 24 Dec: the design from 19:17 to 19:40, the scenes of a1d, a2d and a3d as they were being written until 20:20. a2e, a3c and a4d have no scenes yet: read as designs only. **Contains the ending in one place (§6).** Read: `EXPANSION.md` whole, `src/lang` as far as the new places touch it, every Japanese string in the trees of a1d (4526f78), a2d (be09846) and a3d (753eb03), the signs of the forks. No pictures and no running game: that comes when the places stand. The first nineteen places are not touched (`REVIEW-JA-2.md`).
 
 *Done* = corrected in EXPANSION.md and on record in `src/lang`. *Told* = the builder has it by mail. *Open* = somebody has to decide. *Taste* = right without it.
 
@@ -36,13 +36,13 @@ Third reading, 24 Dec, 19:17 to 19:45 (first round). **Contains the ending in on
 | 1 | a4d, toy | たぬきが … ましょう (every guest × every tail) | かえると うたいましょう。 · いっしょに のみましょう。 · みんなで のみましょう。 | ましょう is *let us*. "The frog let us sing" is not a sentence. と, *together with*, is known from II-3, and one little sign that changes by itself is a joke the wheel can play | Done, `flag()` |
 | 2 | a4d | 開き + ます | 開け + ます (あけます) | 開きます is two words in one spelling, あきます and ひらきます. No Japanese can tell which without small signs, and *the frog opens* (あきます) would mean that the frog itself comes apart. 開けます has one reading, the one in her book. The kettle now pushes the shutters up: P1 changed by one sentence | Done |
 | 3 | a4d, toy | おち *clink* | おとし *clink* | かえるが おちます: the frog falls. It is the spoon that falls: おとします | Done |
-| 4 | a3d | whistle ポーッ！, on the screen *poo!* | ポッポー！, *poppoo!* | what children in Japan say for a steam engine. And *poo* next to a car with a toilet | Told; Done in the documents |
+| 4 | a3d | whistle ポーッ！, on the screen *poo!* | ポッポー！, *poppoo!* | what children in Japan say for a steam engine. And *poo* next to a car with a toilet | Done, also in the scene |
 | 5 | a2d, note 2 | two spellings: たはしの うたえ, はたしの うえた | たはしの うたえ | the second one gives うえ only if one takes the last た too, and はたし is a word (*what will come of it*) that leads astray | Done, told |
 | 6 | a2e, dome | the washing wishes ひ | はれ | ひ alone is read as *fire* first, not a good wish for washing. はれ, *clear sky*, is what one wishes for | Done |
 | 7 | a4d | かまが or やかんが | やかんが | かま is also a sickle, and too near to an ugly word. やかん is the kettle that whistles | Done |
 | 8 | a2d, toy | names on wrong things, freely | only through `mayWear()` | かめ on a jar is right (甕), so is しろ (*white*) on nearly everything here, なし (*nothing*) on an empty box | Done, told |
 | 9 | a2d, toy | ふた, たこ, たまご among the things | not in the list | they have a た of their own | Done |
-| 10 | a3d, `loanwords.ts` | "Every child in Japan who has ever lost … knows this city" | "In Japan this city is famous for one thing …" | more than we know | Told; Done in EXPANSION |
+| 10 | a3d, `loanwords.ts` | "Every child in Japan who has ever lost … knows this city" | "In Japan this city is famous for one thing …" | more than we know | Done, also in a3d's tree |
 | 11 | a2e | こわい → かわいい "one letter's play apart" | one sound changed, one breath longer | ko-wa-i, ka-wa-i-i: two differences | Done |
 | 12 | a2e | 電: story only a memory trick | history: rain, and under it an old drawing of a flash | the lower part is 申, lightning. The plug stays play, and says so | Done |
 | 13 | a3c | rabbits "for hundreds of years; one explanation is the ears" | "for so long that nobody is sure why" | the reason is open, and 匹 is just as common today (JapanKnowledge, 数え方のナゾ 2) | Done |
@@ -78,13 +78,16 @@ Stories of the new kanji, as printed: history 竹 車 電 傘 冊 杯 頭 · tra
 
 | | Where | What | For |
 |---|---|---|---|
-| Open | a1d | 太: meanings in the order *thick, fat*, and the note (sent by mail) | a1d |
-| Open | a3d | Beru's list on the wall is not in the yard yet; the seven new loanwords come with a3d's landing | a3d |
+| Open | a1d, a2d, a3d | a last look at the pictures (upright signs, furigana, what stands in the frame) when the places are finished; new Japanese in `docs/design/<place>-ja.md` | language lead |
 | Open | a2e | the hook of 電 as a loose thing needs a drawing of its own (`TAIL`, one line in the scene) | whoever builds a2e |
 | Taste | a1d | 大 burning on a hill: in Kyoto that night in August sends the dead home. Ours is *his* fire, in autumn, and turns into a dog. Nobody will mind; but no line may joke about the real one | lead |
+| Taste | a2d | in the toy, animals like ねこ and いぬ make no page in her book: they are in the pool's list, not in `words.ts`. Adding them would also show them in the book of II-2 and II-3 | lead |
 | Taste | a1d, fork | the sign 犬 on the signpost gives away what the big thing in the quarry is going to be. 一, *one line*, would keep the secret and is the title | design, fork |
 | Taste | a3c, fork | 本 on a signpost looks like a bookshop. 傘 would show what one finds there; but she cannot read it | design |
 | Taste | a1d | a present for whoever comes back: 一 with the line standing through it = 十, ten stones down the brook | a1d |
+
+**Second look, 20:20.** What the builders wrote by themselves is right, and two of it are jokes a Japanese would make: in a2d い taken out of いし leaves し, *shh*, and everything falls silent; め taken out of かめ leaves か, *a mosquito*, and it buzzes. The ten lamps are counted with the first sounds ひふみよいむなやこと, as old people do. In a3d Beru's crossed-out attempts ンア ンキ ンム ンロ are no words, and none is rude. 太, the seven loanwords, the whistle and the list are in, as asked.
+Answered on the side (`docs/design/ten-weakest.md`): き beside floating logs is right · 来月 (らいげつ, *next month*) needs 月 on the right of 来; on the left it says *moon, come* · nobody pours for himself: true, with tea a kindness.
 
 ## 6. The secret
 
