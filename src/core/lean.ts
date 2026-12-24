@@ -17,6 +17,7 @@ import {
   NearestMipmapLinearFilter, NearestMipmapNearestFilter, NoBlending, NormalBlending, RedFormat, RepeatWrapping, ReverseSubtractEquation, RGFormat, SubtractEquation, UnsignedByteType,
   type BufferAttribute, type BufferGeometry, type IUniform, type InstancedBufferGeometry, type InstancedMesh, type InterleavedBuffer, type InterleavedBufferAttribute, type Mesh, type Object3D, type RawShaderMaterial, type Texture,
 } from 'three';
+import type { Skin } from './puppet';
 
 /** Attributes that sit in the same slot in every program, so one vertex array serves them all. */
 const SLOTS: Record<string, number> = { position: 0, normal: 1, color: 2, aux: 3, instanceMatrix: 4, iaux: 8, bone: 9, uv: 10 };
@@ -69,6 +70,21 @@ const plane = (m: Float32Array, o: Float32Array, i: number): void => {
 };
 /** Is a ball completely outside? */
 const beyond = (p: Float32Array, x: number, y: number, z: number, r: number): boolean => { for (let i = 0; i < 24; i += 4) if (p[i] * x + p[i + 1] * y + p[i + 2] * z + p[i + 3] < -r) return true; return false; };
+
+/** Is somebody with joints completely outside: are all their balls beyond the same side of the picture? (0.6: as for the rest) */
+const apart = (p: Float32Array, b: Float32Array, J: Float32Array): boolean => {
+  sides: for (let i = 0; i < 24; i += 4) {
+    const px = p[i], py = p[i + 1], pz = p[i + 2], pw = p[i + 3] + 0.6;
+    for (let k = 0; k < b.length; k += 5) {
+      const o = b[k] * 12, x = b[k + 1], y = b[k + 2], z = b[k + 3], ax = J[o], ay = J[o + 4], az = J[o + 8], bx = J[o + 1], by = J[o + 5], bz = J[o + 9], cx = J[o + 2], cy = J[o + 6], cz = J[o + 10];
+      const d = px * (ax * x + bx * y + cx * z + J[o + 3]) + py * (ay * x + by * y + cy * z + J[o + 7]) + pz * (az * x + bz * y + cz * z + J[o + 11]) + pw;
+      // how far the ball reaches towards this side: the longest it can be made by joints that are stretched, also askew
+      if (d >= 0 || d * d < b[k + 4] * b[k + 4] * (ax * ax + ay * ay + az * az + bx * bx + by * by + bz * bz + cx * cx + cy * cy + cz * cz)) continue sides;
+    }
+    return true;
+  }
+  return false;
+};
 
 /** Which of its instanced attributes a material takes from uniforms, and how many instances fit. */
 export interface LiveRows { readonly names: readonly string[]; readonly chunk: number }
@@ -167,6 +183,7 @@ export class Lean {
     for (let i = 0; i < k.length; i++) this.walk(k[i], cull);
   }
   private outside(m: Mesh, rec: Rec): boolean {
+    const skin = m as Partial<Skin>; if (skin.balls && skin.joints) return skin.plain === m.material && apart(this.view.planes, skin.balls, skin.joints);
     const view = this.view, s = (m as InstancedMesh).isInstancedMesh ? (m as InstancedMesh).boundingSphere : m.geometry.boundingSphere;
     if (!s) return false;
     // (0.6: wind and the reveal wave move things a little)

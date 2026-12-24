@@ -68,3 +68,23 @@ test('a texture read that only some pixels need carries its own level (textureLo
   }
   assert.deepEqual(bad, []);
 });
+
+test('somebody with joints is left out only when nothing of them can be seen', async () => {
+  const { Puppet, Rig } = await load('src/core/puppet.ts'), { Geo } = await load('src/kit/geo.ts'), { Lean } = await load('src/core/lean.ts');
+  const rig = new Rig([['hips', null, [0, 0.5, 0]], ['chest', 'hips', [0, 0.8, 0]], ['arm', 'chest', [0.2, 1.1, 0]], ['hand', 'arm', [0.7, 1.1, 0]]]), g = new Geo(3), id = rig.id;
+  g.box(0.4, 0.5, 0.3, { joint: id.hips }).move(0, 0.3, 0); g.sphere(0.25, { joint: id.chest }).move(0, 1.2, 0); g.cyl(0.06, 0.04, 0.6, { rings: 4 }).skin(id.arm, id.hand).rotZ(-1.5).move(0.4, 1.1, 0);
+  const who = new Puppet(rig, g.bake()), P = g.bake().getAttribute('position').array, B = who.mesh.geometry.getAttribute('bone').array, J = who.joints, v = new View(), cam = new PerspectiveCamera(20, 16 / 9, 1, 300);
+  cam.position.set(12, 14, 30); cam.lookAt(0, 1, 0); cam.updateMatrixWorld(); v.set(cam.matrixWorldInverse.elements, cam.projectionMatrix.elements);
+  const out = (m) => Lean.prototype.outside.call({ view: v }, m, { still: false }), at = (j, i, r) => J[j * 12 + r * 4] * P[i * 3] + J[j * 12 + r * 4 + 1] * P[i * 3 + 1] + J[j * 12 + r * 4 + 2] * P[i * 3 + 2] + J[j * 12 + r * 4 + 3];
+  let gone = 0, there = 0, close = 0; const p = v.planes;
+  for (let n = 0; n < 1500; n++) {
+    for (const j of who.list) { j.rx = rnd(-2, 2); j.ry = rnd(-3, 3); j.rz = rnd(-2, 2); j.x = rnd(-0.2, 0.2); j.sx = rnd(0.4, 1.8); j.sy = rnd(0.4, 1.8); j.sz = rnd(0.4, 1.8); }
+    who.place({ x: rnd(-24, 24), y: rnd(-6, 12), z: rnd(-25, 30) }, rnd(-3, 3), rnd(0.5, 1.6));
+    const sides = [1, 1, 1, 1, 1, 1]; for (let i = 0; i < B.length / 4; i++) { const w = B[i * 4 + 2] / 255, q = [0, 1, 2].map((r) => at(B[i * 4], i, r) * (1 - w) + at(B[i * 4 + 1], i, r) * w); for (let k = 0; k < 6; k++) if (p[k * 4] * q[0] + p[k * 4 + 1] * q[1] + p[k * 4 + 2] * q[2] + p[k * 4 + 3] >= 0) sides[k] = 0; }
+    const hidden = sides.some((s) => s === 1), left = out(who.mesh); assert.equal(out(who.shadow), left);
+    if (left) { gone++; assert.ok(hidden, 'left out although a part of them is in the picture'); } else if (hidden) close++; else there++;
+  }
+  assert.ok(gone > 200 && there > 200 && close < gone, `${gone} left out, ${there} in the picture, ${close} drawn for nothing`);
+  who.place({ x: 500, y: 0, z: 0 }, 0, 1); assert.equal(out(who.mesh), true); who.mesh.material = who.shadow.material; assert.equal(out(who.mesh), false, 'another skin may move points: always drawn');
+  const wild = new Puppet(rig, g.bake(), { vert: 'wp.y += 9.;' }); wild.place({ x: 500, y: 0, z: 0 }, 0, 1); assert.equal(out(wild.mesh), false); assert.equal(out(wild.shadow), true);
+});

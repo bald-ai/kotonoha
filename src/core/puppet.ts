@@ -54,13 +54,32 @@ export class Joint {
 
 const W = new Float32Array(JOINTS_MAX * 12); // joint to world, 3 rows of 4
 
+/**
+ * The mesh of somebody with joints. Outside the picture it is not drawn (src/core/lean.ts, apart): `balls` holds, for every joint, a ball around what hangs
+ * on it (joint, x, y, z, radius, in the rest pose). That is true for `plain`, its first skin; whoever puts another one on is always drawn, for it may move points.
+ */
+export class Skin extends Mesh {
+  constructor(geometry: BufferGeometry, material: RawShaderMaterial, readonly joints: Float32Array, readonly balls: Float32Array, public plain: RawShaderMaterial | null) { super(geometry, material); }
+}
+const BALLS = new WeakMap<BufferGeometry, Float32Array>();
+/** (A point between two joints lies on the line between where both of them would put it: it is inside whatever holds both balls.) */
+function balls(g: BufferGeometry): Float32Array {
+  let out = BALLS.get(g); if (out) return out;
+  const P = g.getAttribute('position').array, B = g.getAttribute('bone').array, box = new Float64Array(JOINTS_MAX * 7).fill(Infinity), n = B.length / 4, rows: number[] = [];
+  const each = (fn: (o: number, x: number, y: number, z: number) => void): void => { for (let i = 0; i < n; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; fn(Math.round(B[i * 4]) * 7, x, y, z); if (B[i * 4 + 2] > 0) fn(Math.round(B[i * 4 + 1]) * 7, x, y, z); } };
+  each((o, x, y, z) => { box[o] = Math.min(box[o], x); box[o + 1] = Math.min(box[o + 1], y); box[o + 2] = Math.min(box[o + 2], z); box[o + 3] = Math.min(box[o + 3], -x); box[o + 4] = Math.min(box[o + 4], -y); box[o + 5] = Math.min(box[o + 5], -z); box[o + 6] = 0; });
+  each((o, x, y, z) => { const a = x - (box[o] - box[o + 3]) / 2, b = y - (box[o + 1] - box[o + 4]) / 2, c = z - (box[o + 2] - box[o + 5]) / 2; box[o + 6] = Math.max(box[o + 6], a * a + b * b + c * c); });
+  for (let o = 0; o < box.length; o += 7) if (box[o] < Infinity) rows.push(o / 7, (box[o] - box[o + 3]) / 2, (box[o + 1] - box[o + 4]) / 2, (box[o + 2] - box[o + 5]) / 2, Math.sqrt(box[o + 6]));
+  BALLS.set(g, (out = Float32Array.from(rows))); return out;
+}
+
 export class Puppet<N extends string = string> {
   /** Joints by name. */
   readonly j: Record<N, Joint>;
   readonly list: readonly Joint[];
-  readonly mesh: Mesh;
+  readonly mesh: Skin;
   /** Drawn into the characters' shadow map. */
-  readonly shadow: Mesh;
+  readonly shadow: Skin;
   protected data = new Float32Array(JOINTS_MAX * 12);
   /** Rest pose to world, 12 numbers per joint, as they are right now. Only to look at. */
   get joints(): Float32Array { return this.data; }
@@ -71,8 +90,8 @@ export class Puppet<N extends string = string> {
     this.j = Object.fromEntries(rig.names.map((n, i) => [n, this.list[i]])) as Record<N, Joint>;
     if (!geometry.getAttribute('bone')) throw new Error('Puppet: no part of the geometry has a joint (paint with { joint: rig.id.head })');
     const [mat, depth] = puppetMaterials(this.data, o);
-    this.mesh = new Mesh(geometry, mat); this.shadow = new Mesh(geometry, depth);
-    for (const m of [this.mesh, this.shadow]) { m.frustumCulled = false; m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; }
+    const b = balls(geometry); this.mesh = new Skin(geometry, mat, this.data, b, o.vert ? null : mat); this.shadow = new Skin(geometry, depth, this.data, b, depth);
+    for (const m of [this.mesh, this.shadow]) { m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; }
     this.place(ZERO, 0, 1);
   }
   get visible(): boolean { return this.mesh.visible; }
@@ -88,7 +107,7 @@ export class Puppet<N extends string = string> {
     return out.set(m[t] * x + m[t + 1] * y + m[t + 2] * z + m[t + 3], m[t + 4] * x + m[t + 5] * y + m[t + 6] * z + m[t + 7], m[t + 8] * x + m[t + 9] * y + m[t + 10] * z + m[t + 11]);
   }
   /** Another skin for the same body (makes a shader: only while a scene is being built). */
-  reskin(o: PuppetOptions): void { const old = this.mesh.material as RawShaderMaterial, [mat, depth] = puppetMaterials(this.data, o); depth.dispose(); this.mesh.material = mat; old.dispose(); }
+  reskin(o: PuppetOptions): void { const old = this.mesh.material as RawShaderMaterial, [mat, depth] = puppetMaterials(this.data, o); depth.dispose(); this.mesh.material = mat; this.mesh.plain = o.vert ? null : mat; old.dispose(); }
   /** Geometry may be shared between puppets: pass false to keep it. */
   dispose(geometry = true): void {
     if (geometry) this.mesh.geometry.dispose();
