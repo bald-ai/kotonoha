@@ -383,6 +383,8 @@ Goes in a wide curve round the engine's chimney. Sits down on the buffer of ever
 
 ## 5. The other places
 
+> **For all four briefs below:** the rows of all detours are already in `climb.ts` (`DETOURS`), `types.ts` and `curriculum.ts` (made by whoever builds the fork). Yours are: kanji, goals, strings, the name of the music. At the end call `g.next()`; the way back to the signpost is `g.turnBack()`, open until the last picture. `#scene=a2d` starts with everything known up to there; `dry.mjs --all --detours` walks everything.
+
 ### 5.1 a2d · NOBODY CAME LOOKING (Act II, after the theatre, before the two chickens) · 竹 · **complete**
 
 **The hook.** *Somebody has been playing hide and seek for a hundred years, and he cannot write one word without his own name getting into it.*
@@ -486,7 +488,7 @@ Is jealous from the first *pon* on. Tries to turn into something, too: holds a l
 | Tanuki in Japan are often drawn in a rude way | ours has a belly and a leaf and nothing else |
 
 #### BRIEF a2d (start here)
-**File:** `src/scenes/a2d.ts` + `a2d.plan/wood/plates/things/tanuki/play/rounds.ts`; play file; lines into `docs/acts/detours.md`. Place `a2.bamboo`, row `P('a2d', 'a2.bamboo', '2-d', 2, 'bamboo', '竹', false)`, `after: 'a2s3'`. River act: she rides with cheeks, fox walks (dry evening, `fox: 'follow'`).
+**File:** `src/scenes/a2d.ts` + `a2d.plan/wood/plates/things/tanuki/play/rounds.ts`; play file; lines into `docs/acts/detours.md`. Place `a2.bamboo` (after `a2s3`). River act: she rides with cheeks, fox walks (dry evening, `fox: 'follow'`).
 ```
  front      z 5..11, x -12..10, y 0      cart (-7, 0, 6) · frogs (-4.6 / -3.4 / -2.3, 0, 7.6) · stone 竹 (2.6, 0, 5.2) with its leaf · ring (4.6, 1.6, 3.8)
  wall       z 3.6: 60 stems, folds apart at x 3..6 when 竹 is in the ring (vertex shader: bow)
@@ -607,7 +609,7 @@ Does not want to be counted; it turns its tag to the wall (`fox.tag`). When the 
 | 名 is learned in III-4 | here it only stands there, no card is opened for it (`drawn`, no clue) |
 
 #### BRIEF a3c (start here)
-**File:** `src/scenes/a3c.ts` + `a3c.plan/hall/cat/count/umbrellas/chute/play.ts`; play file; lines into `docs/acts/detours.md`. Place `a3.lostfound`, row `P('a3c', 'a3.lostfound', '3-c', 3, 'lostfound', '本', false)`, `after: 'a3s1'`. She is still paper with cheeks; night, inside.
+**File:** `src/scenes/a3c.ts` + `a3c.plan/hall/cat/count/umbrellas/chute/play.ts`; play file; lines into `docs/acts/detours.md`. Place `a3.office` (after `a3s1`). She is still paper with cheeks; night, inside.
 ```
  outside    x -40..-28: a door in the rock (-33, 0, -1), window beside it, bench with cat (-36, 0, 0.6), moon behind. One picture, frame 13 wide
  the hall   cut open towards us: x -10..10, z -5..2.5, floor y 0, roof y 12
@@ -736,7 +738,7 @@ Walks beside her. It likes the staircase in the air best and stays on one stone 
 | Who came if she took no detour | always there: the guard, か え る, Kachi, Chika, Moka, the stone child, two keepers (day and night, side by side), the turtle's head over the clouds. The detours add the rest |
 
 #### BRIEF a4d (start here)
-**File:** `src/scenes/a4d.ts` + `a4d.plan/pass/till/verbs/guests/band/play.ts`; play file; lines into `docs/acts/detours.md`. Place `a4.teahouse`, row `P('a4d', 'a4.teahouse', '4-d', 4, 'teahouse', '茶', false)`, `after: 'a4s2'`. She is in full colour, hat on her back; low sun from behind right, sea of clouds.
+**File:** `src/scenes/a4d.ts` + `a4d.plan/pass/till/verbs/guests/band/play.ts`; play file; lines into `docs/acts/detours.md`. Place `a4.teahouse` (after `a4s2`). She is in full colour, hat on her back; low sun from behind right, sea of clouds.
 ```
  pass       y 0, x -13..9, z -4..5; edge at z -4.5 (clouds behind, sun at the right third)
  tea house  (-7, 0, -1.5), 6 x 4, open to us and to the right; counter with the till (-4.6, 1.0, 0.6); fire and kettle (-8, 0, -0.5); flag 氷 at the door post
@@ -852,7 +854,7 @@ Rain: it hates this place. Hangs among the dolls; rides under the cloud, then on
 | 雷 and mushrooms, belly buttons, fox's wedding | folk sayings; check §8 |
 
 #### BRIEF a2e (start here)
-**File:** `src/scenes/a2e.ts` + `a2e.plan/house/pot/weather/girl/dome/play.ts`; play file; lines into `docs/acts/detours.md`. Place `a2.weather`, row `P('a2e', 'a2.weather', '2-e', 2, 'weather', '雨', false)`, `after: 'a2f'`. The act card of Act III comes after it.
+**File:** `src/scenes/a2e.ts` + `a2e.plan/house/pot/weather/girl/dome/play.ts`; play file; lines into `docs/acts/detours.md`. Place `a2.weather` (after `a2f`). The act card of Act III comes after it.
 ```
  rock       y 0, x -12..8, z -3..7, round edge, river far below left        she comes in at (-11, 0, 5)
  yard       x -9..0: stove and pot (-4.5, 0, 2.6), lid 雨 with hollow at 1.5; picture on a post beside it; curl and broom at (-6, 0, 3.4) (-3, 0, 3.8)
