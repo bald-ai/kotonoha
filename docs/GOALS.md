@@ -60,7 +60,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
-| fork | - | goal.fork | Two ways. Both signs can be read. | the whole time (docs/EXPANSION.md §1.2) |
+| fork | - | goal.fork | Two ways, and a sign on each. One of them is easy. | the whole time (docs/EXPANSION.md §1.2) |
 
 ## I-5 · The Gate Has a Question
 
