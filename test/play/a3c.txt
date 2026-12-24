@@ -23,5 +23,9 @@ until two
 put 匹 cat
 until end
 wait 6
+use stamp:枚
+use stamp:羽
+use stamp:本
+wait 5
 use exit
 expect left
