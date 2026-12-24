@@ -53,7 +53,8 @@ goal.4-d.f | There are fifteen cups. Somebody should come.
 goal.4-d.g | They are all here, and they are all asleep. After that: tea, for everybody.
 goal.4-d.i | Everybody at the table has a wish, and the till can write it. The path goes on behind the house.
 goal.4-d.h | You can stay as long as you like. The path goes on behind the house.
-pic.d4table | They had been there for a while.
+pic.d4table.a | They had been there for a while.
+pic.d4song.a | Nobody remembers who started it.
 ```
 
 ## The way through

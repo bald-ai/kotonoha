@@ -168,7 +168,7 @@ export class Play {
   }
   /** The last wish: everybody sings, and once more the picture for the wall. */
   private async finale(): Promise<void> {
-    const { ctx, g } = this; this.busy = true; this.band.long = 2; try { await ctx.wait(0.8); this.till.lower(); await ctx.until(() => this.band.together); this.till.away(true); this.shot = 'wall'; ctx.cam.cut('wall'); this.guests.lift(); became.song(); await ctx.wait(BAR * 2 - 0.2); this.guests.toast(); became.toast(); await ctx.wait(3.6); this.till.away(false); this.shot = 'table'; ctx.cam.cut('table'); this.band.pose_(); } finally { this.busy = false; this.till.away(false); } g.mark('wishes'); void g.tell('d4.wishes');
+    const { ctx, g } = this; this.busy = true; this.band.long = 2; try { await ctx.wait(0.8); this.till.lower(); await ctx.until(() => this.band.together); this.till.away(true); this.shot = 'wall'; ctx.cam.cut('wall'); this.guests.lift(); became.song(); await ctx.wait(1.4); g.keep('d4song'); await ctx.wait(BAR * 2 - 1.6); this.guests.toast(); became.toast(); await ctx.wait(3.6); this.till.away(false); this.shot = 'table'; ctx.cam.cut('table'); this.band.pose_(); } finally { this.busy = false; this.till.away(false); } g.mark('wishes'); void g.tell('d4.wishes');
   }
   private voice(who: string): Voice {
     const ids = this.band.players.find((p) => p.who === who)?.ids ?? [], s = this.guests.list.find((x) => ids.includes(x.id)), k = this.kettle; let v = this.voices.get(who);
