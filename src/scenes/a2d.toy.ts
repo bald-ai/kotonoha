@@ -8,8 +8,10 @@ import { audio } from '../audio/index.ts';
 import { fx } from '../fx';
 import { MODELS, type ModelId } from '../game/pool/models';
 import type { Act } from '../game/pool/moves';
+import { paperFx, paperMaterial } from '../game/pool/paper';
 import { Thing } from '../game/pool/thing';
 import { store } from '../core/store';
+import { JOINTS_MAX } from '../core/materials';
 import type { V3 } from '../kit/geo';
 import { AT, land } from './a2d.plan';
 import type { Play } from './a2d.play';
@@ -32,7 +34,7 @@ export class Toy {
   busy = false; ready = false; private readonly rows: Row[] = []; private readonly at: Vector3[] = []; private things: (Thing | null)[] = Array.from({ length: COUNT }, () => null); private now: Round | null = null; private readonly out: boolean[] = Array.from({ length: COUNT }, () => false); private note!: Row; private notes: string[] = []; private hints = false;
   constructor(readonly p: Play) {}
   async build(): Promise<void> {
-    const { p } = this, { ctx, plates } = p; PLACES.forEach(([x, z], i) => {
+    const { p } = this, { ctx, plates } = p; ctx.app.pipe.lean.compileMaterial(ctx.own(paperMaterial(new Float32Array(JOINTS_MAX * 12), paperFx()))); /* the paper of the things: its shader is made now, not when the game begins */ PLACES.forEach(([x, z], i) => {
       this.at.push(new Vector3(x, up(x, z) + 0.52, z)); this.rows.push(plates.row({ id: `t${i}`, text: 'いろはにほ', at: [x, up(x, z) - 0.15, z + 0.66], size: i < 6 ? 0.44 : 0.50, bare: true, floor: 0, shown: 0, when: () => this.open(i) }));
       ctx.interact({ id: `toy:${i}`, at: { pos: this.at[i] }, lift: 0, r: 0.62, near: 1.25, when: () => this.open(i), use: () => this.poke(i) });
     });
@@ -56,13 +58,13 @@ export class Toy {
 
   /** もう いいかい？ */
   async round(): Promise<void> {
-    const { p } = this, { ctx, g, her } = p; if (this.busy) return; this.busy = true; const n = g.num('round') + 1, first = n === 1; this.clear(); this.lamps = this.gone = 0;
+    const { p } = this, { ctx, g, her } = p; if (this.busy) return; this.busy = true; const n = g.num('round') + 1, first = n === 1; this.clear(); this.lamps = this.gone = 0; this.plan(n);
     await ctx.cutscene(async () => {
       void ctx.cam.play('note', 1.6); p.band.play = false; await her.walkTo([AT.countHer[0], AT.countHer[1], AT.countHer[2]], { face: [AT.count[0], 0, AT.count[2]] }); her.settle('shy'); await Promise.race([p.says.wood.say('d2.ask', { now: true }), ctx.wait(1.6)]);
       // when all of them have been found, everybody hides again
       if (first || this.sat.length >= 20) { for (let i = 0; i < 21; i++) { if (i === 10 || !p.band.here[i]) continue; p.band.here[i] = false; if (i % 3 === 0) audio.sfx('pon', { gain: 0.25, pitch: 6 - (i % 5), delay: i * 0.05 }); p.troop.away(i); } void g.tell('d2.again'); }
       if (first) { audio.sfx('giantstep', { gain: 0.35, pitch: 3, pan: -0.4 }); void ctx.tween(1.6, (k) => { p.sink(k); }).then(() => { this.stage_(true); audio.sfx('tok', { pitch: -3 }); }); }
-      for (let k = 0; k < 10; k++) { audio.beat('ひふみよいむなやことと'[k], 0.8, 0.5); this.lamps = k + 1; audio.sfx('light', { gain: 0.25, pitch: k }); await ctx.wait(first ? 0.42 : 0.24); }
+      for (let k = 0; k < 10; k++) { audio.beat('ひふみよいむなやことと'[k], 0.8, 0.5); this.lamps = k + 1; this.make(k); audio.sfx('light', { gain: 0.25, pitch: k }); await ctx.wait(first ? 0.42 : 0.24); }
       this.deal(n); void ctx.tween(2.2, (k) => { this.gone = k; }); her.settle('stand'); await Promise.race([p.says.all.say('d2.ready', { now: true }), ctx.wait(1.5)]); void her.turnTo(0); void ctx.cam.play('play', 1.6); await ctx.wait(1.2);
     }, { skip: true });
     her.settle('stand'); p.sink(1); this.stage_(true); if (!this.now) this.deal(n); this.gone = 1; void ctx.cam.play('play', 0.8); p.band.play = true; this.busy = false; g.progress();
@@ -71,10 +73,15 @@ export class Toy {
   lamps = 0; gone = 0;
   /** The stumps are there, or the chest is. */
   private stage_(on: boolean): void { if (this.stumps.visible === on) return; this.stumps.visible = on; for (const c of this.p.ctx.castStill.children) if ((c as InstancedMesh).instanceMatrix === this.stumps.instanceMatrix) c.visible = on; this.p.ctx.app.shadows.dirty = true; } // (its shadow is a copy that knows nothing about being hidden)
-  private clear(): void { this.now = null; this.things.forEach((t, i) => { if (t) { this.p.ctx.dismiss(t); t.dispose(); this.things[i] = null; } this.rows[i].show = 0; }); this.note.show = 0; this.out.fill(false); }
+  private clear(): void { this.now = this.next_ = null; this.things.forEach((t, i) => { if (t) { this.p.ctx.dismiss(t); t.dispose(); this.things[i] = null; } this.rows[i].show = 0; }); this.note.show = 0; this.out.fill(false); }
+  /** What will stand there: decided before she counts. */
+  private next_: Round | null = null;
+  private plan(n: number): void { const { g } = this.p, last = String(store.get('a2d.last') ?? '').split(',').filter(Boolean), r = (this.next_ = round(n, g.num('seed') || 1, last)); g.mark('seed', (g.num('seed') || 1) + 1); store.set('a2d.last', r.things.map((t) => t.id).join(',')); }
+  /** Thing number i sneaks to its stump while her eyes are shut: one with every count, so that no single moment has to carry all twelve. */
+  private make(i: number): void { if (this.things[i] || !this.next_) return; const s = this.next_.things[i], m = MODELS[s.id as ModelId], [x, z] = PLACES[i], t = new Thing(m, (i < 6 ? 0.84 : 1.0) * 2.05 / Math.max(0.62, Math.sqrt(m.h * 1.9))); t.fx.uFx.value.x = 1; this.p.ctx.actor(t, [x, up(x, z), z], (m.pose ?? 0.4) + (i % 3 - 1) * 0.25); t.nav = null; t.ground = up; t.visible = false; this.things[i] = t; }
   private deal(n: number): void {
-    const { p } = this, { ctx, g, plates } = p, last = String(store.get('a2d.last') ?? '').split(',').filter(Boolean), r = (this.now = round(n, g.num('seed') || 1, last)); g.mark('seed', (g.num('seed') || 1) + 1); store.set('a2d.last', r.things.map((t) => t.id).join(','));
-    r.things.forEach((s, i) => { const m = MODELS[s.id as ModelId], [x, z] = PLACES[i], t = new Thing(m, (i < 6 ? 0.84 : 1.0) * 2.05 / Math.max(0.62, Math.sqrt(m.h * 1.9))); t.fx.uFx.value.x = 1; ctx.actor(t, [x, up(x, z), z], (m.pose ?? 0.4) + (i % 3 - 1) * 0.25); t.nav = null; t.ground = up; this.things[i] = t; plates.write(this.rows[i], s.says); this.rows[i].show = 1; fx?.puff([x, 0.6, z], { size: 0.5, quiet: true }); });
+    if (!this.next_ || this.next_.n !== n) this.plan(n); const r = (this.now = this.next_!); 
+    r.things.forEach((s, i) => { this.make(i); const [x, z] = PLACES[i]; this.things[i]!.visible = true; this.p.plates.write(this.rows[i], s.says); this.rows[i].show = 1; fx?.puff([x, 0.6, z], { size: 0.5, quiet: true }); }); this.next_ = null;
     audio.sfx('pof', { gain: 0.5 }); this.notes = r.notes.slice(); this.showNote();
   }
   private showNote(): void { const s = this.notes[0]; if (!s) { this.note.show = 0; return; } this.p.plates.write(this.note, s); this.note.show = 1; audio.sfx('ribbit', { pitch: 3 }); void this.p.says.e; }

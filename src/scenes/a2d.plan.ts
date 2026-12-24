@@ -38,7 +38,7 @@ export const SHOTS = {
 export type ShotName = keyof typeof SHOTS;
 
 /** The hill: middle, half axes, height. */
-export const HILL = { x: 1.6, z: -15.2, rx: 12.5, rz: 4.8, h: 2.3 } as const;
+export const HILL = { x: 1.6, z: -15.2, rx: 12.5, rz: 5.5, h: 2.3 } as const; // (steeper than this, and the steepest spot gets a shade of its own)
 export const MOON = { x: 2.1, z: -31, r: 5.7, up: 5.3, down: -8.5 } as const;
 /** Middle of the opening in the curtain. */
 export const GAP_X = 2.9;
