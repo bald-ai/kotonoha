@@ -244,6 +244,7 @@ export class Game implements GamePort {
   drop(id: string, x: number, y: number): boolean {
     const s = this.stage, t = s?.targetAt(x, y);
     if (s && !t && this.bag.has(id) && s.answers(id, x, y)) return true; // it has answered in its own way, and the leaf is back in the bag
+    if (s && !t && this.bag.has(id) && !s.looking) { const i = this.app.ctx?.items.pick(x, y, this.app.cam, this.app.input.touch) ?? null; if (s.call(id, i, x, y)) return true; } // any word on any thing: it tries, and the leaf is hers again
     if (!s || !t || !this.bag.has(id)) return false;
     this.hold(null); void s.bring(t, id);
     return true;

@@ -298,10 +298,9 @@ export class Stage {
       const only = this.looking?.tag;
       // In a view with one tag the thing she looks at means the tag, too: where the sign lies. Anywhere else nobody guesses for her: the leaf stays in her hand, the tag stirs.
       if (!i && only?.active()) { if (this.looking!.covers(x, y)) { game.hold(null); void this.bring(only, held); } else { only.flutter?.(); audio.sfx('leaf', { gain: 0.6 }); } return true; }
-      if (i) { game.hold(null); this.joke(held, v3(i.pos), i.def.r ?? 0.7); const it = this.looking ? null : under(this.ctx, x, y), g = game.bag.glyph(held); if (it && g && this.knows(g) && fx) meet(fx, g, { ...it, at: v3(i.pos), size: Math.min(1.4, i.def.r ?? 0.7) }, this.ctx); return true; }
+      if (i) { game.hold(null); this.call(held, i, x, y); return true; }
       game.hold(null);
-      const who = this.looking ? null : this.ctx.app.someone(x, y); if (who) { this.joke(held, [who.pos.x, who.pos.y + who.eyeLevel * who.scale * 0.6, who.pos.z], 0.7); return true; } // calls somebody by that word
-      if (!this.looking) { const it = under(this.ctx, x, y); if (it) { const g = game.bag.glyph(held); this.joke(held, it.at, it.size); if (g && this.knows(g) && fx) meet(fx, g, it, this.ctx); return true; } } // or a rock, a roof, a pond: any word on any thing. (The ground puts the leaf away)
+      if (!this.looking && this.call(held, null, x, y)) return true;
       return !!this.looking;
     }
     // A close view, and a click on nothing in particular. There is one thing to do here: which leaf? When one hangs already, when it is done, or when there never was anything to do, she steps back (another leaf: a click on the tag).
@@ -312,6 +311,11 @@ export class Stage {
       return true;
     }
     return false;
+  }
+  /** She calls whatever is there by a word: a thing, somebody, or a rock, a roof, a pond, any word on any thing. false = only the ground, or something far away. */
+  call(item: string, i: Interactable | null, x: number, y: number): boolean {
+    const g = game.bag.glyph(item), it = this.looking ? null : under(this.ctx, x, y), who = i || this.looking ? null : this.ctx.app.someone(x, y), at: V3 | null = i ? v3(i.pos) : who ? [who.pos.x, who.pos.y + who.eyeLevel * who.scale * 0.6, who.pos.z] : it ? it.at : null; if (!at) return false;
+    const size = i ? (i.def.r ?? 0.7) : who ? 0.7 : it!.size; this.joke(item, at, size); if (it && !who && g && this.knows(g) && fx) meet(fx, g, { kind: it.kind, at, size: Math.min(1.6, size) }, this.ctx); return true;
   }
   /** She called something what it isn't. A known word makes it try for two seconds, an unknown one says nothing. */
   joke(item: string, at: V3, size: number): void {
