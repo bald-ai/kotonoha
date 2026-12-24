@@ -21,7 +21,7 @@ import { game } from '../game/game';
 import type { Voice } from '../game/speech';
 import type { StrId } from '../game/strings';
 import { ink } from '../ink/app';
-import type { V3 } from '../kit/geo';
+import type { V2, V3 } from '../kit/geo';
 import { fireflies } from '../kit/nature';
 import { Glows } from './a2s3.crowd';
 import { easy } from './a2s4.things';
@@ -126,7 +126,7 @@ export class Play {
     ctx.interact({ id: 'curtain', at: [AT.ring[0], 2.9, 3.4], r: 1.5, remote: true, quiet: true, priority: -0.5, when: () => this.hands && !this.is('bow'), use: async () => { audio.sfx('xylo', { pitch: 5 }); audio.sfx('leaves', { gain: 0.5 }); this.wood.gust = 0.7; void ctx.tween(1.2, (k) => { this.wood.gust = 0.7 * (1 - k); }); await ctx.wait(0.5); } });
     ctx.interact({ id: 'count', at: this.small.stem, r: 0.55, stand: [AT.countHer[0], AT.countHer[2]], when: at('count'), use: () => this.count() }); ctx.interact({ id: 'again', at: this.small.stem, r: 0.55, stand: [AT.countHer[0], AT.countHer[2]], when: () => this.hands && this.step === 'toy' && this.toy.ready, use: () => this.toy.round() });
     ctx.interact({ id: 'umbrella', at: [AT.umbrella[0], 1.9, AT.umbrella[2]], r: 0.9, stand: AT.umbrellaHer, when: () => this.hands && this.is('counted') && !this.is('umbrella'), use: () => this.openUmbrella() });
-    for (const t of THINGS) ctx.interact({ id: `thing:${t.id}`, at: [t.x, t.id === 'lantern' ? 1.45 : t.on ? 1.22 : 0.98, t.z], r: t.id === 'lantern' ? 0.6 : 0.55, near: t.on ? 1.6 : 1.25, when: () => this.hands && this.is('counted') && !this.is('found') && (t.id !== 'false' || !this.is('stone')), use: () => this.poke(t.id) });
+    for (const t of THINGS) ctx.interact({ id: `thing:${t.id}`, at: [t.x, t.id === 'lantern' ? 1.45 : t.on ? 1.22 : 0.98, t.z], r: t.id === 'lantern' ? 0.6 : 0.55, ...(t.on ? { stand: [t.x + 0.95, -2.62] as V2 } : { near: 1.25 }), when: () => this.hands && this.is('counted') && !this.is('found') && (t.id !== 'false' || !this.is('stone')), use: () => this.poke(t.id) });
     STEMS.forEach(([x, z], i) => ctx.interact({ id: `stem:${i}`, at: [x, 2.35, z], r: 0.55, near: 1.1, priority: -0.05, when: () => this.hands && !this.is('found') && (i === HIS_STEM ? this.step === 'stems' : this.is('bow')), use: () => this.pull(i) }));
     ctx.interact({ id: 'shoot', at: [SHOOT[0], 0.75, SHOOT[2]], r: 0.4, near: 1.2, when: () => this.hands && this.is('bow'), use: async () => { audio.sfx('say', { who: 'child', pitch: 9 }); this.squeak = 1; void this.her.play('bow'); await ctx.wait(0.9); } });
     ctx.interact({ id: 'owl', at: [OWL[0], 1.95, OWL[2]], r: 0.45, near: 1.6, when: () => this.hands && this.is('bow'), use: async () => { this.head = 1; audio.sfx('creak', { gain: 0.3, pitch: 8 }); await ctx.wait(1.3); } });
@@ -319,9 +319,9 @@ export class Play {
   private async caught(): Promise<void> {
     if (this.is('stone') || this.busy) return; const { ctx, g, him } = this, p = this.lot.at('false'), at: V3 = [p.x, p.y, p.z]; this.busy = true; this.hands = false;
     await ctx.cutscene(async () => {
-      void ctx.cam.play('bridge', 1.0); const r = this.rows.false, i = r.index(TA); if (i >= 0) { const n = this.plates.free(r, i); store.set('a2d.off.false', String(i)); this.pin(n); g.mark('ta', this.tas.length); } await ctx.wait(0.35); g.confirm('いし', 'false', { quiet: true });
+      void ctx.cam.play('caught', 1.3); const r = this.rows.false, i = r.index(TA); if (i >= 0) { const n = this.plates.free(r, i); store.set('a2d.off.false', String(i)); this.pin(n); g.mark('ta', this.tas.length); } await ctx.wait(0.35); g.confirm('いし', 'false', { quiet: true });
       for (let k = 0; k < 2; k++) { this.lot.poke('false', 0.8); audio.sfx('tub', { gain: 0.35, pitch: 5 }); await ctx.wait(0.28); } this.pon([at[0], at[1] + 0.6, at[2]], 1.0); this.lot.hide('false'); him.visible = true; him.place(at, 0.15); void him.play('caught'); await this.say('him', 'd2.pon'); this.rows.false.show = 0; void him.play('roll'); for (let k = 0; k < 4; k++) audio.sfx('laugh', { pitch: 3 + k, delay: k * 0.55, gain: 0.6 }); void this.her.play('delight'); await ctx.wait(3.2);
-      this.rows.note2.show = 0; him.settle('stand'); await this.twins(); void ctx.cam.play('stems', 1.8); await him.walkTo([6.35, 0, -3.9], { free: true, speed: 3.6 }); await him.walkTo([STEMS[HIS_STEM][0], 0, -7.4], { free: true, speed: 3.6 }); await him.turnTo(0); void him.play('pon'); await ctx.wait(0.62); this.pon([STEMS[HIS_STEM][0], 0.8, -7.6], 1.0, 3); him.visible = false; audio.hold(true); this.wood.here(HIS_STEM, 0); await ctx.tween(0.3, (k) => { this.wood.here(HIS_STEM, k); }); g.mark('stone'); this.rows[`stem${HIS_STEM}`].show = 1; await ctx.wait(1.0); audio.hold(false); this.faces(); await ctx.wait(1.6);
+      this.rows.note2.show = 0; him.settle('stand'); for (const t of THINGS) if (t.id !== 'false') this.plates.turn(this.rows[t.id], true); await this.twins(); void ctx.cam.play('stems', 1.8); await him.walkTo([6.35, 0, -3.9], { free: true, speed: 3.6 }); await him.walkTo([STEMS[HIS_STEM][0], 0, -7.4], { free: true, speed: 3.6 }); await him.turnTo(0); void him.play('pon'); await ctx.wait(0.62); this.pon([STEMS[HIS_STEM][0], 0.8, -7.6], 1.0, 3); him.visible = false; audio.hold(true); this.wood.here(HIS_STEM, 0); await ctx.tween(0.3, (k) => { this.wood.here(HIS_STEM, k); }); g.mark('stone'); this.rows[`stem${HIS_STEM}`].show = 1; await ctx.wait(1.0); audio.hold(false); this.faces(); await ctx.wait(1.6);
     }, { skip: true });
     audio.hold(false); him.visible = this.twin.visible = false; g.fox.follow(); this.lot.hide('false'); this.rows.false.show = 0; this.rows.note2.show = 0; this.wood.here(HIS_STEM, 1); this.rows[`stem${HIS_STEM}`].show = 1; g.mark('stone'); this.faces(); void g.tell('d2.ke'); void ctx.cam.play('stems', 0.8); this.free();
   }

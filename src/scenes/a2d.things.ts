@@ -30,7 +30,7 @@ export async function buildGround(ctx: SceneCtx, W: { wood: number; soba: number
   ctx.add(g); await ctx.breathe();
   const w = new Water(ctx, { word: W.wood, color: '#4f8fb8', deep: '#1f4a74' }); w.river(AT.runnel.map(([x, z]): V3 => [x, land(x, z) + 0.035, z]), (t) => 0.72 + 0.25 * Math.sin(t * 9), { speed: 0.6, steps: 40 }); w.done(); await ctx.breathe();
   const n = new Nature(ctx, { word: W.wood, season: 'summer', ground: land, seed: 8 }), R = rng(12);
-  for (const [x, z, r, s] of [[3.3, 0.55, 0.30, 1], [2.95, 0.05, 0.20, 2], [-5.2, -7.6, 0.55, 3], [11.0, -4.8, 0.85, 4], [-8.9, -1.7, 0.8, 5], [-7.7, -0.7, 0.36, 6], [10.7, -2.6, 0.3, 7], [-5.9, -6.9, 0.26, 8], [11.4, -0.6, 0.55, 9]] as const) { n.rock([x, z], { r, seed: s, moss: 0.6 }); await ctx.breathe(); }
+  for (const [x, z, r, s] of [[5.85, -0.30, 0.30, 1], [5.45, -0.72, 0.20, 2], [-5.2, -7.6, 0.55, 3], [11.0, -4.8, 0.85, 4], [-8.9, -1.7, 0.8, 5], [-7.7, -0.7, 0.36, 6], [10.7, -2.6, 0.3, 7], [-5.9, -6.9, 0.26, 8], [11.4, -0.6, 0.55, 9]] as const) { n.rock([x, z], { r, seed: s, moss: 0.6 }); await ctx.breathe(); }
   n.meadow([[-7.5, -7], [10, -7], [11, 1], [-6, 2.4]], 60, { seed: 3, h: 0.30, where: (x, z) => (near(x, z) < 1 ? 0 : Math.hypot(x - AT.moss[0], z - AT.moss[2]) < 1.8 ? 0 : 0.75) }); await ctx.breathe();
   n.meadow([[HILL.x - 10, -18], [HILL.x + 10, -18], [HILL.x + 11, -11.4], [HILL.x - 11, -11.4]], 70, { seed: 5, h: 0.34 }); await ctx.breathe();
   for (let i = 0; i < 9; i++) { const x = R.range(-10, 13), z = R.range(5.6, 9.6); if (Math.abs(x + 7.9) < 4.4 || near(x, z) < 0.9) continue; n.tuft([x, z], { h: R.range(0.28, 0.5), seed: i }); }

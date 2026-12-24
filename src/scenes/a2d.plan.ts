@@ -26,6 +26,8 @@ export const SHOTS = {
   bridge: { look: [2.75, 1.6, -4.2], yaw: 0, pitch: 10, fov: 24, frame: [15.2, 8.55], parallax: 0.4, tall: { look: [2.7, 2.6, -4.2], frame: [13.6, 18.4] } },
   stems: { look: [1.6, 2.35, -8.6], yaw: 0, pitch: 7, fov: 24, frame: [17.6, 9.9], parallax: 0.4, tall: { look: [1.6, 3.4, -8.6], frame: [16.6, 23] } },
   chest: { look: [-2.2, 1.35, 0.1], yaw: 0, pitch: 11, fov: 24, frame: [8.8, 4.95], parallax: 0.4, tall: { look: [-2.3, 1.9, 0.1], frame: [7.4, 10.4] } },
+  /** He is on the bridge, and he has been found. */
+  caught: { look: [3.0, 1.35, -3.6], yaw: 0, pitch: 8, fov: 24, frame: [7.6, 4.28], parallax: 0.3, tall: { look: [2.9, 1.8, -3.6], frame: [5.6, 8] } },
   /** Two of her, side by side, and the fox between them. */
   twins: { look: [3.75, 1.02, -1.2], yaw: 0, pitch: 8, fov: 24, frame: [6.6, 3.72], parallax: 0.3, tall: { look: [3.75, 1.4, -1.2], frame: [4.6, 6.6] } },
   /** For the game that never ends: the clearing, the hill and the moon in one. */
