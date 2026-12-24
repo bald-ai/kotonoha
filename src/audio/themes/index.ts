@@ -1,7 +1,8 @@
 /** Which music plays where. Places of one act share instruments and key; each has its own tune, order and pace. */
 import type { SceneMusic } from '../names.ts';
 import type { Theme } from '../orchestra.ts';
-import { band, credits, home, letter, prologue, title } from './home.ts';
+import { lonely } from '../tunes.ts';
+import { act1, act2, act3, act4, band, credits, home, letter, prologue, title } from './home.ts';
 import { cablecar, lantern, market, robot } from './lantern.ts';
 import { finale, garden, pools, river, theatre } from './river.ts';
 import { stone } from './stone.ts';
@@ -9,16 +10,20 @@ import { elders, seasons, steles, summit, tree } from './summit.ts';
 
 /** Every theme is written for this many layers above "nothing but wind". */
 export const LAYERS = 7;
+/** The bars one can hum: [section, player, how many]. Everything that belongs to a place is made of them (tunes.ts). The third column: where the shared white music of the act begins. */
+const own = (t: Theme, tune: Theme['tune'], turn = 0, front: Theme['front'] = [2]): Theme => { const x = { ...t, tune, front }; return x.void?.startsWith('?') ? lonely(x, x.void.split(/\s+/).slice(1), turn) : x; };
+const six: [string, string, number] = ['LB', 'mel', 8];
 export const THEMES: Record<SceneMusic, Theme> = {
   title, prologue,
-  trailhead: { ...stone, gain: -0.5, form: 'A A2 B K A C B A2' },
-  shrine: { ...stone, bpm: 60, form: 'S M SM A2 S2 M2 B SM', moods: { day: 'S S2 A2', night: 'M M2 C', both: 'SM B' } },
-  grove: { ...stone, gain: -1, bpm: 72, form: 'R R A2 R K R B' }, // one tree, two trees, a wood
-  terraces: { ...stone, gain: -1.2, form: 'T T2 T A T2 K' },
-  gate: { ...stone, gain: -0.7, bpm: 64, form: 'W B W A2 W K' },
-  ferry: river, pools, theatre, garden, finale,
-  cablecar, shops: lantern, robot, market,
-  seasons, steles, elders, tree,
-  letter, credits, home, band,
+  trailhead: own({ ...stone, gain: -0.5, form: 'A A2 B K A C B A2' }, ['A', 'solo'], 0, [5]),
+  shrine: own({ ...stone, bpm: 60, form: 'S M SM A2 S2 M2 B SM', moods: { day: 'S S2 A2', night: 'M M2 C', both: 'SM B' } }, ['S', 'day'], 1, [4.5]),
+  grove: own({ ...stone, gain: -1, bpm: 72, form: 'R R A2 R K R B' }, ['R', 'solo'], 2, [3, 'tree3']), // one tree, two trees, a wood
+  terraces: own({ ...stone, gain: -1.2, form: 'T T2 T A T2 K' }, ['T', 'solo'], 3, [5]),
+  gate: own({ ...stone, gain: -0.7, bpm: 64, form: 'W1 W B W1 A2 W K' }, ['W1', 'solo'], 4, [3]),
+  ferry: own(river, ['F1', 'solo'], 0, [5]), pools: own(pools, ['E1', 'solo', 8], 2, [2, 'call echo']), theatre: own(theatre, ['K1', 'solo'], 0, [5, 'shami']), garden: own(garden, ['N1', 'riff', 1], 0, [3]), finale: own(finale, ['G1', 'mel'], 0, [6]),
+  cablecar: own(cablecar, ['C1', 'solo'], 0, [0.5, 'box']), shops: own(lantern, ['L1', 'solo'], 1, [2.5, 'box']), robot: own(robot, ['R1', 'box', 8], 0, [6, 'box wood']), market: own(market, ['X1', 'solo', 8], 0, [3.5, 'box']),
+  seasons: own(seasons, ['Y1', 'spring'], 0, [2, 'spring summer autumn winter']), steles: own(steles, ['Q1', 'solo'], 2, [0]), elders: own(elders, ['E3', 'stone'], 4, [0]), tree,
+  letter: own(letter, six, 0, [4, 'box']), credits: own(credits, six, 0, [0]), home: own(home, six, 0, [0]), band,
+  act1, act2, act3, act4,
 };
 export { summit };

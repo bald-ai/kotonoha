@@ -9,6 +9,7 @@
  * Anybody can bring it back: bus.emit('cover:wanted'). When the picture behind it is the scene on stage already, nothing is built again: the last
  * scene can turn into the title screen without a cut.
  */
+import { audio } from '../audio/index.ts';
 import type { App } from '../core/app';
 import { bus } from '../core/events';
 import type { Game } from './game';
@@ -32,7 +33,8 @@ async function run(app: App, game: Game, ui: FrontUi, later: boolean, up: () => 
     // The title comes up while the ink opens over the picture, not after it.
     if (app.ctx?.id === id) free = app.input.lock('title'); else { const there = new Promise<void>((r) => { bus.once('scene:ready', () => r()); }); going = app.go(id, undefined, { backdrop: true }); await Promise.race([there, going]); }
     const choice = ui.cover({ extras: home && has(LETTER) }); up();
-    const c = await choice;
+    if (!home) audio.over('title'); // (heard from her first click or key on; the window after the end has a music of its own)
+    const c = await choice; audio.over(null, 3);
     free?.(); app.hasten(); await app.settled;
     if (!('go' in c) || c.go !== 'begin') await going; // another place: only when this one has opened
     if ('visit' in c) await game.visit(c.visit);

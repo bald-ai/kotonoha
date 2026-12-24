@@ -1,13 +1,15 @@
 /** Short pieces for moments. Written in the same notation as the themes, in the key and the instruments of the place where they are heard. */
-import { Rng, mtof, smooth } from './dsp.ts';
+import { Rng, clamp, mtof, smooth } from './dsp.ts';
 import { beatSound, beatsOf, tuneLine } from './kana.ts';
 import type { Cue, SceneMusic } from './names.ts';
 import { BLOCK, Orchestra, type PartDef, type Rack, type Section, type Theme } from './orchestra.ts';
 import { READ, readSound, type Giver } from './read.ts';
 import { Studio } from './studio.ts';
+import { THEMES } from './themes/index.ts';
+import { tuneOf } from './tunes.ts';
 
 export type Act = 'home' | 'stone' | 'river' | 'lantern' | 'summit';
-export const actOf = (s: SceneMusic): Act => (['trailhead', 'shrine', 'grove', 'terraces', 'gate'].includes(s) ? 'stone' : ['ferry', 'pools', 'theatre', 'garden', 'finale'].includes(s) ? 'river' : ['cablecar', 'shops', 'robot', 'market'].includes(s) ? 'lantern' : ['seasons', 'steles', 'elders'].includes(s) ? 'summit' : 'home'); // (the last place sounds like home already)
+export const actOf = (s: SceneMusic): Act => (['act1', 'trailhead', 'shrine', 'grove', 'terraces', 'gate'].includes(s) ? 'stone' : ['act2', 'ferry', 'pools', 'theatre', 'garden', 'finale'].includes(s) ? 'river' : ['act3', 'cablecar', 'shops', 'robot', 'market'].includes(s) ? 'lantern' : ['act4', 'seasons', 'steles', 'elders'].includes(s) ? 'summit' : 'home'); // (the last place sounds like home already)
 
 const P: Record<string, PartDef> = {
   koto: { in: 'koto', lay: 0, vol: -1 }, low: { in: 'bass', lay: 0, vol: 0 }, soft: { in: 'finger', lay: 0, vol: -2, pan: -0.2 }, box: { in: 'box', lay: 0, vol: -2, pan: 0.1 }, cel: { in: 'celesta', lay: 0, vol: -4, pan: 0.25 }, rin: { in: 'rin', lay: 0, vol: -6, pan: -0.15 }, jar: { in: 'jar', lay: 0, vol: -4, pan: 0.2 }, ishi: { in: 'ishi', lay: 0, vol: -3, pan: 0.15 },
@@ -25,9 +27,9 @@ const BAND: Record<Act, Band> = {
 /** Long sounds are made in small steps, so that the music can be served in between. */
 export type Work<T> = Generator<void, T, void>;
 /** At the default 60 beats a minute, beats can be read as seconds. */
-function* play(sr: number, rack: Rack, scale: string, sec: number, p: Record<string, string>, bpm = 60, human = 0.6): Work<Studio> {
-  const beats = 4, bars = Math.ceil((sec * bpm) / 60 / beats) + 1, parts: Record<string, PartDef> = {}, lines: Record<string, string> = {};
-  for (const [k, t] of Object.entries(p)) { parts[k] = P[k]; const n = (t.match(/\|/g) ?? []).length, drum = P[k].in.startsWith('drum'); lines[k] = drum ? t + ' / ................'.repeat(Math.max(0, bars - t.split('/').length)) : t + ' -:4 |'.repeat(Math.max(0, bars - n)); }
+function* play(sr: number, rack: Rack, scale: string, sec: number, p: Record<string, string>, bpm = 60, human = 0.6, beats = 4): Work<Studio> {
+  const bars = Math.ceil((sec * bpm) / 60 / beats) + 1, parts: Record<string, PartDef> = {}, lines: Record<string, string> = {};
+  for (const [k, t] of Object.entries(p)) { parts[k] = P[k]; const n = (t.match(/\|/g) ?? []).length, drum = P[k].in.startsWith('drum'); lines[k] = drum ? t + ' / ................'.repeat(Math.max(0, bars - t.split('/').length)) : t + ` -:${beats} |`.repeat(Math.max(0, bars - n)); }
   const s: Section = { bars, rit: 0, p: lines }, th: Theme = { bpm, beats, key: '', scale, space: 'hall', gain: 0, human, wind: { low: 0, howl: 0, air: 0, tune: [62, 69], speed: 1, void: 0, full: 0 }, chords: {}, pats: {}, parts, sec: { x: s }, form: 'x' };
   const o = new Orchestra(th, sr, rack, { seed: 3, start: 0.004 }), out = new Studio(sr, sec, 5, true), b = [0, 1, 2, 3].map(() => new Float32Array(BLOCK)); for (let i = 0; i + BLOCK <= out.n; i += BLOCK) { o.render(b[0], b[1], b[2], b[3]); out.l.set(b[0], i); out.r.set(b[1], i); if (i % (BLOCK * 16) === 0) yield; }
   return out;
@@ -38,7 +40,7 @@ const TE = ['D', 'A', 'B'];
 
 /** Everything that is composed on demand, by key: 'cue/word/stone/3' · 'beat/か/river' · 'tune/アナタへ/lantern/box' · 'read/12/stone'. */
 export function* piece(key: string, sr: number, rack: Rack): Work<Float32Array<ArrayBuffer>[]> {
-  const [kind, a, b, c] = key.split('/'); if (kind === 'cue') return yield* cueSound(a as Cue, b as Act, +(c ?? 0), sr, rack);
+  const [kind, a, b, c, place] = key.split('/'); if (kind === 'cue') return yield* cueSound(a as Cue, b as Act, +(c ?? 0), sr, rack, (place ?? FIRST[b as Act]) as SceneMusic);
   if (kind === 'beat') { const q = beatsOf(a)[0]; if (!q) return [new Float32Array(1)]; return [beatSound(sr, q, b as Act).l]; }
   const go = (sec: number, p: Record<string, string>, bpm?: number): Work<Studio> => play(sr, rack, BAND.home.scale, sec, p, bpm, 0.5), end = (s: Studio, sec: number, lufs: number): Float32Array<ArrayBuffer>[] => { const n = s.n / sr; s.shape((t) => 1 - smooth((t - n + sec) / sec)).level(lufs); return [s.l, s.r]; };
   if (kind === 'read') { const i = /^\d+$/.test(a) ? +a : a, last = i === READ.findIndex((r) => r.line === 'l10' && r.note === 'D5'); return end(yield* readSound(i, b as Giver, go), last ? 2.6 : 1.2, last ? -22 : -25); }
@@ -56,16 +58,39 @@ function* tune(text: string, act: Act, all: boolean, sr: number, rack: Rack): Wo
   s.shape((x) => 1 - smooth((x - sec + 2.4) / 2.4)).level(-19.5); return [s.l, s.r];
 }
 
-export function* cueSound(name: Cue, act: Act, step: number, sr: number, rack: Rack): Work<Float32Array<ArrayBuffer>[]> {
+/** Which of the cues are made of the tune of the place (tunes.ts). Their key ends with the name of its music. */
+export const TUNED: readonly Cue[] = ['word', 'colour', 'solved'];
+const FIRST: Record<Act, SceneMusic> = { stone: 'trailhead', river: 'ferry', lantern: 'shops', summit: 'steles', home: 'letter' }, NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'], nm = (m: number): string => NAMES[m % 12] + (Math.floor(m / 12) - 1), r3 = (x: number): number => Math.round(x * 1000) / 1000;
+/** Notes as one bar of `total` beats. oct: how many octaves higher. */
+const bar = (notes: { b: number; d: number; m: number }[], total: number, how: string, oct = 0, art = '', hold = false): string => {
+  let t = 0; const out = [how]; notes.forEach((n, i) => { if (n.b > t + 1e-6) out.push(`-:${r3(n.b - t)}`); const last = i === notes.length - 1, d = last && hold ? total - n.b : Math.min(n.d, last ? total - n.b : notes[i + 1].b - n.b); out.push(`${nm(n.m + 12 * oct)}${art}:${r3(d)}`); t = n.b + d; }); if (total - t > 1e-6) out.push(`-:${r3(total - t)}`); return `${out.join(' ')} |`;
+};
+/** The first word brings the first notes of the tune, the last one all of it. Quick, like somebody who remembers: the orchestra says it again after this, in its own time. */
+function* wordSound(place: SceneMusic, act: Act, step: number, sr: number, rack: Rack): Work<Float32Array<ArrayBuffer>[]> {
+  const T = tuneOf(THEMES[place]), n = Math.max(2, Math.round((T.notes.length * (Math.min(step, 7) + 1)) / 8)), first = T.notes[0].b, notes = T.notes.slice(0, n).map((x) => ({ ...x, b: x.b - first })), whole = T.notes.at(-1)!.b - first, pace = clamp(T.notes.length / 3.3, 2.2, 4.8) / Math.max(1, whole); // seconds for a beat
+  const end = notes[n - 1].b, total = r3(end + 2.6 / pace), sec = total * pace, all = step >= 7, ch = T.chords.map((c) => ({ b: Math.max(0, c.b - first), c: c.c })).filter((c, i, l) => c.b <= end + 1e-6 && (i === l.length - 1 || l[i + 1].b > 0.001)), at = (f: (c: { c: { bass: number[]; pad: number[] } }) => string, how: string): string => { let t = 0; const out = [how]; ch.forEach((c, i) => { if (c.b > t + 1e-6) { out.push(`-:${r3(c.b - t)}`); t = c.b; } const d = (i < ch.length - 1 ? ch[i + 1].b : total) - c.b; out.push(`${f(c)}:${r3(d)}`); t = c.b + d; }); if (total - t > 1e-6) out.push(`-:${r3(total - t)}`); return `${out.join(' ')} |`; };
+  const p: Record<string, string> = { [act === 'lantern' || act === 'home' ? 'box' : 'koto']: bar(notes, total, 'mf', 0, '', true), low: at((c) => nm(c.c.bass[0] < 36 ? c.c.bass[0] + 12 : c.c.bass[0]), 'mp'), soft: at((c) => `[${c.c.pad.map(nm).join(' ')}]`, 'p') };
+  const over = act === 'river' ? 'jar' : act === 'stone' ? 'ishi' : 'cel'; if (step >= 3) p[over] = bar(notes, total, step >= 5 ? 'mp' : 'p', act === 'stone' ? 0 : 1, '', true); if (all) { p.pad = at((c) => `[${c.c.pad.map(nm).join(' ')}]`, 'mf'); p.flute = bar(notes, total, 'mp', 0, '', false); }
+  p[act === 'river' ? 'frog' : 'rin'] = act === 'river' ? '................' : `p -:${r3(end)} ${nm(notes[n - 1].m + (notes[n - 1].m < 76 ? 12 : 0))}:${r3(total - end)} |`;
+  const s = yield* play(sr, rack, BAND[act].scale, sec, p, 60 / pace, 0.35, total); const len = s.n / sr; s.shape((t) => 1 - smooth((t - Math.min(len, sec) + 1.4) / 1.3)).level(-23 + Math.min(step, 7) * 0.3); return [s.l, s.r];
+}
+/** The colour runs into the paper: the chord of the place opens like a fan, and in it, high up and quite calm, the first bars of its tune. */
+function* colourSound(place: SceneMusic, act: Act, sr: number, rack: Rack): Work<Float32Array<ArrayBuffer>[]> {
+  const T = tuneOf(THEMES[place]), b0 = T.notes[0].b, few = T.notes.filter((n) => n.b < b0 + T.beats * (T.beats > 8 ? 1 : 2)).slice(0, 8), last = few.at(-1)!, pace = Math.min(0.62, 3 / Math.max(1, last.b - b0)), c = T.chords[0].c, scale = BAND[act].scale, lead = 1.15 / pace, total = r3(lead + last.b - b0 + 3.2 / pace), notes = few.map((n) => ({ ...n, b: n.b - b0 + lead })), pad = c.pad.map(nm).join(' '), root = c.bass[0] < 36 ? c.bass[0] + 12 : c.bass[0], up2 = nm(c.pad.at(-1)! + 12);
+  const p: Record<string, string> = { pad: `mf [${pad}]:${total} |`, bow: `mp [${pad}]:${total} |`, air: `mf [${pad}]:${total} |`, low: `mf ${nm(root)}:${total} |`, soft: `mf -:${r3(0.15 / pace)} {${nm(root + 12)}..${up2}}:${r3(1.1 / pace)} -:${r3(total - 1.25 / pace)} |`, rin: `mp -:${r3(0.9 / pace)} ${nm(few[0].m + 12)}:${r3(total - 0.9 / pace)} |`, cel: bar(notes, total, 'mf', 1, '', true) };
+  p[act === 'lantern' || act === 'home' ? 'box' : act === 'river' ? 'jar' : 'koto'] = bar(notes, total, 'mf', 0, '', true); const sec = total * pace, s = yield* play(sr, rack, scale, sec, p, 60 / pace, 0.35, total); s.shape((t) => 1 - smooth((t - sec + 2.4) / 2.3)).level(-20.5); return [s.l, s.r];
+}
+/** Everything fits: a run upwards, the first bar of the tune in both hands, and the chord it lives in. */
+function* solvedSound(place: SceneMusic, act: Act, sr: number, rack: Rack): Work<Float32Array<ArrayBuffer>[]> {
+  const T = tuneOf(THEMES[place]), b = BAND[act], b0 = T.notes[0].b, few = T.notes.filter((n) => n.b < b0 + T.beats - 1e-6).slice(0, 6), end = few.at(-1)!, span = Math.max(1, end.b - b0), k = 1.05 / span, c = T.chords[0].c, notes = few.map((n) => ({ b: 0.7 + (n.b - b0) * k, d: 1, m: n.m })), hit = 0.7 + span * k + 0.42, lo = up(b.ladder[0], -1), hi = b.ladder[6], root = c.bass[0] < 36 ? c.bass[0] + 12 : c.bass[0], total = 8, tail = r3(total - hit), lead = act === 'lantern' || act === 'home' ? 'box' : 'koto', body = bar(notes, hit, 'f').slice(0, -2);
+  const p: Record<string, string> = { [lead]: `${body} [${b.top}]:${tail} |`, soft: `f {${lo}..${hi}}:.6 -:${r3(hit - 0.6)} [${[c.bass[0] + 12, ...c.pad].map(nm).join(' ')}]:${tail} |`, low: `f -:${r3(hit)} ${nm(root)}:${tail} |`, cel: `${bar(notes, hit, 'mp', 1).slice(0, -2)} ${b.top.split(' ').at(-1)}:${tail} |`, pad: `mf -:.7 [${c.pad.map(nm).join(' ')}]:${r3(total - 0.7)} |`, bow: `mp -:${r3(hit)} [${c.pad.map(nm).join(' ')}]:${tail} |`, bell: `mp -:${r3(hit)} ${nm(root)}:${tail} |`, rin: `mp -:${r3(hit)} ${b.top.split(' ')[0]}:${tail} |` };
+  const s = yield* play(sr, rack, b.scale, 6.4, p, 60, 0.3, total); s.shape((t) => 1 - smooth((t - 4.4) / 2)).level(-20); return [s.l, s.r];
+}
+
+export function* cueSound(name: Cue, act: Act, step: number, sr: number, rack: Rack, place: SceneMusic = FIRST[act]): Work<Float32Array<ArrayBuffer>[]> {
+  if (name === 'word') return yield* wordSound(place, act, step, sr, rack); if (name === 'colour') return yield* colourSound(place, act, sr, rack); if (name === 'solved') return yield* solvedSound(place, act, sr, rack);
   const b = BAND[act], go = (sec: number, p: Record<string, string>, bpm?: number, human?: number): Work<Studio> => play(sr, rack, b.scale, sec, p, bpm, human), tail = (s: Studio, sec: number, lufs: number): Float32Array<ArrayBuffer>[] => { const n = s.n / sr; s.shape((t) => 1 - smooth((t - n + sec) / sec)).level(lufs); return [s.l, s.r]; };
-  if (name === 'word') {
-    const k = Math.min(step, 7), a = b.ladder[k], q = b.ladder[Math.max(0, k - 1)], low = up(a, -1), pick = b.lead === 'box' ? 'box' : 'koto';
-    return tail(yield* go(2.8, { [pick]: `mf ${k ? `${q}o:.09 ${a}:3.91` : `${a}:4`} |`, soft: `mf ${low}:4 |`, [b.ring === 'jar' ? 'jar' : 'rin']: `p -:.09 ${up(a)}:3.91 |`, cel: `pp -:.18 ${up(a)}:3.82 |` }), 0.8, -24 + k * 0.25);
-  }
   if (name === 'found') return tail(yield* go(2.2, { koto: `mf ${b.ladder[2]}*:.13 ${b.ladder[4]}*:.13 ${b.ladder[5]}*:3.74 |`, [b.ring]: `p -:.26 ${up(b.ladder[5], b.ring === 'chime' ? 2 : 0)}:3.74 |` }), 0.7, -24);
-  if (name === 'solved') {
-    const lo = up(b.ladder[0], -1), hi = b.ladder[7], c = `[${b.home}]:3.1 |`; return tail(yield* go(6, { [b.lead === 'box' ? 'box' : 'koto']: `mf {${lo}..${hi}}:.7 -:.05 [${b.top}]:3.25 |`, soft: `f -:.9 ${c}`, low: `f -:.75 ${b.home.split(' ')[0]}:3.25 |`, bell: `mp -:.75 ${up(b.home.split(' ')[0], 0)}:3.25 |`, rin: `mp -:.8 ${b.top.split(' ')[0]}:3.2 |`, cel: `p -:1.2 ${b.top.split(' ').map((n) => n + ':.3').join(' ')} -:1.9 |`, taiko: '...X............', pad: `mf -:.75 [${b.colour}]:3.25 | [${b.colour}]:1 -:3 |` }), 1.8, -20);
-  }
   if (name === 'tegami' || name === 'fox') {
     const quick = name === 'fox', d = quick ? 0.12 : 0.4, o = quick ? 1 : 0, line = (oct: number, art = ''): string => `${TE[0]}${oct}${art}:${d} ${TE[1]}${oct}${art}:${d} ${TE[2]}${oct}${art}:${4 - 2 * d} |`;
     const p: Record<string, string> = act === 'stone' ? { koto: 'mf ' + line(4 + o), rin: 'mp ' + line(5 + o) } : act === 'river' ? (quick ? { jar: 'mf ' + line(5), koto: 'mp ' + line(5, '*') } : { flute: `mf (D4:${d} A4:${d} B4%:1.6) -:${2.4 - 2 * d} |`, jar: 'mp ' + line(5) }) : act === 'summit' ? { cel: 'mf ' + line(5 + o), rin: 'mp ' + line(5 + o), koto: 'mp ' + line(4 + o) } : { box: 'mf ' + line(5 + o), soft: 'mp ' + line(4 + o) };
@@ -75,7 +100,6 @@ export function* cueSound(name: Cue, act: Act, step: number, sr: number, rack: R
     const [bpm, tune] = b.act, two = '-:4 | ' + tune, bars = (4 * 60) / bpm; return tail(yield* go(bars * 4 + 1.5, { clap: 'X.....X......... / ................ / ................ / ................ / ................', taiko: '............X... / ................ / ................ / ............o... / X...............', [b.lead]: 'mf ' + two, soft: `mp -:4 | [${b.home}]:4 | [${b.home}]:4 | [${b.home}]:4 |`, pad: `mp -:3 [${b.colour}]:1 | [${b.colour}]:4 | [${b.colour}]:4 |`, bell: `mp -:4 | -:4 | -:4 | ${b.home.split(' ')[0]}:4 |`, rin: `p -:4 | -:4 | -:4 | ${b.top.split(' ')[0]}:4 |` }, bpm), 2, -20);
   }
   if (name === 'secret') return tail(yield* go(2.4, { shami: `mf ${b.ladder[4]}':.18 ${b.ladder[2]}':.18 ${b.ladder[5]}^:3.64 |`, pon: '...x............', moku: '.x..o...........', frog: '.....x..........' }), 0.8, -24.5);
-  if (name === 'colour') { const n = b.colour.split(' '); return tail(yield* go(6.5, { pad: `mf [${b.colour}]:4 | -:4 |`, bow: `mp [${b.colour}]:4 | -:4 |`, air: `mf [${b.colour}]:4 | -:4 |`, low: `mf ${b.home.split(' ')[0]}:4 |`, soft: `mf -:.2 {${n[0]}..${up(n[4])}}:1.5 -:2.3 |`, cel: `mp -:.8 ${n.map((x) => up(x) + ':.22').join(' ')} -:2.1 |`, rin: `mp -:.4 ${up(n[2])}:3.6 |` }), 2.4, -21); }
   if (name === 'fold') { const s = yield* go(4.2, { box: 'mf D5:.5 A5:.5 B5:.55 F#6:2.45 |', soft: 'mp D4:.5 A4:.5 B4:.55 -:2.45 |', rin: 'p -:1.55 F#5:2.45 |' }, 60, 0.2); const f = paper(sr, [0, 0.5, 1, 1.55], 4.2); for (let i = 0; i < f.n && i < s.n; i++) { s.l[i] += f.l[i]; s.r[i] += f.r[i]; } return tail(s, 1, -26); }
   if (name === 'unfold') { const s = yield* go(8, { box: 'mp B5:.8 A5:.8 F#5:.8 E5:1.6 | D5:4 |', soft: 'mp -:4 | {D3..D6}:1.4 -:2.6 |', pad: 'mp [D4 F#4 A4 B4]:4 | [D4 E4 F#4 A4]:4 |', bow: 'mp -:3 [A3 D4 F#4]:1 | [A3 D4 F#4 A4]:4 |', low: 'mf -:4 | D2:4 |', cel: 'mp -:4 | -:.6 D6:.3 E6:.3 F#6:.3 A6:2.5 |', rin: 'mp -:4 | D5:4 |' }, 60, 0.3); const f = paper(sr, [0, 0.8, 1.6, 2.4, 3.9], 8); for (let i = 0; i < f.n && i < s.n; i++) { s.l[i] += f.l[i]; s.r[i] += f.r[i]; } return tail(s, 2.2, -22); }
   if (name === 'twist') return tail(yield* go(7, { koto: 'mf D4:.62 A4:.62 B4:2.76 |', flute: 'mf (D4:.62 A4:.62 B4%:2.6) -:.16 |', box: 'mf D5:.62 A5:.62 B5:2.76 |', rin: 'mp D5:.62 A5:.62 B5:2.76 |', low: 'mf D3:1.24 G2:2.76 |', pad: 'mf -:1.24 [B3 D4 F#4 A4]:2.76 | -:4 |', bow: 'mp -:1.24 [B3 D4 F#4 A4]:2.76 | -:4 |', bell: 'mp -:1.24 G2:2.76 |' }, 60, 0.25), 2.6, -20);

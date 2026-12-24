@@ -34,6 +34,14 @@ test('the more words are back, the more people play, up to all seven layers', ()
   for (const id of SCENES) { const th = THEMES[id], lays = new Set(); for (const n of th.form.split(/\s+/)) for (const p of Object.keys(th.sec[n].p)) lays.add(th.parts[p].lay); assert.ok(lays.size >= (['seasons', 'credits', 'home'].includes(id) ? 1 : 5), `${id} has only ${lays.size} layers`); assert.ok(Math.max(...lays) <= LAYERS, id); }
 });
 
+test('somebody has the tune in every section, however many words are back and whatever the band wears', () => {
+  const sr = 1000, rack = new Rack(sr), b = [0, 1, 2, 3].map(() => new Float32Array(BLOCK)); // (nobody listens: only who plays what)
+  for (const id of ['trailhead', 'shrine', 'grove', 'terraces', 'gate', 'ferry', 'pools', 'theatre', 'garden', 'cablecar', 'shops', 'market', 'steles']) for (const layers of [1, 4, 5, 7]) {
+    const o = new Orchestra(THEMES[id], sr, rack, { seed: layers, layers }), sing = new Set([...'solo mel day night tree1 riff sing hi'.split(' '), ...(THEMES[id].front?.[1] ?? '').split(' ')]), secs = []; o.log = (t, n) => secs.push({ t, n, k: 0 }); o.onNote = (t, p) => { if (sing.has(p) && secs.length) secs.at(-1).k++; };
+    for (let i = 0; i < 400 * sr; i += BLOCK) o.render(...b); secs.pop(); for (const s of secs) assert.ok(s.k > 2 || /^O/.test(s.n), `${id} with ${layers} layers: nobody has the tune in ${s.n} at ${s.t.toFixed(0)} s`);
+  }
+});
+
 test('the letter theme is hidden in every act at its own pitch, one phrase each, and is whole only at the end', () => {
   const PC = { C: 0, 'C#': 1, D: 2, 'D#': 3, E: 4, F: 5, 'F#': 6, G: 7, 'G#': 8, A: 9, 'A#': 10, B: 11 };
   const line = (th, part) => th.form.split(/\s+/).map((n) => th.sec[n].p[part]).filter(Boolean).map((t) => (t.match(/[A-G][#b]?(?=\d)/g) ?? []).map((x) => PC[x]).join(' '));

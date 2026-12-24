@@ -8,6 +8,7 @@ export const SCENES = [
   'cablecar', 'shops', 'robot', 'market',
   'seasons', 'steles', 'elders', 'tree',
   'letter', 'credits', 'home', 'band',
+  'act1', 'act2', 'act3', 'act4', // the tune of the letter between the acts; cue('act') plays them
 ] as const;
 export type SceneMusic = (typeof SCENES)[number];
 

@@ -15,7 +15,7 @@ import { Wind, type WindTone } from './wind.ts';
 
 export const BLOCK = 128;
 /** Louder than this no sample of the music gets (before the page's faders). */
-const PEAK = 0.37;
+const PEAK = 0.37, TUNE = ['solo', 'mel', 'day', 'night', 'tree1', 'riff', 'sing', 'hi'];
 export type PartIn = keyof typeof TONES | keyof typeof FLUTES | BellName | PadKind | `drum:${string}`;
 export interface PartDef {
   in: PartIn;
@@ -44,6 +44,8 @@ export interface Theme {
   chords: Record<string, string>; pats: Record<string, string[]>; parts: Record<string, PartDef>;
   sec: Record<string, Section>;
   form: string;                      // the order of sections, for ever. '? A B C': A first, then by lot, never one of the last few again
+  front?: [dB: number, who?: string]; // by how much the tune comes forward from the band, so that one can hum it; who carries it here besides solo and mel
+  tune?: [section: string, part: string, bars?: number]; // the bars one can hum (tunes.ts); found by itself if it is not named
   void?: string;                     // what is played while no word has come back (themes/white.ts)
   moods?: Record<string, string>;    // other forms that a scene can ask for (day/night)
   stages?: [layers: number, form: string][]; // the form itself may change with what has come back; ascending
@@ -159,7 +161,9 @@ export class Orchestra {
     this.wind = new Wind(sr, 11, theme.wind); this.secStart = Math.round((o.start ?? 0.05) * sr); this.begin();
   }
 
-  layers(n: number): void { if (n > this.nLay) this.fresh = true; this.nLay = n; }
+  /** Something has come back: the piece begins again at the next bar, with its tune and with everybody who is there now. */
+  layers(n: number): void { if (n > this.nLay) { this.fresh = true; if (this.pos - this.began > 9 * this.sr && !this.theme.steady) this.again = true; } this.nLay = n; }
+  private again = false; private began = 0;
   /** One mood, or several joined with +, each with a loudness if you like: 'winter:1+spring:0.25'. near: the one the player stands closest to; the others move into the background. */
   mood(m: string, near = ''): void { this.want = m; this.near = near; this.tags = new Map(m === 'all' ? [] : m.split('+').filter(Boolean).map((x) => { const [k, v] = x.split(':'); return [k, v === undefined ? 1 : +v]; })); this.trim(); }
   /** How many people have given their note to the tune of the act (0..8). */
@@ -167,13 +171,17 @@ export class Orchestra {
   intensity(x: number): void { this.heat = clamp(x, 0, 1); this.trim(); }
   private plan(): string { const { theme: t, nLay: n } = this; if (n <= 0 && t.void) return '~void'; if (this.want && t.moods?.[this.want]) return this.want; let k = -1; t.stages?.forEach(([min], i) => { if (n >= min) k = i; }); return k < 0 ? '' : '~' + k; }
   private formOf(plan: string): string { const t = this.theme; return plan === '~void' ? t.void! : plan === '' ? t.form : plan[0] === '~' ? t.stages![+plan.slice(1)][1] : t.moods![plan]; }
-  private active(d: PartDef, name = ''): boolean { return !this.rest.has(name) && this.nLay >= d.lay && (this.nLay <= (d.until ?? 999) || name === this.sings) && (!d.tag || !this.tags.size || this.tags.has(d.tag)); }
+  private active(d: PartDef, name = ''): boolean { return !this.rest.has(name) && (name === this.sings || (this.nLay >= d.lay && this.nLay <= (d.until ?? 999))) && (!d.tag || !this.tags.size || this.tags.has(d.tag)); }
   /**
    * Who keeps still for one section. A place is played for ten minutes and its tunes last two or three, so the same tune comes in other clothes every time:
    * 0 everybody · 1 no drums · 2 the koto has the tune and the flute listens · 3 the flute over held chords · 4 a rest: one string, one chord, air.
    * The first section after something has come back is always 0: that is the reward. The more excited it is, the more often everybody plays.
    */
-  private dress(sec: Section): void {
+  private dress(sec: Section): void { this.choose(sec); if (this.mode === '~void') return;
+    // whatever anybody wears: somebody has the tune
+    const can = Object.keys(sec.p).filter((k) => this.sing.has(k) && sec.p[k][0] !== '@'); if (can.length && !can.some((k) => this.active(this.strips[k].def, k))) { const k = can.includes('solo') ? 'solo' : can[0]; this.rest.delete(k); this.sings = k; }
+  }
+  private choose(sec: Section): void {
     const { rest, rng, heat } = this, was = this.look; rest.clear(); this.sings = ''; this.look = 0;
     if (this.fresh || this.theme.steady || this.nLay < 3 || this.form.length < 3 || heat > 0.85) { this.fresh = false; return; }
     let k: number; do k = rng.pick(heat > 0.6 ? [0, 0, 1, 2] : heat < 0.3 ? [1, 2, 3, 4, 4] : [0, 0, 1, 2, 3, 4]); while (k === was && k > 0); this.look = k; if (!k) return;
@@ -189,7 +197,7 @@ export class Orchestra {
   /** Compile the section that starts at secStart into timed notes. */
   private begin(): void {
     const { theme: th, sr, rng } = this, plan = this.plan();
-    if (this.fi < 0 || plan !== this.mode) { this.mode = plan; this.form = this.formOf(plan).trim().split(/\s+/); this.lot = this.form[0] === '?'; if (this.lot) this.form.shift(); this.fi = 0; this.been = []; }
+    if (this.fi < 0 || plan !== this.mode || this.again) { this.mode = plan; this.again = false; this.began = this.secStart; this.form = this.formOf(plan).trim().split(/\s+/); this.lot = this.form[0] === '?'; if (this.lot) this.form.shift(); this.fi = this.form[0] === 'O' && this.passes.O ? 1 : 0; this.been = []; }
     else if (!this.lot && this.fi === this.form.length - 1 && !th.steady && new Set(this.form).size > 2) { // once in the order in which it was written, then by lot, and the curtain (O) opens only once
       const was = [...new Set(this.form.reverse())]; this.form = was.filter((x) => x !== 'O').reverse(); this.lot = true; this.been = was.filter((x) => x !== 'O').slice(0, Math.floor((this.form.length * 2) / 3)).map((x) => this.form.indexOf(x)).reverse(); do this.fi = rng.i(this.form.length); while (this.been.includes(this.fi));
     }
@@ -231,11 +239,14 @@ export class Orchestra {
   }
 
   /** Loudness by excitement and by nearness; reaches the players at once, softly. */
-  private trim(): void { for (const k in this.strips) { const s = this.strips[k]; s.heat = db((s.def.hot ?? 0) * (this.heat - 0.5) * 2 - (s.def.tag && this.near && s.def.tag !== this.near ? 8 : 0)) * (s.def.tag && this.tags.size ? this.tags.get(s.def.tag) ?? 0 : 1); } }
+  private trim(): void { for (const k in this.strips) { const s = this.strips[k]; s.heat = db((s.def.hot ?? 0) * (this.heat - 0.5) * 2 - (s.def.tag && this.near && s.def.tag !== this.near ? 8 : 0) + (this.sing.has(k) ? 0.45 : -0.55) * (this.theme.front?.[0] ?? 0)) * (s.def.tag && this.tags.size ? this.tags.get(s.def.tag) ?? 0 : 1); } }
+  /** Who has the tune in this music. */
+  private get sing(): Set<string> { return (this.singers ??= new Set([...TUNE, ...(this.theme.front?.[1] ?? '').split(' ')])); }
+  private singers?: Set<string>;
   /** At every bar line: who plays from here on? */
   private atBar(): void {
     const end = this.bar === this.bars.length - 1;
-    if (end || (this.bar > 0 && this.plan() !== this.mode)) { const t = this.bars[this.bar]; this.q = this.q.slice(this.qi).filter((e) => e.t < t); this.qi = 0; this.secStart = t; this.begin(); }
+    if (end || (this.bar > 0 && (this.again || this.plan() !== this.mode))) { const t = this.bars[this.bar]; this.q = this.q.slice(this.qi).filter((e) => e.t < t); this.qi = 0; this.secStart = t; this.begin(); }
     const now = this.bars[this.bar]; this.trim(); let n = 0; const tune = this.theme.sec[this.secName].p;
     for (const k in this.strips) {
       const s = this.strips[k], a = this.active(s.def, k) && (this.most > 90 || (k in tune && s.kind !== 'pad' ? n++ < this.most : s.name === 'warm'));

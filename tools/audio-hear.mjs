@@ -57,7 +57,8 @@ function recipes() {
   const sfx = read('sfx.ts'), base = ['dsp.ts', 'studio.ts', 'modal.ts', 'pluck.ts', 'perc.ts'].map(read).join(''), i = sfx.indexOf('export const SOUNDS'), j = sfx.indexOf('// ---- things that go on'), by = new Map(), kit = sha(base + sfx.slice(0, i) + sfx.slice(i, sfx.indexOf('// ---- paper and fox')));
   for (const part of [sfx.slice(i, j), sfx.slice(j)]) { let key = ''; for (const l of part.split('\n')) { const m = /^ {2}(\w+): /.exec(l); if (m) key = m[1]; if (key) by.set(key + (part[0] === '/' ? '~' : ''), (by.get(key + (part[0] === '/' ? '~' : '')) ?? '') + l); if (/^\}/.test(l)) key = ''; } }
   const tunes = sha(base + ['orchestra.ts', 'flute.ts', 'pad.ts', 'score.ts', 'kana.ts', 'read.ts', 'wind.ts'].map(read).join('')), cues = read('cues.ts'), space = sha(read('space.ts') + read('dsp.ts') + read('core.ts'));
-  return (q) => { const k = q.key ?? q.name ?? q.space; if (q.t === 'room') return space + k; if (q.t === 'sound') return kit + sha(by.get(k.split(':')[0]) ?? '') + k + q.take; if (q.t === 'loop') return kit + sha(by.get(`${k}~`) ?? '') + k; const [kind, name] = k.split('/'); return tunes + (kind === 'cue' ? sha(cues.slice(0, cues.indexOf('export function* cueSound')) + (cues.match(new RegExp(`name === '${name}'[\\s\\S]*?\\n(?=  if \\(name|  \\/\\/|  return)`))?.[0] ?? cues)) : sha(cues)) + k; };
+  const songs = sha(read('tunes.ts') + fs.readdirSync(path.join(root, 'src/audio/themes')).map((f) => read(`themes/${f}`)).join(''));
+  return (q) => { const k = q.key ?? q.name ?? q.space; if (q.t === 'room') return space + k; if (q.t === 'sound') return kit + sha(by.get(k.split(':')[0]) ?? '') + k + q.take; if (q.t === 'loop') return kit + sha(by.get(`${k}~`) ?? '') + k; const [kind, name] = k.split('/'); return tunes + (kind === 'cue' ? (/^(word|colour|solved)$/.test(name) ? songs : '') + sha(cues.slice(0, cues.indexOf('export function* cueSound')) + (cues.match(new RegExp(`name === '${name}'[\\s\\S]*?\\n(?=  if \\(name|  \\/\\/|  return)`))?.[0] ?? cues)) : sha(cues)) + k; };
 }
 const cpu = () => { const c = process.cpuUsage(); return (c.user + c.system) / 1000; };
 
@@ -101,6 +102,7 @@ async function hear({ id, log, bad }) {
       told = true; const [at, place, f, ...a] = log[k++]; if (f === 'place' || f === 'step') continue; if (f === 'deaf') { audio.deaf = a[0]; continue; }
       if (['sfx', 'cue', 'beat', 'tune', 'read'].includes(f)) {
         const q = a[1] ?? {}, key = f === 'sfx' ? (a[0] === 'step' || a[0] === 'land' ? `${a[0]}:${q.on ?? 'paper'}` : a[0] === 'say' ? `say:${q.who ?? 'stone'}` : a[0]) : null, sh = key && audio.shelf.get(key), gap = key && sh && c.currentTime - sh.at < (SOUNDS[key]?.gap ?? 0) / 1000 && !q.delay; what = { t: at, place, f, name: String(a[0]), key: key ?? '', o: f === 'sfx' ? q : f === 'beat' ? { gain: a[1], pan: a[2], delay: a[3] } : a[1] !== undefined ? { who: a[1] } : {}, ok: false, late: null, why: '' }; asked.push(what); const w = what, twice = f === 'cue' && audio.told.name === a[0] && c.currentTime - audio.told.at < 1.5; audio[f](...a); what = null;
+        if (!w.ok && f === 'cue' && a[0] === 'act' && audio.guest) w.ok = true; // (an orchestra plays it)
         if (!w.ok) { if (gap || (twice && !audio.late.has(`cue/${a[0]}/${audio.here()}/0`))) w.why = 'gap'; else if (audio.deaf) w.why = 'deaf'; else if (f === 'sfx' && !SOUNDS[key]) w.why = 'no such sound'; else { w.why = 'not ready'; if (f !== 'sfx') w.key = f === 'cue' ? `cue/${a[0]}` : `${f}/${a[0]}`; wait.push(w); } }
       } else audio[f](...a);
     }

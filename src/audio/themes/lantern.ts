@@ -55,7 +55,7 @@ export const lantern: Theme = { bpm: 96, beats: 4, swing: 0.26, key: 'A major pe
 // The cable car: a bass that climbs a whole octave, one step a bar, and then finds itself at the bottom again
 export const cablecar: Theme = { ...lantern, gain: -0.7, bpm: 116, swing: 0, human: 0.6, form: 'C1 C4 C2 C3 C1 C5 C6 C2', sec: { ...sec,
   C1: { ch: 'A | Bm | AC | D | E | Fm | EG | A5 |', rit: 0.02, p: {
-    solo: 'mf C#5:2 E5:2 | D5:2 F#5:2 | E5:2 A5:2 | F#5:2 A5 B5 | G#5:2 B5:2 | A5:2 C#6 B5 | B5:2 E6:2 | C#6:3 - |', box: 'mf C#5:2 E5:2 | D5:2 F#5:2 | E5:2 A5:2 | F#5:2 A5 B5 | G#5:2 B5:2 | A5:2 C#6 B5 | B5:2 E6:2 | C#6:3 - |',
+    solo: 'mf C#5 E5:.5 E5:.5 E5 C#5 | D5 F#5:.5 F#5:.5 F#5 D5 | E5 A5:.5 A5:.5 A5 E5 | F#5 A5 B5:2 | G#5 B5:.5 B5:.5 B5 G#5 | A5 C#6:.5 C#6:.5 C#6 A5 | B5 E6:.5 D6:.5 C#6 B5 | A5:3 - |', box: 'mf C#5 E5:.5 E5:.5 E5 C#5 | D5 F#5:.5 F#5:.5 F#5 D5 | E5 A5:.5 A5:.5 A5 E5 | F#5 A5 B5:2 | G#5 B5:.5 B5:.5 B5 G#5 | A5 C#6:.5 C#6:.5 C#6 A5 | B5 E6:.5 D6:.5 C#6 B5 | A5:3 - |',
     shami: "@gear", mel: 'mp (E4:3 F#4) | (B4:3 A4) | (C#5:3 E5) | D5%:3 - | (B4:3 C#5) | (E5:3 C#5) | (E5:2 G#5:2) | A5%:3 - |', pad: '@pad', bass: '@b_gear', block: 'o.,.o.,.o.,.o.,.', brush: '..x...x...x...x.', taiko: 'x.......o.......', tin: '=p -:4 | -:4 | -:4 | E6:4 | -:4 | -:4 | -:4 | A5:4 |' } },
   C2: { ch: 'Fm | Es | D | Ax | Bm | B7 | Es | E |', rit: 0.02, p: {
     solo: 'mp C#6:2 A5:2 | B5:2 F#5:2 | A5:2 F#5:2 | E5:3 - | D5:2 F#5:2 | F#5:2 A5:2 | B5:2 A5 F#5 | G#5:3 - |', box: 'mf C#6:2 A5:2 | B5:2 F#5:2 | A5:2 F#5:2 | E5:3 - | D5:2 F#5:2 | F#5:2 A5:2 | B5:2 A5 F#5 | G#5:3 - |',

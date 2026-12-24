@@ -98,7 +98,11 @@ const sec: Record<string, Section> = {
     mel: "mf (E5:.5 D5:.5 B4) A4' - | (D5:.5 B4:.5 A4) G4' - | (A4 B4:.5 A4:.5) (G4:.5 A4:.5 E4) | G4%:3 - | (E5 D5:.5 E5:.5) (G5 E5) | (D5 B4) D5%:2 | (E5:.5 D5:.5 B4) (A4:.5 B4:.5 A4) | G4%:2 -:2 |",
     low: 'mf -:2.5 E3:.5 G3:.5 A3:.5 | -:2.5 D3:.5 E3:.5 G3:.5 | -:4 | -:1.5 E3:.5 G3 B3 | -:4 | -:4 | -:4 | -:2 D3:.5 E3:.5 G3 |', hi: "mp -:4 | -:4 | -:4 | -:4 | -:4 | -:3 A5':.5 B5':.5 | -:4 | -:1.5 G5':.5 A5':.5 B5':.5 G5' |",
     pad: '@pad p', koto: '@leaf', bass: '@b_sing', moku: 'x..,o...x.,.o...', shime: '....o.....o.o... / ....o.....o.o.,,', taiko: 'x.....o.x....... / x.....o.x...o...' } },
-  // The Great Gate: two notes, a fifth apart, and everything that can stand between them
+  // The Great Gate, the hymn: it opens like a door, a fifth wide, and goes through
+  W1: { ch: 'D5 | G | C | D5 | GB | C | Am:2 Ds:2 | D5 |', tempo: 0.94, rit: 0.1, p: {
+    letter: 'mp D5:4 | A5:4 | B5:4 | F#5:4 | E5:4 | B4:4 | D5:4 | E5:4 |', solo: 'mf D4:1.5 A4:.5 A4:2 | B4:1.5 A4:.5 G4:2 | E4 G4 A4 B4 | A4:4 | B4:1.5 D5:.5 D5:2 | E5:1.5 D5:.5 B4:2 | A4 G4 E4 G4 | D4:3 - |', mel: 'mf (D4:1.5 A4:.5 A4:2) | (B4:1.5 A4:.5 G4:2) | (E4 G4 A4 B4) | A4%:3 - | (B4:1.5 D5:.5 D5:2) | (E5:1.5 D5:.5 B4:2) | (A4 G4 E4 G4) | D4%:3 - |',
+    hi: 'mp [D3 A3 D4 A4]:4 | -:4 | -:4 | -:2 {D5..A4}:2 | -:4 | -:4 | -:4 | [D3 A3 D4 A4]:4 |', pad: '@pad mf', koto: '@wide', bass: '@b_long', big: 'X.......o....... / x.......o...o...', taiko: ',.....o......... / ,.....o...o.....', bell: 'mp D3:4 | -:4 | -:4 | -:4 | D3:4 | -:4 | -:4 | -:4 |' } },
+  // two notes, a fifth apart, and everything that can stand between them
   W: { ch: 'D5 | D5 | CD | D5 | D5 | ED | CD | GD |', tempo: 0.84, rit: 0.1, p: {
     letter: 'mf D5:2 A5:2 | B5:2 F#5:2 | E5:2 B4:2 | D5:2 E5:2 | D5:2 A5:2 | B5:2 F#5:2 | E5:2 B4:2 | D5:2 E5:2 |',
     solo: 'mf [D3 A3 D4]:4 | -:1 A4 G4:.5 A4:.5 E4 | G4%:4 | -:2 [D3 A3]:2 | [D3 A3 D4]:3 D5 | B4:2 A4 B4 | G4 E4 D4:2 | -:4 |',
