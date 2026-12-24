@@ -36,7 +36,7 @@ Asked for by the judge of 24 December ("she is tiny in a wide picture for many s
 | 6 | **A sky that lives.** Torn clouds that drift, silver where the moon is; stars that are cut, not dotted | A plain blue wall stood behind Acts II and III | 8 places | 2 reads in the sky | built |
 | 7 | **Pigment, not colour.** Broad flat-brush strokes in large planes, warm where light falls, cool in the shade | Flat areas are the last thing that looks like a computer | all places | 1 read | built |
 | 8 | **Light through mist:** soft slanting bands, anchored in the world | Depth and weather in every wide picture | 12 places | 2 reads where there is mist | built |
-| 9 | **Wet ground.** After rain and beside the water the sky lies in the hollows, the moon runs over the stones towards us, every lantern has its own broken streak | Night pictures get a second light, and the ground stops being empty | I-5, II-1, II-2, II-3 | arithmetic and 1 read, only where it is wet | built |
+| 9 | **Wet ground.** After rain and beside the water the sky lies in the hollows; on stone, planks and roofs the moon runs towards us and every lantern has its own broken streak | Night pictures get a second light, and the ground stops being empty | I-5, II-1, II-2, II-3 | arithmetic and 1 read, only where it is wet | built |
 | 10 | **Something near.** A dark branch, reeds, a snowy twig, large, at the edge, moving a little against the rest (Hiroshige's plum branch) | Depth for the price of one shape | III-3, II-4 done; prologue, III-2, III-4, IV-2 to do | 1 draw call each | begun |
 | 11 | **Light that falls out of windows:** panes of gold on the snow | Warmth is the feeling of Act III | III-2, III-3, III-4, prologue, IV-4 | 0 to 1 draw call | |
 | 12 | **I-5, the last picture:** the moon framed by the gate and running over wet stones | The act ended on dark grey doors | I-5 | 0 | built |
@@ -70,5 +70,12 @@ Asked for by the judge of 24 December ("she is tiny in a wide picture for many s
 - A second click on the same spot hit something else, because the camera had begun to go in: within 0.8 s it still means the same thing. Unit test.
 - On touch screens nothing points while the finger is up: the picture opens after 2.5 seconds instead of five.
 - Lanterns and moon on wet ground were amber blobs at first: the moon is silver now, only lanterns are amber.
+
+**What the before and after sheets showed** (`/home/claude/art-review/pairs/pair-0.jpg` to `pair-6.jpg`: all 17 places with a play file, camera switched off, `tools/places.mjs --hash whole`). They were due before the landing and were made after it.
+- II-2 in the rain: the moon ran over the meadow like a white river. Repaired (41fe14a5): light streaks lie on stone, planks and roofs only, never on grass or earth.
+- III-3: inside the dark shed the joints of the wall now have silver lines, although no moon gets in there. Open, small.
+- II-2 at step 52 has 82 draw calls (limit 80). Open; perf's branch skips people outside the picture.
+- IV-1 in white: since 0e8ad7f1 the slate of the big board is drawn as faintly as the rest, 2.9:1 (before 5.0:1). Open, mailed to a4s2.
+- The haze that I gave the first hour of IV-1 changes no measured contrast; it may as well go.
 
 **Still open:** 11 (light out of windows), 13 (faces; hat, hair and scarf of the courier and round lantern heads are done), 14, more of 10; the cost of the new shaders is not measured on a real graphics card (perf estimates 5 to 10 % more per picture; my own measurement on a busy machine was too noisy to say anything). A rounder coat for the courier waits on branch art-coat: with it I-3 comes to 298,000 of 300,000 triangles.
