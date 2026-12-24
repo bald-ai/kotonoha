@@ -1,0 +1,52 @@
+# a3d · Nothing Begins with N: every Japanese string
+
+For the language check. "checked" = read and accepted by the language lead on 24 Dec (mail 19:23, 20:02; REVIEW-JA-3.md).
+
+## Words of the place (the train, left to right)
+
+| Written | Heard | What it is | State |
+|---|---|---|---|
+| ライト | raito | searchlight car | checked |
+| トイレ | toire | the hut with a heart in its door | checked |
+| レコード | rekoodo | gramophone | checked |
+| ドア | doa | a green door | checked |
+| アイス | aisu | ice lolly | checked |
+| スープ | suupu | kettle of soup | checked |
+| プリン → プリンス | purin → purinsu | pudding → prince (with ス from ストップ) | checked |
+| プリント | purinto | sheet of paper with a picture (with ト: the near miss) | checked |
+| スタート | sutaato | lever car | checked |
+| トレイン | torein | the small engine | checked |
+| ンジャメナ | njamena | the yellow railcar at the top | checked |
+| ストップ → トップ | sutoppu → toppu | signal | checked |
+
+## Signs
+
+| Written | Heard | Where | State |
+|---|---|---|---|
+| 力 | chikara | badge on the engine | checked |
+| 上 下 | ue, shita | lever: upper end, lower end of the yard | checked |
+| 車 | kuruma | plate above the door of the shed; a hand cart on its end leans beside it | row in kanji.ts, checked; the plate is **new** |
+| アイス エンジン コーヒー チケット ベル ホテル ボタン ワイン ン | aisu, enjin, koohii, chiketto, beru, hoteru, botan, wain, n | Beru's list: one word for every sign | checked |
+| ンア ンキ ンム ンロ | – | crossed out: no such words | checked |
+
+## Speech
+
+| Who | Written | Heard | When | State |
+|---|---|---|---|---|
+| Beru | ヨシ！ | yoshi! | the train seems ready | checked |
+| Beru | ゼロ。 | zero. | the engine has left alone; he counts who came along | checked |
+| Beru | シュッパツ、シンコウ！ | shuppatsu, shinkou! | departure | checked |
+| Beru | スミマセン。 | sumimasen. | at every door, four minutes late | checked |
+| Beru | シリトリ？ | shiritori? | afterwards, when she comes back: do you play? | **new** |
+| engine | ンンン… / ンンン？ | nnn… / nnn? | humming; hoping | checked |
+| engine | ポッポー！ | poppoo! | whistle | checked |
+| hut | コンコン | konkon | two knocks | checked |
+| hut | ハイッテマス！ | haittemasu! | wrong car at its door | checked |
+| family | ユキ！ ユキ！ | yuki! yuki! | they wake up and see snow | checked |
+| everybody | エート… · ン！ · アハハ！ | eeto… · n! · ahaha! | the word game | checked |
+
+The word game uses only `src/lang/shiritori.ts` (`OPENERS`, `dealCards`, `followers`). Under a word stands its sound and the English word.
+
+## Things that are never said
+
+Nobody says てがみ or テガミ. No post box, no letter, no 手 beside 紙.

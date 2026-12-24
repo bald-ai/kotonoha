@@ -29,7 +29,7 @@ export class Ride {
   constructor(readonly p: Play) {
     this.ctx = p.ctx; this.air = new Beam(p.ctx); const { ctx } = this, far = p.cars.far;
     ctx.interact({ id: 'heap', at: { pos: far.pos }, lift: 0.9, r: 1.5, stand: [FAR_AT + 0.2, 2.3], when: () => p.up && !p.is('far') && !p.busy, use: () => p.run(() => this.brush()) });
-    p.g.hint({ id: 'far', about: { verb: 'brush and push', needs: 'ン at the end of the engine', kanji: '', funny: 'a family that has never seen snow' }, open: () => p.up && !p.is('far'), look: () => ({ at: { pos: far.pos, lift: 1 }, thing: 'heap of snow on the track' }), show: () => p.run(() => this.brush()) });
+    p.g.hint({ id: 'far', about: { verb: 'brush and push', needs: 'ン at the end of the engine', kanji: '', funny: 'a family that has never seen snow' }, open: () => p.up && !p.is('far'), look: () => ({ at: { pos: far.pos, lift: 1 }, thing: 'heap of snow on the track' }), show: () => p.run(async () => { while (!p.is('far') && !this.ctx.gone) await this.brush(); }) });
     p.g.hint({ id: 'out', open: () => p.up && p.is('far'), look: () => ({ at: [TOP.x + 9.5, 0.6, 3], thing: 'white path' }), show: () => { void p.her.walkTo([TOP.x + 10.8, 3]); } });
   }
   /** The searchlight, 0..1. */
@@ -100,8 +100,8 @@ export class Ride {
   private async brush(): Promise<void> {
     const { ctx, p } = this, f = p.cars.far, e = p.engine; if (this.brushed < 3) { void p.her.play('reach'); this.brushed++; p.mark('brushed', this.brushed); audio.sfx('sweep'); fx.puff([f.pos.x + 1.2 - this.brushed * 0.7, 0.9, 1.1], { size: 1.3 }); await ctx.wait(0.5); this.heap(); if (this.brushed === 3) { audio.beat('ン'); p.g.saw('ンジャメナ', 'far'); e.mood('wide'); e.look(f.lamps[0].pos); } return; }
     await ctx.cutscene(async () => {
-      const x1 = UP.open + PITCH / 2, h = p.her; await h.walkTo([f.pos.x + 2.05, 0, 0.35], { free: true, speed: 1.6 }); await h.turnTo(-Math.PI / 2); h.settle('holdOut'); void ctx.cam.play('end', 2.2); audio.sfx('creak'); audio.hush(0.2, 1); const x0 = f.pos.x, r = f.rolled; await ctx.tween(3.2, (k) => { f.pos.x = x0 + (x1 - x0) * k; f.rolled = r + (x1 - x0) * k; h.pos.x = f.pos.x + 2.05; h.walked += 0.012; h.gait = 0.6; }, ease.inOut); await p.bump(f, 1.2); await this.hold(); h.settle('stand'); await ctx.wait(4.6); void p.snow(); await ctx.wait(1.6); audio.hush(1, 2); await p.g.tell('d3.far');
-    }, { skip: true }); p.mark('far'); this.restoreFar(); void ctx.cam.play('top', 2.0);
+      const x1 = UP.open + PITCH / 2, h = p.her; await h.walkTo([f.pos.x + 2.05, 0, 0.35], { free: true, speed: 1.6 }); await h.turnTo(-Math.PI / 2); h.settle('holdOut'); void ctx.cam.play('end', 2.2); audio.sfx('creak'); audio.hush(0.2, 1); const x0 = f.pos.x, r = f.rolled; await ctx.tween(3.2, (k) => { f.pos.x = x0 + (x1 - x0) * k; f.rolled = r + (x1 - x0) * k; h.pos.x = f.pos.x + 2.05; h.walked += 0.012; h.gait = 0.6; }, ease.inOut); await p.bump(f, 1.2); await this.hold(); h.settle('stand'); await ctx.wait(4.6); void p.snow(); await ctx.wait(1.6); audio.hush(1, 2); void p.g.tell('d3.far'); await h.walkTo([h.pos.x + 0.5, 0, 2.5], { free: true, speed: 1.8 });
+    }, { skip: true }); if (ctx.gone) return; p.her.settle('stand'); if (p.her.pos.z < 1.7) p.her.place([p.her.pos.x + 0.5, 0, 2.5], 0); p.mark('far'); this.restoreFar(); void ctx.cam.play('top', 2.0);
   }
   /** ン and ン. */
   private async hold(): Promise<void> {

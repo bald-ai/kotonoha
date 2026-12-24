@@ -53,7 +53,7 @@ export const SIGNAL = { size: 0.46, y0: 2.45, step: 0.49, z: 0.13, arm: 3.02 } a
 export const TOP = { x: -1500, y: 0, z: 0 } as const;
 
 export const shots: { main: Shot } & Record<string, Shot> = {
-  main: { look: [1.4, 1.42, 0], yaw: 0, pitch: 14, fov: 24, frame: [21.4, 12.04], tall: { look: [2.6, 1.5, 0], frame: [12, 18] } },
+  main: { look: [1.4, 0.94, 0], yaw: 0, pitch: 14, fov: 24, frame: [21.4, 12.04], tall: { look: [2.6, 1.5, 0], frame: [12, 18] } },
   joint: { look: [2.0, 0.4, 5], yaw: 0, pitch: 12, fov: 24, frame: [9.6, 5.4], tall: { frame: [6.4, 9] } },
   shed: { look: [-5.7, 2.62, -2.6], yaw: 0, pitch: 10, fov: 24, frame: [10.4, 5.85], tall: { frame: [6.6, 10] } },
   signal: { look: [-2.1, 3.0, -5.6], yaw: 0, pitch: 11, fov: 24, frame: [8.4, 4.72], tall: { frame: [5.6, 8.4] } },
@@ -65,6 +65,7 @@ export const shots: { main: Shot } & Record<string, Shot> = {
   stars: { look: [0, 6.2, 5], yaw: -3, pitch: 1.5, fov: 26, frame: [42, 23.6], tall: { frame: [28, 44] } },
   sit: { look: [0, 2.7, 5], yaw: -6, pitch: 2, fov: 24, frame: [13, 7.3], tall: { frame: [8, 12] } },
   word: { look: [2.0, 0.6, 5], yaw: 0, pitch: 9, fov: 24, frame: [10.6, 6], tall: { frame: [7, 10] } },
+  words: { look: [2.3, 5.05, -8], yaw: 0, pitch: 1, fov: 24, frame: [15.6, 8.8], tall: { frame: [13.5, 21] } },
   top: { look: [-1498.6, 2.7, 0], yaw: 0, pitch: 8, fov: 24, frame: [18.5, 10.4], tall: { frame: [11, 17] } },
   end: { look: [-1498.0, 1.5, 0], yaw: 0, pitch: 9, fov: 24, frame: [12, 6.75], tall: { frame: [8, 12] } },
 };

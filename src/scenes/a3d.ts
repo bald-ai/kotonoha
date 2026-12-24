@@ -22,7 +22,7 @@ const here = new WeakMap<SceneCtx, Play>();
 export default defineScene({
   id: 'a3d', title: 'Nothing Begins with N', words: WORDS, base: 'manual', mood: NIGHT, shots, spawns, next: ['a4s1'],
   async build(ctx) {
-    const g = stage(ctx, { card: 'later', sheets: 6, signs: 60, ground: (x) => (x > -100 ? 'wood' : 'snow'), warm: '上下車力' }), letters = new LampLetters(ctx, 80, { halo: 1.5 }), sky = new Sky(ctx), L = new Lights(ctx); await ctx.breathe();
+    const g = stage(ctx, { card: 'later', sheets: 6, signs: 60, ground: (x) => (x > -100 ? 'wood' : 'snow'), warm: '上下車力' }), letters = new LampLetters(ctx, 122, { halo: 1.5 }), sky = new Sky(ctx), L = new Lights(ctx); await ctx.breathe();
     const y = await yard(ctx, sky, L); await ctx.breathe(); await vale(ctx, sky, L); await ctx.breathe(); await top(ctx, sky, L); await ctx.breathe(); await clouds(ctx, sky); await ctx.breathe(); const dark = await tunnel(ctx); await ctx.breathe();
     const p = new Play(ctx, g, letters); p.yard = y; p.sky = sky; p.L = L; p.wire = new Wire(ctx, letters); p.steam = new Steam(ctx); p.beru = ctx.actor(new Beru({ word: C.beru }), P.beru, -0.3); await ctx.breathe(); p.build(); p.ride = new Ride(p); p.ride.tunnel = dark; await ctx.breathe(); L.build();
     const [lx, ly, lz] = P.lever; for (const [id, dx, dy] of [['上', -0.56, 0.72], ['下', 0.56, 0.36]] as const) g.sign({ id: `lever.${id}`, text: id, at: [lx + dx, ly + dy, lz + 0.135], size: 0.42, style: 'paint', color: '#f0c65c', touch: false });
