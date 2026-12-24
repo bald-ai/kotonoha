@@ -84,7 +84,7 @@ class Body {
 
 /** Levels that make every instrument about equally loud when its part says 0 dB (measured: tools/audio-check.mjs --ref). */
 const REF: Record<string, number> = {
-  koto: -3.5, finger: -4, bass: -3.8, shami: 1.4, shaku: -9.8, bue: -9.8, bonsho: 7, rin: 3.4, furin: 3.2, celesta: 2.5, box: 1.5, wood: 7, ishi: 4, jar: 4.9, kane: 6.5, sho: 4.3, paper: -4.6, warm: 0.6, bow: -5,
+  koto: -3.5, finger: -4, bass: -3.8, shami: 1.4, shaku: -9.8, bue: -9.8, lips: -9.8, bonsho: 7, rin: 3.4, furin: 3.2, celesta: 2.5, box: 1.5, wood: 7, ishi: 4, jar: 4.9, kane: 6.5, sho: 4.3, paper: -4.6, warm: 0.6, bow: -5,
   taiko: 0, taikoSoft: 0.5, rim: 5, shime: 4.5, tsuzumi: -1, mokugyo: 2.5, mokuHi: 3, block: 4, hyoshigi: 1, suzu: 2.5, suzuLong: 2, brush: 5, drop: 1, frog: 5,
 };
 

@@ -3,6 +3,7 @@
  * D E G A B, which belong to every key of the score, so an effect never disagrees with the music. Loudness is given in LUFS and measured when it is made.
  */
 import { Biquad, Rng, TAU, mtof, smooth } from './dsp.ts';
+import { DETOUR_SOUNDS } from './detours.ts';
 import { LIFE_SOUNDS } from './life.ts';
 import { HITS } from './perc.ts';
 import { Studio } from './studio.ts';
@@ -81,6 +82,7 @@ const grounds = Object.keys(FEET) as Ground[];
 
 export const SOUNDS = {
   // who lives around her (life.ts): nobody asks for them by name
+  ...(Object.fromEntries(Object.entries(DETOUR_SOUNDS as Record<string, [number, number, number, (s: Studio, take: number) => void, More?]>).map(([k, [n, sec, lufs, make, o]]) => [k, S(n, sec, lufs, make, o)])) as Record<keyof typeof DETOUR_SOUNDS, Sound>),
   ...(Object.fromEntries(Object.entries(LIFE_SOUNDS).map(([k, [n, sec, lufs, make]]) => [`life:${k}`, S(n, sec, lufs, make, { vary: 0.5, send: 0.2, gap: 0 })])) as Record<string, Sound>),
   ...each('touch', Object.fromEntries((Object.keys(SKIN) as Touch[]).map((t) => [t, S(2, 1.2, -33, SKIN[t], { vary: 0, send: 0.3, gap: 40 })])) as Record<Touch, Sound>),
   ...each('step', Object.fromEntries(grounds.map((g) => [g, S(5, 0.45, g === 'water' ? -34 : g === 'grass' || g === 'paper' ? -38 : -36, (s) => FEET[g](s, 1), { vary: 0.8, gap: 60 })])) as Record<Ground, Sound>),

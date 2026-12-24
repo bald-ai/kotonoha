@@ -47,6 +47,8 @@ export const CUES = [
   'unfold',     // tail, nose, ear, ear (0, 0.8, 1.6, 2.4 s): the fox is a letter again
   'refold',     // ear, ear, nose, tail, quickly (0, 0.28, 0.56, 0.9 s): it is back
   'delivered',  // the three notes, and at last the fourth
+  'breakfast',  // IV-d: 0 s fifteen cups clink, 1.5 s one long warm chord, everybody in it, ends on the open fifth (12 s)
+  'umbrellas',  // III-c: 0 s one pair of wings, 1 to 7 s a wood of them, 9 s the skylight opens, 10.5 s the waltz over the moon, 22.5 s one held note (26 s)
   'blossom',    // IV-4: the tree of words and its forest open: 0 s stone, 2.6 s river, 5.1 s lantern call te-ga-mi, 7.7 s everybody, stands open from 12.9 s, over at 16
   'whole',      // the light walks over all twelve lines: the whole letter in five seconds
 ] as const;
@@ -80,6 +82,8 @@ export const SFX = [
   'whistle', 'letters', 'melt', 'chip', 'laugh', 'pen', 'gong', 'creak', 'tub', 'leaves', 'wings',
   // jokes
   'pof', 'boing', 'pon', 'quack', 'whoosh',
+  // the long way round (detours.ts): the lost property office, the tea house
+  'catpour', 'brolly', 'chute', 'slurp', 'crunch', 'spoon', 'hm', 'string', 'ching', 'ratchet', 'kettle',
 ] as const;
 export type Sfx = (typeof SFX)[number];
 export type Ground = 'stone' | 'wood' | 'grass' | 'snow' | 'water' | 'leaves' | 'paper';

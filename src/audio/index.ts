@@ -45,11 +45,11 @@ const WIDE = 4, MASTER = 1.84, EFFECTS = 0.8, WHITE = 0.8, AIR = 1.4; // things 
 
 /** How far the theme steps back for a cue, and for how long. */
 const DUCK: Record<Cue, [level: number, sec: number]> = {
-  found: [0.6, 1], word: [0.16, 9], solved: [0.2, 3.7], tegami: [0.4, 2], fox: [0.55, 1], act: [0, 11], secret: [0.6, 1.4], colour: [0.2, 4.4], gather: [0, 11], wind: [0, 14], wave: [0, 9], refold: [0, 3], fold: [0.25, 3.4], onetree: [0, 7], forest: [0, 8], ride: [0.15, 3], almost: [0, 10], dear: [0, 5], blossom: [0, 13.5], steps: [0, 11],
+  found: [0.6, 1], word: [0.16, 9], solved: [0.2, 3.7], tegami: [0.4, 2], fox: [0.55, 1], act: [0, 11], secret: [0.6, 1.4], colour: [0.2, 4.4], gather: [0, 11], wind: [0, 14], wave: [0, 9], refold: [0, 3], fold: [0.25, 3.4], onetree: [0, 7], forest: [0, 8], ride: [0.15, 3], almost: [0, 10], dear: [0, 5], blossom: [0, 13.5], breakfast: [0, 9.5], umbrellas: [0, 24], steps: [0, 11],
   deep: [0, 6], moon: [0.15, 7], scale: [0, 7], treelight: [0, 12.5], name: [0, 14], shrink: [0, 4], climb: [0, 7], sunrise: [0, 14], twist: [0, 6], unfold: [0, 7], delivered: [0, 7], whole: [0, 8],
 };
 /** The cues of single moments, in the order in which a place comes to them. Two are always ready; when one has been heard the next is made (a big one takes as much memory as twenty notes of signs). */
-const SOON: Partial<Record<SceneMusic, Cue[]>> = { title: ['wind'], prologue: ['wind', 'fold'], trailhead: ['act', 'onetree'], grove: ['forest'], terraces: ['ride', 'almost', 'dear'], gate: ['steps', 'dear'], ferry: ['act', 'moon', 'deep'], theatre: ['moon'], finale: ['moon'], cablecar: ['act'], market: ['scale', 'treelight', 'name'], seasons: ['act'], steles: ['shrink', 'climb', 'sunrise'], elders: ['twist'], tree: ['fold', 'unfold', 'act', 'delivered', 'dear', 'blossom', 'whole', 'refold'] };
+const SOON: Partial<Record<SceneMusic, Cue[]>> = { title: ['wind'], prologue: ['wind', 'fold'], trailhead: ['act', 'onetree'], grove: ['forest'], terraces: ['ride', 'almost', 'dear'], gate: ['steps', 'dear'], ferry: ['act', 'moon', 'deep'], theatre: ['moon'], finale: ['moon'], cablecar: ['act'], lostfound: ['umbrellas'], teahouse: ['breakfast'], market: ['scale', 'treelight', 'name'], seasons: ['act'], steles: ['shrink', 'climb', 'sunrise'], elders: ['twist'], tree: ['fold', 'unfold', 'act', 'delivered', 'dear', 'blossom', 'whole', 'refold'] };
 const BASIC: Cue[] = ['found', 'solved', 'tegami', 'fox', 'secret', 'colour'];
 /** Effects every scene uses; everything else is made the first time a scene asks for it. */
 const STOCK = ['touch:paper', 'touch:wood', 'touch:stone', 'step:paper', 'step:snow', 'step:stone', 'step:wood', 'step:grass', 'step:leaves', 'foxstep', 'fox', 'fold', 'ear', 'leaf', 'page', 'hang', 'unhang', 'wrong', 'click', 'hover', 'open', 'close', 'tick', 'inkdrop', 'brushdown', 'brushup', 'say:stone', 'say:river', 'say:lantern', 'say:fox', 'plip', 'windtest', 'right', 'flood', 'fuse', 'stamp'];
@@ -221,6 +221,8 @@ class Engine {
   intensity(x: number): void { if (Math.abs(x - this.want.heat) > 0.02) { this.want.heat = x; this.tell({ heat: x }); } }
   /** True: nothing new is heard at all, no step, no brush, no button (III-3: the silence of a heart that has stopped). Whoever sets it takes it back when the place is left. */
   deaf = false;
+  /** The hiding lights: which burn (bit 0 = the first one), and which has just been lit (0..13; left out = none). A row of small notes, at most five seconds; the music steps back a little. */
+  flames(mask: number, now = -1): void { if (mask || now >= 0) this.perform(`flames/${mask}/${now}`, { gain: 0.9, room: 0.36, patience: 2.5, music: true, then: (b, at) => { const p = this.duck.gain; p.cancelScheduledValues(at); p.setTargetAtTime(0.5, at, 0.12); p.setTargetAtTime(1, at + Math.max(0.6, b.duration - 1.8), 0.6); } }); }
   /** `air`: how much of the endless sounds is left, if that is not the same (the music goes behind a window, the clock in the room does not). */
   hush(level: number, sec = 0.6, air = level): void { const v = clamp01(level); if (this.ctx) { this.to(this.still.gain, v, sec); this.to(this.loops.gain, clamp01(air), sec); } }
 

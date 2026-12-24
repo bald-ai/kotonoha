@@ -24,6 +24,7 @@ audio.loop('river', 0.8);              // stays on until set to 0 (or until the 
 audio.brush(speed, pan);               // every frame while the brush is on the paper, speed 0..1; brush(0) lifts it
 audio.intensity(0.3);                  // 0 calm (writing, reading) … 0.5 normal … 1 excited
 audio.hush(0, 0.4);                    // "the wind stops": music and loops go silent in 0.4 s, effects stay. hush(1) brings them back; hush(0.4, 2, 1) turns only the music down. First number = loudness 0..1, never more; fx.hush(2) = silence for two seconds
+audio.flames(mask, now);               // the fourteen hiding lights: bit 0 = the first; those that burn play one note each (together the first two lines of the letter), `now` = the one just lit, a little louder. At most 5 s
 audio.hold(true);                      // the music stops in the middle of a bar; hold(false): it goes on from exactly there (somebody hides, and the tune hides with him). Everything else sounds on
 audio.deaf = true;                       // nothing new is heard at all, not even a step or a button (III-3, between two heartbeats). Take it back: ctx.own({ dispose: () => { audio.deaf = false; } })
 audio.learn('アナタ', 'all');            // make a tune ahead of time, a few seconds before tune()
@@ -52,7 +53,7 @@ No call ever throws or needs a check first; without sound they do nothing. Hidde
 | `steles` | | words |
 | `elders` | `apart` · `nearer` · `together` (or let `layers` 1-2, 3-5, 6-7 do it): three tunes that ignore each other, then fit | links |
 | `tree` | | before the reveal |
-| `letter` | | the full theme, "at last", when the fox is back: everybody comes in on the turn (31 s: the flight over the world, the last note when the fox lies down), then te-ga-mi three times, then the whole tune for all the names of the credits. While she reads there is no scene music, only `read(i)` |
+| `letter` | | the full theme, "at last", when the fox is back: everybody comes in on the turn (31 s: the flight over the world, the last note when the fox lies down), then te-ga-mi three times, then the whole tune for all the names of the credits. `mood('guest')`: somebody comes down the mountain and whistles it along, nearer and nearer. While she reads there is no scene music, only `read(i)` |
 | `home` (`credits`) | | the quiet room, with `loop('clock')` (one koto, not used at the moment) |
 | `nighttrain` | `wait` (default: steam, and the engine hums the leading note) · `ride` (wheels) | cars, `layers(n, 9)`: every car brings a player |
 | `lostfound` | `waltz` (default) · `cold` (the drawers tick, single notes) · `empty` (ticking and one note) · what the cat is: `flat` brushes, `long` one long note, `wings` plucked, `cup` glass | words |
@@ -1062,7 +1063,7 @@ Chords (bass : pad): D = A2 : A3 D4 F#4 · Aw = A2 : A3 E4 · Dw = A2 : A3 D4 ·
 **letter** · 3 beats at 64 · D major · room: hall
 
 order LT LC LB LA LC; white world LV  
-1: box (box), pad (warm), rin (rin) · 2: air (paper), koto (finger) · 3: bass (bass) · 4: mel (shaku) · 5: suzu, chime (furin) · 6: bow (bow), sing (bow), taiko
+1: box (box), pad (warm), rin (rin), guest (lips) · 2: air (paper), koto (finger) · 3: bass (bass) · 4: mel (shaku) · 5: suzu, chime (furin) · 6: bow (bow), sing (bow), taiko
 
 ```
 LV  
@@ -1077,17 +1078,20 @@ LC  G | DF | Et | As | G9 | Gm | D | D9 | G9 | Gm | D9 | D9   (pace x0.9)
     box       mp D5 A5 B5 | F#5:3 | D5 A5 B5 | E5:3 | D5 A5 B5 | D6:3 | · | · | D5 A5 B5 | D6:3 | A5 D6 F#6
     mel       p · | (F#4:2 A4) | · | (B4:2 A4) | · | (Bb4:2 A4) | F#4%:3 | · | · | (D5:2 E5) | D5%:3
     rin       p · | · | · | · | · | · | D6:3 | · | · | · | D6:3
+    guest     pp · | · | (D6 A6 B6) | E6:3 | (D6 A6 B6) | D7%:3 | · | · | (D6 A6 B6) | D7%:3
     with pad @pad, bow @pad p, koto @drop p, bass @b_w
 LB  D | D | Bm | G | As | DF | G9 | Et:2 A7:1 | Bm | G9 | A9 | Fm | Bm | Et | As | DF | G:2 Gm:1 | D | D9
     mel       mf -:2 (D4 | A4:2 B4) | (F#4:2 E4) | (B3:2 D4) | (E4:2 D4) | (A4:2 B4) | (D5:2 B4) | (A4 F#4 E4) | F#4%:2 (F#4 | F#5%:2 E5) | (D5:2 C#5) | (B4:2 A4) | (F#4:2 D5) | (G5:2 F#5) | (E5:2 A4) | A5%:2 B5 | (F#5%:2 E5) | D5%:3
     sing      mp · | · | · | · | · | · | · | · | -:2 F#5 | F#6:2 E6 | D6:2 C#6 | B5:2 A5 | F#5:3 | G5:2 F#5 | E5:2 A5 | A5:2 B5 | F#5:2 E5 | D5:3
     box       p · | -:1.5 F#5:.5 A5:.5 D6:.5 | · | -:1.5 F#5:.5 B5:.5 D6:.5 | · | -:1.5 A5:.5 D6:.5 F#6:.5 | · | · | -:1.5 A5:.5 B5:.5 D6:.5 | · | · | · | -:1.5 F#5:.5 B5:.5 D6:.5 | · | · | · | · | A5 D6 E6 | F#6:3
     chime     p · | · | · | · | · | · | · | · | · | D7:3 | · | · | · | · | · | A6:3 | · | · | D7:3
+    guest     mp -:2 (D6 | A6:2 B6) | (F#6:2 E6) | (B5:2 D6) | (E6:2 D6) | (A6:2 B6) | (D7:2 B6) | (A6 F#6 E6) | F#6%:2 (F#6 | F#7%:2 E7) | (D7:2 C#7) | (B6:2 A6) | (F#6:2 D7) | (G7:2 F#7) | (E7:2 A6) | A7%:2 B7 | (F#7%:2 E7) | D7%:3
     with pad @pad, bow @pad, air @pad p, koto @lace, bass @b_w, taiko
 LA  D9 | D | Bm | G | As | DF | G9 | Et:2 A7:1 | D | G9 | A9 | Fm | Bm | Et | As | DF | G:2 Gm:1 | D | D9   (pace x0.94)
     box       mp -:2 D5 | A5:2 B5 | F#5:2 E5 | B4:2 D5 | E5:2 D5 | A5:2 B5 | D6:2 B5 | A5 F#5 E5 | F#5:3 | F#6:2 E6 | D6:2 C#6 | B5:2 A5 | F#5:2 D5 | G5:2 F#5 | E5:2 D5 | A5:2 B5 | F#5:2 E5 | D5:3
     koto      p · | · | · | · | · | - F#4 A4 | - B4 D5 | - B4 -:1 | - A4 D5 | - B4 D5 | - G4 C#5 | - A4 E5 | - B4 F#5 | - G4 D5 | - B4 E5 | - F#4 A4 | - B4 -:1 | - F#4 A4 | {D4..D6}:3
     rin       p D6:3 | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | · | D5:3
+    guest     mp -:2 D6 | A6:2 B6 | F#6:2 E6 | B5:2 D6 | E6:2 D6 | A6:2 B6 | D7:2 B6 | A6 F#6 E6 | F#6:3 | F#7:2 E7 | D7:2 C#7 | B6:2 A6 | F#6:2 D6 | G6:2 F#6 | E6:2 D6 | A6:2 B6 | F#6:2 E6 | D6:3
     with pad @pad p
 ```
 

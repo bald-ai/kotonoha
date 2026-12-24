@@ -15,9 +15,11 @@ export interface FluteTone {
   noise: number; air: number;    // dB: breath through the bore, breath around it
   atk: number; rel: number; scoop: number; vib: number; glide: number;
 }
-export const FLUTES: Record<'shaku' | 'bue', FluteTone> = {
+export const FLUTES: Record<'shaku' | 'bue' | 'lips', FluteTone> = {
   shaku: { low: [0, -6, -11, -19, -23, -29, -33, -38], high: [0, -13, -19, -29, -36, -44, -50, -56], split: 72, noise: -17, air: -31, atk: 0.075, rel: 0.1, scoop: 75, vib: 24, glide: 0.085 },
   bue: { low: [0, -11, -17, -27, -34, -42, -50, -58], high: [0, -16, -24, -36, -46, -56, -66, -76], split: 79, noise: -24, air: -38, atk: 0.028, rel: 0.05, scoop: 30, vib: 15, glide: 0.035 },
+  // somebody who whistles to himself: nearly a pure tone, breath around it, and he slides from note to note
+  lips: { low: [0, -30, -42, -54, -64, -72, -80, -88], high: [0, -34, -46, -58, -68, -76, -84, -92], split: 90, noise: -19, air: -30, atk: 0.05, rel: 0.09, scoop: 70, vib: 26, glide: 0.1 },
 };
 export interface FluteArt {
   tie?: boolean;      // slurred from the note before
