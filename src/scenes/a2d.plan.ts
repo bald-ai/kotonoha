@@ -22,7 +22,7 @@ export const SHOTS = {
   gap: { look: [2.4, 2.3, 4.2], yaw: 0, pitch: 6, fov: 24, frame: [12.6, 7.1], parallax: 0.4 },
   /** Her forehead on the stem, and what he has written. */
   note: { look: [6.5, 1.75, 0.6], yaw: 0, pitch: 9, fov: 24, frame: [10.2, 5.74], parallax: 0.4, tall: { look: [6.5, 2.4, 0.6], frame: [8.6, 12.4] } },
-  umbrella: { look: [-4.7, 2.2, -4.3], yaw: 0, pitch: 8, fov: 24, frame: [12.2, 6.86], parallax: 0.4 },
+  umbrella: { look: [-4.0, 1.75, -4.3], yaw: 0, pitch: 7, fov: 40, frame: [12.6, 7.1], parallax: 0.4 },
   bridge: { look: [2.75, 1.6, -4.2], yaw: 0, pitch: 10, fov: 24, frame: [15.2, 8.55], parallax: 0.4, tall: { look: [2.7, 2.6, -4.2], frame: [13.6, 18.4] } },
   stems: { look: [1.6, 2.35, -8.6], yaw: 0, pitch: 7, fov: 24, frame: [17.6, 9.9], parallax: 0.4, tall: { look: [1.6, 3.4, -8.6], frame: [16.6, 23] } },
   chest: { look: [-2.2, 1.35, 0.1], yaw: 0, pitch: 11, fov: 24, frame: [8.8, 4.95], parallax: 0.4, tall: { look: [-2.3, 1.9, 0.1], frame: [7.4, 10.4] } },
@@ -83,7 +83,7 @@ export const named = (i: number): boolean => i > 0 && i < 12;
 /** Which of them is he. In the middle third of the picture. */
 export const HIS_STEM = 7;
 /** A bamboo child between them, and an owl that really is an owl. */
-export const SHOOT: V3 = [0.3, 0, -8.4], OWL: V3 = [10.45, 0, -8.5];
+export const SHOOT: V3 = [0.3, 0, -8.4], OWL: V3 = [10.0, 0, -8.5];
 
 /** Seats on the hill, from left to right, one behind and one before: he has the middle one, right under the moon. */
 export const SEATS: readonly V3[] = Array.from({ length: 21 }, (_, i): V3 => { const a = i - 10, front = i % 2 === 0; return [HILL.x + a * 0.90, 0, HILL.z + (i === 10 ? 2.5 : front ? 1.75 : -0.35)]; });

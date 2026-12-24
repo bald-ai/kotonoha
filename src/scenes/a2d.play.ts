@@ -258,7 +258,7 @@ export class Play {
   private pin(n: number): void { const k = this.tas.length; this.tas.push(n); this.peg(k, v); this.plates.fly(n, v.x, v.y, v.z, { seconds: 0.72, size: 0.17, high: 0.9, turns: 1, then: () => { audio.sfx('tok', { gain: 0.45, pitch: 7 + (k % 5) }); if (this.tas.length === 4) void this.g.tell('d2.ta'); } }); }
   private wear(now: boolean): void { this.peg(this.tas.length, v); const n = this.plates.spawn(TA, v, 0.17); this.tas.push(n); void now; }
   /** Where plate k hangs on her scarf: from its end upwards. */
-  private peg(k: number, out: Vector3): void { const long = k < 6, j = long ? 14 - k * 2 : 8 - (k - 6) * 2, s = this.her.scarf; LOCAL[0] = long ? 0 : 1; LOCAL[2] = long ? (j / 14) * 1.75 : (j / 8) * 0.72; s.point(`c${long ? j : 15 + j}`, LOCAL, out); out.y -= 0.12; out.z += 0.04; }
+  private peg(k: number, out: Vector3): void { const long = k < 6, j = long ? 14 - k * 2 : 8 - (k - 6) * 2, s = this.her.scarf; LOCAL[0] = long ? 0 : 1; LOCAL[2] = long ? (j / 14) * 1.75 : (j / 8) * 0.72; s.point(`c${long ? j : 15 + j}`, LOCAL, out); out.y = Math.max(land(out.x, out.z) + 0.11, out.y - 0.12); out.z += 0.05; }
   /** One た goes from her scarf to somewhere else. Returns the number of its plate, -1 when she has none. */
   private give(): number { const n = this.tas.pop(); this.g.mark('ta', this.tas.length); return n ?? -1; }
 
@@ -355,7 +355,7 @@ export class Play {
   private async dig(): Promise<void> {
     const { ctx, g } = this, [x, , z] = AT.chest; this.busy = true; this.hands = false; audio.sfx('right');
     await ctx.cutscene(async () => {
-      g.confirm('ほる', 'moss', { at: [x, 1.7, z + 1.0] }); await ctx.wait(0.9); this.rows.fire.show = 0; const f = g.fox; await Promise.race([f.sit([x + 0.2, 0, z + 1.0], { pose: 'stand', look: [x, 0, z] }), ctx.wait(1.8)]); for (let k = 0; k < 5; k++) { void f.do('push'); audio.sfx('dig', { pitch: k }); fx?.dust([x + 0.2, 0.2, z + 0.5], 'grass', { size: 0.5, n: 6 }); fx?.dust([x - 0.2, 0.2, z + 0.4], 'ground', { size: 0.4, n: 5 }); await ctx.wait(0.34); } void f.sit([x - 1.35, 0, z + 1.75], { pose: 'innocent' });
+      g.confirm('ほる', 'moss', { at: [x, 1.7, z + 1.0] }); await ctx.wait(0.9); this.rows.fire.show = 0; const f = g.fox; await Promise.race([f.sit([x + 0.2, 0, z + 1.0], { pose: 'stand', look: [x, 0, z] }), ctx.wait(1.8)]); for (let k = 0; k < 5; k++) { void f.do('push'); audio.sfx('dig', { pitch: k }); fx?.dust([x + 0.2, 0.2, z + 0.5], 'grass', { size: 0.5, n: 6 }); fx?.dust([x - 0.2, 0.2, z + 0.4], 'ground', { size: 0.4, n: 5 }); await ctx.wait(0.34); } void f.sit([x - 2.95, 0, z + 1.35], { pose: 'innocent' });
       audio.sfx('giantstep', { gain: 0.5, pitch: 4 }); audio.sfx('creak'); ctx.cam.shake(0.05); await ctx.tween(1.6, (k) => { this.chest.up = k; }, ease.back); for (const e of [-1, 0, 1]) fx?.dust([x + e * 0.9, 0.1, z + 0.6], 'grass', { size: 0.5, n: 5 }); this.rows.lid.show = 1; await ctx.wait(0.7);
     }, { skip: true });
     this.chest.up = 1; this.rows.fire.show = 0; this.rows.lid.show = 1; g.mark('dug'); this.him.settle('stand'); this.free(); await this.lookInside();
@@ -394,7 +394,7 @@ export class Play {
     const { ctx, g, him, troop, band } = this, list = this.hidden(); await ctx.cutscene(async () => {
       audio.scene(null, { fade: 0.4 }); audio.loop('insects', 0, 0.3); g.confirm('みつけた', 'board', { at: [AT.chest[0], 3.0, AT.chest[2]] }); this.plates.shake(this.rows.board, 0.6); await ctx.wait(1.5); g.mark('found'); void this.her.play('surprise'); void ctx.cam.play('main', 1.6);
       // one. Then nothing. Then all of them
-      for (const [i, h] of list.entries()) { const seat = i < 10 ? i : i + 1; h.gone(); this.pon([h.at[0], 0.7, h.at[2]], 1.0, [0, 2, 4, 7, 9][i % 5] + 12 * Math.floor(i / 8) - 9); this.appear(seat, h.at, h.size); await ctx.wait(i === 0 ? 1.1 : i === 1 ? 0.7 : i < 6 ? 0.42 : 0.17); if (i === 2) void him.play('surprise'); if (i === 5) void ctx.cam.play('stems', 1.4); }
+      for (const [i, h] of list.entries()) { const seat = i < 10 ? i : i + 1; h.gone(); this.pon([h.at[0], 0.7, h.at[2]], 1.0, [0, 3, 5, 7, 10][i % 5] - 6 + 12 * Math.floor(i / 10)); this.appear(seat, h.at, h.size); await ctx.wait(i === 0 ? 1.1 : i === 1 ? 0.7 : i < 6 ? 0.42 : 0.17); if (i === 2) void him.play('surprise'); if (i === 5) void ctx.cam.play('stems', 1.4); }
       await ctx.wait(0.5); await this.says.all.say('d2.us', { now: true, hold: 1.4 }); await ctx.wait(0.3); void ctx.cam.play('moon', 3.2);
       // they sit down on the hill, and the moon comes to look at them
       await Promise.all(list.map((h, i) => this.climb(i < 10 ? i : i + 1, 0.10 * i))); void this.sits(); void g.tell('d2.hundred'); await ctx.wait(0.8); this.here(); void ctx.tween(5.5, (k) => { this.sky.back = 0.9 * k; this.troop.rim.value = k; }); void ctx.mood.to(MOONLIT, 5); await ctx.wait(1.0); this.drums(); band.start(); void ctx.name('みつけた', [HILL.x, 1, HILL.z], { seconds: 4, reach: 40 }); audio.cue('solved'); await ctx.tween(5.2, (k) => { this.sky.moon = k; }, ease.out); g.keep('moon', 'pic.d2moon'); await ctx.wait(1.2); void this.says.him.say('d2.drum', { now: true, hold: 2.4 }); await ctx.wait(6);

@@ -15,7 +15,9 @@ import type { Sky } from './a2d.sky';
 
 /** The pace of the tune in the wood: 112. */
 export const EIGHTH = 60 / 112 / 2;
-/** Low ones first: the ground, the answer, the runs, the jokers. Semitones above the drum of the workshop. */
+/** The drum of the workshop sounds B flat; the wood is in E. */
+const ROOT = -6;
+/** Low ones first: the ground, the answer, the runs, the jokers. Semitones above ROOT. */
 export const PARTS: readonly (readonly [bar: string, pitch: number, gain: number])[] = [
   ['L...R...', -9, 0.55], ['L.....rl', -5, 0.42], ['..L...R.', -2, 0.40], ['L.lr..L.', 0, 0.36], ['...L..R.', 3, 0.34], ['.l.r.l.r', 7, 0.20], ['L..R..L.', 5, 0.32],
   ['....L.rl', -5, 0.36], ['..lr..lr', 10, 0.22], ['L.......', -12, 0.60], ['.L..R...', 0, 0.32], ['....LrLr', 3, 0.30], ['..L..R..', 7, 0.26], ['L.R.L...', -7, 0.38],
@@ -32,14 +34,14 @@ export class Band {
   /** Called with every beat: 0 .. 7. */ tick: (step: number, bar: number) => void = () => { /* nobody dances */ };
   /** One slip of paper for each of them, written again for every hit. */ private readonly slip: SfxOpts[];
   private readonly stem: SfxOpts = { band: true, gain: 0.5, pitch: 0, pan: 0, delay: 0 };
-  constructor(readonly troop: Troop, readonly boss: () => Tanuki | null, readonly wood: Wood, readonly sky: Sky, readonly pan: (i: number) => number) { this.slip = PARTS.map((p, i) => ({ band: true, pitch: p[1], gain: p[2], pan: pan(i), delay: 0.004 })); }
+  constructor(readonly troop: Troop, readonly boss: () => Tanuki | null, readonly wood: Wood, readonly sky: Sky, readonly pan: (i: number) => number) { this.slip = PARTS.map((p, i) => ({ band: true, pitch: p[1] + ROOT, gain: p[2], pan: pan(i), delay: 0.004 })); }
   get count(): number { let n = 0; for (const h of this.here) if (h) n++; return n; }
   /** Begin at once, at the first beat. */
   start(): void { this.play = true; this.t = 0; this.step = -1; this.bar = 0; }
   private paw(i: number, paw: number, k: number): void { if (i === this.him) this.boss()?.beat_(paw, k); else this.troop.hit(i, paw, k); }
   private sound(i: number, gain: number, late: number): void { const s = this.slip[i]; s.gain = Math.min(0.9, gain); s.delay = 0.003 + late + (i * 7 % 5) * 0.002; audio.sfx('pon', s); }
   /** One hit, outside the music: somebody has just sat down and tries his belly. */
-  hit(i: number, paw = 0, k = 1, pitch = 0): void { const p = PARTS[i % PARTS.length]; audio.sfx('pon', { pitch: p[1] + pitch, gain: Math.min(1, p[2] * 1.7 * k), pan: this.pan(i) }); this.paw(i, paw, k); }
+  hit(i: number, paw = 0, k = 1, pitch = 0): void { const p = PARTS[i % PARTS.length]; audio.sfx('pon', { pitch: p[1] + ROOT + pitch, gain: Math.min(1, p[2] * 1.7 * k), pan: this.pan(i) }); this.paw(i, paw, k); }
   update(dt: number): void {
     if (!this.play) return; this.t += dt; const s = Math.floor((this.t + 0.030) / EIGHTH); if (s <= this.step) return; this.step = s; // a little ahead, so that every sound can be put exactly where it belongs
     const late = Math.max(0, s * EIGHTH - this.t), e = s % 8, bar = (this.bar = Math.floor(s / 8)), n = this.count; if (!n) return;

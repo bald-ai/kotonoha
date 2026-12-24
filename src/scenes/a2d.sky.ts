@@ -36,7 +36,7 @@ void main() {
   // air: a pale breath over the ground, then blue, then nearly nothing
   vec3 C = mix(vec3(.205, .395, .450), vec3(.070, .175, .275), smoothstep(-.03, .22, y)); C = mix(C, vec3(.022, .052, .135), smoothstep(.16, .60, y + (pp.a - .5) * .06));
   float q0 = max(d - .92, 0.), glow = exp(-q0 * 2.0) * li, wide = exp(-q0 * 1.05) * li, low = back * exp(-abs(p.x - .02) * 2.6) * smoothstep(.30, -.05, y);
-  C += vec3(.17, .25, .26) * low * (1. - .6 * li) + vec3(.62, .46, .20) * glow * (.75 + .5 * nz.g) + vec3(.050, .095, .110) * wide;
+  C += vec3(.17, .25, .26) * low * (1. - .6 * li) + vec3(.52, .38, .16) * glow * (.75 + .5 * nz.g) + vec3(.050, .095, .110) * wide;
   float tone = 0.;
   // four rows, from the mist to us
   vec2 a = row(p + vec2(.31, 0.), .0190, .0021, 11.), b = row(p, .031, .0040, 37.), c = row(p + vec2(.11, 0.), .062, .0078, 71.), e = row(p + vec2(.07, 0.), .150, .0125, 5.);

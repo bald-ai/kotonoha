@@ -148,7 +148,7 @@ export class Plates {
       } else px += Math.sin(s.a) * 0.55 * S * c;
       s.pos.set(hx, Y, hz); if (s.on || s.hook) { x0 = Math.min(x0, s.x); x1 = Math.max(x1, s.x); }
       if (size < 0.004) { lay(0, -40, 0, 0.001, 0, 0, 0); this.put(s.plate, s.glyph); continue; }
-      lay(px, py, pz, size, yaw + s.turn * Math.PI, lean, roll); this.put(s.plate, s.glyph);
+      lay(px, py, pz, size, yaw + s.turn * Math.PI, lean, roll); if (s.turn > 0.5) SPOT[1] = -40; this.put(s.plate, s.glyph);
     }
     for (const s of r.slots) if (s.hook && s.hollow >= 0) { const on = !s.on && k > 0.05; lay(on ? X + c * s.x : 0, on ? Y : -40, on ? Z - q * s.x : 0, S * k * (1 + 0.16 * Math.sin(r.breath * Math.PI)), yaw, 0, 0); (this.hollows.instanceMatrix.array as Float32Array).set(M, s.hollow * 16); }
     const bar = Y + S * (H / 2 + 0.10), len = Math.max(0.01, x1 - x0 + S * 1.55) * (k > 0.02 && !def.bare ? k : 0.001), m = (x0 + x1) / 2, bx = X + c * m, bz = Z - q * m, th = S * 0.10 + 0.012, B = -0.02;
