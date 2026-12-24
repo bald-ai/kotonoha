@@ -8,15 +8,26 @@ root=/home/claude/kotonoha
 branch=$(git rev-parse --abbrev-ref HEAD)
 [ "$branch" != "main" ] || { echo "run this from your own worktree"; exit 1; }
 [ -z "$(git status --porcelain)" ] || { echo "commit your changes first:"; git status --short | head; exit 1; }
+# All of them on one ticket of the queue, not one ticket each; and what has been played to its end with exactly this source is not played again when you land a second time.
+# `tools/land.sh --play` only plays them (while you go on elsewhere); the landing afterwards finds them done.
+played=/tmp/kotonoha.played; mkdir -p "$played"
+mark(){ echo "$played/$1.$(git rev-parse HEAD:src "HEAD:test/play/$1.txt" HEAD:tools/dry.mjs | sha1sum | cut -c1-16)"; }
+places=""
 for id in $(git diff --name-only "$(git merge-base main HEAD)" HEAD -- src/scenes test/play | sed -E 's#^(src/scenes|test/play)/##; s#[.-].*$##' | sort -u); do
   [ -f "test/play/$id.txt" ] && [ -f "src/scenes/$id.ts" ] && [ -f tools/dry.mjs ] || continue
-  if ! nice -n 6 timeout 3000 node tools/dry.mjs "$id" >"/tmp/play.$branch.log" 2>&1; then # (most of it is waiting for a slot: on a full day more than ten minutes)
-    [ -s "/tmp/play.$branch.log" ] || { echo "NEVER GOT ITS TURN: $id waited 50 minutes for a slot and was not played. Nothing is wrong with it, run land again"; exit 1; }
-    why=$(grep -m1 STUCK "/tmp/play.$branch.log" || tail -1 "/tmp/play.$branch.log")
-    [ "${1:-}" = "--wip" ] || { echo "PLAY FAILED, not landed: $why"; echo "(node tools/dry.mjs $id --verbose shows every step. Not finished yet and you want it on main anyway? tools/land.sh --wip)"; exit 1; }
-    echo "$(date +%H:%M) land.sh: $branch landed $id with --wip: ${why:0:300}" >>/home/claude/mail/release.md
-  fi
+  [ -f "$(mark "$id")" ] || places="$places $id"
 done
+if [ -n "$places" ] && [ -z "${KOTONOHA_DRY:-}" ]; then
+  KOTONOHA_QUEUE=/tmp/kotonoha.dry.queue KOTONOHA_SLOTS=/tmp/kotonoha.dry.slot tools/slot.sh env KOTONOHA_DRY=1 bash tools/land.sh --play "${1:-}" || exit 1
+elif [ -n "$places" ]; then
+  for id in $places; do
+    if nice -n 6 timeout 1500 node tools/dry.mjs "$id" >"/tmp/play.$branch.log" 2>&1; then touch "$(mark "$id")"; continue; fi
+    why=$(grep -m1 STUCK "/tmp/play.$branch.log" || tail -1 "/tmp/play.$branch.log")
+    [[ " $* " == *" --wip "* ]] || { echo "PLAY FAILED, not landed: $id: $why"; echo "(node tools/dry.mjs $id --verbose shows every step. Not finished yet and you want it on main anyway? tools/land.sh --wip)"; exit 1; }
+    echo "$(date +%H:%M) land.sh: $branch landed $id with --wip: ${why:0:300}" >>/home/claude/mail/release.md
+  done
+fi
+[ "${1:-}" != "--play" ] || { echo "played:${places:- nothing left to play}"; exit 0; }
 # Everything slow happens BEFORE the lock, against main as it is now. Under the lock only what main has gained since then is looked at again, so that nobody waits long for anybody.
 again(){ # rebase and make the line file fresh
   git rebase main >/tmp/rebase.$branch.log 2>&1 || { echo "REBASE CONFLICT: resolve, git rebase --continue, run land again"; tail -20 /tmp/rebase.$branch.log; exit 1; }
