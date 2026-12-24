@@ -190,6 +190,19 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a3s1 | `car2` | goal.3-1.f | Get the second car going, too. The girl has her mouth full. | in the second car, until it starts |
 | a3s1 | - | goal.3-1.g | There is nothing to do now. Look out of the window. | `go2`, until she arrives |
 
+## III-c · One Cat, Flat (the long way round behind III-1)
+
+| place | puzzle | id | line | from when to when |
+|---|---|---|---|---|
+| a3c | `door`, `enter` | goal.3-c.a | The key is inside. So is everything else. Get in. | from the first moment until she stands in the hall |
+| a3c | `over` | goal.3-c.b | The stove has lost its handle. The way to it begins on the other side. | until she has walked over the cat (`over`) |
+| a3c | `pour` | goal.3-c.c | The handle is in the pipe. Something has to go through and bring it out. | until the stove burns (`handle`) |
+| a3c | `up` | goal.3-c.d | There is a cupboard under the roof. Find somebody who can get up there. | until the rabbit has carried her up (`up`) |
+| a3c | `staff` | goal.3-c.e | Only staff may open it. Find some. | until the shutter is open (`staff`) |
+| a3c | `fly` | goal.3-c.f | Hundreds of umbrellas. Count them so that they can go home. | until the umbrellas are gone (`flown`) |
+| a3c | `one`, `two`, `cat` | goal.3-c.g | Everything has been counted. Almost everybody, too. | `flown`, until the cat has been counted (`end`) |
+| a3c | - | goal.3-c.h | The chute has something for you. Or go on: the door is open. | `end`, for ever: the toy |
+
 ## III-2 · Strong Coffee
 
 | place | puzzle | id | line | from when to when |

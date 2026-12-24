@@ -861,7 +861,7 @@ export const STRINGS = {
   "goal.3-c.e": "Only staff may open it. Find some.",
   "goal.3-c.f": "Hundreds of umbrellas. Count them so that they can go home.",
   "goal.3-c.g": "Everything has been counted. Almost everybody, too.",
-  "goal.3-c.h": "The chute has something for you. Or go on: the door on the right is open.",
+  "goal.3-c.h": "The chute has something for you. Or go on: the door is open.",
   "pic.d3cmoon": "One, one, one, one, one.",
   "s15.turn": "It has never looked the other way.",
   "fin.trace": "These are your words. Touch one, and paint over it.",
