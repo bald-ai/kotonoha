@@ -47,7 +47,9 @@ Rule for all of it: whoever only wants to go on never meets a new gate, a new te
 
 ---
 
-### Act III (owner: a3s4)
+# Act III (owner: a3s4)
+
+Everything under *Built* is on main since 24 December: 61afbd38 (names, presents, mixed signs, slips, upper street, sounds), bdfd455c (smoke over the sleeper), 4c3e0b95 (the street no longer locks when the fox fetches the lamp).
 
 ## III-1 One Passenger
 - **Best:** the headlamp paints the night, and the fox gets the station's stamp on its bottom.
