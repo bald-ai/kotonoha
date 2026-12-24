@@ -252,7 +252,7 @@ export class Play {
     await ctx.wait(1.6); audio.sfx('whoosh'); audio.sfx('creak'); void ctx.tween(1.2, (k) => { hall.hatch[0].rotation.z = 1.9 * k; hall.hatch[1].rotation.z = -1.9 * k; }, ease.out); void ctx.mood.to({ snowfall: 0.35 }, 2); for (const t of this.p.T.list) if (t.def.id !== 'cat' && t.def.id !== 'beru') t.show(false); if (this.p.T.paper) this.p.T.paper.visible = false;
     // whatever stands on the shelves hangs itself to an umbrella
     goods.list.forEach((l, i) => { goods.count(i, null, true); l.free = true; void ctx.wait(0.2 + (i * 0.37) % 4).then(() => this.lift(i)); }); for (let i = 0; i < 5; i++) { audio.sfx('wings', { gain: 0.8 }); await ctx.wait(1.0); }
-    await ctx.wait(1.3); // over the roof
+    await ctx.wait(0.7); // over the roof: nine seconds after the first pair of wings, as in the music
     this.moonT = 0; umb.fly(0.001, true); this.flight = -1; cats.hidden = true; cats.show(); her.nav = null; her.place([P.hatch[0] - 0.45, P.hatch[1] + 0.25, P.hatch[2] + 0.35], 0.6); beru.nav = null; beru.place([P.hatch[0] + 0.6, P.hatch[1] + 0.12, P.hatch[2] + 0.3], 0.5); her.settle('lookup'); her.scarf.mood = 'flag'; if (game.foxMind.here) { g.fox.show([P.hatch[0] - 1.75, P.hatch[1] + 0.02, P.hatch[2] + 0.55], 0.9); void g.fox.sit([P.hatch[0] - 1.75, P.hatch[1] + 0.02, P.hatch[2] + 0.55], { look: [6, 26, -40] }); } rabbit.visible = false; rabbit.settle('fly'); goods.list.forEach((l, i) => { goods.count(i, null, false); l.free = true; l.scale = 1.25; }); this.p.sky.moonAt('sky'); ctx.cam.cut('moon'); this.view = 'moon'; audio.cue('moon'); await ctx.wait(1.5); void her.play('wave'); void beru.play('wave'); await g.tell('d3c.home'); await ctx.until(() => this.moonT > 9.5); g.keep('moon', 'd3cmoon'); void beru.play('salute'); await ctx.until(() => this.moonT > 17.5);
     this.mark('flown'); this.empty(); her.nav = ctx.nav; beru.nav = ctx.nav; her.settle('stand'); her.scarf.mood = 'free'; her.place([2.6, 0, 0.9], -1.2); beru.place([0, 0, 0.35], Math.PI); beru.lookAt(null); beru.settle('stand'); if (game.foxMind.here) { g.fox.show([1.9, 0, 1.2], -1.2); g.fox.follow(); } cats.hidden = false; this.catBack(false); void ctx.mood.to({ wind: 0, snowfall: 0.12 }, 1); this.moonT = -1; this.p.sky.moonAt('hall'); ctx.cam.cut('main'); this.view = 'main'; audio.hush(0.15, 0.2); await ctx.wait(2.0); await g.tell('d3c.empty'); void this.show('one', 4.5); await ctx.wait(3.5); this.tagBeru.show(true); audio.hush(1, 5);
   }
@@ -349,7 +349,7 @@ export class Play {
     // she stands on the cat: it gives a little. On the other side the rest of it follows
     if (this.bridge.on && !this.busy) { const p = her.pos, on = this.gapped(); c.weight += ((on ? 1 : 0) - c.weight) * Math.min(1, dt * 6); c.stood = Math.max(0, Math.min(1, (p.x - c.pos.x) / Math.max(1, c.stretched))); if (on && her.act === null && her.base === 'stand') her.settle('stand'); if (p.x > 2.8 && p.y > 3) void this.across(); } else c.weight = 0;
     this.tuneT -= dt; if (this.tuneT <= 0) { this.tuneT = 0.25; this.tune(); } this.viewT -= dt; if (this.viewT <= 0 && !this.busy) { this.viewT = 0.25; const s = this.pick(); if (s !== this.view && !ctx.cam.moving) { this.view = s; void ctx.cam.play(s, 1.7); } }
-    if (this.bowl > 0) this.soup(dt);
+    if (this.bowl > 0) this.soup(dt); if (this.inside) this.stare(Math.min(dt, 0.05));
     this.live(dt); void shots;
   }
   /** The clockwork waltz has three states, and the cat plays along in the voice of its shape. */
@@ -358,6 +358,12 @@ export class Play {
     const room = !this.inside ? 0 : lit ? 2 : 1; if (room !== this.room) { this.room = room; audio.loop('clock', room === 0 ? 0 : room === 1 ? 0.34 : 0.16); audio.loop('fire', room === 2 ? 0.3 : 0); }
   }
   private mood = ''; private room = -1; private tuneT = 0;
+  /** The stove has two dials, and whoever has two dials looks at people. While it is cold they hang down, asleep. */
+  private stare(dt: number): void {
+    const { hall, ctx } = this.p, N = hall.needles, T = ctx.time, lit = hall.fire.visible, p = this.flight >= 0 ? null : this.her.pos;
+    for (let i = 0; i < 2; i++) { const q = i ? 1 : -1, sleep = Math.PI - q * 0.5, to = !lit ? sleep : p ? Math.atan2(P.stove[0] + q * 0.34 - p.x, p.y + 0.6 - 1.78) : 0.5 * Math.sin(T * 5 + i); const now = N[i].rotation.z; let d = (to - now) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; this.spin[i] = (this.spin[i] + d * 60 * dt) * Math.exp(-dt * 9); N[i].rotation.z = now + this.spin[i] * dt + (lit ? 0.0025 * Math.sin(T * 37 + i) : 0); }
+  }
+  private readonly spin = [0, 0];
   /** What goes on while nobody does anything. */
   private live(dt: number): void {
     const { beru, cats, g } = this.p, still = !this.busy && beru.act === null && !beru.walking; this.still += dt; if (this.toy > 0) { this.toy -= dt; if (this.her.walking && this.her.pos.x < 2.5) this.toy = 0; } if (this.inside && !this.is('flown')) beru.lookAt(this.her);

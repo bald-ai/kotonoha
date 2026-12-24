@@ -9,7 +9,7 @@ import type { Lights } from '../game/lamps';
 import { circle, curve, Geo, mix, rng, TAU, type Brush, type Part, type V2, type V3 } from '../kit/geo';
 import { C, G1, LEDGE, P } from './a3c.plan';
 
-export const OAK = '#8d6242', OAK_D = '#5d3f2f', OAK_L = '#b88a5c', WALL = '#cdb48f', IRON = '#3b3a44', LABEL = '#f3e8cd', ROPE = '#a08a62';
+export const OAK = '#8d6242', OAK_D = '#5d3f2f', OAK_L = '#b88a5c', WALL = '#e0b57a', IRON = '#3b3a44', LABEL = '#f3e8cd', ROPE = '#a08a62';
 const BRASS: Brush = { color: Q.goldLeaf, kind: 'metal' };
 const wood = (color = OAK, line: Brush['line'] = 'normal'): Brush => ({ color, kind: 'wood', line });
 
@@ -24,13 +24,15 @@ for (const x of [3.5, 4.75]) slot(x, G1 + 2.75, SHELF_Z); for (const x of [6.0, 
 for (const x of [-8.7, -7.4]) slot(x, 1.55, SHELF_Z); slot(-6.0, 1.55, SHELF_Z); slot(-3.2, 1.55, SHELF_Z); slot(-4.6, 1.55, SHELF_Z);
 for (const x of [-8.9, -7.2]) slot(x, LEDGE + 0.75, SHELF_Z); for (const x of [7.0, 8.7]) slot(x, LEDGE + 0.75, SHELF_Z);
 
+/** A few fronts were painted once, each by somebody else. */
+const PAINTED = ['#6f9a86', '#7f9fb5', '#b4664a', '#d0a04a', '#94708c', '#5f8f9a'];
 /** A chest of drawers in the wall: a label on every one, a knob under it. Some stand open, some are gone. */
 function drawers(g: Geo, x0: number, x1: number, y0: number, y1: number, z: number, n: number, m: number, word: number, seed: number, skip?: (x: number, y: number) => boolean): void {
   const r = rng(seed), dx = (x1 - x0) / n, dy = (y1 - y0) / m; g.box(x1 - x0 + 0.12, y1 - y0 + 0.12, 0.10, { ...wood(OAK_D), word }).move((x0 + x1) / 2, y0 - 0.06, z - 0.05);
   for (let i = 0; i < n; i++) for (let k = 0; k < m; k++) {
     const x = x0 + (i + 0.5) * dx, y = y0 + k * dy, a = r(); if (skip?.(x, y + dy / 2)) continue;
     if (a < 0.035) { g.box(dx * 0.86, dy * 0.80, 0.02, { color: '#2a2027', word, line: 'thin' }).move(x, y + dy * 0.1, z + 0.055); continue; }
-    const out = a > 0.95 ? 0.16 + 0.2 * r() : a > 0.88 ? 0.05 : 0; g.box(dx * 0.92, dy * 0.88, 0.07 + out, { color: mix(OAK, OAK_L, r()), kind: 'wood', word, line: 'thin' }).move(x, y + dy * 0.06, z + 0.05 + out / 2);
+    const out = a > 0.95 ? 0.16 + 0.2 * r() : a > 0.88 ? 0.05 : 0; g.box(dx * 0.92, dy * 0.88, 0.07 + out, { color: ((i * 7 + k * 5 + seed * 3) % 11 < 2 ? mix(PAINTED[(i * 3 + k + seed) % 6], OAK_L, 0.28) : mix(OAK, OAK_L, r())), kind: 'wood', word, line: 'thin' }).move(x, y + dy * 0.06, z + 0.05 + out / 2);
     const f = z + 0.088 + out; g.quad([-dx * 0.24, 0, 0], [dx * 0.24, 0, 0], [dx * 0.24, dy * 0.26, 0], [-dx * 0.24, dy * 0.26, 0], { color: LABEL, kind: 'matte', word, line: 'thin' }).move(x, y + dy * 0.54, f); g.box(0.045, 0.045, 0.04, { ...BRASS, word, line: 'thin' }).move(x, y + dy * 0.24, f + 0.01);
   }
 }
@@ -44,13 +46,13 @@ const CH = { on: 63 } as const;
 /** Lamp groups of Lights. */
 export const LG = { out: 0, low: 1, mid: 2, high: 3, top: 4, stove: 5, desk: 6, valley: 7, counter: 8 } as const;
 
-export interface Hall { door: Mesh; exit: Mesh; stoveDoor: Mesh; handle: Mesh; cup: Mesh[]; hatch: Mesh[]; flap: Mesh; rope: Mesh; fire: Mesh }
+export interface Hall { door: Mesh; exit: Mesh; stoveDoor: Mesh; handle: Mesh; cup: Mesh[]; hatch: Mesh[]; flap: Mesh; rope: Mesh; fire: Mesh; /** the two needles in the dials of the stove: its pupils */ needles: Mesh[] }
 
 export async function hall(ctx: SceneCtx, L: Lights): Promise<Hall> {
   const g = ctx.geo(201), r = rng(77), low = C.low, mid = C.mid, high = C.high;
   // ── the back wall, plaster between posts
   { const V = P.view; g.plate([[-10, 0], [10, 0], [10, G1], [-10, G1]], 0.1, { color: WALL, kind: 'matte', word: low, line: 'thin', holes: [[[V.x0, V.y0], [V.x1, V.y0], [V.x1, V.y1], [V.x0, V.y1]]] }).move(0, 0, -5.05).shade(0.86, 0.55); } { const [cx, cy] = P.round, R = P.roundR; g.plate([[-10, G1], [10, G1], [10, LEDGE], [-10, LEDGE]], 0.1, { color: WALL, kind: 'matte', word: mid, line: 'thin', holes: [circle(R, 40).map(([x, y]) => [cx + x, cy + y] as V2)] }).move(0, 0, -5.05).shade(1, 0.72); }
-  g.plate([[-10, LEDGE], [10, LEDGE], [10, 10.3], [1.6, 12.1], [-1.6, 12.1], [-10, 10.3]], 0.1, { color: WALL, kind: 'matte', word: high, line: 'thin' }).move(0, 0, -5.05).shade(1, 0.62);
+  g.plate([[-10, LEDGE], [10, LEDGE], [10, 10.3], [1.6, 12.1], [-1.6, 12.1], [-10, 10.3]], 0.1, { color: '#cf9f66', kind: 'matte', word: high, line: 'thin' }).move(0, 0, -5.05).shade(1, 0.62);
   // floor: broad boards, worn in the middle
   for (let i = 0; i < 15; i++) { const z = -4.75 + i * 0.5; g.box(20, 0.1, 0.48, { color: mix('#a5764e', '#8a5f40', r()), kind: 'wood', word: low, line: 'thin' }).move(0, -0.1, z); }
   await ctx.breathe();
@@ -118,7 +120,7 @@ function stove(g: Geo): void {
     g.lathe([[0, 0.30], [1.02, 0.30], [1.18, 0.42], [1.24, 0.9], [1.20, 1.5], [1.02, 2.0], [0.70, 2.32], [0.46, 2.42], [0.42, 2.62], [0.56, 2.70], [0.52, 2.78], [0, 2.80]], { sides: 30, ...I, crease: 36 }); for (const [y, R] of [[0.46, 1.21], [1.52, 1.21], [2.34, 0.68]]) g.tube(circle(R, 30).map(([a, b]) => [a, y, b] as V3), 0.045, { closed: true, sides: 6, ...BRASS, word: C.stove });
     for (const [a, b] of [[-0.75, 0.62], [0.75, 0.62], [-0.75, -0.62], [0.75, -0.62]]) g.lathe([[0.10, 0], [0.13, 0.03], [0.06, 0.14], [0.10, 0.34]], { sides: 9, ...BRASS, word: C.stove }).move(a, 0, b);
     // the face of it: a door with a grate, two dials above, a square pin where a handle was
-    g.tube(circle(0.52, 26).map(([a, b]) => [a * 0.95, 0.98 + b * 0.82, 1.20 - Math.abs(a) * 0.22] as V3), 0.05, { closed: true, sides: 6, ...BRASS, word: C.stove }); for (const s of [-1, 1]) { g.cyl(0.16, 0.16, 0.05, { sides: 16, color: '#f2e6c9', word: C.stove }).rotX(Math.PI / 2 - 0.35).move(s * 0.34, 1.78, 1.02); g.tube(circle(0.165, 16).map(([a, b]) => [s * 0.34 + a, 1.78 + b * 0.94, 1.07 - b * 0.34] as V3), 0.022, { closed: true, sides: 5, ...BRASS, word: C.stove, line: 'thin' }); g.rod([s * 0.34, 1.78, 1.10], [s * 0.34 - 0.07, 1.86, 1.08], 0.012, { color: INK.sumi, word: C.stove, sides: 4, line: 'thin' }); }
+    g.tube(circle(0.52, 26).map(([a, b]) => [a * 0.95, 0.98 + b * 0.82, 1.20 - Math.abs(a) * 0.22] as V3), 0.05, { closed: true, sides: 6, ...BRASS, word: C.stove }); for (const s of [-1, 1]) { g.cyl(0.16, 0.16, 0.05, { sides: 16, color: '#f2e6c9', word: C.stove }).rotX(Math.PI / 2 - 0.35).move(s * 0.34, 1.78, 1.02); g.tube(circle(0.165, 16).map(([a, b]) => [s * 0.34 + a, 1.78 + b * 0.94, 1.07 - b * 0.34] as V3), 0.022, { closed: true, sides: 5, ...BRASS, word: C.stove, line: 'thin' }); }
     g.box(0.12, 0.12, 0.24, { ...BRASS, word: C.stove, line: 'use' }).move(P.crank[0] - x, P.crank[1] - 0.06, P.crank[2] - z - 0.1);
   }).move(x, 0, z);
   // the chimney goes up behind the cupboard
@@ -161,6 +163,8 @@ function moving(ctx: SceneCtx): Hall {
   const hatch = [-1, 1].map((s, i) => { const m = mk(220 + i, C.high, (g) => { g.box(1.5, 0.05, 2.6, { color: '#cfe0ea', kind: 'glass', line: 'normal' }).move(s * -0.75, 0, 0); for (const x of [0, 0.75, 1.5]) g.box(0.07, 0.09, 2.6, wood(OAK_D)).move(s * -x, -0.01, 0); for (const z of [-1.3, 0, 1.3]) g.box(1.5, 0.09, 0.07, wood(OAK_D)).move(s * -0.75, -0.01, z); }); m.position.set(s * 1.52, 12.25, P.skylight[2]); return m; });
   const flap = mk(223, C.low, (g) => { g.box(0.9, 0.62, 0.04, { color: '#a9b4bd', kind: 'metal', line: 'use', bevel: 0.01 }).move(0, -0.62, 0); g.rod([-0.2, -0.5, 0.05], [0.2, -0.5, 0.05], 0.02, BRASS); }); flap.position.set(P.flap[0], P.flap[1] + 0.32, P.flap[2] - 0.13);
   const rope = mk(224, C.mid, (g) => { for (const s of [-1, 1]) g.tube([[s * 0.24, 0, 0], [s * 0.25, -1.9, 0.03], [s * 0.24, -G1 + 0.1, 0]], 0.02, { sides: 5, color: ROPE, line: 'use' }); for (let i = 1; i < 11; i++) g.rod([-0.26, -i * 0.35, 0], [0.26, -i * 0.35, 0], 0.024, { ...wood(OAK_L, 'use'), sides: 6 }); }); rope.position.set(P.rope[0], G1 + 0.05, -1.02); rope.scale.y = 0.04;
-  return { door, exit, stoveDoor, handle, cup, hatch, flap, rope, fire };
+  const needle = (g: Geo): void => { g.plate([[-0.022, -0.02], [0.022, -0.02], [0.011, 0.125], [0, 0.14], [-0.011, 0.125]], 0.012, { color: INK.sumi, kind: 'ink', line: 'thin' }); g.cyl(0.03, 0.03, 0.02, { sides: 9, ...BRASS, line: 'thin' }).rotX(Math.PI / 2).move(0, 0, 0.0); };
+  const needles = [-1, 1].map((q, i) => { const m = mk(225 + i, C.stove, needle); m.position.set(P.stove[0] + q * 0.34, 1.78, P.stove[2] + 1.085); m.rotation.set(-0.35, 0, Math.PI - q * 0.5); return m; });
+  return { door, exit, stoveDoor, handle, cup, hatch, flap, rope, fire, needles };
 }
 export { TAU };

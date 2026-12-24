@@ -101,7 +101,7 @@ export class Goods {
   readonly uJ = { value: new Float32Array(ROOM * 12) }; readonly uF = { value: new Float32Array(ROOM * 4) }; readonly uA = { value: new Float32Array(ROOM * 4) };
   private readonly now: Float32Array; private readonly vel: Float32Array; private readonly goal: Float32Array;
   /** Heavy things are slow, small ones quick. */ stiff = 15; bounce = 0.42;
-  constructor(readonly ctx: SceneCtx, ids: readonly string[], word: (i: number) => number, seed = 300, private readonly o: { pairs?: boolean; /** metres 本 makes it longer: lying, standing */ wide?: number; tall?: number } = {}) {
+  constructor(readonly ctx: SceneCtx, ids: readonly string[], word: (i: number) => number, seed = 300, private readonly o: { pairs?: boolean; /** metres 本 makes it longer: lying, standing */ wide?: number; tall?: number; /** too big for the table: how far down and back it steps */ giant?: V2 } = {}) {
     if (ids.length > ROOM) throw new Error(`Goods: at most ${ROOM} things`);
     const g = ctx.geo(seed); ids.forEach((id, i) => { const s = add(g, id, i, word(i)); this.list.push({ id, ...s, pos: [0, 0, 0], yaw: 0, roll: 0, scale: 1, on: true, stamp: null, t: 9, free: false }); });
     const m = goodsMaterials(ctx, { uJ: this.uJ, uF: this.uF, uA: this.uA }); const geo = g.bake(); this.mesh = ctx.prop(geo, { material: m.mat, shadow: false }); this.mesh.frustumCulled = false; if (o.pairs) { this.pair = ctx.prop(geo, { material: goodsMaterials(ctx, { uJ: this.uJ2, uF: this.uF, uA: this.uA }).mat, shadow: false }); this.pair.frustumCulled = false; this.pair.visible = false; }
@@ -125,10 +125,10 @@ export class Goods {
       const wing = Math.max(0, now[o + 5]), paw = Math.max(0, now[o + 6]), leg = Math.max(0, now[o + 7]), whl = Math.max(0, now[o + 8]); A[i * 4] = wing; A[i * 4 + 1] = paw; A[i * 4 + 2] = leg; A[i * 4 + 3] = whl;
       const ph = i * 1.7, S = l.on ? l.scale * Math.max(0.02, now[o + 4]) : 0, squash = 1 - vel[o + 4] * 0.035, hop = paw > 0.01 ? Math.max(0, Math.sin(T * 6 + ph)) * hold(T + ph, 4.4) * paw : 0;
       const paper = F[i * 4], yaw = l.yaw + paper * 1.05 * Math.sin(T * 1.7 + ph) + paw * 0.35 * Math.sin(T * 0.9 + ph) + leg * 0.4 * Math.sin(T * 1.3 + ph), roll = l.roll + paper * 0.10 * Math.sin(T * 1.7 + ph + 0.8) + leg * 0.05 * Math.sin(T * 5.2 + ph) + wing * 0.10 * Math.sin(T * 2.1 + ph) + whl * 0.012 * Math.sin(T * 31 + ph);
-      const x = l.pos[0] + (paw * 0.10 * Math.sin(T * 0.7 + ph) + leg * 0.12 * Math.sin(T * 0.8 + ph) + whl * 0.13 * Math.sin(T * 0.9 + ph)) * l.scale, y = l.pos[1] + (hop * 0.13 + paw * 0.055 + leg * 0.27 * S + wing * (0.20 + 0.05 * Math.sin(T * 2.7 + ph)) + whl * 0.088 * S), Z = l.pos[2] + now[o + 1] * 0.10;
+      const x = l.pos[0] + (paw * 0.10 * Math.sin(T * 0.7 + ph) + leg * 0.12 * Math.sin(T * 0.8 + ph) + whl * 0.13 * Math.sin(T * 0.9 + ph)) * l.scale, y = l.pos[1] + (hop * 0.13 + paw * 0.055 + leg * 0.27 * S + wing * (0.20 + 0.05 * Math.sin(T * 2.7 + ph)) + whl * 0.088 * S), big = this.o.giant && !l.free ? Math.max(0, Math.min(1, (now[o + 4] - 1.2) / 1.3)) : 0, Z = l.pos[2] + now[o + 1] * 0.10 - big * (this.o.giant?.[1] ?? 0);
       const step = two > 0.01 ? Math.sin(T * 6.4 + ph) : 0, side = two * S * (0.10 + 0.5 * Math.min(l.w, 1.3)), y2 = y + two * (0.30 * S + 0.16 * Math.max(0, -step) * l.scale); any = any || two > 0.01;
-      const c = Math.cos(yaw), s = Math.sin(yaw), cr = Math.cos(roll), sr = Math.sin(roll), q = i * 12, sx = S * (2 - squash), sy = S * squash;
-      J[q] = c * cr * sx; J[q + 1] = -c * sr * sy; J[q + 2] = s * S; J[q + 3] = x - side; J[q + 4] = sr * sx; J[q + 5] = cr * sy; J[q + 6] = 0; J[q + 7] = y + two * (0.30 * S + 0.16 * Math.max(0, step) * l.scale); J[q + 8] = -s * cr * sx; J[q + 9] = s * sr * sy; J[q + 10] = c * S; J[q + 11] = Z;
+      const down = big * (this.o.giant?.[0] ?? 0), c = Math.cos(yaw), s = Math.sin(yaw), cr = Math.cos(roll), sr = Math.sin(roll), q = i * 12, sx = S * (2 - squash), sy = S * squash;
+      J[q] = c * cr * sx; J[q + 1] = -c * sr * sy; J[q + 2] = s * S; J[q + 3] = x - side; J[q + 4] = sr * sx; J[q + 5] = cr * sy; J[q + 6] = 0; J[q + 7] = y - down + two * (0.30 * S + 0.16 * Math.max(0, step) * l.scale); J[q + 8] = -s * cr * sx; J[q + 9] = s * sr * sy; J[q + 10] = c * S; J[q + 11] = Z;
       if (this.pair) { const K2 = this.uJ2.value, on = two > 0.01 ? 1 : 0; for (let k = 0; k < 12; k++) K2[q + k] = k % 4 === 3 ? J[q + k] : J[q + k] * on; K2[q + 3] = x + side; K2[q + 7] = y2; }
     }
     if (this.pair) this.pair.visible = any && this.mesh.visible;

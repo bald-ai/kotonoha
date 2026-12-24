@@ -38,7 +38,7 @@ export class Chute {
   get have(): string[] { return [...this.save.have]; }
 
   async build(): Promise<void> {
-    const { ctx } = this.p, ids = LOST_THINGS.map((t) => t.id); for (let k = 0; k < ids.length; k += ROOM) { const part = ids.slice(k, k + ROOM), g = new Goods(ctx, part, () => 63, 310 + k, { pairs: true, wide: 1.9, tall: 1.25 }); g.mesh.visible = false; g.stiff = 17; part.forEach((id, i) => { g.list[i].on = false; this.item.set(id, { g, i }); }); this.goods.push(g); await ctx.breathe(); }
+    const { ctx } = this.p, ids = LOST_THINGS.map((t) => t.id); for (let k = 0; k < ids.length; k += ROOM) { const part = ids.slice(k, k + ROOM), g = new Goods(ctx, part, () => 63, 310 + k, { pairs: true, wide: 1.9, tall: 1.25, giant: [P.counterH, 1.55] }); g.mesh.visible = false; g.stiff = 17; part.forEach((id, i) => { g.list[i].on = false; this.item.set(id, { g, i }); }); this.goods.push(g); await ctx.breathe(); }
     // ten stamps of stone: a block, a knob. The sign stands on the front, because the print is under it
     const s = ctx.geo(320); s.paint({ word: 63 }); s.box(0.25, 0.27, 0.17, { color: INK.slate, bevel: 0.022, line: 'use' }); s.lathe([[0.075, 0.27], [0.06, 0.30], [0.05, 0.33], [0.075, 0.37], [0.07, 0.41], [0, 0.43]], { sides: 10, color: '#4a4e57' }); this.stamps = ctx.instances(s, ALL.map((_, i) => ({ at: this.seat(i) })), { live: true, shadow: false }); this.stamps.visible = false; this.stamps.frustumCulled = false;
     // the board with the tag: its name, as the lantern people write it, and 一 with a hollow
