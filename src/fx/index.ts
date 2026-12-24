@@ -16,6 +16,7 @@ import type { SceneCtx } from '../core/scene';
 import type { Fox } from '../chars';
 import { WORDS } from '../lang/words';
 import { Act, type ActDef } from './act';
+import { installLife } from './life';
 import { Magic } from './magic';
 import { prepare, probe, type Thing } from './probe';
 import { EXTRAS, GAGS } from './registry';
@@ -93,13 +94,15 @@ export let gags!: Gags;
 export function installFx(app: App, game?: { gag: unknown; extra: unknown }): Gags {
   fx = new Magic(app); gags = new Gags(app, fx);
   if (game) { game.gag = (sign: string, on: On) => gags.play(sign, on); game.extra = (sign: string, ctx: SceneCtx) => gags.extra(sign, ctx); }
-  const g = gags, m = fx; let warm = false;
+  const g = gags, m = fx; let warm = false; installLife(app);
   bus.on('scene:enter', () => attach()); bus.on('scene:backdrop', () => attach());
   const attach = (): void => {
     const c = app.ctx; if (!c) return; m.ctx = c; if (!m.signs) m.signs = new FloatingSigns(app);
     for (const x of [m.blobs.mesh, m.flakes.mesh]) c.scene.add(x); c.fx.add(m.marks.mesh, m.winds.mesh); app.chore(prepare(c), c);
   };
   bus.on('scene:leave', () => { g.stop(); });
+  // A word is found: the thing itself jumps for joy, and the picture breathes in.
+  bus.on('word:named', (e) => { const c = app.ctx; if (!c || c.id !== e.scene || app.input.lockNames.includes('scene')) return; const [x, y, z] = e.at; app.touch.pop({ x, y, z }, 1.9, c.cam); if (!c.cam.shot.eye) c.cam.breathe(0.8); });
   bus.on('step', (e) => m.step(e.who, e.surface, e.x, e.z));
   app.late.push((dt) => {
     if (m.ctx !== app.ctx) { if (m.ctx) { g.stop(); m.clear(); } m.ctx = null; attach(); }

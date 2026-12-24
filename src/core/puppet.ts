@@ -62,6 +62,8 @@ export class Puppet<N extends string = string> {
   /** Drawn into the characters' shadow map. */
   readonly shadow: Mesh;
   protected data = new Float32Array(JOINTS_MAX * 12);
+  /** Rest pose to world, 12 numbers per joint, as they are right now. Only to look at. */
+  get joints(): Float32Array { return this.data; }
 
   /** `surface`: GLSL as in worldMaterial(), for characters with a special skin. */
   constructor(readonly rig: Rig<N>, geometry: BufferGeometry, o: PuppetOptions = {}) {

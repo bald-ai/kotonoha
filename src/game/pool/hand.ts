@@ -100,7 +100,7 @@ export class Hand extends Performer<J, HandAct> {
   level = 0;
   private walkT = 0;
   constructor(word: number) {
-    super('hand', RIG as Rig<J>, model(word).bake(), 'cup');
+    super('hand', RIG as Rig<J>, model(word).bake(), 'cup'); this.greets = false;
     (this.body.mesh as Mesh).material = new RawShaderMaterial({
       name: 'hand of water', glslVersion: GLSL3, defines: { PUPPET: 1, JOINTS: JOINTS_MAX }, uniforms: { ...U, uJ: (this.body.mesh.material as RawShaderMaterial).uniforms.uJ, ...this.fx },
       vertexShader: WORLD_VERT, fragmentShader: WORLD_FRAG.replace('//#HEAD', () => HEAD_F).replace('//#SURFACE', () => SURFACE).replace('//#FRAG', () => FRAG),

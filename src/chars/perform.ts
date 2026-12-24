@@ -80,7 +80,7 @@ export abstract class Performer<J extends string, A extends string> extends Acto
     this.g = Object.fromEntries(rig.names.map((n, i) => [n, this.goals[i]])) as Record<J, Joint>;
     this.freq = new Float32Array(rig.names.length).fill(17); this.damping = new Float32Array(rig.names.length).fill(0.95); this.vel = new Float32Array(rig.names.length * 3);
     this.base = base;
-    this.wear(this.body);
+    this.wear(this.body); this.greets = true;
   }
   protected abstract readonly clips: Clips<never, A>;
   get acts(): A[] { return Object.keys(this.clips) as A[]; }

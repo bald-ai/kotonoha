@@ -147,6 +147,10 @@ export class CameraRig {
   /** A bump: 0.2 = a door slams, 1 = an earthquake. */
   shake(amount: number, seconds = 0.5): void { this.still = false; this.quake = Math.max(this.quake, amount); this.quakeT = seconds; }
 
+  /** The picture breathes in once: a little closer, and back. 1 = a word is right. Below 0 = a step back. */
+  breathe(k = 1): void { this.still = false; this.breathV += k * 0.16; }
+  private breath = -0; private breathV = -0;
+
   resize(w: number, h: number): void { this.still = false; this.w = w; this.h = h; const tall = this.aspect < 0.85; this.aspect = w / h; if (this.moving) this.write(this.b, this.shot); else if (tall !== this.aspect < 0.85 || this.shot.eye) this.write(this.s, this.shot); }
 
   private follow(dt: number, snap: boolean): void {
@@ -200,6 +204,7 @@ export class CameraRig {
     this.follow(dt, false);
     this.lx = this.ease1(this.lx, this.px * s[10], 2.4, dt, 5e-4); this.ly = this.ease1(this.ly, this.py * s[10], 2.4, dt, 5e-4);
     this.zoomNow = this.ease1(this.zoomNow, this.zoom, 8, dt, 1e-4);
+    if (this.breath !== 0 || this.breathV !== 0) { this.still = false; this.breathV -= (this.breath * 26 + this.breathV * 6) * dt; this.breath += this.breathV * dt; if (Math.abs(this.breath) < 2e-4 && Math.abs(this.breathV) < 2e-3) this.breath = this.breathV = 0; }
     if (this.quakeT > 0) { this.still = false; this.quakeT -= dt; if (this.quakeT <= 0) this.quake = 0; }
     this.apply();
     const h = Math.max(1e-3, 2 * Math.tan((s[5] * D) / 2) * this.dist), l = this.lastLook, k = this.look, dx = k.x - l.x, dy = k.y - l.y, dz = k.z - l.z;
@@ -212,7 +217,7 @@ export class CameraRig {
     this.version++;
     const s = this.s, cam = this.cam, free = 1 - s[13], par = Math.min(1, s[10] + free); // a fixed eye is exact on arrival: nothing left over from following, zooming or the pointer
     const yaw = s[3] + this.lx * 0.022 * par, pitch = s[4] - this.ly * 0.014 * par;
-    const half = Math.tan((s[5] * D) / 2), z = 1 + (this.zoomNow - 1) * free;
+    const half = Math.tan((s[5] * D) / 2), z = (1 + (this.zoomNow - 1) * free) * (1 + this.breath * free);
     this.dist = Math.max(s[7] / 2 / half, s[6] / 2 / (half * this.aspect)) / z;
     const w = this.share; this.look.set(s[0] + this.ox * w, s[1] + this.oy * w, s[2] + this.oz * w);
     if (s[14]) { const k = clamp(this.px + this.sway, -1, 1); this.sx = this.ease1(this.sx, k * s[14], 5, this.dt, 1e-4); this.look.x += Math.cos(yaw) * this.sx; this.look.z -= Math.sin(yaw) * this.sx; } else this.sx = 0;

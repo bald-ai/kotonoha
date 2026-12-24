@@ -65,6 +65,8 @@ export function loosen(...list: readonly object[]): void {
 export class Motion {
   // (born with a fraction, set to its true value at once: see Joint in puppet.ts)
   t = 0.5; yaw = 0.5; speed = 0.5; scale = 0.5; gait = 0.5; walked = 0.5; air = 0.5; lookYaw = 0.5; lookPitch = 0.5; eyeLevel = 0.5; stride = 0.5;
+  /** Seconds that a glance still lasts. */
+  glance = 0.5;
   /** Steered by keys or a stick: direction on the ground. */
   mx = 0.5; mz = 0.5;
   /** A hop: 1 at its start .. 0 over, and its height. */
@@ -76,7 +78,7 @@ export class Motion {
   lastStep = 0;
   constructor() {
     this.speed = 2.5; this.scale = 1; this.eyeLevel = 0.9; this.stride = 0.55;
-    this.t = this.yaw = this.gait = this.walked = this.air = this.lookYaw = this.lookPitch = this.mx = this.mz = this.jump = this.jumpH = this.stuck = this.walkSpeed = this.stopNear = 0;
+    this.t = this.yaw = this.gait = this.walked = this.air = this.lookYaw = this.lookPitch = this.mx = this.mz = this.jump = this.jumpH = this.stuck = this.walkSpeed = this.stopNear = this.glance = 0;
   }
 }
 
@@ -120,6 +122,9 @@ export class Actor {
   private retried = false;
   private lookTo: { readonly pos: Vector3; readonly eyeLevel?: number } | null = null;
   private lookFix: Vector3 | null = null;
+  private glanceTo: { readonly pos: Vector3; readonly eyeLevel?: number } | null = null;
+  /** Answers when somebody bows to it (src/game/greet.ts). Things that only move like people don't. */
+  greets = false;
 
   constructor(readonly name: string) { this.root.name = name; this.t = (name.length * 1.7 + name.charCodeAt(0) * 0.13) % 10; }
 
@@ -141,6 +146,8 @@ export class Actor {
   /** Seconds until arrival, roughly. */
   get remaining(): number { return this.walking ? this.path.length() / Math.max(0.1, this.mo.walkSpeed) : 0; }
 
+  /** Where it is going. false = nowhere. */
+  bound(out: Vector3): boolean { const p = this.path, i = (p.n - 1) * 3; if (!this.arrive || i < 3) return false; out.set(p.pts[i], p.pts[i + 1], p.pts[i + 2]); return true; }
   /** Walk there, around things. Resolves true on arrival, false when something else interrupts. */
   walkTo(to: Spot, o: WalkOptions = {}): Promise<boolean> {
     if (this.crossing) return Promise.resolve(false);
@@ -169,6 +176,10 @@ export class Actor {
     this.lookTo = null; this.lookFix = null;
     if (s) { if ('pos' in s) this.lookTo = s; else this.lookFix = spotOf(s, this.pos.y + 1, new Vector3()); }
   }
+  /** Looks at somebody for a moment, and then again at whatever it was looking at: nobody has to put lookAt() back. Over the shoulder, if need be. */
+  regard(s: { readonly pos: Vector3; readonly eyeLevel?: number }, seconds = 2): void { this.glanceTo = s; this.mo.glance = seconds; }
+  /** Has anybody told it what to look at? */
+  get watching(): boolean { return this.lookTo !== null || this.lookFix !== null; }
   /** Direct control (keys, stick): direction on the ground with length 0..1. Overrides a walk in progress. */
   steer(x: number, z: number): void { const m = this.mo; m.mx = x; m.mz = z; if ((x || z) && this.arrive) this.stop(); }
 
@@ -180,7 +191,8 @@ export class Actor {
     if (this.arrive && !this.crossing) want = this.followPath(dt);
     else if ((m.mx !== 0 || m.mz !== 0) && !this.crossing) want = this.steered(dt);
     else if (!Number.isNaN(m.turn) && turned(m, dt)) { const f = this.turned; this.turned = null; if (f) f(); }
-    const step = pace(m, want, dt), l = this.lookTo; eyes(m, this.pos, l ? l.pos : this.lookFix, l ? l.eyeLevel ?? 0.9 : 0, dt);
+    if (m.glance > 0 && (m.glance -= dt) <= 0) this.glanceTo = null;
+    const step = pace(m, want, dt), l = this.glanceTo ?? this.lookTo; eyes(m, this.pos, l ? l.pos : this.lookFix, l ? l.eyeLevel ?? 0.9 : 0, dt);
     if (step) { stepEvent.who = this.name; stepEvent.surface = this.surface; stepEvent.x = this.pos.x; stepEvent.z = this.pos.z; bus.emit('step', stepEvent); }
     this.animate(dt);
     this.sync();
@@ -290,7 +302,7 @@ function eyes(m: Motion, pos: Vector3, at: Vector3 | null, up: number, dt: numbe
   if (at) {
     const dx = at.x - pos.x, dz = at.z - pos.z, d = len2(dx, dz);
     y = angleDiff(m.yaw, Math.atan2(dx, dz));
-    if (Math.abs(y) > 2.2) y = 0; else y = Math.max(-1.1, Math.min(1.1, y));
+    if (Math.abs(y) > 2.2 && m.glance <= 0) y = 0; else y = Math.max(-1.1, Math.min(1.1, y));
     p = Math.max(-0.5, Math.min(0.5, -Math.atan2(at.y + up - (pos.y + m.eyeLevel), Math.max(d, 0.3))));
   }
   m.lookYaw = damp(m.lookYaw, y, 6, dt); m.lookPitch = damp(m.lookPitch, p, 6, dt);

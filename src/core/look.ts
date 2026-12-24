@@ -52,6 +52,26 @@ vec2 revX(int ch) { vec4 r = uRevX[ch >> 1]; return (ch & 1) == 0 ? r.xy : r.zw;
  */
 export const SOFT = /* glsl */ `
 uniform vec4 uSoft[6];
+/* Grass, twigs and hanging leaves make room for her and the fox and close again behind them. p = a point that sways, s = how much. */
+uniform vec4 uHer[2];
+vec3 room(vec3 p, float s) {
+  vec3 o = vec3(0.);
+  for (int i = 0; i < 2; i++) {
+    vec3 d = p - uHer[i].xyz; float R = i == 0 ? .66 : .5, q = dot(d.xz, d.xz) / (R * R); if (uHer[i].w <= 0. || q >= 1. || d.y < -.35 || d.y > 1.35) continue;
+    float f = (1. - q) * min(s * 1.6, 1.); o.xz += d.xz / (length(d.xz) + .06) * f * .30; o.y -= f * .15;
+  }
+  return o;
+}
+/* What the pointer is on swells a little, as if the sheet bulged under a finger, and gives way when it is pressed (src/core/touch.ts).
+   uTouch[0], [1] middle and radius of the thing now and of the one before (0 = none) · [2] swell and lift of the first, of the second. */
+uniform vec4 uTouch[3];
+vec3 felt(vec3 p) {
+  for (int i = 0; i < 2; i++) {
+    vec4 t = uTouch[i]; if (t.w <= 0.) continue; vec3 d = p - t.xyz; float q = dot(d, d) / (t.w * t.w); if (q >= 1.) continue;
+    vec2 s = i == 0 ? uTouch[2].xy : uTouch[2].zw; float f = (1. - q) * (1. - q); p += (d - uFwd * dot(d, uFwd)) * f * s.x; p.y += f * s.y;
+  }
+  return p;
+}
 vec3 soft(vec3 p) {
   vec4 a = uSoft[0], b = uSoft[1], s = uSoft[2], l = uSoft[4], w = uSoft[5]; vec3 d = p - a.xyz; float far = length(d.xz), h = d.y, u = clamp(h / b.x, 0., 1.6);
   float k = (1. - smoothstep(a.w, b.y, far)) * (1. - smoothstep(1.7, 2.4, h / b.x)); if (k <= 0.) return p;
@@ -97,7 +117,7 @@ void main() {
 #endif
   n = normalize(n);
   float sw = ax.y / 255.;
-  if (sw > 0. && ax.z != 2.) wp += windAt(wp, sw, phase);
+  if (sw > 0. && ax.z != 2.) wp += windAt(wp, sw, phase) + room(wp, sw);
 
   // Constants per word channel; the wave front lifts things a little as it passes.
   int ch = int(ax.x + .5);
@@ -112,7 +132,10 @@ void main() {
 #ifdef PUPPET
   if (uSoft[0].w > 0. && uSoft[1].w > .5) wp = soft(wp);
 #else
-  if (uSoft[0].w > 0. && uSoft[1].w < .5 && ax.z != 2. && ax.z != 8. && ax.z != 9. && ax.z != 14. && ax.z != 15. && ax.z != 19. && (uSoft[1].z < 0. || ax.z == 1. || floor(ax.w * .25) == uSoft[1].z)) wp = soft(wp);
+  if (uSoft[0].w + uTouch[0].w > 0. && ax.z != 2. && ax.z != 8. && ax.z != 9. && ax.z != 14. && ax.z != 15. && ax.z != 19.) {
+    if (uSoft[0].w > 0. && uSoft[1].w < .5 && (uSoft[1].z < 0. || ax.z == 1. || floor(ax.w * .25) == uSoft[1].z)) wp = soft(wp);
+    if (uTouch[0].w > 0.) wp = felt(wp);
+  }
 #endif
 #endif
   vCol = col; vN = n; vAux = vec4(ax.w, sw, ax.z, weight); vUv = uv;
@@ -456,19 +479,25 @@ export const WIPE_FRAG = /* glsl */ `
 precision highp float;
 uniform sampler2D uSheet; uniform float uAspect; uniform vec3 uPaper; uniform vec3 uInk;
 uniform vec4 uWipe;      // x = how far the ink has closed 0..1, y = angle, z = 0 paper .. 1 ink, w = seed
+uniform vec4 uSoak;      // xy = where she is in the picture, z = 1: the white runs together towards her, and the next place soaks out of the paper from where she stands. 0 = the three strokes
 in vec2 vUv; out vec4 o;
 float sat(float x) { return clamp(x, 0., 1.); }
 float hairs(float x) { float i = floor(x), f = x - i; f = f * f * (3. - 2. * f); return mix(fract(sin(i * 12.71) * 4375.85), fract(sin((i + 1.) * 12.71) * 4375.85), f); }      // bristles of a flat brush
 void main() {
   vec4 pap = texture(uSheet, vec2(vUv.x * uAspect, vUv.y) * 900. / 1024. + uWipe.w); float gr = pap.r - .5, lob = pap.g - .5;
   float a = sin(uWipe.y * 3.) * .18, cs = cos(a), sn = sin(a), dir = cos(uWipe.y) < 0. ? -1. : 1., m = 0., rim = 0., hair = 0.; vec2 c = (vUv - .5) * vec2(uAspect, 1.), r = vec2(c.x * cs + c.y * sn, c.y * cs - c.x * sn);
-  for (int i = 0; i < 3; i++) {
+  if (uSoak.z > .5) {
+    vec2 q = (vUv - uSoak.xy) * vec2(uAspect, 1.), u = q / (length(q) + 1e-4); float far = length(max(uSoak.xy, 1. - uSoak.xy) * vec2(uAspect, 1.)), sd = uWipe.w * 90., R = (1. - uWipe.x) * (far + .30);
+    float run = hairs(u.x * 4. + sd) * .42 + hairs(u.y * 4. + sd * 2.) * .42 + hairs(u.x * 15. + u.y * 9. + sd * 3.) * .26 + hairs(u.y * 37. - u.x * 23. + sd * 5.) * .10 + lob * .9 + gr * .10;     // along the fibres it runs further
+    float e = length(q) - R + (run - .6) * (.04 + .24 * min(R, .9)) * min(R * 5., 1.); m = smoothstep(0., .004, e); hair = .5 + gr;
+    rim = m * (exp(-max(e, 0.) / .007) * 3.4 + exp(-max(e, 0.) / .045) * .9);     // what the water has carried along dries at the edge
+  } else for (int i = 0; i < 3; i++) {
     float d = i == 1 ? -dir : dir, y = r.y - (1. - float(i)) * .44, t = sat((uWipe.x - float(i) * .23) / .54), sd = uWipe.w * 90. + float(i) * 17., H = uAspect * .5 + .36;
     float h = hairs(y * 46. + sd) * .55 + hairs(y * 150. + sd * 3.) * .45, f = mix(-H, H, t * t * (3. - 2. * t)) - r.x * d + (h - .5) * .20 + lob * .10, e = min(f, (.30 - (i == 0 ? max(-y, 0.) : i == 2 ? max(y, 0.) : abs(y)) + lob * .06) * 1.6);      // the outer strokes run off the sheet
     float k = smoothstep(0., .005, e) * (1. - .92 * smoothstep(.56, .74, h) * exp(-max(f, 0.) / .10) * step(t, .995)); m = 1. - (1. - m) * (1. - k); rim = rim * (1. - .75 * k) + smoothstep(-.010, .0, e) * exp(-max(e, 0.) / .012); hair = mix(hair, h, k);
   }
   if (uWipe.x > .999) m = 1.;
-  o = vec4(mix(uPaper * (1. + gr * .06 - .05 * hair) * (1. - .16 * sat(rim)), uInk * (.80 + .55 * hair + .3 * gr), uWipe.z) * m, 1. - (1. - m) * (1. - .30 * sat(rim) * (1. - m)));
+  o = vec4(mix(uPaper * (1. + gr * .06 - .05 * hair) * (1. - .16 * min(rim, 4.5)), uInk * (.80 + .55 * hair + .3 * gr), uWipe.z) * m, 1. - (1. - m) * (1. - .30 * sat(rim) * (1. - m)));
 }`;
 
 /** Only used when the screen has more pixels than we paint: stretches the finished print to the screen's own resolution. */

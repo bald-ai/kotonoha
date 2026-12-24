@@ -107,7 +107,7 @@ ${AIR_GLSL}
 ${SOFT}
 out vec3 vS; out vec4 vP; out vec3 vC;
 void main() {
-  mat4 M = modelMatrix; M[0][3] = 0.; vec3 c = (M * vec4(position.xyz, 1.)).xyz, w = c + sway(c, aTan.w); if (uSoft[0].w > 0. && uSoft[1].w < .5) w = soft(w); float ms = length(M[1].xyz);
+  mat4 M = modelMatrix; M[0][3] = 0.; vec3 c = (M * vec4(position.xyz, 1.)).xyz, w = c + sway(c, aTan.w); if (aTan.w > 0.) w += room(c, aTan.w); if (uSoft[0].w > 0. && uSoft[1].w < .5) w = soft(w); if (uTouch[0].w > 0.) w = felt(w); float ms = length(M[1].xyz);
   float d = dot(w - uEye, uFwd);
   vec4 v = viewMatrix * vec4(w, 1.);
   vec3 t = mat3(viewMatrix) * (mat3(M) * aTan.xyz); vec2 q = normalize(t.xy + vec2(1e-5, 0.)), n = vec2(-q.y, q.x);
@@ -135,5 +135,5 @@ void main() {
 let mat: RawShaderMaterial | null = null;
 /** The one material all strokes share. */
 export const strokeMaterial = (): RawShaderMaterial => (mat ??= paintMaterial(VERT, FRAG, {
-  uTime: U.uTime, uLook: U.uLook, uViewH: view.height, uWind: U.uWind, uAir: U.uAir, uFog: U.uFog, uEye: U.uEye, uFwd: U.uFwd, uInk: U.uInk, uPaper: U.uPaper, uNoise: U.uNoise, uRev: U.uRev, uRevX: U.uRevX, uSoft: U.uSoft,
+  uTime: U.uTime, uLook: U.uLook, uViewH: view.height, uWind: U.uWind, uAir: U.uAir, uFog: U.uFog, uEye: U.uEye, uFwd: U.uFwd, uInk: U.uInk, uPaper: U.uPaper, uNoise: U.uNoise, uRev: U.uRev, uRevX: U.uRevX, uSoft: U.uSoft, uHer: U.uHer, uTouch: U.uTouch,
 }));

@@ -49,6 +49,8 @@ export class Voice {
   /** Which of its places the next sign goes to (stone folk with `stamps`). Set it when a sign has a place of its own. */
   n = 0;
   private open: Said | null = null;
+  /** What it said last. */
+  private last: { at: Where; line: SayLine; spot: V3 | null } | null = null;
   constructor(readonly stage: Stage, readonly def: SpeakerDef) {}
   private static queue = new WeakMap<Stage, Promise<void>>();
 
@@ -72,6 +74,7 @@ export class Voice {
       } };
     st.saidHere.push({ at, line: say }); if (st.saidHere.length > 40) st.saidHere.shift();
     game.lex.see(l.text, `${st.place}:${d.id}.${l.text.replace(/[\s、。！？…]/g, '').slice(0, 6)}`, { heard: true, words: ids }); // another sentence is another clue
+    this.open?.close(); this.last = { at, line: say, spot: null };
     const s = game.ui.say(at, say); this.open = s;
     let over = false;
     void s.done.then(() => { over = true; });
@@ -86,9 +89,21 @@ export class Voice {
     whereTo(d.at, p);
     const at: V3 = spots.length ? spots[this.n % spots.length] : [p.x + 0.2 + (this.n % 2) * 0.75, st.ctx.player.pos.y, p.z + 0.9 + (this.n % 3) * 0.12];
     this.n++;
+    this.last = { at, line: { who: 'stone', text: taken ? '' : text, romaji: '' }, spot: at };
     await st.signs.stamp(text, at, { ...(d.stampSize ? { size: d.stampSize } : {}), ...(d.stampLean ? { lean: d.stampLean } : {}), taken, where: d.id });
     st.saidHere.push({ at, line: { who: 'stone', text: taken ? '' : text, romaji: '' } });
     await st.ctx.wait(0.5);
+  }
+  /**
+   * The last thing it said here, once more, because she asked by bowing to it. Nothing waits for it, nothing in the place answers to it, and it counts as no new clue.
+   * Stone people look at what they have cut: the place comes back. null = it has said nothing yet, or is just speaking.
+   */
+  again(): { spot: V3 | null } | null {
+    const l = this.last; if (!l || this.open) return null; if (l.spot) return l;
+    const { onBeat: _, hold: __, ...line } = l.line, d = this.def, st = this.stage, units = heardBeats(line.text, line.romaji).flat().map((b) => signsIn(b.text).join(''));
+    const s = game.ui.say(l.at, { ...line, onBeat: (n) => { const sign = units[n] ?? '', pan = st.pan(d.at), note = d.notes !== false && !!sign && scriptOfText(sign) !== 'kanji'; audio.sfx('say', { who: voice(d.folk), pan, gain: note ? 0.4 : 0.8, pitch: (d.pitch ?? 0) + ((n * 5) % 7) - 3 }); if (note) audio.beat(sign, 0.45, pan); } });
+    this.open = s; void s.done.then(() => { if (this.open === s) this.open = null; }); void st.ctx.until(() => this.open !== s || st.ctx.gone || p.copy(whereTo(d.at, p)).distanceTo(st.ctx.player.pos) > 16).then(() => { if (this.open === s) s.close(); });
+    return l;
   }
   /** Stop in the middle of the line. */
   hush(): void { this.open?.close(); }

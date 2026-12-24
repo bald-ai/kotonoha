@@ -273,6 +273,12 @@ export class Nav {
     for (let i = 0; i < this.blocks.length; i++) { const b = this.blocks[i]; if (b.on && y >= b.y0 && y <= b.y1 && blockDist(b, x, z) < BODY - 0.02) return false; }
     return true;
   }
+  /** Some usable spot with at least `room` metres (up to 1.2) of floor around it. u = 0..1 says which one. */
+  some(u: number, room: number, out: P3): boolean {
+    if (!this.ready()) return false;
+    for (let k = 0, n = Math.floor(u * this.N) % this.N; k < 90; k++, n = (n + 7) % this.N) if (this.ok[n] && this.clr[n] >= room) { out.x = this.X(n); out.y = this.ny[n]; out.z = this.Z(n); return true; }
+    return false;
+  }
   /** Moves p to the closest usable spot, reachable from `from` if given. False when there is no floor at all. */
   snap(p: P3, from?: P3): boolean {
     if (!this.ready()) return false;

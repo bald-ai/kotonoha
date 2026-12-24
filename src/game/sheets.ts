@@ -63,6 +63,9 @@ const V_BODY = /* glsl */ `
   hang = (modelMatrix * vec4(hang, 1.)).xyz;
   float px = uPaper2.x / max(1., dot(hang - uEye, uFwd));
   float size = iTint.a * max(1., uPaper2.y / max(1., iTint.a * px)), cord = iInk.w * size / iTint.a;
+  // The pointer is on it: it leans towards us, a little larger, like a page that wants to be taken.
+  float lure = 0.; for (int i = 0; i < 2; i++) if (uTouch[i].w > 0. && distance(hang, uTouch[i].xyz) < size + cord + .12) lure = i == 0 ? uTouch[2].x : uTouch[2].z; lure *= 8.;
+  size *= 1. + lure * .11;
   bool line = position.z > .5;
   vec2 q2 = line ? vec2(position.x * 1.1 / px, -cord * position.y) : mix(slip.xy, position.xy, iInk.z) * size - vec2(0., cord);
   float ph = iaux.y * .0246, along = -q2.y / (size + cord + .001);
@@ -72,7 +75,7 @@ const V_BODY = /* glsl */ `
   float b = (sin(uTime * 1.3 + ph * 1.7) * .12) * (.4 + gust) + iAct.y * .6 * cos(uTime * 4.1 + ph);
   a += iAct.x * .14 * sin(uTime * 47. + ph * 9.);
   float hung = step(.001, iInk.w);
-  a *= mix(.45, 1., hung); b *= mix(.35, 1., hung);
+  a *= mix(.45, 1., hung); b *= mix(.35, 1., hung); b -= lure * .20; a += lure * .05 * sin(uTime * 9. + ph);
   vec3 q = vec3(q2, 0.);
   float bend = line ? 0. : (slip.z * slip.z - .3) * .10 * size + sin(uTime * 2.3 + ph + slip.w * 3.) * .035 * size * (1. - slip.w) * (.6 + gust) + iAct.x * .03 * size * sin(uTime * 61. + slip.w * 7.);
   q.z += bend;

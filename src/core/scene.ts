@@ -118,6 +118,8 @@ export class SceneCtx {
   private owned: { dispose(): void }[] = [];
   private offs: (() => void)[] = [];
   readonly halos = new Halos();
+  /** No birds and fireflies here (src/fx/life.ts). Set it in build(). */
+  quiet = false;
   private chans = new Map<string, number>();
 
   constructor(readonly app: App, readonly def: SceneDef) {

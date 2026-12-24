@@ -121,7 +121,7 @@ out vec2 vLf; flat out vec2 vLs;
 vec3 leafSway(vec3 p, float sw) { float along = dot(p.xz, uWind.xz), gust = .5 + .5 * sin(uWind.w * 1.1 - along * .35 + sin(uWind.w * .37 + p.x * .11) * 2.), lean = uWind.y * (.35 + .65 * gust), fl = sin(uTime * 5.3 + dot(p, vec3(2.1, 1.3, 1.7))) * .35 + sin(uTime * 2.1 + dot(p, vec3(.9, .4, 1.1))) * .65; return vec3(uWind.x, 0., uWind.z) * sw * (lean * .55 + fl * .10 * (.3 + uWind.y)) + vec3(0., sw * fl * .05 * (.3 + uWind.y) - sw * lean * .10, 0.); }`;
 /** Replaces what the world shader worked out for a plain vertex: centre of the leaf, wind, then a card in the picture plane. */
 const VERT_BODY = /* glsl */ `
-  { mat4 M = modelMatrix; float open = 1. - M[0][3], gr = 1.; M[0][3] = 0.; vec3 at = (M * vec4(iPos.xyz, 1.)).xyz, c = at + leafSway(at, sw);
+  { mat4 M = modelMatrix; float open = 1. - M[0][3], gr = 1.; M[0][3] = 0.; vec3 at = (M * vec4(iPos.xyz, 1.)).xyz, c = at + leafSway(at, sw) + room(at, sw);
     if (iRot.w > .5) { gr = clamp((vRev.w - distance(at, vRev.xyz) - iRot.z * 1.3) / 1.5, 0., 1.); if (vRevX.x < 0.) gr = 1. - gr; gr -= 1.; gr = 1. + gr * gr * (2.7 * gr + 1.7); }
     float ra = iRot.x * 6.2832 + sw * (.25 + uWind.y) * .55 * sin(uTime * 2.3 + iPos.x * 3. + iPos.y * 2.), cs = cos(ra), sn = sin(ra);
     //#LEAF
@@ -162,7 +162,7 @@ ${AIR_GLSL}
 ${SOFT}
 out vec2 vP; out vec4 vC; flat out vec2 vS;
 void main() {
-  float sw = aux.y / 255.; mat4 M = modelMatrix; float open = 1. - M[0][3]; M[0][3] = 0.; vec3 c = (M * vec4(iPos.xyz, 1.)).xyz; c += sway(c, sw); if (uSoft[0].w > 0. && uSoft[1].w < .5) c = soft(c); float d = dot(c - uEye, uFwd);
+  float sw = aux.y / 255.; mat4 M = modelMatrix; float open = 1. - M[0][3]; M[0][3] = 0.; vec3 c = (M * vec4(iPos.xyz, 1.)).xyz; c += sway(c, sw) + room(c, sw); if (uSoft[0].w > 0. && uSoft[1].w < .5) c = soft(c); if (uTouch[0].w > 0.) c = felt(c); float d = dot(c - uEye, uFwd);
   float ra = iRot.x * 6.2832 + sw * .4 * sin(uTime * 2.1 + iPos.x * 3. + iPos.y * 2.), cs = cos(ra), sn = sin(ra);
   vec4 v = viewMatrix * vec4(c, 1.); vec2 q = position.xy * vec2(iRot.y, 1.) * iPos.w * open * length(M[1].xyz); v.xy += vec2(q.x * cs - q.y * sn, q.x * sn + q.y * cs);
   float white = uNight.y * smoothstep(.3, .9, (iNor.y - 128.) / 127.) * .8;
@@ -180,4 +180,4 @@ void main() {
   al *= vC.a * (.70 + .5 * h); if (al < .02) discard;
   o = vec4(vC.rgb * al, al);
 }`;
-export const needleMaterial = (): RawShaderMaterial => (ink ??= paintMaterial(INK_VERT, INK_FRAG, { uTime: U.uTime, uLook: U.uLook, uWind: U.uWind, uAir: U.uAir, uFog: U.uFog, uNight: U.uNight, uEye: U.uEye, uFwd: U.uFwd, uInk: U.uInk, uRev: U.uRev, uRevX: U.uRevX, uSoft: U.uSoft }));
+export const needleMaterial = (): RawShaderMaterial => (ink ??= paintMaterial(INK_VERT, INK_FRAG, { uTime: U.uTime, uLook: U.uLook, uWind: U.uWind, uAir: U.uAir, uFog: U.uFog, uNight: U.uNight, uEye: U.uEye, uFwd: U.uFwd, uInk: U.uInk, uRev: U.uRev, uRevX: U.uRevX, uSoft: U.uSoft, uHer: U.uHer, uTouch: U.uTouch }));

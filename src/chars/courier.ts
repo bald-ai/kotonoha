@@ -14,6 +14,7 @@ import { Object3D, Vector3 } from 'three';
 import type { BufferAttribute } from 'three';
 import { CH_ALWAYS, Geo, curve, deg, mix, type Col, type V3 } from '../kit/geo';
 import { INK as INKS, PIGMENT as P } from '../core/look-palette';
+import { U } from '../core/materials';
 import { Rig } from '../core/puppet';
 import { CH } from './channels';
 import { Performer, TAU, bump, dice, hold, ramp, wave, type Clips } from './perform';
@@ -130,7 +131,7 @@ function model(look: CourierLook, dark: boolean): Geo {
 const BLANK = 'if (kind != 11) { float rim = 1. - abs(dot(N, normalize(uEye - W))); tone = 1. - (1. - ink * .16) * (1. - wash) * (1. - extra) * (1. - .17 * smoothstep(.40, .90, rim)); }';      // and a breath of grey where she turns away from us: round, not cut out
 
 /** Everything she can do. Poses without an end can be settled into. */
-export type CourierAct = 'stand' | 'sit' | 'holdOut' | 'carry' | 'aloft' | 'sleep' | 'look' | 'shiver' | 'tug' | 'pat' | 'bow' | 'reach' | 'hang' | 'write' | 'surprise' | 'delight' | 'hug' | 'give' | 'shy' | 'sad' | 'wave' | 'knock' | 'mitten' | 'nod' | 'shake' | 'think' | 'peek' | 'stumble'
+export type CourierAct = 'snowhat' | 'hatfix' | 'stand' | 'sit' | 'holdOut' | 'carry' | 'aloft' | 'sleep' | 'look' | 'shiver' | 'tug' | 'pat' | 'bow' | 'reach' | 'hang' | 'write' | 'surprise' | 'delight' | 'hug' | 'give' | 'shy' | 'sad' | 'wave' | 'knock' | 'mitten' | 'nod' | 'shake' | 'think' | 'peek' | 'stumble'
   | 'read' | 'upside' | 'show' | 'lookup' | 'grab' | 'slapped' | 'empty' | 'warm' | 'hands' | 'point' | 'check' | 'take' | 'around' | 'boot' | 'plough' | 'breath' | 'palm';
 export type Headwear = 'hat' | 'back' | 'hood' | 'none';
 
@@ -218,6 +219,10 @@ export class Courier extends Performer<J, CourierAct> {
     pat: { d: 1.7, f: (p, t) => { const k = hold(t, 0.05, 0.3, 1.3, 1.65), tap = Math.abs(wave(t, 1.6)) * hold(t, 0.35, 0.45, 1.15, 1.25); p.arm(1, -0.15 * k, 0.30 * k - 0.24 * tap * k, 0.55 * k); p.g.chest.rz = -0.06 * k; p.g.head.ry = 0.75 * k; p.g.head.rx = 0.34 * k; p.g.bag.rz = -0.10 * tap; }, eyes: false },
     // the bow: she does it to stones, post boxes and teapots. From the hips, eyes down, a beat longer than you expect.
     bow: { d: 1.75, f: (p, t) => { const k = hold(t, 0.05, 0.45, 1.05, 1.55); p.g.hips.rx = 0.30 * k; p.g.chest.rx = 0.62 * k; p.g.head.rx = 0.22 * k; p.g.hips.z = -0.035 * k; p.both(-0.42 * k, -0.02, 0.05); p.g.eyes.sy = 1 - 0.93 * hold(t, 0.25, 0.4, 1.0, 1.15); p.g.hem.rx = -0.18 * k; }, eyes: false },
+    // snow on the hat: off it comes, two shakes, and on again. The snow flies in src/game/greet.ts
+    snowhat: { d: 2.9, f: (p, t) => { const k = hold(t, 0.05, 0.45, 2.3, 2.8), s = wave(t, 3.4) * hold(t, 0.8, 0.95, 1.6, 1.8), u = hold(t, 0.45, 0.8, 1.75, 2.15); p.to(1, 0.185, 0.955 + 0.085 * u + 0.03 * s, 0.05, k, 1.7); p.to(-1, -0.185, 0.955 + 0.085 * u - 0.03 * s, 0.05, k, 1.7); p.g.hat.y = 0.085 * u; p.g.hat.z = 0.05 * u; p.g.hat.rx = 0.30 * u + 0.34 * s; p.g.head.rx = 0.10 * k; p.g.chest.rz = 0.05 * s; p.g.eyes.sy = 1 - 0.85 * hold(t, 0.8, 0.95, 1.6, 1.8); } },
+    // … or it sits crooked: a push from below with one mitten, and she looks out from under it
+    hatfix: { d: 2.0, f: (p, t) => { const k = hold(t, 0.05, 0.35, 1.3, 1.8), u = bump(t, 0.45, 0.8) + 0.6 * bump(t, 0.85, 1.15); p.arm(-1, 2.35 * k, 0.12, (0.80 - 0.18 * u) * k, 0.28 * k); p.g.hat.rx = -0.16 * u; p.g.hat.rz = 0.10 * hold(t, 0.1, 0.4, 0.5, 0.8); p.g.head.rx = -0.10 * k; p.g.head.rz = -0.06 * k; } },
     reach: { d: 1.4, f: (p, t) => { const k = hold(t, 0.05, 0.4, 0.95, 1.35); p.arm(-1, 1.62 * k, 0.05, 0.10 * k, 0.12 * k); p.arm(1, 0.25 * k, 0.12 * k, 0.4 * k); p.g.chest.rx = 0.12 * k; p.g.chest.ry = 0.20 * k; p.g.head.ry = -0.20 * k; } },
     hang: { d: 2.1, f: (p, t) => { const k = hold(t, 0.05, 0.5, 1.6, 2.0), tie = wave(t, 2.6) * hold(t, 0.6, 0.7, 1.4, 1.5); p.arm(-1, 2.55 * k, 0.02, 0.25 * k + 0.16 * tie, 0.22 * k); p.arm(1, 2.45 * k, 0.02, 0.32 * k - 0.16 * tie, 0.22 * k); p.g.head.rx = -0.42 * k; p.g.hips.y = 0.030 * k; p.g.bootL.rx = p.g.bootR.rx = 0.42 * k; p.g.legL.y = p.g.legR.y = -0.004 * k; p.g.hem.rx = 0.08 * k; }, eyes: false },
     write: { d: 0, f: (p, t) => { p.kneel(1); const a = t * 2.1; p.arm(-1, 1.12 + Math.sin(a) * 0.10, -0.02 + Math.cos(a * 0.8) * 0.12, 0.35 + Math.sin(a * 1.6) * 0.12, 0.35); p.arm(1, 1.0, 0.02, 0.55, 0.35); p.g.chest.rx = 0.30; p.g.head.rx = 0.30; p.g.head.rz = 0.10 + Math.sin(t * 0.7) * 0.04; p.mouth(1); }, eyes: false },
@@ -279,6 +284,8 @@ export class Courier extends Performer<J, CourierAct> {
   };
   private kneel(k: number): void { const g = this.g; g.hips.y = -0.128 * k; g.legL.rx = g.legR.rx = 1.42 * k; g.bootL.rx = g.bootR.rx = 0.55 * k; g.hem.sy = 1 - 0.10 * k; g.hem.sx = g.hem.sz = 1 + 0.06 * k; }
 
+  /** Something sits on her hat: she does not move a finger, and looks up from under it. */
+  poise = false;
   // small delayed hop, without a timer object
   private hopAt = -1.5; private hopH = -0; private spin = -0;
   private after1(t: number, h: number): void { this.hopAt = t; this.hopH = h; }
@@ -301,10 +308,10 @@ export class Courier extends Performer<J, CourierAct> {
 
   protected face(dt: number): void {
     const g = this.g, t = this.t;
-    if (this.gait < 0.05 && !this.act && this.base === 'stand') {
+    if (this.poise) { this.glance = this.gy = 0; this.gp = -0.34; } else if (this.gait < 0.05 && !this.act && this.base === 'stand') {
       // Left alone she looks about: a glance, a rest, a glance.
       this.glance += dt;
-      if (this.glance > this.glanceAt) { this.glance = 0; const n = ++this.count; this.glanceAt = 1.6 + dice(n) * 3.2; const on = dice(n, 1) > 0.35; this.gy = on ? (dice(n, 2) - 0.5) * 1.5 : 0; this.gp = on ? (dice(n, 3) - 0.6) * 0.45 : 0; if (n % 7 === 5) void this.play('shiver'); else if (n % 9 === 7) void this.play('tug'); else if (n % 11 === 9) void this.play('pat'); else if (n % 13 === 11) void this.play('breath'); }
+      if (this.glance > this.glanceAt) { this.glance = 0; const n = ++this.count; this.glanceAt = 1.6 + dice(n) * 3.2; const on = dice(n, 1) > 0.35; this.gy = on ? (dice(n, 2) - 0.5) * 1.5 : 0; this.gp = on ? (dice(n, 3) - 0.6) * 0.45 : 0; if (n % 6 === 3 && this.head === 'hat') void this.play(U.uNight.value.y > 0.3 ? 'snowhat' : 'hatfix'); else if (n % 7 === 5) void this.play('shiver'); else if (n % 9 === 7) void this.play('tug'); else if (n % 11 === 9) void this.play('pat'); else if (n % 13 === 11) void this.play('breath'); }
     } else { this.glance = 0; this.gy = this.gp = 0; }
     const looking = Math.abs(this.lookYaw) + Math.abs(this.lookPitch) > 0.02;
     if (this.eyesOn) { const y = looking ? this.lookYaw : this.gy, p = looking ? this.lookPitch : this.gp; g.head.ry += y * 0.78; g.chest.ry += y * 0.16; g.head.rx += p * 0.9; g.eyes.x += y * 0.012; g.eyes.y -= p * 0.012; g.hat.ry -= y * 0.04; }
@@ -316,7 +323,7 @@ export class Courier extends Performer<J, CourierAct> {
     if (this.head === 'back') { h.rx = -1.52 - g.head.rx * 0.6; h.y = -0.235; h.z = -0.185; h.ry = 0; h.sx = h.sy = h.sz = 0.92; } else if (this.head === 'hood') { h.rx = -1.70 - g.head.rx * 0.8; h.y = -0.365; h.z = -0.228; h.x = -0.03; h.ry = 0; h.rz = 0.10; h.sx = h.sy = h.sz = 0.80; } else if (this.head !== 'hat') h.sx = h.sy = h.sz = 0.0001;      // hood up: the straw hat hangs on her back, for a day without snow
     g.nose.sx = g.nose.sy = g.nose.sz = Math.max(0.0001, this.nose); if (this.nose > 0) { g.nose.y = -0.03 * (1 - this.nose) + 0.006 * wave(t, 0.5); g.nose.rz = 0.16 * wave(t, 0.23); }
     if (this.hopAt >= 0) { this.hopAt -= dt; if (this.hopAt < 0) this.hop(this.hopH); }
-    if (this.base === 'sit' || this.base === 'sleep' || this.base === 'write') if (this.gait > 0.05) this.settle('stand');
+    if (this.base === 'sit' || this.base === 'sleep' || this.base === 'write' || this.base === 'palm') if (this.gait > 0.05) this.settle('stand');
   }
 
   override place(...a: Parameters<Performer<J, CourierAct>['place']>): this {

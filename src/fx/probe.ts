@@ -2,8 +2,9 @@
  * Probe: "what is that?" The game calls a joke with a point and a size. This finds the thing that is really there: a person, or the object whose
  * surface is nearest, how high and wide it is, where the ground is and how far its front stands out. Looked up once per place and remembered.
  */
-import { Matrix4, Vector3, type BufferGeometry, type InstancedMesh, type Mesh, type Object3D } from 'three';
+import { Matrix4, Vector3, type InstancedMesh, type Mesh, type Object3D } from 'three';
 import type { Actor } from '../core/actor';
+import { boxed, boxes, CL } from '../core/sight';
 import type { SceneCtx } from '../core/scene';
 import { KIND } from '../kit/geo';
 import { stageOf } from '../game/stage';
@@ -75,17 +76,10 @@ function copies(m: Mesh, p: Vector3, far: number, fn: (i: number) => void): void
 }
 const at0 = new Vector3();
 
-/** Boxes round every 48 triangles of a mesh, made once: whoever looks for something skips whole boxes instead of single triangles. */
-const CL = 48, made = new WeakMap<BufferGeometry, Float32Array>();
-export function boxes(g: BufferGeometry): Float32Array {
-  let b = made.get(g); if (b) return b; const P = g.getAttribute('position').array, X = g.index!.array, n = Math.ceil(X.length / 3 / CL); b = new Float32Array(n * 6);
-  for (let c = 0; c < n; c++) { let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity; for (let t = c * CL * 3, e = Math.min(X.length, t + CL * 3); t < e; t++) { const v = X[t] * 3, x = P[v], y = P[v + 1], z = P[v + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; } b[c * 6] = x0; b[c * 6 + 1] = y0; b[c * 6 + 2] = z0; b[c * 6 + 3] = x1; b[c * 6 + 4] = y1; b[c * 6 + 5] = z1; }
-  made.set(g, b); return b;
-}
 /** Is box c farther than r from (x, y, z)? */
 const out = (b: Float32Array, c: number, x: number, y: number, z: number, r: number): boolean => { const o = c * 6, dx = x < b[o] ? b[o] - x : x > b[o + 3] ? x - b[o + 3] : 0, dy = y < b[o + 1] ? b[o + 1] - y : y > b[o + 4] ? y - b[o + 4] : 0, dz = z < b[o + 2] ? b[o + 2] - z : z > b[o + 5] ? z - b[o + 5] : 0; return dx * dx + dy * dy + dz * dz > r * r; };
 /** Everything that has to be ready before the first joke in a scene; a generator, so that it can take its time. */
-export function* prepare(ctx: SceneCtx): Generator<void> { const L: Mesh[] = []; solids(ctx.scene, (m) => { if (!m.geometry.getAttribute('iPos')) L.push(m); }); for (const m of L) { if (made.has(m.geometry)) continue; boxes(m.geometry); if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); yield; } }
+export function* prepare(ctx: SceneCtx): Generator<void> { const L: Mesh[] = []; solids(ctx.scene, (m) => { if (!m.geometry.getAttribute('iPos')) L.push(m); }); for (const m of L) { if (boxed(m.geometry)) continue; boxes(m.geometry); if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere(); yield; } }
 
 function nearest(ctx: SceneCtx, p: Vector3, far: number): void {
   best.d = far * far; best.mesh = null; best.block = -1; const at = new Vector3();

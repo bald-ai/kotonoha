@@ -104,7 +104,7 @@ export class Magic {
   dust(at: V3, surface = 'ground', o: FxOpts = {}): void {
     const s = o.size ?? 0.16; if (surface === 'water') { this.ring(at, { size: s * 2.2, quiet: true }); this.water(at, { size: s * 0.8, n: 4, quiet: true, floor: at[1] }); return; }
     if (surface === 'leaves' || surface === 'grass') { this.strew(at, { size: s, n: o.n ?? 2, floor: at[1] }, { shape: surface === 'leaves' ? 'maple' : 'slip', kind: 'matte', size: surface === 'leaves' ? 0.06 : 0.05, pull: 3, drag: 1.8, spin: 5, flutter: 0.05, life: 0.9, from: 1, to: 0 }, surface === 'leaves' ? LEAVES : GREEN, 4, 7); return; }
-    const snow = surface === 'snow', id = 4 * (1 + (++this.seed % 60)); for (let i = 0, n = o.n ?? 3; i < n; i++) this.bit(true, at[0], at[1] + 0.02, at[2], this.r(-1, 1) * s * 3.5, s * this.r(1.2, 3), this.r(-0.5, 1) * s, { color: snow ? '#ffffff' : PAPER, kind: 'paper', size: s * this.r(0.22, 0.4), drag: 5, pull: snow ? 5 : 0, life: this.r(0.3, 0.5), from: 0.4, to: 0.05, floor: at[1], id }, o.delay);
+    const snow = surface === 'snow', id = 4 * (1 + (++this.seed % 60)); for (let i = 0, n = o.n ?? 3; i < n; i++) this.bit(true, at[0], at[1] + 0.02, at[2], this.r(-1, 1) * s * 3.5, s * this.r(1.2, 3), this.r(-0.5, 1) * s, { color: snow ? '#ffffff' : PAPER, kind: 'paper', size: s * this.r(0.22, 0.4), drag: 5, pull: snow ? 5 : 0, life: this.r(0.3, 0.5) + (o.floor === undefined ? 0 : 0.25), from: 0.4, to: 0.05, floor: o.floor ?? at[1], id }, o.delay);
   }
   private left = false; private lastX = 0; private lastZ = 0;
   /** Footprints and dust under everybody who walks. Connected to the event 'step', nobody has to call it. */

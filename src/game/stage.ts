@@ -18,8 +18,10 @@ import { ease } from '../core/ease';
 import { bus } from '../core/events';
 import type { Interactable } from '../core/interact';
 import type { SceneCtx } from '../core/scene';
+import { beside } from '../core/sight';
 import { store } from '../core/store';
 import { fx } from '../fx';
+import { nodIf } from './greet';
 import type { V2, V3 } from '../kit/geo';
 import { ink } from '../ink/app';
 import type { InkWrite } from '../ink/app';
@@ -177,7 +179,7 @@ export class Stage {
     ctx.onUpdate((dt) => this.update(dt));
     // The fox answers when one clicks on it (or on her bag, while it rides there), like the key H. When there is nothing to help with, it only keeps its distance.
     const fox = game.foxMind, spot = new Vector3();
-    ctx.interact({ id: 'fox', at: { pos: spot }, lift: 0, r: 0.4, remote: true, pointer: true, quiet: true, get priority() { return fox.here ? 0 : -0.35; }, label: str('hud.fox'), when: () => game.stage === this && fox.ctx === ctx && fox.spot(spot), use: () => { ctx.after(0.02, () => { if (this.current()) this.askHelp(); else void fox.shy(); }); } });
+    ctx.interact({ id: 'fox', at: { pos: spot }, lift: 0, r: 0.4, remote: true, pointer: true, quiet: true, get priority() { return !fox.here ? -0.35 : fox.showing ? 0.3 : 0.05; }, label: str('hud.fox'), when: () => game.stage === this && fox.ctx === ctx && fox.spot(spot), use: () => { ctx.after(0.02, () => { if (this.current()) this.askHelp(); else void fox.shy(); }); } });
     ctx.on('word:named', () => this.progress());
     this.aims = GOALS[ctx.id]; ctx.on('scene:leave', () => { this.left = true; });
     if (o.warm) for (const c of o.warm) if (c.trim()) ink.atlas.slot(c);
@@ -297,6 +299,7 @@ export class Stage {
       if (!i && only?.active()) { if (this.looking!.covers(x, y)) { game.hold(null); void this.bring(only, held); } else { only.flutter?.(); audio.sfx('leaf', { gain: 0.6 }); } return true; }
       if (i) { game.hold(null); this.joke(held, v3(i.pos), i.def.r ?? 0.7); return true; }
       game.hold(null);
+      const who = this.looking ? null : this.ctx.app.someone(x, y); if (who) { this.joke(held, [who.pos.x, who.pos.y + who.eyeLevel * who.scale * 0.6, who.pos.z], 0.7); return true; } // calls somebody by that word
       return !!this.looking;
     }
     // A close view, and a click on nothing in particular. There is one thing to do here: which leaf? When one hangs already, when it is done, or when there never was anything to do, she steps back (another leaf: a click on the tag).
@@ -333,10 +336,15 @@ export class Stage {
       await this.bring(t, a.leaf);
     } finally { this.asking--; }
   }
+  private toward: Target | null = null;
   private approach(t: Target): void {
     const p = this.ctx.player, d = Math.hypot(t.pos.x - p.pos.x, t.pos.z - p.pos.z);
     if (this.looking) return;
-    if (t.stand) { if (Math.hypot(t.stand[0] - p.pos.x, t.stand[1] - p.pos.z) > 0.3) void p.walkTo(t.stand, { face: v3(t.pos) }); } else if (d > 2.4) void p.walkTo([t.pos.x, p.pos.y, t.pos.z], { near: 1.5, face: v3(t.pos) }); else void p.turnTo([t.pos.x, t.pos.z]);
+    if (p.walking && this.toward === t) return; // she is on her way there
+    const face = v3(t.pos), go = (to: V2 | V3, near = 0): void => { this.toward = t; void p.walkTo(to, { near, face }).then(() => { if (this.toward === t) this.toward = null; }); };
+    if (t.stand) { if (Math.hypot(t.stand[0] - p.pos.x, t.stand[1] - p.pos.z) > 0.3) go(t.stand); return; }
+    const side = beside(this.ctx, p, t.pos, 1.5, 2.4); // where she can be seen
+    if (side) go(v3(side), 0.05); else if (d > 2.4) go([t.pos.x, p.pos.y, t.pos.z], 1.5); else void p.turnTo([t.pos.x, t.pos.z]);
   }
   /** Her hand. */
   hand(): V3 { const p = this.ctx.player; return [p.pos.x + Math.sin(p.yaw) * 0.25, p.pos.y + 0.72, p.pos.z + Math.cos(p.yaw) * 0.25]; }
@@ -509,7 +517,7 @@ export class Stage {
         if (here) { void f.do('draw'); await this.ctx.wait(0.5); }
         await this.picture(sign, here ? v3(f.at) : v3(whereTo(l.at, t1)), here ? 2.3 : 1.4);
       };
-      if (!p.act || (await p.act(2)) === false) { if (th) await this.fox.pace(whereTo(th.a, t1), whereTo(th.b, t2), draw); else await this.fox.attend(this.near(whereTo(l.at, t1)), { look: v3(whereTo(l.at, t2)) }); }
+      if (!p.act || (await p.act(2)) === false) { if (th) await this.fox.pace(whereTo(th.a, t1), whereTo(th.b, t2), draw); else await this.fox.attend(whereTo(l.at, t1).clone(), { look: v3(whereTo(l.at, t2)), beside: true }); }
       await draw();
       return;
     }
@@ -554,7 +562,6 @@ export class Stage {
     return (show) => { const from = Math.max(0, t0 + seconds - c.time); c.after(from, () => { void c.tween(life - seconds, (k) => show.opacity(1 - k * k * (3 - 2 * k)), ease.linear).then(() => show.remove()); }); };
   }
   private drawing: ReturnType<typeof ink.signs> | null = null;
-  private near(p: Vector3): Spot { const s = p.clone(); this.ctx.nav.snap(s, this.fox.at); return [s.x, s.y, s.z]; }
 
   // ───────────────────────────────────────── every frame
 
@@ -578,6 +585,11 @@ export class Stage {
   }
   /** Everybody who is standing around: for jokes and gags. */
   get people(): readonly Actor[] { return this.ctx.actors; }
+  /** Everybody who stands around has seen it: right, and they nod to her; not right, and they look at her, kindly. Nobody is interrupted. */
+  stir(right: boolean): void {
+    const c = this.ctx, her = c.player; let n = 0;
+    for (const a of c.actors) { if (!a.greets || !a.visible || c.app.keeps(a) || Math.hypot(a.pos.x - her.pos.x, a.pos.z - her.pos.z) > 13) continue; const k = n++; c.after(0.25 + 0.17 * k, () => { a.regard(her, 1.8); if (right) nodIf(a); }); }
+  }
   report(): Record<string, unknown> {
     const p = this.current();
     return { looking: this.looking?.def.id ?? null, flying: this.flying, sets: this.sets.map((s) => s.report()), rings: this.rings.map((r) => r.report()), ...(this.stones.length ? { stones: this.stones.map((s) => s.report()) } : {}), puzzle: p?.id ?? null, open: this.puzzles.filter((x) => x.open()).map((x) => x.id), idle: Math.round(this.ladder.idle), hintStep: this.ladder.step, fox: this.fox.report() };

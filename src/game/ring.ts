@@ -161,7 +161,7 @@ export class Ring implements Puzzle {
 
   async put(slot: Slot, glyph: string, s: Sheet): Promise<void> {
     const c = this.stage.ctx, situation = `${this.stage.place}:${this.def.id}`, old = this.hollows.put(slot.n, glyph);
-    s.free(); slot.show(glyph); audio.sfx('hang');
+    s.free(); slot.show(glyph); audio.sfx('hang'); c.app.touch.pop(slot.pos, 0.9, c.cam); c.app.ripple(slot.pos.x, slot.pos.y, slot.pos.z, 0.5);
     if (old) { const o = this.stage.sheets.add({ at: slot.knot(), glyph: old, size: slot.size }); void this.stage.home(o); }
     game.lex.see(glyph, situation);
     this.stage.progress();

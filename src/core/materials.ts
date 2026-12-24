@@ -32,6 +32,8 @@ export const U = {
   uUsable: { value: new Float32Array(64) },
   /** The thing that is acting out a word right now: see SOFT in look.ts, src/fx/soft.ts. */
   uSoft: { value: new Float32Array(24) },
+  /** What the pointer is on: see felt() in look.ts, src/core/touch.ts. */
+  uTouch: { value: new Float32Array(12) },
   uShS: { value: new Matrix4() },
   uShD: { value: new Matrix4() },
   uShadowS: { value: null as Tex },
@@ -91,7 +93,7 @@ export interface WorldMaterialOptions {
   defines?: Record<string, string | number>;
 }
 
-const VERT_KEYS = ['uTime', 'uWind', 'uSun', 'uEye', 'uFwd', 'uRev', 'uRevX', 'uUsable', 'uSoft', 'uShS', 'uShD'] as const;
+const VERT_KEYS = ['uTime', 'uWind', 'uSun', 'uEye', 'uFwd', 'uRev', 'uRevX', 'uUsable', 'uSoft', 'uHer', 'uTouch', 'uShS', 'uShD'] as const;
 const vert = (o: WorldMaterialOptions) => WORLD_VERT.replace('//#HEAD', () => o.head ?? '').replace('//#VERT', () => o.vert ?? '');
 const defs = (o: WorldMaterialOptions) => ({ ...o.defines, ...(o.inst ? { INST: 1 } : {}) });
 

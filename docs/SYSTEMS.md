@@ -34,6 +34,8 @@ Then write `test/play/a1s1.txt` (one step per line) and run `node tools/dry.mjs 
 `start()` runs again after a reload, so begin it with `if (g.is('river')) { …put things as they are now… }`.
 After a reload she already stands at her last checkpoint when `start()` runs. If that spot is on ground that `start()` still has to open, she is put there right afterwards. Place her yourself in `start()` and yours wins.
 
+**What you get for nothing** (docs/design/feel.md): without a `stand` she stops where the camera can see her (`core/sight.ts`); somebody who has no `interact` of his own, or whose `when` is false just now, is greeted, answers and says his last line again (`game/greet.ts`; `who.greets = false` = never); birds or fireflies live in every place (`fx/life.ts`; `ctx.quiet = true` in build() = none). A test step for it: `greet nagi`.
+
 ## 2. The blocks
 
 | Block | Call | What the player gets |

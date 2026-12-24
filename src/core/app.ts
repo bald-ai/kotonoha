@@ -20,9 +20,11 @@ import { params, type Params } from './params';
 import { Pipeline, TIERS } from './pipeline';
 import { Reveal } from './reveal';
 import { SceneCtx, type SceneDef } from './scene';
+import { beside, covered, met } from './sight';
 import { Script } from './script';
 import { FrameStats } from './stats';
 import { store } from './store';
+import { Touch } from './touch';
 
 const DEG = Math.PI / 180;
 const MACHINE = () => ({ step: Governor.STEPS.length - 1, tier: 0 });
@@ -42,6 +44,8 @@ export class App {
   readonly params: Params = params;
   private readonly weather = new Weather();
   private readonly drops = new Drops();
+  /** What is under the pointer swells, what is pressed gives way. */
+  readonly touch = new Touch();
   private readonly defs = new Map<string, SceneDef>();
   /** The courier. Replace with app.setPlayer() before the first scene. */
   player: Actor = new Actor('player');
@@ -58,6 +62,8 @@ export class App {
   using: Interactable | null = null;
   /** Hooks for modules: called every frame after the world has moved, before drawing (put DOM pins here). */
   readonly late: ((dt: number) => void)[] = [];
+  /** Called when a place has just been built, before its shaders are made: whoever wants to add something to every place. */
+  readonly grown: ((c: SceneCtx) => void)[] = [];
   /** When things happened, in ms since the page was opened: __k.app.times. */
   readonly times: [string, number][] = [];
   mark(what: string): void { this.times.push([what, Math.round(performance.now())]); }
@@ -169,7 +175,7 @@ export class App {
     this.cam.update(dt);
     if (this.ctx) this.ctx.reveal.update(dt);
     this.mood.update(dt); this.drops.update(dt);
-    this.hovering();
+    this.hovering(); this.touch.update(dt);
     for (let i = 0; i < this.late.length; i++) this.late[i](dt);
   }
   /** Resolves on the next frame. */
@@ -321,6 +327,10 @@ export class App {
   private aimT = -0;
   /** A module may take a click (or the use key: x, y < 0) before anyone else, e.g. while she holds a leaf. Return true when it did something with it. */
   onClick: ((i: Interactable | null, x: number, y: number) => boolean) | null = null;
+  /** Somebody who is no part of a puzzle was clicked (src/game/greet.ts). Return true when it is taken care of; false = she walks there as if it were ground. */
+  onSomeone: ((a: Actor) => boolean) | null = null;
+  /** The pointer has come to somebody. */
+  onNotice: ((a: Actor) => void) | null = null;
   /** She stands still and looks (looking stones): clicks on things work, clicks on the ground don't make her walk. */
   rooted = false;
   /** Where she stands when the page was reloaded or the cover opens over a place: the game's last checkpoint. null = at the entrance. */
@@ -332,7 +342,22 @@ export class App {
     const i = this.ctx.items.pick(x, y, this.cam, this.input.touch);
     if (this.onClick?.(i, x, y)) return;
     if (i) { this.use(i); return; }
+    const who = this.onSomeone ? this.someone(x, y) : null;
+    if (who && this.onSomeone!(who)) { this.using = null; return; }
     this.walkTowards(x, y, true);
+  }
+  /** A ring of ink in the air (or on the ground), as at every click. */
+  ripple(x: number, y: number, z: number, size: number, air = true): void { this.drops.add(x, y, z, size, air); }
+  /** Who is at this point of the picture, as he is standing, sitting or lying there right now? Not she herself, not the fox (that has a place of its own to click), nobody behind a wall. */
+  someone(x: number, y: number): Actor | null {
+    const c = this.ctx; if (!c || c.only) return null; const l = c.actors; let best: Actor | null = null, bt = Infinity, ready = false;
+    for (let i = 0; i < l.length; i++) {
+      const a = l[i]; if (!a.greets || !a.visible || this.keeps(a)) continue;
+      if (!ready) { this.cam.ray(x, y, o, d); ready = true; }
+      const p = a.pos, h = a.eyeLevel * a.scale + 0.5, dx = p.x - o.x, dy = p.y + h * 0.5 - o.y, dz = p.z - o.z, t = dx * d.x + dy * d.y + dz * d.z; if (t < 0 || dx * dx + dy * dy + dz * dz - t * t > h * h * 1.6 || t > bt + h) continue;
+      const k = met(a, o, d, Math.max(0.03, (this.input.touch ? 14 : 5) / this.cam.pixelsPerMetre(p.x, p.y, p.z))); if (k < bt) { bt = k; best = a; }
+    }
+    return best && !covered(c, o, d, bt) ? best : null;
   }
   /** A click while she is still busy with something is not lost: it counts as soon as she is free again. The last one wins; the thing she is busy with, and clicks in a cutscene, don't count. */
   private wish: { i: Interactable | null; x: number; y: number; to: Vector3 | null; t: number } | null = null;
@@ -351,29 +376,37 @@ export class App {
     const c = this.ctx; if (!c || this.rooted) return;
     this.cam.ray(x, y, o, d);
     if (!c.nav.pick(o, d, this.player.pos, hit)) return;
-    this.using = null;
-    if (tell) { this.drops.add(hit.x, hit.y + 0.02, hit.z, 0.42, false); bus.emit('walk:click', { x: hit.x, y: hit.y, z: hit.z }); }
-    void this.player.walkTo(hit);
+    this.using = null; const p = this.player;
+    if (tell) {
+      // No way there, and she is as near as she can get: she looks over to it, so that one knows she has understood.
+      if (len2(hit.x - p.pos.x, hit.z - p.pos.z) < 0.35) { const f = this.cam.fwd, k = ((p.pos.x - o.x) * f.x + (p.pos.y - o.y) * f.y + (p.pos.z - o.z) * f.z) / Math.max(0.2, d.dot(f)), at = o.clone().addScaledVector(d, k); if (len2(at.x - p.pos.x, at.z - p.pos.z) > 1.4) { p.stop(); void p.turnTo([at.x, at.z]); p.regard({ pos: at, eyeLevel: 0 }, 1.4); return; } }
+      this.drops.add(hit.x, hit.y + 0.02, hit.z, 0.42, false); p.regard({ pos: hit.clone(), eyeLevel: 0 }, 0.7); bus.emit('walk:click', { x: hit.x, y: hit.y, z: hit.z });
+    }
+    void p.walkTo(hit);
   }
   private useNearest(): void {
     if (this.input.locked || !this.ctx || this.held.size) return;
     const i = this.ctx.items.nearest(this.player.pos, this.player.yaw);
     if (this.onClick?.(i, -1, -1)) return;
-    if (i) this.use(i);
+    if (i) { this.use(i); return; }
+    // Nothing to use: somebody to greet?
+    if (!this.onSomeone || this.rooted) return; const p = this.player; let who: Actor | null = null, far = 2.2;
+    for (const a of this.ctx.actors) { if (!a.greets || !a.visible || this.keeps(a) || Math.abs(a.pos.y - p.pos.y) > 1.5) continue; const dx = a.pos.x - p.pos.x, dz = a.pos.z - p.pos.z, l = len2(dx, dz) - (dx * Math.sin(p.yaw) + dz * Math.cos(p.yaw)) * 0.3; if (l < far) { far = l; who = a; } }
+    if (who) this.onSomeone(who);
   }
   /** The player goes there and uses it. */
   use(i: Interactable): Promise<void> { return this.useIt(i); }
   private async useIt(i: Interactable): Promise<void> {
     const f = i.def, p = this.player, c = this.ctx;
     if (!c || !i.active || this.using === i) return; // (a double click: she is on her way already)
-    this.using = i;
+    this.using = i; this.touch.press(i, this.cam); if (this.hover !== i) this.touch.hover(null, this.cam);
     if (!f.quiet) this.drops.add(i.pos.x, i.pos.y, i.pos.z, Math.min(Math.max(0.35, (f.r ?? 0.7) * 1.1), 70 / Math.max(1, this.cam.pixelsPerMetre(i.pos.x, i.pos.y, i.pos.z))), true);
     bus.emit('use:start', { id: i.id });
     if (!f.remote) {
       const near = f.stand ? 0.05 : (f.near ?? (f.r ?? 0.7) + 0.5);
-      const flat = len2(i.pos.x - p.pos.x, i.pos.z - p.pos.z);
-      if (f.stand || flat > near + 0.05) {
-        const ok = await p.walkTo(f.stand ?? [i.pos.x, p.pos.y, i.pos.z], { near });
+      const flat = len2(i.pos.x - p.pos.x, i.pos.z - p.pos.z), side = f.stand ? null : beside(c, p, i.pos, near); // where she can be seen
+      if (f.stand || side || flat > near + 0.05) {
+        const ok = await p.walkTo(f.stand ?? side ?? [i.pos.x, p.pos.y, i.pos.z], { near: side ? 0.05 : near });
         if (this.using !== i || c.gone) return;
         if (!ok && len2(i.pos.x - p.pos.x, i.pos.z - p.pos.z) > near + 1.5) { this.using = null; return; }
       }
@@ -395,6 +428,8 @@ export class App {
     if (n.down && n.held > 0.22 && !this.using) { this.aimT -= dt; if (this.aimT <= 0) { this.aimT = 0.12; this.walkTowards(n.x, n.y, false); } } else this.aimT = 0;
   }
   private hx = -1; private hy = -1; private hv = -1;
+  /** Who the pointer is on. */
+  private pointed: Actor | null = null;
   private hovering(): void {
     const n = this.input;
     // Looking up what is under the pointer is only worth it when the pointer or the picture has moved; things that come and go are noticed a few frames later.
@@ -404,8 +439,10 @@ export class App {
     if (this.ctx && !n.locked && !this.held.size) {
       if (n.byKeys || n.touch) h = this.ctx.items.nearest(this.player.pos, this.player.yaw, 1.4); else if (n.over) h = this.ctx.items.pick(n.x, n.y, this.cam, false);
     }
-    if (h !== this.hover) { this.hover = h; bus.emit('hover', { id: h ? h.id : null }); }
-    n.cursor(h && n.over ? 'pointer' : 'default');
+    if (h !== this.hover) { this.hover = h; this.touch.hover(h, this.cam); bus.emit('hover', { id: h ? h.id : null }); }
+    const w = !h && n.over && !n.touch && this.onSomeone && this.ctx && !n.locked && !this.held.size && !this.rooted ? this.someone(n.x, n.y) : null;
+    if (w !== this.pointed) { this.pointed = w; if (w) this.onNotice?.(w); }
+    n.cursor((h || w) && n.over ? 'pointer' : 'default');
   }
 
   // ---------------------------------------------------------------- scenes
@@ -437,7 +474,7 @@ export class App {
       t.start(); this.onBreathe = t;
       await def.build(c); this.dressed?.(c);
       t.stop(); await this.turn(); t.start();
-      c.finishBuild();
+      c.finishBuild(); for (const f of this.grown) f(c);
       t.stop();
       this.onBreathe = null;
       this.buildStats = { id, total: t.total, longest: t.longest, blocks: t.blocks };
@@ -472,7 +509,8 @@ export class App {
     try {
       if (from) bus.emit('scene:leave', { id: from, to: id });
       w.z = how.ink ?? (this.mood.num('night') > 0.5 ? 1 : 0); w.y = 0.5 + (this.frames % 7) * 0.9; w.w = (this.frames % 13) * 0.077;
-      if (this.ctx && !cut) await this.script.tween(0.75, (k) => { w.x = k; }, ease.soft);
+      const soak = from !== null && !cut && !how.backdrop && how.ink === undefined; // from place to place: towards her, and from her
+      this.soak(soak); if (this.ctx && !cut) await this.script.tween(0.75, (k) => { w.x = k; }, ease.soft);
       w.x = 1;
       // A cut has nothing to hide behind: the last picture stays on the screen (same size, no closed ink page) until the next place can be drawn.
       if (how.cut && this.ctx) this.coveredAt = this.pipe.screen.x * 1e5 + this.pipe.screen.y;
@@ -494,12 +532,16 @@ export class App {
       if (how.backdrop) { this.waiting = { c: next, from, spawn: door, unlock: this.input.lock('title') }; bus.emit('scene:ready', { id }); }
       else { store.setScene(id, spawn ?? ''); this.enter(next, door, from); }
       if (cut) { w.x = 0; next.openedNow(); } else {
-        void this.script.wait(0.45).then(() => unlock());
-        await this.script.tween(1.05, (k) => { w.x = 1 - k; }, ease.soft);
-        w.x = 0; next.openedNow();
+        void this.script.wait(0.45).then(() => unlock()); this.soak(soak);
+        await this.script.tween(soak ? 1.25 : 1.05, (k) => { w.x = 1 - k; }, ease.soft);
+        w.x = 0; this.soak(false); next.openedNow();
       }
       this.mark(`${id} open`);
     } finally { unlock(); this.busy = false; }
+  }
+  private soak(on: boolean): void {
+    const s = this.pipe.P.uSoak.value, p = this.player.pos, q = { x: 0, y: 0 }; s.z = on ? 1 : 0; if (!on) return; this.cam.wake(); this.cam.update(0);
+    const seen = this.ctx && this.player.visible && this.cam.project(p.x, p.y + 0.6, p.z, q); s.x = seen ? clamp(q.x / this.cssW, 0.08, 0.92) : 0.5; s.y = seen ? clamp(1 - q.y / this.cssH, 0.1, 0.9) : 0.5;
   }
   /** Picture quality: 'auto', or a fixed tier 0..2 (2.1 / 3.8 / 8.3 million pixels). Takes effect behind the next ink, or at once with `now`. */
   setQuality(q: 'auto' | 0 | 1 | 2, now = false): void { this.quality = q; if (q !== 'auto' && now) { this.resize(q); this.governor.restart(); } }
@@ -541,7 +583,7 @@ export class App {
     this.cam.floorY = f.shots.main.look[1] > s.at[1] ? s.at[1] : 0;
     this.cam.cut('main');
     this.pipe.shadows.dirty = true;
-    this.hover = null;
+    this.hover = this.pointed = null; this.touch.clear();
   }
   /**
    * Compile what is new and push the meshes to the GPU while the ink still covers the picture, a few per frame.
@@ -659,6 +701,11 @@ export class App {
 
   // ---------------------------------------------------------------- for tests and tools
 
+  /** A point of the picture where a click means the person of that name (or part of it), or null. */
+  person(name: string, not: readonly string[] = []): { x: number; y: number; name: string } | null {
+    const c = this.ctx, q = { x: 0, y: 0 }; if (c) for (const a of c.actors) if (a.name.includes(name) && a !== this.player && !not.includes(a.name)) for (const k of [0.6, 0.4, 0.8, 0.25]) for (const s of [0, 0.12, -0.12]) { const h = a.eyeLevel * a.scale * 1.15; if (this.cam.project(a.pos.x + this.cam.right.x * s * h, a.pos.y + h * k, a.pos.z + this.cam.right.z * s * h, q) && q.x > 0 && q.y > 0 && q.x < this.cssW && q.y < this.cssH && !c.items.pick(q.x, q.y, this.cam, this.input.touch) && this.someone(q.x, q.y) === a) return { x: q.x, y: q.y, name: a.name }; }
+    return null;
+  }
   private reporters: Record<string, () => unknown> = {};
   /** Make something of your module readable from outside: app.report('puzzles', () => [...]). What a place reports ends with the place (it would keep it in memory). */
   report(name: string, fn: () => unknown): void { this.reporters[name] = fn; (this.making ?? this.ctx)?.own({ dispose: () => { if (this.reporters[name] === fn) delete this.reporters[name]; } }); }

@@ -21,6 +21,7 @@ import { game } from './game';
 import type { About } from './diary';
 import type { StrId } from './strings';
 import { newSet, WordSet, type SetSave } from './sets';
+import { fx } from '../fx';
 import type { Sheet } from './sheets';
 import { safely } from './safely';
 import { v3, whereTo, type Puzzle, type Stage, type Target, type Where } from './stage';
@@ -175,7 +176,7 @@ export class TagSet implements Puzzle {
     // A leaf hangs in one place at a time: where it was until now the tag is blank again, and one must SEE that (blind1 waited for ever for a set that only looked full).
     if (from) { const o = this.tag(from); o.dress(''); void o.sheet.push(0.6, 1.4); }
     if (out && out !== item) { const old = this.stage.sheets.add({ at: v3(s.pos), glyph: game.bag.glyph(out) || out, size: t.size }); void this.stage.home(old); }
-    t.dress(glyph); s.free(); audio.sfx('hang'); void t.sheet.push(0.35);
+    t.dress(glyph); s.free(); audio.sfx('hang'); void t.sheet.push(0.35); { const a = this.stage.ctx; a.app.touch.pop(t.pos, 0.9, a.cam); a.app.ripple(t.pos.x, t.pos.y, t.pos.z, 0.42); }
     game.lex.see(glyph, `${this.stage.place}:~tag`);
     this.stage.progress();
     this.round++;
@@ -227,7 +228,8 @@ export class TagSet implements Puzzle {
     store.save();
     if (v.right) { await this.award(); this.busy = false; return true; }
     audio.sfx('wrong');
-    this.stage.fox.shrug();
+    this.stage.fox.shrug(); this.stage.stir(false);
+    for (const t of this.tags) fx?.puff([t.pos.x, t.pos.y - t.size * 0.3, t.pos.z], { size: t.size * 0.55, n: 5, quiet: true });
     await Promise.all(this.tags.map((t) => t.sheet.shudder(0.6)));
     if (this.def.wrong) void safely(`${this.id} wrong`, () => this.def.wrong!(v.misses, this.texts()));
     if (v.drop) {
@@ -243,7 +245,7 @@ export class TagSet implements Puzzle {
   private async award(): Promise<void> {
     const c = this.stage.ctx;
     game.lex.confirm(this.confirms(), this.situation);
-    audio.sfx('right'); this.stage.fox.cheer();
+    audio.sfx('right'); this.stage.fox.cheer(); this.stage.stir(true);
     if (this.def.right) await safely(`${this.id} right`, () => this.def.right!(this));
     const left = this.tags.filter((t) => !t.given); // their labels must not lie on top of each other
     for (const t of left) { void this.give(t.def.id, { label: t === left[left.length - 1] ? 4 : 1.7 }); await c.wait(1.2); }
@@ -258,6 +260,7 @@ export class TagSet implements Puzzle {
     if (t.given) return;
     t.given = true;
     audio.cue('word');
+    fx?.sparkle(v3(t.pos), { size: t.size * 1.4, quiet: true });
     void t.sheet.push(0.4); void t.sheet.tintTo(game.tint(g), 0.62);
     const page = game.lex.lookup(g);
     if (page?.meaning) game.ui.label({ at: o.at ?? { pos: t.pos }, ...(page.script === 'kanji' ? { kanji: g } : { kana: g }), meaning: page.meaning, seconds: o.label ?? 4 });

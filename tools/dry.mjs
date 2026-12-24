@@ -61,7 +61,7 @@ async function page() {
     // One picture at the end of every step, for a graphics card that only checks: is anything drawn that was thrown away? (She was invisible from I-5 on once.)
     step: async (sec) => { await app.step(sec, { dt: 1 / 30, draw: false }); app.frame(0, true); handles(); },
     tap: (x, y) => { const p = point(x, y); at.fire(at.canvas, 'pointermove', p); at.fire(at.canvas, 'pointerdown', p); at.fire(at.canvas, 'pointerup', p); },
-    move: (x, y) => { at.fire(at.canvas, 'pointermove', point(x, y)); }, top: (x, y) => ({ id: app.ctx.items.pick(x, y, app.cam, touch)?.id ?? null, dom: null }),
+    move: (x, y) => { at.fire(at.canvas, 'pointermove', point(x, y)); }, top: (x, y) => ({ id: app.ctx.items.pick(x, y, app.cam, touch)?.id ?? (app.someone(x, y) ? 'somebody' : null), dom: null }),
     key: (k, how) => { if (how !== 'up') key('keydown', k); if (how !== 'down') key('keyup', k); },
     press: (k) => hands.press(k), buttons: () => hands.buttons(),
     drop: (leaf, x, y) => game.drop(leaf, x, y),
@@ -73,7 +73,7 @@ async function page() {
     sounds: (note) => (note === undefined ? sounds?.take() ?? null : sounds?.note(note) ?? null),
     problems: () => [...said, ...hands.problems, ...(at.canvas.gl?.ghosts ?? [])], log: () => hands.log, saved: () => [...at.saved],
     call: (name, a) => {
-      switch (name) { case 'join': return game.join(a); case 'hold': game.hold(a); return null; case 'walk': void app.player.walkTo(a); return null; case 'knows': return game.lex.knows(a); case 'save': g.save(); return null; case 'ground': { const y = app.ctx.nav.level(a[0], a[1], app.player.pos.y), s = { x: 0, y: 0 }; app.cam.project(a[0], Number.isNaN(y) ? app.player.pos.y : y, a[1], s); return s; } case 'signs': return game.lex.ledger(); case 'rows': return game.diary.rows(); case 'map': return game.map(); case 'visit': void game.visit(a); return null; case 'home': void game.goBack(); return null; case 'next': void game.next(); return null; default: throw new Error(name); }
+      switch (name) { case 'join': return game.join(a); case 'hold': game.hold(a); return null; case 'walk': void app.player.walkTo(a); return null; case 'knows': return game.lex.knows(a); case 'save': g.save(); return null; case 'person': return app.person(...[].concat(a)); case 'ground': { const y = app.ctx.nav.level(a[0], a[1], app.player.pos.y), s = { x: 0, y: 0 }; app.cam.project(a[0], Number.isNaN(y) ? app.player.pos.y : y, a[1], s); return s; } case 'signs': return game.lex.ledger(); case 'rows': return game.diary.rows(); case 'map': return game.map(); case 'visit': void game.visit(a); return null; case 'home': void game.goBack(); return null; case 'next': void game.next(); return null; default: throw new Error(name); }
     },
     close: () => { at.fire(at.window, 'pagehide'); return [...at.saved]; },
     doubles: async () => (await import('./doubles.mjs')).doubles({ app, stage: game.stage, ink: g.ink() }),
