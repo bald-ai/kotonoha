@@ -49,8 +49,8 @@ export interface Hall { door: Mesh; exit: Mesh; stoveDoor: Mesh; handle: Mesh; c
 export async function hall(ctx: SceneCtx, L: Lights): Promise<Hall> {
   const g = ctx.geo(201), r = rng(77), low = C.low, mid = C.mid, high = C.high;
   // ── the back wall, plaster between posts
-  { const V = P.view; g.plate([[-10, 0], [10, 0], [10, G1], [-10, G1]], 0.1, { color: WALL, kind: 'matte', word: low, line: 'thin', holes: [[[V.x0, V.y0], [V.x1, V.y0], [V.x1, V.y1], [V.x0, V.y1]]] }).move(0, 0, -5.05); } { const [cx, cy] = P.round, R = P.roundR; g.plate([[-10, G1], [10, G1], [10, LEDGE], [-10, LEDGE]], 0.1, { color: WALL, kind: 'matte', word: mid, line: 'thin', holes: [circle(R, 40).map(([x, y]) => [cx + x, cy + y] as V2)] }).move(0, 0, -5.05); }
-  g.plate([[-10, LEDGE], [10, LEDGE], [10, 10.3], [1.6, 12.1], [-1.6, 12.1], [-10, 10.3]], 0.1, { color: WALL, kind: 'matte', word: high, line: 'thin' }).move(0, 0, -5.05);
+  { const V = P.view; g.plate([[-10, 0], [10, 0], [10, G1], [-10, G1]], 0.1, { color: WALL, kind: 'matte', word: low, line: 'thin', holes: [[[V.x0, V.y0], [V.x1, V.y0], [V.x1, V.y1], [V.x0, V.y1]]] }).move(0, 0, -5.05).shade(0.86, 0.55); } { const [cx, cy] = P.round, R = P.roundR; g.plate([[-10, G1], [10, G1], [10, LEDGE], [-10, LEDGE]], 0.1, { color: WALL, kind: 'matte', word: mid, line: 'thin', holes: [circle(R, 40).map(([x, y]) => [cx + x, cy + y] as V2)] }).move(0, 0, -5.05).shade(1, 0.72); }
+  g.plate([[-10, LEDGE], [10, LEDGE], [10, 10.3], [1.6, 12.1], [-1.6, 12.1], [-10, 10.3]], 0.1, { color: WALL, kind: 'matte', word: high, line: 'thin' }).move(0, 0, -5.05).shade(1, 0.62);
   // floor: broad boards, worn in the middle
   for (let i = 0; i < 15; i++) { const z = -4.75 + i * 0.5; g.box(20, 0.1, 0.48, { color: mix('#a5764e', '#8a5f40', r()), kind: 'wood', word: low, line: 'thin' }).move(0, -0.1, z); }
   await ctx.breathe();
@@ -88,6 +88,10 @@ export async function hall(ctx: SceneCtx, L: Lights): Promise<Hall> {
   counter(g); await ctx.breathe();
   // ── the desk with the ledger
   { const [x, , z] = P.desk; g.box(1.9, 0.10, 0.85, { ...wood(OAK_D, 'bold'), word: low, bevel: 0.02 }).move(x, 0.86, z); for (const s of [-1, 1]) g.box(0.5, 0.86, 0.72, { ...wood(OAK), word: low, bevel: 0.02 }).move(x + s * 0.62, 0, z); for (const s of [-1, 1]) for (let i = 0; i < 3; i++) g.box(0.42, 0.22, 0.03, { ...wood(OAK_L, 'thin'), word: low }).move(x + s * 0.62, 0.08 + i * 0.255, z + 0.37); for (const s of [-1, 1]) g.box(0.46, 0.035, 0.52, { color: '#f4ecd8', kind: 'matte', word: low, bevel: 0.01 }).rotZ(s * 0.05).move(x + s * 0.235, 0.975, z + 0.05); g.box(1.02, 0.03, 0.58, { color: Q.lapis, word: low, bevel: 0.006 }).move(x, 0.955, z + 0.05); for (let i = 0; i < 7; i++) g.box(0.34, 0.003, 0.012, { color: INK.grey, word: low, line: 'thin' }).move(x - 0.24, 1.02, z - 0.12 + i * 0.055); }
+  // a worn carpet in front of the stove
+  { const n = 40, at = (r: number, a: number, y: number): V3 => [0.5 + Math.cos(a) * r * 2.75, y, 0.55 + Math.sin(a) * r * 0.92]; for (const [r, y, c] of [[1, 0.012, Q.bengara], [0.90, 0.018, '#c9a35c'], [0.84, 0.024, '#2f5a5e'], [0.56, 0.030, '#c9a35c'], [0.52, 0.036, '#27494f']] as const) g.poly(Array.from({ length: n }, (_, i) => at(r, -(i / n) * TAU, y)), { color: c, kind: 'cloth', word: low, line: r === 1 ? 'normal' : 'thin' }); for (const [x, d] of [[-2.2, -1], [3.2, 1]] as const) for (let i = 0; i < 9; i++) g.rod([x, 0.015, 0.23 + i * 0.08], [x + d * 0.14, 0.012, 0.22 + i * 0.082], 0.008, { color: '#c9a35c', sides: 4, word: low, line: 'thin' }); }
+  await ctx.breathe(); hanging(g);
+  L.glow([P.stove[0], 1.0, P.stove[2] + 1.5], 2.5, '#ff8a3c', LG.stove); L.glow([P.stove[0], 0.95, P.stove[2] + 1.45], 0.9, '#ffc36a', LG.stove);
   // hanging lamps, shelf by shelf
   for (const x of [-8.0, -5.6, -3.3]) lamp(g, L, [x, 3.05, -1.7], LG.low, 0.5, low); for (const x of [4.3, 6.9, 9.2]) lamp(g, L, [x, 3.02, -1.5], LG.low, 0.5, low);
   for (const [x, y] of [[-9.2, 7.05], [-6.6, 7.0], [-3.9, 7.0], [3.9, 7.0], [6.6, 7.05], [9.2, 7.0]]) lamp(g, L, [x, y, -2.1], LG.mid, y > 7.02 ? 3.6 : 3.8, mid); for (const [x, y] of [[-8.0, 10.0], [-1.7, 11.0], [1.7, 11.0], [8.0, 10.0]]) lamp(g, L, [x, y, -2.0], LG.high, 0.9, high, 1.15);
@@ -97,6 +101,14 @@ export async function hall(ctx: SceneCtx, L: Lights): Promise<Hall> {
   return moving(ctx);
 }
 
+/** Too big for any shelf: a boat and a bicycle under the roof. Nobody has ever asked for the boat. */
+function hanging(g: Geo): void {
+  const w = C.high, rope = { color: ROPE, sides: 4, word: w, line: 'thin' } as const;
+  g.group(() => { const f = (u: number, v: number, k: number): V3 => { const x = (u - 0.5) * 3.1, b = 1 - Math.pow(Math.abs(u - 0.5) * 2, 2.6), a = (v - 0.5) * Math.PI; return [x, 0.62 - Math.cos(a) * 0.55 * (0.35 + 0.65 * b) * k + 0.16 * Math.pow(Math.abs(u - 0.5) * 2, 3), Math.sin(a) * 0.46 * b * k]; }; g.sheet(18, 8, (u, v) => f(u, v, 1), { color: Q.malachite, kind: 'wood', double: true, line: 'bold' }); for (const v of [0, 1]) g.tube(Array.from({ length: 15 }, (_, i) => f(i / 14, v, 1.01)), 0.035, { sides: 5, color: OAK_L, kind: 'wood' }); for (const x of [-0.6, 0.45]) g.box(0.22, 0.04, 0.78, { ...wood(OAK_L) }).move(x, 0.42, 0); g.beam([-1.3, 0.70, 0.5], [1.5, 0.62, 0.42], 0.05, 0.05, wood(OAK_L)); g.box(0.4, 0.03, 0.14, wood(OAK_L)).move(1.62, 0.61, 0.42); for (const y of [0.16, 0.30]) g.tube(Array.from({ length: 15 }, (_, i): V3 => { const u = 0.06 + (i / 14) * 0.88, a = Math.acos(Math.min(1, (0.62 - y) / 0.6)), q = f(u, 0.5 + a / Math.PI, 1.0); return [q[0], q[1], q[2] + 0.012]; }), 0.012, { sides: 4, color: '#f2e6c9', line: 'thin' }); }, { word: w }).rotZ(-0.06).rotY(0.16).move(-6.35, 10.02, -0.9);
+  for (const x of [-7.3, -5.4]) for (const z of [-1.25, -0.5]) g.rod([x, 10.62, z], [x + 0.1, 11.6, z], 0.016, rope);
+  g.group(() => { const I = { color: '#2d3f66', kind: 'metal', sides: 6 } as const; for (const x of [-0.62, 0.62]) { g.tube(circle(0.44, 26).map(([a, b]) => [x + a, 0.44 + b, 0] as V3), 0.026, { closed: true, sides: 6, color: INK.sumi, line: 'bold' }); for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU + 0.2; g.rod([x, 0.44, 0], [x + Math.cos(a) * 0.42, 0.44 + Math.sin(a) * 0.42, 0], 0.005, { ...BRASS, sides: 3, line: 'thin' }); } } for (const [a, b] of [[[-0.62, 0.44], [-0.28, 0.98]], [[-0.62, 0.44], [-0.10, 0.46]], [[-0.10, 0.46], [-0.30, 1.04]], [[-0.10, 0.46], [0.42, 0.98]], [[-0.27, 0.95], [0.42, 0.98]], [[0.62, 0.44], [0.38, 1.18]]] as const) g.rod([a[0], a[1], 0], [b[0], b[1], 0], 0.022, I); g.box(0.30, 0.05, 0.14, { color: '#6d4a35', bevel: 0.02 }).move(-0.32, 1.04, 0); g.tube([[0.52, 1.24, 0.26], [0.36, 1.20, 0.20], [0.36, 1.20, -0.20], [0.52, 1.24, -0.26]], 0.018, { ...BRASS, sides: 5 }); g.box(0.34, 0.22, 0.30, { color: Q.straw, kind: 'straw', bevel: 0.02 }).move(0.66, 0.98, 0); g.cyl(0.07, 0.07, 0.03, { sides: 12, ...BRASS }).rotX(Math.PI / 2).move(-0.10, 0.46, 0.02); }, { word: w }).rotZ(0.12).rotY(-0.12).move(6.1, 9.72, -0.9);
+  for (const [x, y] of [[5.5, 10.6], [6.62, 10.95]]) g.rod([x, y, -0.9], [x, 11.55, -0.9], 0.016, rope);
+}
 function stove(g: Geo): void {
   const [x, , z] = P.stove, I: Brush = { color: IRON, kind: 'metal', word: C.stove, line: 'bold' };
   g.group(() => {
