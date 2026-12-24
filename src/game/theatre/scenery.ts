@@ -146,7 +146,7 @@ export class Scenery {
     me.land = mk(LAND); await breathe(); me.sky = mk(SKY); await breathe(); me.man = mk(HITO);
     for (const c of [me.land, me.sky]) {
       c.stiff = 1; c.show(); c.set(0, 0, 0); c.snap();
-      for (const p of c.def.pieces) if (!p.on) me.list.push({ id: p.id, cut: c, k: 0, v: 0, on: false, wait: 0, how: HOW[p.id] ?? 'up', kids: c.def.pieces.filter((q) => q.on === p.id).map((q) => q.id) });
+      for (const p of c.def.pieces) if (!p.on) me.list.push({ id: p.id, cut: c, k: -0, v: -0, on: false, wait: -0, how: HOW[p.id] ?? 'up', kids: c.def.pieces.filter((q) => q.on === p.id).map((q) => q.id) });
       c.pose = () => { me.write(c); };
     }
     return me;
@@ -162,7 +162,8 @@ export class Scenery {
   beg(): void { let n = 0; for (const l of this.list) if (l.on && l.id.startsWith('plan')) { l.v = 2.6; l.k = Math.max(l.k, 0.999) - 0.002; l.wait = 0.12 * n++; } }
   update(dt: number): void {
     this.t += dt; const h = Math.min(dt, 0.033);
-    for (const l of this.list) {
+    for (let n = 0; n < this.list.length; n++) {
+      const l = this.list[n];
       if (l.wait > 0) { l.wait -= dt; continue; }
       const to = l.on ? 1 : 0, was = l.k; if (l.k === to && l.v === 0) continue;
       l.v += ((to - l.k) * (l.on ? 210 : 160) - l.v * (l.on ? 15 : 24)) * h; l.k += l.v * h;
@@ -173,7 +174,8 @@ export class Scenery {
   }
   private write(c: Cut): void {
     const j = c.j, t = this.t;
-    for (const l of this.list) {
+    for (let n = 0; n < this.list.length; n++) {
+      const l = this.list[n];
       if (l.cut !== c) continue; const q = j[l.id], k = Math.max(0, l.k);
       if (k <= 0) { q.sx = q.sy = 0; continue; }
       q.sx = q.sy = 1; q.x = q.y = q.rz = 0;

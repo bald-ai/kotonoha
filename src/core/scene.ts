@@ -76,7 +76,7 @@ export interface Placement {
   bright?: number;
 }
 
-interface PropRec { mesh: Object3D; last: Float32Array; live: boolean }
+interface PropRec { mesh: Object3D; last: Float32Array; live: boolean; /** pictures in which it moved, less those in which it stood */ busy: number }
 interface Zone { poly: readonly V2[]; in: boolean; enter?: () => void; leave?: () => void }
 
 const m4 = new Matrix4(), q = new Quaternion(), e = new Euler(0, 0, 0, 'YXZ'), sv = new Vector3(), pv = new Vector3();
@@ -193,7 +193,7 @@ export class SceneCtx {
     m.rotation.order = 'YXZ';
     this.moving.add(m);
     if (o.shadow !== false) this.caster(m, o.depth ?? MAT.worldDepth, o.shadow === 'live' ? this.castLive : this.castStill);
-    this.props.push({ mesh: m, last: new Float32Array(17).fill(NaN), live: o.shadow === 'live' || o.shadow === false });
+    this.props.push({ mesh: m, last: new Float32Array(17).fill(NaN), live: o.shadow === 'live' || o.shadow === false, busy: 0 });
     return m;
   }
   /** Many copies of one shape in one draw call: grass, stones, trees, fence posts. */
@@ -335,6 +335,7 @@ export class SceneCtx {
   }
   private navSeen = 0;
   /** World matrices of everything that moves; asks for a new still shadow map when a still prop moved. */
+  private restless = false; private nth = 0;
   matrices(): void {
     this.moving.updateMatrixWorld();
     for (let k = 0; k < this.props.length; k++) {
@@ -344,8 +345,10 @@ export class SceneCtx {
       // Less than a quarter of a point of the shadow map is no move: whatever glides to its place comes closer and closer for ever, and had the whole map drawn again in every frame.
       for (let i = 0; same && i < 16; i++) if (!(Math.abs(w[i] - l[i]) < (i < 12 ? 0.0015 : 0.004))) same = false;
       if (!same) for (let i = 0; i < 16; i++) l[i] = w[i];
-      if (!same) { l[16] = v; this.app.shadows.dirty = true; }
+      // What has not come to rest for four seconds never will (somebody plays with it): from then on the big map follows in every fourth picture only.
+      if (!same) { l[16] = v; if (r.busy < 240) { r.busy++; this.app.shadows.dirty = true; } else this.restless = true; } else if (r.busy > 0) r.busy--;
     }
+    if (this.restless && (++this.nth & 3) === 0) { this.restless = false; this.app.shadows.dirty = true; }
   }
   dispose(): void {
     this.gone = true;

@@ -161,6 +161,7 @@ async function scene(id, s, hints) {
   const col = await measure(page, cdp, N);
   // Come and go twice: everything a scene made must disappear again.
   const heap = async () => { await cdp.send('HeapProfiler.collectGarbage'); return (await cdp.send('Runtime.getHeapUsage')).usedSize; }, alive = () => page.evaluate(() => { const m = __k.app.pipe.lean.alive; return [m.geometries, m.textures]; });
+  await page.evaluate((id) => __k.goto(id), id); // (some places go on to the next one by themselves)
   const h0 = await heap(), m0 = await alive(); for (let i = 0; i < 2; i++) await page.evaluate((id) => __k.goto(id), id); await page.waitForTimeout(300);
   const h1 = await heap(), m1 = await alive();
   const worst = (k) => Math.max(ink[k], flood[k], col[k]), slow = (k) => Math.max(ink[k], col[k]), load = os.loadavg()[0];

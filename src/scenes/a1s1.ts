@@ -45,7 +45,7 @@ export default defineScene({
   next: ['a1s2'],
 
   async build(ctx) {
-    const W = { yama: ctx.ch('山'), kawa: ctx.ch('川'), ki: ctx.ch('木') }, g = stage(ctx, { warm: '山川木人大一二三', card: 'later', fox: 'later' });
+    const W = { yama: ctx.ch('山'), kawa: ctx.ch('川'), ki: ctx.ch('木') }, g = stage(ctx, { warm: '山川木人大一二三', card: 'later', fox: 'later' }); await ctx.breathe();
     const turf = await terrain(ctx); await ctx.breathe();
     river(ctx, W.kawa); await ctx.breathe(); const water = falls(ctx, FALL); await ctx.breathe(); const white = foam(ctx, W.kawa); water[1].visible = white[1].visible = false; await ctx.breathe();
     const n = new Nature(ctx, { seed: 5, ground: floor });

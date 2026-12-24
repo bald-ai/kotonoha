@@ -1,6 +1,48 @@
 # Performance
 
-Kept by the performance lead. Date, commit, command, before → after; what is not known is said. The machine has two cores for twelve people, so everything here is processor time unless it says "clock".
+Kept by the performance lead. Date, commit, command, before → after; what is not known is said. The machine has two cores for twenty people and more, so everything here is processor time unless it says "clock". Since the restart on 24 December, 18:11, it has another processor: milliseconds of the 23rd and the 24th cannot be compared.
+
+## All places in Chrome: tonight's file (24 December)
+
+`node tools/perf.mjs --quick --file Kotonoha-giver.html` (= kotonoha-gift-rc2, commit 6353998, sha256 984d4f59…), 19:24 to 19:58, load up to 30, sound worker running. `--quick`: the real Chrome with a graphics card that does nothing and a beat of its own, sixty pictures a second with pauses in between, so the code is as warm as on a computer that keeps up. Each row is the worst of three states (blank, during a flood, everything named). Full-screen passes: 2.06 everywhere (limit 3). About 0.6 to 1 KB of the bytes is made by the tool.
+
+<!-- perf -->
+| place | draw calls | triangles | JavaScript ms, median | 95 % | bytes per picture | buffers sent, most in one picture | compiles | read-backs | work of the change of place, ms | longest block, ms |
+|---|---|---|---|---|---|---|---|---|---|---|
+| prologue | 31 | 160,402 | 0.18 | 0.51 | 4435 | 0 | 0 | 0 | 219 | 18 |
+| a1s1 | 44 | 161,325 | 0.43 | 1.05 | 2078 | 4 | 0 | 0 | 573 | 46 |
+| a1s2 | 49 | 105,245 | 0.36 | 0.79 | 2580 | 0 | 0 | 0 | 193 | 23 |
+| a1s3 | 34 | 96,274 | 0.34 | 0.64 | 2320 | 0 | 0 | 0 | 384 | 33 |
+| a1s4 | 66 | 224,526 | 0.30 | 1.04 | 6742 | 5 | 0 | 0 | 353 | 54 |
+| a1s5 | 51 | 155,576 | 0.52 | 0.79 | 4336 | 0 | 0 | 0 | 198 | 22 |
+| a2f | 49 | 180,618 | 0.48 | 0.90 | 6349 | 0 | 0 | 0 | 313 | 65 |
+| a2s1 | 59 | 167,689 | 0.57 | 0.99 | 17169 | 0 | 0 | 0 | 253 | 26 |
+| a2s2 | 55 | 212,392 | 0.66 | 1.14 | 7332 | 10 | 0 | 0 | 300 | 27 |
+| a2s3 | 68 | 146,566 | 1.08 | 1.74 | 18314 | 6 | 0 | 0 | 328 | 21 |
+| a2s4 | 68 | 141,288 | 1.11 | 1.53 | 4543 | 0 | 0 | 0 | 242 | 32 |
+| a3s1 | 37 | 112,933 | 0.15 | 0.41 | 6606 | 0 | 0 | 0 | 222 | 18 |
+| a3s2 | 41 | 92,791 | 0.17 | 0.65 | 7050 | 0 | 0 | 0 | 190 | 11 |
+| a3s3 | 50 | 130,042 | 0.68 | 1.18 | 6281 | 0 | 0 | 0 | 181 | 15 |
+| a3s4 | 71 | 221,347 | 0.48 | 1.15 | 6208 | 0 | 0 | 0 | 221 | 13 |
+| a4s1 | 51 | 180,964 | 0.49 | 1.08 | 6917 | 0 | 0 | 0 | 394 | 39 |
+| a4s2 | 26 | 73,990 | 0.35 | 0.94 | 4584 | 0 | 0 | 0 | 348 | 44 |
+| a4s3 | 47 | 116,722 | 0.58 | 0.93 | 8188 | 0 | 0 | 0 | 273 | 20 |
+| a4s4 | 54 | 117,720 | 0.56 | 1.26 | 66436 | 6 | 0 | 0 | 535 | 83 |
+| a4s4-bend | 70 | 156,484 | 0.54 | 0.98 | 12787 | 22 | 0 | 0 | 66 | 16 |
+| a4s4-home | 30 | 93,253 | 0.16 | 0.51 | 2322 | 0 | 0 | 0 | 240 | 33 |
+| a4s4-letter | 24 | 25,866 | 0.17 | 0.42 | 3094 | 0 | 0 | 0 | 167 | 43 |
+<!-- /perf -->
+
+**What is over a limit of docs/GATE.md B8, and would she feel it?**
+
+- JavaScript: II-3 1.08 and II-4 1.11 ms (limit 1). No: 15 of the 16.7 ms of a picture are free, and no place needs more than 1.74 ms at 95 %.
+- Bytes: I-1, I-2, I-3, IV-4 letter and window are under 4 KB. The others 4.3 to 8 KB, II-1 and II-3 17 to 18 KB in the first seconds. No: a collection every second or two, a fraction of a millisecond. IV-4 66 KB: only while the letter is painted and unfolds.
+- Buffers: single events (a leaf falls, a frog's sign changes, the letter unfolds).
+- Change of place: I-1 573 ms and IV-4 535 ms of work (limit 400), blocks of 54 to 83 ms in I-4, II-F and IV-4 (limit 50, the gift's limit is 150). It happens behind the ink or behind a cut.
+- I-4 drew its still shadow map again in 61 % of the pictures, because the child never leaves its bucket alone. That is work for the graphics card all the time, and a weak laptop would have felt it. Cured on the 24th, not in tonight's file.
+- "leaks 35 geometries" in IV-4 was the tool's mistake (IV-4 goes on to the bend by itself): 74 shapes after every visit.
+
+One climb through all places in one game (`--climb --quick`, 23 December, 8fba9af): heap 13.9 → 28.7 MB, buffers 21 → 36 MB, one place in memory at a time.
 
 ## Every scene, before → after (Node, not Chrome)
 
@@ -42,17 +84,7 @@ Buffers that are still sent are events (a leaf falls, a stone gets another sign,
 
 Pictures: `tools/photo.mjs SCENE --film 2 --every 0.7 --from 2 --state colour --steady` from the old and the new sources, compared pixel by pixel: 17 scenes identical to the last bit; the prologue differs by up to 7 of 255 in one corner, only when the colour state is forced; the cover by 1 of 255 in 8.6 % of its pixels (the glow of a lantern behind the painted night is not drawn any more).
 
-## The same in Chrome: only three places so far
-
-`node tools/perf.mjs a2s4 a2f a1s2 --warm 30000` on the build of 41caaac, 20:39, load up to 18.7, sound worker running. JavaScript is processor time, build and blocks are by the clock and therefore too high.
-
-| scene | draw calls | triangles | passes | JS ms | KB per frame | uploads | compiles | read-backs | build / longest block, clock |
-|---|---|---|---|---|---|---|---|---|---|
-| II-4 (a2s4) | 68 | 141,288 | 1.79 | 1.88 | 63 | 0 | 0 | 0 | 612 / 84 |
-| II-F (a2f) | 50 | 182,928 | 1.79 | 1.87 | 53 | 6 | 2 | 6 | 781 / 182 |
-| I-2 (a1s2) | 51 | 107,485 | 1.79 | 1.70 | 47 | 2 | 0 | 0 | 453 / 48 |
-
-So in Chrome on this machine it is **not shown yet that garbage and JavaScript per frame have fallen**: the builder of II-4 read 25 KB and 1.37 ms at 19:06 on fbd0008, II-F 15 to 47 KB. Two things make such readings hard to compare: Chrome shows one to five pictures per second here, so the code is still cold after thirty seconds; and the tool's own counters around every WebGL call probably make garbage, too (not measured yet). The table of all places from Chrome follows with tonight's candidate.
+(On the 23rd at 20:39 this page showed three places from Chrome with 47 to 63 KB per picture and 1.7 to 1.9 ms. That was cold code: a browser that waits for four busy processes shows one to five pictures per second here. The tool now has its own beat, see above.)
 
 ## Memory
 
@@ -70,6 +102,8 @@ So in Chrome on this machine it is **not shown yet that garbage and JavaScript p
 
 What changed: the first picture is two hands before a painted wall, so only these are drawn and compiled (9 programs instead of 24, 13 drawings instead of 35); shadows, weather, street signs, the writing leaf, two of three fonts, jokes and the sound workshop follow while the title is up; nothing waits for a frame while nothing can move. The longest block is the browser reading and starting the script: 451 ms, 234 of them parsing. Not measured: a quiet machine, a real graphics card.
 
+Since the 24th (landing with this page): the later acts lie folded at the end of the file and are unfolded when she goes there (tools/split.mjs). The title reads 2.5 MB of script instead of 5.1 (reading alone: 237 → 93 ms in Node), the file has 3.9 instead of 5.1 MB. The prologue's street is built behind the title: work before the title without reading 224 → 153 ms (Node, best of five, in turns).
+
 ## What was cured, and where it is written down
 
 - **Numbers.** Every actor's numbers live in one object of one class (`Motion`, `Traits`, `Playing`): read through `this` of twenty kinds of people each number cost 12 to 16 bytes, also in fast code. Numbers are born as fractions, fields show early that they can change (`loosen`), and floods, lamps, camera moves, glances and hats are rehearsed before they come (docs/ARCH.md §7, 10 to 13).
@@ -78,7 +112,7 @@ What changed: the first picture is two hands before a painted wall, so only thes
 - **The still shadow map** was drawn again in every frame of I-4, because a bucket came closer and closer to its place for ever. Moves below a quarter of a point of the map no longer count.
 - **Builds.** `noise3` without function objects (2.7 times as fast, same bits), boxes and curves without small arrays (same bytes, checked on 6,000 shapes), our own `Math.hypot`, the nets of the letter fox in steps. The gain is small: all places together 4562 → 4303 ms; only IV-1 is over 400 ms.
 
-Not done yet: all places in Chrome, the governor on fast screens and with battery saving, file size (5.0 MB, wish 4), a real graphics card.
+Not done yet: a real graphics card, a quiet machine, the same table for the build of the 23rd, 17:05.
 
 ## Older measurements
 

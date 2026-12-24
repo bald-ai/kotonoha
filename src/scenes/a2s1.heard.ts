@@ -23,6 +23,7 @@ import {
   BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, Quaternion, Vector3, type InstancedMesh, type IUniform, type RawShaderMaterial,
 } from 'three';
 import { audio } from '../audio/index.ts';
+import { loosen } from '../core/actor';
 import { damp, ease } from '../core/ease';
 import { bus } from '../core/events';
 import { FX_HIDE } from '../core/look';
@@ -176,13 +177,13 @@ export class Heard {
   /** She tapped a board first. */
   wants: Board | null = null;
   /** Seconds that known lights still burn high (after the great flood). */
-  bright = 0;
+  bright = -0;
   /** Extra wind on the lights, 0..1. */
-  gust = 0;
+  gust = -0;
   private readonly lights: Light[] = []; private readonly mesh: InstancedMesh; private readonly glow: Mesh;
   private readonly lit: InstancedBufferAttribute; private readonly cord: InstancedBufferAttribute; private readonly at: InstancedBufferAttribute;
   private readonly signs: InkGlyphs; private readonly syl = new Map<string, number>(); private readonly pen: CanvasRenderingContext2D; private readonly tex: IUniform<WebGLTexture | null> = { value: null };
-  private focus = -1; private keysOff: (() => void) | null = null; private t = 0; private flying = 0;
+  private focus = -1; private keysOff: (() => void) | null = null; private t = -0; private flying = 0;
   readonly water: Lagoon | null;
 
   constructor(readonly ctx: SceneCtx, readonly g: Stage, o: { water?: Lagoon; signs?: number; font?: string } = {}) {
@@ -213,7 +214,7 @@ export class Heard {
     ctx.on('action', (e) => { if (e.name === 'menu') this.release(); });
     const back = () => this.upload(); ctx.app.canvas.addEventListener('webglcontextrestored', back);
     ctx.own({ dispose: () => { ctx.app.canvas.removeEventListener('webglcontextrestored', back); this.keysOff?.(); if (this.tex.value) ctx.app.pipe.gl.deleteTexture(this.tex.value); } });
-    publish(this);
+    publish(this); loosen(this, this.lights[0]);
   }
   private readonly font: string;
   private used = 0;
@@ -439,16 +440,24 @@ export class Heard {
     }
     this.move(dt);
   }
-  private move(dt: number): void {
-    const M = this.mesh.instanceMatrix.array as Float32Array, A = this.lit.array as Float32Array, C = this.cord.array as Float32Array, P = this.at.array as Float32Array, { t, gust } = this;
+  private move(dt: number): void { this.swing(dt); this.write(dt); }
+  /** Two functions, so that the browser can build the small ones they call into them: together they were too long for that, and every number handed over was thrown away. */
+  private swing(dt: number): void {
     const steps = Math.max(1, Math.ceil(dt / 0.017)), h = dt / steps;
     for (let i = 0; i < this.used; i++) {
-      const l = this.lights[i], o = i * 16, q = i * 4, k0 = l.hook; if (k0) l.to(k0.hx + l.hx, k0.hy - l.hs * 0.54 - l.cord, k0.hz + 0.02);
+      const l = this.lights[i], k0 = l.hook; if (k0) l.to(k0.hx + l.hx, k0.hy - l.hs * 0.54 - l.cord, k0.hz + 0.02);
       if (l.delay > 0) l.delay -= dt; else {
         const w = 7.4 * l.stiff, w2 = w * w, z = 2 * 0.72 * w;
         for (let s = 0; s < steps; s++) { l.vx += ((l.tx - l.x) * w2 - l.vx * z) * h; l.vy += ((l.ty - l.y) * w2 - l.vy * z) * h; l.vz += ((l.tz - l.z) * w2 - l.vz * z) * h; l.x += l.vx * h; l.y += l.vy * h; l.z += l.vz * h; }
       }
-      l.size = damp(l.size, l.sizeTo, 9, dt); l.lit = damp(l.lit, l.litTo, 4.5, dt); l.hue = damp(l.hue, l.hueTo, 4, dt);
+    }
+  }
+  private write(dt: number): void {
+    const M = this.mesh.instanceMatrix.array as Float32Array, A = this.lit.array as Float32Array, C = this.cord.array as Float32Array, P = this.at.array as Float32Array, { t, gust } = this;
+    const kSize = 1 - Math.exp(-9 * dt), kLit = 1 - Math.exp(-4.5 * dt), kHue = 1 - Math.exp(-4 * dt);
+    for (let i = 0; i < this.used; i++) {
+      const l = this.lights[i], o = i * 16, q = i * 4;
+      l.size += (l.sizeTo - l.size) * kSize; l.lit += (l.litTo - l.lit) * kLit; l.hue += (l.hueTo - l.hue) * kHue;
       const near = l.size > 0.02, kn = l.knock ? Math.sin(t * 8.6 + (l.i & 1) * Math.PI) * 0.10 * Math.max(0, Math.sin(t * 1.35)) : 0;
       const a = Math.max(-0.7, Math.min(0.7, -l.vx * 0.10 + Math.sin(t * 1.15 + l.phase) * (0.045 + 0.16 * gust) + gust * 0.10 + kn)), c = Math.cos(a) * l.size, s = Math.sin(a) * l.size, piv = l.cord > 0 ? (l.cord + l.size * 0.54) : 0;
       // hangs from its hook: turns around the hook, not around its own middle

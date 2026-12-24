@@ -40,7 +40,7 @@ export class Cards {
     this.cut = new Cut(def, { word: o.word, line: 'use', block: 47, ...(o.material ? { material: o.material } : {}) });
     this.cut.stiff = 1; this.cut.blinks = false; this.cut.show(); this.cut.snap(); ctx.scene.add(this.cut.puppet.mesh);
     this.signs = ink.signs(ctx, 4);
-    this.list = SEAT.map((s) => { this.signs.add('木', { position: [s.at[0], s.at[1], s.at[2]], size: 0.001, opacity: 0 }); return { char: '', next: '', k: 0, to: 0, flip: 1, a: 0, va: 0, ready: false }; });
+    this.list = SEAT.map((s) => { this.signs.add('木', { position: [s.at[0], s.at[1], s.at[2]], size: 0.001, opacity: 0 }); return { char: '', next: '', k: -0, to: 0, flip: 1.0000000000000002, a: -0, va: -0, ready: false }; });
     this.cut.pose = () => { this.write(); };
     ctx.onUpdate((dt) => { this.update(dt); });
   }
@@ -58,7 +58,8 @@ export class Cards {
   ready(i: number, on: boolean): void { this.list[i].ready = on; }
   private update(dt: number): void {
     this.t += dt; const h = Math.min(dt, 0.03);
-    for (const c of this.list) {
+    for (let n = 0; n < this.list.length; n++) {
+      const c = this.list[n];
       c.k += (c.to - c.k) * (1 - Math.exp(-dt * 16)); if (c.to === 0 && c.k < 0.02) { c.k = 0; c.char = c.next = ''; }
       if (c.flip < 1) { const was = c.flip; c.flip = Math.min(1, c.flip + dt * 3.2); if (was < 0.5 && c.flip >= 0.5) { c.char = c.next; if (c.char) this.signs.setChar(this.list.indexOf(c), c.char); } }
       c.va += (-c.a * 60 - c.va * 3.2) * h; c.a += c.va * h; if (c.ready) c.va += Math.sin(this.t * 7.7) * 3.4 * h * 3;
