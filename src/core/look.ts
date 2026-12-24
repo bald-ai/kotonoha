@@ -359,11 +359,12 @@ void main() {
   if (uSkyX.z > 0. && N.y > .72 && (kind == 6 || kind == 7 || kind == 9 || kind == 0 || kind == 18)) {   // wet ground: the sky lies in the hollows, and sun or moon runs towards us in broken strokes
     vec2 sp = gl_FragCoord.xy / uRes.zw; sp.x *= uRes.z / uRes.w; float wt = uSkyX.z * smoothstep(.72, .95, N.y) * (1. - fog) * (1. - uNight.y), low_ = 1. - abs(uEye.y - W.y) / dep, pud = smoothstep(.40, .56, nz.g * .55 + nf.r * .45) * wt;
     C = mix(C * (1. - .22 * wt * (1. - uNight.x)), mix(uLowC, uTop, .35) * (.55 + .55 * uNight.x), pud * (.22 + .42 * low_)); t -= pud * .20; ink *= 1. - .5 * pud;
+    float hard = kind == 6 || kind == 7 || kind == 18 ? 1. : 0.;                   // stone, planks, roofs carry a light; on grass or earth such a streak would be read as a river (II-2 in the rain)
     float dash = textureLod(uPaperT, vec2(dot(W.xz, vec2(-uFwd.z, uFwd.x)) * .16 + nz.r * .1, dot(W.xz, uFwd.xz) * .47), lodP(.47, dep)).a, wd = uDisc.z * (.50 + 1.1 * max(uDisc.y - sp.y - .1, 0.)), gx = (sp.x - uDisc.x + (nf.g - .5) * .05) / wd;
-    float glm = exp(-gx * gx) * smoothstep(.36, .60, dash * .7 + pud * .30 + (nf.b - .5) * .2) * min(uDisc.w, 1.) * wt; C = mix(C, mix(vec3(1., .83, .52), vec3(.98, .97, .92), uNight.x), glm * .92); t = mix(t, .1, glm); ink *= 1. - glm; kira = max(kira, glm * 1.5 * uNight.x);
+    float glm = exp(-gx * gx) * smoothstep(.36, .60, dash * .7 + pud * .30 + (nf.b - .5) * .2) * min(uDisc.w, 1.) * wt * hard; C = mix(C, mix(vec3(1., .83, .52), vec3(.98, .97, .92), uNight.x), glm * .92); t = mix(t, .1, glm); ink *= 1. - glm; kira = max(kira, glm * 1.5 * uNight.x);
     int ln = int(uNight.w + .5); for (int i = 0; i < ln; i++) {                     // and every lantern has its own: from its foot towards the eye
       vec3 L = uLan[i].xyz; float up = L.y - W.y; if (up < .2) continue; vec2 to = uEye.xz - L.xz, d = W.xz - L.xz; float far = length(to), s = dot(d, to) / far, m = far * up / (up + max(uEye.y - W.y, .5)), side = (d.x * to.y - d.y * to.x) / far + (nf.g - .5) * .16, w = .12 + .05 * up + .06 * max(s, 0.);
-      lum = max(lum, min(1., uLan[i].w * 1.3) * exp(-side * side / (w * w)) * smoothstep(-.1, .3, s) * exp(-abs(s - m) / (.5 + .35 * m)) * smoothstep(.34, .60, dash * .75 + pud * .30 + (nf.b - .5) * .2) * wt * .9);
+      lum = max(lum, min(1., uLan[i].w * 1.3) * exp(-side * side / (w * w)) * smoothstep(-.1, .3, s) * exp(-abs(s - m) / (.5 + .35 * m)) * smoothstep(.34, .60, dash * .75 + pud * .30 + (nf.b - .5) * .2) * wt * .9 * hard);
     }
   }
 #endif
