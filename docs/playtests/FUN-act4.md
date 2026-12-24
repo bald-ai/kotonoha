@@ -1,0 +1,25 @@
+# Act IV: where is the fun, and where could there be more?
+
+Owner: a4s2 (all of Act IV since 24 December, 18:27). Same questions as FUN.md for the other acts: the best moment, the weakest one, what would make her laugh, cry or lean forward. **Spoilers for everything.**
+Sources: the four plays of the bot, step by step in pictures (IV-1 31, IV-2 43, IV-3 53, IV-4 140), the film of the ending, the code, `docs/design/ten-weakest.md`. **No stranger has played this act yet**: what is written here about being bored or stuck is my guess, not something I have seen.
+
+| Place | Best moment | Weakest moment | What would make her laugh, cry or lean forward |
+|---|---|---|---|
+| **IV-1** Four Kinds of Weather | The persimmon rolls out of autumn, over the ice of winter, to the nose of a bear who sleeps | The first white picture: twenty small things of one size, and nothing says where to look. The gold mist between the seasons looked like planks | The trees take other leaves too (木 a second tree, 人 a gardener who naps, 花 the sign for red leaves), and there is a snowman who remembers. All of it answers, nobody will ever know: nothing says that there is something to find |
+| **IV-2** Careful What You Write | She takes one word out, and a mountain stands up under her boots with the moon inside | The last word was an errand: down the mountain, one word, up again. And when she knew how to play the stones, they went dead | To write on a whole country from up there, and see it answer |
+| **IV-3** Three People Not Speaking | はし lies still on two stones, the fox walks across, and somebody finally says that it was big | The tea: one click on the only thing that moves, in the best scene of the act | Three people cough. Then three hands reach for the same handle |
+| **IV-4** A Letter | She holds out a bare hand and keeps still, and the fox comes | Reading was touching: 69 words, and what a line meant came from the game and not from her. The blossom, after the most important sentence, was half hidden behind the page | To understand the sentence a second before it is there. And then to see the whole tree, with nothing in front of it and nobody talking |
+
+## What I build, in this order
+
+| | What | Where | State |
+|---|---|---|---|
+| 1 | **The tree opens.** After あなたが大好きです the hands sink, the camera goes back, the tree of words blossoms from its heart, then the whole forest to the horizon. Twelve seconds, no text. The sound lead wrote a cue for it (`blossom`) | IV-4 | built, looked at, played with reloads |
+| 2 | **She has it before the sentence comes.** The meanings of the words she touches gather on a strip, in the ink of the people who gave them to her; the English takes their place. Inside the fold there is no strip any more: those three lines she reads alone | IV-4 | built, seen in a real browser for lines 1 to 4 |
+| 3 | **She writes on the river from the summit.** The word sails down out of her hand, smaller and smaller, and the water comes. Going down on foot still works | IV-2 | built, every one of 193,144 states checked |
+| 4 | **The stones go on listening.** When the way is open she can go on playing; the fox and the pause page know the way back up from everywhere | IV-2 | built, played |
+| 5 | **Nobody pours for himself.** She fills three cups, the three cough, and then they fill hers together | IV-3 | built, being tested |
+| 6 | **Gold clouds** as on old screens between the seasons, and in the sky of the whole year | IV-1 | built, looked at |
+| 7 | One thing to look at in the first white picture | IV-1 | open |
+| 8 | A reason to try the other leaves on the trees (pencil corners in finish1's album, when it is on main) | IV-1 | open |
+| 9 | A stranger plays the act, blindfold, and tells us where this page is wrong | all | open, needs the lead |

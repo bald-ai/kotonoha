@@ -593,10 +593,10 @@ export class Evening {
   private async together(): Promise<void> {
     if (this.is('tea')) return; const { ctx, f, g, her } = this, t = f.three;
     await this.show(async () => {
-      g.mark('tea'); void this.cam('three', 1.4); void her.play('reach'); await ctx.wait(0.5); await this.ahem(); await ctx.wait(0.9);
+      void this.cam('three', 1.4); void her.play('reach'); await ctx.wait(0.5); await this.ahem(); await ctx.wait(0.9);
       for (const [n, e] of [t.beru, t.nagi, t.koishi].entries()) ctx.after(n * 0.26, () => { void e.play('fetch'); audio.sfx('scrape', { gain: 0.25, pitch: 4 + n * 2 }); }); await ctx.wait(1.12); audio.sfx('clap', { gain: 0.35, pitch: 6 }); await ctx.wait(1.6);
       t.all((e) => { void e.play('together'); }); audio.sfx('chime', { gain: 0.35 }); await ctx.wait(0.45); await this.fill4(3, 1.35); this.cupsOut(); t.all((e) => { void e.play('sip' as never); }); await ctx.wait(0.8);
-      void her.walkTo([1.46, 1.68], { face: [2.12, 2.3] }); void g.fox.sit([3.05, 1.15], { speed: 3.4, look: [2.12, 0.5, 2.3] }); void this.cam('cup', 1.6); await ctx.wait(1.4); audio.sfx('breathe', { gain: 0.3 }); await f.breath(ctx, 1); this.leafInCup(); const p = f.pieces.get('leaf'); p.show = 0; void f.pieces.grow(p, 1, 0.5); audio.sfx('plip'); await ctx.wait(1.9); void f.breath(ctx, 0); g.fox.follow(); void this.cam('ring', 1.4); await ctx.wait(0.8);
+      void her.walkTo([1.46, 1.68], { face: [2.12, 2.3] }); void g.fox.sit([3.05, 1.15], { speed: 3.4, look: [2.12, 0.5, 2.3] }); void this.cam('cup', 1.6); await ctx.wait(1.4); audio.sfx('breathe', { gain: 0.3 }); await f.breath(ctx, 1); g.mark('tea'); this.leafInCup(); const p = f.pieces.get('leaf'); p.show = 0; void f.pieces.grow(p, 1, 0.5); audio.sfx('plip'); await ctx.wait(1.9); void f.breath(ctx, 0); g.fox.follow(); void this.cam('ring', 1.4); await ctx.wait(0.8);
     });
   }
   /** 葉言: three heads tilt. 言葉: the leaves of talking. */

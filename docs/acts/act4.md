@@ -368,9 +368,9 @@ T: 山の 下に 日が ある. 今は 夜です. She reads it without help: *un
 
 **P7 · "Put it back"** (1.5 min; falls away if C already says 大きい)
 Sunrise, the whole country lies at her feet. Everything has its colour, only the river valley is dry. Far down on the sand a boat with a haystack in it, tapping with a pole: ka… wa…?
-*Solution:* down, C: 大きい in, up. The river comes back gold, lifts the boat, the haystack shouts something and rows.
+*Solution (since 24 December):* she does not go down. She clicks the dry river from the summit, the sentence of the river's stone opens up here, and 大きい sails down out of her hand, smaller and smaller, three seconds. Then the water comes, lifts the boat, the haystack shouts something and rows. For the length of the place the words were as big as she was; now she writes on a whole country. Any other word goes down as well and somebody wonders (低い: ひくい？, 高い: たかい！). Down on foot, C: 大きい in, up again: still works.
 *Aha:* mastery. No trying, she knows what to write. With power comes tidying up.
-Then both sentences appear as captions, one after the other, as if somebody read them aloud: 山は 高い。 川は 大きい。 The path to the meeting place is open. The stones sleep by day: their strips no longer open.
+Then both sentences appear as captions, one after the other, as if somebody read them aloud: 山は 高い。 川は 大きい。 The path to the meeting place is open. From then on everything can be played with for fun: a stone opens its strip when she clicks it, never by itself, and from wherever she has got to the fox and the pause page know the way up again.
 
 ### 2.5 The wows, and what sound does
 **The shrinking world (P2).** *Tok.* Everything low and huge, with a long echo: her steps like drums, a drop like a gong. While the world shrinks every sound slides up and the echo gets shorter, until the gong is a *plink* next to her boot. One second of nothing. Then the first normal footstep of the scene.
@@ -484,7 +484,7 @@ Then without a word: the fox walks across, very straight. Nagi reads one stone. 
 
 **E4 · Somebody has to begin** (2 min)
 Face to face at last, and nobody knows how to begin. Nagi: 言います… breath … nothing. Beru: イイマス… breath … nothing. The small stone: 言…, nothing.
-1. The kettle on the fire sings. She clicks it: four cups. Steam. Nagi's tea tin says 葉 with a small は above it.
+1. The kettle on the fire sings. She clicks it: four empty cups (since 24 December). She fills one for each of the three; each drinks and has seen nothing; the cup of the small stone has come a little nearer and nobody saw him do it. Then her own is left, and she lifts the kettle, and three people cough: nobody pours for himself. She waits. A hand goes to the handle, a second, a third, and all three were never there. Then they do it together. The first thing they do together happens one step before they find the word for it, because she left something undone. No line says so. Nagi's tea tin says 葉 with a small は above it.
 2. Over her own cup the steam stands still: lines over a round mouth, **言**. In the cup floats a leaf, **葉**. (言 she knows from the market.)
 3. She lays the leaf next to the steam. 葉言: three heads tilt. **言葉**: slats settle on top, こと · は. Nagi tries it: *koto… ha?* No.
 4. Over the spring hangs an icicle with two drops on its nose. Click it. They fall on は: **ば**. *Kotoba.* (はな + ひ = はなび, above the river: same rain, same rule.)

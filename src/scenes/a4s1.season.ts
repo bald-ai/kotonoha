@@ -26,7 +26,7 @@ import type { SceneCtx } from '../core/scene';
 import { clamp, Geo, KIND, LINE, rgb, TAU, type Col, type Part, type V3 } from '../kit/geo';
 import { SHAPE, Strokes, type Shape, type StrokeOpts } from '../kit/nature';
 import { AIR_GLSL, view } from '../kit/nature/shared';
-import { quarterOf } from './a4s1.data';
+import { AT, quarterOf } from './a4s1.data';
 
 export const SPRING = 0, SUMMER = 1, AUTUMN = 2, WINTER = 3, NONE = 4;
 export const ZONE = {
@@ -210,6 +210,11 @@ vec3 lightAt(int s, float lit) {
 }
 `;
 /** Before lighting. */
+/**
+ * The garden without a season is white paper with twenty small things of one size. A draughtsman helps the eye: what is near her he draws firmly, and the four
+ * empty panels, which are what all this is about; everything else he only hints at. 0.36 = a hint, 1 = firmly.
+ */
+const FIRM = `float firm(vec3 w) { vec2 d = w.xz - uHer[0].xz; vec3 e = (w - vec3(${AT.screen[0].toFixed(2)}, ${(AT.screen[1] + 1.5).toFixed(2)}, ${AT.screen[2].toFixed(2)})) / vec3(5.2, 3.0, 2.4); return mix(.36, 1., clamp(exp(-dot(d, d) / 34.) * 1.25 + exp(-dot(e, e)) * 1.2, 0., 1.)); }\n`;
 export const SEA_SURFACE = /* glsl */ `
   gZone = vSea.y > 30.5 ? quarterAt(W + vec3((nz.g - .5) * 1.5, 0., (nz.r - .5) * .9)) : int(vSea.y + .5);
   int sea = seaAt(W, gZone);
@@ -222,7 +227,7 @@ export const SEA_SURFACE = /* glsl */ `
   }`;
 /** After lighting: the season's light, and the front. */
 export const SEA_OUT = /* glsl */ `
-  { float lit = clamp(nl * sh * 1.5, 0., 1.); if (gZone < 8 || gZone == 19) C *= lightAt(sea, lit); tone *= sea == 0 ? .82 : sea == 1 ? 1.12 : 1.; if (kind == 4) tone *= .30; if (kind == 15) line *= .72; flood = seaFlood(sea); }`;
+  { float lit = clamp(nl * sh * 1.5, 0., 1.); if (gZone < 8 || gZone == 19) C *= lightAt(sea, lit); tone *= sea == 0 ? .82 : sea == 1 ? 1.12 : 1.; if (kind == 4) tone *= .30; if (kind == 15) line *= .72; if (sea == 4 && kind != 4) { float f = firm(W); line *= f; tone *= .35 + .65 * f; } flood = seaFlood(sea); }`;
 
 export interface SeaMat { material: RawShaderMaterial; depth: RawShaderMaterial }
 const build = (sea: Seasons, o: { vh?: string; v?: string; fh?: string; s?: string; f?: string; u?: Record<string, IUniform>; inst?: boolean; double?: boolean; cards?: boolean }): SeaMat => {
@@ -231,7 +236,7 @@ const build = (sea: Seasons, o: { vh?: string; v?: string; fh?: string; s?: stri
   return {
     material: new RawShaderMaterial({
       glslVersion: GLSL3, defines, uniforms, vertexShader, side: o.double ? DoubleSide : 0,
-      fragmentShader: WORLD_FRAG.replace('//#HEAD', () => SEA_FRAG + (o.fh ?? '')).replace('//#SURFACE', () => (o.s ?? SEA_SURFACE)).replace('//#FRAG', () => SEA_OUT + (o.f ?? '')),
+      fragmentShader: WORLD_FRAG.replace('//#HEAD', () => SEA_FRAG + FIRM + (o.fh ?? '')).replace('//#SURFACE', () => (o.s ?? SEA_SURFACE)).replace('//#FRAG', () => SEA_OUT + (o.f ?? '')),
     }),
     depth: new RawShaderMaterial({ glslVersion: GLSL3, defines, uniforms, vertexShader, fragmentShader: DEPTH_FRAG, side: DoubleSide, polygonOffset: true, polygonOffsetFactor: 1.5, polygonOffsetUnits: 3 }),
   };
@@ -243,7 +248,7 @@ export class SeaMats {
     this.solid = build(sea, {}); this.many = build(sea, { inst: true });
     this.cards = build(sea, { vh: CARD_VERT_HEAD, v: CARD_VERT, fh: CARD_FRAG_HEAD, s: CARD_CUT + SEA_SURFACE + CARD_SURFACE, double: true });
     this.drift = build(sea, { vh: CARD_VERT_HEAD, v: DRIFT_VERT, fh: CARD_FRAG_HEAD, s: 'int shp = int(vSea.z + .5); gZone = 0; int sea = int(vSea.x + .5); if (leafShape(vLf, shp, vLs) < 0.) discard; gBand = 60.; C = vColB; ao = 1.;', f: 'line = 0.;', double: true });
-    this.strokes = paintMaterial(STROKE_VERT, STROKE_FRAG, { uTime: U.uTime, uLook: U.uLook, uViewH: view.height, uWind: U.uWind, uAir: U.uAir, uFog: U.uFog, uEye: U.uEye, uFwd: U.uFwd, uInk: U.uInk, uNoise: U.uNoise, ...sea.uniforms });
+    this.strokes = paintMaterial(STROKE_VERT, STROKE_FRAG, { uTime: U.uTime, uLook: U.uLook, uViewH: view.height, uWind: U.uWind, uAir: U.uAir, uFog: U.uFog, uEye: U.uEye, uFwd: U.uFwd, uInk: U.uInk, uNoise: U.uNoise, uHer: U.uHer, ...sea.uniforms });
     for (const m of [this.solid, this.many, this.cards, this.drift]) { ctx.own(m.material); ctx.own(m.depth); }
     ctx.own(this.strokes);
   }
@@ -454,8 +459,8 @@ export class SStrokes extends Strokes {
 const STROKE_VERT = /* glsl */ `
 precision highp float; precision highp int;
 in vec4 position; in vec4 aTan, aStr, aCol, aPiv, aS0, aS1, aS2, aS3; in float aMix;
-uniform mat4 viewMatrix, projectionMatrix; uniform float uTime, uLook, uViewH; uniform vec4 uWind, uAir, uFog; uniform vec3 uEye, uFwd, uInk;
-${AIR_GLSL}
+uniform mat4 viewMatrix, projectionMatrix; uniform float uTime, uLook, uViewH; uniform vec4 uWind, uAir, uFog; uniform vec3 uEye, uFwd, uInk; uniform vec4 uHer[2];
+${FIRM}${AIR_GLSL}
 ${SEA_VERT}
 out vec3 vS; out vec4 vP; out vec3 vC;
 void main() {
@@ -471,7 +476,7 @@ void main() {
   hw = max(hw, .5); v.xy += n * s * (hw + 1.) / k;
   float lum = dot(col, vec3(.3, .59, .11));
   vC = mix(uInk, col * mix(1., .72, aStr.z), aMix); vS = vec3(aStr.x, s * (hw + 1.), hw);
-  vP = vec4(aStr.y, aStr.z * fade * (1. - air(w, d)) * mix(1. - .55 * smoothstep(.45, .8, lum), 1., .5) * step(.02, g), aStr.w, 0.);
+  vP = vec4(aStr.y, aStr.z * fade * (1. - air(w, d)) * mix(1. - .55 * smoothstep(.45, .8, lum), 1., .5) * step(.02, g) * (now > 3.5 ? firm(w) : 1.), aStr.w, 0.);
   vSea = vec3(sd, 0.); vShA = 0.; vColB = vec3(0.);
   gl_Position = projectionMatrix * vec4(v.xyz * .9965, 1.);
 }`;
