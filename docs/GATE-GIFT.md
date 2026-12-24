@@ -121,3 +121,22 @@ You get my list of faults at about 02:30.
 | 11:00 | the last moment at which the evening is not in danger: he still has to make her copy and try it for ten minutes |
 
 If something in section 1 is still open at 06:00, tell me then and not at 07:30. We decide together what goes out without it, and the message says so.
+
+## 8. Stage 2 (written 24 December, 21:03): the evidence I want at 00:15
+
+Sections 1 to 7 are from the 23rd; their clock is void. For stage 2 only this list counts.
+Every run on the released file or on a copy made from it, sha256 in the first line. A stop in a log is explained with a picture, or it is a fault.
+
+| # | What | The evidence | It blocks when |
+|---|---|---|---|
+| 1 | The file | `release.mjs gift`, all lines, with the ending; path, sha256, commit | a line fails |
+| 2 | One whole climb in Chrome, cover to window, in one piece, one picture per step. Then every detour that is in: from its fork, through, out into the next place | `fullrun` log and the folder of pictures. First set `b.from = id` in `place()` of `fullrun.mjs` | any stop that is the game's |
+| 3 | **Her climb moves.** She may be playing rc2 already, and a new copy starts at the envelope (`store.ts`: one drawer per copy) | Three climbs made in a copy of rc2 in Chrome: in I-3, at the end of II-2, before IV-4. Brought into a new copy by exactly the way that the message describes; a picture before and after of each | a word, a colour or the place is lost. If it can't be ready: the message says "if she has begun, she stays with the file she has" |
+| 4 | Somebody plays who has never seen it | Act IV from the true save to the window, blindfold, raw log. No stranger has ever played Act IV. The same for every new place that is in | she needs the fox's last hint, or stands still for 8 minutes |
+| 5 | Speed, because ART-2 changes the pixels of every place | `perf.mjs` in Chrome, rc2 beside stage 2, same machine, nobody else working: I-4, II-1, II-3, III-4, IV-1. Draw calls, triangles, passes, texture reads, JavaScript median and 95 %, clock time per picture, start of the file | more than 10 % over for calls, triangles or passes · JavaScript over 2 / 4 ms · a picture takes more than 1.25 times the clock time of rc2 |
+| 6 | Pictures | One sheet: all 19 places, rc2 and stage 2 side by side, at 1366×625 with the interface. For each new place eight pictures and its row in ART-REVIEW, every line 4 or more | a place looks worse than in rc2; a new place has a 3 |
+| 7 | Japanese and the secret | Every string that is new or changed since 6353998, with reading, meaning, place, signed by somebody who did not write it | one is unsigned, or one says what the fox is |
+| 8 | The message, at most 150 words | what is new · whether she should change files, and how · what is not tested · the two old questions again if he has not answered | a sentence that I can't check |
+
+**A new place goes in only with 2, 4, 6 and 7.** If one is missing, it waits for stage 3, and the message does not mention it.
+**Clock:** 23:30 main is closed. From 23:30 to 00:50 nobody but the release and me uses the machine. 00:15 I begin, 00:50 verdict. If it is no: one repair, or stage 2 goes out in the morning. rc2 is a whole game, so nothing forces us.

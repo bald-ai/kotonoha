@@ -364,3 +364,13 @@ Most items of `GATE-GIFT.md` are therefore not proven. I approve because tonight
 ### The approved message
 
 `/home/claude/gate/gift/message.approved.md`. Three changes: "Come in" is named; "only test programs have played it to the end, no person has" replaces "a program and my reviewer", because I did not play the last act by hand; the letter needs a few seconds to appear.
+
+## 2026-12-24 21:03 · Entry 9 · Review of the work after rc2 (no handoff requested)
+
+Reading and pictures only; I played nothing and ran nothing. The list for stage 2 is `GATE-GIFT.md` §8.
+
+**Two stops in the climb of rc1, looked at.** `/home/claude/gift/run1.log`: 18:56 III-4 `rub words`, 19:14 IV-3 `until done`. I read both as errors of the tool. `fullrun.mjs` never sets `b.from` (only `play()` in `player.mjs` does), so it looks for the flags `undefined.words` and `undefined.done`. IV-3: the last picture (`126-a4s3_STUCK.png`) already shows the opening of IV-4. III-4: in my own run at 18:51 the flag `a3s4.words` was set after the first rub, and my script had the same mistake. My line "rub again" made it look as if the fire needed two or three rubs. For カテジナ it did not.
+Still open from that log: III-1 (screenshot timeout) was repeated on rc2 by the lead: 40 steps, exit 0 (his word).
+**Not in one piece:** no climb of rc2 from cover to window exists.
+
+**The work is what he asked for.** Strongest: the camera that comes closer, the night train (a3d), the prints, the changes in III-2, III-4 and IV-3. Weakest: nobody plays; the speed of the new look is not measured; no way for her climb into a newer file has been shown; the notebook has seven tabs.
