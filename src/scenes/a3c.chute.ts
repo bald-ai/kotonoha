@@ -24,19 +24,21 @@ import { HOUSES, type Sky } from './a3c.sky';
 
 const ALL: readonly Stamp[] = [...FIRST, ...LATER], TOP = P.counterH, AT: V3 = [P.counter[0] + 0.72, TOP + 0.02, P.counter[2] - 0.12], TAG: V3 = [P.counter[0] - 0.75, TOP + 0.62, P.counter[2] + 0.12];
 const m4 = new Matrix4(), q4 = new Quaternion(), pos = new Vector3(), scl = new Vector3(), BLACK = rgb(INK.sumi), SEAL = rgb('#a3341f'), CREAM = rgb('#f4ead2');
+/** What Beru does when he has seen what he has just called out: a trumpet with a hat is saluted, whatever flies is waved good-bye. */
+const SEES = { 枚: 'peek', 本: 'look', 羽: 'wave', 杯: 'sip', 匹: 'pat', 人: 'salute', 台: 'nod', 冊: 'look', 足: 'laugh', 頭: 'surprise' } as const;
 interface Save { seed: number; n: number; lit: number; round: number; have: string }
 type Item = { g: Goods; i: number };
 
 export class Chute {
   private readonly goods: Goods[] = []; private readonly item = new Map<string, Item>(); private order: string[] = []; private now: Item | null = null; private id = ''; private stamps!: InstancedMesh; private readonly brollies: Mesh[] = []; private turn = 0; private board!: Mesh; private glyphs!: InkGlyphs; private readonly face: number[] = []; private numeral = -1; private print = -1; private name: number[] = [];
-  /** How far each stamp is on its way (0 = in its place), and how hard it has just come down. */ private readonly go = new Float32Array(ALL.length); on = false; busy = false; private done = false; private idle = 0; private readonly row = new Float32Array(8); private tried = 0;
+  /** How far each stamp is on its way (0 = in its place), and how hard it has just come down. */ private readonly go = new Float32Array(ALL.length); on = false; busy = false; private done = false; private idle = 0; private readonly row = new Float32Array(8); private tried = 0; private told = 0;
   constructor(readonly p: Parts, readonly play: Play, readonly sky: Sky) {}
   private kept: Save | null = null;
   private get save(): Save { return (this.kept ??= store.section('a3c.chute', () => ({ seed: 0, n: 0, lit: 0, round: 0, have: FIRST.join('') }) as unknown as Record<string, unknown>) as unknown as Save); }
   get have(): string[] { return [...this.save.have]; }
 
   async build(): Promise<void> {
-    const { ctx } = this.p, ids = LOST_THINGS.map((t) => t.id); for (let k = 0; k < ids.length; k += ROOM) { const part = ids.slice(k, k + ROOM), g = new Goods(ctx, part, () => 63, 310 + k); g.mesh.visible = false; g.stiff = 17; part.forEach((id, i) => { g.list[i].on = false; this.item.set(id, { g, i }); }); this.goods.push(g); await ctx.breathe(); }
+    const { ctx } = this.p, ids = LOST_THINGS.map((t) => t.id); for (let k = 0; k < ids.length; k += ROOM) { const part = ids.slice(k, k + ROOM), g = new Goods(ctx, part, () => 63, 310 + k, { pairs: true, wide: 1.9, tall: 1.25 }); g.mesh.visible = false; g.stiff = 17; part.forEach((id, i) => { g.list[i].on = false; this.item.set(id, { g, i }); }); this.goods.push(g); await ctx.breathe(); }
     // ten stamps of stone: a block, a knob. The sign stands on the front, because the print is under it
     const s = ctx.geo(320); s.paint({ word: 63 }); s.box(0.25, 0.27, 0.17, { color: INK.slate, bevel: 0.022, line: 'use' }); s.lathe([[0.075, 0.27], [0.06, 0.30], [0.05, 0.33], [0.075, 0.37], [0.07, 0.41], [0, 0.43]], { sides: 10, color: '#4a4e57' }); this.stamps = ctx.instances(s, ALL.map((_, i) => ({ at: this.seat(i) })), { live: true, shadow: false }); this.stamps.visible = false; this.stamps.frustumCulled = false;
     // the board with the tag: its name, as the lantern people write it, and 一 with a hollow
@@ -77,7 +79,7 @@ export class Chute {
     const it = this.now; if (!it || this.busy) return; this.busy = true; const { ctx, g } = this.p, sign = ALL[i]; this.idle = 0; this.tried++; this.play.toy = 40; { const h = this.p.ctx.player; if (h.pos.x < 3 && !h.walking) void h.walkTo([4.15, 0, 0.35], { face: [6, -1] }); }
     await ctx.tween(0.17, (k) => { this.go[i] = k; }, ease.out); audio.sfx('tok'); audio.sfx('stamp', { gain: 0.7 }); ctx.cam.shake?.(0.02, 0.12); this.glyphs.setChar(this.print, sign); this.glyphs.setOpacity(this.print, 1); void ctx.tween(0.2, (k) => { this.go[i] = 1 - k; }, ease.inOut); void ctx.tween(0.22, (k) => { this.glyphs.place(this.print, [TAG[0] + 0.32, TAG[1] - 0.16, TAG[2] + 0.04], undefined, 0.36 * (1.6 - 0.6 * k)); }, ease.back);
     if (!game.lex.knows(sign)) game.confirm([sign], `${g.place}:chute`, [TAG[0] + 0.3, TAG[1], TAG[2]]); const l = it.g.list[it.i]; it.g.count(it.i, sign); puff(ctx, [l.pos[0], l.pos[1] + 0.15, l.pos[2] + 0.2], 0.6); this.play.call(sign); audio.sfx(({ 枚: 'flutter', 本: 'boing', 羽: 'wings', 杯: 'plip', 匹: 'pop', 人: 'pof', 台: 'whirr', 冊: 'page', 足: 'pon', 頭: 'thud' } as const)[sign]); if (sign === '頭') ctx.cam.shake?.(0.12, 0.3);
-    if (right(this.id, sign)) { await ctx.wait(1.05); await this.home(it, sign); } else { await ctx.wait(0.35); this.busy = false; }
+    if (right(this.id, sign)) { await ctx.wait(1.05); await this.home(it, sign); } else { const n = ++this.told; void ctx.wait(1.25).then(() => { if (n === this.told && this.now === it) void this.p.beru.play(sign === '人' && this.tried % 2 === 0 ? 'bow' : SEES[sign]); }); await ctx.wait(0.35); this.busy = false; }
   }
   /** It remembers where it belongs. */
   private async home(it: Item, sign: Stamp): Promise<void> {

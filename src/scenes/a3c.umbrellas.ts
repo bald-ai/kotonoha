@@ -16,6 +16,12 @@ import { P } from './a3c.plan';
 export const N_UMB = 380;
 const RIBS = 8, HEAD = '//BROLLY';
 const K = P.cupboard, S = P.skylight, H = P.hatch;
+/**
+ * The way over the roof, drawn like a brush stroke: up out of the hatch, large past the front of the picture, round on the right, and small across the moon and away to
+ * the upper left. In groups of eight, each a wedge like cranes. (Sketched on paper first: three curves, where each ends 0..1, seconds for all of it, seconds between groups.)
+ */
+const LEGS: V3[][] = [[[H[0], H[1] + 0.2, H[2]], [-7.2, 20.5, -6], [-2.5, 15.2, 9], [5.5, 15.6, 9]], [[5.5, 15.6, 9], [14.5, 16.1, 9], [33, 23, -40], [13, 26.5, -52]], [[13, 26.5, -52], [-3, 29.3, -61.6], [-20, 29, -66], [-46, 47, -68]]], END = [0.18, 0.47, 1], LONG = 19, GAP = 0.40;
+const v3 = (p: V3): string => `vec3(${p.map((x) => x.toFixed(2)).join(', ')})`;
 /** ibro: x order of taking off 0..1, y side/lane -1..1, z height/lane 0..1, w stripes. The canopy is made of (uv.x = 0 stick .. 1 rim, uv.y = rib). */
 const DECL = /* glsl */ `
 in vec4 ibro; uniform vec4 uK;
@@ -30,15 +36,17 @@ vec3 hallWay(vec4 b, float i, float t) {
   vec3 c = vec3(sin(an) * R, mix(8.4, 2.6 + 3.4 * b.z, smoothstep(0., .38, u)) + 9.8 * smoothstep(.42, 1., u), ${S[2].toFixed(2)} + cos(an) * R * .34 + .9);
   vec3 p = mix(a + vec3(0., 0., 1.6 * min(t, 1.)), c, smoothstep(.0, .22, u)); p.x *= 1. - smoothstep(.75, 1., u) * .55; return p + vec3(0., 6. * max(0., t - 6.2), 0.);
 }
-/** Over the roof: out of the hatch, a long loose S under the moon and up on the right, in small groups like cranes. */
+/** Over the roof. t = seconds since its group left the hatch. */
+vec3 bz(vec3 a, vec3 b, vec3 c, vec3 d, float u) { float v = 1. - u; return v * v * v * a + 3. * v * v * u * b + 3. * v * u * u * c + u * u * u * d; }
+vec3 way(float u) { return ${LEGS.map((l, i) => `${i < 2 ? `u < ${END[i].toFixed(3)} ? ` : ''}bz(${l.map(v3).join(', ')}, (u - ${(i ? END[i - 1] : 0).toFixed(3)}) / ${(END[i] - (i ? END[i - 1] : 0)).toFixed(3)})${i < 2 ? ' : ' : ''}`).join('')}; }
 vec3 moonWay(vec4 b, float i, float t) {
-  float u = t / 15., w = smoothstep(.02, .42, u); vec3 h = vec3(${H[0].toFixed(2)}, ${(H[1] + 0.2).toFixed(2)}, ${H[2].toFixed(2)});
-  vec3 q = h + vec3(-3.4 * sin(u * 4.2) + u * u * 41., 15.5 * u - 9. * u * u * (1. - u) + 1.7 * sin(u * 6.5), -30. * u * (b.z * 1.15 - .1));
-  float g = floor(i / 7.), k = mod(i, 7.) - 3.; q += (vec3(sin(g * 2.4) * 4.6, cos(g * 1.7) * 3.9 + 1.2, 0.) + vec3(-abs(k) * 1.25, k * .95 + .5 * b.y, k * .8)) * w;
-  if (i > 27.5 && i < 37.5) q += vec3(-9. + 13. * u, -8. + 9. * u + b.y * 2., 38. - 10. * u) * smoothstep(.02, .10, u); return mix(h, q, smoothstep(0., .06, u));
-}`;
+  float u = clamp(t / ${LONG.toFixed(1)}, 0., 1.), g = floor(i / 8.), k = i - g * 8. - 3.5, far = smoothstep(.20, .52, u), w = smoothstep(0., .12, u), lane = sin(g * 2.4), high = cos(g * 1.7);
+  vec3 c = way(u), d = way(min(u + .01, 1.001)) - c; vec2 n = vec2(-d.y, d.x) / max(length(d.xy), 1e-4);
+  return c + vec3(n * (k * (.85 + .75 * far) + lane * (.9 + 6.2 * far)) * w + vec2(0., .6 * high * (.5 + 1.7 * far) * w + .18 * b.y), (high * 3. + k * .3) * w);
+}
+float leaves(vec4 b, float i, float T) { float g = floor(i / 8.); return T + 3. - g * ${GAP.toFixed(2)} - abs(i - g * 8. - 3.5) * .23 - b.z * .12; }`;
 const VERT = /* glsl */ `
-{ float i = float(gl_InstanceID), t = uK.y < .5 ? uK.x - ibro.x * 8.5 : uK.x + 2.2 - ibro.x * 13.5; bool up = uK.x > 0. && t > 0.; float ph = ibro.x * 40. + i;
+{ float i = float(gl_InstanceID), t = uK.y < .5 ? uK.x - ibro.x * 8.5 : leaves(ibro, i, uK.x); bool up = uK.x > 0. && t > 0.; float ph = ibro.x * 40. + i;
   float beat = .5 + .5 * sin(uTime * (5.2 + 1.6 * ibro.z) + ph * 6.), open = up ? smoothstep(0., .45, t) * (.80 + .20 * beat) : 0.; float mode = uK.z, m = up ? 0. : uK.w;
   if (mode == 4.) open = m * (.52 + .1 * sin(uTime * 3. + ph)); if (mode == 3.) open = m * .9;
   vec3 q = position, nn = normal; float r = uv.x;
@@ -50,9 +58,10 @@ const VERT = /* glsl */ `
     q = mix(lay, stand, mode == 4. ? m : 0.);
     if (mode == 1.) { q.x += 0.; at.y += .02 * sin(uTime * 26. + ph) * m; } if (mode == 2.) { q.y *= mix(1., .05, m); q.x *= 1. + .8 * m; float f = m * m; at = mix(at, vec3(at.x * .9, at.y, at.z), f); vec3 slide = vec3(at.x * .55, ${(K.y0 + 0.1).toFixed(2)} - 7.5 * f * fract(ibro.z * 3.1 + .2), ${(K.z + 1.5).toFixed(2)} + 1.6 * ibro.z); at = mix(at, slide, f * .92); }
   } else {
-    float tt = uK.y < .5 ? t : t, e = .12; vec3 a0 = uK.y < .5 ? hallWay(ibro, i, tt) : moonWay(ibro, i, tt), a1 = uK.y < .5 ? hallWay(ibro, i, tt + e) : moonWay(ibro, i, tt + e); at = a0; vec3 v = (a1 - a0) / e; at.y += .12 * sin(uTime * 5.2 + ph * 6.);
+    float tt = t, e = .12; vec3 a0 = uK.y < .5 ? hallWay(ibro, i, tt) : moonWay(ibro, i, tt), a1 = uK.y < .5 ? hallWay(ibro, i, tt + e) : moonWay(ibro, i, tt + e); at = a0; vec3 v = (a1 - a0) / e; at.y += .12 * sin(uTime * 5.2 + ph * 6.);
     { float tip = 3.14159 * (1. - smoothstep(0., .5, t)) * step(uK.y, .5); q.y -= .5; q.xy = rot2(q.xy, tip); nn.xy = rot2(nn.xy, tip); q.y -= .05; } float bank = clamp(-v.x * .055, -.5, .5) + .16 * sin(uTime * 1.7 + ph); q.xy = rot2(q.xy, bank); nn.xy = rot2(nn.xy, bank); q.yz = rot2(q.yz, .25 * sin(uTime * 1.3 + ph * 2.)); q.xz = rot2(q.xz, ph + uTime * .3); nn.xz = rot2(nn.xz, ph + uTime * .3);
-    size = uK.y < .5 ? mix(big(i), 1.15 + .35 * ibro.z, smoothstep(.1, 1.2, t)) * smoothstep(6.9, 6.3, t) : 1.75 * smoothstep(0., .8, t) * (.70 + .60 * ibro.z);
+    size = uK.y < .5 ? mix(big(i), 1.30 + .45 * ibro.z, smoothstep(.1, 1.2, t)) * smoothstep(6.9, 6.3, t) : 2.3 * smoothstep(0., .8, t) * (.65 + .45 * ibro.z) * (1. + .25 * smoothstep(4., 10., t)) * step(t, 18.9);
+    if (uK.y > .5) weight *= mix(1.1, .55, smoothstep(45., 100., distance(at, uEye)));
   }
   wp = at + q * size * .82; n = normalize(nn); }`;
 const FRAG_COL = /* glsl */ `if (vUv.x >= 0.  && vAux.y < .002) { float st = vBro.w, r = vUv.x, a = vUv.y; if (st > .5 && st < 1.5) C = mix(C, vec3(.98, .95, .88), step(.5, fract(r * 2.5))); else if (st > 1.5 && st < 2.5) C = mix(C, vec3(.98, .95, .88), step(.5, fract(a * .5))); else if (st > 2.5 && st < 3.5) C = mix(C, vec3(.98, .95, .88), step(.80, r)); else if (st > 3.5) { vec2 q = vec2(fract(a) - .5, (r - .62) * 2.2); C = mix(C, vec3(.42, .62, .33), step(length(q * vec2(1., 1.3)), .28)); C = mix(C, vec3(.98), step(length(vec2(abs(q.x) - .13, q.y - .20)), .10)); C = mix(C, vec3(.08), step(length(vec2(abs(q.x) - .13, q.y - .20)), .05)); } } vBroC = C;`;
@@ -65,18 +74,19 @@ export class Umbrellas {
     // canopy: apex to rim in four rings, uv says where; then the stick and its hook (uv.x = -1)
     const id = g.newId(); for (const up of [1, -1]) { const s = g.begin({ id }); const rows = [0, 0.55, 1], cols = RIBS * 2; const ix: number[][] = rows.map((q) => Array.from({ length: cols + 1 }, (_, k) => { const a = (k / cols) * Math.PI * 2; return g.v(Math.sin(a) * q * 0.5, 0.92 - 0.26 * q * q, Math.cos(a) * q * 0.5, q, (k / cols) * RIBS); })); for (let i = 0; i < 2; i++) for (let k = 0; k < cols; k++) { const a = ix[i][k], b = ix[i][k + 1], c = ix[i + 1][k + 1], d = ix[i + 1][k]; if (up > 0) { if (i) g.q(a, d, c, b); else g.t(a, d, c); } else if (i) g.q(a, b, c, d); else g.t(a, c, d); } g.end(s); }
     const st = g.nv; g.rod([0, 0.10, 0], [0, 0.99, 0], 0.013, { color: '#8a5c3c', sides: 4, caps: false, line: 'thin' }); g.tube([[0, 0.11, 0], [0.03, 0.01, 0], [0.09, 0.01, 0], [0.105, 0.07, 0]], 0.016, { color: '#8a5c3c', sides: 4, caps: false, line: 'thin' }); g.quad([0.03, 0.10, 0.02], [0.13, 0.08, 0.02], [0.13, 0.14, 0.02], [0.03, 0.16, 0.02], { color: '#f7efdc', kind: 'paper', double: true, line: 'thin' }); for (let v = st; v < g.nv; v++) { g.uvs[v * 2] = -1; g.uvs[v * 2 + 1] = 0; }
-    const r = rng(5), hues = [Q.vermilion, Q.persimmon, Q.gentian, Q.azurite, Q.ginkgo, Q.malachite, Q.wisteria, Q.peony, Q.azuritePale, Q.moss, '#e6dcc8', Q.magenta], list: Placement[] = Array.from({ length: N_UMB }, () => ({ at: [0, 9, -4] as V3, word: 63 }));
-    const o = { inst: true, head: HEAD, uniforms: this.u, vert: VERT.replace('wp = at', 'vBro = ibro; wp = at'), surface: FRAG_COL, frag: 'if (vUv.x >= 0.) { vec3 own = C; own = mix(own, shine(vBroC, N, W), .72); C = own; shadeOf *= .35; }' }, m = worldMaterial(o); ctx.own(perStage(m, HEAD, `out vec4 vBro;${DECL}`, 'in vec4 vBro; vec3 vBroC;'));
+    const r = rng(5), hues = [Q.vermilion, Q.persimmon, Q.ginkgo, Q.vermilion, Q.azurite, Q.gofun, Q.persimmon, Q.malachite, Q.ginkgo, Q.peony, Q.azuritePale, Q.wisteria, Q.gentian], list: Placement[] = Array.from({ length: N_UMB }, () => ({ at: [0, 9, -4] as V3, word: 63 }));
+    const o = { inst: true, head: HEAD, uniforms: this.u, vert: VERT.replace('wp = at', 'vBro = vec4(uK.y, up ? 1. : 0., 0., ibro.w); wp = at'), surface: FRAG_COL, frag: 'if (vUv.x >= 0.) { C = mix(C, shine(vBroC, N, W), .72); shadeOf *= .35; if (vBro.x > .5) { C = shine(vBroC * (.98 + .24 * N.y + .10 * nz.r), N, W); shadeOf = 0.; tone *= .3; fog *= .35; } }' }, m = worldMaterial(o); ctx.own(perStage(m, HEAD, `out vec4 vBro;${DECL}`, 'in vec4 vBro; vec3 vBroC;'));
     this.mesh = ctx.instances(g, list, { material: m, shadow: false }); const b = new Float32Array(N_UMB * 4), hue = new Float32Array(N_UMB * 3); void hue;
     for (let i = 0; i < N_UMB; i++) { const first = i < 3 ? i * 0.055 : 0.16 + 0.84 * Math.pow(i / N_UMB, 0.8); b[i * 4] = first; b[i * 4 + 1] = r() * 2 - 1; b[i * 4 + 2] = r(); b[i * 4 + 3] = i === 7 || i === 120 ? 4 : r() < 0.45 ? 0 : 1 + Math.floor(r() * 3); }
     this.data = b; this.mesh.geometry.setAttribute('ibro', new InstancedBufferAttribute(b, 4)); this.mesh.frustumCulled = false; this.paint(hues, r);
   }
   /** Every umbrella its colour: it travels in the instance matrix, whose place nobody uses here. */
   private paint(hues: readonly string[], r: () => number): void { const a = this.mesh.instanceMatrix.array as Float32Array; for (let i = 0; i < N_UMB; i++) { const c = rgb(hues[Math.floor(r() * hues.length)]); a[i * 16 + 12] = c[0]; a[i * 16 + 13] = c[1]; a[i * 16 + 14] = c[2]; } this.mesh.instanceMatrix.needsUpdate = true; }
-  /** The same way as in the shader, for whatever hangs on umbrella i: its handle, t seconds into the picture over the roof. False: it has not taken off yet. */
-  moonPath(i: number, t: number, out: { set(x: number, y: number, z: number): unknown }): boolean {
-    const b = this.data, o = i * 4, by = b[o + 1], bz = b[o + 2], s = t + 2.2 - b[o] * 13.5; if (s <= 0) return false; const u = s / 15, S1 = (a: number, c: number, x: number): number => { const q = Math.max(0, Math.min(1, (x - a) / (c - a))); return q * q * (3 - 2 * q); }, w = S1(0.02, 0.42, u), m = S1(0, 0.06, u), g = Math.floor(i / 7), k = (i % 7) - 3;
-    const X = -3.4 * Math.sin(u * 4.2) + u * u * 41 + (Math.sin(g * 2.4) * 4.6 - Math.abs(k) * 1.25) * w, Y = 15.5 * u - 9 * u * u * (1 - u) + 1.7 * Math.sin(u * 6.5) + (Math.cos(g * 1.7) * 3.9 + 1.2 + k * 0.95 + 0.5 * by) * w, Z = -30 * u * (bz * 1.15 - 0.1) + k * 0.8 * w; out.set(H[0] + X * m, H[1] + 0.2 + Y * m - 0.75, H[2] + Z * m); return true;
+  /** The same way as in the shader, for whatever hangs on umbrella i: its handle, T seconds into the picture over the roof. False: it has not taken off yet, or is gone. */
+  moonPath(i: number, T: number, out: { set(x: number, y: number, z: number): unknown }): boolean {
+    const g = Math.floor(i / 8), k = i - g * 8 - 3.5, by = this.data[i * 4 + 1], bz = this.data[i * 4 + 2], t = T + 3 - g * GAP - Math.abs(k) * 0.23 - bz * 0.12; if (t <= 0 || t > LONG - 0.1) return false; const u = t / LONG;
+    way(u, A); way(Math.min(u + 0.01, 1.001), B); const dx = B[0] - A[0], dy = B[1] - A[1], l = Math.max(1e-4, Math.hypot(dx, dy)), far = smooth(0.20, 0.52, u), w = smooth(0, 0.12, u), high = Math.cos(g * 1.7), side = (k * (0.85 + 0.75 * far) + Math.sin(g * 2.4) * (0.9 + 6.2 * far)) * w;
+    out.set(A[0] - (dy / l) * side, A[1] + (dx / l) * side + 0.6 * high * (0.5 + 1.7 * far) * w + 0.18 * by - 1.02 * (0.65 + 0.45 * bz) * (1 + 0.25 * smooth(4, 10, t)), A[2] + (high * 3 + k * 0.3) * w); return true;
   }
   private data!: Float32Array;
   /** 0 as they lie; 1 本, 2 枚, 3 杯, 4 匹 */
@@ -84,4 +94,7 @@ export class Umbrellas {
   fly(t: number, over: boolean): void { this.u.uK.value[0] = t; this.u.uK.value[1] = over ? 1 : 0; }
   set visible(on: boolean) { this.mesh.visible = on; }
 }
+const A: [number, number, number] = [0, 0, 0], B: [number, number, number] = [0, 0, 0];
+const smooth = (a: number, b: number, x: number): number => { const q = Math.max(0, Math.min(1, (x - a) / (b - a))); return q * q * (3 - 2 * q); };
+function way(u: number, out: [number, number, number]): void { const n = u < END[0] ? 0 : u < END[1] ? 1 : 2, a = n ? END[n - 1] : 0, q = (u - a) / (END[n] - a), v = 1 - q, L = LEGS[n]; for (let c = 0; c < 3; c++) out[c] = v * v * v * L[0][c] + 3 * v * v * q * L[1][c] + 3 * v * q * q * L[2][c] + q * q * q * L[3][c]; }
 export { depthMaterial, INK };

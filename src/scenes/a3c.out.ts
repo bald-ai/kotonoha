@@ -10,6 +10,7 @@ import { circle, curve, Geo, mix, rng, type Brush, type V2, type V3 } from '../k
 import { Nature } from '../kit/nature';
 import { LG, OAK, OAK_D, OAK_L } from './a3c.hall';
 import { C, P } from './a3c.plan';
+import { MODELS } from './a3c.things';
 
 const SNOW = '#f7f8f4', STONE = '#4b5064';
 export interface Out { key: Mesh; mat: V3; umbrella: V3 }
@@ -21,7 +22,7 @@ export async function outside(ctx: SceneCtx, L: Lights): Promise<Out> {
   const face: V2[] = [[-49, -1], [-25, -1], [-25, 9.5], [-28, 8.6], [-30.5, 7.7], [-32.8, 6.5], [-34.9, 5.5], [-36.4, 4.2], [-38.0, 3.1], [-40.0, 2.2], [-42.4, 1.3], [-45, 0.9], [-49, 0.2]];
   const arch = (x: number, y0: number, hw: number, h: number, round: number): V2[] => { const o: V2[] = [[x - hw, y0], [x + hw, y0]]; for (let i = 0; i <= 8; i++) { const a = (i / 8) * Math.PI; o.push([x + Math.cos(a) * hw, y0 + h - round + Math.sin(a) * round]); } return o; };
   g.plate(face, 1.6, { color: STONE, kind: 'rock', word: w, line: 'bold', holes: [arch(dx, -0.02, W / 2 + 0.06, H + 0.14, 0.32), arch(wx, wy - 0.42, 0.52, 0.95, 0.2)] }).move(0, 0, dz - 0.75);
-  for (const [x, y, s] of [[-41.8, 0.3, 1.1], [-29.2, 0.2, 0.9], [-39.9, 0.2, 0.6]] as const) g.ico(s, 2, { color: STONE, kind: 'rock', word: w, oneId: true } as Brush).noise(0.25, 1.1, s * 7).scale(1.1, 0.85, 0.8).move(x, y, dz + 0.2);
+  for (const [x, y, s] of [[-41.8, 0.3, 1.1], [-27.6, 0.2, 0.9]] as const) g.ico(s, 2, { color: STONE, kind: 'rock', word: w, oneId: true } as Brush).noise(0.25, 1.1, s * 7).scale(1.1, 0.85, 0.8).move(x, y, dz + 0.2);
   // snow that lies on it
   g.tube(curve([[-49, 0.25, dz - 0.2], [-45, 0.95, dz - 0.2], [-42.4, 1.35, dz - 0.2], [-40, 2.25, dz - 0.2], [-38, 3.15, dz - 0.2], [-36.4, 4.25, dz - 0.2], [-34.9, 5.55, dz - 0.2], [-32.8, 6.55, dz - 0.2], [-30.5, 7.75, dz - 0.2], [-28, 8.65, dz - 0.2], [-25, 9.6, dz - 0.2]], 44), (t) => 0.34 + 0.10 * Math.sin(t * 23), { sides: 9, color: SNOW, kind: 'snow', word: w });
   await ctx.breathe();
@@ -34,6 +35,9 @@ export async function outside(ctx: SceneCtx, L: Lights): Promise<Out> {
   g.box(1.6, 1.4, 0.04, { color: '#2b2433', word: w, line: 'thin' }).move(wx, wy - 0.65, dz - 1.25); g.box(2.0, 2.7, 0.04, { color: '#2b2433', word: w, line: 'thin' }).move(dx, -0.1, dz - 1.2);
   // the bench
   { const [x, , z] = P.bench, y = P.benchTop; for (const q of [-0.16, 0.06, 0.28]) g.box(1.95, 0.06, 0.2, { ...wd(mix(OAK, OAK_L, r()) as unknown as string), bevel: 0.012 }).move(x, y - 0.06, z + q - 0.05); for (const s of [-1, 1]) { g.box(0.10, y - 0.05, 0.5, wd(OAK_D)).move(x + s * 0.78, 0, z); g.box(0.09, 0.62, 0.06, wd(OAK_D)).rotX(-0.12).move(x + s * 0.78, y, z - 0.26); } for (const q of [0.2, 0.42]) g.box(1.95, 0.13, 0.04, { ...wd(OAK_L), bevel: 0.01 }).rotX(-0.12).move(x, y + q, z - 0.29 - q * 0.12); for (const s of [-0.72, 0.62]) g.sphere(0.24, { seg: 12, color: SNOW, kind: 'snow', word: w }).scale(1.1, 0.45, 0.7).move(x + s, y + 0.02, z - 0.02); }
+  // what does not go through the door has to wait outside: a piano, and a wooden horse that looks at the moon. Both have been waiting for a while
+  const waits = (id: 'piano' | 'horse', x: number, z: number, s: number, yaw: number, cap: V3, at: V3): void => { g.group(() => { MODELS[id](g); g.sphere(1, { seg: 12, color: SNOW, kind: 'snow', word: w, line: 'normal' }).scale(...cap).move(...at); }, { word: w, color: '#ffffff', kind: 'matte', line: 'normal' }).scale(s).rotY(yaw).move(x, -0.03, z); g.sphere(1, { seg: 14, color: SNOW, kind: 'snow', word: w, line: 'thin' }).scale(0.62 * s, 0.10, 0.34 * s).move(x, 0.02, z + 0.02); };
+  waits('piano', -29.75, -1.0, 1.55, -0.10, [0.41, 0.085, 0.18], [0, 0.60, -0.05]); waits('horse', -38.95, -0.95, 1.35, Math.PI - 0.35, [0.15, 0.05, 0.13], [-0.05, 0.59, 0]);
   // the umbrella stand and its one umbrella; the doormat
   const [ux, , uz] = P.stand; g.lathe([[0, 0], [0.16, 0], [0.18, 0.03], [0.15, 0.10], [0.17, 0.5], [0.19, 0.52], [0.15, 0.52], [0.14, 0.1]], { sides: 14, color: '#7d8792', kind: 'metal', word: w }).move(ux, 0, uz); g.group(() => { g.lathe([[0.012, 0], [0.05, 0.06], [0.07, 0.35], [0.035, 0.66], [0.012, 0.70]], { sides: 8, color: Q.gentian, kind: 'cloth', flat: true }); g.rod([0, 0.68, 0], [0, 0.92, 0], 0.014, { color: OAK_L, sides: 6 }); g.tube(curve([[0, 0.90, 0], [0.01, 0.98, 0], [0.07, 1.0, 0], [0.085, 0.94, 0]], 8), 0.018, { color: OAK_L, sides: 6 }); }, { word: w }).rotZ(-0.13).move(ux - 0.02, 0.06, uz);
   g.box(1.2, 0.05, 0.62, { color: '#a4703f', kind: 'straw', word: w, bevel: 0.015 }).move(dx, 0.02, dz + 0.75); for (let i = 0; i < 9; i++) g.box(0.012, 0.03, 0.62, { color: '#6d4a2c', word: w, line: 'thin' }).move(dx - 0.52 + i * 0.13, 0.045, dz + 0.75);

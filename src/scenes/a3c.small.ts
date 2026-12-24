@@ -19,7 +19,7 @@ export const BIRDS: { x: number; tag: V3 }[] = [-1.88, -0.95, 0.95, 1.88].map((d
 /** The part of the pipe that is a window: from and to, of 64. */
 const W0 = 21, W1 = 27;
 
-export interface Small { mouse: Mesh; flow: Mesh; glass: GlassCat; stream: { value: Float32Array } }
+export interface Small { mouse: Mesh; flow: Mesh; glass: GlassCat; stream: { value: Float32Array }; /** two of them */ bowls: Mesh[] }
 export function small(ctx: SceneCtx): Small {
   const g = ctx.geo(260), [px, py, pz] = P.perch; g.paint({ word: C.birds });
   // the perch: a long rod on two brackets, and on it four birds that have not moved for a hundred years
@@ -34,7 +34,9 @@ export function small(ctx: SceneCtx): Small {
   const f = ctx.geo(261); f.paint({ word: 63, kind: 'cloth', color: '#f6ecd8', line: 'bold' }); f.tube(path.slice(W0 - 1, W1 + 2), 0.165, { sides: 14, caps: false }); const stream = { value: new Float32Array([0, 0, 0, 0]) }, m = ctx.own(perStage(worldMaterial({ head: '//FUR', uniforms: { uS: stream }, vert: 'vFu = uv; wp += n * .012 * sin(uv.x * 26. - uS.z * 30.);', surface: '{ float q = vFu.x + .2 - uS.z * 2.6; if (vFu.x > uS.x || vFu.x < uS.y) discard; float a = texture(uNoise, vec2(q * .21, vFu.y * .5 + .1)).g; C = mix(C, vec3(.85, .54, .26), step(.56, a)); C = mix(C, vec3(.30, .24, .23), step(.60, texture(uNoise, vec2(q * .17 + .5, vFu.y * .5 + .6)).g)); }' }), '//FUR', 'uniform vec4 uS; out vec2 vFu;', 'uniform vec4 uS; in vec2 vFu;') as RawShaderMaterial);
   const flow = ctx.prop(f, { material: m, shadow: false }); flow.visible = false; const glass = ctx.actor(new GlassCat(63), [P.glass[0], P.glass[1], P.glass[2]]); glass.nav = null; glass.prints = false; glass.visible = false;
   const mo = ctx.geo(262); mo.paint({ word: C.mid }); mo.sphere(0.075, { seg: 10, color: '#8d95a8', kind: 'cloth' }).scale(1.5, 0.95, 1).move(0, 0.07, 0); for (const s of [-1, 1]) { mo.sphere(0.035, { seg: 8, color: Q.plum }).scale(1, 1, 0.35).move(0.06, 0.145, s * 0.045); mo.sphere(0.012, { seg: 6, color: INK.sumi, kind: 'ink' }).move(0.105, 0.09, s * 0.03); mo.cyl(0.03, 0.03, 0.02, { sides: 9, color: Q.goldLeaf, kind: 'metal' }).rotX(Math.PI / 2).move(-0.02, 0.028, s * 0.075); } mo.tube(curve([[-0.1, 0.07, 0], [-0.2, 0.05, 0.03], [-0.27, 0.10, 0.0]], 6), 0.008, { sides: 4, color: Q.plum }); mo.tube(circle(0.04, 9).map(([x, y]) => [-0.02 + x, 0.17 + y, 0] as V3), 0.009, { closed: true, sides: 4, color: Q.goldLeaf, kind: 'metal' }); const mouse = ctx.prop(mo, { shadow: false }); mouse.position.set(3.25, P.gapR[1], -1.35); mouse.rotation.y = 2.6;
-  return { mouse, flow, glass, stream };
+  const bo = ctx.geo(263); bo.paint({ word: 63 }); bo.lathe([[0, -0.03], [0.055, -0.03], [0.058, -0.015], [0.105, 0.015], [0.128, 0.065], [0.116, 0.066], [0.10, 0.03]], { sides: 18, color: '#3a2430', kind: 'metal', crease: 50, line: 'normal' }); bo.lathe([[0.112, 0.048], [0, 0.048]], { sides: 16, color: '#e6a94a', kind: 'matte', line: 'thin' }); bo.tube(circle(0.124, 18).map(([x, z]) => [x, 0.062, z] as V3), 0.006, { closed: true, sides: 4, color: Q.goldLeaf, kind: 'metal', line: 'thin' }); for (const [x, z] of [[0.03, 0.04], [-0.05, 0.01], [0.02, -0.05]]) bo.sphere(0.016, { seg: 5, color: Q.moss, line: 'thin' }).move(x, 0.05, z);
+  const bowl = bo.bake(), bowls = [0, 1].map(() => { const m = ctx.prop(bowl, { shadow: false }); m.visible = false; return m; });
+  return { mouse, flow, glass, stream, bowls };
 }
 
 const RIG = new Rig([['head', null, [0, 0.308, 0.205]], ['jaw', 'head', [0, 0.262, 0.235]], ['eyeL', 'head', [0.046, 0.318, 0.285]], ['eyeR', 'head', [-0.046, 0.318, 0.285]], ['earL', 'head', [0.064, 0.375, 0.195]], ['earR', 'head', [-0.064, 0.375, 0.195]]]);

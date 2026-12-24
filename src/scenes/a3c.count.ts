@@ -15,7 +15,7 @@ export const CALL: Readonly<Record<Stamp, string>> = { 枚: 'd3c.mai', 本: 'd3c
 
 /** What a thing is right now, as numbers for the shader (a3c.shapes.ts). Everything 0 = as it was. */
 export interface Form {
-  /** 0..1 pressed flat like paper · metres it is longer · 0..1 poured into a cup · 0..1 opened like a book */
+  /** 0..1 pressed flat like paper · 0..1 pulled long (a3c.shapes.ts knows how many metres there is room for) · 0..1 poured into a cup · 0..1 opened like a book */
   flat: number; long: number; cup: number; book: number;
   /** size */ size: number;
   /** what is stuck to it: 0..1 each */ wings: number; paws: number; legs: number; wheels: number; twin: number;
@@ -23,7 +23,7 @@ export interface Form {
 export const PLAIN: Readonly<Form> = { flat: 0, long: 0, cup: 0, book: 0, size: 1, wings: 0, paws: 0, legs: 0, wheels: 0, twin: 0 };
 const F = (o: Partial<Form>): Readonly<Form> => ({ ...PLAIN, ...o });
 export const RULE: Readonly<Record<Stamp, Readonly<Form>>> = {
-  枚: F({ flat: 1 }), 本: F({ long: 1.9, size: 0.86 }), 羽: F({ wings: 1, size: 0.8 }), 杯: F({ cup: 1, size: 0.86 }), 匹: F({ paws: 1, size: 0.66 }), 人: F({ legs: 1, size: 0.72 }),
+  枚: F({ flat: 1 }), 本: F({ long: 1, size: 0.86 }), 羽: F({ wings: 1, size: 0.8 }), 杯: F({ cup: 1, size: 0.86 }), 匹: F({ paws: 1, size: 0.66 }), 人: F({ legs: 1, size: 0.72 }),
   台: F({ wheels: 1, size: 0.9 }), 冊: F({ book: 1, size: 0.9 }), 足: F({ twin: 1, size: 0.62 }), 頭: F({ size: 2.7 }),
 };
 export const formOf = (stamp: string | null): Readonly<Form> => (stamp && isStamp(stamp) ? RULE[stamp] : PLAIN);
