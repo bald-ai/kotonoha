@@ -20,7 +20,8 @@ export interface Events {
   /** The picture behind the title screen is ready, the ink opens now. */
   'scene:ready': { id: string };
   /** About to leave (the ink is closing). */
-  'scene:leave': { id: string; to: string };
+  /** cut = without the empty sheet in between. */
+  'scene:leave': { id: string; to: string; cut?: boolean };
   /** A word was understood and its colour starts to flood out. */
   'word:named': { word: string; scene: string; at: readonly [number, number, number] };
   /** A story flag changed. */

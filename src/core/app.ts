@@ -329,6 +329,8 @@ export class App {
   onClick: ((i: Interactable | null, x: number, y: number) => boolean) | null = null;
   /** Somebody who is no part of a puzzle was clicked (src/game/greet.ts). Return true when it is taken care of; false = she walks there as if it were ground. */
   onSomeone: ((a: Actor) => boolean) | null = null;
+  /** A click on nothing in particular: what is there answers with what it is made of (src/fx/knock.ts). She walks all the same. */
+  onKnock: ((o: Vector3, d: Vector3) => void) | null = null;
   /** The pointer has come to somebody. */
   onNotice: ((a: Actor) => void) | null = null;
   /** She stands still and looks (looking stones): clicks on things work, clicks on the ground don't make her walk. */
@@ -344,6 +346,7 @@ export class App {
     if (i) { this.use(i); return; }
     const who = this.onSomeone ? this.someone(x, y) : null;
     if (who && this.onSomeone!(who)) { this.using = null; return; }
+    if (this.onKnock) { this.cam.ray(x, y, o, d); this.onKnock(o, d); }
     this.walkTowards(x, y, true);
   }
   /** A ring of ink in the air (or on the ground), as at every click. */
@@ -379,7 +382,7 @@ export class App {
     this.using = null; const p = this.player;
     if (tell) {
       // No way there, and she is as near as she can get: she looks over to it, so that one knows she has understood.
-      if (len2(hit.x - p.pos.x, hit.z - p.pos.z) < 0.35) { const f = this.cam.fwd, k = ((p.pos.x - o.x) * f.x + (p.pos.y - o.y) * f.y + (p.pos.z - o.z) * f.z) / Math.max(0.2, d.dot(f)), at = o.clone().addScaledVector(d, k); if (len2(at.x - p.pos.x, at.z - p.pos.z) > 1.4) { p.stop(); void p.turnTo([at.x, at.z]); p.regard({ pos: at, eyeLevel: 0 }, 1.4); return; } }
+      if (len2(hit.x - p.pos.x, hit.z - p.pos.z) < 0.35) { const f = this.cam.fwd, k = ((p.pos.x - o.x) * f.x + (p.pos.y - o.y) * f.y + (p.pos.z - o.z) * f.z) / Math.max(0.2, d.dot(f)), at = o.clone().addScaledVector(d, k); if (len2(at.x - p.pos.x, at.z - p.pos.z) > 1.4) { p.stop(); void p.turnTo([at.x, at.z]); p.regard({ pos: at, eyeLevel: 0 }, 1.4); bus.emit('walk:click', { x: hit.x, y: hit.y, z: hit.z }); return; } }
       this.drops.add(hit.x, hit.y + 0.02, hit.z, 0.42, false); p.regard({ pos: hit.clone(), eyeLevel: 0 }, 0.7); bus.emit('walk:click', { x: hit.x, y: hit.y, z: hit.z });
     }
     void p.walkTo(hit);
@@ -507,7 +510,7 @@ export class App {
     const unlock = this.input.lock('scene'), from = this.ctx?.id ?? null, w = this.pipe.P.uWipe.value, cut = how.cut || params.cut;
     this.using = null; this.player.stop();
     try {
-      if (from) bus.emit('scene:leave', { id: from, to: id });
+      if (from) bus.emit('scene:leave', { id: from, to: id, cut: !!cut || !!how.backdrop });
       w.z = how.ink ?? (this.mood.num('night') > 0.5 ? 1 : 0); w.y = 0.5 + (this.frames % 7) * 0.9; w.w = (this.frames % 13) * 0.077;
       const soak = from !== null && !cut && !how.backdrop && how.ink === undefined; // from place to place: towards her, and from her
       this.soak(soak); if (this.ctx && !cut) await this.script.tween(0.75, (k) => { w.x = k; }, ease.soft);

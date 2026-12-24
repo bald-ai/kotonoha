@@ -35,7 +35,7 @@
 .on .fan-leaf.lean{animation:leaf-lean .95s var(--out)} @keyframes leaf-lean{35%,55%{translate:var(--lx,0) -.5rem;rotate:var(--lr,0deg)}}
 .fan.out .fan-leaf{transform:translate(var(--x),calc(var(--y) + 9rem)) rotate(var(--r));transition-delay:0s;transition-duration:.35s}
 .on .fan-leaf:hover,.on .fan-leaf:focus-visible,.on .fan-leaf.taken{transform:translate(calc(var(--x) + var(--dx,0px)),calc(var(--y) + var(--dy,0px) - 1.35rem)) rotate(calc(var(--r)*.4)) scale(1.1);transition-duration:.22s;transition-delay:0s;z-index:40!important}
-.on .fan-leaf.held{transition:none;transform:translate(calc(var(--x) + var(--dx,0px)),calc(var(--y) + var(--dy,0px) - 1.6rem)) rotate(-5deg) scale(.86);z-index:60!important}
+.on .fan-leaf.held{transition:none;transform:translate(calc(var(--x) + var(--dx,0px)),calc(var(--y) + var(--dy,0px) - 1.6rem)) translate(var(--mx,0px),var(--my,0px)) perspective(34rem) rotateX(var(--tx,0deg)) rotateY(var(--ty,0deg)) rotate(calc(var(--rot,0deg) - 5deg)) scale(.86);z-index:60!important}
 .on .fan-leaf.off{opacity:0;pointer-events:none!important;transform:translate(var(--x),calc(var(--y) + 3rem)) rotate(var(--r)) scale(.7)}
 .fan-leaf:focus-visible .lf-rim,.fan-leaf.here .lf-rim,.fan-leaf.taken .lf-rim{fill:var(--shu)} .fan-leaf.lit .lf-rim,.in-hand.lit .lf-rim{fill:var(--akari)}
 .fan-back{position:absolute!important;left:50%;bottom:calc(var(--fan)*2.05 + 4rem + env(safe-area-inset-bottom));translate:-50% 0;display:flex!important;align-items:center;gap:.5rem;min-height:2.75rem;padding:.42rem 1.3rem .5rem 1rem!important;font-size:var(--t2)!important} .fan-hook{width:1.5rem;height:1.5rem;fill:none;stroke:var(--shu);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
@@ -43,7 +43,7 @@
 .fan-none{position:absolute;left:0;bottom:-6rem;translate:-50% 0;width:max-content;max-width:88vw;padding:.7rem 1.7rem .8rem;font-size:var(--t3)}
 .asking .marks-low{opacity:0;transform:translateY(1rem);pointer-events:none;transition:opacity .25s,transform .3s} .marks-low{transition:opacity .4s,transform .4s} .asking .marks-low *{pointer-events:none}
 .narr,.nudge.free{transition:transform .5s var(--out)} .asking .narr:not(.high){bottom:auto;top:calc(1.6rem + env(safe-area-inset-top))} .asking .nudge.free{transform:translateY(calc(var(--fan)*-1.16))} .lined .nudge.free{transform:translateY(-1.5rem)} .asking.lined .nudge.free{transform:translateY(calc(var(--fan)*-1.45 - 1.5rem))} .stripped .nudge.free{transform:translateY(-14.6rem)} .stripped.lined .nudge.free{transform:translateY(-16.1rem)}
-.in-hand{position:absolute;left:0;top:0;width:0;height:0;opacity:0;z-index:50} .in-hand.on{opacity:1} .in-hand>*{position:absolute!important;left:.9rem;top:.5rem;width:4.6rem;height:5.25rem;transform:rotate(9deg);transition:transform .25s var(--out)} .in-hand.lit>*{transform:rotate(-3deg) scale(1.08)}
+.in-hand{position:absolute;left:0;top:0;width:0;height:0;opacity:0;z-index:50} .in-hand.on{opacity:1} .in-hand>*{position:absolute!important;left:.9rem;top:.5rem;width:4.6rem;height:5.25rem;transform-origin:20% 0;translate:var(--mx,0px) var(--my,0px);rotate:9deg;transform:perspective(34rem) rotateX(var(--tx,0deg)) rotateY(var(--ty,0deg)) rotate(var(--rot,0deg));transition:scale .25s var(--out),rotate .25s var(--out)} .in-hand.lit>*{rotate:-3deg;scale:1.08}
 .flying{position:absolute;left:0;top:0;transform-origin:50% 50%;z-index:70} .flying>*{width:100%;height:100%}
 
 /* ── joining ── */

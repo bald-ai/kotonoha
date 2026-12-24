@@ -588,6 +588,8 @@ export class Stage {
   /** Everybody who stands around has seen it: right, and they nod to her; not right, and they look at her, kindly. Nobody is interrupted. */
   stir(right: boolean): void {
     const c = this.ctx, her = c.player; let n = 0;
+    // She herself: a jump for joy, or a pull at her scarf. Only if she stands about, and nobody has other plans for her.
+    c.after(right ? 0.1 : 0.55, () => { const p = her as unknown as { act?: string | null; base?: string; play?(x: string): Promise<boolean> }; if (!c.app.input.locked && !this.looking && !c.app.using && !her.walking && !p.act && p.base === 'stand') void p.play?.(right ? 'delight' : 'tug'); });
     for (const a of c.actors) { if (!a.greets || !a.visible || c.app.keeps(a) || Math.hypot(a.pos.x - her.pos.x, a.pos.z - her.pos.z) > 13) continue; const k = n++; c.after(0.25 + 0.17 * k, () => { a.regard(her, 1.8); if (right) nodIf(a); }); }
   }
   report(): Record<string, unknown> {

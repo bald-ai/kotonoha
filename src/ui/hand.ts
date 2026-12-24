@@ -15,6 +15,7 @@ import { FuseMotion, planFuse } from '../ink/fuse';
 import { hasGlyph } from '../ink';
 import { beats, CHART_ROWS, kana as kanaOf, KANA, toRomaji } from '../lang';
 import { drawSamples, inkGlyph } from './brush';
+import { Dangle } from './dangle';
 import { thingArt } from './things';
 import { onKeys, typing, type Desk } from './desk';
 import { asked, button, curly, el, ja, leave, rem, svg, verse, words } from './dom';
@@ -53,6 +54,7 @@ export class Hand {
   /** The open bag, if it is open. */
   private bag: { fan: Fan; close(): void; table: HTMLElement; busy: boolean; tip: HTMLElement | null } | null = null;
   private readonly inHand = el('div', 'in-hand');
+  private aimed = false;
   private follow = false; private px = -999; private py = 0; private lx = -1; private ly = -1;
   constructor(private readonly desk: Desk, private readonly game: GamePort) {
     bus.on('walk:click', () => this.dismiss());
@@ -64,7 +66,13 @@ export class Hand {
     // where the pointer is, is known before a leaf is in the hand: a leaf that the place itself gives her must not start in the corner of the page
     const at = (e: PointerEvent) => { this.px = e.clientX; this.py = e.clientY; }; window.addEventListener('pointerdown', at, { passive: true, capture: true });
     window.addEventListener('pointermove', (e) => { at(e); if (!this.follow) return; if (e.pointerType !== 'mouse') this.inHand.classList.remove('on'); else this.inHand.classList.add('on'); }, { passive: true });
-    desk.stage.late.push(() => { if (this.follow && (Math.abs(this.px - this.lx) > 0.4 || Math.abs(this.py - this.ly) > 0.4)) { this.lx = this.px; this.ly = this.py; this.inHand.style.transform = `translate(${this.px.toFixed(0)}px,${this.py.toFixed(0)}px)`; } });
+    // The leaf in her hand has weight, and is drawn a little to what would take it.
+    const w = new Dangle(); let held = false; desk.stage.late.push((dt) => {
+      if (!this.follow) { held = false; return; } if (!held) { held = true; w.start(); }
+      const moved = Math.abs(this.px - this.lx) > 0.4 || Math.abs(this.py - this.ly) > 0.4; if (!moved && !w.busy && !this.aimed) return;
+      const aim = settings.calm ? null : this.game.aim?.(this.px, this.py) ?? null; if (!settings.calm) { w.step(dt, this.px, this.py, aim); w.write(this.inHand); } this.aimed = !!aim;
+      if (moved) { this.lx = this.px; this.ly = this.py; this.inHand.style.transform = `translate(${this.px.toFixed(0)}px,${this.py.toFixed(0)}px)`; }
+    });
     onKeys((e) => { if (e.code !== 'Escape' || !this.game.held()) return false; this.putAway(); return true; });
   }
   get open(): boolean { return this.question !== null; }
@@ -112,7 +120,7 @@ export class Hand {
       if (held === id) { void this.join([id, id]); return; } // 木 and 木 again: leaves of known signs never run out
       d.sfx('leaf'); g.hold(id);
     };
-    fan.onDrag = (_id, x, y) => g.over(x, y) !== null;
+    fan.onDrag = (_id, x, y) => g.aim?.(x, y) ?? g.over(x, y) !== null;
     fan.onDrop = (id, x, y, on) => {
       if (on && on !== id) { if (g.canJoin()) void this.join([id, on]); else { fan.lean(id, on); d.sfx('flutter', { gain: 0.5 }); } return true; }
       if (g.drop(id, x, y)) { d.sfx('hang'); bag.close(); return true; }
@@ -261,7 +269,7 @@ class Fan {
   private more: HTMLButtonElement | null = null; private less: HTMLButtonElement | null = null;
   onPick: (id: string) => void = () => {};
   /** Moving over the picture with a leaf: true = something there would take it. */
-  onDrag: (id: string, x: number, y: number) => boolean = () => false;
+  onDrag: (id: string, x: number, y: number) => boolean | { readonly x: number; readonly y: number } = () => false;
   /** Dropped at a place on the page, or on another leaf. false = it goes back into the hand. */
   onDrop: (id: string, x: number, y: number, on?: string) => boolean = () => false;
   /** --fan in 00-tokens.css */
@@ -327,18 +335,24 @@ class Fan {
   private drag(b: HTMLButtonElement, leaf: LeafView): void {
     let id = -1, x0 = 0, y0 = 0, on = false, x = 0, y = 0, queued = false;
     const other = (): string | undefined => { const h = this.size * 0.42; for (const c of this.cells) { if (c.b === b || c.b.disabled) continue; const r = c.b.getBoundingClientRect(); if (Math.abs(r.left + r.width / 2 - x) < h && Math.abs(r.top + r.height / 2 - y) < h * 1.2) return c.leaf.id; } return undefined; };
-    const move = () => { queued = false; if (!on) return; b.style.setProperty('--dx', `${x - x0}px`); b.style.setProperty('--dy', `${y - y0}px`); b.classList.toggle('lit', this.onDrag(leaf.id, x, y)); };
+    const w = new Dangle(); let t0 = 0, lit = false;
+    // One picture after another while it is in the air: it swings on when the hand stops.
+    const move = (t: number): void => {
+      queued = false; if (!on) return; const dt = t0 ? Math.min(0.05, Math.max(0, (t - t0) / 1000)) : 0; t0 = t; const a = this.onDrag(leaf.id, x, y), hit = a !== false;
+      if (hit && !lit) this.desk.sfx('tick', { gain: 0.5 }); lit = hit; b.style.setProperty('--dx', `${x - x0}px`); b.style.setProperty('--dy', `${y - y0}px`); b.classList.toggle('lit', hit);
+      if (!settings.calm) { w.step(dt, x, y, typeof a === 'object' ? a : null); w.write(b); queued = true; requestAnimationFrame(move); }
+    };
     b.addEventListener('pointerdown', (e) => { if (e.button) return; id = e.pointerId; x0 = x = e.clientX; y0 = y = e.clientY; on = false; });
     b.addEventListener('pointermove', (e) => {
       if (e.pointerId !== id) return; x = e.clientX; y = e.clientY;
-      if (!on && Math.hypot(x - x0, y - y0) > 9) { on = true; b.classList.add('held'); try { b.setPointerCapture(id); } catch { /* synthetic */ } }
+      if (!on && Math.hypot(x - x0, y - y0) > 9) { on = true; t0 = 0; lit = false; w.start(); b.classList.add('held'); try { b.setPointerCapture(id); } catch { /* synthetic */ } }
       if (on && !queued) { queued = true; requestAnimationFrame(move); }
     });
     const up = (e: PointerEvent) => {
       if (e.pointerId !== id) return; id = -1; if (!on) return; on = false;
       this.dragged = true; setTimeout(() => { this.dragged = false; }, 60);
       if (e.type !== 'pointercancel') { const o = other(); if (o || y < y0 - this.size * 0.5) this.onDrop(leaf.id, x, y, o); }
-      b.classList.remove('held', 'lit'); b.style.removeProperty('--dx'); b.style.removeProperty('--dy');
+      b.classList.remove('held', 'lit'); for (const k of ['--dx', '--dy', '--rot', '--tx', '--ty', '--mx', '--my']) b.style.removeProperty(k); this.onDrag('', -1, -1);
     };
     b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
   }

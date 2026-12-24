@@ -306,6 +306,8 @@ export interface GamePort {
   held(): string | null;
   /** Dragging: the name of what would take the leaf here ('' = something without a name), or null. x, y in CSS pixels. */
   over(x: number, y: number): string | null;
+  /** The same, but where in the picture the thing is that would take the leaf: it swells, and the leaf is drawn to it. Outside of the picture: let it be flat again. */
+  aim?(x: number, y: number): { readonly x: number; readonly y: number } | null;
   /** Let go of a leaf over the picture. */
   drop(id: string, x: number, y: number): boolean;
   /** Drop leaves on each other in the hand. Possible once canJoin() is true (she learns it in 1-3). null = drift apart without a word. */

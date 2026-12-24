@@ -23,6 +23,7 @@ import { makePaper } from './paper';
 import { Speech } from './say';
 import { settings } from './settings';
 import { installSnaps } from './snaps';
+import { installTracks } from './tracks';
 import { StripView } from './strip';
 import { Teller } from './tell';
 
@@ -55,7 +56,7 @@ export class Ui implements UiPort {
     if (app.params.scene || app.params.manual || game.climb() !== 'new') this.ready = all(); else { this.ready = loadPrint(); app.behind(() => loadFonts()); app.behind(paper); }
     this.desk = new Desk(app, game); app.ui.append(el('div', 'tiny', el('span', '', words(str('sys.small')))));
     this.speech = new Speech(this.desk); this.teller = new Teller(this.desk); this.hand = new Hand(this.desk, game); this.sentence = new StripView(this.desk);
-    this.book = new Book(this.desk, game); installSnaps(app);
+    this.book = new Book(this.desk, game); installSnaps(app); installTracks(app);
     this.menu = new Menu(this.desk, game, { book: () => this.openBook(), cover: () => { void this.toCover(); }, postcard: () => postcardLine(app), quality: (q) => applyQuality(app, q) });
     this.marks = new Marks(this.desk, game, { book: () => this.openBook(), bag: () => this.hand.toggleBag(), menu: () => { this.hand.dismiss(); this.menu.show(); }, out: () => { this.hand.dismiss(); game.out(); } });
     this.giver = new Giver(this.desk, game);

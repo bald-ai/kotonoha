@@ -27,6 +27,9 @@ const HOMES: Record<string, readonly [Kind, number]> = {
   a3s2: ['enaga', 6], a3s3: ['enaga', 7], a3s4: ['enaga', 5], a4s1: ['sparrow', 5], a4s2: ['enaga', 7], a4s3: ['enaga', 4],
 };
 
+/** The places on the long way round (docs/EXPANSION.md), by act. */
+const DETOUR: readonly (readonly [Kind, number])[] = [['sparrow', 6], ['firefly', 14], ['enaga', 5], ['enaga', 5]];
+
 /** A folded bird, facing +Z, 1 high. The joint says which part a corner belongs to: 0 body, 1 head, 2 / 3 wings, 4 tail. */
 function bird(kind: Kind): InstancedBufferGeometry {
   const g = new Geo(5), round = kind === 'enaga', main = round ? '#fbf8f0' : '#c39a6c', back = round ? '#e4d9d4' : '#8f5f3e', INK = '#1b191d';
@@ -142,7 +145,7 @@ class Flock {
     const c = this.ctx, her = c.player, moves = her.gait > 0.12 || her.walking; this.still = moves || !her.visible ? 0 : this.still + dt;
     if (this.uCalm) { const w = this.still > 2.5 ? 1 : 0; if (this.calm !== w) { this.calm = w ? Math.min(1, this.calm + dt / 7) : Math.max(0, this.calm - dt / 1.3); this.uCalm.value = this.calm; } return; }
     if ((this.next -= dt) > 0) return; this.next = 0.12; const now = c.time, p = her.pos; let near = 0, up = 0;
-    const fox = c.actors.find((x) => x.name === 'fox' && x.visible);
+    let fox: Actor | null = null; for (let i = 0; i < c.actors.length; i++) { const x = c.actors[i]; if (x.name === 'fox' && x.visible) fox = x; }
     for (let i = 0; i < this.n; i++) {
       if (now < this.down[i]) continue; const q = this.to[i];
       if (this.hat === i) { if (now > this.down[i] && !moves) (her as Busy).poise = true; if (moves || (her as Busy).act || now > this.down[i] + 9) this.startle(i, p.x, p.z, 0); continue; }
@@ -178,7 +181,7 @@ let now: Flock | null = null;
 export const flockNear = (x: number, z: number, r: number): Vector3 | null => now?.near(x, z, r) ?? null;
 export function installLife(app: App): void {
   app.grown.push((ctx) => {
-    const home = HOMES[ctx.id]; if (!home || ctx.quiet || ctx.nav.empty) return; const [kind, n] = home, flies = kind === 'firefly', cells = (): InstancedBufferAttribute => new InstancedBufferAttribute(new Float32Array(n * 4), 4);
+    const home = HOMES[ctx.id] ?? (/^a\d[a-eg-z]$/.test(ctx.id) ? DETOUR[Number(ctx.id[1]) - 1] : undefined); if (!home || ctx.quiet || ctx.nav.empty) return; const [kind, n] = home, flies = kind === 'firefly', cells = (): InstancedBufferAttribute => new InstancedBufferAttribute(new Float32Array(n * 4), 4);
     let g: InstancedBufferGeometry; if (flies) { g = new InstancedBufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); } else g = bird(kind);
     g.setAttribute('iA', cells()); if (!flies) { g.setAttribute('iB', cells()); g.setAttribute('iC', cells()); } g.instanceCount = n;
     const uCalm = flies ? { value: 0 } : null, m = new Mesh(g, flies ? fxMaterial(FLY_VERT, FLY_FRAG, { uTime: U.uTime, uCalm: uCalm!, uHer: U.uHer, uRevX: U.uRevX, tB: U.tB, uUse: U.uUse, uOut: U.uOut }) : birdMaterial(kind));

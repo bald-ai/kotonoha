@@ -16,6 +16,7 @@ import type { SceneCtx } from '../core/scene';
 import type { Fox } from '../chars';
 import { WORDS } from '../lang/words';
 import { Act, type ActDef } from './act';
+import { installKnock } from './knock';
 import { installLife } from './life';
 import { Magic } from './magic';
 import { prepare, probe, type Thing } from './probe';
@@ -94,7 +95,7 @@ export let gags!: Gags;
 export function installFx(app: App, game?: { gag: unknown; extra: unknown }): Gags {
   fx = new Magic(app); gags = new Gags(app, fx);
   if (game) { game.gag = (sign: string, on: On) => gags.play(sign, on); game.extra = (sign: string, ctx: SceneCtx) => gags.extra(sign, ctx); }
-  const g = gags, m = fx; let warm = false; installLife(app);
+  const g = gags, m = fx; let warm = false; installLife(app); installKnock(app, m);
   bus.on('scene:enter', () => attach()); bus.on('scene:backdrop', () => attach());
   const attach = (): void => {
     const c = app.ctx; if (!c) return; m.ctx = c; if (!m.signs) m.signs = new FloatingSigns(app);

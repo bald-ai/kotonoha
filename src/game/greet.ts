@@ -10,6 +10,7 @@ import { audio } from '../audio/index.ts';
 import type { SfxOpts, Voice as Who } from '../audio/names';
 import type { App } from '../core/app';
 import type { Actor } from '../core/actor';
+import { bus } from '../core/events';
 import { Path } from '../core/nav';
 import { beside, tallOf, wideOf } from '../core/sight';
 import { Performer } from '../chars';
@@ -94,6 +95,8 @@ export function installGreetings(app: App): void {
       p.regard(spot, 0.35);
     } else if (idle > waved && app.time - moved > 20) { waved = idle + 90; const e = app.cam.cam.position; void p.turnTo([e.x, e.z]).then(() => { if (!p.walking && p.act === null && !app.input.locked) void p.play('wave'); }); }
   });
+  // A new place: she looks about, as one does, unless the place has something else in mind for her.
+  bus.on('scene:enter', (e) => { const c = app.ctx, p = app.player as unknown as Player; if (e.from && c) void c.opened.then(() => c.wait(0.25)).then(() => { if (!c.gone && p.act === null && !p.walking && !p.watching && p.base === 'stand' && p.visible && !app.input.locked && !app.using) void p.play('look'); }); });
   // Pointed at, people look up: they know that they are meant.
   app.onNotice = (a) => { const t = app.time; if (a === noticed && t < at + 4) return; noticed = a; at = Math.max(at, t - 4); const p = a instanceof Performer ? (a as unknown as Player) : null; if (p && REST.has(p.base)) return; a.regard(app.player, 1.1); };
 }

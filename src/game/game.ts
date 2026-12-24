@@ -232,6 +232,13 @@ export class Game implements GamePort {
   }
   held(): string | null { return this.hand; }
   over(x: number, y: number): string | null { const t = this.stage?.targetAt(x, y); return t ? (t.name ?? '') : null; }
+  private readonly aimAt = { x: 0, y: 0 };
+  private aiming = false;
+  aim(x: number, y: number): { readonly x: number; readonly y: number } | null {
+    const a = this.app, s = this.stage, t = s && x >= 0 ? s.targetAt(x, y) : null, i = t ? s!.ctx.items.get(t.id) : undefined;
+    if (i) { a.touch.hover(i, a.cam); this.aiming = true; } else if (this.aiming) { this.aiming = false; a.touch.hover(a.hover, a.cam); }
+    return t && a.cam.project(t.pos.x, t.pos.y, t.pos.z, this.aimAt) ? this.aimAt : null;
+  }
   drop(id: string, x: number, y: number): boolean {
     const s = this.stage, t = s?.targetAt(x, y);
     if (s && !t && this.bag.has(id) && s.answers(id, x, y)) return true; // it has answered in its own way, and the leaf is back in the bag

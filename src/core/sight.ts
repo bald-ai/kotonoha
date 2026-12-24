@@ -189,3 +189,39 @@ export function perch(ctx: SceneCtx, who: Actor, at: P3, r: number): Vector3 | n
   }
   return second ? new Vector3(second.x, second.y, second.z) : usual;
 }
+
+// ───────────────────────────────────────────── what is it made of?
+
+export interface Hit { x: number; y: number; z: number; /** KIND */ kind: number }
+const S = { t: Infinity, kind: -1 }, UNSEEN = new Set<number>([KIND.sky]);
+function struck(o: Object3D): void {
+  if (!o.visible) return; const m = o as Mesh;
+  if (m.isMesh && !m.userData.fx) {
+    const g = m.geometry, A = g.getAttribute('aux'), P = g.getAttribute('iPos');
+    if (P && A) { // leaves and needles are cards that turn towards us: whichever ball lies on the line
+      const a = P.array, e = m.matrixWorld.elements; if (P.itemSize === 4) for (let i = 0; i < a.length; i += 4) { const x = a[i] + e[12] - E.x, y = a[i + 1] + e[13] - E.y, z = a[i + 2] + e[14] - E.z, t = x * D.x + y * D.y + z * D.z, r = Math.min(0.5, a[i + 3]) * 0.8; if (t > 0 && t < S.t && x * x + y * y + z * z - t * t < r * r) { S.t = t; S.kind = KIND.foliage; } }
+    } else if (g.index && A && !g.getAttribute('bone')) {
+      if (!g.boundingSphere) g.computeBoundingSphere(); const s = g.boundingSphere!, n = (m as InstancedMesh).isInstancedMesh ? (m as InstancedMesh).count : 0, both = (m.material as Material).side === 2;
+      if (!n) { if (close(m.matrixWorld.elements, s)) nearest(g, m.matrixWorld, both); } else for (let i = 0; i < n; i++) { I4.fromArray((m as InstancedMesh).instanceMatrix.array, i * 16).premultiply(m.matrixWorld); if (close(I4.elements, s)) nearest(g, I4, both); }
+    }
+  }
+  const c = o.children; for (let i = 0; i < c.length; i++) struck(c[i]);
+}
+/** The nearest triangle of this mesh on the line E + D·t. */
+function nearest(g: BufferGeometry, at: Matrix4, both: boolean): void {
+  if (Math.abs(at.determinant()) < 1e-12) return; M.copy(at).invert(); v.copy(E).applyMatrix4(M); w.copy(E).add(D).applyMatrix4(M).sub(v);
+  const P = g.getAttribute('position').array, A = g.getAttribute('aux').array, X = g.index!.array, B = boxes(g), ex = v.x, ey = v.y, ez = v.z, lx = w.x, ly = w.y, lz = w.z, ix = 1 / (lx || 1e-9), iy = 1 / (ly || 1e-9), iz = 1 / (lz || 1e-9);
+  for (let c = 0; c < B.length; c += 6) {
+    const ax = (B[c] - ex) * ix, bx = (B[c + 3] - ex) * ix, ay = (B[c + 1] - ey) * iy, by = (B[c + 4] - ey) * iy, az = (B[c + 2] - ez) * iz, bz = (B[c + 5] - ez) * iz, t0 = Math.max(Math.min(ax, bx), Math.min(ay, by), Math.min(az, bz)), t1 = Math.min(Math.max(ax, bx), Math.max(ay, by), Math.max(az, bz)); if (t1 < t0 || t1 < 0 || t0 > S.t) continue;
+    for (let t = (c / 6) * CL * 3, end = Math.min(X.length, t + CL * 3); t < end; t += 3) {
+      const kind = A[X[t] * 4 + 2]; if (UNSEEN.has(kind)) continue;
+      const u = X[t] * 3, p = X[t + 1] * 3, q = X[t + 2] * 3, x0 = P[u], y0 = P[u + 1], z0 = P[u + 2], e1x = P[p] - x0, e1y = P[p + 1] - y0, e1z = P[p + 2] - z0, e2x = P[q] - x0, e2y = P[q + 1] - y0, e2z = P[q + 2] - z0, hx = ly * e2z - lz * e2y, hy = lz * e2x - lx * e2z, hz = lx * e2y - ly * e2x, det = e1x * hx + e1y * hy + e1z * hz;
+      if (both ? det < 1e-9 && det > -1e-9 : det < 1e-9) continue; const f = 1 / det, sx = ex - x0, sy = ey - y0, sz = ez - z0, a = f * (sx * hx + sy * hy + sz * hz); if (a < 0 || a > 1) continue;
+      const qx = sy * e1z - sz * e1y, qy = sz * e1x - sx * e1z, qz = sx * e1y - sy * e1x, b = f * (lx * qx + ly * qy + lz * qz); if (b < 0 || a + b > 1) continue; const d = f * (e2x * qx + e2y * qy + e2z * qz); if (d > 1e-3 && d < S.t) { S.t = d; S.kind = kind; }
+    }
+  }
+}
+/** What this line of sight meets first in the world, and what that is made of. d has length 1. null = only sky. */
+export function strike(ctx: SceneCtx, o: P3, d: P3): Hit | null {
+  E.set(o.x, o.y, o.z); D.set(d.x, d.y, d.z); mid.copy(E).addScaledVector(D, 250); girth = 0.02; S.t = Infinity; S.kind = -1; struck(ctx.scene); return S.kind < 0 ? null : { x: o.x + d.x * S.t, y: o.y + d.y * S.t, z: o.z + d.z * S.t, kind: S.kind };
+}

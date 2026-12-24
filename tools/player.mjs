@@ -8,6 +8,7 @@
 //   look A   leave          onto a looking stone, and back                 use bell          click a thing and wait until it is done
 //   walk 3,-2               go there                                       write             wait for the brush (it is written by itself after every step)
 //   point sign:road         only look: the pointer rests on it             say               click the speech bubble
+//   greet nagi              click somebody who is no part of a puzzle (his name, or part of it)
 //   option yes              press an answer
 //   spell かわ              put sounds in the water                         spell はし+橋     with a picture beside them
 //   slot 2  tile ある        the sentence strip                             hang 人 slip:answer  any target by its full id
@@ -110,6 +111,7 @@ export function steps(b, { film = false, touch = false } = {}) {
       case 'back': await b.click(await b.find(a[0], ['tag', 'slip', 'ring'])); await step(0.2); await b.dom('back'); break;
       case 'drag': { const id = await b.find(a[1], ['tag', 'slip', 'ring', 'give']); await b.drag(a[0], () => b.spot(id)); break; }
       case 'join': { const r = await b.call('join', a); if (!r || r.reason) throw new Stuck(`${a.join(' + ')}: ${r?.reason ?? 'nothing'}`); break; }
+      case 'greet': { const p = await b.call('person', a[0]); if (!p) throw new Stuck(`nobody called ${a[0]} can be clicked`); await b.tap(p.x, p.y); await step(3); break; }
       case 'look': await b.click(`look:${a[0]}`); break;
       case 'leave': if ((await st()).game?.looking) { if (b.finger) await b.dom('leave'); else await b.key('Escape'); } break; // after a reload she stands beside the stone already
       case 'walk': if (b.finger) await b.go(a[0].split(',').map(Number)); else await b.call('walk', a[0].split(',').map(Number)); break;
