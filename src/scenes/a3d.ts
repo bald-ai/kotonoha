@@ -31,7 +31,9 @@ export default defineScene({
     { const [x, y, z] = P.list, w = ['アイス', 'エンジン', 'コーヒー', 'チケット', 'ベル', 'ボタン', 'ホテル', 'ワイン'], at = (cx: number, cy: number): [number, number, number] => [x + cx, y + cy, z + 0.055]; w.forEach((t, i) => { const c = Math.floor(i / 4), r = i % 4, x0 = -1.10 + c * 1.17, yy = 0.92 - r * 0.36; g.sign({ id: `list.${t}.a`, text: t[0], at: at(x0 + 0.13, yy), size: 0.26, style: 'paint', color: '#ffcf6a', touch: false }); g.sign({ id: `list.${t}`, text: t, at: at(x0 + 0.29 + t.length * 0.086, yy - 0.02), size: 0.17, style: 'paint', color: '#e9e2d0', touch: false }); }); g.sign({ id: 'list.n', text: 'ン', at: at(-0.84, -0.78), size: 0.64, style: 'paint', color: '#ff9a72', touch: false }); ['ンア', 'ンキ', 'ンム', 'ンロ'].forEach((t, i) => g.sign({ id: `list.x${i}`, text: t, at: at(-0.24 + i * 0.405, -0.80 + (i % 2) * 0.04), size: 0.215, style: 'paint', color: '#8d8fa0', touch: false })); }
     ctx.interact({ id: 'back', at: [P.back[0], P.back[1] + 0.7, P.back[2]], r: 0.42, stand: [P.back[0] - 0.1, P.back[2] + 0.75], label: 'The way back', when: () => !p.busy && !p.up, use: () => { void g.turnBack(); } });
     ctx.nav.area(PLATFORM, P.platform.y); ctx.nav.block({ x: P.back[0], z: P.back[2], r: 0.16 }); ctx.nav.area([[TOP.x - 13, 1.6], [TOP.x + 12, 1.6], [TOP.x + 12, 5], [TOP.x - 13, 5]], 0);
-    ctx.zone([[TOP.x + 9.6, 1.6], [TOP.x + 12, 1.6], [TOP.x + 12, 5], [TOP.x + 9.6, 5]], { enter: () => { if (p.up && p.is('far')) { p.mark('out'); void g.next(); } } });
+    // the white path: a click on its first lamp is enough
+    ctx.interact({ id: 'up', at: [TOP.x + 9.6, 1.9, 1.4], r: 1.1, remote: true, quiet: true, when: () => p.up && p.is('far') && !p.busy, use: () => { void p.her.walkTo([TOP.x + 10, 3]); } });
+    ctx.zone([[TOP.x + 8.4, 1.6], [TOP.x + 12, 1.6], [TOP.x + 12, 5], [TOP.x + 8.4, 5]], { enter: () => { if (p.up && p.is('far')) { p.mark('out'); void g.next(); } } });
     here.set(ctx, p); ctx.expose('__a3d', p);
   },
   async start(ctx) {

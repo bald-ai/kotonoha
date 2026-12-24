@@ -28,6 +28,6 @@ use heap
 use heap
 use heap
 until far
-walk -1489,3
+walk -1490.9,3.2
 wait 8
 expect left
