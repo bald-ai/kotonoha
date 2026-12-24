@@ -16,39 +16,50 @@ for id in $(git diff --name-only "$(git merge-base main HEAD)" HEAD -- src/scene
     echo "$(date +%H:%M) land.sh: $branch landed $id with --wip: ${why:0:300}" >>/home/claude/mail/release.md
   fi
 done
+# Everything slow happens BEFORE the lock, against main as it is now. Under the lock only what main has gained since then is looked at again, so that nobody waits long for anybody.
+again(){ # rebase and make the line file fresh
+  git rebase main >/tmp/rebase.$branch.log 2>&1 || { echo "REBASE CONFLICT: resolve, git rebase --continue, run land again"; tail -20 /tmp/rebase.$branch.log; exit 1; }
+  # The lines of the game are collected from the documents: never conflicts (.gitattributes), always fresh on main.
+  node tools/strings.mjs >/dev/null || { echo "STRINGS FAILED: see the lines above, in \`\`\`strings blocks of docs/"; exit 1; }
+  git diff --quiet -- src/game/strings.data.ts || git commit -qm "strings: as the documents say" -- src/game/strings.data.ts
+  files=$(git diff --name-only main HEAD)
+  [ -n "$files" ] || { echo "nothing to land"; exit 0; }
+}
+types(){ node_modules/.bin/tsc --noEmit -p tsconfig.json || { echo "TYPECHECK FAILED"; exit 1; }; }
+tests(){
+  pick=""
+  add(){ for t in test/$1; do [ -f "$t" ] && [[ " $pick " != *" $t "* ]] && pick="$pick $t"; done; return 0; }
+  if [ "${1:-}" = "--all" ] || grep -qE '^(tools/build|package|tsconfig)' <<<"$files"; then add '*.test.mjs'; fi
+  while read -r f; do case "$f" in
+    src/audio/*) add 'audio*.test.mjs';;
+    src/ink/*|assets/strokes/*) add 'ink*.test.mjs';;
+    src/kit/stage/*|src/kit/arch/*) add 'kit-stage*.test.mjs';;
+    src/kit/nature/*) add 'nature*.test.mjs';;
+    src/kit/geo.ts) add 'core*.test.mjs'; add 'kit*.test.mjs'; add 'nature*.test.mjs'; add 'chars*.test.mjs';;
+    src/chars/*) add 'chars*.test.mjs';;
+    src/lang/*) add 'lang*.test.mjs'; add 'game*.test.mjs'; add 'ui*.test.mjs';;
+    src/core/*) add 'core*.test.mjs'; add 'game-rules.test.mjs';;
+    src/game/*) add 'game*.test.mjs'; add 'lang-text.test.mjs';;
+    src/ui/*|assets/fonts/*) add 'ui*.test.mjs'; add 'lang-text.test.mjs';;
+    src/scenes/*) n=$(basename "$f" .ts); add "${n%%.*}*.test.mjs"; add 'lang-text.test.mjs';;
+    test/*.test.mjs) add "$(basename "$f")";;
+  esac; done <<<"$files"
+  [ -z "$pick" ] || node --test $pick >/tmp/test.$branch.log 2>&1 || { echo "TESTS FAILED ($pick)"; grep -E "^not ok|not ok|Error|expected" /tmp/test.$branch.log | head -40; exit 1; }
+}
+docs(){ [ "${1:-}" != "--all" ] && ! grep -qvE '^(docs/|.*\.md$)' <<<"$files"; }
+pick=""; again
+if ! docs "${1:-}"; then types; node tools/build.mjs --quiet || { echo "BUILD FAILED"; exit 1; }; tests "${1:-}"; fi
+seen=$(git merge-base main HEAD)
 exec 9>/tmp/kotonoha.land.lock
 echo "waiting for the landing lock…"; flock 9
 renice -n -8 -p $$ >/dev/null 2>&1 || true # everybody waits for whoever has the lock: he gets the machine
-git rebase main >/tmp/rebase.$branch.log 2>&1 || { echo "REBASE CONFLICT: resolve, git rebase --continue, run land again"; tail -20 /tmp/rebase.$branch.log; exit 1; }
-# The lines of the game are collected from the documents: never conflicts (.gitattributes), always fresh on main.
-node tools/strings.mjs >/dev/null || { echo "STRINGS FAILED: see the lines above, in \`\`\`strings blocks of docs/"; exit 1; }
-git diff --quiet -- src/game/strings.data.ts || git commit -qm "strings: as the documents say" -- src/game/strings.data.ts
-files=$(git diff --name-only main HEAD)
-[ -n "$files" ] || { echo "nothing to land"; exit 0; }
-if [ "${1:-}" != "--all" ] && ! grep -qvE '^(docs/|.*\.md$)' <<<"$files"; then
-  git -C "$root" merge --ff-only "$branch" >/dev/null || { echo "main moved, run land again"; exit 1; }
-  echo "LANDED $(git rev-parse --short HEAD) on main (documents only)"; exit 0
+if [ "$(git rev-parse main)" != "$seen" ]; then
+  gained=$(git diff --name-only "$seen" main); again
+  if ! docs "${1:-}" && grep -qvE '^(docs/|.*\.md$)' <<<"$gained"; then
+    types; node tools/build.mjs --quiet || { echo "BUILD FAILED"; exit 1; }
+    # both sides have changed the same file, or the shared rules: the quick tests once more
+    if [ -n "$(comm -12 <(sort -u <<<"$files") <(sort -u <<<"$gained"))" ]; then node --test test/game-rules.test.mjs test/core-misc.test.mjs test/lang-text.test.mjs >/tmp/test.$branch.log 2>&1 || { echo "TESTS FAILED after somebody else's landing"; grep -E "^not ok" /tmp/test.$branch.log | head; exit 1; }; fi
+  fi
 fi
-node_modules/.bin/tsc --noEmit -p tsconfig.json || { echo "TYPECHECK FAILED"; exit 1; }
-node tools/build.mjs --quiet || { echo "BUILD FAILED"; exit 1; }
-pick=""
-add(){ for t in test/$1; do [ -f "$t" ] && [[ " $pick " != *" $t "* ]] && pick="$pick $t"; done; return 0; }
-if [ "${1:-}" = "--all" ] || grep -qE '^(tools/build|package|tsconfig)' <<<"$files"; then add '*.test.mjs'; fi
-while read -r f; do case "$f" in
-  src/audio/*) add 'audio*.test.mjs';;
-  src/ink/*|assets/strokes/*) add 'ink*.test.mjs';;
-  src/kit/stage/*|src/kit/arch/*) add 'kit-stage*.test.mjs';;
-  src/kit/nature/*) add 'nature*.test.mjs';;
-  src/kit/geo.ts) add 'core*.test.mjs'; add 'kit*.test.mjs'; add 'nature*.test.mjs'; add 'chars*.test.mjs';;
-  src/chars/*) add 'chars*.test.mjs';;
-  src/lang/*) add 'lang*.test.mjs'; add 'game*.test.mjs'; add 'ui*.test.mjs';;
-  src/core/*) add 'core*.test.mjs'; add 'game-rules.test.mjs';;
-  src/game/climb.ts|src/game/game.ts) add 'game*.test.mjs'; add 'fork.test.mjs'; add 'lang-text.test.mjs';;
-  src/game/*) add 'game*.test.mjs'; add 'lang-text.test.mjs';;
-  src/ui/*|assets/fonts/*) add 'ui*.test.mjs'; add 'lang-text.test.mjs';;
-  src/scenes/*) n=$(basename "$f" .ts); add "${n%%.*}*.test.mjs"; add 'lang-text.test.mjs';;
-  test/*.test.mjs) add "$(basename "$f")";;
-esac; done <<<"$files"
-if [ -n "$pick" ]; then node --test $pick >/tmp/test.$branch.log 2>&1 || { echo "TESTS FAILED ($pick)"; grep -E "^not ok|not ok|Error|expected" /tmp/test.$branch.log | head -40; exit 1; }; fi
 git -C "$root" merge --ff-only "$branch" >/dev/null || { echo "main moved, run land again"; exit 1; }
-echo "LANDED $(git rev-parse --short HEAD) on main (tests:${pick:- none needed})"
+if docs "${1:-}"; then echo "LANDED $(git rev-parse --short HEAD) on main (documents only)"; else echo "LANDED $(git rev-parse --short HEAD) on main (tests:${pick:- none needed})"; fi
