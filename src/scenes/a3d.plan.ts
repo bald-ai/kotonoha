@@ -37,7 +37,7 @@ export const HOME = { toilet: f(1.4), door: f(5.5), soup: f(10.7), pudding: b(-1
 
 export const P = {
   platform: { x0: -9.5, x1: 15, z0: 6.5, z1: 9.4, y: -1.2 },
-  her: [5.5, -1.2, 7.3] as V3, beru: [6.9, -1.2, 7.25] as V3, back: [8.45, -1.2, 7.35] as V3,
+  /* right of the line that the narrator speaks, on every screen */ her: [6.75, -1.2, 7.3] as V3, beru: [7.95, -1.2, 7.25] as V3, back: [-4.2, -1.2, 7.15] as V3,
   engine: [-6.5, FRONT.y, FRONT.z] as V3, shed: [-9.4, 0.24, -6.2] as V3, list: [-6.45, 3.95, -4.42] as V3, lever: [-2.15, 0.24, 0.5] as V3,
   signal: [-3.95, 1.25, -5.0] as V3,
   /** a hand cart that somebody has stood on its end, and the plate above the door */ cart: [-8.42, 0.24, -4.05] as V3, plate: [-9.95, 3.32, -4.29] as V3,
@@ -69,6 +69,6 @@ export const shots: { main: Shot } & Record<string, Shot> = {
   top: { look: [-1498.6, 2.7, 0], yaw: 0, pitch: 8, fov: 24, frame: [18.5, 10.4], tall: { frame: [11, 17] } },
   end: { look: [-1498.0, 1.5, 0], yaw: 0, pitch: 9, fov: 24, frame: [12, 6.75], tall: { frame: [8, 12] } },
 };
-export const spawns = { start: { at: [5.5, P.platform.y, 7.3] as V3, yaw: 180 } };
+export const spawns = { start: { at: [6.75, P.platform.y, 7.3] as V3, yaw: 180 } };
 /** Where feet may go: never below the picture. */
 export const PLATFORM: V2[] = [[P.platform.x0 + 0.4, P.platform.z0 + 0.4], [9.3, P.platform.z0 + 0.4], [9.3, 7.95], [P.platform.x0 + 0.4, 7.95]];
