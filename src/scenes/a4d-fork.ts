@@ -4,8 +4,8 @@
  */
 import { MOODS } from '../core/mood';
 import { fx } from '../fx';
-import { bench, house, stele, umbrella } from '../kit/arch';
-import { fork } from './fork';
+import { bench, house, milestone, umbrella } from '../kit/arch';
+import { fork, hill } from './fork';
 
 export default fork({
   id: 'a4d-fork', signs: { road: '上', detour: '茶' }, pal: 'steles', season: 'winter',
@@ -13,11 +13,12 @@ export default fork({
   fox: ['sniff', 'proud'], loops: { wind: 0.3, birds: 0.2 }, line: 'fork.a4d',
   dress({ ctx, st, n }) {
     n.yama([20, -6, -80], { w: 50, h: 21, seed: 5 }); n.ridge([-28, -8, -60], { w: 50, h: 11, trees: 0, seed: 8, color: '#8f93c4' });
-    for (const [x, y, z, w, b] of [[-14, -0.6, -40, 30, 3], [10, -1.6, -34, 32, 3], [24, 1.8, -52, 26, 2], [-2, 2.2, -58, 22, 2], [18, -3.0, -26, 24, 2]] as const) n.cloud([x, y, z], { w, bars: b, color: '#fff6ea' });
-    st.put(house, { floors: 1, width: 3.6, depth: 3.0, roof: 'eaves', cover: 'straw', front: 'shop', wall: 'wood', snow: 0.12, seed: 2 }, [-6.3, -7.0], 0.3, { block: false });
-    const g = st.geo('built'); umbrella(g, { r: 1.25, color: '#c5472e', handle: 2.6, pal: st.pal }).part.rotZ(0.08).move(-9.0, 1.5 + 2.65, -3.2); st.put(bench, { style: 'wood', width: 1.7 }, [-8.7, -2.5], 0.2, { block: false });
-    st.put(stele, {}, [7.6, -1.9], -0.3, { block: false }); st.put(stele, {}, [10.6, -1.4], -0.3, { block: false, scale: 0.8 });
-    n.pine([-3.0, -7.2], { h: 4.8, lean: 0.3, arm: 0.6, seed: 4 }); n.rock([3.6, -2.0], { r: 0.7, seed: 3 }); n.rock([-5.0, 2.3], { r: 0.55, seed: 11 }); n.rock([-9.2, 2.9], { r: 0.8, seed: 5 }); void ctx;
+    n.cloud([15, 0.4, -46], { w: 30, bars: 2 }); n.cloud([-9, 2.6, -60], { w: 26, bars: 2 }); // three countries lie under a sea of cloud
+    for (const [y, z, c, s] of [[-1.6, -58, '#f3d3cf', 3], [-3.4, -44, '#fbe6d8', 5], [-5.0, -32, '#fff3e6', 8]] as const) hill(st, Array.from({ length: 15 }, (_, i) => [-52 + i * 7.6, y + 1.1 * Math.sin(i * 1.9 + s) + 0.8 * Math.sin(i * 0.8 + s * 2)] as const), z, c, { y: -14, kind: 'matte', seed: s });
+    st.put(house, { floors: 1, width: 3.6, depth: 3.0, roof: 'eaves', cover: 'straw', front: 'shop', wall: 'wood', snow: 0.12, seed: 2 }, [-8.0, -7.6], 0.26, { block: false });
+    const g = st.geo('built'); umbrella(g, { r: 1.25, color: '#c5472e', handle: 2.6, pal: st.pal }).part.rotZ(0.07).move(-4.5, 1.5 + 2.55, -4.4); st.put(bench, { style: 'wood', width: 1.6 }, [-4.4, -4.0], 0.12, { block: false });
+    st.put(milestone, { old: true, height: 2.3 }, [6.7, -1.6], -0.2, { block: false }); st.put(milestone, { old: true, height: 1.8 }, [9.4, -1.9], -0.3, { block: false });
+    n.pine([-2.5, -7.4], { h: 4.3, lean: 0.25, seed: 4 }); n.rock([3.6, -2.0], { r: 0.7, seed: 3 }); n.rock([-5.0, 2.3], { r: 0.55, seed: 11 }); n.rock([-9.2, 2.9], { r: 0.8, seed: 5 }); void ctx;
   },
-  async hint(ctx) { while (!ctx.gone) { fx.smoke([-7.0, 4.7, -5.9], { n: 2, size: 0.7 }); await ctx.wait(1.6); } },
+  async hint(ctx) { while (!ctx.gone) { fx.smoke([-7.4, 5.5, -6.4], { n: 2, size: 0.8 }); await ctx.wait(1.6); } },
 });
