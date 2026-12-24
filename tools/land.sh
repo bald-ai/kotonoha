@@ -42,6 +42,7 @@ while read -r f; do case "$f" in
   src/chars/*) add 'chars*.test.mjs';;
   src/lang/*) add 'lang*.test.mjs'; add 'game*.test.mjs'; add 'ui*.test.mjs';;
   src/core/*) add 'core*.test.mjs'; add 'game-rules.test.mjs';;
+  src/game/climb.ts|src/game/game.ts) add 'game*.test.mjs'; add 'fork.test.mjs'; add 'lang-text.test.mjs';;
   src/game/*) add 'game*.test.mjs'; add 'lang-text.test.mjs';;
   src/ui/*|assets/fonts/*) add 'ui*.test.mjs'; add 'lang-text.test.mjs';;
   src/scenes/*) n=$(basename "$f" .ts); add "${n%%.*}*.test.mjs"; add 'lang-text.test.mjs';;

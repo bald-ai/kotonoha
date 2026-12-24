@@ -21,7 +21,8 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { args, open } from './chrome.mjs';
-import { build, climbTable, root } from './build.mjs';
+import { build, root } from './build.mjs';
+import { climbTable } from './climb.mjs';
 
 const o = args();
 const LIMIT = { calls: 80, tris: 300000, passes: 3, js50: 1, js95: 2, alloc: 4096, uploads: 0, links: 0, sync: 0, layouts: 0.1, build: 400, block: 50, size: 8 * 1048576 };

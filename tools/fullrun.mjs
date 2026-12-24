@@ -18,7 +18,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { args, heard } from './chrome.mjs';
-import { build, climbTable, root } from './build.mjs';
+import { build, root } from './build.mjs';
+import { climbTable } from './climb.mjs';
 import { errors, isFork, ledger, play, playable, playFile, reload, stepsOf, Stuck } from './player.mjs';
 
 const o = args(), me = fileURLToPath(import.meta.url), MAIL = '/home/claude/mail', KNOWN = '/tmp/kotonoha.fullrun.known.json';

@@ -41,8 +41,7 @@ export const glslMin = {
 };
 
 /** `import scenes from 'scenes:all'`: every .ts file directly in src/scenes that has a default export (or only the ones in `only`). Files starting with _ come last. */
-/** What scene file a detour has: src/scenes/<id>.ts. `stubs`: empty places for the detours that nobody has built yet (tests only, test/_detour-stub.ts). */
-export const allScenes = (only, stubs = []) => ({
+export const allScenes = (only) => ({
   name: 'all-scenes',
   setup(b) {
     b.onResolve({ filter: /^scenes:all$/ }, () => ({ path: 'all', namespace: 'scenes' }));
@@ -53,17 +52,10 @@ export const allScenes = (only, stubs = []) => ({
       const files = every.filter((f) => !only || only.some((id) => f === `${id}.ts` || f.startsWith(`${id}-`)))
         .sort((a, c) => (a.startsWith('_') - c.startsWith('_')) || (a < c ? -1 : 1));
       for (const id of only ?? []) if (!files.includes(`${id}.ts`)) throw new Error(`there is no scene file src/scenes/${id}.ts`);
-      return { contents: files.map((f, i) => `import s${i} from './${f}';`).join('\n') + (stubs.length ? `\nimport { stub } from '../../test/_detour-stub.ts';` : '') + `\nexport default [${[...files.map((_, i) => 's' + i), ...stubs.map((id) => `stub('${id}')`)].join(',')}];`, resolveDir: dir, loader: 'ts', watchDirs: [dir] };
+      return { contents: files.map((f, i) => `import s${i} from './${f}';`).join('\n') + `\nexport default [${files.map((_, i) => 's' + i).join(',')}];`, resolveDir: dir, loader: 'ts', watchDirs: [dir] };
     });
   },
 });
-
-/** The climb as the tools need it, read out of src/game/climb.ts without building anything. road: what everybody walks. detours: [{ id, after }] that have a scene file in this tree (all = true: planned ones, too). */
-export function climbTable(all = false) {
-  const t = fs.readFileSync(path.join(root, 'src/game/climb.ts'), 'utf8'), road = [...t.matchAll(/^\s*P\('(\w+)'/gm)].map((m) => m[1]);
-  const detours = [...t.matchAll(/^\s*D\('(\w+)'.*'(\w+)'\),/gm)].map((m) => ({ id: m[1], after: m[2] })).filter((d) => all || fs.existsSync(path.join(root, 'src/scenes', `${d.id}.ts`)));
-  return { road, detours, /** The road with these detours in their places. */ with: (ids) => road.flatMap((p) => [p, ...detours.filter((d) => d.after === p && ids.includes(d.id)).map((d) => d.id)]) };
-}
 
 export async function build({ dev = false, quiet = false, out = path.join(root, 'dist/index.html'), entry = path.join(root, 'src/main.ts'), why = false, scenes = null, release = null } = {}) {
   let hash = 'dev';

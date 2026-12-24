@@ -52,7 +52,7 @@ When A calls `g.next()` and a detour lies there that this build has, she does no
 - A detour can always be left: the exit back to the fork stays open until its last picture, and the mountain page works from everywhere.
 
 ### 1.4 What it means in the code
-*Built since 24 December, 19:10 (`src/game/climb.ts`, `game.ts`, `src/scenes/fork.ts`, `test/game-forks.test.mjs`). Different from the plan: detours have a list of their own, `DETOURS`, so that everything that means “the road” still says `CLIMB`; every fork is a scene of its own, `<detour>-fork`, because light and shots belong to a scene; the road's arm says something she can read by then (山 before the gate, not 門). `tools/dry.mjs --all` = the road, `--all --detours` = everything. Which detours are in the gift: `tools/releases.json`, "detours".*
+*Built since 24 December, 19:10 (`src/game/climb.ts`, `game.ts`, `src/scenes/fork.ts`, `test/game-forks.test.mjs`, `test/fork.test.mjs`). Different from the plan: detours have a list of their own, `DETOURS`, so that everything that means “the road” still says `CLIMB`; every fork is a scene of its own, `<detour>-fork`, because light and shots belong to a scene; the road's arm says something she can read by then (山 before the gate, not 門). `tools/dry.mjs --all` = the road, `--all --detours` = everything. Which detours are in the gift: `tools/releases.json`, "detours".*
 | Where | What |
 |---|---|
 | `src/game/climb.ts` | `PlaceDef` gets `after?: string` (= detour behind this place). `nextPlace()` skips places with `after`; `detourAfter(id, have)`; `nextPlace(detour)` = `nextPlace(its after)`. `climbOf()` keeps them **out**, `placesAll()` has them in (notebook, map, release) |

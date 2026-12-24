@@ -15,7 +15,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { args, ear, heard, open } from './chrome.mjs';
-import { build, climbTable, root } from './build.mjs';
+import { build, root } from './build.mjs';
+import { climbTable } from './climb.mjs';
 
 const o = args(), OUT = '/home/claude/releases', me = fileURLToPath(import.meta.url);
 /** Every place of the road, in the order of src/game/climb.ts, and the detours that have a scene in this tree. */

@@ -103,11 +103,11 @@ async function page() {
 // ───────────────────────────────────────────────────────────────── the player
 
 async function bundle(scenes = null, stubs = false) {
-  const esbuild = await import('esbuild'), { allScenes, climbTable } = await import('./build.mjs'), { workerPlugin } = await import('./worker-plugin.mjs');
+  const esbuild = await import('esbuild'), { allScenes } = await import('./build.mjs'), { withStubs } = await import('./climb.mjs'), { workerPlugin } = await import('./worker-plugin.mjs');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kotonoha-dry-')), file = path.join(dir, 'game.mjs');
   process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true }));
   await esbuild.build({
-    entryPoints: [path.join(root, 'test/_dry-entry.ts')], outfile: file, bundle: true, format: 'esm', platform: 'node', target: 'node22', logLevel: 'error', absWorkingDir: root, plugins: [workerPlugin, allScenes(scenes, stubs ? climbTable(true).detours.map((d) => d.id).filter((id) => !fs.existsSync(path.join(root, 'src/scenes', `${id}.ts`))) : [])],
+    entryPoints: [path.join(root, 'test/_dry-entry.ts')], outfile: file, bundle: true, format: 'esm', platform: 'node', target: 'node22', logLevel: 'error', absWorkingDir: root, plugins: [workerPlugin, stubs ? withStubs(allScenes(scenes)) : allScenes(scenes)],
     alias: { three: path.join(root, 'node_modules/three/build/three.core.js') }, loader: { '.woff2': 'binary', '.bin': 'binary', '.glsl': 'text', '.txt': 'text', '.svg': 'text', '.json': 'json' }, define: { __DEV__: 'false', __BUILD__: '"dry"', __RELEASE__: 'null' },
   });
   await esbuild.stop(); // its helper process would keep 150 MB for as long as we play
