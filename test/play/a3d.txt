@@ -1,0 +1,32 @@
+# III-D Nothing Begins with N: the night train
+use car:door        # the wrong house
+use car:toilet
+until night
+use car:soup        # soup against レ
+use car:record
+use car:door
+use car:ice
+use car:soup
+until alone
+use engine
+use list
+use lever
+until low
+use loose:ト &
+use socket          # a picture of a pudding
+use socket &        # out again
+use signal
+use loose:ス &
+use socket
+use car:pudding
+use car:start
+until all
+use go
+until top
+use heap
+use heap
+use heap
+use heap
+until far
+walk -189,3
+expect left

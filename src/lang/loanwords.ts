@@ -57,6 +57,7 @@ const ROWS: readonly Row[] = [
   ['jam', 'ジャム', 'jamu', 'jam', 'a jam jar', 1, 'food'],
   ['butter', 'バター', 'bataa', 'butter', 'a piece of butter', 1, 'food'],
   ['cheese', 'チーズ', 'chiizu', 'cheese', 'a wedge of cheese', 1, 'food'],
+  ['pudding', 'プリン', 'purin', 'pudding', 'a caramel custard, trembling', 2, 'food', undefined, 'Never a cake: always the small yellow one that trembles, with caramel on top.'],
   ['ham', 'ハム', 'hamu', 'ham', 'a ham', 1, 'food'],
   ['sausage', 'ソーセージ', 'sooseeji', 'sausage', 'a sausage on a fork', 1, 'food market'],
   ['hotdog', 'ホットドッグ', 'hottodoggu', 'hot dog', 'a hot dog', 1, 'food market'],
@@ -161,6 +162,8 @@ const ROWS: readonly Row[] = [
   ['camera', 'カメラ', 'kamera', 'camera', 'a camera', 1, 'machine'],
   ['slide', 'スライド', 'suraido', 'slide', 'a slide projector', 1, 'machine'],
   ['film', 'フィルム', 'firumu', 'film', 'a roll of film', 1, 'machine'],
+  ['record', 'レコード', 'rekoodo', 'record', 'a record on a record player', 1, 'music'],
+  ['train', 'トレイン', 'torein', 'train', 'a small engine', 1, 'travel', undefined, 'Mostly in names of trains. The everyday word is でんしゃ.'],
   ['tyre', 'タイヤ', 'taiya', 'tyre', 'a tyre', 1, 'machine'],
 
   // ── on the way
@@ -181,6 +184,7 @@ const ROWS: readonly Row[] = [
   ['gate', 'ゲート', 'geeto', 'gate', 'a turnstile', 1, 'place travel'],
   ['resort', 'リゾート', 'rizooto', 'resort', 'a ski resort sign', 1, 'place'],
   ['tent', 'テント', 'tento', 'tent', 'a tent', 1, 'place travel'],
+  ['ndjamena', 'ンジャメナ', 'njamena', "N'Djamena, the capital of Chad", 'a small yellow railcar', 3, 'place', undefined, 'Every child in Japan who has ever lost the game of last signs knows this city.'],
   ['fence', 'フェンス', 'fensu', 'fence', 'a fence', 1, 'place'],
 
   // ── play
@@ -193,6 +197,9 @@ const ROWS: readonly Row[] = [
   ['joker', 'ジョーカー', 'jookaa', 'joker', 'a joker card', 1, 'play'],
   ['yoyo', 'ヨーヨー', 'yooyoo', 'yo-yo', 'a yo-yo', 1, 'play market', 'Ilocano, from the Philippines'],
   ['picnic', 'ピクニック', 'pikunikku', 'picnic', 'a picnic basket', 1, 'play'],
+  ['prince', 'プリンス', 'purinsu', 'prince', 'somebody with a crown', 1, 'play'],
+  ['print', 'プリント', 'purinto', 'print', 'a picture in a frame', 1, 'letter', undefined, 'At school it is any sheet of paper that is handed out.'],
+  ['top', 'トップ', 'toppu', 'top', 'an arm that points straight up', 1, 'place'],
   ['party', 'パーティー', 'paatii', 'party', 'a party hat', 1, 'play market'],
   ['musical', 'ミュージカル', 'myuujikaru', 'musical', 'a stage with a moon', 1, 'play'],
 
