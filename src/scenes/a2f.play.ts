@@ -79,7 +79,7 @@ export class Play {
     ctx.onUpdate((dt) => this.update(dt)); ctx.app.report('finale', () => (ctx.gone ? null : { busy: this.busy, state: this.state, holes: this.word(), wet: this.wet, clock: Math.round(this.show.clock * 10) / 10 }));
   }
   /** She only comes to see it again: the tube is loaded, she lights it herself, and when the snow falls she is back where she was. */
-  private again = 0;
+  private again = 0; private waits = false;
   get state(): number { const g = this.g; if (this.again) return this.again; return g.is('closed') ? 5 : g.is('quiet') ? 4 : g.is('shown') ? 3 : g.is('sounds') ? 2 : g.is('pictures') ? 1 : 0; }
 
   // ═══════════════════════════════════════════════════════════════ what can be touched
@@ -92,6 +92,7 @@ export class Play {
     for (let i = 0; i < 5; i++) ctx.interact({ id: `sound:${i}`, at: { pos: this.sounds.at[i] }, lift: 0, r: 0.42, remote: true, quiet: true, priority: 0.25, sign: LIGHTS[i], when: () => this.state === 1 && this.hands && !this.wet, use: () => this.hang(i) });
     // the hole with ひ in it, once it only wants its two drops. The water beside it will do, too, and the bucket
     ctx.interact({ id: 'drop:hi', at: [AT.tube[0] + KX[2], DECK + 1.12, AT.tube[2] + 0.75], r: 0.5, remote: true, priority: 0.5, when: () => this.wet && this.hands, use: () => { void this.twoDrops(); } }); ctx.interact({ id: 'drop:bucket', at: [AT.raft[0] + 2.2, DECK + 0.35, AT.raft[2] + 0.95], r: 0.55, remote: true, priority: 0.2, when: () => this.wet && this.hands, use: () => { void this.twoDrops(); } });
+    ctx.interact({ id: 'light', at: [AT.tube[0], DECK + 2, AT.tube[2] + 0.6], r: 1.3, remote: true, sign: '花火', when: () => this.waits, use: () => { this.waits = false; } });
     ctx.interact({ id: 'nagi', at: this.nagi, lift: 0.9, r: 0.7, remote: true, when: () => this.hands, use: async () => { void this.nagi.play('sniff'); audio.sfx('sniff'); await ctx.wait(0.9); } });
     for (const [i, f] of [this.ka, this.e, this.ru].entries()) ctx.interact({ id: `frog:${i}`, at: f, lift: 0.7, r: 0.55, remote: true, sign: f.sign, when: () => this.hands, use: async () => { audio.sfx('ribbit', { pitch: i * 3, pan: g.pan(f) }); void f.play('gasp'); await ctx.wait(0.7); } });
     g.hint({ id: 'sounds', open: st(1), about: { verb: 'spell', needs: 'は な ひ, and two drops', funny: 'a paper flower on a wire that hangs its head' }, look: () => (this.wet ? { at: [AT.tube[0] + KX[2], DECK + 1.1, AT.tube[2] + 0.8], thing: 'last round hole' } : { at: [AT.tube[0] + KX[Math.max(0, this.word().indexOf(''))], DECK + 1.1, AT.tube[2] + 0.8], thing: 'empty round hole' }), show: async () => { if (this.wet) { void this.twoDrops(); return; } const w = this.word(), i = w.findIndex((c, k) => c !== WORD[k]); if (i < 0) return; if (w[i]) { await this.hang(LIGHTS.indexOf(w[i])); return; } await this.hang(LIGHTS.indexOf(WORD[i])); } });
@@ -153,7 +154,8 @@ export class Play {
   async start(): Promise<void> {
     if (this.g.is('closed') && game.visiting) this.again = 2; const { ctx, g } = this, s = this.state; audio.loop('river', 0.35); audio.loop('insects', 0.25); ctx.own({ dispose: () => { for (const l of ['river', 'insects', 'fire'] as const) audio.loop(l, 0); audio.intensity(0.5); } }); /* they stay until somebody ends them, and up there it is winter */ this.sky.moon = 0; this.sky.veil = 0.42; this.water.moon = 0;
     { const p = String(store.get(`${ctx.id}.pics`) ?? '__'); for (const h of [0, 1]) { const c = s >= 1 ? '花火'[h] : p[h]; if (c && c !== '_') void this.picture(h, c, true); } } if (s === 1) [...String(store.get(`${ctx.id}.holes`) ?? '')].forEach((c, h) => { if (c !== '_') this.sounds.put(Number(c), h, true); }); if (s >= 1) { ctx.reveal.set(ctx.ch('花火'), 1); this.tube.hum = 1; } if (s >= 2) { for (const [h, c] of WORD.entries()) this.sounds.put(LIGHTS.indexOf(c), h, true); this.sounds.change(0, 'び'); } if (s >= 3) this.after();
-    await ctx.opened; if (s === 0) await this.argue(); else if (s === 1) await this.sounding(); else if (s === 2) await this.lineUp(); else if (s === 3) await this.quiet(); else await this.snow();
+    await ctx.opened; if (this.again) { this.waits = this.hands = true; this.gama.settle('sit'); void ctx.cam.play('tube', 1.6); await ctx.until(() => !this.waits); this.hands = false; }
+    if (s === 0) await this.argue(); else if (s === 1) await this.sounding(); else if (s === 2) await this.lineUp(); else if (s === 3) await this.quiet(); else await this.snow();
   }
 
   // ═══════════════════════════════════════════════════════════════ 0: one match
