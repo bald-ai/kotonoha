@@ -42,6 +42,8 @@ export interface Shot {
   roll?: number;
   /** How much the picture answers to the pointer, 0..1. Default 1. */
   parallax?: number;
+  /** false = the lens (lens.ts) never leans into this picture: it only works as a whole. */
+  near?: false;
   /** What is changed on tall screens (phones held upright). */
   tall?: Partial<Omit<Shot, 'tall'>>;
 }
@@ -49,6 +51,8 @@ export interface Shot {
 // state vector: look xyz, yaw, pitch, fov, frame w, frame h, follow, roll, parallax, dead x, dead y, fixed (1 = the eye may not move), slide
 const N = 15;
 const D = Math.PI / 180;
+/** How much the pointer pulls the near picture to that side: nothing in the middle, all of it at the rim. */
+const edge = (v: number): number => { const k = clamp((Math.abs(v) - 0.42) / 0.46, 0, 1); return k * k * (3 - 2 * k); };
 
 export class CameraRig {
   readonly cam = new PerspectiveCamera(20, 16 / 9, 1, 300);
@@ -68,9 +72,50 @@ export class CameraRig {
   panX = -0;
   panY = -0;
   private lastLook = new Vector3();
-  /** Pointer position -1..1, set by the engine. */
+  /** Pointer position -1..1, set by the engine: right and DOWN are positive. */
   px = -0;
   py = -0;
+  // --- the lens: nearer, inside the picture of the shot (lens.ts asks for it)
+  /** What the lens wants to see: a point xyz, how many metres high the picture should be there (0 = the whole picture), how fast; and whether it slides towards the pointer (0..1). */
+  readonly ask = new Float64Array(6);
+  /** Metres high the whole picture is, and its width divided by its height. */
+  whole = 9.5;
+  get wide(): number { return this.aspect; }
+  /** How far the eye has gone in, to the right and up, and how fast it goes. */
+  private readonly in_ = new Float64Array(6);
+  private readonly to_ = new Float64Array(3);
+  /** How near the lens is: 0 = the whole picture, towards 1 = right in it. */
+  get nearness(): number { return this.in_[0] / Math.max(1e-3, this.distWide); }
+  private distWide = 30.5;
+  /**
+   * The eye of the whole picture moves by a vector (forwards, right, up). As long as this vector points into the picture itself, everything that is seen lies
+   * inside it; and all vectors that do form a cone, so on the way from one to the next nothing outside comes into view either.
+   */
+  private lean(dt: number, half: number, free: number): void {
+    const a = this.ask, t = this.to_, n = this.in_, R = this.right, U = this.up, F = this.fwd, L = this.look, D0 = this.distWide; t[0] = t[1] = t[2] = 0;
+    if (a[3] > 0 && free > 0.999) {
+      const x = a[0] - L.x, y = a[1] - L.y, z = a[2] - L.z, d = D0 + x * F.x + y * F.y + z * F.z, ex = edge(this.px) * a[5], ey = edge(this.py) * a[5], W = d * half * this.aspect, H = d * half;
+      let r = x * R.x + y * R.y + z * R.z, u = x * U.x + y * U.y + z * U.z, w = (a[3] / 2) * this.aspect, h = a[3] / 2;
+      // Pointing at a side opens the picture to that side: from her to the rim of the whole one. Neither she nor what is over there can be lost.
+      if (ex > 0) { const q = Math.sign(this.px), far = W * q, back = r - q * w * 0.55, c = (far + back) / 2; r += (c - r) * ex; w += (Math.max(w, Math.abs(far - back) / 2) - w) * ex; }
+      if (ey > 0) { const q = -Math.sign(this.py), far = H * q, back = u - q * h * 0.55, c = (far + back) / 2; u += (c - u) * ey; h += (Math.max(h, Math.abs(far - back) / 2) - h) * ey; }
+      const go = Math.min(d - Math.max(h, w / this.aspect) / half, d - 2.2, D0 * 0.86) * (this.py > 0 ? 1 - ey : 1); // what lies in the foreground is behind the eye by now: pointing down there takes it back
+      if (go > D0 * 0.06) { const sx = go * half * this.aspect, sy = go * half; t[0] = go; t[1] = clamp(r, -sx, sx); t[2] = clamp(u, -sy, sy); }
+    }
+    const w = 3.1 * (a[4] || 1); let calm = true;
+    if (this.jump) { this.jump = false; for (let i = 0; i < 3; i++) { n[i] = t[i]; n[i + 3] = 0; } } else if (dt > 0) for (let i = 0; i < 3; i++) { // a spring without bounce: it starts and stops softly
+      const e = t[i] - n[i]; if (Math.abs(e) < 1e-3 && Math.abs(n[i + 3]) < 1e-3) { n[i] = t[i]; n[i + 3] = 0; continue; } calm = false; const q = i && a[5] > 0 && edge(i === 1 ? this.px : this.py) > 0 ? w * 1.7 : w; n[i + 3] = (n[i + 3] + q * q * e * dt) / (1 + q * dt) ** 2; n[i] += n[i + 3] * dt;
+    }
+    n[1] = clamp(n[1], -n[0] * half * this.aspect, n[0] * half * this.aspect); n[2] = clamp(n[2], -n[0] * half, n[0] * half); // sideways is quicker than forwards: never out of the cone
+    if (!calm) this.still = false;
+  }
+  /** Where the eye would be if it looked at that point from as near as `tall` metres: the same arithmetic as lean(), without the pointer. */
+  eyeFor(x: number, y: number, z: number, tall: number, out: Vector3): Vector3 {
+    const n = this.in_, R = this.right, U = this.up, F = this.fwd, half = Math.tan((this.cam.fov * D) / 2); out.copy(this.cam.position).addScaledVector(F, -n[0]).addScaledVector(R, -n[1]).addScaledVector(U, -n[2]);
+    const dx = x - out.x, dy = y - out.y, dz = z - out.z, d = dx * F.x + dy * F.y + dz * F.z, go = Math.min(d - tall / 2 / half, d - 2.2, this.distWide * 0.86); if (!(tall > 0) || go <= this.distWide * 0.06) return out;
+    const sx = go * half * this.aspect, sy = go * half; return out.addScaledVector(F, go).addScaledVector(R, clamp(dx * R.x + dy * R.y + dz * R.z, -sx, sx)).addScaledVector(U, clamp(dx * U.x + dy * U.y + dz * U.z, -sy, sy));
+  }
+  private jump = false;
   /** Extra closeness, 1 = as authored. The player's pinch/wheel. */
   zoom = 1;
   private zoomNow = 0.5; // (1 in the constructor. Numbers that will get fractions are born with one: see Motion in actor.ts)
@@ -119,7 +164,7 @@ export class CameraRig {
   }
   /** Jump to a shot. */
   cut(shot: string | Partial<Shot>): void {
-    this.shot = this.resolve(shot); this.d = 0; this.write(this.s, this.shot); this.finish(); this.still = false;
+    this.shot = this.resolve(shot); this.d = 0; this.write(this.s, this.shot); this.finish(); this.still = false; this.ask[3] = 0; this.jump = true;
     this.follow(1, true);
     this.apply();
     this.lastLook.copy(this.look); this.panX = this.panY = 0;
@@ -173,7 +218,7 @@ export class CameraRig {
   /** Nothing is on its way any more. */
   private still = false;
   /** Where the things were that the camera answers to: target, floor, pointer, zoom. */
-  private seen = new Float64Array(8);
+  private seen = new Float64Array(13);
   /** damp() that arrives: the last bit, which nobody can see, is skipped. */
   private ease1(a: number, b: number, lambda: number, dt: number, near: number): number { if (Math.abs(b - a) < near) return b; this.still = false; return damp(a, b, lambda, dt); }
   private same(i: number, v: number): boolean { if (this.seen[i] === v) return true; this.seen[i] = v; return false; }
@@ -184,6 +229,7 @@ export class CameraRig {
     const p = this.target?.pos; let same = true;
     if (p) { same = this.same(0, p.x) && same; same = this.same(1, p.y) && same; same = this.same(2, p.z) && same; }
     same = this.same(3, this.floorY) && same; same = this.same(4, this.px) && same; same = this.same(5, this.py) && same; same = this.same(6, this.zoom) && same; same = this.same(7, this.sway) && same;
+    const a = this.ask; same = this.same(8, a[0]) && same; same = this.same(9, a[1]) && same; same = this.same(10, a[2]) && same; same = this.same(11, a[3]) && same; same = this.same(12, a[5]) && same;
     return same && this.still && this.quakeT <= 0;
   }
   /** With `slide`: added to the pointer, for scenes that move the head by themselves (somebody who plays without one). */
@@ -224,9 +270,11 @@ export class CameraRig {
     if (this.quake > 0) { const q = this.quake * Math.min(1, this.quakeT * 3) * this.dist * 0.004, t = this.clock * 34; this.look.x += Math.sin(t) * q; this.look.y += Math.sin(t * 1.31 + 1) * q; }
     const cp = Math.cos(pitch), sp = Math.sin(pitch);
     this.fwd.set(-Math.sin(yaw) * cp, -sp, -Math.cos(yaw) * cp);
-    cam.position.copy(this.look).addScaledVector(this.fwd, -this.dist);
     this.right.set(Math.cos(yaw), 0, -Math.sin(yaw));
     this.up.crossVectors(this.right, this.fwd);
+    this.distWide = this.dist; this.whole = 2 * half * this.dist; this.lean(this.dt, half, free); const n = this.in_;
+    cam.position.copy(this.look).addScaledVector(this.fwd, n[0] - this.dist).addScaledVector(this.right, n[1]).addScaledVector(this.up, n[2]);
+    if (n[0] > 0) { this.dist = Math.max(this.dist - n[0], this.dist * 0.14); this.look.copy(cam.position).addScaledVector(this.fwd, this.dist); }
     if (s[9]) { const c = Math.cos(s[9]), q = Math.sin(s[9]), rx = this.right.x, ry = this.right.y, rz = this.right.z; this.right.multiplyScalar(c).addScaledVector(this.up, q); this.up.multiplyScalar(c); this.up.x -= rx * q; this.up.y -= ry * q; this.up.z -= rz * q; }
     const e = cam.matrix.elements, r = this.right, u = this.up, f = this.fwd, p = cam.position;
     e[0] = r.x; e[1] = r.y; e[2] = r.z; e[4] = u.x; e[5] = u.y; e[6] = u.z; e[8] = -f.x; e[9] = -f.y; e[10] = -f.z; e[12] = p.x; e[13] = p.y; e[14] = p.z;

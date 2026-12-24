@@ -78,7 +78,7 @@ function model(look: CourierLook, dark: boolean): Geo {
   // ── head: an egg on its side, very quiet
   {
     const f = g.newId(), S = 0.150, C: V3 = [0, 0.795, 0];
-    g.sphere(S, { seg: 18, color: look.skin, kind: 'skin', word: CH.skin, joint: j.head, id: f }).scale(1.05, 0.95, 1).at(C);
+    g.sphere(S, { seg: 22, color: look.skin, kind: 'skin', word: CH.skin, joint: j.head, id: f }).scale(1.05, 0.95, 1).at(C);
     const on = (x: number, y: number, up = 0): V3 => { const X = x / 1.05, Y = y / 0.95; return [x, C[1] + y, Math.sqrt(Math.max(0, S * S - X * X - Y * Y)) + up]; };
     // cheeks lie in the skin: same outline id, so they leave no ring while they are blank
     for (const s of [1, -1]) { const s0 = g.begin({ color: mix(P.vermilion, P.skin, 0.35), kind: 'skin', word: CH.cheeks, joint: j.head, id: f }), c = g.v(...on(s * 0.090, -0.040, 0.0016)), n = 12; const r: number[] = []; for (let i = 0; i < n; i++) { const a = (i / n) * TAU; r.push(g.v(...on(s * 0.090 + Math.cos(a) * 0.024, -0.040 + Math.sin(a) * 0.0145, 0.0012))); } for (let i = 0; i < n; i++) g.t(c, r[i], r[(i + 1) % n]); g.end(s0); }
@@ -91,14 +91,14 @@ function model(look: CourierLook, dark: boolean): Geo {
     const h = g.newId(), Rr = 0.166, hc: V3 = [0, 0.800, -0.004], col = look.hair;
     const hp = (th: number, ph: number, r = Rr): V3 => [hc[0] + Math.sin(th) * Math.cos(ph) * r * 1.04, hc[1] + Math.sin(ph) * r * 0.98, hc[2] + Math.cos(th) * Math.cos(ph) * r];
     const open = 0.92;
-    g.sheet(16, 6, (u, v) => { const th = open + u * (TAU - 2 * open), ph = deg(90) - v * deg(142), q = hp(th, Math.max(ph, deg(-18)), Rr); const drop = Math.max(0, deg(-18) - ph); return [q[0] * (1 - drop * 0.06), q[1] - drop * 0.155, q[2] * (1 - drop * 0.04)]; }, { color: col, word: W, joint: j.hair, id: h, double: true });
-    g.sheet(8, 3, (u, v) => { const th = -open + u * 2 * open, cut = deg(24) - 0.10 * Math.cos((u - 0.42) * 5.2) * 0.9; return hp(th, deg(90) - v * (deg(90) - cut), Rr + 0.004 * v); }, { color: col, word: W, joint: j.head, id: h, double: true });
-    // a few locks, so the fringe is not a helmet
-    for (const [a, w, l] of [[-0.80, 0.24, 0.045], [-0.42, 0.26, 0.030], [-0.05, 0.24, 0.022], [0.34, 0.26, 0.032], [0.74, 0.26, 0.047]] as const) { const y0 = deg(26), p0 = hp(a - w / 2, y0, Rr + 0.005), p1 = hp(a + w / 2, y0, Rr + 0.005), p2 = hp(a + 0.05, y0 - l / Rr - 0.10, Rr + 0.004); g.tri(p0, p2, p1, { double: true, color: col, word: W, joint: j.head, id: h }); }
+    g.sheet(22, 7, (u, v) => { const th = open + u * (TAU - 2 * open), ph = deg(90) - v * deg(142), q = hp(th, Math.max(ph, deg(-18)), Rr); const drop = Math.max(0, deg(-18) - ph); return [q[0] * (1 - drop * 0.06), q[1] - drop * 0.155, q[2] * (1 - drop * 0.04)]; }, { color: col, word: W, joint: j.hair, id: h, double: true });
+    // (its edge is cut by five locks, each a brush stroke that ends in a point: from near it is hair, not a saw)
+    const LOCKS = [[-0.82, 0.21, 0.075], [-0.44, 0.23, 0.052], [-0.04, 0.24, 0.045], [0.37, 0.24, 0.056], [0.78, 0.23, 0.080]] as const, lock = (th: number): number => { let d = 0; for (const [a, w, l] of LOCKS) { const x = Math.abs(th - a - 0.03) / w; if (x < 1) d = Math.max(d, (l / Rr) * (1 - x) ** 0.8); } return d; };
+    g.sheet(34, 2, (u, v) => { const th = -open + u * 2 * open, cut = deg(24) - 0.09 * Math.cos((u - 0.42) * 5.2) - lock(th); return hp(th, deg(90) - v * (deg(90) - cut), Rr + 0.004 * v); }, { color: col, word: W, joint: j.head, id: h, double: true });
     // hat: straw, pushed back so that we can see who it is
     const straw = g.newId(); // the ring round its crown shares it: a line of its own breaks into two dots when she is small, and they look like eyes
     g.group(() => {
-      g.lathe([[0.285, 0], [0.281, 0.011], [0.20, 0.062], [0.11, 0.122], [0.035, 0.170], [0, 0.182]], { sides: 24, crease: 60 }); g.lathe([[0.283, 0.001], [0.19, 0.052], [0.10, 0.108], [0, 0.150]], { sides: 24, crease: 60, shade: 0.55 }).flip();
+      g.lathe([[0.285, 0], [0.281, 0.011], [0.20, 0.062], [0.11, 0.122], [0.035, 0.170], [0, 0.182]], { sides: 34, crease: 60 }); g.lathe([[0.283, 0.001], [0.19, 0.052], [0.10, 0.108], [0, 0.150]], { sides: 34, crease: 60, shade: 0.55 }).flip();
     }, { color: dark ? night(P.straw, 0.34) : P.straw, kind: 'straw', word: W, joint: j.hat, id: straw }).move(0, 0.885, -0.02);
     g.tube(Array.from({ length: 20 }, (_, i): V3 => { const a = (i / 20) * TAU; return [Math.sin(a) * 0.121, 1.0025, Math.cos(a) * 0.121 - 0.02]; }), 0.0046, { closed: true, sides: 4, color: dark ? night(P.wood, 0.45) : mix(P.straw, P.wood, 0.5), kind: 'straw', word: W, joint: j.hat, id: straw });
   }
@@ -111,7 +111,7 @@ function model(look: CourierLook, dark: boolean): Geo {
     g.sphere(0.135, { seg: 14, color: mix(P.skin, P.indigo, 0.30), kind: 'skin', word: W, joint: j.shade }).scale(1.06, 1.08, 0.62).move(0, 0.80, 0.082);      // a face in its shade: whoever comes towards us has one
   }
   // ── scarf round the neck: two turns, the upper one loose
-  const turn = (y: number, r: number, t: number, tilt: number) => g.tube(Array.from({ length: 12 }, (_, i): V3 => { const a = (i / 12) * TAU; return [Math.sin(a) * r, y + Math.cos(a) * tilt, Math.cos(a) * r * 0.95]; }), t, { closed: true, sides: 7, color: RED, kind: 'cloth', word: CH_ALWAYS, joint: j.wrap });
+  const turn = (y: number, r: number, t: number, tilt: number) => g.tube(Array.from({ length: 20 }, (_, i): V3 => { const a = (i / 20) * TAU; return [Math.sin(a) * r, y + Math.cos(a) * tilt + Math.sin(a * 3 + r * 90) * 0.0022, Math.cos(a) * r * 0.95]; }), (k) => t * (1 + 0.055 * Math.sin(k * TAU * 5 + t * 200) + 0.035 * Math.sin(k * TAU * 8)), { closed: true, sides: 9, color: RED, kind: 'cloth', word: CH_ALWAYS, joint: j.wrap });
   turn(0.640, 0.104, 0.043, -0.006); turn(0.686, 0.098, 0.038, 0.010);
   g.sphere(0.040, { seg: 9, color: RED, kind: 'cloth', word: CH_ALWAYS, joint: j.wrap }).scale(1.05, 1.25, 0.8).move(0.050, 0.664, -0.112);
   // ── the bag: flat every time she pats it

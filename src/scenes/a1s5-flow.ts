@@ -127,7 +127,7 @@ export class Flow {
     this.ring = g.ring({
       id: 'gate', at: it(this.ringAt), fixed: ['門'], keep: true, drawn: false, r: 1.5, only: ['口', '耳', '手', '日', '月', '人', '木', '山', '水', '一'], label: { pos: this.boardAt, offset: [0, 4.6, 0] }, stand: [0, -3.6], thing: 'gold ring', when: free,
       about: { verb: 'put', needs: 'it can ask or listen, never both; light shows what is behind it', kanji: '門 with something inside: 問 聞 間 開', funny: '山 gets stuck, 水 is a floodgate, 木 is peace and quiet' },
-      put: () => { this.run++; this.still(); }, out: () => { this.run++; this.still(); if (this.awake && !this.turned && !this.hold) this.rest(); },
+      put: () => { this.run++; this.still(); this.ctx.app.lens.wide(8); /* its whole face answers */ }, out: () => { this.run++; this.still(); if (this.awake && !this.turned && !this.hold) this.rest(); },
       ready: (c) => c !== '手' || this.told, early: () => this.tugOfWar(),
       makes: { 問: (a) => this.ask(a.live), 聞: (a) => this.listen(a.live), 間: (a) => this.crack(a.live), 閃: (a) => this.flash(a.live), 閑: (a) => this.quiet(a.live), 閊: (a) => this.stuck(a.live), 閂: (a) => this.bolted(a.live) },
       signs: { 手: (a) => this.lift(a.live), 水: (a) => this.floodgate(a.live) },
@@ -135,7 +135,7 @@ export class Flow {
     });
     this.slip = g.slip({
       id: 'answer', only: ['人', '木', '山', '川', '火', '水', '日', '月'], at: it(this.slipAt), size: 1.2, cord: 0.45, stand: [0.5, -2.7], when: () => this.awake && this.asked > 0 && !this.told && !this.turned && !this.hold,
-      hung: (s) => this.answered(s),
+      hung: (s) => { this.ctx.app.lens.wide(8); return this.answered(s); },
     });
 
     // ---- looking stones

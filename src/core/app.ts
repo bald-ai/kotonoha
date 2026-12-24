@@ -10,7 +10,9 @@ import { CameraRig } from './camera';
 import { ease } from './ease';
 import { View } from './lean';
 import { bus } from './events';
-import { Drops, Weather } from './fx';
+import { Drops, Flecks, Passing, Weather } from './fx';
+import { Lens, type LensSees } from './lens';
+import { Thicket } from './thicket';
 import { Governor, steadyDt } from './governor';
 import { Input } from './input';
 import type { Interactable } from './interact';
@@ -46,6 +48,17 @@ export class App {
   private readonly drops = new Drops();
   /** What is under the pointer swells, what is pressed gives way. */
   readonly touch = new Touch();
+  readonly flecks = new Flecks();
+  /** Geese and falling stars. */
+  readonly passing = new Passing();
+  /** How near the camera is while she plays (lens.ts). */
+  readonly lens = new Lens();
+  /** What stands still here and could hide her from a near camera. */
+  private thicket: Thicket | null = null;
+  private readonly sees: LensSees = ((app: App) => ({
+    get cam() { return app.cam; }, get her() { return app.player; }, get using() { return app.using; }, get scripted() { return app.input.holds('cutscene') || app.input.holds('scene') || app.rooted; },
+    get covered() { return app.input.holds('ui'); }, get free() { return !app.input.locked; }, get flood() { const f = app.ctx?.reveal.front; return !!f && f[5] > 0 && f[3] >= 9 && f[4] < f[5] + 0.7; }, get act() { return U.uSoft.value; }, get thicket() { return app.thicket; },
+  }))(this);
   private readonly defs = new Map<string, SceneDef>();
   /** The courier. Replace with app.setPlayer() before the first scene. */
   player: Actor = new Actor('player');
@@ -172,6 +185,7 @@ export class App {
     this.control(dt);
     this.ctx?.update(dt);
     this.cam.px = n.over || n.touch ? clamp(n.nx, -1, 1) : 0; this.cam.py = n.over || n.touch ? clamp(n.ny, -1, 1) : 0;
+    if (this.ctx) this.lens.update(dt, this.sees);
     this.cam.update(dt);
     if (this.ctx) this.ctx.reveal.update(dt);
     this.mood.update(dt); this.drops.update(dt);
@@ -292,7 +306,7 @@ export class App {
     if (c.version !== this.eyeVer) {
       this.eyeVer = c.version; this.eye.set(c.cam.matrixWorldInverse.elements, c.cam.projectionMatrix.elements);
       U.uEye.value.copy(c.cam.position); U.uFwd.value.copy(c.fwd); U.uLook.value = c.dist; U.uPpm.value = 900 / c.tall;
-      U.uPan.value.x = c.panX; U.uPan.value.y = c.panY; U.uAirSky.value.y = c.panX * 0.12; U.uAirSky.value.z = c.panY * 0.12; at.copy(c.cam.position).addScaledVector(c.fwd, c.dist); this.eyeRes = 0;
+      U.uPan.value.x = c.panX; U.uPan.value.y = c.panY; U.uAirSky.value.y = c.panX * 0.12; U.uAirSky.value.z = c.panY * 0.12; at.copy(c.cam.position).addScaledVector(c.fwd, c.dist); this.eyeRes = 0; this.rim();
     }
     if (U.uRes.value.w !== this.eyeRes) { this.eyeRes = U.uRes.value.w; U.uMpp.value = c.tall / (c.dist * this.eyeRes); } // metres per pixel at one metre
     if (r) {
@@ -304,7 +318,8 @@ export class App {
     if (this.moodSeen !== m.version) this.nightK[0] = 0.99 - 0.8 * m.num('night');
     this.aura(0, this.player); this.aura(4, this.crew[0]);
     const wind = U.uWind.value; wind.w += dt * (0.6 + wind.y * 1.6);
-    this.weather.update(m, at);
+    this.weather.update(m, at); this.flecks.update(r ? r.front : null);
+    this.passing.update(dt, c.cam.position, c.fwd, c.right, c.up, c.cam.fov, this.width / this.height, U.uNight.value.x, !!ctx && !ctx.only && !this.lens.busy && !this.input.holds('cutscene') && !(r && r.front[5] > 0) && this.pipe.lean.calls < 79);
     if (this.moodSeen === m.version) return;
     this.moodSeen = m.version;
     const wy = m.num('windYaw') * DEG; wind.x = Math.sin(wy); wind.y = m.num('wind'); wind.z = Math.cos(wy);
@@ -317,8 +332,14 @@ export class App {
     m.col('fog', o); U.uFog.value.set(o.x, o.y, o.z, 1);
     U.uAir.value.set(m.num('fogNear'), m.num('fogFar'), m.num('mist'), m.num('mistTop'));
     m.col('leaf', o); U.uLeaf.value.set(o.x, o.y, o.z, m.num('leafMix'));
-    U.uDisc.value.set(m.num('discX'), m.num('discY'), m.num('discR'), m.num('disc')); U.uHorizon.value = m.num('horizon'); U.uAirSky.value.x = m.num('melt');
-    this.pipe.P.uMargin.value = m.num('margin');
+    U.uDisc.value.set(m.num('discX'), m.num('discY'), m.num('discR'), m.num('disc')); U.uHorizon.value = m.num('horizon'); U.uSkyX.value.x = m.num('stars'); U.uSkyX.value.y = m.num('clouds'); U.uSkyX.value.z = Math.max(m.num('wet'), Math.min(1, m.num('rain') * 1.25)); U.uAirSky.value.x = m.num('melt'); U.uAirSky.value.w = m.num('beams');
+    this.pipe.P.uMargin.value = m.num('margin'); this.rim();
+  }
+  /** Which side of an outline is lit: the light as the picture sees it. Low suns and the moon paint it, most of all when they stand behind the things. */
+  private rim(): void {
+    const c = this.cam, m = this.mood, s = U.uSun.value, x = s.dot(c.right), y = s.dot(c.up), l = Math.sqrt(x * x + y * y) || 1, nt = m.num('night'), low = Math.max(0, Math.min(1, (40 - m.num('sunPitch')) / 18)), back = Math.max(0.35, Math.min(1, 0.7 + s.dot(c.fwd)));
+    U.uRim.value.set(x / l, y / l, 0.92 * m.num('rim') * Math.max(nt, low * 0.75) * back, 0.42 * Math.min(1, l * 1.4));
+    const k = U.uKey.value, top = Math.max(k.x, k.y, k.z, 0.01); const w = 1 - 0.34 * nt; U.uRimC.value.set((0.30 + 0.70 * k.x / top) * w, (0.30 + 0.70 * k.y / top) * w, (0.30 + 0.70 * k.z / top) * w);
   }
   private lastT = -0;
 
@@ -575,10 +596,11 @@ export class App {
     this.ctx = c;
     if (params.manual || params.t !== null) { this.time = this.lastT = 0; U.uWind.value.w = 0; this.weather.rewind(); } // the same picture every time, however long loading took
     this.mood.set({ ...(f.mood ?? {}) });
-    this.cam.shots = f.shots; this.cam.target = this.player;
+    this.cam.shots = f.shots; this.cam.target = this.player; this.lens.arrive();
+    { const t = (this.thicket = new Thicket()), work = t.fill(c.scene, s.at[0], s.at[1], s.at[2]); if (params.manual) while (!work.next().done); else this.chore(work, c); }
     c.restoreWords();
     if (params.state === 'ink') c.reveal.all(false); else if (params.state === 'colour') c.reveal.all(true);
-    this.weather.attach(c.fx); c.paint.add(this.drops.mesh);
+    this.weather.attach(c.fx); c.fx.add(this.flecks.mesh); c.fx.add(this.passing.mesh); this.passing.arrive(); c.paint.add(this.drops.mesh);
     this.player.stop();
     c.actor(this.player, s.at, (s.yaw ?? 0) * DEG); this.door.copy(this.player.pos);
     const side = (s.yaw ?? 0) * DEG + 1.9;
@@ -696,7 +718,7 @@ export class App {
   private readonly common = new Scene();
   /** Starts compiling what the first picture needs in any case. Nobody has to wait for it here: warm() does. close: the first picture is a close view (SceneCtx.only) without a world around it. */
   boot(close = false): Promise<void> {
-    const mine = [...this.weather.meshes, this.drops.mesh]; for (const m of [...warmMeshes(), ...mine]) this.common.add(m);
+    const mine = [...this.weather.meshes, this.flecks.mesh, this.passing.mesh, this.drops.mesh]; for (const m of [...warmMeshes(), ...mine]) this.common.add(m);
     this.pipe.compile(close); if (!close) for (const m of [MAT.world, MAT.worldDepth, ...MAT.puppet]) this.pipe.lean.compileMaterial(m);
     if (params.manual) this.pipe.lean.compile(this.common);
     return Promise.resolve();
@@ -717,6 +739,7 @@ export class App {
       scene: c?.id ?? null, title: c?.def.title ?? null, time: round(this.time), sceneTime: round(c?.time ?? 0), stopped: this.stopped, busy: this.busy, cover: round(this.cover), locked: this.input.lockNames,
       player: { at: [round(p.pos.x), round(p.pos.y), round(p.pos.z)], yaw: round(p.yaw), walking: p.walking },
       words: Object.fromEntries((c?.def.words ?? []).map((w) => [w, c!.named(w)])), /** colour of what no word names: 0 paper, 1 all of it */ ground: round(c?.reveal.strength(0) ?? 0), hover: this.hover?.id ?? null, using: this.using?.id ?? null, flags: { ...store.flags() },
+      near: Math.round(this.cam.nearness * 100) / 100,
       items: c?.items.list.map((i) => { const s = { x: 0, y: 0 }, on = this.cam.project(i.pos.x, i.pos.y, i.pos.z, s); return { id: i.id, label: i.def.label ?? null, active: i.active, x: Math.round(s.x), y: Math.round(s.y), onScreen: on && s.x >= 0 && s.y >= 0 && s.x < this.cssW && s.y < this.cssH, world: [round(i.pos.x), round(i.pos.y), round(i.pos.z)] }; }) ?? [],
     };
     for (const k in this.reporters) { try { r[k] = this.reporters[k](); } catch (err) { r[k] = String(err); } }

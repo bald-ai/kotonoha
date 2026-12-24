@@ -30,10 +30,10 @@ export const AT = {
 
 export const SHOTS = {
   main: { look: [0.9, 4.15, 0], yaw: 3, pitch: 4.6, fov: 28, frame: [30, 16.9], parallax: 0.8 },
-  rail: { look: [0.2, 3.95, 0], yaw: 0, pitch: 1.8, fov: 22, frame: [17.6, 9.9], parallax: 0.5 },
+  rail: { look: [0.2, 3.95, 0], yaw: 0, pitch: 1.8, fov: 22, frame: [17.6, 9.9], parallax: 0.5, near: false },
   /** the free show: rail, door, and the beginning of the road on the water */
   free: { look: [2.0, 4.15, 0], yaw: 0, pitch: 2.7, fov: 23, frame: [21.4, 12], parallax: 0.5 },
-  play: { look: [0, 3.52, -0.6], yaw: 0, pitch: 2.4, fov: 22, frame: [13.6, 7.66], parallax: 0.5 },
+  play: { look: [0, 3.52, -0.6], yaw: 0, pitch: 2.4, fov: 22, frame: [13.6, 7.66], parallax: 0.5, near: false },
   sky: { look: [9.5, 11.5, -20], yaw: -5, pitch: -1.5, fov: 30, frame: [31, 17.4], parallax: 0.6 },
   /** the dark minute: closer and closer while they leave */
   quiet: { look: [-0.2, 3.0, 1], yaw: 1.5, pitch: 5.6, fov: 26, frame: [22, 12.4], parallax: 0.6 },

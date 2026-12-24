@@ -37,6 +37,7 @@ export class Nature extends NatureBase {
 }
 export { Strokes, type StrokeOpts } from './strokes';
 export { Leaves, leafMaterial, SHAPE, type LeafHooks, type LeafOpts, type Shape } from './leaves';
+export { near, type NearOpts } from './near';
 export { afloat, birds, fireflies, type AfloatOpts, type BirdsOpts, type FirefliesOpts } from './air';
 export { Water, type FlowOpts, type WaterOpts } from './water';
 export { PAL, SEASONS, type Season } from './pal';

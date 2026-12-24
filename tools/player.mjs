@@ -61,7 +61,7 @@ export function steps(b, { film = false, touch = false } = {}) {
   };
   /** A point on the screen where the pointer really is on this thing. */
   b.spot = async (id) => {
-    for (let tries = 0, tapped = false; tries < 14; tries++) {
+    for (let tries = 0, aims = 0, tapped = false; tries < 14; tries++) {
       const s0 = await st(), i = s0.items.find((x) => x.id === id);
       if (!i) throw new Stuck(`there is no "${id}" here. Things: ${s0.items.filter((x) => x.active).map((x) => x.id).join(' ')}`);
       if (!i.active) { await step(1); if (tries > 8) throw new Stuck(`"${id}" is not active`); continue; }
@@ -77,6 +77,8 @@ export function steps(b, { film = false, touch = false } = {}) {
         if (tries < 3) { await step(0.4); continue; } // it has only just become usable, or something is passing by
         throw new Stuck(`"${id}" is at ${i.x},${i.y} but ${over ?? 'nothing'} answers there`);
       }
+      // Outside the near picture (src/core/lens.ts): she points that way, and the picture slides there.
+      if (s0.near > 0.05 && aims++ < 5 && Number.isFinite(i.x)) { await b.move(Math.max(3, Math.min(W - 3, i.x)), Math.max(3, Math.min(H - 3, i.y))); await step(0.5); tries--; continue; }
       // Not in the picture: walk in that direction. She clicks on the ground there, not on her bag and not on some other thing that happens to lie on the way.
       const x0 = Math.max(40, Math.min(W - 40, i.x)), y0 = Math.max(60, Math.min(H - 60, i.y)); let at = [x0, y0];
       for (let k = (tries % 4) * 0.12; k < 1; k += 0.12) { const x = x0 + (W / 2 - x0) * k, y = y0 + (H * 0.7 - y0) * k, hit = await b.top(x, y); if (!hit.dom && !hit.id) { at = [x, y]; break; } }

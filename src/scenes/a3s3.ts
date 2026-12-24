@@ -11,6 +11,7 @@ import type { V3 } from '../kit/geo';
 import { Frost, G as FG, heap, silence, snowOnMachine } from './a3s3.frost';
 import { Machine } from './a3s3.machine';
 import { Mend } from './a3s3.mend';
+import { near } from '../kit/nature';
 import { C, P, shots, spawns, WORDS, YARD } from './a3s3.plan';
 import { Play, type Parts } from './a3s3.play';
 import { Props } from './a3s3.props';
@@ -29,7 +30,7 @@ export default defineScene({
   async build(ctx) {
     const g = stage(ctx, { card: 'later', fox: 'with', sheets: 14, signs: 40, warm: '手目口心足耳火見光兄名' });
     await ctx.breathe();
-    const L = new Lights(ctx), shed = new Shed(ctx), src = new Sources(ctx), pr = new Props(ctx, shed); await ctx.breathe(); const yd = await yard(ctx, L, shed); src.build(L); ctx.own({ dispose: () => { audio.deaf = false; } }); await ctx.breathe(); L.build(); await ctx.breathe();
+    const L = new Lights(ctx), shed = new Shed(ctx), src = new Sources(ctx), pr = new Props(ctx, shed); await ctx.breathe(); const yd = await yard(ctx, L, shed); near(ctx, shots.main, { kind: 'fir', corner: 'tl', snow: true, reach: 0.50, shift: [0.02, 0.02], word: C.ground, seed: 4 }); src.build(L); ctx.own({ dispose: () => { audio.deaf = false; } }); await ctx.breathe(); L.build(); await ctx.breathe();
     const letters = await new Letters(ctx).build(); await ctx.breathe();
     const k = ctx.actor(new Karel({ word: C.robot, scale: P.robotS }), P.robot, P.robotYaw), chika = ctx.actor(new LanternOne({ ...LOOKS.chika, word: C.chika }, 'chika'), [-15.6, 0, 5.6], 1.6), taro = ctx.actor(new LanternOne({ ...LOOKS.taro, word: C.taro }, 'taro'), P.taro, 0.6); k.nav = null; await ctx.breathe();
     k.update(0.016); const m = new Machine(ctx, k, shed), so = new Sounds(ctx, letters, m); m.update(); await ctx.breathe();

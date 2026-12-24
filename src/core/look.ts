@@ -8,7 +8,8 @@
  *   1 world      tA RGBA8:   rgb pigment (already lit at night), a = tone: how dark the washes are            mips 0..5
  *                tB RGBA16F: r = 24 / distance, g = object id (4 * thing + part), b = flood distance in paper pixels (> 0 = named),
  *                            a = floor(line weight * 16) + slope
- *   2 ink layer  tE RGBA8:   r contour weight / 2, g brush strokes, b = stroke is green (needles), a = flood distance, squeezed   mips 0..5
+ *   2 ink layer  tE RGBA8:   r contour weight / 2, g brush strokes, b = stroke is green (needles), can be used (1), or how lit the contour is (up to r / 4),
+ *                            a = flood distance, squeezed                                                                   mips 0..5
  *   3 wash       tW RGBA8, quarter size: rgb = colour that crept sideways, a = grey aura
  *   4 composite  washi, pigment, ink and the wet front
  *   then light halos and weather straight onto the print (they hide behind things by reading tB: hiddenAt()), and between scenes the brush that covers it all (WIPE).
@@ -187,6 +188,7 @@ vec4 airOver(vec2 uv) {
   vec3 c = mix(mix(mix(mix(vec3(1.), uLowC, .30), mix(uLowC, uTop, .45), nt), uLowC, smoothstep(.92, .52, y + n.y * .12)), uTop, smoothstep(.78, 1.03, top));
   return vec4(mix(c, mix(mix(vec3(1.), uLowC, .45), mix(uLowC, uTop, .25), nt), smoothstep(uHorizon + .09, uHorizon + .01, y)), smoothstep(.74, 1.10, top) * .13);
 }
+float kira = 0.;             // a spark of mica on snow, 0..1: light that is added after everything else
 float shadeOf = -1.;         // how deep in the shade, 0..1. Set it before pigment(); left alone it follows the normal
 // darkness -> layered washes, each with the darker rim it leaves when it dries
 float washes(float t) {
@@ -204,6 +206,8 @@ vec3 lanterns(vec3 W, vec3 N) {
   for (int i = 0; i < n; i++) { vec3 L = uLan[i].xyz - W; float d2 = dot(L, L); s += uLan[i].w * max(0., .35 + .65 * dot(N, L) / sqrt(d2 + .01)) / (1. + d2 * .42 + d2 * d2 * .012); }
   return s * vec3(1.9, 1.02, .36);
 }
+// A white picture has three depths: what is near in full black, the middle in line, what is behind in one pale wash. a = in front, b = far behind
+float inkDepth(float dep, float a, float b) { return mix(a, b, smoothstep(-.16, .40, (dep - uLook) / uLook)); }
 void pigment(vec3 C, float tone, vec3 W, vec3 N, float dep, float fog, float id, float line, float flood, float strength, float lum) {
 #ifndef PUPPET
   tone = 1. - (1. - tone) * (1. - around(W, dep));
@@ -217,13 +221,21 @@ void pigment(vec3 C, float tone, vec3 W, vec3 N, float dep, float fog, float id,
     lit = mix(lit, vec3(1., .72, .36) * 1.06, lum * nt);
     lit = mix(lit, lit / (1. + max(max(lit.r, lit.g), lit.b) * .88) * 1.56, nt * (1. - min(lum, 1.)));      // however many lamps: amber, never white
   }
+  if (kira > 0.) lit += kira * (mix(vec3(.55), vec3(.52, .60, .72), nt) + lit * .9);      // it takes the colour of the light it lies in
   C = lit;
   vec3 air = mix(vec3(1.), uFog.rgb, mix(.80, 1., nt)); float over = smoothstep(uAir.x * 1.2, uAir.x * 1.2 + 26., dep - uLook) * uAirSky.x, wet = 0.;
   if (over > 0.) { vec4 sk = airOver(gl_FragCoord.xy / uRes.zw); air = mix(air, sk.rgb, over); wet = sk.a * over; }
   float fc = 1. - (1. - fog) / (1. - .62 * farAt(dep));
+  if (fc > .02 && uAirSky.w > 0.) {                                                // light falls through the mist in slanting bands: noise that is the same all along the light
+    float h = max(length(uSun.xz), .05); vec2 b = vec2(W.x * uSun.z - W.z * uSun.x, W.y * h - dot(W.xz, uSun.xz) / h * uSun.y) / vec2(h, 1.);
+    float s = smoothstep(.42, .64, textureLod(uNoise, vec2(b.x * .021 + uTime * .0016, b.y * .017 + .37), 0.).r * .7 + textureLod(uNoise, b * vec2(.06, .045) + .11, 0.).g * .3) * uAirSky.w;
+    air *= mix(vec3(1.) - .085 * uAirSky.w, vec3(1.045, 1.035, 1.01), s); air += mix(vec3(0.), uKey * .26, nt) * s;
+  }
+  if (flood < 0.) tone *= mix(inkDepth(dep, 1.16, .56), 1., .75 * smoothstep(.45, .75, tone));      // (what is really dark stays dark enough for the writing on it)
   tone = mix(tone, wet, fog); oA = vec4(carry(mix(C, air, sat(fc)), tone, flood, strength), tone);
   float iz = 24. / dep, sl = max(abs(dFdx(iz)), abs(dFdy(iz))) / iz;
   line *= (1. - fog) * (1. - .5 * sat((dep - uLook) / 45.));
+  if (flood < 0.) line *= inkDepth(dep, 1.22, .52);
   oB = vec4(iz, id, flood, floor(sat(line * .5) * 31. + .5) + min(sl * 12., .96));
 }
 `;
@@ -235,6 +247,7 @@ uniform sampler2DShadow uShadowS; uniform sampler2DShadow uShadowD;
 uniform vec4 uLeaf;      // season tint for foliage, a = amount
 uniform vec4 uWave;      // the flood that is travelling right now: origin, radius (below -1000 = none)
 uniform float uPx;       // real pixels per paper pixel
+uniform vec4 uDisc; uniform vec4 uSkyX;      // where sun or moon stands in the picture; z = how wet the ground is
 //#HEAD
 float luma(vec3 c) { return dot(c, vec3(.3, .59, .11)); }
 // Inside a branch always read with lodN / lodP, never with plain texture(): Direct3D would pull such reads out of the branch and make
@@ -331,6 +344,29 @@ void main() {
 #ifndef PUPPET                                                                       // people shake the snow off
   if (uNight.y > 0. && kind != 2 && kind != 3 && kind != 15) { float s = smoothstep(.52, .70, N.y + (nf.g - .5) * .5) * uNight.y * (kind == 22 ? 0. : kind == 5 ? .2 : 1.); C = mix(C, vec3(.98, .99, 1.), s); ink *= 1. - s; extra *= 1. - .8 * s; }
 #endif
+#ifndef PUPPET
+  if (kind == 8 || (kind == 6 && dk > .74) || uNight.y > 0.) {                      // snow with mica in it: one grain in twelve, and it only shows when the light, the grain and the eye agree
+    float sn = max(kind == 8 || kind == 6 ? 1. : 0., uNight.y * smoothstep(.62, .74, N.y)) * smoothstep(.2, .5, N.y) * (1. - fog), m = exp2(ceil(log2(dep * uMpp * uPx * 6.5)));
+    vec2 g = W.xz / m, i = floor(g); vec3 h = fract(sin(vec3(dot(i, vec2(12.98, 78.23)), dot(i, vec2(39.34, 11.13)), dot(i, vec2(73.15, 52.23)))) * 43758.5);
+    if (h.x > .90 && sn > .1 && kind != 2 && kind != 3 && kind != 15 && kind != 22) kira = sn * smoothstep(.30, .10, distance(g - i, .32 + .36 * h.yz)) * smoothstep(.55, 1., sin(h.y * 90. + dot(uEye - W, vec3(.9, .5, .7)) * (1.5 + h.z) + uTime * (.35 + .5 * h.z)));
+  }
+  if (kind == 0 || kind == 8 || kind == 9 || kind == 6 || kind == 16 || kind == 18 || kind == 7) {      // a flat brush, broad and not quite full: its hairs show in the washes, and the pigment is warmer where light falls, cooler where it does not
+    float hair = textureLod(uPaperT, vec2(dot(W, vec3(.045, .020, .012)), dot(W, vec3(-.09, .31, .26))), lodP(.31, dep)).a - .5, wet_ = smoothstep(.35, .70, nz.g);
+    hair *= kind == 16 ? 0. : kind == 7 ? .5 : N.y > .5 ? 1. : .6; t += hair * (.10 + .14 * wet_); C *= 1. + hair * (.10 + .16 * wet_); float hot = clamp((.52 - t) * 2.2 + (nz.r - .5) * 1.1, -1., 1.); C *= mix(vec3(1.), hot > 0. ? vec3(1.055, 1.01, .92) : vec3(.94, .985, 1.07), abs(hot));
+  }
+#endif
+#ifndef PUPPET
+  if (uSkyX.z > 0. && N.y > .72 && (kind == 6 || kind == 7 || kind == 9 || kind == 0 || kind == 18)) {   // wet ground: the sky lies in the hollows, and sun or moon runs towards us in broken strokes
+    vec2 sp = gl_FragCoord.xy / uRes.zw; sp.x *= uRes.z / uRes.w; float wt = uSkyX.z * smoothstep(.72, .95, N.y) * (1. - fog) * (1. - uNight.y), low_ = 1. - abs(uEye.y - W.y) / dep, pud = smoothstep(.40, .56, nz.g * .55 + nf.r * .45) * wt;
+    C = mix(C * (1. - .22 * wt * (1. - uNight.x)), mix(uLowC, uTop, .35) * (.55 + .55 * uNight.x), pud * (.22 + .42 * low_)); t -= pud * .20; ink *= 1. - .5 * pud;
+    float dash = textureLod(uPaperT, vec2(dot(W.xz, vec2(-uFwd.z, uFwd.x)) * .16 + nz.r * .1, dot(W.xz, uFwd.xz) * .47), lodP(.47, dep)).a, wd = uDisc.z * (.50 + 1.1 * max(uDisc.y - sp.y - .1, 0.)), gx = (sp.x - uDisc.x + (nf.g - .5) * .05) / wd;
+    float glm = exp(-gx * gx) * smoothstep(.36, .60, dash * .7 + pud * .30 + (nf.b - .5) * .2) * min(uDisc.w, 1.) * wt; C = mix(C, mix(vec3(1., .83, .52), vec3(.98, .97, .92), uNight.x), glm * .92); t = mix(t, .1, glm); ink *= 1. - glm; kira = max(kira, glm * 1.5 * uNight.x);
+    int ln = int(uNight.w + .5); for (int i = 0; i < ln; i++) {                     // and every lantern has its own: from its foot towards the eye
+      vec3 L = uLan[i].xyz; float up = L.y - W.y; if (up < .2) continue; vec2 to = uEye.xz - L.xz, d = W.xz - L.xz; float far = length(to), s = dot(d, to) / far, m = far * up / (up + max(uEye.y - W.y, .5)), side = (d.x * to.y - d.y * to.x) / far + (nf.g - .5) * .16, w = .12 + .05 * up + .06 * max(s, 0.);
+      lum = max(lum, min(1., uLan[i].w * 1.3) * exp(-side * side / (w * w)) * smoothstep(-.1, .3, s) * exp(-abs(s - m) / (.5 + .35 * m)) * smoothstep(.34, .60, dash * .75 + pud * .30 + (nf.b - .5) * .2) * wt * .9);
+    }
+  }
+#endif
   if (emit > 0.) lum = max(lum, emit);
   float wash = washes(t) * (kind == 1 ? .82 : kind == 4 || kind == 22 ? .85 : 1.); shadeOf = sat(wash * 1.9) * (kind == 21 || kind == 22 ? .25 : 1.);
   float tone = 1. - (1. - ink * mix(.62 + .76 * nz.r, .88 + .24 * nz.r, deepK)) * (1. - wash) * (1. - extra);
@@ -372,12 +408,26 @@ void main() { vUv = position.xy * .5 + .5; gl_Position = vec4(position.xy, 1., 1
 export const SKY_FRAG = GLOBALS + REVEAL + PIGMENT + /* glsl */ `
 in vec2 vUv; uniform vec4 uPan; uniform float uAspect;
 uniform vec4 uDisc;      // sun or moon: x, y (picture heights from the bottom left), radius, 1 = on
+uniform vec4 uSkyX;      // x = stars, y = torn clouds, 0..1
+uniform vec4 uRim;
+float cloudAt(vec2 q) { return texture(uNoise, q).r * .74 + texture(uNoise, q * vec2(2.6, 2.2) + .3).r * .26; }
 void main() {
   vec2 p = vec2(vUv.x * uAspect, vUv.y), a = p + uPan.xy * .12;                    // far away: moves slowly with the camera
   vec4 nz = texture(uNoise, a * vec2(.45, .9) + .13), n2 = texture(uNoise, a * vec2(.23, 1.3) + vec2(uTime * .002, .4)); float y = p.y;
   float tone = smoothstep(.74, 1.10, y + (nz.r - .5) * .20) * .13;
   float nt = uNight.x; vec3 C = mix(mix(mix(vec3(1.), uLowC, .30), mix(uLowC, uTop, .45), nt), uLowC, smoothstep(.92, .52, y + (nz.g - .5) * .12)); C = mix(C, uTop, smoothstep(.78, 1.03, y + (nz.r - .5) * .20));
   vec2 q = p - uDisc.xy; float r = length(q) / uDisc.z, dn = (nz.g - .5) * .05, on = min(uDisc.w, 1.), moon = max(nt, clamp(uDisc.w - 1., 0., 1.)), halo = exp(-max(r - 1., 0.) * 1.25) * on; tone += halo * .13 * smoothstep(.96, 1.04, r + dn) * (.6 + .8 * nz.r);
+  if (uSkyX.x > 0.) {                                                              // stars: slivers cut out of the sheet, one in nine with four points, some of them breathe
+    vec2 g = a * 27., c = floor(g); vec3 h = fract(sin(vec3(dot(c, vec2(12.98, 78.23)), dot(c, vec2(39.34, 11.13)), dot(c, vec2(73.15, 52.23)))) * 43758.5); vec2 d = abs(g - c - .2 - .6 * h.yz);
+    float big = step(.89, h.y), s = (1. - smoothstep(.030, .060, length(d) * (1.2 - .35 * h.z))) + big * (1. - smoothstep(.0, .016, d.x * d.y * 6. + max(d.x, d.y) * .06 - .008)) * smoothstep(.17, .05, max(d.x, d.y));
+    C += min(s, 1.) * step(.50, h.x) * mix(vec3(.72, .80, .95), vec3(1., .88, .62), step(.8, h.z)) * (.40 + .60 * h.y) * (.80 + .20 * sin(uTime * (.6 + h.z) + h.x * 40.)) * uSkyX.x * smoothstep(uHorizon + .06, uHorizon + .34, y) * (1. - halo * .85);
+  }
+  if (uSkyX.y > 0.) {                                                              // clouds: a crisp edge where they look at the light, a wash that runs out below. They keep clear of the moon
+    vec2 q0 = a * vec2(.115, .40) + vec2(uTime * .0006, .17), L = mix(uRim.xy, normalize(uDisc.xy - p + 1e-3), on) * vec2(.115, .40) * .022; float n0 = cloudAt(q0), n1 = cloudAt(q0 + L);
+    float th = mix(.60, .43, uSkyX.y), body = smoothstep(th, th + .014, n0) * smoothstep(uHorizon + .03, uHorizon + .17, y) * smoothstep(1.12, .86, y) * (1. - smoothstep(2.6, 1.2, r) * on), lift_ = smoothstep(-.25, .85, (n0 - n1) * 26.) * (1. - .75 * smoothstep(.0, .11, n0 - th)), thick = smoothstep(th, th + .16, n0);
+    vec3 dk_ = mix(mix(C, mix(uLowC, vec3(1.), .35), .72), C * .80 + uAmb * .10, nt), lt = mix(mix(vec3(1., .985, .95), uLowC, .10), mix(C, vec3(.62, .72, .92), .34 + .56 * exp(-max(r - 1.5, 0.) * .20) * on), nt);
+    C = mix(C, mix(dk_, lt, lift_ * (1. - .35 * thick)), body * .85); tone = mix(tone, .03 + .10 * (1. - lift_) * (.5 + .8 * nz.r), body * .8);
+  }
   for (int i = 0; i < 2; i++) {
     float f = float(i), h = uHorizon + .105 - f * .060; vec2 ab = texture(uNoise, vec2(a.x * (.40 + f * .17) + f * .37, .21 + f * .31)).rg; h += (ab.x - .5) * (.26 - .05 * f) + (ab.y - .5) * .05; float d = h - y;
     float e = smoothstep(0., .0022, d), g = e * exp(-max(d, 0.) * (17. + f * 5.)); tone = mix(tone, 0., e * .85); tone += g * (.09 + .045 * f) * (.65 + .7 * nz.g);
@@ -392,14 +442,16 @@ void main() {
 
 /** Pass 2, 3 reads: contours from depth and ids. One texel wide, weighted by the nearer surface. Alpha carries the flood distance along. */
 export const EDGE_FRAG = /* glsl */ `
-precision highp float; uniform sampler2D tB; uniform vec4 uRes; out vec4 o;
-float e(vec4 c, vec4 n) {
+precision highp float; uniform sampler2D tB; uniform vec4 uRes; uniform vec4 uRim; out vec4 o;
+// x = weight, y = the part of it that faces the light: the nearer of the two surfaces ends here, so its outline looks towards the farther one
+vec2 e(vec4 c, vec4 n, float l) {
   float d = abs(abs(c.y) - abs(n.y)), a = max(c.x, n.x), w = floor(c.x >= n.x * .9995 ? c.w : n.w) / 31.; float j = (a - min(c.x, n.x)) / a, s = min(fract(c.w), fract(n.w)) / 12.;
-  float k = d < .5 ? smoothstep(.0035, .011, j - 1.9 * s) : (abs(floor(abs(c.y) * .25) - floor(abs(n.y) * .25)) > .5 ? 1. : .40); return k * w;
+  float k = d < .5 ? smoothstep(.0035, .011, j - 1.9 * s) : (abs(floor(abs(c.y) * .25) - floor(abs(n.y) * .25)) > .5 ? 1. : .40); return vec2(1., max(c.x >= n.x ? l : -l, 0.)) * k * w;
 }
 void main() {
   ivec2 p = ivec2(gl_FragCoord.xy), m = ivec2(uRes.zw) - 1; vec4 c = texelFetch(tB, p, 0), r = texelFetch(tB, min(p + ivec2(1, 0), m), 0), u = texelFetch(tB, min(p + ivec2(0, 1), m), 0);
-  o = vec4(max(e(c, r), e(c, u)), 0., c.y < 0. ? 1. : 0., .5 + .5 * c.z / (abs(c.z) + 80.));
+  vec2 a = e(c, r, uRim.x), b = e(c, u, uRim.y); float w = max(a.x, b.x);
+  o = vec4(w, 0., c.y < 0. ? 1. : .25 * min(a.y + b.y, w), .5 + .5 * c.z / (abs(c.z) + 80.));      // b: 1 = can be used; up to a quarter of the weight = lit
 }`;
 
 /** Pass 3, quarter size, 8 reads of small mips: colour that has crept sideways, and the grey aura a wet dark mass breathes into the sheet. */
@@ -422,8 +474,16 @@ uniform vec2 uUse; uniform vec2 uOut;   // uOut = size of what we draw into
 uniform float uPx;       // target pixels per paper pixel
 uniform float uAspect; uniform vec4 uPan; uniform vec4 uNight; uniform float uTime;
 uniform vec3 uPaper; uniform vec3 uInk; uniform float uMargin; uniform float uAllNamed;
+uniform vec4 uRim; uniform vec3 uRimC;      // xy = towards the light on the picture, z = how much of a lit outline is painted with light, w = how much thinner it is
+uniform vec4 uWave;      // w > -1000: a flood is on its way
 in vec2 vUv; out vec4 o;
 float sat(float x) { return clamp(x, 0., 1.); }
+// flakes of cut gold leaf: c = place in cells, how = share of the cells that have one. x = how much of a flake lies here, y = which one
+vec2 flake(vec2 c, float how) {
+  vec2 i = floor(c); vec3 h = fract(sin(vec3(dot(i, vec2(12.98, 78.23)), dot(i, vec2(39.34, 11.13)), dot(i, vec2(73.15, 52.23)))) * 43758.5); vec2 f = c - i - .5 - (h.xy - .5) * .5; f = vec2(f.x * cos(h.z * 6.) - f.y * sin(h.z * 6.), f.x * sin(h.z * 6.) + f.y * cos(h.z * 6.));
+  return vec2(smoothstep(.05, -.03, max(abs(f.x), abs(f.y) * (1. + h.x)) - .06 - .20 * h.z * h.z) * step(1. - how, h.y), h.y * 40. + uTime * (.8 + h.x));
+}
+vec3 leafGold(float w) { return mix(vec3(.80, .56, .18), vec3(1., .86, .48), .5 + .5 * sin(w)); }
 void main() {
   vec2 S0 = vec2(vUv.x * uAspect, vUv.y) * 900., P = S0 + uPan.xy * 900.;         // on the screen; on the sheet, which moves with the camera
   vec4 pap = texture(uSheet, P / 1024.), nz = texture(uNoise, P / 1250. + .31); float gr = pap.r - .5;
@@ -435,6 +495,8 @@ void main() {
   vec4 e0 = texture(tE, min(q, top)); vec2 a = T * uPx * vec2(1.3, .45), b = T * uPx * vec2(-.45, 1.3);
   vec4 e1 = texture(tE, min(q + a, top)), e2 = texture(tE, min(q - a, top)), e3 = texture(tE, min(q + b, top)), e4 = texture(tE, min(q - b, top)); float s = 2. * (e0.r * .28 + (e1.r + e2.r + e3.r + e4.r) * .18);
   vec4 fd = abs(vec4(e1.a, e2.a, e3.a, e4.a) - e0.a); float jump = smoothstep(.05, .16, max(max(fd.x, fd.y), max(fd.z, fd.w)));      // the outline between a named and an un-named thing is not a wet front
+  // the outline that looks towards the light is thin, breaks sooner, and in the evening and at night it is painted with light
+  float lit = s > .012 ? (e0.b * .28 + (e1.b + e2.b + e3.b + e4.b) * .18) * 8. / s : 0.; lit = sat(lit * 1.15) * smoothstep(1.7, 1.25, lit); s *= 1. - uRim.w * lit * (1. - .5 * uRim.z);
   float ln = smoothstep(.055, .20, s + gr * .06) * (.80 + .28 * nz.g), st = e0.g * (1. - .25 * gr), ink = 1. - (1. - ln) * (1. - st), halo = sat((.5 - S.a) * 2.6) * (1. - step(.5, e0.b));
   // ---- the wet front, in pixels of paper, positive = inside. Water leads, pigment follows, droplets are thrown ahead.
   float P0 = 999., water = 1., pig = 1., rimW = 0., rimP = 0., wet = 0., near = 0., band = 0.;
@@ -454,12 +516,15 @@ void main() {
   vec3 N = paper * pow(max(C, vec3(.004)), vec3(max(dens, .2))) * mix(vec3(1.), vec3(.66, .64, .74), sat(A.a * .34 + rimP * .10));
   N = mix(N, paper * mix(vec3(1.), vec3(.42, .52, .78), uNight.x * .8), halo * .60);                                   // bare paper around what can be used
   vec3 damp_ = U * mix(vec3(1.), pow(tint, vec3(.16 + .42 * near)), water) * (1. - rimW * .16 * water), col = mix(damp_, N, pig);
+  if (uWave.w > -1e3 && P0 > -30. && P0 < 330.) {                                 // while it runs: light goes with the front, and gold dust settles behind it
+    float k = pig * (1. - jump), glow = exp(-P0 * P0 / 900.) * (1. - jump); vec2 f = flake(P / 8. + (nz.rg - .5) * 3., .42 * k * exp(-max(P0, 0.) / 90.));
+    col += mix(vec3(.10, .07, .02), vec3(.66, .46, .19), uNight.x) * glow * water; col = mix(col, leafGold(f.y * 2.6), f.x * .95 * smoothstep(330., 160., P0));
+  }
   if (halo > .02) {                                                               // and flakes of cut gold leaf scattered in it, denser near the thing
-    vec2 c = P / 11. + (nz.rg - .5) * 2., i = floor(c); vec3 h = fract(sin(vec3(dot(i, vec2(12.98, 78.23)), dot(i, vec2(39.34, 11.13)), dot(i, vec2(73.15, 52.23)))) * 43758.5); vec2 f = c - i - .5 - (h.xy - .5) * .5; f = vec2(f.x * cos(h.z * 6.) - f.y * sin(h.z * 6.), f.x * sin(h.z * 6.) + f.y * cos(h.z * 6.));
-    float sz = .06 + .20 * h.z * h.z, fl = smoothstep(.05, -.03, max(abs(f.x), abs(f.y) * (1. + h.x)) - sz) * step(1. - .85 * halo, h.y);
-    col = mix(col, mix(vec3(.80, .56, .18), vec3(1., .86, .48), .5 + .5 * sin(uTime * (.8 + h.x) + h.y * 40.)) , fl * smoothstep(.05, .35, halo) * .95);
+    vec2 f = flake(P / 11. + (nz.rg - .5) * 2., .85 * halo); col = mix(col, leafGold(f.y), f.x * smoothstep(.05, .35, halo) * .95);
   }
   vec3 deep = min(pow(max(A.rgb, vec3(.01)), vec3(1.7)) * .42, vec3(.34)), ic = mix(uInk, deep, pig * (.16 + .54 * st * (1. - ln)));      // ink drinks some of the colour it sits in
+  ic = mix(ic, mix(paper, uRimC, pig), lit * uRim.z * (.30 + .70 * pig));
   col = mix(col, ic, sat(ink * (1. - .12 * wet))); col *= 1. - .16 * breath * wet;
   col += smoothstep(.56, .74, nz.g + gr * .4) * wet * pig * (1. - settle) * .07;
   if (uNight.x > 0.) col += vec3(.80, .40, .13) * max(S.r - S.b - .18, 0.) * .60 * uNight.x * pig;            // warm light creeps through the wet sheet
@@ -560,6 +625,71 @@ in vec2 vP; in vec4 vC; in float vDep; layout(location = 0) out vec4 o;
 void main() { // what stands a little in front of the lamp comes out of the glow softly: a hard cut would draw a patch on every round body
   float r = length(vP), a = max(0., 1. - r); if (a <= 0.) discard; a *= smoothstep(-.8, 0., 24. / max(textureLod(tB, gl_FragCoord.xy / uOut * uUse, 0.).x, 1e-4) - vDep); if (a < .004) discard;
   a = a * a * (.30 + .9 * a * a * a); o = vec4(vC.rgb * a, a * .55 * vC.a); }`;
+
+/**
+ * Flecks: where a flood has just passed, crumbs of the very pigment that arrived come off the things, rise, turn over and are gone; one in six is gold leaf.
+ * Every fleck has its place on the sheet and asks the picture itself what lies there: how far away (tB), whether it is named, of what colour (tA).
+ * When the front came by is worked out from Reveal's own formula, so nothing is told to them but the flood.
+ */
+export const FLECK_VERT = /* glsl */ `
+precision highp float;
+in vec3 position; in vec4 seed;
+uniform sampler2D tA; uniform sampler2D tB; uniform vec2 uUse; uniform mat4 viewMatrix; uniform mat4 projectionMatrix; uniform vec3 uEye; uniform vec4 uPan; uniform float uAspect; uniform vec4 uWind; uniform vec4 uNight;
+uniform vec4 uFrom; uniform vec4 uRun;   // where the flood began, reach in metres · seconds since then, seconds it takes, share of the flecks to show
+out vec2 vP; out vec4 vC; out float vDep; out float vS;
+void main() {
+  vP = position.xy; vS = seed.z * 40.; vDep = 1.; vC = vec4(0.); gl_Position = vec4(2., 2., 2., 1.); if (seed.w * 7.13 - floor(seed.w * 7.13) > uRun.z) return;
+  vec2 box = vec2(uAspect + .1, 1.1), p = mod(seed.xy * box - uPan.xy, box) - .05, uv = p / vec2(uAspect, 1.); if (min(uv.x, uv.y) < .005 || max(uv.x, uv.y) > .995) return;
+  vec4 B = textureLod(tB, uv * uUse, 0.); if (B.z <= 0. || B.y == 0.) return; float dep = 24. / B.x;
+  vec3 v = vec3((uv.x * 2. - 1.) / projectionMatrix[0][0], (uv.y * 2. - 1.) / projectionMatrix[1][1], -1.) * dep, W = uEye + v * mat3(viewMatrix);
+  float d = distance(W, uFrom.xyz) / uFrom.w, q = max(d - .045, 0.) / .955, u = sqrt(q / .6); u = sqrt(q / (.6 + .4 * u)); u = sqrt(q / (.6 + .4 * u)); u = sqrt(q / (.6 + .4 * u)); if (d < .045) u = .2 * (1. - pow(1. - d / .045, .333));
+  float life = 1.0 + 1.0 * seed.z, age = uRun.x - u * uRun.y - .10 * seed.w; if (d > 1. || age <= 0. || age >= life) return;
+  float t = age / life, k = dep * 2. / projectionMatrix[1][1] / 900., wind = (viewMatrix * vec4(uWind.x, 0., uWind.z, 0.)).x * (.35 + uWind.y), size = (3.4 + 8.6 * seed.w * seed.w * seed.w) * smoothstep(0., .10, t) * smoothstep(1., .50, t);
+  float a = age * (2.4 + 3. * seed.x) * sign(seed.y - .5) + seed.w * 6.28, f = cos(age * (5. + 5. * seed.y) + seed.z * 20.); vec2 c = position.xy * vec2(1., f), r = vec2(c.x * cos(a) - c.y * sin(a), c.x * sin(a) + c.y * cos(a)) * size;
+  v *= 1. - min(.6 / dep, .1); v.xy += (r + vec2(wind * 90. * t * t * (.4 + seed.w) + 15. * t * sin(age * 4. + seed.z * 30.), (16. + 116. * seed.z * seed.z) * t * (2. - t))) * k;
+  vec3 col = textureLod(tA, uv * uUse, 2.5).rgb; float g = dot(col, vec3(.3, .59, .11)); col = clamp(mix(vec3(g), col, 1.35), 0., 1.) * mix(1., 1.30, uNight.x) + .05 * uNight.x;
+  if (fract(seed.z * 17.3) < .17) col = mix(vec3(.93, .69, .26), vec3(1., .90, .58), .5 + .5 * f);
+  vC = vec4(col * (.90 + .16 * f), smoothstep(0., .08, t)); vDep = -v.z; gl_Position = projectionMatrix * vec4(v, 1.);
+}`;
+export const FLECK_FRAG = `precision highp float;` + FX_HIDE + /* glsl */ `
+in vec2 vP; in vec4 vC; in float vDep; in float vS; layout(location = 0) out vec4 o;
+void main() { // a crumb torn from the sheet: longer than wide, darker at its rim
+  float w = (.30 + .22 * fract(vS * 3.7)) * (1. - pow(abs(vP.y), 2.6)) * (.88 + .20 * sin(vP.y * 5. + vS)), d = abs(vP.x) - w, k = clamp(.5 - d / max(fwidth(d), .02), 0., 1.); if (k < .02 || hiddenAt(vDep)) discard; k *= vC.a;
+  o = vec4(vC.rgb * mix(.68, 1., smoothstep(0., -.20, d)) * k, k); }`;
+
+/** Now and then something crosses the sky, far behind everything: wild geese on their way home, or a falling star. */
+export const PASS_VERT = /* glsl */ `
+precision highp float;
+in vec3 position; in vec4 seed;          // x = place in the line, yzw = chance
+uniform mat4 viewMatrix; uniform mat4 projectionMatrix; uniform vec3 uInk;
+uniform vec4 uAt; uniform vec4 uGo;      // where it begins, metres per tenth of the picture's height out there · which way (right, up), seconds since then, 0 = geese, 1 = a star
+out vec2 vP; out vec4 vC; out float vDep; out float vS;
+void main() {
+  vec3 R = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), U = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]); vec2 go = uGo.xy, q; vP = position.xy; vS = 0.; gl_Position = vec4(2., 2., 2., 1.); vDep = 1.; vC = vec4(0.); float s = uAt.w, t = uGo.z;
+  if (uGo.w < .5) {                      // a hook of seven: the first one leads, the others lie in its wake, higher or lower by turns
+    float i = seed.x, k = i < 5. ? i : i - 4.6, side = i < 5. ? 1. : -.8; vec2 back = -go * k * .45 + vec2(-go.y, go.x) * side * k * .155 + vec2(seed.y - .5, seed.z - .5) * .09;
+    float beat = sin(t * (6.4 + .5 * seed.w) - k * .8 + seed.y * 2.); vS = (beat * .5 + .28) * (sin(t * .7 + seed.z * 6.) > .72 ? .45 : 1.); float z = .185 * (1. - .05 * k);
+    q = go * t * .95 + back + vec2(0., .02 * sin(t * .8 + k)) + vec2(position.x * sign(go.x), position.y) * z;
+    vC = vec4(uInk * 1.25, .84);
+  } else {
+    if (seed.x > .5) return; float l = 1.25; vec2 n = vec2(-go.y, go.x); q = go * (t * 7.5 - (.5 - .5 * position.x) * l) + n * position.y * .05; vS = -1.; vC = vec4(1., .96, .86, smoothstep(0., .12, t) * smoothstep(.85, .45, t));
+  }
+  vec3 W = uAt.xyz + (R * q.x + U * q.y) * s; vec4 v = viewMatrix * vec4(W, 1.); vDep = -v.z; gl_Position = projectionMatrix * v;
+}`;
+export const PASS_FRAG = `precision highp float;` + FX_HIDE + /* glsl */ `
+in vec2 vP; in vec4 vC; in float vDep; in float vS; uniform sampler2D tA; layout(location = 0) out vec4 o;
+float seg(vec2 p, vec2 a, vec2 b, float ra, float rb) { vec2 d = b - a; float h = clamp(dot(p - a, d) / dot(d, d), 0., 1.); return length(p - a - d * h) - mix(ra, rb, h); }
+void main() {
+  float k;
+  if (vS < -.9) { float x = vP.x * .5 + .5, w = .04 + .5 * x * x; k = smoothstep(w, w * .3, abs(vP.y)) * x * x + smoothstep(.20, .0, length((vP - vec2(.94, 0.)) * vec2(9., 1.))) ; k = min(k, 1.); }
+  else {                                 // three strokes of a small brush: neck and body, the near wing, the far wing
+    float h = vS * 1.05, d = seg(vP, vec2(-.42, -.02), vec2(.20, .0), .055, .085); d = min(d, seg(vP, vec2(.18, .02), vec2(.72, .10), .055, .035));
+    vec2 a = vec2(.05, .03), m = vec2(-.02, h * .62 + .04), b = vec2(-.36, h * .98); d = min(d, min(seg(vP, a, m, .10, .075), seg(vP, m, b, .075, .015))); a.x += .12; m += vec2(.17, -.04 * sign(h)); b += vec2(.26, -.10 * sign(h)); d = min(d, min(seg(vP, a, m, .06, .05), seg(vP, m, b, .05, .012)));
+    k = clamp(.5 - d / max(fwidth(d), .02), 0., 1.);
+  }
+  k *= vC.a; if (k < .02 || hiddenAt(vDep)) discard;
+  vec3 c = vC.rgb; if (vS > -.9) c = mix(vec3(.62, .70, .88), c, smoothstep(.30, .55, dot(textureLod(tA, gl_FragCoord.xy / uOut * uUse, 1.5).rgb, vec3(.3, .59, .11))));   // ink before paper and before the moon, moonlit on a dark sky
+  o = vec4(c * k, k); }`;
 
 /** Weather: a box of falling things that travels with the camera. All motion happens here. */
 export const DRIFT_VERT = /* glsl */ `

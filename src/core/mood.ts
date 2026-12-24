@@ -19,10 +19,14 @@ export interface MoodSpec {
   mist: number; mistTop: number;
   /** 1 = far mist takes the colour of the sky behind it, so the feet of mountains melt away; 0 = it keeps the colour `fog` (scenes with a sky of their own). */
   melt: number;
+  /** Slanting bands of light in the mist, 0..1. */
+  beams: number;
   /** Where the light comes from, degrees. yaw 0 = from the viewer's side (+Z), 90 = from the right (+X), beyond +-100 = from behind the picture. pitch 20..38 gives long shadows. */
   sunYaw: number; sunPitch: number;
   /** Strength of cast shadows, 0..1. */
   cast: number;
+  /** Outlines that look towards the light are painted with light, in the evening and at night: 0 = never (rooms), 1 = as the hour wants it. */
+  rim: number;
   /** 1 = moonlight on the right half of the world (x > 0), daylight on the left. Keep `night` at 0. */
   split: number;
   /** Colour of everything in full light and in the deepest shade, as a multiplier on the pigment. By day shade is thin azurite: shadows are painted blue. */
@@ -31,6 +35,10 @@ export interface MoodSpec {
   disc: number; discX: number; discY: number; discR: number;
   /** Height of the far ridges, 0..1 of the picture. */
   horizon: number;
+  /** The sky of core/look.ts (places with a sky of their own do not see it): stars, and torn clouds that drift, 0..1 each. */
+  stars: number; clouds: number;
+  /** Wet ground, 0..1: the sky lies in the hollows of stone and wood, sun or moon runs over it towards us. Rain makes it wet by itself. */
+  wet: number;
   /** Bare edge of the sheet around the picture, in pixels of a 900 high picture. 0 = none. */
   margin: number;
   /** 0 = day, 1 = night: lanterns and windows start to glow. */
@@ -53,12 +61,12 @@ type NumKey = { [K in keyof MoodSpec]: MoodSpec[K] extends number ? K : never }[
 type ColKey = Exclude<keyof MoodSpec, NumKey>;
 
 const BASE: MoodSpec = {
-  skyLow: '#ffd694', skyHigh: '#3d70b0', fog: '#f6eedc', fogNear: 14, fogFar: 85, mist: 0.75, mistTop: 0.6, melt: 1,
-  sunYaw: -56, sunPitch: 33, cast: 1, split: 0, light: '#fffaf0', shade: '#9aa9e0', disc: 1, discX: 0.46, discY: 0.835, discR: 0.062, horizon: 0.545, margin: 9,
+  skyLow: '#ffd694', skyHigh: '#3d70b0', fog: '#f6eedc', fogNear: 14, fogFar: 85, mist: 0.75, mistTop: 0.6, melt: 1, beams: 0.8,
+  sunYaw: -56, sunPitch: 33, cast: 1, rim: 1, split: 0, light: '#fffaf0', shade: '#9aa9e0', disc: 1, discX: 0.46, discY: 0.835, discR: 0.062, horizon: 0.545, stars: 0, clouds: 0.35, wet: 0, margin: 9,
   night: 0, glow: 0.8, wind: 0.35, windYaw: 80,
   leaf: '#cf4c28', leafMix: 0, snow: 0, snowfall: 0, rain: 0, petals: 0, leaves: 0, sparks: 0, paper: '#fbf7ed', ink: '#1b191d',
 };
-const NIGHT: MoodSpec = { ...BASE, night: 1, glow: 1, melt: 0, ink: '#090d18', skyLow: '#2f4474', skyHigh: '#121d42', fog: '#3f5680', light: '#6484bb', shade: '#22335a', sunYaw: -132, sunPitch: 38 };
+const NIGHT: MoodSpec = { ...BASE, stars: 0.85, clouds: 0.55, night: 1, glow: 1, melt: 0, ink: '#090d18', skyLow: '#2f4474', skyHigh: '#121d42', fog: '#3f5680', light: '#6484bb', shade: '#22335a', sunYaw: -132, sunPitch: 38 };
 
 /** Starting points. Spread one and change what you need. The un-named world shows only ink and paper, whatever the mood. */
 export const MOODS = {
@@ -71,9 +79,9 @@ export const MOODS = {
   /** Act III: many small lamps, no moon. */
   lanternNight: { ...NIGHT, glow: 1.15, disc: 0, skyLow: '#33396e', skyHigh: '#10153a', fog: '#39457a', light: '#5b6fae', shade: '#20294e' },
   // weather
-  rain: { ...BASE, skyLow: '#d6dce0', skyHigh: '#7d92a8', fog: '#dbe1e4', fogNear: 7, fogFar: 50, mist: 0.9, mistTop: 1, light: '#dbe2e7', shade: '#8a99b6', sunPitch: 52, disc: 0, rain: 0.8, wind: 0.5 },
-  rainNight: { ...NIGHT, skyLow: '#364a6c', skyHigh: '#18233f', fog: '#42587a', fogNear: 7, fogFar: 50, mist: 0.9, mistTop: 1, light: '#5d7694', shade: '#27384c', disc: 0, rain: 0.8, wind: 0.5 },
-  snowDay: { ...BASE, skyLow: '#e6ebf1', skyHigh: '#96b1d0', fog: '#f0f4f8', light: '#fbfdff', shade: '#a3b7e0', snow: 1, snowfall: 0.5, sunPitch: 26, disc: 0 },
+  rain: { ...BASE, clouds: 0.8, skyLow: '#d6dce0', skyHigh: '#7d92a8', fog: '#dbe1e4', fogNear: 7, fogFar: 50, mist: 0.9, mistTop: 1, light: '#dbe2e7', shade: '#8a99b6', sunPitch: 52, disc: 0, rain: 0.8, wind: 0.5 },
+  rainNight: { ...NIGHT, stars: 0, clouds: 0.9, skyLow: '#364a6c', skyHigh: '#18233f', fog: '#42587a', fogNear: 7, fogFar: 50, mist: 0.9, mistTop: 1, light: '#5d7694', shade: '#27384c', disc: 0, rain: 0.8, wind: 0.5 },
+  snowDay: { ...BASE, clouds: 0.8, skyLow: '#e6ebf1', skyHigh: '#96b1d0', fog: '#f0f4f8', light: '#fbfdff', shade: '#a3b7e0', snow: 1, snowfall: 0.5, sunPitch: 26, disc: 0 },
   snowNight: { ...NIGHT, snow: 0.95, snowfall: 0.6 },
   // seasons
   spring: { ...BASE, skyLow: '#fddccb', skyHigh: '#86b1d6', fog: '#fcf0e8', light: '#fffaf5', shade: '#b4b8e2', leaf: '#f3c6cd', leafMix: 0.85, petals: 0.5 },

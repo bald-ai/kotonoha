@@ -247,7 +247,7 @@ export class Stage {
   readonly stones: Steles[] = [];
 
   /** She has understood it, outside a set: the thing itself has shown her. '木', 'かわ', 'か'. `at` shows the label there; quiet = no stamp, no label. */
-  confirm(texts: string | readonly string[], where: string, o: { at?: V3; quiet?: boolean; /** a present, not a riddle: many signs at once, told and not found out */ gift?: boolean } = {}): void { const l = typeof texts === 'string' ? [texts] : texts, s = `${this.place}:${where}`; if (o.gift) game.lex.gift(l, s); game.confirm(l, s, o.at, o.quiet); this.progress(); }
+  confirm(texts: string | readonly string[], where: string, o: { at?: V3; quiet?: boolean; /** a present, not a riddle: many signs at once, told and not found out */ gift?: boolean } = {}): void { const l = typeof texts === 'string' ? [texts] : texts, s = `${this.place}:${where}`; if (o.gift) game.lex.gift(l, s); game.confirm(l, s, o.at, o.quiet); this.progress(); if (o.at && !o.quiet) this.ctx.app.lens.look(o.at, 1.8); }
   /** Somebody called a picture by its name (yo-ru! at 夜): the sound slot of the leaf fills. */
   sound(text: string, where: string): void { if (game.lex.sound(text, `${this.place}:${where}`)) { const w = game.lex.pageOf(text); if (w) game.ui.wordConfirmed(w); this.progress(); } }
   /** Something Japanese was in front of her without a sign object: a shadow on the sand, a puppet play. */
@@ -533,6 +533,7 @@ export class Stage {
    */
   private async glance(at: readonly Where[]): Promise<void> {
     const { cam, app, player } = this.ctx, w = app.width, h = app.height, q = { x: 0, y: 0 }, now = this.helpNow, t = this.ctx.time; if (!at.length) return;
+    if (cam.nearness > 0.02) { app.lens.wide(8); await this.ctx.wait(1.1); } // the near picture opens first: mostly that is all it needs
     if (cam.moving) await this.ctx.until(() => !cam.moving || this.ctx.time - t > 4); if (cam.moving || this.helpNow !== now || this.looking || cam.shot.eye || player.walking) return; // (she asks while the picture is still on its way)
     const points = at.map((a) => whereTo(a, new Vector3())), out = points.filter((p) => !(cam.project(p.x, p.y, p.z, q) && q.x > w * 0.02 && q.x < w * 0.98 && q.y > h * 0.02 && q.y < h * 0.98)); if (!out.length) return;
     const was = cam.shot, all = Object.entries(cam.shots).filter(([, s]) => s !== was), size = (s: (typeof was)): number => s.frame?.[1] ?? 9, main = cam.shots.main;

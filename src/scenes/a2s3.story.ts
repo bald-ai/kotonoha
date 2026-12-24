@@ -37,7 +37,7 @@ export interface Cast { t: Theatre; crowd: Crowd; heaven: Heaven; river: River; 
 
 // ───────────────────────────────────────────────────────────────── light
 export const DAY: MoodSpec = { ...MOODS.day, disc: 0, cast: 0.55, wind: 0.22, fogNear: 30, fogFar: 120 };
-export const NIGHT: MoodSpec = { ...MOODS.moonNight, disc: 0, wind: 0.2, fogNear: 30, fogFar: 120, light: '#5b78aa', shade: '#22345a' };
+export const NIGHT: MoodSpec = { ...MOODS.moonNight, disc: 0, wind: 0.2, wet: 0.7, fogNear: 30, fogFar: 120, light: '#5b78aa', shade: '#22345a' };
 export const MORNING: MoodSpec = { ...MOODS.dawn, disc: 0, wind: 0.25, fogNear: 30, fogFar: 120, night: 0.12 };
 /** The third bite. */
 export const DARK: MoodSpec = { ...NIGHT, light: '#1d2947', shade: '#0b1124', skyLow: '#141d38', skyHigh: '#070b1b', fog: '#121a33', glow: 1.1 };

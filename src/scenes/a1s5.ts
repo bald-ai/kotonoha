@@ -28,9 +28,9 @@ export default defineScene({
   shots: {
     main: { look: [0, 9.7, -8], yaw: 0, pitch: 3, fov: 27, frame: [56.6, 31.8] },
     // she and the gate talk: its face fills the picture
-    near: { look: [0, 7.0, -8], yaw: 0, pitch: 2.5, fov: 28, frame: [44.6, 25.1], parallax: 0.7 },
+    near: { look: [0, 7.0, -8], yaw: 0, pitch: 2.5, fov: 28, frame: [44.6, 25.1], parallax: 0.7, near: false },
     // it has turned: through the open doors one sees the river
-    open: { look: [0, 6.9, -6], yaw: 0, pitch: 3, fov: 28, frame: [42, 23.6], parallax: 0.7 },
+    open: { look: [0, 6.9, -6], yaw: 0, pitch: 3, fov: 28, frame: [42, 23.6], parallax: 0.7, near: false },
     arrive: { eye: [2.6, 1.15, 18.2], look: [0.2, 8.6, -8], fov: 50, parallax: 0.3 },
     face: { look: [0, 7.6, -8], yaw: 0, pitch: -1, fov: 34, frame: [38, 21.4] },
     left: { look: [-4.2, 8.0, -7], yaw: 3, pitch: 3, fov: 27, frame: [46.5, 26.2] },
@@ -38,7 +38,7 @@ export default defineScene({
     back: { look: [0.4, 6.4, -2.9], yaw: 0, pitch: 1, fov: 34, frame: [31, 17.5] },
     valley: { look: [0, 7.4, -30], yaw: 0, pitch: 5, fov: 34, frame: [62, 35] },
     // the last picture of the act: a person in a gate, and the moon in it. 間
-    last: { eye: [0, 1.25, 13.6], look: [0, 5.6, -8], fov: 43, parallax: 0.3 },
+    last: { eye: [0, 1.15, 13.6], look: [0, 4.05, -8], fov: 36, parallax: 0.3 },
     // from the valley, looking back: the face of the gate when it sees the river
     eyes: { look: [0, 11.7, -3], yaw: 180, pitch: -4, fov: 30, frame: [18.6, 10.5], parallax: 0.4 },
     road: { eye: [0, 1.6, 10.4], look: [0, 7.6, -8], fov: 52, parallax: 0 },

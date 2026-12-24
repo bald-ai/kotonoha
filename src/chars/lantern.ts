@@ -40,11 +40,11 @@ export interface LanternLook {
   /** Longer body and legs. */ long?: number;
 }
 const HEAD: Record<HeadShape, { p: V2[]; r: number; mid: number; h: number; sides: number }> = {
-  round: { p: [[0.11, 0], [0.165, 0.035], [0.208, 0.11], [0.216, 0.2], [0.205, 0.29], [0.16, 0.365], [0.11, 0.4]], r: 0.216, mid: 0.2, h: 0.4, sides: 20 },
+  round: { p: [[0.11, 0], [0.165, 0.035], [0.208, 0.11], [0.216, 0.2], [0.205, 0.29], [0.16, 0.365], [0.11, 0.4]], r: 0.216, mid: 0.2, h: 0.4, sides: 30 },
   barrel: { p: [[0.135, 0], [0.165, 0.03], [0.18, 0.11], [0.183, 0.21], [0.178, 0.31], [0.16, 0.39], [0.13, 0.42]], r: 0.183, mid: 0.21, h: 0.42, sides: 18 },
   tall: { p: [[0.115, 0], [0.142, 0.03], [0.15, 0.2], [0.152, 0.4], [0.148, 0.62], [0.136, 0.74], [0.11, 0.78]], r: 0.152, mid: 0.38, h: 0.78, sides: 16 },
   bell: { p: [[0.21, 0], [0.222, 0.05], [0.2, 0.14], [0.17, 0.25], [0.13, 0.34], [0.09, 0.38]], r: 0.2, mid: 0.17, h: 0.38, sides: 18 },
-  balloon: { p: [[0.10, 0], [0.2, 0.04], [0.285, 0.15], [0.31, 0.28], [0.285, 0.41], [0.2, 0.52], [0.10, 0.56]], r: 0.31, mid: 0.28, h: 0.56, sides: 22 },
+  balloon: { p: [[0.10, 0], [0.2, 0.04], [0.285, 0.15], [0.31, 0.28], [0.285, 0.41], [0.2, 0.52], [0.10, 0.56]], r: 0.31, mid: 0.28, h: 0.56, sides: 30 },
   box: { p: [[0.17, 0], [0.2, 0.03], [0.205, 0.19], [0.2, 0.35], [0.17, 0.38]], r: 0.16, mid: 0.19, h: 0.38, sides: 4 },
   drop: { p: [[0.10, 0], [0.18, 0.05], [0.205, 0.14], [0.18, 0.25], [0.12, 0.35], [0.06, 0.43]], r: 0.205, mid: 0.15, h: 0.43, sides: 18 },
 };
@@ -92,7 +92,7 @@ function model(o: LanternLook): Geo {
   if (o.scarf) { g.tube(circle(0.105, 12).map((p) => [p[0], 0.475 + p[1] * 0.06, p[1]] as V3), 0.034, { closed: true, sides: 7, color: o.scarf, kind: 'cloth', joint: j.chest }); g.box(0.06, 0.17, 0.02, { color: o.scarf, kind: 'cloth', bevel: 0.006, joint: j.chest }).move(0.06, 0.29, 0.13); }
   // head: ribs of bamboo under paper, lacquer rings, a wire handle
   const rot = H.sides === 4 ? Math.PI / 4 : 0;
-  g.lathe(H.p.map(([r, y]) => [r, y0 + 0.03 + y] as V2), { sides: H.sides, color: o.paper, kind: 'glass', crease: H.sides === 4 ? 20 : 80, joint: j.head, line: 'bold' }).rotY(rot);
+  g.lathe((H.sides < 5 ? H.p : curve(H.p.map(([r, y]): V3 => [r, y, 0]), H.p.length * 2)).map((p) => [p[0], y0 + 0.03 + p[1]] as V2), { sides: H.sides, color: o.paper, kind: 'glass', crease: H.sides === 4 ? 20 : 80, joint: j.head, line: 'bold' }).rotY(rot);
   for (const [r, y, h] of [[H.p[0][0] + 0.012, 0, 0.034], [H.p[H.p.length - 1][0] + 0.012, H.h + 0.026, 0.034]] as const) g.cyl(r, r, h, { sides: H.sides === 4 ? 4 : 16, color: LACQUER, kind: 'wood', joint: j.head, bevel: 0.006 }).rotY(rot).move(0, y0 + y, 0);
   if (!o.hat || o.hat === 'none') g.tube(curve([[-0.06, 0, 0], [-0.045, 0.06, 0], [0.045, 0.06, 0], [0.06, 0, 0]], 8), 0.006, { sides: 4, color: LACQUER, joint: j.head, line: 'thin' }).move(0, y0 + H.h + 0.055, 0);
   // face: two ink drops, a small mouth

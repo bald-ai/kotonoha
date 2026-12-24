@@ -64,6 +64,8 @@ export class Reveal {
   /** 0 = blank, 1 = everything reached; for things that should follow the flood (a river starting to run). */
   progress(ch: number): number { const open = this.b[ch * 2] > 0; if (this.t[ch] < 0) return this.a[ch * 4 + 3] >= FAR ? 1 : 0; const u = this.t[ch] / this.dur[ch]; return open ? u : 1 - u; }
 
+  /** The flood that set out last, for what flies up behind it (Flecks): xyz, reach in metres, seconds since it began, seconds it takes. A drain, or a little patch, is none. */
+  readonly front = new Float64Array(6);
   /** Colour spreads out from `at` until it is `reach` metres wide. */
   flood(ch: number, at: V3, o: { seconds?: number; reach?: number; strength?: number } = {}): Promise<void> { return this.run(ch, at, o.seconds ?? 3.4, o.reach ?? 45, o.strength ?? 1); }
   /** Colour is blown away, starting at `at`. */
@@ -76,7 +78,8 @@ export class Reveal {
     this.a[i] = at[0]; this.a[i + 1] = at[1]; this.a[i + 2] = at[2]; this.a[i + 3] = this.r0[ch];
     this.b[ch * 2] = strength; this.lift[ch] = 1;
     this.t[ch] = 0; this.dur[ch] = seconds; this.reach[ch] = reach;
-    this.pack(ch);
+    this.pack(ch); const f = this.front;
+    if (strength > 0 && reach >= 2.5) { f[0] = at[0]; f[1] = at[1]; f[2] = at[2]; f[3] = reach; f[4] = 0; f[5] = seconds; }
     return new Promise((r) => { this.done[ch] = r; });
   }
   private finish(ch: number): void {
@@ -97,7 +100,7 @@ export class Reveal {
   static practise(): void { const r = (Reveal.stage ??= new Reveal()); if (r.t[3] < 0) { void r.flood(3, [0.1, 0.2, 0.3], { seconds: 0.7 }); void r.drain(4, [0.1, 0.2, 0.3], { seconds: 0.9 }); r.tint(0, r.b[0] > 0.4 ? 0.13 : 0.77); r.glow(5, r.glowTo[5] > 0.5 ? 0.01 : 0.93); } r.update(1 / 60); }
   private static stage: Reveal | null = null;
   update(dt: number): void {
-    const { a, b, t, glowNow, glowTo } = this;
+    const { a, b, t, glowNow, glowTo, front } = this; if (front[5] > 0) { front[4] += dt; if (front[4] > front[5] + 2.2) front[5] = 0; }
     for (let c = 0; c < CHANNELS; c++) {
       if (glowNow[c] !== glowTo[c]) { glowNow[c] = Math.abs(glowNow[c] - glowTo[c]) < 0.004 ? glowTo[c] : damp(glowNow[c], glowTo[c], 8, dt); this.pack(c); }
       if (this.tintTo[c] >= 0 && t[c] < 0) { const w = this.tintTo[c]; b[c * 2] = Math.abs(b[c * 2] - w) < 0.004 ? w : damp(b[c * 2], w, 1.6, dt); if (b[c * 2] === w) this.tintTo[c] = -1; }

@@ -29,7 +29,7 @@ async function main(): Promise<void> {
   const game = installGame(app), ui = installUI(app, game);
   installFx(app, game);
   game.attach(ui);
-  const wishes = () => { const s = settings.get(); game.prefs.help = s.help; game.prefs.brush = s.brush; ink.pad.reducedMotion = settings.calm; };
+  const wishes = () => { const s = settings.get(); game.prefs.help = s.help; game.prefs.brush = s.brush; ink.pad.reducedMotion = settings.calm; app.flecks.amount = settings.calm ? 0.25 : 1; app.lens.on = !settings.calm && !params.whole; };
   wishes(); bus.on('settings', wishes);
   if (!isPersonal()) installPostcard(app, () => ui.menu.show('postcard')); // a tool for him who tries the game out, not for her
   if (params.tier !== null) app.resize(params.tier);

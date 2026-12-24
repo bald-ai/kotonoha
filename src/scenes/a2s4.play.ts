@@ -22,7 +22,7 @@ import type { Voice } from '../game/speech';
 import { ink } from '../ink/app';
 import type { InkGlyphs } from '../ink';
 import type { V3 } from '../kit/geo';
-import { afloat, fireflies } from '../kit/nature';
+import { afloat, fireflies, near } from '../kit/nature';
 import { CHICKENS, cutRibbon, GATE_SIGN, ribbonSolved, STONE_KANA, type RibbonPiece } from '../lang/ribbon';
 import { loadFonts } from '../ui/fonts';
 import { Crocs } from './a2s1.cast';
@@ -86,6 +86,7 @@ export class Play {
     // people on their way to the fireworks. Not lanterns alone on the water: that would be a farewell to the dead
     afloat(ctx, { boats: true, path: [[40, 0.15, -18], [27, 0.15, -13], [16, 0.15, -12.4], [2, 0.15, -14.5], [-15, 0.15, -18]], word: ch('いる'), count: 5, seconds: 460, width: 1.8, size: 0.40 });
     afloat(ctx, { boats: true, path: [[-28, 0.15, -23], [-8, 0.15, -21], [10, 0.15, -22], [34, 0.15, -27]], word: ch('いる'), count: 5, seconds: 560, width: 2.2, size: 0.38, seed: 5 });
+    near(ctx, SHOTS.out, { kind: 'pine', corner: 'tr', reach: 0.78, share: 0.34, word: ch('いる'), seed: 9 });      // the last picture looks past a branch
     afloat(ctx, { boats: true, path: [[40, 0.15, 7.5], [30, 0.15, 5.6], [22.6, 0.15, 3.4]], word: ch('いる'), count: 2, seconds: 280, width: 0.8, size: 0.44, seed: 3 });
     fireflies(ctx, { at: [0, 1.6, -2], size: [20, 2.2, 9], count: 34, word: ch('いる') });
 

@@ -69,8 +69,13 @@ export const U = {
   uTop: { value: new Vector3(0.24, 0.44, 0.69) },
   uLowC: { value: new Vector3(1, 0.84, 0.58) },
   uHorizon: { value: 0.545 },
-  /** x = mood.melt, yz = how far the sky has moved with the camera */
+  /** x = stars, y = torn clouds in the shared sky, z = wet ground */
+  uSkyX: { value: new Vector4(0, 0, 0, 0) },
+  /** x = mood.melt, yz = how far the sky has moved with the camera, w = mood.beams */
   uAirSky: { value: new Vector4(1, 0, 0, 0) },
+  /** Outlines and the light (look.ts, EDGE and COMPOSITE): towards the light on the picture, how much is painted with light, how much thinner. */
+  uRim: { value: new Vector4(0, 0, 0, 0) },
+  uRimC: { value: new Vector3(1, 1, 1) },
   tA: { value: null as Tex },
   tB: { value: null as Tex },
   tE: { value: null as Tex },

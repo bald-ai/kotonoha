@@ -17,9 +17,9 @@ import { Hill } from '../scenes/a1s3.hill';
 
 /** Name → how to make one, height for the camera, most triangles allowed. */
 export const CAST: Record<string, { make: (w: number) => Actor; h: number; tris: number }> = {
-  courier: { make: () => new Courier(), h: 1.12, tris: 6600 },
-  courier3: { make: () => new Courier().wearing('back'), h: 1.12, tris: 6600 },
-  prologue: { make: () => new Courier({ dark: true }), h: 1.1, tris: 6600 },
+  courier: { make: () => new Courier(), h: 1.12, tris: 7700 },
+  courier3: { make: () => new Courier().wearing('back'), h: 1.12, tris: 7700 },
+  prologue: { make: () => new Courier({ dark: true }), h: 1.1, tris: 7700 },
   fox: { make: () => new Fox(), h: 0.80, tris: 1500 },
   koishi: { make: (word) => new SmallStone({ word }), h: 0.56, tris: 2600 },
   koishiGiant: { make: (word) => new SmallStone({ word, giant: true }), h: 0.56, tris: 6000 },

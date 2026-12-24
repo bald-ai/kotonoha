@@ -29,7 +29,7 @@ import { BOARD, dome, SHELL, SIGN_PLATES, Turtle } from './a2s1.turtle';
 import { Lagoon } from './a2s1.water';
 
 /** Before the moon has come back, and after. */
-export const NIGHT = { ...MOODS.moonNight, disc: 0, light: '#6480ae', shade: '#2a3d63', fog: '#8ea8cc', fogNear: 16, fogFar: 95, mist: 0.55, mistTop: 0.4, wind: 0.22, windYaw: 95, sunYaw: -118, sunPitch: 34, horizon: 0, paper: '#b7c3d6' };
+export const NIGHT = { ...MOODS.moonNight, disc: 0, wet: 0.6, light: '#6480ae', shade: '#2a3d63', fog: '#8ea8cc', fogNear: 16, fogFar: 95, mist: 0.55, mistTop: 0.4, wind: 0.22, windYaw: 95, sunYaw: -118, sunPitch: 34, horizon: 0, paper: '#b7c3d6' };
 /** The moon is back, and with it the white of everything that has no name yet. */
 const MOONLIT = { light: '#93aed6', shade: '#374f7c', fog: '#a9c0dc', paper: '#f3f1ea' }, DAYLESS = { paper: '#fbf7ed' };
 /** Beyond the pier there is nothing yet. */

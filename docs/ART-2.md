@@ -1,0 +1,47 @@
+# ART 2: a picture for the wall in every place
+
+Owner: art director. Begun 2026-12-24 18:30. His words: "visuals!!!". ART-REVIEW.md asks whether anything is wrong; this page asks what would make somebody stop and look. The bar: every place has at least one picture somebody would hang on a wall.
+Order: effect for the whole game per hour of work. Shared things first, each with a sheet of all 19 places before and after (`tools/places.mjs`).
+Budget stays: 80 draw calls, 300,000 triangles, 3 full-screen passes with 16 reads. "Cost" is what a change adds.
+
+## The camera grammar
+
+Asked for by the judge of 24 December ("she is tiny in a wide picture for many steps") and the lead. The pictures that made testers laugh or cry are the closest ones, so the whole game now follows one rule and no scene has to call anything. `src/core/lens.ts` is the director, `src/core/camera.ts` holds the camera, `src/core/thicket.ts` knows what could stand in the way.
+
+| Moment | Picture |
+|---|---|
+| She arrives | the whole picture, until she does something |
+| She walks | the camera goes with her, half way in |
+| She uses a thing, somebody speaks | she and the thing; she is about a fifth of the picture |
+| A right answer, a joke, a thing that acts out its word | closer, a gentle move |
+| Colour floods out | back to the whole picture, as fast as the wave |
+| Nobody does anything for five seconds | everything again: thinking needs it |
+| A hint | the whole picture first, then the finger |
+
+- It moves only inside the picture the scene has composed: whatever comes into view lies in the authored shot.
+- Pointing at a side opens the picture to that side, from her to the rim. She is never lost, and nothing is out of reach.
+- It does not go so near that grass, a trunk or a roof hides her.
+- Left alone: shots with a fixed eye, cutscenes, looking stones, shots with `near: false` (stages, faces of giants), the setting "less movement".
+- Scenes can ask: `ctx.app.lens.look(at, seconds)` = something happens there; `ctx.app.lens.wide(seconds)` = show everything.
+
+## The list
+
+| # | What | Why it lifts the game | Where | Cost | State |
+|---|---|---|---|---|---|
+| 1 | **The camera grammar** above | In a picture of 720 lines she was about 50 high and is about 140 now: her face, her hands and every reaction are seen | all places | 0 | built |
+| 2 | **The flood is a small wonder.** Crumbs of the very colour that arrives lift off the things and turn in the wind, gold dust along the wet front, colours come wet and deep and settle | The heart of the game, seen about 150 times | all floods | 1 draw call, only while a flood runs | built |
+| 3 | **Lines that know the light.** The outline that faces sun or moon is thin and broken, golden in the evening, silver at night; the one in the shade is full | A painter leaves the lit edge open: that makes a drawing glow | all places | 0 reads | built |
+| 4 | **White pictures with three depths:** far things in one pale wash, the middle in line, the near in full black | In white, I-4, IV-1 and II-3 were nets of lines of one strength | all places in white | 0 | built |
+| 5 | **Snow with mica** (雲母摺り). Tiny sparks that come and go as the picture moves | Acts III and IV are snow, and it was one flat blue | 9 places | arithmetic | built |
+| 6 | **A sky that lives.** Torn clouds that drift, silver where the moon is; stars that are cut, not dotted | A plain blue wall stood behind Acts II and III | 8 places | 2 reads in the sky | built |
+| 7 | **Pigment, not colour.** Broad flat-brush strokes in large planes, warm where light falls, cool in the shade | Flat areas are the last thing that looks like a computer | all places | 1 read | built |
+| 8 | **Light through mist:** soft slanting bands, anchored in the world | Depth and weather in every wide picture | 12 places | 2 reads where there is mist | built |
+| 9 | **Wet ground.** After rain and beside the water the sky lies in the hollows, the moon runs over the stones towards us, every lantern has its own broken streak | Night pictures get a second light, and the ground stops being empty | I-5, II-1, II-2, II-3 | arithmetic and 1 read, only where it is wet | built |
+| 10 | **Something near.** A dark branch, reeds, a snowy twig, large, at the edge, moving a little against the rest (Hiroshige's plum branch) | Depth for the price of one shape | III-3, II-4 done; prologue, III-2, III-4, IV-2 to do | 1 draw call each | begun |
+| 11 | **Light that falls out of windows:** panes of gold on the snow | Warmth is the feeling of Act III | III-2, III-3, III-4, prologue, IV-4 | 0 to 1 draw call | |
+| 12 | **I-5, the last picture:** the moon framed by the gate and running over wet stones | The act ended on dark grey doors | I-5 | 0 | built |
+| 13 | **Faces near the camera:** round hat brims, soft light on paper cheeks, breath on the pane | The lens brings faces near now | puppets | small | |
+| 14 | **II-1's board and I-4's wide picture:** fewer things of one size, one large quiet shape | The two weakest wide pictures | II-1, I-4 | less than now | |
+| 15 | **Something always passes by:** one leaf, a pair of geese, a cat on a wall, snow sliding off a roof, every 20 to 40 s | A picture that waits for her looks alive | all places | 0 to 1 draw call | |
+
+## Log

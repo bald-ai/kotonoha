@@ -1,7 +1,7 @@
 /** Light halos and weather: see-through things, one draw call per kind, all motion in the vertex shader. */
 import { BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, Vector2, Vector3, Vector4, type RawShaderMaterial, type Scene } from 'three';
 import { rgb, rng, type Col, type V3 } from '../kit/geo';
-import { DRIFT_FRAG, DRIFT_VERT, DROP_FRAG, DROP_VERT, HALO_FRAG, HALO_VERT } from './look';
+import { DRIFT_FRAG, DRIFT_VERT, DROP_FRAG, DROP_VERT, FLECK_FRAG, FLECK_VERT, HALO_FRAG, HALO_VERT, PASS_FRAG, PASS_VERT } from './look';
 import { fxMaterial, paintMaterial, U } from './materials';
 import { Live } from './live';
 import type { Reveal } from './reveal';
@@ -137,6 +137,49 @@ export class Weather {
   /** Back to where it was when the game started: pictures for tests can be repeated exactly. */
   rewind(): void { this.seen = 0; for (const i of this.items) i.drift.set(0, 0); }
   get meshes(): Mesh[] { return this.items.map((i) => i.mesh); }
+}
+
+/** Crumbs of pigment that fly up behind a flood (FLECK_VERT in look.ts). One draw call, and only while one is on its way. */
+export class Flecks {
+  readonly mesh: Mesh;
+  /** Share of them that is shown: less for players who want it calm. */
+  amount = 1;
+  private readonly from = new Vector4();
+  private readonly run = new Vector4();
+  constructor() {
+    const g = quad(), r = rng(41), n = 2200, seed = new Float32Array(n * 4); for (let i = 0; i < seed.length; i++) seed[i] = r();
+    g.setAttribute('seed', new InstancedBufferAttribute(seed, 4)); g.instanceCount = n;
+    this.mesh = still(new Mesh(g, fxMaterial(FLECK_VERT, FLECK_FRAG, { uFrom: { value: this.from }, uRun: { value: this.run }, tA: U.tA, uEye: U.uEye, uPan: U.uPan, uAspect: U.uAspect, uWind: U.uWind, uNight: U.uNight, ...FX }))); this.mesh.visible = false;
+  }
+  update(front: Float64Array | null): void {
+    const on = !!front && front[5] > 0; if (this.mesh.visible !== on) this.mesh.visible = on;
+    if (on) { this.from.set(front[0], front[1], front[2], front[3]); this.run.set(front[4], front[5], this.amount, 0); }
+  }
+}
+
+/**
+ * Something always passes by: every half minute or so wild geese cross the sky in a hooked line, at night sometimes a star falls instead. They fly 300 m away, so
+ * mountains, roofs and rooms hide them by themselves. One drawing, and only while something is there.
+ */
+export class Passing {
+  readonly mesh: Mesh;
+  private readonly at = new Vector4(); private readonly go = new Vector4(); private readonly dice = rng(77); private wait = 21; private long = 0;
+  constructor() {
+    const g = quad(), r = rng(9), n = 7, seed = new Float32Array(n * 4); for (let i = 0; i < n; i++) { seed[i * 4] = i; for (let k = 1; k < 4; k++) seed[i * 4 + k] = r(); }
+    g.setAttribute('seed', new InstancedBufferAttribute(seed, 4)); g.instanceCount = n;
+    this.mesh = still(new Mesh(g, fxMaterial(PASS_VERT, PASS_FRAG, { uAt: { value: this.at }, uGo: { value: this.go }, uInk: U.uInk, tA: U.tA, ...FX }))); this.mesh.visible = false;
+  }
+  /** A new place: nothing is in the air yet. */
+  arrive(): void { this.mesh.visible = false; this.wait = 16 + this.dice() * 14; this.go.z = 0; }
+  /** free: nothing else is going on that wants to be looked at. */
+  update(dt: number, eye: Vector3, fwd: Vector3, right: Vector3, up: Vector3, fov: number, aspect: number, night: number, free: boolean): void {
+    if (this.mesh.visible) { if ((this.go.z += dt) > this.long) { this.mesh.visible = false; this.wait = 32 + this.dice() * 30; } return; }
+    if ((this.wait -= dt) > 0 || !free) return;
+    const r = this.dice, tall = 600 * Math.tan((fov * Math.PI) / 360), s = tall / 10, star = night > 0.6 && r() < 0.45, side = r() < 0.62 ? -1 : 1; // (geese that come home fly to the left)
+    const x = star ? (r() - 0.5) * aspect * 5 - side * 1.6 : -side * (aspect * 5 + 1.2), y = star ? 3.4 + r() * 1.3 : 2.5 + r() * 1.6, dy = star ? -0.42 - r() * 0.25 : (r() - 0.72) * 0.16, l = Math.hypot(1, dy);
+    this.at.set(eye.x + fwd.x * 300 + (right.x * x + up.x * y) * s, eye.y + fwd.y * 300 + (right.y * x + up.y * y) * s, eye.z + fwd.z * 300 + (right.z * x + up.z * y) * s, s);
+    this.go.set(side / l, dy / l, 0, star ? 1 : 0); this.long = star ? 0.85 : (aspect * 10 + 5) / 0.95; this.mesh.visible = true;
+  }
 }
 
 /** The answer to every click, in the very next picture: a drop of ink. */
