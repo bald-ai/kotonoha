@@ -200,5 +200,15 @@ Compared: `git diff 6353998..main` (src, STORY, docs/acts, docs/design), and wha
 ### Looked at in pictures (from the builders' runs of tonight, 21:00 to 22:00)
 a2d from the stall to the first round of the toy: every plate, both notes, the lantern そば from top to bottom, the rabbit's ears in the moon · a3d: train, wire with the whole word, signal ストップ and トップ, lever 上 下, plate 車, the yellow car · the mountain page: all place signs, 言ノ葉 from top to bottom, the seal ことのは in two columns from the right · four prints. All right side up, in the right script, nothing cut off.
 
+### The last look (25 December, 00:50, main at 65475287)
+Main was compared with everything I had read, at 22:44, 23:32, 23:43, 00:31 and 00:50. Nothing in Japanese that is shown or spoken is on it unsigned. New since the tables above, all read:
+- `src/fx/matter.ts`, what a word does to water, snow, wood, stone: signs as keys only, nothing shown, nothing spoken.
+- a2d counts the first ten lights by the old way of counting, ひ ふ み よ い む な や こ と: right (only the notes of the signs sound).
+- `pic.train.a` "One very long word." and `pic.d2moon.a` "Found.": both true to しりとり and みつけた.
+- おりがみ (origami): the word is as it was, its explanation is now "A paper cat and a paper fish.": ok.
+- The five corrections are all on main.
+
+The fourteen lights are **not** on main. Their branch, read at 00:32, brings no new Japanese: it only waits for かわ and ひ.
+
 ### What I did not check
 Pictures of the forks, III-4, II-1 to II-F and IV-2 in tonight's state, and small signs (ャ ッ) of a name on the mountain page: read in the code only. English lines only where they say something about Japanese.
