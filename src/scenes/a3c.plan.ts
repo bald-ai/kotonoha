@@ -27,7 +27,7 @@ export const P = {
   bench: [-37.2, 0, 0.1] as V3, benchTop: 0.46, stand: [-34.6, 0, -0.9] as V3, beruOut: [-31.6, 0, -0.1] as V3, step: [-34.9, 0, 0.9] as V3, lampOut: [-39.6, 0, -0.9] as V3,
   // ── the hall
   inDoor: [-9.55, 0, 0.6] as V3, outDoor: [9.6, 0, 0.6] as V3, enter: [-8.7, 0, 0.7] as V3,
-  desk: [-5.6, 0, -1.5] as V3, beru: [-1.95, 0, -0.55] as V3, beruDesk: [-6.7, 0, -1.2] as V3,
+  desk: [-5.6, 0, -1.5] as V3, beru: [-1.95, 0, -0.55] as V3, beruDesk: [-6.7, 0, -1.2] as V3, /** while things come down the chute */ beruCounter: [8.55, 0, 0.1] as V3,
   stove: [0, 0, -2.7] as V3, stoveH: 2.9, /** where the handle goes */ crank: [-0.98, 0.95, -1.62] as V3,
   ladder: [-8.6, 0, -1.15] as V3, rope: [9.28, 0, -1.15] as V3,
   /** The five metres of nothing. */ gapL: [-2.75, G1, -1.7] as V3, gapR: [2.75, G1, -1.7] as V3,

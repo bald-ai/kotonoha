@@ -31,7 +31,8 @@ export class Chute {
   private readonly goods: Goods[] = []; private readonly item = new Map<string, Item>(); private order: string[] = []; private now: Item | null = null; private id = ''; private stamps!: InstancedMesh; private brolly!: Mesh; private board!: Mesh; private glyphs!: InkGlyphs; private readonly face: number[] = []; private numeral = -1; private print = -1; private name: number[] = [];
   /** How far each stamp is on its way (0 = in its place), and how hard it has just come down. */ private readonly go = new Float32Array(ALL.length); on = false; busy = false; private done = false; private idle = 0; private readonly row = new Float32Array(8); private tried = 0;
   constructor(readonly p: Parts, readonly play: Play, readonly sky: Sky) {}
-  private get save(): Save { return store.section('a3c.chute', () => ({ seed: 0, n: 0, lit: 0, round: 0, have: FIRST.join('') }) as unknown as Record<string, unknown>) as unknown as Save; }
+  private kept: Save | null = null;
+  private get save(): Save { return (this.kept ??= store.section('a3c.chute', () => ({ seed: 0, n: 0, lit: 0, round: 0, have: FIRST.join('') }) as unknown as Record<string, unknown>) as unknown as Save); }
   get have(): string[] { return [...this.save.have]; }
 
   async build(): Promise<void> {
@@ -53,7 +54,7 @@ export class Chute {
 
   /** The evening begins, or goes on where it stopped. */
   begin(live: boolean): void {
-    const S = this.save, { ctx } = this.p; if (!S.seed) { S.seed = 1 + Math.floor((game.app.time ?? 1) * 1000) % 100000; store.touch(); } this.order = evening(S.seed); this.on = true; for (const g of this.goods) g.mesh.visible = true; this.stamps.visible = true; this.board.visible = true; this.glyphs.setOpacity(this.numeral, 0); for (let i = 0; i < S.lit; i++) this.sky.lit(this.house(i), 1); if (live) { this.busy = true; void ctx.wait(1.6).then(() => { this.play.toy = 40; void this.p.ctx.player.walkTo([4.15, 0, 0.35], { face: [6, -1] as never }); return ctx.wait(1.4); }).then(() => { void this.p.g.tell('d3c.next'); return this.next(); }); } else void this.next(true);
+    const S = this.save, { ctx } = this.p; if (!S.seed) { S.seed = 1 + Math.floor((game.app.time ?? 1) * 1000) % 100000; store.touch(); } this.order = evening(S.seed); this.on = true; for (const g of this.goods) g.mesh.visible = true; this.stamps.visible = true; this.board.visible = true; this.glyphs.setOpacity(this.numeral, 0); for (let i = 0; i < S.lit; i++) this.sky.lit(this.house(i), 1); if (live) { this.busy = true; void ctx.wait(1.6).then(() => { this.play.toy = 40; void this.p.ctx.player.walkTo([4.15, 0, 0.35], { face: [6, -1] as never }); void this.p.beru.walkTo(P.beruCounter, { speed: 1.6, face: -0.6 }); return ctx.wait(1.4); }).then(() => { void this.p.g.tell('d3c.next'); return this.next(); }); } else void this.next(true);
   }
   /** The windows do not light up from left to right, as in a row of buttons, but here and there, as in a valley. */
   private house(i: number): number { return (i * 17 + 5) % HOUSES.length; }

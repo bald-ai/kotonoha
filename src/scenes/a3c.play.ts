@@ -39,7 +39,7 @@ export class CountedBeru extends Beru {
 }
 export interface Parts { ctx: SceneCtx; g: Stage; L: Lights; T: Tags; cats: LostCats; beru: CountedBeru; rabbit: Rabbit; goods: Goods; umb: Umbrellas; hall: Hall; out: Out; sky: Sky; sm: Small }
 const v = new Vector3(), BENCH: V3 = [P.bench[0] + 0.1, P.benchTop + 0.02, P.bench[2] + 0.04], EDGE: V3 = [-3.05, G1, -1.72], MOUTHSIDE: V3 = [4.75, G1, -1.75], TOPCAT: V3 = [2.75, LEDGE, -3.62], ONDESK: V3 = [P.desk[0] - 0.55, 0.98, P.desk[2] + 0.02];
-type Need = 'door' | 'over' | 'pour' | 'up' | 'staff' | 'fly' | 'one' | 'two' | 'cat';
+type Need = 'door' | 'enter' | 'over' | 'pour' | 'up' | 'staff' | 'fly' | 'one' | 'two' | 'cat';
 
 export class Play {
   /** A show is running. */ busy = false; readonly her: Courier; readonly beru: Voice; private bridge!: NavPiece; private ropeLink!: NavPiece; private top!: NavPiece; private view = ''; private viewT = 0; inHand = false; /** Seconds for which the picture stays at the counter after she has used a stamp there. */ toy = 0; private still = 0; private flatT = 0; private flight = -1; private moonT = -1; private counted = 0;
@@ -50,7 +50,7 @@ export class Play {
   mark(f: string): void { this.p.g.mark(f); }
   get inside(): boolean { return this.her.pos.x > -20; }
   /** What stands between her and the end. */
-  need(): Need | null { return !this.is('in') ? 'door' : !this.is('over') ? 'over' : !this.is('handle') ? 'pour' : !this.is('up') ? 'up' : !this.is('staff') ? 'staff' : !this.is('flown') ? 'fly' : !this.is('one') ? 'one' : !this.is('two') ? 'two' : !this.is('end') ? 'cat' : null; }
+  need(): Need | null { return !this.is('in') ? 'door' : !this.inside && !this.is('over') ? 'enter' : !this.is('over') ? 'over' : !this.is('handle') ? 'pour' : !this.is('up') ? 'up' : !this.is('staff') ? 'staff' : !this.is('flown') ? 'fly' : !this.is('one') ? 'one' : !this.is('two') ? 'two' : !this.is('end') ? 'cat' : null; }
 
   // ───────────────────────────────────────── what is there
 
@@ -87,6 +87,7 @@ export class Play {
   private hints(): void {
     const { g, T } = this.p, put = (t: Tag, s: string) => async (): Promise<void> => { await this.until(() => !this.busy); if (g.has(s)) await g.bring(t, s); }, add = (id: Need, o: Omit<Puzzle, 'id' | 'open'>): void => g.hint({ id, open: () => this.need() === id, ...o }), at = (t: Tag) => ({ pos: t.pos });
     add('door', { look: () => ({ at: at(this.tagCat), thing: 'cat with a paper tag' }), think: () => ({ a: at(T.get('mat')), aName: 'tag on the doormat', b: at(this.tagCat), bName: 'cat' }), sign: () => '枚', show: put(this.tagCat, '枚'), about: { verb: 'count', needs: ['枚'], kanji: true, funny: 'a flat cat strolls under a door' } as never });
+    add('enter', { look: () => ({ at: [P.door[0], 1.2, P.door[2]], thing: 'open door' }), show: () => this.door() });
     add('over', { look: () => ({ at: at(this.tagCat), thing: 'cat at the edge' }), think: () => ({ a: at(T.get('ski')), aName: 'tag under the ski', b: at(this.tagCat), bName: 'cat' }), sign: () => '本', show: async () => { await put(this.tagCat, '本')(); await this.her.walkTo([3.6, G1, -1.72]); }, about: { verb: 'count', needs: ['本'], kanji: true, funny: 'a cat of five metres, she walks on it' } as never });
     add('pour', { look: () => ({ at: at(this.tagCat), thing: 'cat at the big pipe' }), think: () => ({ a: at(T.get('coffee')), aName: 'tag under the cup', b: at(this.tagCat), bName: 'cat' }), sign: () => '杯', show: put(this.tagCat, '杯'), about: { verb: 'count', needs: ['杯'], kanji: true, funny: 'a cat is poured through a pipe' } as never });
     add('up', { look: () => ({ at: at(this.tagRabbit), thing: 'rabbit between the birds' }), think: () => ({ a: [P.perch[0] + 0.9, P.perch[1] - 0.2, P.perch[2] + 0.3], aName: 'tags of the birds', b: at(this.tagRabbit), bName: 'rabbit' }), sign: () => '羽', show: async () => { if (this.tagRabbit.stamp !== '羽') await put(this.tagRabbit, '羽')(); else await this.ride(); }, about: { verb: 'count', needs: ['羽'], kanji: true, funny: 'a rabbit flies with its ears' } as never });
@@ -266,7 +267,7 @@ export class Play {
   /** The cat has watched all this from the ledger. */
   private async atDesk(s: CatShape): Promise<void> {
     const { cats, ctx, g } = this.p, c = cats.cat, fox = game.foxMind; await cats.become(s, true, { at: ONDESK, yaw: 0.4 }); if (!s) { c.pose('loaf'); return; } if (s !== '匹') { if (s === '本') { c.long = 2.2; audio.sfx('boing'); } await ctx.wait(1); this.line(s); return; }
-    void g.tell('d3c.cat'); await ctx.wait(0.8); void c.do('stretch'); await ctx.wait(2.2); await this.glide(c, [P.desk[0] + 0.9, 0, 0.35], 0.6, 0.4); if (fox.here) { c.nav = ctx.nav; await c.sitOn(fox.body); c.nav = null; } else c.pose('loaf'); this.mark('end'); audio.cue('solved'); this.onEnd(true);
+    void g.tell('d3c.cat'); await ctx.wait(0.8); void c.do('stretch'); await ctx.wait(2.2); await this.glide(c, [P.desk[0] + 0.9, 0, 0.35], 0.6, 0.4); if (fox.here) { await g.fox.sit([P.desk[0] + 1.35, 0, 0.45]); c.nav = ctx.nav; await c.sitOn(fox.body); c.nav = null; void ctx.wait(9).then(() => { c.getUp(); c.pos.y = 0; c.pose('sleep'); g.fox.follow(); }); } else c.pose('loaf'); this.mark('end'); audio.cue('solved'); this.onEnd(true);
   }
 
   // ───────────────────────────────────────── ways in and out
@@ -281,10 +282,10 @@ export class Play {
 
   private async door(): Promise<void> {
     if (!this.is('in')) { void this.her.play('knock'); audio.sfx('knock'); await this.p.ctx.wait(0.7); void this.p.beru.play('scratch'); return; }
-    await this.scene(async () => { const { ctx, g, cats } = this.p; void this.her.walkTo([P.door[0], 0, P.door[2] - 0.9], { free: true }); await ctx.wait(1.0); this.her.place(P.enter, 1.6); if (!this.is('over')) { this.catBack(false); } void cats; this.p.beru.place(P.beru, -0.4); this.p.sky.moonAt('hall'); ctx.cam.cut('main'); this.view = 'main'; g.fox.show([-9.2, 0, 1.2], 1.5); g.fox.follow(); if (!this.is('page')) { this.mark('page'); await ctx.wait(1.2); void this.her.play('look'); await g.tell('d3c.page'); await ctx.wait(0.6); void this.show('low', 2.4); await ctx.wait(1.4); void this.p.beru.play('shake'); void this.rattle(); await ctx.wait(1.4); } });
+    await this.scene(async () => { const { ctx, g, cats } = this.p; void this.her.walkTo([P.door[0], 0, P.door[2] - 0.9], { free: true }); await ctx.wait(1.0); this.her.place(P.enter, 1.6); if (!this.is('over')) { this.catBack(false); } void cats; if (!this.is('handle')) this.p.beru.place(P.beru, -0.4); this.p.sky.moonAt('hall'); ctx.cam.cut('main'); this.view = 'main'; g.fox.show([-9.2, 0, 1.2], 1.5); g.fox.follow(); if (!this.is('page')) { this.mark('page'); await ctx.wait(1.2); void this.her.play('look'); await g.tell('d3c.page'); await ctx.wait(0.6); void this.show('low', 2.4); await ctx.wait(1.4); void this.p.beru.play('shake'); void this.rattle(); await ctx.wait(1.4); } });
   }
   private async goOut(): Promise<void> { await this.scene(async () => { this.morph.goal = SELF; this.tagHer.set(null); this.her.place([P.door[0], 0, -0.5], 0); this.p.sky.moonAt('out'); this.p.ctx.cam.cut('out'); this.view = 'out'; this.p.g.fox.show([P.door[0] - 0.8, 0, 0.2], 0); this.p.g.fox.follow(); await this.p.ctx.wait(0.2); }); }
-  private async leave(): Promise<void> { const { ctx, hall, beru, g } = this.p; this.busy = true; this.morph.goal = SELF; this.tagHer.set(null); void beru.play('salute'); audio.sfx('creak'); await ctx.tween(0.6, (k) => { hall.exit.rotation.y = Math.PI / 2 - 1.5 * k; }, ease.out); void this.her.walkTo([P.outDoor[0] + 1.2, 0, P.outDoor[2]], { free: true }); await ctx.wait(0.9); await g.next(); }
+  private async leave(): Promise<void> { const { ctx, hall, beru, g } = this.p; this.busy = true; this.morph.goal = SELF; this.tagHer.set(null); void beru.play('salute'); audio.sfx('creak'); await ctx.tween(0.6, (k) => { hall.exit.rotation.y = Math.PI / 2 - 1.5 * k; }, ease.out); void this.her.walkTo([P.outDoor[0] + 1.2, 0, P.outDoor[2]], { free: true }); await ctx.wait(0.9); await g.next(); this.busy = false; }
 
   /** In an arc through the air. */
   private async glide(a: { pos: Vector3 }, to: V3, seconds: number, up = 0): Promise<void> { const x = a.pos.x, y = a.pos.y, z = a.pos.z; await this.p.ctx.tween(seconds, (k) => { a.pos.set(x + (to[0] - x) * k, y + (to[1] - y) * k + up * Math.sin(k * Math.PI), z + (to[2] - z) * k); }, ease.inOut); }
@@ -295,7 +296,7 @@ export class Play {
     const { ctx, hall, beru, rabbit, umb, T, L, goods, out } = this.p, R = ctx.reveal; R.set(C.out, this.is('out') ? 1 : 0); if (this.is('out')) L.on[LG.out] = 1; umb.visible = false; R.set(C.glass, 1); R.set(C.litSky, 1); R.set(C.valley, 1);
     if (this.is('in')) { hall.door.rotation.y = 1.75; out.key.visible = false; beru.place(P.beru, -0.4); } else beru.place(P.beruOut, -0.7); if (this.is('over')) { this.ropeLink.on = true; hall.rope.scale.y = 1; } if (this.is('handle')) void this.light(false); if (this.is('out')) R.set(C.cat, 1);
     rabbit.place(this.is('up') ? [-3.4, LEDGE, -3.5] : P.rabbit, this.is('up') ? 0.4 : 0); if (this.is('up')) this.tagRabbit.show(false); if (this.is('staff')) { this.doors(1); umb.visible = !this.is('flown'); this.tagKasa.show(true); } SHELVED.forEach((s, i) => { if (this.is(`c.${s.id}`)) R.set(C.thing0 + i, 1); });
-    T.restore(); this.catHomeNow(); if (this.is('flown')) { this.empty(); beru.place(this.is('two') ? [P.beruDesk[0] + 1.6, 0, 0.2] : [0, 0, 0.35], this.is('two') ? 0.6 : Math.PI); this.tagBeru.show(!this.is('two')); if (!this.is('two')) this.tagBeru.set(null); } if (this.is('end')) { const { cats } = this.p; cats.place([P.desk[0] + 0.9, 0, 0.35], 0.6); cats.cat.pose('sleep'); this.tagCat.set('匹'); this.onEnd(false); } void umb; void goods; void WORDS;
+    T.restore(); this.catHomeNow(); if (this.is('flown')) { this.empty(); beru.place(this.is('end') ? P.beruCounter : this.is('two') ? [P.beruDesk[0] + 1.6, 0, 0.2] : [0, 0, 0.35], this.is('end') ? -0.6 : this.is('two') ? 0.6 : Math.PI); this.tagBeru.show(!this.is('two')); if (!this.is('two')) this.tagBeru.set(null); } if (this.is('end')) { const { cats } = this.p; cats.place([P.desk[0] + 0.9, 0, 0.35], 0.6); cats.cat.pose('sleep'); this.tagCat.set('匹'); this.onEnd(false); } void umb; void goods; void WORDS;
   }
   private catHomeNow(): void { const h = this.catHome, { cats } = this.p; if (!cats.shape) { cats.place(h.at, h.yaw); cats.cat.pose(h.pose); } }
 
