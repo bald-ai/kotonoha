@@ -7,7 +7,7 @@ const SKY: Poly = [[30, 30], [1170, 30], [1170, 520], [30, 520]], sun = [662, 30
 const sky: Piece = { f: '日', shape: [SKY],
   right: (g) => { wipe(g, 0, 38, 0, 470, [0, '#3d6a92'], [0.1, '#6b93ab'], [0.24, '#dfe0cf'], [0.42, '#f6e6b8'], [0.72, '#f3b27c'], [1, '#e8836a']); },
   lines: () => {} };
-const disc: Piece = { f: '日', shape: [oval(sun[0], sun[1], sun[2], sun[2], 60)], right: (g) => down(g, sun[1] - sun[2], sun[1] + sun[2], '#d9391f', '#e2542c'), lines: (g) => rim(g, oval(sun[0], sun[1], sun[2], sun[2], 60), { w: 3, seed: 2 }), sway: (g, t, a) => g.translate(0, 26 * (1 - Math.min(1, t / 5)) * a) };
+const disc: Piece = { f: '日', shape: [oval(sun[0], sun[1], sun[2], sun[2], 60)], right: (g) => down(g, sun[1] - sun[2], sun[1] + sun[2], '#d9391f', '#e2542c'), lines: (g) => rim(g, oval(sun[0], sun[1], sun[2], sun[2], 60), { w: 3, seed: 2 }), sway: (g, t, a) => g.translate(0, t ? 26 * (1 - Math.min(1, t / 5)) * a : 0) };
 const BLUE: [string, string, string] = ['#2f5878', '#5d8799', '#b9cbbf'];
 const hills: Poly = [...curve([[20, 470], [90, 432], [170, 452], [250, 424], [340, 456], [420, 436], [560, 466], [700, 440], [800, 458], [930, 420], [1060, 452], [1190, 424]], false, 10), [1190, 560], [20, 560]];
 

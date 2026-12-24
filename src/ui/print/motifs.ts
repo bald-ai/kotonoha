@@ -58,7 +58,7 @@ export function mountain(f: string | undefined, x: number, top: number, base: nu
 
 /** Bands of mist, the oldest trick of the trade: they hide what the painter does not want to draw. */
 export function mist(x: number, y: number, w: number, h: number, seed: number, color = '#f7f1e1', drift = 10): Piece {
-  const r = rand(seed), n = 3, bars: Poly[] = []; for (let i = 0; i < n; i++) { const bw = w * (0.55 + r() * 0.45), bx = x + (w - bw) * r(), by = y + (h * i) / n, bh = h / n + 5, k = bh / 2; bars.push([...oval(bx + bw - k, by + k, k, k, 12, -Math.PI / 2, Math.PI / 2), ...oval(bx + k, by + k, k, k, 12, Math.PI / 2, Math.PI * 1.5)]); }
+  const r = rand(seed), n = Math.max(3, Math.round(h / 11)), bars: Poly[] = []; for (let i = 0; i < n; i++) { const low = i / (n - 1), bw = w * (0.42 + 0.5 * low + r() * 0.16), bx = x + (w - bw) * (0.15 + r() * 0.7), by = y + (h * i) / n, bh = h / n + 3, k = bh / 2; bars.push([...oval(bx + bw - k, by + k, k, k, 12, -Math.PI / 2, Math.PI / 2), ...oval(bx + k, by + k, k, k, 12, Math.PI / 2, Math.PI * 1.5)]); }
   return { bare: true, shape: bars, lines: (g, t, a) => { g.fillStyle = mix('#f5eedd', color, a); g.beginPath(); for (const b of bars) trace(g, b); g.fill(); }, sway: (g, t, a) => g.translate(S(t * 0.25 + seed) * drift * a, 0) };
 }
 
@@ -116,7 +116,7 @@ export const rings = (x: number, y: number, s: number): Piece => ({ bare: true, 
 
 /** Water at night or in rain: short level strokes, longer and thicker towards us. */
 export const ripples = (x0: number, x1: number, y0: number, y1: number, n: number, seed: number): readonly (readonly [number, number, number, number])[] => { const r = rand(seed); return Array.from({ length: n }, () => { const k = Math.pow(r(), 0.8), y = lerp(y0, y1, k); return [lerp(x0, x1, r()), y, lerp(14, 74, k) * (0.6 + r() * 0.7), r() * 9] as const; }); };
-export const drawRipples = (g: G, all: ReturnType<typeof ripples>, t: number, a: number, color: string, w: number, off = 0, drift = 14): void => all.forEach(([x, y, l, s], i) => { const X = x + (a ? S(t * 0.7 + s) * drift * a : 0) + off, d = 1.6 + l * 0.03; ink(g, curve([[X - l / 2, y], [X - l / 4, y - d], [X, y + d * 0.4], [X + l / 4, y - d], [X + l / 2, y]], false, 8), { w: w * (0.6 + l * 0.012), seed: i, color, a: 0.05, b: 0.05 }); });
+export const drawRipples = (g: G, all: ReturnType<typeof ripples>, t: number, a: number, color: string, w: number, off = 0, drift = 14): void => all.forEach(([x, y, l, s], i) => { const X = x + (a ? S(t * 0.7 + s) * drift * a : 0) + off, d = 1.6 + l * 0.03; ink(g, curve([[X - l / 2, y + d * 0.4], [X - l * 0.27, y - d * 0.8], [X, y + d * 0.35], [X + l * 0.25, y - d * 0.7], [X + l / 2, y + d * 0.3]], false, 3.5), { w: w * (0.6 + l * 0.012), seed: i, color, a: 0.05, b: 0.05 }); });
 /** A paper umbrella seen from the side and a little from above: open, ribs, a red ring. */
 export function umbrella(f: string | undefined, x: number, y: number, w: number, tilt: number, tone: [string, string, string] = ['#c0392b', '#f3e3c0', '#8f2a1f'], stick = 0): Piece[] {
   const R0 = (a: number, b: number, c?: number): P => [x + a * w * C(tilt) - b * w * S(tilt), y + a * w * S(tilt) + b * w * C(tilt), c], n = 9, edge: P[] = [], top = curve([R0(-0.5, 0.05, 1), R0(-0.36, -0.13), R0(-0.16, -0.24), R0(0, -0.29, 1), R0(0.16, -0.24), R0(0.36, -0.13), R0(0.5, 0.05, 1)], false, 7);
@@ -137,10 +137,22 @@ export function strawman(f: string | undefined, x: number, y: number, s: number,
 /** Stars, made with the back of the knife. */
 export const stars = (g: G, x0: number, y0: number, w: number, h: number, n: number, seed: number, t: number, color = '#f6ecc9'): void => { const r = rand(seed); for (let i = 0; i < n; i++) { const z = 0.9 + r() * r() * 2.6, x = x0 + r() * w, y = y0 + r() * h, k = 0.6 + 0.4 * S(t * (1 + r() * 2) + i); g.fillStyle = color; g.globalAlpha = Math.max(0.2, k); g.beginPath(); trace(g, oval(x, y, z, z, 8)); g.fill(); } g.globalAlpha = 1; };
 
-/** A flower of fire. k = 0..1: how far it has opened (1 = hanging in the air, over 1 = going out). */
+/**
+ * A flower of fire: rays that bend under their own weight and end in sparks. k = 0..1: how far it has opened, 1..1.6: it hangs, sinks and goes out.
+ * colors: rays outside, sparks, rays inside. line = only what the carver cut.
+ */
 export function burst(g: G, x: number, y: number, r: number, n: number, k: number, colors: readonly string[], line: boolean, seed: number): void {
-  const q = rand(seed), o = Math.min(1, k), sag = Math.max(0, k - 0.5) * r * 0.16; for (let ring = 0; ring < 3; ring++) { const R0 = r * [1, 0.68, 0.36][ring] * Math.pow(o, 0.5), m = Math.round(n * [1, 0.72, 0.4][ring]); for (let i = 0; i < m; i++) { const a = ((i + ring * 0.5) / m) * 6.283 + q() * 0.05, c = C(a), s = S(a), x1 = x + c * R0, y1 = y + s * R0 + sag * (1 + s * 0.4), x0 = x + c * R0 * 0.62, y0 = y + s * R0 * 0.62 + sag * 0.3;
-    if (line) { ink(g, [[x0, y0], [x1, y1]], { w: 1.8, seed: i, a: 0.05, b: 0.9 }); rim(g, oval(x1, y1, r * 0.028, r * 0.028, 10), { w: 1.4 }); } else { ink(g, [[x0, y0], [x1, y1]], { w: 3, seed: i, color: colors[ring % colors.length], a: 0.05, b: 0.9 }); area(g, oval(x1, y1, r * 0.03, r * 0.03, 10), colors[(ring + 1) % colors.length]); } } }
+  const q = rand(seed), o = Math.min(1, k), late = Math.max(0, k - 1), fall = r * (0.16 + late * 0.32); g.save(); g.globalAlpha *= Math.max(0, 1 - late * 1.5);
+  for (let ring = 0; ring < 3; ring++) { const R0 = r * [1, 0.7, 0.4][ring] * Math.pow(o, 0.42), m = Math.round(n * [1, 0.8, 0.5][ring]);
+    for (let i = 0; i < m; i++) {
+      const a = ((i + ring * 0.5) / m) * 6.283 + (q() - 0.5) * 0.07, len = R0 * (0.86 + q() * 0.18), c = C(a), s = S(a), at = (u: number): readonly [number, number] => [x + c * len * u, y + s * len * u + fall * u * u * o]; if (line && (ring === 1 || i % 2)) continue;
+      const from = ring === 2 ? 0.16 : ring ? 0.5 : 0.62, path: Poly = []; for (let j = 0; j <= 8; j++) path.push(at(lerp(from, 1, j / 8)));
+      if (line) { ink(g, path, { w: 1.7, seed: i, a: 0.05, b: 0.7 }); const [u, v] = at(1.05); rim(g, oval(u, v, r * 0.017, r * 0.017, 8), { w: 1.2 }); continue; }
+      ink(g, path, { w: ring ? 2.6 : 3.4, seed: i, color: colors[ring === 2 ? 2 : 0], a: 0.02, b: 0.8 }); if (!ring) ink(g, [at(0.2), at(0.38), at(0.54)], { w: 1.5, seed: i, color: colors[2], a: 0.02, b: 0.05 });
+      const [u, v] = at(1.05), z = r * (ring ? 0.013 : 0.02) * (0.8 + q() * 0.5); area(g, [[u, v - z * 2], [u + z * 0.55, v - z * 0.55], [u + z * 2, v], [u + z * 0.55, v + z * 0.55], [u, v + z * 2], [u - z * 0.55, v + z * 0.55], [u - z * 2, v], [u - z * 0.55, v - z * 0.55]], colors[1]);
+      if (!ring && i % 2) { const [d, e] = at(1.13); area(g, oval(d, e, z * 0.6, z * 0.6, 6), colors[0]); }
+    } }
+  if (!line) for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.283; ink(g, [[x, y], [x + C(a) * r * 0.1, y + S(a) * r * 0.1]], { w: 3, color: colors[1], a: 0.9, b: 0.05 }); } g.restore();
 }
 /** A cat from behind, looking up. */
 export function cat(f: string | undefined, x: number, y: number, s: number, tone: [string, string] = ['#e9e0cc', '#d9903c'], tail = 1): Piece[] {
@@ -153,4 +165,14 @@ export function cat(f: string | undefined, x: number, y: number, s: number, tone
 /** A paper lantern on a stick or a string. */
 export function lantern(f: string | undefined, x: number, y: number, s: number, tone: [string, string] = ['#f7dc8c', '#ee9a3f'], glow = 0): Piece {
   const q = curve([[x - 11 * s, y - 16 * s], [x - 16 * s, y], [x - 11 * s, y + 16 * s], [x + 11 * s, y + 16 * s], [x + 16 * s, y], [x + 11 * s, y - 16 * s]], true, 4); return { ...(f ? { f } : {}), shape: [q], right: (g, t) => { down(g, y - 16 * s, y + 16 * s, tone[0], tone[1]); void t; }, lines: (g, t, a) => { if (glow && a) { const h = g.createRadialGradient(x, y, 4, x, y, glow); h.addColorStop(0, `rgba(250,206,110,${0.5 * a})`); h.addColorStop(1, 'rgba(250,206,110,0)'); area(g, oval(x, y, glow, glow, 24), h); } rim(g, q, { w: 2 * s ** 0.5 }); for (const k of [-8, 0, 8]) ink(g, curve([[x - 14 * s, y + k * s - 1], [x, y + k * s + 2 * s], [x + 14 * s, y + k * s - 1]], false, 5), { w: 1.1 * s ** 0.5 }); area(g, [[x - 9 * s, y - 20 * s], [x + 9 * s, y - 20 * s], [x + 9 * s, y - 16 * s], [x - 9 * s, y - 16 * s]], SUMI); area(g, [[x - 9 * s, y + 16 * s], [x + 9 * s, y + 16 * s], [x + 9 * s, y + 20 * s], [x - 9 * s, y + 20 * s]], SUMI); } };
+}
+
+/** The other side, seen through rain or night: roofs, trees and one tower in a single tone. lit = windows. */
+export function farBank(f: string | undefined, y: number, base: number, seed: number, tone: [string, string], lit = 0, tower = -1): Piece {
+  const r = rand(seed), top: P[] = [[20, y + 6, 1]], win: (readonly [number, number, number])[] = []; let x = 20;
+  while (x < 1180) { const k = r(); if (tower > 0 && x > tower && x < tower + 60) { for (let i = 0; i < 4; i++) { const w = 23 - i * 3.6, t = y - 8 - i * 15; top.push([tower + 34 - w, t, 1], [tower + 34 - w * 0.55, t - 6, 1], [tower + 34 - w * 0.55, t - 15, 1]); } top.push([tower + 33, y - 80, 1], [tower + 35, y - 80, 1]); for (let i = 3; i >= 0; i--) { const w = 23 - i * 3.6, t = y - 8 - i * 15; top.push([tower + 34 + w * 0.55, t - 15, 1], [tower + 34 + w * 0.55, t - 6, 1], [tower + 34 + w, t, 1]); } x = tower + 72; continue; }
+    if (k < 0.5) { const w = 34 + r() * 40, h = 9 + r() * 9; top.push([x, y + 4, 1], [x + w * 0.2, y - h * 0.8], [x + w * 0.28, y - h, 1], [x + w * 0.72, y - h, 1], [x + w * 0.8, y - h * 0.8], [x + w, y + 4, 1]); if (lit) for (let i = 0; i < 2; i++) win.push([x + w * (0.3 + i * 0.32), y + 7, r()]); x += w + r() * 8; }
+    else { const w = 22 + r() * 46, h = 12 + r() * 24, n = Math.max(2, Math.round(w / 13)); for (let i = 0; i <= n; i++) { const u = i / n, v = y - h * Math.sin(Math.PI * lerp(0.08, 0.92, u)) ** 0.7; if (i) top.push([x + w * (u - 0.5 / n), v - 5]); top.push([x + w * u, v, 1]); } x += w + r() * 5; } }
+  const q: Poly = [...curve([...top, [1190, y + 6, 1]], false, 5), [1190, base], [20, base]];
+  return { ...(f ? { f } : {}), shape: [q], right: (g, t) => { down(g, y - 40, base, tone[0], tone[1]); for (const [a, b, k] of win) { g.fillStyle = `rgba(248,206,116,${0.55 + 0.4 * S(t * 1.2 + k * 9)})`; g.fillRect(a, b, 4.5, 6); } }, lines: (g) => ink(g, q.slice(0, -2), { w: 1.5, seed, wob: 0.2, a: 1, b: 1 }) };
 }

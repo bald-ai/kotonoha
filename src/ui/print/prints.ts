@@ -10,8 +10,8 @@ export type On = Record<string, BlockId[]>;
 interface Memory { /** The sheet on the table: field -> blocks. */ table: Record<string, On>; /** Sealed prints. */ hung: Record<string, On>; /** Sheets she has opened. */ seen: string[] }
 const memory = (): Memory => store.section('prints', (): Memory => ({ table: {}, hung: {}, seen: [] }));
 
-/** The sheets lie there in their order, each as soon as she can read it. */
-export function ready(game: GamePort): Sheet[] { const out: Sheet[] = []; for (const s of SHEETS) { if (!s.needs.every((n) => (n === '!done' ? game.climb() === 'done' : knows(game, n)))) break; out.push(s); } return out; }
+/** Every sheet lies there as soon as she can read all of it. (One by one: a place may be passed by, and one missing word must never hold back the rest.) */
+export const ready = (game: GamePort): Sheet[] => SHEETS.filter((s) => s.needs.every((n) => (n === '!done' ? game.climb() === 'done' : knows(game, n))));
 export const more = (game: GamePort): boolean => ready(game).length < SHEETS.length;
 export const table = (id: string): On => (memory().table[id] ??= {});
 export const hung = (id: string): On | null => memory().hung[id] ?? null;

@@ -20,3 +20,4 @@ test('signs made of two are read piece by piece', () => {
   assert.equal(state(wood, ['木', '火']).other, true); assert.equal(state(wood, ['木', '木', '木', '木']).other, true); assert.equal(left(wood, state(wood, undefined).rest), '森');
 });
 test('every block has its name and its remark', () => { for (const s of SHEETS) for (const b of s.blocks) { const n = { 山: 'mountain', 川: 'river', 木: 'tree', 日: 'sun', 月: 'moon', 火: 'fire', 人: 'person', 石: 'stone', 花: 'flower', 雪: 'snow', 夜: 'night', 鳥: 'bird', 雨: 'rain', 紙: 'paper', 手: 'hand' }[b] ?? b; assert.ok(strings[`prt.b.${n}`] && strings[`prt.g.${n}`], b); } });
+test('only what she can read: every sign of a sheet is among its needs, or put together from them', () => { for (const s of SHEETS) { if (s.needs.includes('!done')) continue; for (const f of s.fields) assert.ok(s.needs.includes(f.sign) || [...f.sign].every((c) => s.needs.includes(c)), `${s.id}: ${f.sign}`); } });

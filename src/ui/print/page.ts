@@ -12,7 +12,7 @@ import { paintPrint, PrintTable } from './table';
 export function printPage(d: Desk, s: Sheet, back: () => void): HTMLElement {
   const box = el('div', 'nb-in nb-prints'), done = hung(s.id), on = done ?? table(s.id), c = el('canvas'), any = Object.keys(on).length > 0; c.width = 900; c.height = 600;
   const whole = !!done, go = (): void => { stop(); new PrintTable(d).show(s, back); };
-  let t = 4, raf = 0; const paint = (): void => paintPrint(c, s, on, { t, alive: whole ? 1 : 0, seal: done ? 1 : 0, signs: !done }); paint(); keep(c, paint);
+  let t = 0, raf = 0; const paint = (): void => paintPrint(c, s, on, { t, alive: whole ? 1 : 0, seal: done ? 1 : 0, signs: !done }); paint(); keep(c, paint);
   const pic = button('nb-print', `${str(done ? 'prt.look' : 'prt.open')}: ${str(`prt.t.${s.id}` as 'prt.t.morning')}`, go, c); pic.dataset.k = `option:print.${s.id}`;
   const stop = (): void => { cancelAnimationFrame(raf); raf = 0; }, start = (): void => { if (!whole || raf || settings.calm) return; let last = 0; const run = (now: number): void => { if (!c.isConnected) { stop(); return; } raf = requestAnimationFrame(run); if (now - last < 42) return; t += last ? Math.min(0.1, (now - last) / 1000) : 0; last = now; paint(); }; raf = requestAnimationFrame(run); };
   pic.addEventListener('pointerenter', start); pic.addEventListener('focus', start); pic.addEventListener('pointerleave', stop); pic.addEventListener('blur', stop);

@@ -1,0 +1,44 @@
+#!/usr/bin/env node
+// The prints of the notebook in a FINISHED file, as she meets them: opens the file with a save, goes on from the cover, opens the notebook, prints the first
+// sheet by reading it, seals it, keeps the picture. Real clicks (or real touches), the game's own clock, production code.
+//
+//   node tools/build.mjs --out /tmp/k.html;  tools/slot.sh node tools/printcheck.mjs --file /tmp/k.html --save save.json [--sheet morning] [--touch --w 1180 --h 820] [--out /tmp/x]
+//   save.json: what localStorage holds, as tools/play.mjs writes it. Prints one line per step, ends with FINE or with the step that failed.
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { args, open } from './chrome.mjs';
+
+const a = args(), W = +(a.w ?? 1280), H = +(a.h ?? 720), touch = !!a.touch, out = path.resolve(a.out ?? '/tmp/printcheck'), id = a.sheet ?? 'morning'; fs.mkdirSync(out, { recursive: true });
+/** What is written on the sheet, and the pictures that belong to it. */
+const READS = { morning: { 日: '日', 山: '山', 川: '川', 林: '木木', 木: '木', 人: '人' } }[id]; if (!READS) throw new Error(`printcheck knows no way to print "${id}"`);
+const save = JSON.parse(fs.readFileSync(a.save, 'utf8')), t0 = Date.now(), say = (x) => console.log(`${((Date.now() - t0) / 1000).toFixed(0).padStart(4)} s  ${x}`);
+const s = await open({ file: a.file ?? 'dist/index.html', w: W, h: H, touch, manual: false, init: `for (const [k, v] of Object.entries(${JSON.stringify(save)})) if (!sessionStorage.getItem('put')) localStorage.setItem(k, v); sessionStorage.setItem('put', '1');` });
+const p = s.page, press = async (sel, o = {}) => { const l = p.locator(sel).first(); await l.waitFor({ state: 'visible', timeout: 240000 }); if (touch) await l.tap({ timeout: 60000, ...o }); else await l.click({ timeout: 60000, ...o }); };
+const shot = async (n) => { await p.screenshot({ path: `${out}/${n}.png`, timeout: 120000 }); };
+let ok = false;
+try {
+  await press('.cover [data-k="option:begin"], .cover .btn.first'); say('the cover says "go on", and goes on');
+  await p.locator('.marks.on .mark-book, .mark-book').first().waitFor({ state: 'visible', timeout: 240000 }); await p.waitForTimeout(6000); say(`the notebook mark is there, and it ${await p.evaluate(() => document.querySelector('.mark-book')?.classList.contains('new')) ? 'stirs' : 'does NOT stir'}`); await shot('1-place');
+  await press('.mark-book'); await p.locator('.nb-print').first().waitFor({ state: 'visible', timeout: 120000 }); await p.waitForTimeout(1500); say('the notebook opens where the new sheet hangs'); await shot('2-notebook');
+  await press(`[data-k="option:print.${id}"]`); await p.locator('.prt-sheet canvas').waitFor({ state: 'visible', timeout: 60000 }); await p.waitForTimeout(1200); say('the sheet lies on the table'); await shot('3-table');
+  const box = async () => p.locator('.prt-sheet canvas').boundingBox(), at = async (sign) => { const f = await p.locator(`[data-k="field:${sign}"]`).boundingBox(); return [f.x + f.width / 2, f.y + f.height / 2]; };
+  let first = true;
+  for (const [sign, blocks] of Object.entries(READS)) for (const b of blocks) {
+    const [x, y] = await at(sign), e = `.prt-block[data-b="${b}"]`;
+    if (first && touch) { // the first one is dragged there with a finger, as she would try it
+      const r = await p.locator(e).boundingBox(), c = await p.context().newCDPSession(p), rem = await p.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize)), from = [r.x + r.width / 2, r.y + r.height / 2], to = [x, y + 3.2 * rem];
+      const send = (type, q) => c.send('Input.dispatchTouchEvent', { type, touchPoints: q ? [{ x: q[0], y: q[1] }] : [] }); await send('touchStart', from); for (let i = 1; i <= 12; i++) { await send('touchMove', [from[0] + ((to[0] - from[0]) * i) / 12, from[1] + ((to[1] - from[1]) * i) / 12]); await p.waitForTimeout(30); } await shot('4-drag'); await send('touchEnd');
+      await p.waitForTimeout(1500); await press(e); if (await p.locator(`${e}.held`).count() === 0) await press(e); say(`${b} dragged onto ${sign}`);
+    } else { if (await p.locator(`${e}.held`).count() === 0) await press(e); if (touch) await p.touchscreen.tap(x, y); else await p.mouse.click(x, y); await p.waitForTimeout(1300); say(`${b} pressed on ${sign}`); }
+    first = false;
+  }
+  await box(); await p.locator('.prt-seal').waitFor({ state: 'visible', timeout: 60000 }); await p.waitForTimeout(4500); await shot('5-alive'); say('every sign has its colour, the picture moves, the seal lies there');
+  await press('.prt-seal'); await p.waitForTimeout(1500); await shot('6-sealed'); say('sealed');
+  const [file] = await Promise.all([p.waitForEvent('download', { timeout: 120000 }), press('[data-k="option:keep"]')]); const f = `${out}/${file.suggestedFilename()}`; await file.saveAs(f);
+  const m = await createRequire('/opt/npm-tools/node_modules/')('sharp')(f).metadata(); say(`kept: ${path.basename(f)}, ${m.format} ${m.width}x${m.height}, ${(fs.statSync(f).size / 1024).toFixed(0)} KB`); if (m.format !== 'jpeg' || m.width < 2000) throw new Error('that is no picture for a wall');
+  await press('[data-k="option:hang"]'); await p.waitForTimeout(1500); await shot('7-hangs'); say('it hangs in the notebook');
+  await p.reload({ timeout: 180000 }); await press('.cover [data-k="option:begin"], .cover .btn.first'); await p.locator('.mark-book').first().waitFor({ state: 'visible', timeout: 240000 }); await p.waitForTimeout(5000); await press('.mark-book'); await p.waitForTimeout(1500); await press('.nb-tab.t-prints'); await p.waitForTimeout(1500); await shot('8-later'); say('closed and opened again: it still hangs there');
+  if (p.problems.length) throw new Error(`the page complained: ${p.problems.slice(0, 4).join(' | ')}`); ok = true;
+} catch (e) { say(`FAILED: ${e.message.split('\n')[0]}`); console.log(e.message.slice(0, 900)); await shot('failed').catch(() => {}); if (p.problems.length) console.log('page:', p.problems.slice(0, 5).join('\n')); } finally { await s.close(); }
+console.log(ok ? `FINE  (${W}x${H}${touch ? ', by touch' : ''})` : 'NOT FINE'); process.exitCode = ok ? 0 : 1;

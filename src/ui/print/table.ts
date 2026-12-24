@@ -117,7 +117,7 @@ export class PrintTable {
   private settle: () => void = () => {};
   /** The print as a picture file, large enough for a wall. */
   private async save(s: Sheet, on: On): Promise<boolean> {
-    const c = el('canvas'); c.width = 2400; c.height = 1600; paintPrint(c, s, on, { t: 6, alive: 1, seal: 1 });
+    const c = el('canvas'); c.width = 2400; c.height = 1600; paintPrint(c, s, on, { t: 0, alive: 1, seal: 1 }); // (t = 0: everything at its best)
     const b = await new Promise<Blob | null>((r) => { c.toBlob(r, 'image/jpeg', 0.92); }); c.width = c.height = 0; return b ? handOut(`kotonoha-${s.id}.jpg`, b, 'image/jpeg') : false;
   }
 }
