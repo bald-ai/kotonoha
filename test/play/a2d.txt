@@ -1,0 +1,34 @@
+# a2d, Nobody Came Looking. Noodles first: what is on the board over his head has to come out of his bowl
+until came
+use egg:0                     # tamago nuki
+wait 1
+use leek:2                    # negi nuki
+until met
+take 竹
+put 竹 wood
+until bow
+use count                     # her forehead on the old stem
+until counted
+use plate:note1/1             # ka-ta-sa no
+use plate:note1/4             # ta-na-ka
+until n1
+use umbrella
+until umbrella
+use plate:note2/0
+use plate:note2/5
+until n2
+use thing:stone1              # a real one, and it is offended
+use thing:false               # i-ta-shi
+until stone
+use stem:3                    # leaves
+use stem:7                    # ke
+until stem
+use plate:fire/1              # ho-ru
+until dug
+use plate:lid/0               # ta-ka-ra
+until treasure
+use plate:board/3
+until found
+wait 4
+use again
+wait 3

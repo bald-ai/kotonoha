@@ -1,0 +1,155 @@
+/**
+ * Everything that stands about in and in front of the wood. What never moves is in three drawings; what is somebody else in truth has one of its own.
+ *
+ *   Stall      そば: bowls, eggs, leeks. stall.top(i, 'egg' | 'leek') moves; stall.lit
+ *   Parasol    three metres, a hundred colours. parasol.open 0..1
+ *   Lot        the things with names round the bridge: lot.squash(id, k), lot.hide(id)
+ *   Chest      comes out of the moss: chest.up, chest.lid, chest.light
+ */
+import { Vector3, type InstancedMesh, type Mesh } from 'three';
+import { INK, PIGMENT as P } from '../core/look-palette';
+import { depthMaterial, worldMaterial } from '../core/materials';
+import type { SceneCtx } from '../core/scene';
+import { place, signStone, stoneLantern } from '../kit/arch';
+import { CH_ALWAYS, circle, curve, Geo, mix, noise2, rng, smoothstep, TAU, type Brush, type Col, type V2, type V3 } from '../kit/geo';
+import { Nature, Water } from '../kit/nature';
+import { steppingStones } from '../kit/stage/steps';
+import { AT, HILL, land, OWL, SHOOT, THINGS, type ThingId } from './a2d.plan';
+
+// ─────────────────────────────────────────────────────────── the ground
+export async function buildGround(ctx: SceneCtx, W: { wood: number; soba: number }): Promise<void> {
+  const g = ctx.geo(320), path: readonly V2[] = [[-1.5, 8.2], [2.4, 5.4], [2.9, 2.6], [5.8, 1.4], [8.6, 1.6]], near = (x: number, z: number): number => { let d = 9; for (let i = 1; i < path.length; i++) { const [ax, az] = path[i - 1], [bx, bz] = path[i], t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2))); d = Math.min(d, Math.hypot(x - ax - (bx - ax) * t, z - az - (bz - az) * t)); } return d; };
+  g.terrain(46, 46, 62, 62, (x, z) => land(x + 1, z - 8), { kind: 'ground', color: P.moss, word: W.wood, tint: (x0, z0) => { const x = x0 + 1, z = z0 - 8, n = noise2(x * 0.22, z * 0.22, 5), d = near(x, z) + noise2(x * 0.9, z * 0.9, 3) * 0.5; if (d < 0.75) return '#b9c3a0'; if (z > 5.2 && x < 0.5) return n > 0 ? '#9fae8c' : '#8fae92'; const q = Math.hypot((x - HILL.x) / HILL.rx, (z - HILL.z) / HILL.rz); return q < 1.05 ? (n > 0.1 ? '#6fae8a' : '#5f9f84') : n > 0.18 ? '#7dbb8e' : n < -0.2 ? '#5b9c86' : '#6dac88'; } }).move(1, 0, -8);
+  // flat stones: they say where to go long before there is a light
+  steppingStones(g, [[2.9, 4.6], [2.9, 2.4], [4.2, 1.7], [6.4, 1.5], [8.3, 1.5]], land, { size: 0.62, gap: 0.95, word: W.wood, color: P.stone, seed: 4, proud: 0.05 }); steppingStones(g, [[10.2, 1.4], [11.6, 2.6], [13.4, 3.6]], land, { size: 0.62, gap: 0.95, word: W.wood, color: P.stone, seed: 9, proud: 0.05 });
+  // ── the little bridge
+  const [bx, , bz] = AT.bridge, a = 0.95; g.group(() => { const n = 11, arc = (t: number): V2 => [(t - 0.5) * 2.7, 0.10 + 0.34 * Math.sin(t * Math.PI)]; for (let i = 0; i < n; i++) { const [x0, y0] = arc(i / n), [x1, y1] = arc((i + 0.9) / n); g.beam([x0, y0, 0], [x1, y1, 0], 1.10, 0.07, { bevel: 0.012 }); } for (const e of [-1, 1]) g.tube([0, 0.25, 0.5, 0.75, 1].map((t): V3 => { const [x, y] = arc(t); return [x, y - 0.05, e * 0.55]; }), 0.055, { sides: 6, color: '#7c4a34' }); }, { kind: 'wood', color: '#a8573c', word: W.wood }).rotY(a).move(bx, 0, bz);
+  ctx.add(g); await ctx.breathe();
+  const w = new Water(ctx, { word: W.wood, color: '#4f8fb8', deep: '#1f4a74' }); w.river(AT.runnel.map(([x, z]): V3 => [x, land(x, z) + 0.035, z]), (t) => 0.72 + 0.25 * Math.sin(t * 9), { speed: 0.6, steps: 40 }); w.done(); await ctx.breathe();
+  const n = new Nature(ctx, { word: W.wood, season: 'summer', ground: land, seed: 8 }), R = rng(12);
+  for (const [x, z, r, s] of [[-0.35, 1.7, 0.34, 1], [-2.05, 1.9, 0.26, 2], [7.7, -7.4, 0.62, 3], [10.8, -4.6, 0.85, 4], [-7.6, -3.4, 0.8, 5], [-6.6, -1.8, 0.36, 6], [3.9, -6.3, 0.3, 7], [1.1, -5.0, 0.26, 8], [11.4, -0.6, 0.55, 9]] as const) { n.rock([x, z], { r, seed: s, moss: 0.6 }); await ctx.breathe(); }
+  n.meadow([[-7.5, -7], [10, -7], [11, 1], [-6, 2.4]], 60, { seed: 3, h: 0.30, where: (x, z) => (near(x, z) < 1 ? 0 : Math.hypot(x - AT.moss[0], z - AT.moss[2]) < 1.8 ? 0 : 0.75) }); await ctx.breathe();
+  n.meadow([[HILL.x - 10, -18], [HILL.x + 10, -18], [HILL.x + 11, -11.4], [HILL.x - 11, -11.4]], 70, { seed: 5, h: 0.34 }); await ctx.breathe();
+  for (let i = 0; i < 9; i++) { const x = R.range(-10, 13), z = R.range(5.6, 9.6); if (Math.abs(x + 6.3) < 4.4 || near(x, z) < 0.9) continue; n.tuft([x, z], { h: R.range(0.28, 0.5), seed: i }); }
+  n.done(); await ctx.breathe();
+}
+
+// ─────────────────────────────────────────────────────────── the noodle stall
+export type Top = 'egg' | 'leek';
+const HIDE = 0.0001;
+export class Stall {
+  readonly bowls: InstancedMesh; readonly eggs: InstancedMesh; readonly leeks: InstancedMesh; readonly pot: Mesh; readonly tofu: Mesh;
+  /** Where things lie at home: in the bowl, or in the basket and the bucket. */
+  readonly spot = { egg: new Vector3(AT.eggs[0] + 0.05, AT.eggs[1] + 0.33, AT.eggs[2]), leek: new Vector3(AT.leeks[0] + 0.02, 0.86, AT.leeks[2] + 0.02) };
+  constructor(readonly ctx: SceneCtx, readonly word: number) {
+    const X = AT.stall[0], Z = AT.stall[2], g = ctx.geo(330), wood: Brush = { kind: 'wood', word, color: '#b07c50' }, dark: Brush = { kind: 'wood', word, color: '#6d4a35' };
+    // a counter, four posts, a roof of cloth in two blues, wheels: tomorrow it will stand somewhere else
+    g.box(4.9, 0.10, 1.10, { ...wood, color: '#c69663', bevel: 0.02 }).move(X, 0.94, Z); g.box(4.6, 0.62, 0.92, { ...wood, bevel: 0.02 }).move(X, 0.32, Z).shade(0.7, 1); for (let i = 1; i < 6; i++) g.box(0.03, 0.60, 0.02, { ...dark, line: 'thin' }).move(X - 2.3 + i * 0.766, 0.33, Z + 0.465);
+    for (const e of [-1, 1]) for (const q of [-1, 1]) g.box(0.10, q < 0 ? 3.0 : 2.82, 0.10, { ...dark, bevel: 0.015 }).move(X + e * 2.45, 0, Z + q * 0.62 + (q > 0 ? 0.75 : 0));
+    g.beam([X - 2.75, 2.80, Z + 1.55], [X + 2.75, 2.80, Z + 1.55], 0.09, 0.10, dark); g.beam([X - 2.75, 3.04, Z - 0.7], [X + 2.75, 3.04, Z - 0.7], 0.09, 0.10, dark);
+    const roof = (u: number, v: number): V3 => [X + (u - 0.5) * 5.9, 3.12 - 0.26 * v - 0.10 * Math.sin(v * Math.PI) - 0.02 * Math.sin(u * 44) * v, Z - 0.95 + v * 2.75], N = 12; for (let i = 0; i < N; i++) { const col = i % 2 ? '#e9e2cd' : '#35568f'; g.sheet(1, 6, (u, v) => roof((i + u) / N, 1 - v), { double: true, kind: 'cloth', word, color: col, line: 'thin' }); const a = roof(i / N, 1), b = roof((i + 1) / N, 1), m = (a[0] + b[0]) / 2; g.poly([[a[0], a[1], a[2]], [a[0], a[1] - 0.17, a[2] + 0.02], [m, a[1] - 0.26, a[2] + 0.02], [b[0], b[1] - 0.17, b[2] + 0.02], [b[0], b[1], b[2]]], { double: true, kind: 'cloth', word, color: col, line: 'thin' }); }
+    for (const e of [-1, 1]) { const x = X + e * 2.62; g.tube(circle(0.42, 20).map(([a, b]): V3 => [x, 0.44 + a, Z + b]), 0.045, { ...dark, closed: true, sides: 6 }); for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI + 0.2; g.rod([x, 0.44 + Math.cos(a) * 0.40, Z + Math.sin(a) * 0.40], [x, 0.44 - Math.cos(a) * 0.40, Z - Math.sin(a) * 0.40], 0.022, dark); } }
+    // the bench in front of it, and stools of three heights
+    const bz = AT.bench[2]; g.box(6.9, 0.075, 0.52, { ...wood, color: '#d2a56e', bevel: 0.018 }).move(X + 0.35, 0.725, bz); for (const x of [-2.9, 0.35, 3.6]) g.box(0.12, 0.73, 0.38, { ...dark, bevel: 0.015 }).move(X + x, 0, bz); g.box(6.5, 0.05, 0.05, dark).move(X + 0.35, 0.26, bz);
+    for (const [i, x] of AT.seats.entries()) { const h = STOOL[i]; g.cyl(0.24, 0.27, h, { ...wood, sides: 12, color: '#9a6b48', bevel: 0.015 }).move(x, 0, AT.seatZ); }
+    // a basket of eggs, a bucket of leeks, and what cooks need
+    g.group(() => { g.lathe([[0, 0], [0.24, 0], [0.33, 0.20], [0.30, 0.21], [0.21, 0.04], [0, 0.05]], { kind: 'straw', word, color: '#d8b06a', sides: 16 }); for (const [x, z, y] of [[-0.12, 0.06, 0.17], [0.11, 0.09, 0.17], [0.0, -0.11, 0.17], [0.16, -0.08, 0.16], [-0.15, -0.09, 0.16], [0.0, 0.0, 0.26]] as const) g.sphere(1, { kind: 'paper', word, color: '#f7e7d2', seg: 9, line: 'thin' }).scale(0.085, 0.105, 0.085).rotZ(x * 3).move(x, y + 0.04, z); }).move(AT.eggs[0], AT.eggs[1], AT.eggs[2]);
+    g.group(() => { g.lathe([[0, 0], [0.24, 0], [0.29, 0.42], [0.26, 0.42], [0.22, 0.05], [0, 0.05]], { ...wood, sides: 14 }); for (const y of [0.08, 0.33]) g.lathe([[0.255 + y * 0.10, y], [0.270 + y * 0.10, y + 0.025], [0.258 + y * 0.10, y + 0.05]], { ...dark, sides: 14, line: 'thin' }); const r = rng(5); for (let i = 0; i < 9; i++) { const a = i * 0.7, x = Math.cos(a) * 0.12, z = Math.sin(a) * 0.12, l = r.range(-0.12, 0.12); g.tube([[x, 0.1, z], [x * 1.3 + l * 0.4, 0.62, z * 1.3], [x * 1.9 + l, 1.02 + r.range(0, 0.12), z * 1.7]], (t) => 0.036 - 0.012 * t, { kind: 'matte', word, color: '#f3efdc', sides: 6, line: 'thin' }).tint((_x, y) => (y > 0.52 ? '#5f9d4e' : undefined)); } }).move(AT.leeks[0], AT.leeks[1], AT.leeks[2]);
+    g.lathe([[0, 0.02], [0.34, 0.02], [0.36, 0.20], [0.33, 0.21], [0, 0.20]], { kind: 'stone', word, color: '#8f7a68', sides: 16 }).move(AT.pot[0], AT.pot[1] - 0.02, AT.pot[2]); for (let i = 0; i < 3; i++) g.group(() => { g.lathe([[0, 0], [0.09, 0], [0.17, 0.10], [0.15, 0.10], [0, 0.03]], { kind: 'matte', word, color: '#36588e', sides: 12 }); }).move(X + 0.95, 0.99 + i * 0.05, Z + 0.1);
+    ctx.add(g);
+    // four bowls. Three of them look alike, and that is the trouble
+    const b = ctx.geo(331); b.group(() => { b.lathe([[0, 0], [0.095, 0], [0.10, 0.03], [0.20, 0.13], [0.225, 0.20], [0.205, 0.20], [0.185, 0.165], [0, 0.165]], { kind: 'matte', color: '#2f4f86', sides: 18, crease: 50 }).tint((_x, y) => (y > 0.185 ? '#e9dfc6' : undefined)); b.sphere(1, { kind: 'matte', color: '#b98a52', seg: 14, line: 'thin' }).scale(0.185, 0.018, 0.185).move(0, 0.168, 0); for (let i = 0; i < 9; i++) { const a = i * 0.7, r = 0.05 + 0.016 * i; b.tube(curve([[Math.cos(a) * r, 0.180, Math.sin(a) * r], [Math.cos(a + 0.9) * r, 0.192, Math.sin(a + 0.9) * r], [Math.cos(a + 1.8) * r, 0.178, Math.sin(a + 1.8) * r]], 6), 0.011, { sides: 4, kind: 'matte', color: '#e8d5ae', line: 'thin' }); } }, { word });
+    const away = (n: number) => ({ shadow: false as const, live: true as const, n }), list = (n: number) => Array.from({ length: n }, () => ({ at: [0, -30, 0] as V3 })); void away;
+    this.bowls = ctx.instances(b, list(4), { live: true, shadow: false }); const e = ctx.geo(332); e.sphere(1, { kind: 'paper', color: '#fffaf0', word, seg: 12 }).scale(0.088, 0.026, 0.078).move(0, 0, 0); e.sphere(0.042, { kind: 'matte', color: '#f2a32c', word, seg: 10 }).scale(1, 0.72, 1).move(0.004, 0.026, 0.004); this.eggs = ctx.instances(e, list(3), { live: true, shadow: false });
+    const l = ctx.geo(333), r = rng(9); for (let i = 0; i < 15; i++) { const a = r() * TAU, q = r() * 0.062; l.lathe([[0.012, 0], [0.022, 0], [0.022, 0.020], [0.012, 0.020]], { kind: 'matte', color: i % 3 ? '#79b24c' : '#cfe3a0', word, sides: 7, line: 'thin', id: 9 }).rotX(r.range(-0.7, 0.7)).rotY(a).move(Math.cos(a) * q, 0.05 * (1 - q / 0.07) + r.range(0, 0.014), Math.sin(a) * q); } this.leeks = ctx.instances(l, list(3), { live: true, shadow: false });
+    for (const m of [this.bowls, this.eggs, this.leeks]) m.frustumCulled = false;
+    const t = ctx.geo(334); for (const [x, a] of [[-0.04, 0.3], [0.06, -0.4]] as const) t.extrude([[-0.075, -0.05], [0.075, -0.05], [0, 0.085]], 0.026, { kind: 'matte', color: '#dd9a42', word, bevel: 0.008 }).rotX(-0.12).rotY(a).move(x, 0.185, 0); this.tofu = ctx.prop(t, { shadow: false }); this.tofu.visible = false;
+    // a pot. For the time being
+    const p = ctx.geo(335); p.group(() => { p.lathe([[0, 0.02], [0.22, 0.04], [0.36, 0.18], [0.38, 0.32], [0.33, 0.46], [0.35, 0.49], [0.30, 0.50], [0, 0.50]], { kind: 'metal', color: '#4b4a52', sides: 20 }); p.lathe([[0.335, 0.49], [0.31, 0.545], [0.10, 0.60], [0, 0.61]], { kind: 'wood', color: '#a8774c', sides: 20 }); p.sphere(0.045, { seg: 8, kind: 'wood', color: '#6d4a35' }).move(0, 0.64, 0); for (const s of [-1, 1]) p.tube([[s * 0.36, 0.38, -0.05], [s * 0.45, 0.40, 0], [s * 0.36, 0.38, 0.05]], 0.022, { sides: 5, kind: 'metal', color: '#4b4a52' }); }, { word, line: 'bold' }); this.pot = ctx.prop(p); this.pot.position.set(AT.pot[0], AT.pot[1] + 0.16, AT.pot[2]);
+  }
+  private lay(m: InstancedMesh, i: number, x: number, y: number, z: number, s: number, tilt = 0): void { const a = m.instanceMatrix.array as Float32Array, o = i * 16, c = Math.cos(tilt) * s, q = Math.sin(tilt) * s; a[o] = c; a[o + 1] = q; a[o + 2] = 0; a[o + 4] = -q; a[o + 5] = c; a[o + 6] = 0; a[o + 8] = a[o + 9] = 0; a[o + 10] = s; a[o + 12] = x; a[o + 13] = y; a[o + 14] = z; a[o + 15] = 1; }
+  bowl(i: number, x: number, y: number, z: number, tilt = 0, s = 1): void { this.lay(this.bowls, i, x, y, z, 1.35 * s, tilt); }
+  put(what: Top, i: number, x: number, y: number, z: number, s = 1, tilt = 0): void { this.lay(what === 'egg' ? this.eggs : this.leeks, i, x, y, z, 1.35 * Math.max(HIDE, s), tilt); }
+}
+export const STOOL = [0.62, 0.44, 0.24] as const;
+
+// ─────────────────────────────────────────────────────────── a parasol for a whole tea party
+const HUES: readonly Col[] = ['#e9a04a', '#5f8fc0', '#c86a8e', '#7fb06a', '#f0cf6a', '#6a69ab', '#d9704a', '#57a79a', '#e8b3b9', '#8b5a8c'];
+export class Parasol {
+  readonly u = { value: 0 }; readonly mesh: Mesh; private readonly ctx: SceneCtx;
+  constructor(ctx: SceneCtx, readonly word: number) {
+    this.ctx = ctx; const g = ctx.geo(340), n = 20, T = [0.02, 0.22, 0.40, 0.56, 0.70, 0.82, 0.92, 1.0], R = rng(4);
+    // paper in rings and patches, every one another colour: uv = around, out. The shader opens it
+    for (let q = 0; q < T.length - 1; q++) for (let i = 0; i < n; i++) { const c = q === T.length - 2 ? '#f6ecd2' : HUES[(i * 3 + q * 7 + (R() < 0.3 ? 1 : 0)) % HUES.length], s = g.begin({ color: c, kind: 'paper', word: this.word, line: 'normal' }); const v = (a: number, t: number): number => { const k = g.v(0, 0, 0, a, t); return k; }, a0 = v(i, T[q]), a1 = v(i + 0.5, T[q]), a2 = v(i + 1, T[q]), b0 = v(i, T[q + 1]), b1 = v(i + 0.5, T[q + 1]), b2 = v(i + 1, T[q + 1]); g.q(b0, b1, a1, a0); g.q(b1, b2, a2, a1); g.q(a0, a1, b1, b0); g.q(a1, a2, b2, b1); g.end(s); }
+    const nv = g.nv; void nv; g.rod([0, 0, 0], [0, 3.12, 0], 0.045, { sides: 8, kind: 'wood', color: '#8c5a3c', word: this.word }); g.cyl(0.07, 0.05, 0.16, { sides: 9, kind: 'wood', color: '#33231f', word: this.word }).move(0, 3.02, 0); g.lathe([[0, 0], [0.34, 0], [0.30, 0.12], [0.09, 0.18], [0, 0.18]], { sides: 14, kind: 'stone', color: '#8b8a86', word: this.word }); for (let v = nv; v < g.nv; v++) { g.uvs[v * 2] = -1; g.uvs[v * 2 + 1] = 0; }
+    const vert = /* glsl */ `if (uv.x > -.5) { float a = uv.x * ${(TAU / n).toFixed(5)}, t = uv.y, k = uOpen, half_ = abs(fract(uv.x) - .5) * 2.; float th = mix(.075, 1.12, k) * (.93 + .12 * t), L = 2.62 * t, r = sin(th) * L, y = 3.06 - cos(th) * L;
+      float pleat = (1. - half_) * (1. - k) * .55 + (1. - half_) * k * .022; r *= 1. - pleat; r += .05 * step(.01, t); wp = vec3(sin(a) * r, y, cos(a) * r) + uFoot; n = normalize(vec3(sin(a) * cos(th), sin(th), cos(a) * cos(th))); wp.x += sin(uTime * 1.1 + wp.z) * .012 * k; } else wp += uFoot;`;
+    const o = { uniforms: { uOpen: this.u, uFoot: { value: new Vector3(...AT.umbrella) } }, head: 'uniform float uOpen; uniform vec3 uFoot;', vert };
+    this.mesh = ctx.add(g, { material: ctx.own(worldMaterial(o)), depth: ctx.own(depthMaterial(o)) }); this.mesh.frustumCulled = false; this.mesh.name = 'parasol';
+  }
+  get open(): number { return this.u.value; } set open(k: number) { this.u.value = k; this.ctx.app.shadows.dirty = true; }
+}
+
+// ─────────────────────────────────────────────────────────── things with names
+export class Lot {
+  readonly of = {} as Record<ThingId | 'post1' | 'post2', Mesh>; private readonly k: Record<string, { q: number; v: number; turn: number; to: number }> = {};
+  constructor(readonly ctx: SceneCtx, readonly word: number) {
+    const stone = (seed: number, s: V3, c: Col) => (g: Geo): void => { g.group(() => { g.ico(1, 3, { kind: 'stone', color: c, line: 'bold' }).noise(0.13, 1.5, seed).scale(...s).warp((p) => { if (p[1] < -s[1] * 0.62) p[1] = -s[1] * 0.62; }).move(0, s[1] * 0.58, 0); g.ico(1, 2, { kind: 'ground', color: '#7fae6a', line: 'thin' }).noise(0.2, 2.2, seed + 3).scale(s[0] * 0.62, s[1] * 0.22, s[2] * 0.6).move(-s[0] * 0.12, s[1] * 1.42, 0); }, { word }); };
+    const make: Record<string, (g: Geo) => void> = {
+      stone1: stone(3, [0.72, 0.56, 0.52], '#8d9698'), stone2: stone(8, [0.62, 0.62, 0.5], '#7f8a90'), false: stone(12, [0.66, 0.58, 0.52], '#8f9493'),
+      jar: (g) => { g.group(() => { g.lathe([[0, 0], [0.25, 0], [0.42, 0.22], [0.47, 0.48], [0.38, 0.76], [0.25, 0.88], [0.30, 0.98], [0.33, 1.0], [0.29, 1.0], [0.22, 0.90], [0, 0.86]], { kind: 'matte', color: '#9a6a4b', sides: 22, crease: 60 }).tint((x, y, z) => (y > 0.60 + 0.10 * Math.sin(Math.atan2(x, z) * 5) ? '#54707c' : undefined)); }, { word, line: 'bold' }); },
+      lantern: (g) => { place(stoneLantern(g, { height: 1.75, word, line: 'bold' }), [0, 0, 0], 0.1); },
+      tortoise: (g) => { g.group(() => { g.sphere(1, { seg: 16, kind: 'matte', color: '#6b8f5c' }).scale(0.46, 0.30, 0.40).warp((p) => { if (p[1] < -0.02) p[1] = -0.02; }).move(0, 0.12, 0).tint((x, _y, z) => ((Math.floor((x + 5) * 4.6) + Math.floor((z + 5) * 4.6)) % 2 ? '#587a4c' : undefined)); g.lathe([[0.42, 0.06], [0.50, 0.10], [0.44, 0.15]], { sides: 18, kind: 'matte', color: '#b9a35e' }); g.sphere(1, { seg: 11, kind: 'skin', color: '#a9b978' }).scale(0.13, 0.115, 0.15).move(0.02, 0.23, 0.50); for (const e of [-1, 1]) { g.sphere(0.019, { seg: 7, kind: 'ink', color: INK.sumi, word: CH_ALWAYS }).move(0.02 + e * 0.062, 0.265, 0.62); for (const z of [-0.26, 0.26]) g.sphere(1, { seg: 8, kind: 'skin', color: '#a9b978' }).scale(0.12, 0.07, 0.13).move(e * 0.40, 0.06, z); } }, { word, line: 'bold' }); },
+      post1: post, post2: post,
+    };
+    function post(g: Geo): void { g.group(() => { g.cyl(0.10, 0.09, 0.95, { sides: 10, kind: 'wood', color: '#a8573c', bevel: 0.02 }); g.lathe([[0.06, 0.95], [0.12, 1.0], [0.12, 1.08], [0.05, 1.20], [0, 1.26]], { sides: 12, kind: 'metal', color: '#4d5a55' }); }, { word }); }
+    let s = 350; const yaw: Record<string, number> = { stone1: 0.4, stone2: -0.5, false: 0.2, tortoise: 0.45, jar: 0, lantern: 0, post1: 0, post2: 0 };
+    for (const id of Object.keys(make) as (ThingId | 'post1' | 'post2')[]) { const g = ctx.geo(s++); make[id](g); const m = ctx.prop(g), t = THINGS.find((x) => x.id === id), a = 0.95, [bx, , bz] = AT.bridge, e = id === 'post1' ? -1 : 1, x = t ? t.x : bx + Math.cos(a) * e * 1.45 + Math.sin(a) * 0.55, z = t ? t.z : bz - Math.sin(a) * e * 1.45 + Math.cos(a) * 0.55; m.position.set(x, land(x, z) - 0.02, z); m.rotation.y = yaw[id]; m.name = id; this.of[id] = m; this.k[id] = { q: 0, v: 0, turn: yaw[id], to: yaw[id] }; }
+    ctx.onUpdate((dt) => { const h = Math.min(dt, 0.033); for (const id in this.k) { const k = this.k[id], m = this.of[id as ThingId]; if (Math.abs(k.q) + Math.abs(k.v) > 0.002) { k.v += (-k.q * 210 - k.v * 8) * h; k.q += k.v * h; m.scale.set(1 - k.q * 0.45, 1 + k.q, 1 - k.q * 0.45); } else if (k.q) { k.q = k.v = 0; m.scale.setScalar(1); } if (Math.abs(k.to - k.turn) > 0.003) { k.turn += (k.to - k.turn) * (1 - Math.exp(-7 * dt)); m.rotation.y = k.turn; } } });
+  }
+  at(id: string): Vector3 { return this.of[id as ThingId].position; }
+  poke(id: string, k = 1): void { const q = this.k[id]; if (q) q.v -= 2.6 * k; }
+  turn(id: string, by: number): void { this.k[id].to += by; }
+  hide(id: string, on = true): void { this.of[id as ThingId].visible = !on; }
+}
+
+// ─────────────────────────────────────────────────────────── the chest, and what is in it
+export class Chest {
+  readonly box: Mesh; readonly lid_: Mesh; readonly board: Mesh; readonly glow: Mesh; private u = 0; private l = 0;
+  constructor(readonly ctx: SceneCtx, readonly word: number) {
+    const wood: Brush = { kind: 'wood', word, color: '#94603c' }, iron: Brush = { kind: 'metal', word, color: '#53575c' }, W = 2.0, D = 1.05, H = 0.68, g = ctx.geo(360);
+    g.group(() => { for (const [w, d, x, z] of [[W, 0.09, 0, D / 2 - 0.045], [W, 0.09, 0, -D / 2 + 0.045], [0.09, D - 0.18, -W / 2 + 0.045, 0], [0.09, D - 0.18, W / 2 - 0.045, 0]] as const) g.box(w, H, d, { ...wood, bevel: 0.012 }).move(x, 0, z).shade(0.65, 1); g.box(W - 0.1, 0.05, D - 0.1, { ...wood, color: '#4d3325' }).move(0, 0.02, 0); for (const e of [-1, 1]) for (const z of [-1, 1]) { g.box(0.20, H + 0.02, 0.03, { ...iron, bevel: 0.006 }).move(e * (W / 2 - 0.09), -0.005, z * (D / 2 + 0.006)); g.box(0.03, H + 0.02, 0.20, { ...iron, bevel: 0.006 }).move(e * (W / 2 + 0.006), -0.005, z * (D / 2 - 0.09)); } g.box(W + 0.02, 0.055, D + 0.03, iron).move(0, 0.0, 0); }, { line: 'bold' }); this.box = ctx.prop(g);
+    const t = ctx.geo(361); t.group(() => { const n = 8, r = D / 2, cap = (u: number, v: number): V3 => { const a = v * Math.PI; return [(u - 0.5) * W, 0.02 + Math.sin(a) * 0.36, r - Math.cos(a) * r]; }; for (const k of [0, 1]) { void k; } t.sheet(1, n, (u, v) => cap(u, 1 - v), { ...wood, color: '#a56c44' }); t.sheet(1, n, (u, v) => { const p = cap(u, v); return [p[0] * 0.97, p[1] - 0.05, p[2]]; }, { ...wood, color: '#4d3325' }); for (const e of [-1, 1]) { t.poly(Array.from({ length: n + 1 }, (_, i): V3 => cap(e < 0 ? 0 : 1, e < 0 ? 1 - i / n : i / n)), { ...wood, double: true }); t.tube(Array.from({ length: n + 1 }, (_, i): V3 => { const p = cap(e < 0 ? 0.06 : 0.94, i / n); return [p[0], p[1] + 0.012, p[2]]; }), 0.05, { ...iron, sides: 4 }); } t.box(W + 0.02, 0.05, 0.04, iron).move(0, -0.005, D + 0.005); }, { line: 'bold' }); this.lid_ = ctx.prop(t);
+    // the board the game was played with, older than the chest
+    const b = ctx.geo(362); b.group(() => { b.plate([[-1.55, -0.44], [1.55, -0.44], [1.60, 0.30], [1.30, 0.44], [0, 0.56], [-1.30, 0.44], [-1.60, 0.30]], 0.09, { ...wood, color: '#7f5537', bevel: 0.02 }); for (const e of [-1, 1]) b.sphere(0.055, { ...iron, seg: 8 }).move(e * 1.42, 0.12, 0.05); }, { line: 'bold' }); this.board = ctx.prop(b); this.board.visible = false;
+    const q = ctx.geo(363); q.box(W - 0.16, 0.02, D - 0.16, { kind: 'emissive', word, color: '#ffd77a', line: 'thin' }); this.glow = ctx.prop(q, { shadow: false }); this.glow.visible = false; this.up = 0; this.lid = 0;
+  }
+  /** 0 = under the moss .. 1 = it stands there. */
+  get up(): number { return this.u; } set up(k: number) { this.u = k; this.place(); }
+  /** 0 = shut .. 1 = open. */
+  get lid(): number { return this.l; } set lid(k: number) { this.l = k; this.place(); }
+  get y(): number { return -1.35 + 1.42 * this.u; }
+  private place(): void { const [x, , z] = AT.chest, y = this.y; this.box.position.set(x, y, z); this.lid_.position.set(x, y + 0.68, z - 0.525); this.lid_.rotation.x = -1.95 * this.l; this.glow.position.set(x, y + 0.40, z); this.box.visible = this.lid_.visible = this.u > 0.01; }
+}
+
+// ─────────────────────────────────────────────────────────── small things
+export function buildSmall(ctx: SceneCtx, W: { wood: number; soba: number }): { face: { at: V3; yaw: number; lean: number }; stem: V3; owl: Mesh; shoot: Mesh; note: Mesh } {
+  const g = ctx.geo(370), s = place(signStone(g, { shape: 'slab', height: 1.55, width: 1.0, word: W.wood, seed: 6, line: 'bold' }), AT.stone, 0.12); for (const b of s.block) ctx.nav.block(b); const f = s.faces.front;
+  // the old stem where one closes one's eyes: thicker than anybody's arms, and worn at the height of a forehead
+  const [cx, , cz] = AT.count, id = g.newId(); for (let i = 0; i < 13; i++) { const y0 = i * 1.05, r = 0.235 * (1 - i * 0.03); g.lathe([[r * 0.96, y0 + 0.05], [r * 0.93, y0 + 0.5], [r * 0.96, y0 + 0.96], [r * 1.13, y0 + 1.02], [r * 1.10, y0 + 1.07]], { sides: 18, kind: 'matte', color: '#8a9f57', word: W.wood, id, line: 'bold' }).tint((_x, y) => (y - y0 > 0.99 ? '#4f6637' : y - y0 > 0.90 ? '#dfe6b2' : undefined)).move(cx + 0.012 * i * i * 0.4, 0, cz); }
+  g.sphere(1, { seg: 16, kind: 'wood', color: '#f0dcab', word: W.wood, line: 'normal' }).scale(0.15, 0.20, 0.05).move(cx - 0.03, 0.80, cz + 0.205);
+  // a stone lamp where the path goes on
+  const l = place(stoneLantern(g, { height: 1.55, word: W.wood }), [12.2, land(12.2, 1.6), 1.6], -0.2); for (const q of l.lights) ctx.light(q.at, { r: 2.8, color: q.color, word: W.wood });
+  ctx.add(g);
+  // a bamboo child, in its first coat
+  const t = ctx.geo(371); t.group(() => { for (let i = 0; i < 6; i++) { const y = i * 0.13, r = 0.17 * (1 - i * 0.155); t.lathe([[r * 1.02, y], [r * 0.96, y + 0.10], [r * 0.55, y + 0.235], [0, y + 0.25]], { sides: 11, kind: 'straw', color: i % 2 ? '#a87b4c' : '#8f6540' }); t.cone(r * 0.34, 0.16, { sides: 5, kind: 'matte', color: '#7fae5a' }).rotZ(i % 2 ? -0.7 : 0.7).move((i % 2 ? 1 : -1) * r * 0.72, y + 0.15, r * 0.35); } for (const e of [-1, 1]) t.sphere(0.017, { seg: 7, kind: 'ink', color: INK.sumi, word: CH_ALWAYS }).move(e * 0.055, 0.30, 0.150); }, { word: W.wood, line: 'bold' }); const shoot = ctx.prop(t); shoot.position.set(SHOOT[0], land(SHOOT[0], SHOOT[2]), SHOOT[2]);
+  // an owl on a broken stem. It is an owl
+  const o = ctx.geo(372); o.group(() => { o.sphere(1, { seg: 14, kind: 'cloth', color: '#8d7358' }).scale(0.24, 0.31, 0.21).move(0, 0.30, 0); o.sphere(1, { seg: 12, kind: 'cloth', color: '#e8d9b8' }).scale(0.16, 0.21, 0.08).move(0, 0.25, 0.155); for (const e of [-1, 1]) { o.sphere(1, { seg: 13, kind: 'paper', color: '#f7ecd2' }).scale(0.105, 0.110, 0.04).move(e * 0.088, 0.46, 0.165); o.sphere(1, { seg: 10, kind: 'ink', color: '#e9a62c', word: W.wood }).scale(0.055, 0.058, 0.02).move(e * 0.084, 0.46, 0.20); o.sphere(1, { seg: 8, kind: 'ink', color: INK.sumi, word: CH_ALWAYS }).scale(0.030, 0.034, 0.012).move(e * 0.080, 0.46, 0.218); o.cone(0.05, 0.13, { sides: 5, kind: 'cloth', color: '#6d5742' }).rotZ(-e * 0.45).move(e * 0.13, 0.57, 0.02); } o.cone(0.03, 0.08, { sides: 5, kind: 'matte', color: '#c98f3a' }).rotX(2.6).move(0, 0.43, 0.22); }, { word: W.wood, line: 'bold' }); const owl = ctx.prop(o); owl.position.set(OWL[0], 1.55, OWL[2]);
+  const st = ctx.geo(373); st.cyl(0.13, 0.12, 1.55, { sides: 10, kind: 'matte', color: '#7f9a63', word: W.wood }).move(OWL[0], 0, OWL[2]); ctx.add(st);
+  // his portrait, by himself. The likeness is better than the spelling
+  const n = ctx.geo(374), ink: Brush = { kind: 'ink', color: INK.sumi, word: CH_ALWAYS, line: 'thin' }; n.group(() => { n.box(0.98, 0.86, 0.035, { kind: 'paper', color: '#fbf3df', bevel: 0.01, word: W.wood }).move(0, 0, 0); const ring = (x: number, y: number, rx: number, ry: number, w: number): void => { n.tube(Array.from({ length: 22 }, (_, i): V3 => { const a = (i / 22) * TAU; return [x + Math.sin(a) * rx * (1 + 0.025 * Math.sin(a * 3)), y + Math.cos(a) * ry, 0.045]; }), w, { ...ink, closed: true, sides: 4 }); }, blot = (x: number, y: number, rx: number, ry: number, t = 0, c: Col = INK.sumi): void => { n.sphere(1, { ...ink, color: c, seg: 12 }).scale(rx, ry, 0.006).rotZ(t).move(x, y, 0.045); };
+    ring(0, 0.40, 0.30, 0.235, 0.0125); for (const e of [-1, 1]) { ring(e * 0.215, 0.605, 0.075, 0.072, 0.012); blot(e * 0.215, 0.605, 0.040, 0.038); blot(e * 0.125, 0.405, 0.092, 0.062, -e * 0.55); blot(e * 0.108, 0.420, 0.030, 0.034, 0, '#fffaf0'); blot(e * 0.105, 0.418, 0.014, 0.018); n.tube([[e * 0.31, 0.36, 0.045], [e * 0.40, 0.33, 0.045]], 0.007, { ...ink, sides: 4 }); n.tube([[e * 0.31, 0.32, 0.045], [e * 0.39, 0.27, 0.045]], 0.007, { ...ink, sides: 4 }); } blot(0, 0.335, 0.036, 0.024); n.tube([[-0.055, 0.285, 0.045], [-0.03, 0.262, 0.045], [0, 0.285, 0.045], [0.03, 0.262, 0.045], [0.055, 0.285, 0.045]], 0.008, { ...ink, sides: 4 });
+    n.poly([[0, 0.62, 0.046], [0.075, 0.69, 0.046], [0.085, 0.76, 0.046], [0.02, 0.815, 0.046], [-0.045, 0.76, 0.046], [-0.05, 0.69, 0.046]], { kind: 'matte', color: '#7fae5a', word: W.wood, line: 'normal', double: true }); }, {}).move(0, 0, 0);
+  const note = ctx.prop(n, { shadow: false }); note.position.set(AT.note[0], 0.56, AT.note[2] + 0.02); void smoothstep; void mix;
+  return { face: { at: [f.at[0] + f.normal[0] * 0.02, f.at[1] + f.normal[1] * 0.02, f.at[2] + f.normal[2] * 0.02], yaw: Math.atan2(f.normal[0], f.normal[2]), lean: Math.asin(Math.max(-1, Math.min(1, f.normal[1]))) }, stem: [cx, 0.8, cz + 0.2], owl, shoot, note };
+}

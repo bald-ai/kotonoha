@@ -1,0 +1,92 @@
+/**
+ * One more round. Afterwards the wood is a game for ever: she closes her eyes at the old stem, counts, and somebody among twelve things is not what he says.
+ * Whoever is found sits down on the hill and joins in with his own belly; the band grows from round to round until all twenty are there, and then they hide again.
+ * There is no clock, no count of anything, and a real thing that is poked only does its small joke.
+ */
+import { Vector3 } from 'three';
+import { audio } from '../audio/index.ts';
+import { fx } from '../fx';
+import { MODELS, type ModelId } from '../game/pool/models';
+import type { Act } from '../game/pool/moves';
+import { Thing } from '../game/pool/thing';
+import { store } from '../core/store';
+import type { V3 } from '../kit/geo';
+import { AT, land } from './a2d.plan';
+import type { Play } from './a2d.play';
+import type { Row } from './a2d.plates';
+import { COUNT, round, type Round, type Standing } from './a2d.rounds';
+
+/** Where they stand: three loose rows, everything can be read at once. */
+export const PLACES: readonly (readonly [number, number])[] = [[-1.6, 0.9], [1.4, 0.7], [4.4, 0.9], [7.0, 0.4], [-5.8, -2.6], [0.2, -2.7], [3.6, -2.4], [6.6, -2.9], [-2.4, -6.2], [1.2, -6.5], [4.6, -6.2], [8.2, -6.4]];
+const JOKES: Partial<Record<string, readonly [Act, Parameters<typeof audio.sfx>[0], number]>> = {
+  turtle: ['peek', 'thud', 6], umbrella: ['spin', 'flutter', 0], box: ['jump', 'thud', 2], chair: ['wobble', 'creak', 0], boat: ['wobble', 'splash', 4], house: ['nod', 'knock', 0], castle: ['proud', 'gong', 6], key: ['spin', 'ding', 4], sieve: ['shake', 'plip', 0], shoes: ['stamp', 'step', 0], book: ['shake', 'page', 0], clock: ['nod', 'tick', 0], spring: ['jump', 'boing', 0], kimono: ['bow', 'flutter', 2], tea: ['sniff', 'bubble', 6], riceball: ['startle', 'pop', 0],
+  persimmon: ['wobble', 'tok', 0], chestnut: ['spin', 'tok', 5], peach: ['wobble', 'knock', 6], pear: ['no', 'tok', -3], mandarin: ['jump', 'pop', 5], strawberry: ['dance', 'pop', 8], mushroom: ['stretch', 'grow', 0], rose: ['bow', 'leaf', 0], moon: ['spin', 'glass', 0], star: ['cheer', 'sparkle', 0], cloud: ['shake', 'plip', 5], cat: ['stretch', 'purr', 0], dog: ['cheer', 'bark', 0], monkey: ['dance', 'laugh', 8], horse: ['shake', 'honk', 3], cow: ['eat', 'honk', -8], bear: ['proud', 'purr', -9], deer: ['bow', 'rin', 0], rabbit: ['jump', 'foxhop', 0], crocodile: ['bow', 'bubble', -6], snake: ['stretch', 'whistle', 0], chick: ['cheer', 'crow', 9],
+};
+
+export class Toy {
+  busy = false; ready = false; private readonly rows: Row[] = []; private readonly at: Vector3[] = []; private things: (Thing | null)[] = Array.from({ length: COUNT }, () => null); private now: Round | null = null; private readonly out: boolean[] = Array.from({ length: COUNT }, () => false); private note!: Row; private notes: string[] = []; private hints = false;
+  constructor(readonly p: Play) {}
+  async build(): Promise<void> {
+    const { p } = this, { ctx, plates } = p; PLACES.forEach(([x, z], i) => {
+      this.at.push(new Vector3(x, land(x, z) + 0.55, z)); this.rows.push(plates.row({ id: `t${i}`, text: 'いろはにほ', at: [x, 0.46, z + 0.92], size: 0.44, legs: 0.36, floor: 0, shown: 0, when: () => this.open(i) }));
+      ctx.interact({ id: `toy:${i}`, at: { pos: this.at[i] }, lift: 0, r: 0.62, near: 1.25, when: () => this.open(i), use: () => this.poke(i) });
+    });
+    this.note = plates.row({ id: 'where', text: 'いろはにほへとち', at: [9.3, 2.55, 1.0], size: 0.42, bare: true, floor: 0, shown: 0 }); await ctx.breathe();
+    const old = plates.taken; plates.taken = (r, i) => { const k = this.rows.indexOf(r); if (k >= 0) this.pluck(k, i); else old(r, i); };
+    p.g.hint({ id: 'round', open: () => this.ready && this.now !== null && !this.busy, look: () => { const k = this.next(); return { at: { pos: this.at[k] }, thing: 'one that is not what it says' }; }, show: () => this.poke(this.next()) });
+  }
+  report(): unknown { return this.now ? { n: this.now.n, kind: this.now.kind, false: this.now.things.map((t, i) => (t.trick && !this.out[i] ? i : -1)).filter((i) => i >= 0), sat: this.sat.length } : { n: this.p.g.num('round'), sat: this.sat.length }; }
+  private open(i: number): boolean { return this.ready && !this.busy && this.now !== null && !this.out[i] && this.things[i] !== null; }
+  private next(): number { const t = this.now!.things, note = this.notes[0]; const k = t.findIndex((x, i) => x.trick !== null && !this.out[i] && (x.trick !== 'note' || x.note === note)); return Math.max(0, k); }
+  private get sat(): number[] { return this.p.band.here.map((h, i) => (h ? i : -1)).filter((i) => i >= 0); }
+
+  /** After the last picture, or when she comes back another evening. */
+  begin(): void {
+    const { p } = this, { g } = p; this.ready = true; if (g.num('round') > 0) { // they are hiding again, and somewhere somebody giggles
+      const s = String(store.get('a2d.sat') ?? ''); for (let i = 0; i < 21; i++) if (i !== 10 && !s.includes(`,${i},`)) { p.band.here[i] = false; p.troop.away(i); } p.ctx.cam.cut('main'); p.band.start(); void g.tell('d2.again'); audio.sfx('laugh', { gain: 0.25, pitch: 8, delay: 1.6, pan: 0.5 });
+    } else { p.band.start(); }
+  }
+
+  /** もう いいかい？ */
+  async round(): Promise<void> {
+    const { p } = this, { ctx, g, her } = p; if (this.busy) return; this.busy = true; const n = g.num('round') + 1, first = n === 1; this.clear();
+    await ctx.cutscene(async () => {
+      void ctx.cam.play('note', 1.6); p.band.play = false; await her.walkTo([AT.countHer[0], AT.countHer[1], AT.countHer[2]], { face: [AT.count[0], 0, AT.count[2]] }); her.settle('shy'); await Promise.race([p.says.wood.say('d2.ask', { now: true }), ctx.wait(1.6)]);
+      // when all of them have been found, everybody hides again
+      if (first || this.sat.length >= 20) { for (let i = 0; i < 21; i++) { if (i === 10 || !p.band.here[i]) continue; p.band.here[i] = false; if (i % 3 === 0) audio.sfx('pon', { gain: 0.25, pitch: 6 - (i % 5), delay: i * 0.05 }); p.troop.away(i); } void g.tell('d2.again'); }
+      for (let k = 0; k < 10; k++) { audio.beat('ひふみよいむなやことと'[k], 0.8, 0.5); this.lamps = k + 1; audio.sfx('light', { gain: 0.25, pitch: k }); await ctx.wait(first ? 0.42 : 0.24); }
+      this.deal(n); her.settle('stand'); await Promise.race([p.says.all.say('d2.ready', { now: true }), ctx.wait(1.5)]); void her.turnTo(0); void ctx.cam.play('main', 1.6); await ctx.wait(1.2);
+    }, { skip: true });
+    her.settle('stand'); if (!this.now) this.deal(n); this.lamps = 10; void ctx.cam.play('main', 0.8); p.band.play = true; this.busy = false; g.progress();
+  }
+  /** How many lamps burn along the path. */
+  lamps = 0;
+  private clear(): void { this.now = null; this.things.forEach((t, i) => { if (t) { this.p.ctx.dismiss(t); t.dispose(); this.things[i] = null; } this.rows[i].show = 0; }); this.note.show = 0; this.out.fill(false); }
+  private deal(n: number): void {
+    const { p } = this, { ctx, g, plates } = p, last = String(store.get('a2d.last') ?? '').split(',').filter(Boolean), r = (this.now = round(n, g.num('seed') || 1, last)); g.mark('seed', (g.num('seed') || 1) + 1); store.set('a2d.last', r.things.map((t) => t.id).join(','));
+    r.things.forEach((s, i) => { const m = MODELS[s.id as ModelId], [x, z] = PLACES[i], t = new Thing(m, 2.05 / Math.max(0.62, Math.sqrt(m.h * 1.9))); t.fx.uFx.value.x = 1; ctx.actor(t, [x, land(x, z), z], (m.pose ?? 0.4) + (i % 3 - 1) * 0.25); t.nav = null; t.ground = land; this.things[i] = t; plates.write(this.rows[i], s.says); this.rows[i].show = 1; fx?.puff([x, 0.6, z], { size: 0.5, quiet: true }); });
+    audio.sfx('pof', { gain: 0.5 }); this.notes = r.notes.slice(); this.showNote();
+  }
+  private showNote(): void { const s = this.notes[0]; if (!s) { this.note.show = 0; return; } this.p.plates.write(this.note, s); this.note.show = 1; audio.sfx('ribbit', { pitch: 3 }); void this.p.says.e; }
+
+  private async poke(i: number): Promise<void> {
+    const { p } = this, s = this.now!.things[i], t = this.things[i]!; if (s.trick && (s.trick !== 'note' || s.note === this.notes[0])) { await this.found(i, s); return; }
+    const [act, sound, pitch] = JOKES[s.id] ?? ['jump', 'pop', 0]; t.poke(-0.2); audio.sfx(sound, { pitch, gain: 0.6, pan: p.g.pan(t) }); await Promise.race([t.do(act), p.ctx.wait(1.2)]);
+  }
+  private pluck(i: number, slot: number): void { const { p } = this, r = this.rows[i], s = this.now!.things[i]; if (r.slots[slot].c === 'た' && s.trick === 'ta') { void this.found(i, s); return; } p.plates.drop(r, slot); audio.sfx('xylo', { pitch: 4 + slot, gain: 0.5 }); this.things[i]?.poke(-0.25); }
+  private async found(i: number, s: Standing): Promise<void> {
+    const { p } = this, { ctx, g, band, troop } = p, [x, z] = PLACES[i], t = this.things[i]!, own = s.trick === 'note'; this.busy = true; g.mark('found.n', g.num('found.n') + 1);
+    p.pon([x, 0.7, z], 1.0, (g.num('found.n') * 2) % 12); this.out[i] = true; const seat = this.free(); if (s.trick === 'ta') { const k = this.rows[i].index('た'); if (k >= 0) { const n = p.plates.free(this.rows[i], k); p.plates.fly(n, AT.chest[0] + 1.0, 2.0, AT.chest[2], { seconds: 0.8, size: 0.4, turns: 2, then: () => p.plates.gone(n) }); } }
+    if (!own) { ctx.dismiss(t); t.dispose(); this.things[i] = null; this.rows[i].show = 0; } else { t.poke(0.3); this.notes.shift(); }
+    g.confirm(s.kana, `round.${s.id}`, { at: [x, 2.0, z], quiet: g.knows(s.kana) }); p.comes(seat, [x, land(x, z), z + (own ? 0.8 : 0)]); await ctx.wait(0.55); void p.go(seat).then(() => { band.here[seat] = true; band.hit(seat, 0, 1); ctx.after(0.18, () => band.hit(seat, 1, 0.8)); if (!band.play) band.start(); });
+    store.set('a2d.sat', `${this.sat.concat(seat).map((q) => `,${q},`).join('')}`); g.progress(); this.busy = false; if (own) this.showNote(); if (this.now!.things.every((q, k) => !q.trick || this.out[k])) await this.over();
+  }
+  /** The free seat nearest to the middle. */
+  private free(): number { let best = 0, d = 99; for (let i = 0; i < 21; i++) { if (i === 10 || this.p.band.here[i] || this.p.onHisWay(i)) continue; const q = Math.abs(i - 10); if (q < d) { d = q; best = i; } } return best; }
+  private async over(): Promise<void> {
+    const { p } = this, { ctx, g } = p; this.busy = true; g.mark('round', this.now!.n); await ctx.wait(1.6); await ctx.cutscene(async () => {
+      audio.sfx('right'); void Promise.race([p.says.all.say('d2.found', { now: true }), ctx.wait(2)]); for (let i = 0; i < COUNT; i++) this.rows[i].show = 0; this.note.show = 0; this.things.forEach((t) => { if (t) void t.do('cheer'); }); await ctx.wait(0.9); void ctx.cam.play('moon', 2.2); p.band.loud = 1.25; if (this.sat.length >= 20) { audio.cue('solved'); fx?.gold([2, 4, -12], { n: 24, size: 3 }); } await ctx.wait(7.5); p.band.loud = 1;
+    }, { skip: true }); p.band.loud = 1; this.clear(); this.lamps = 0; void ctx.cam.play('main', 1.8); this.busy = false; g.progress(); void this.hints;
+  }
+  update(_dt: number): void { /* the things move by themselves */ }
+}

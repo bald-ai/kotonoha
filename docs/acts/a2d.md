@@ -1,0 +1,40 @@
+# a2d · Nobody Came Looking (a detour of Act II, behind the theatre)
+
+Design: `docs/EXPANSION.md` §5.1. This file owns the lines of the place, and what the builder has changed. **Spoilers.**
+
+## Changed while building
+| Design | Now | Why |
+|---|---|---|
+| P1: click a bowl, click a frog (three flags to three shouts) | All three bowls are the same. She takes **out** what the board does not want: the egg, the leek | It is the same movement as later with the signs: ぬき is something one does with one's hand |
+| Hill and moon are there from the beginning | A row of thirteen stems stands in front of them. Twelve of these are friends: when they give up, the view opens and the moon comes up behind them | One picture that is kept for the last minute |
+| The moon in the picture is far away | It stands 16 m behind the hill, 12.6 m wide | It has to be as large in the clearing as in the last picture |
+| A treasure chest with one use for one た | One goes on the lid, all others jump in by themselves, the last one stays on her scarf | The string of useless signs must come to something, whatever their number is |
+| Toy: a band for each evening | The band grows from round to round until all twenty are there, then they hide again | "Drummers grow in number" |
+
+## Lines
+```strings
+scene.2-d | Nobody Came Looking
+d2.arrive | Somebody in there says that you can come now. He has said it for a while.
+d2.kitsune | There is no fox in it. It is only called that. The fox would like to see for itself.
+d2.note | He writes like this. He cannot help it.
+d2.tanaka | Nobody here is called Tanaka.
+d2.ta | You have a lot of these now. Nobody wants them.
+d2.ke | He left his name out this time. That was very clever of him.
+d2.kara | It says what is in it. He had hoped it was wrong.
+d2.takara | So that is where it was missing.
+d2.hundred | They hid very well. Nobody came to look.
+d2.again | They are hiding again. They have become very bad at it.
+re.ready | It also means: it is all right now.
+goal.2-d.a | Three bowls, three frogs. The boards say what must not be in them.
+goal.2-d.b | He has run into the bamboo. It does not let you in yet.
+goal.2-d.j | Somebody wants to be looked for. There is a stem with a worn place.
+goal.2-d.c | He has left a note. One of its signs should not be there.
+goal.2-d.k | He says where he is. Go and look.
+goal.2-d.d | One of these things has a name that is not quite right.
+goal.2-d.e | He is one of the stems. He has made one mistake.
+goal.2-d.f | He owes you a treasure. Read what stands in front of the fireflies.
+goal.2-d.g | The chest is empty. It says so. Do something about that.
+goal.2-d.h | One word on the old board is not finished.
+goal.2-d.i | Twenty friends, and a moon. Close your eyes at the old stem if you want to go on.
+pic.d2moon | Found.
+```

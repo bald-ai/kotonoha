@@ -1,0 +1,94 @@
+/**
+ * What lies behind the clearing: a wood that goes on and on, each row paler than the one before it, and at the very end a moon as large as a house.
+ *
+ *   sky.night 0..1   the un-named wood is an ink drawing; the night comes up in it like damp in paper
+ *   sky.moon  0..1   0 = under the hill .. 1 = it stands on it. Its light runs before it
+ *   sky.beat         the disc trembles a little when twenty bellies are hit at once
+ */
+import { GLSL3, NoBlending, RawShaderMaterial, Vector3, Vector4, type Mesh } from 'three';
+import { GLOBALS, PIGMENT } from '../core/look';
+import { U } from '../core/materials';
+import type { SceneCtx } from '../core/scene';
+import { MOON } from './a2d.plan';
+
+const EYE = new Vector3(1.6, 3.4, 13), R = 150;
+const VERT = GLOBALS + /* glsl */ `
+in vec3 position; out vec3 vD; out float vDep; uniform mat4 viewMatrix; uniform mat4 projectionMatrix; uniform vec3 uFrom;
+void main() { vD = position - uFrom; vDep = dot(position - uEye, uFwd); gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`;
+
+const FRAG = GLOBALS + PIGMENT + /* glsl */ `
+in vec3 vD; in float vDep;
+uniform vec4 uMoonAt;   // where the moon stands: around, up, radius, how bright
+uniform vec4 uAct;      // night, light behind the hill, -, -
+float h1(float x) { return fract(sin(x * 127.1) * 43758.5453); }
+// one row of stems: how much of one is here, and how near we are to its edge
+vec2 row(vec2 p, float every, float thick, float seed) {
+  float q = p.x / every, i = floor(q), best = 0., rim = 0.;
+  for (int k = -1; k <= 1; k++) { float id = i + float(k), r = h1(id + seed), r2 = h1(id * 1.7 + seed + 3.), c = (id + .5 + (r - .5) * .85) * every + (r2 - .5) * every * .5 * p.y, w = thick * (.55 + .9 * r2), d = abs(p.x - c) - w, aa = fwidth(p.x) * .9 + 1e-5;
+    float in_ = smoothstep(aa, -aa, d); best = max(best, in_ * (.75 + .25 * r)); rim = max(rim, smoothstep(aa * 2.6, aa * .7, abs(d))); float n = fract(p.y * 7. * (.8 + .5 * r) + r * 5.); rim = max(rim, in_ * smoothstep(.05, .0, min(n, 1. - n)) * .8); }
+  return vec2(best, rim);
+}
+void main() {
+  float l = length(vD.xz); vec2 p = vec2(atan(vD.x, -vD.z), vD.y / l);
+  vec4 nz = texture(uNoise, p * vec2(1.1, 1.6) + .13), ng = texture(uNoise, p * vec2(3.1, 4.6) + vec2(uTime * .0011, .4)), pp = texture(uPaperT, p * vec2(1.9, 5.));
+  float n = nz.r - .5, m = nz.g - .5, y = p.y + n * .10;
+  float d = length((p - uMoonAt.xy) * vec2(1., 1.02)) / uMoonAt.z, li = uMoonAt.w, back = uAct.y;
+  // air: a pale breath over the ground, deep blue above the crowns
+  vec3 C = mix(vec3(.36, .55, .62), vec3(.115, .235, .355), smoothstep(-.02, .30, y)); C = mix(C, vec3(.045, .085, .200), smoothstep(.22, .72, y + (pp.a - .5) * .10));
+  float glow = exp(-max(d - .9, 0.) * .95) * li, far = exp(-max(d - .9, 0.) * .30) * li, low = back * exp(-abs(p.x - .02) * 2.1) * smoothstep(.36, -.06, y);
+  C += vec3(.30, .36, .34) * low + vec3(.42, .38, .24) * glow * (.65 + .7 * nz.g) + vec3(.10, .15, .17) * far;
+  float tone = 0.;
+  // four rows, from the mist to us
+  vec2 a = row(p + vec2(.31, 0.), .0125, .0016, 11.), b = row(p, .021, .0033, 37.), c = row(p + vec2(.11, 0.), .046, .0068, 71.), e = row(p + vec2(.07, 0.), .115, .0125, 5.);
+  float open = smoothstep(1.25, 2.1, d) * .85 + .15;                                              // in front of the moon the wood keeps back
+  open = mix(1., open, li);
+  C = mix(C, mix(vec3(.29, .47, .54), vec3(.10, .21, .31), smoothstep(.0, .45, y)) + vec3(.10, .10, .06) * glow, a.x * .62 * open); tone += a.y * .10;
+  C = mix(C, mix(vec3(.20, .38, .44), vec3(.075, .165, .255), smoothstep(-.02, .40, y)) + vec3(.08, .08, .04) * glow, b.x * .78 * open); tone = max(tone, b.y * .20);
+  float mist = smoothstep(.16, -.03, y + m * .08); C = mix(C, vec3(.34, .52, .58) + vec3(.16, .15, .10) * (glow + low), mist * .55); tone *= 1. - mist * .7;
+  C = mix(C, mix(vec3(.105, .255, .300), vec3(.042, .110, .180), smoothstep(-.02, .36, y)) + vec3(.05, .05, .02) * glow, c.x * .92 * open); tone = max(tone, c.y * .34);
+  C = mix(C, vec3(.030, .085, .125), e.x * .96 * open * smoothstep(-.10, .02, p.y)); tone = max(tone, e.y * .46 + e.x * .05);
+  // crowns: brush marks that hang down, thick above, single leaves below
+  { vec2 q = p * vec2(9., 5.2); float lf = texture(uNoise, q * .33 + 5.).r * .6 + ng.g * .4, th = smoothstep(.17, .62, p.y + (nz.b - .5) * .12), k = smoothstep(.70 - .40 * th, .76 - .36 * th, lf + (pp.a - .5) * .10) * step(.02, th);
+    C = mix(C, mix(vec3(.050, .140, .165), vec3(.022, .060, .105), smoothstep(.2, .7, p.y)) + vec3(.10, .10, .05) * glow, k * .90 * mix(1., open, .8)); tone = max(tone, k * (.10 + .16 * lf)); }
+  C *= 1. + (pp.a - .5) * .10 + (pp.b - .5) * .12;
+  float under = smoothstep(.0, -.07, p.y + m * .03); C = mix(C, vec3(.24, .42, .46) + vec3(.20, .17, .09) * (glow + low), under); tone *= 1. - under;
+  float f = uAct.x, flood = f <= 0. ? -900. : f >= 1. ? 900. : (f * 1.9 - .35 - p.y * .9 - m * .4 - abs(p.x) * .30) * 460.;
+  oA = vec4(C, tone); oB = vec4(24. / vDep, 0., clamp(flood, -900., 900.), 0.);
+}`;
+
+const DISC_V = GLOBALS + /* glsl */ `
+in vec3 position; in vec2 uv; out vec2 vP; out float vDep; uniform mat4 modelMatrix; uniform mat4 viewMatrix; uniform mat4 projectionMatrix;
+void main() { vec4 w = modelMatrix * vec4(position, 1.); vP = uv * 2. - 1.; vDep = dot(w.xyz - uEye, uFwd); gl_Position = projectionMatrix * viewMatrix * w; }`;
+/** Gold leaf that has been touched by many hands, and somebody with long ears in it, as everywhere in this country. */
+const DISC_F = GLOBALS + PIGMENT + /* glsl */ `
+in vec2 vP; in float vDep; uniform vec4 uDiscA;   // beat, light, -, -
+float cap(vec2 p, vec2 a, vec2 b, float r) { vec2 d = b - a; float t = clamp(dot(p - a, d) / dot(d, d), 0., 1.); return length(p - a - d * t) - r; }
+float rabbit(vec2 q) {
+  float d = length((q - vec2(.16, -.16)) * vec2(.95, 1.)) - .31; d = min(d, length(q - vec2(-.16, .16)) - .185);
+  d = min(d, cap(q, vec2(-.10, .30), vec2(.02, .66), .065)); d = min(d, cap(q, vec2(-.20, .31), vec2(-.26, .68), .06)); d = min(d, cap(q, vec2(.0, -.02), vec2(-.40, .06), .055));
+  d = min(d, max(abs(q.x + .47) - .15 - .10 * (q.y + .42), abs(q.y + .42) - .17)); return d;
+}
+void main() {
+  vec2 q = vP * 1.03; vec4 nz = texture(uNoise, q * .22 + .3), nf = texture(uNoise, q * .9 + .1), pp = texture(uPaperT, q * vec2(.35, .8)); float r = length(q), w = (nz.g - .5) * .020; if (r + w > 1.) discard;
+  vec3 C = mix(vec3(1., .885, .575), vec3(1., .985, .885), smoothstep(-.95, .75, q.y + (nz.r - .5) * .9)); C = mix(C, vec3(.965, .80, .47), smoothstep(.74, 1., r) * .42 + smoothstep(.04, -.04, rabbit(q * .92 + (nf.rg - .5) * .05)) * .34);
+  C *= 1. + (nf.r - .5) * .12 + (pp.a - .5) * .10; C *= 1.02 + .05 * uDiscA.x; float rim = smoothstep(.985, .995, r + w);
+  oA = vec4(C, rim * .10); oB = vec4(24. / vDep, 7., 900., .3 * rim);
+}`;
+
+export class Sky {
+  readonly mesh: Mesh; readonly disc: Mesh; private readonly at = new Vector4(0, 0, 0.12, 0); private readonly act = new Vector4(0, 0, 0, 0); private readonly da = new Vector4(0, 1, 0, 0); private m = 0;
+  constructor(ctx: SceneCtx) {
+    const g = ctx.geo(390); g.sheet(26, 1, (a, b) => { const q = (a - 0.5) * 2.7; return [EYE.x + Math.sin(q) * R, -40 + b * 190, EYE.z - Math.cos(q) * R]; }, { kind: 'sky', id: 0 });
+    this.mesh = ctx.add(g, { shadow: false, material: ctx.own(new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...U, uFrom: { value: EYE }, uMoonAt: { value: this.at }, uAct: { value: this.act } }, blending: NoBlending, side: 2 })) }); this.mesh.renderOrder = 99;
+    const d = ctx.geo(391); d.sheet(1, 1, (u, v) => [(u - 0.5) * 2 * MOON.r, (v - 0.5) * 2 * MOON.r, 0], { kind: 'sky', id: 0 });
+    this.disc = ctx.prop(d, { shadow: false, material: ctx.own(new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: DISC_V, fragmentShader: DISC_F, uniforms: { ...U, uDiscA: { value: this.da } }, blending: NoBlending, side: 2 })) }); this.disc.frustumCulled = false; this.moon = 0;
+    ctx.onUpdate((dt) => { this.da.x *= Math.exp(-dt * 6); });
+  }
+  get night(): number { return this.act.x; } set night(k: number) { this.act.x = k; }
+  /** The light that comes before the moon. */ get back(): number { return this.act.y; } set back(k: number) { this.act.y = k; }
+  get moon(): number { return this.m; } set moon(k: number) {
+    this.m = k; const y = MOON.down + (MOON.up - MOON.down) * k; this.disc.position.set(MOON.x, y, MOON.z); this.disc.visible = k > 0.001;
+    const dx = MOON.x - EYE.x, dz = MOON.z - EYE.z, l = Math.hypot(dx, dz); this.at.set(Math.atan2(dx, -dz), (y - EYE.y) / l, MOON.r / l, Math.max(0, Math.min(1, (k - 0.15) / 0.7)));
+  }
+  beat(k = 1): void { this.da.x = k; }
+}
