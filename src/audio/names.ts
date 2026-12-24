@@ -4,7 +4,7 @@
 export const SCENES = [
   'title', 'prologue',
   'trailhead', 'shrine', 'grove', 'terraces', 'gate',
-  'ferry', 'pools', 'theatre', 'garden', 'finale',
+  'ferry', 'pools', 'theatre', 'garden', 'finale', 'bamboo',
   'cablecar', 'shops', 'robot', 'market',
   'seasons', 'steles', 'elders', 'tree',
   'letter', 'credits', 'home', 'band',
@@ -99,5 +99,6 @@ export interface SfxOpts {
   /** Semitones up or down, e.g. to make big things sound big. */ pitch?: number;
   /** Seconds from now. */ delay?: number;
   /** A certain take instead of a random one. */ take?: number;
+  /** Played as an instrument: it does not get quieter by being heard often. */ band?: boolean;
 }
 export interface AudioSettings { music: number; sfx: number; muted: boolean }

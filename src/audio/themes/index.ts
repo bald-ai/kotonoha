@@ -5,7 +5,7 @@ import { lonely } from '../tunes.ts';
 import { act1, act2, act3, act4, band, credits, home, letter, prologue, title } from './home.ts';
 import { lostfound, nighttrain, teahouse, weather } from './detours.ts';
 import { cablecar, lantern, market, robot } from './lantern.ts';
-import { finale, garden, pools, river, theatre } from './river.ts';
+import { bamboo, finale, garden, pools, river, theatre } from './river.ts';
 import { stone } from './stone.ts';
 import { elders, seasons, steles, summit, tree } from './summit.ts';
 
@@ -22,6 +22,7 @@ export const THEMES: Record<SceneMusic, Theme> = {
   terraces: own({ ...stone, gain: -1.2, form: 'T T2 T A T2 K' }, ['T', 'solo'], 3, [5]),
   gate: own({ ...stone, gain: -0.7, bpm: 64, form: 'W1 W B W1 A2 W K' }, ['W1', 'solo'], 4, [3]),
   ferry: own(river, ['F1', 'solo'], 0, [5]), pools: own(pools, ['E1', 'solo', 8], 2, [2, 'call echo']), theatre: own(theatre, ['K1', 'solo'], 0, [5, 'shami']), garden: own(garden, ['N1', 'riff', 1], 0, [3]), finale: own(finale, ['G1', 'mel'], 0, [6]),
+  bamboo: own(bamboo, ['P1', 'solo'], 1, [5, 'shami']),
   cablecar: own(cablecar, ['C1', 'solo'], 0, [0.5, 'box']), shops: own(lantern, ['L1', 'solo'], 1, [2.5, 'box']), robot: own(robot, ['R1', 'box', 8], 0, [6, 'box wood']), market: own(market, ['X1', 'solo', 8], 0, [3.5, 'box']),
   seasons: own(seasons, ['Y1', 'spring'], 0, [2, 'spring summer autumn winter']), steles: own(steles, ['Q1', 'solo'], 2, [0]), elders: own(elders, ['E3', 'stone'], 4, [0]), tree,
   letter: own(letter, six, 0, [4, 'box']), credits: own(credits, six, 0, [0]), home: own(home, six, 0, [0]), band,

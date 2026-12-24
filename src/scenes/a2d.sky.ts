@@ -35,12 +35,12 @@ void main() {
   float d = length((p - uMoonAt.xy) * vec2(1., 1.02)) / uMoonAt.z, li = uMoonAt.w, back = uAct.y;
   // air: a pale breath over the ground, then blue, then nearly nothing
   vec3 C = mix(vec3(.205, .395, .450), vec3(.070, .175, .275), smoothstep(-.03, .22, y)); C = mix(C, vec3(.022, .052, .135), smoothstep(.16, .60, y + (pp.a - .5) * .06));
-  float q0 = max(d - .92, 0.), glow = exp(-q0 * 2.0) * li, wide = exp(-q0 * .62) * li, low = back * exp(-abs(p.x - .02) * 2.6) * smoothstep(.30, -.05, y);
-  C += vec3(.17, .25, .26) * low + vec3(.60, .47, .22) * glow * (.75 + .5 * nz.g) + vec3(.070, .125, .140) * wide;
+  float q0 = max(d - .92, 0.), glow = exp(-q0 * 2.0) * li, wide = exp(-q0 * 1.05) * li, low = back * exp(-abs(p.x - .02) * 2.6) * smoothstep(.30, -.05, y);
+  C += vec3(.17, .25, .26) * low * (1. - .6 * li) + vec3(.62, .46, .20) * glow * (.75 + .5 * nz.g) + vec3(.050, .095, .110) * wide;
   float tone = 0.;
   // four rows, from the mist to us
   vec2 a = row(p + vec2(.31, 0.), .0190, .0021, 11.), b = row(p, .031, .0040, 37.), c = row(p + vec2(.11, 0.), .062, .0078, 71.), e = row(p + vec2(.07, 0.), .150, .0125, 5.);
-  float open = mix(1., smoothstep(1.02, 1.75, d), li);                                            // before the moon the wood keeps back
+  float open = mix(1., smoothstep(1.02, 1.42, d), li);                                            // before the moon the wood keeps back
   float up = smoothstep(.0, .42, y);
   C = mix(C, mix(vec3(.155, .320, .385), vec3(.045, .115, .200), up) + vec3(.16, .13, .06) * glow, a.x * .75 * open); C = mix(C, C * 1.25 + vec3(.02, .04, .04), a.y * .25 * open); tone += a.y * .10;
   float mist = smoothstep(.13, -.03, y + m * .08); C = mix(C, vec3(.20, .385, .435) + vec3(.20, .16, .08) * glow + vec3(.06, .09, .09) * low, mist * .60);

@@ -9,7 +9,7 @@ import { THEMES } from './themes/index.ts';
 import { tuneOf } from './tunes.ts';
 
 export type Act = 'home' | 'stone' | 'river' | 'lantern' | 'summit';
-export const actOf = (s: SceneMusic): Act => (['act1', 'trailhead', 'shrine', 'grove', 'terraces', 'gate'].includes(s) ? 'stone' : ['act2', 'ferry', 'pools', 'theatre', 'garden', 'finale'].includes(s) ? 'river' : ['act3', 'cablecar', 'shops', 'robot', 'market'].includes(s) ? 'lantern' : ['act4', 'seasons', 'steles', 'elders'].includes(s) ? 'summit' : 'home'); // (the last place sounds like home already)
+export const actOf = (s: SceneMusic): Act => (['act1', 'trailhead', 'shrine', 'grove', 'terraces', 'gate'].includes(s) ? 'stone' : ['act2', 'ferry', 'pools', 'theatre', 'garden', 'finale', 'bamboo'].includes(s) ? 'river' : ['act3', 'cablecar', 'shops', 'robot', 'market'].includes(s) ? 'lantern' : ['act4', 'seasons', 'steles', 'elders'].includes(s) ? 'summit' : 'home'); // (the last place sounds like home already)
 
 const P: Record<string, PartDef> = {
   koto: { in: 'koto', lay: 0, vol: -1 }, low: { in: 'bass', lay: 0, vol: 0 }, soft: { in: 'finger', lay: 0, vol: -2, pan: -0.2 }, box: { in: 'box', lay: 0, vol: -2, pan: 0.1 }, cel: { in: 'celesta', lay: 0, vol: -4, pan: 0.25 }, rin: { in: 'rin', lay: 0, vol: -6, pan: -0.15 }, jar: { in: 'jar', lay: 0, vol: -4, pan: 0.2 }, ishi: { in: 'ishi', lay: 0, vol: -3, pan: 0.15 },

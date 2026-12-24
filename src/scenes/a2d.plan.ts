@@ -26,10 +26,12 @@ export const SHOTS = {
   bridge: { look: [2.7, 1.55, -4.6], yaw: 0, pitch: 11, fov: 24, frame: [14.8, 8.33], parallax: 0.4, tall: { look: [2.7, 2.6, -4.6], frame: [13.4, 18] } },
   stems: { look: [1.6, 2.35, -8.6], yaw: 0, pitch: 7, fov: 24, frame: [17.6, 9.9], parallax: 0.4, tall: { look: [1.6, 3.4, -8.6], frame: [16.6, 23] } },
   chest: { look: [-2.2, 1.35, 0.1], yaw: 0, pitch: 11, fov: 24, frame: [8.8, 4.95], parallax: 0.4, tall: { look: [-2.3, 1.9, 0.1], frame: [7.4, 10.4] } },
+  /** Two of her, side by side, and the fox between them. */
+  twins: { look: [3.35, 1.02, -1.2], yaw: 0, pitch: 8, fov: 24, frame: [6.6, 3.72], parallax: 0.3, tall: { look: [3.35, 1.4, -1.2], frame: [4.6, 6.6] } },
   /** For the game that never ends: the clearing, the hill and the moon in one. */
   play: { look: [1.6, 3.9, -4.5], yaw: 0, pitch: 10, fov: 24, frame: [24.4, 13.7], parallax: 0.5, tall: { look: [1.6, 5.4, -4.5], frame: [18.6, 28] } },
   /** The picture for the wall. */
-  moon: { look: [1.6, 4.9, -13], yaw: 0, pitch: 2, fov: 26, frame: [21.6, 12.15], parallax: 0.5, tall: { look: [1.6, 6.4, -13], frame: [18, 27] } },
+  moon: { look: [1.6, 5.2, -13], yaw: 0, pitch: 2, fov: 26, frame: [21.6, 12.15], parallax: 0.5, tall: { look: [1.6, 6.4, -13], frame: [18, 27] } },
 } satisfies Record<string, Shot> & { main: Shot };
 export type ShotName = keyof typeof SHOTS;
 
@@ -45,7 +47,7 @@ export const AT = {
   /** か え る behind the bench, facing us: x of each */
   seats: [-9.55, -7.9, -6.25] as const, seatZ: 6.32, bowlY: 0.80, bowlZ: 6.95,
   /** the order boards under the edge of the roof */ boardY: 2.36, boardZ: 6.56,
-  crab: [-7.9, 1.34, 5.0] as V3, pot: [-5.22, 1.0, 5.35] as V3, eggs: [-10.0, 1.0, 5.4] as V3, leeks: [-11.0, 0.0, 6.95] as V3, lantern: [-4.95, 2.42, 6.35] as V3,
+  crab: [-7.9, 1.34, 5.0] as V3, pot: [-5.22, 1.0, 5.35] as V3, eggs: [-10.62, 0.80, 6.95] as V3, leeks: [-11.42, 0.0, 7.0] as V3, lantern: [-4.95, 2.42, 6.35] as V3,
   /** her own bowl, at the end of the bench */ mine: [-4.5, 0.80, 6.95] as V3,
   her: [-3.4, 0, 7.75] as V3,
   stone: [5.15, 0, 5.0] as V3, /** where it has hopped to when the wood is open */ stoneOff: [11.9, 0, 4.3] as V3, leaf: [4.1, 0.02, 6.7] as V3, ring: [GAP_X, 1.72, 4.05] as V3, ringStand: [GAP_X, 5.5] as V2,
@@ -55,6 +57,7 @@ export const AT = {
   runnel: [[12.5, -9.2], [8.4, -6.6], [4.6, -5.1], [2.0, -3.9], [0.7, -2.4], [0.25, 0.6], [0.45, 3.4], [0.95, 6.2], [0.35, 8.6], [0.9, 12.5]] as readonly V2[],
   bridge: [2.65, 0, -4.55] as V3,
   moss: [-2.7, 0, -0.5] as V3, chest: [-2.7, 0, -0.55] as V3, chestHer: [-0.95, 0.95] as V2, chestHim: [-4.5, 0, 0.15] as V3,
+  /** where she stands, and where she stands as well */ twinA: [2.7, 0, -1.2] as V3, twinB: [4.0, 0, -1.2] as V3,
   /** where the path goes on */ exit: [11.4, 0, 3.0] as V3,
   /** on the hill: he sits in the middle of them */ top: [1.6, HILL.h, -15.2] as V3,
   /** where she looks at it all */ audience: [3.0, 0, -10.3] as V3,

@@ -7,9 +7,9 @@
  *   stem              a stem with fur                                dug      ほたる without た is ほる
  *   treasure          から, and the sign nobody wanted                found    みつけた！ Then it is a game for ever (a2d.toy.ts)
  */
-import { Vector3 } from 'three';
+import { Vector3, type Mesh } from 'three';
 import { audio } from '../audio/index.ts';
-import { Crab, Frog, type Courier } from '../chars';
+import { Courier, Crab, Frog } from '../chars';
 import { ease } from '../core/ease';
 import type { Light } from '../core/fx';
 import { MOODS, type MoodSpec } from '../core/mood';
@@ -29,7 +29,7 @@ import { Band } from './a2d.band';
 import { AT, HILL, HIS_STEM, land, MOON, OWL, SEATS, SHOOT, sizeOf, STEMS, THINGS, WALK, type ShotName, type ThingId } from './a2d.plan';
 import { Plates, type Row } from './a2d.plates';
 import { Sky } from './a2d.sky';
-import { Tanuki, Troop } from './a2d.tanuki';
+import { looseLeaf, strayTail, Tanuki, Troop } from './a2d.tanuki';
 import { BOWL, buildGround, buildSmall, Chest, Lot, Parasol, Stall, STOOL, type Top } from './a2d.things';
 import { Toy } from './a2d.toy';
 import { Wood } from './a2d.wood';
@@ -49,6 +49,7 @@ type Step = 'bowls' | 'chase' | 'ring' | 'count' | 'note1' | 'umbrella' | 'names
 
 export class Play {
   g!: Stage; wood!: Wood; sky!: Sky; stall!: Stall; parasol!: Parasol; lot!: Lot; chest!: Chest; plates!: Plates; him!: Tanuki; crab!: Crab; frogs!: readonly [Frog, Frog, Frog]; troop!: Troop; band!: Band; glows!: Glows; toy!: Toy;
+  /** She, once more; what gives him away; the leaf of the fox; the towel of the cook. */ twin!: Courier; private tail!: Mesh; private leafOf!: Mesh; private towel!: Mesh;
   small!: ReturnType<typeof buildSmall>; rows!: Record<string, Row>; says!: Record<'crab' | 'ka' | 'e' | 'ru' | 'wood' | 'him' | 'all', Voice>;
   busy = true; private hands = false; private t = 0; private readonly tas: number[] = []; private readonly bowls: { x: number; y: number; z: number; tilt: number; egg: number; leek: number }[] = []; private lamp!: Light; private walked = 0;
   private readonly fly = [0, 0, 0]; private readonly areas: Record<string, { on: boolean }> = {}; private readonly flash: number[] = []; private laughing = false; private steam = 0; private looked = false;
@@ -71,6 +72,9 @@ export class Play {
     const ka = frog('か', 0); await ctx.breathe(); const e = frog('え', 1); await ctx.breathe(); this.frogs = [ka, e, frog('る', 2)]; await ctx.breathe();
     this.crab = ctx.actor(new Crab({ word: W.soba, scale: 3.1 }), AT.crab, 0); this.crab.nav = null; await ctx.breathe();
     this.him = ctx.actor(new Tanuki({ word: W.wood, scale: 0.98 }), [0, -20, 0], 0); this.him.visible = false; this.him.nav = null; await ctx.breathe();
+    { const t = (this.twin = new Courier({ like: this.her })), prop = (id: number, f: (g: ReturnType<SceneCtx['geo']>) => void): Mesh => { const q = ctx.geo(id); f(q); const m = ctx.prop(q); m.visible = false; return m; }; t.dispose = () => { t.stop(); for (const p of t.puppets) p.dispose(p !== (t.body as unknown)); t.root.removeFromParent(); }; ctx.actor(t, [0, -20, 0], 0); t.nav = null; t.visible = false; await ctx.breathe();
+      this.tail = prop(381, (q) => { strayTail(q, W.wood); }); this.leafOf = prop(382, (q) => { looseLeaf(q, W.wood); });
+      this.towel = prop(383, (q) => { q.group(() => { q.tube(Array.from({ length: 17 }, (_, i): V3 => { const a = (i / 16) * Math.PI * 2; return [Math.cos(a) * 0.105, Math.sin(a * 2) * 0.002, Math.sin(a) * 0.070]; }), (t2) => 0.0098 + 0.0022 * Math.sin(t2 * 60), { kind: 'cloth', color: '#f4efe2', word: W.soba, sides: 6, line: 'normal' }).tint((x, _y, z) => (Math.floor((Math.atan2(z, x) + 4) * 4.2) % 3 === 0 ? '#3f6fa8' : undefined)); for (const e of [-1, 1]) q.tube([[0.082, 0.004, 0.052], [0.098, 0.022 + e * 0.012, 0.066], [0.112, 0.030 + e * 0.030, 0.078]], (t2) => 0.0060 + 0.0045 * t2, { kind: 'cloth', color: '#f4efe2', word: W.soba, sides: 5, line: 'thin' }); }, {}).scale(3.1, 3.1, 3.1); }); this.towel.visible = true; await ctx.breathe(); }
     this.troop = new Troop(ctx, { word: W.wood, count: 21 }); await ctx.breathe(); this.band = new Band(this.troop, () => (this.him.base === 'drum' ? this.him : null), this.wood, this.sky, (i) => Math.max(-0.7, Math.min(0.7, (SEATS[i][0] - HILL.x) / 14)));
     this.writing(W); await ctx.breathe(); this.floors(); this.touch(); this.ring(); this.help();
     this.lamp = ctx.light(AT.lantern, { r: 3.4, word: W.soba }); g.sign({ id: 'lantern', text: 'そば', at: [AT.lantern[0], AT.lantern[1] - 0.02, AT.lantern[2] + 0.375], size: 0.27, vertical: true, style: 'ink', where: 'red lantern' }); fireflies(ctx, { at: [AT.moss[0], 0.9, AT.moss[2]], size: [2.6, 1.2, 1.8], count: 22, word: W.wood }); fireflies(ctx, { at: [2, 1.8, -5], size: [18, 2.4, 9], count: 24, word: W.wood });
@@ -144,7 +148,7 @@ export class Play {
   async start(): Promise<void> {
     const { ctx, g } = this; audio.loop('insects', 0.3); audio.loop('wind', 0.12); ctx.own({ dispose: () => { for (const l of ['insects', 'wind'] as const) audio.loop(l, 0); audio.hush(1, 0.2); } });
     this.restore(); ctx.cam.cut(this.home === 'stall' ? 'front' : this.home); await ctx.opened; const s = this.step;
-    if (s === 'bowls') await this.arrive(); else if (s === 'chase') await this.potGoes(); else { this.free(); if (s === 'toy') this.toy.begin(); }
+    if (s === 'bowls') await this.arrive(); else if (s === 'chase') await this.potGoes(); else { this.free(); if (s === 'toy') { this.drums(); this.toy.begin(); } }
   }
   private free(): void { this.hands = true; this.busy = false; this.g.progress(); }
   /** Puts everything where the flags say. */
@@ -313,11 +317,21 @@ export class Play {
     if (this.is('stone') || this.busy) return; const { ctx, g, him } = this, p = this.lot.at('false'), at: V3 = [p.x, 0, p.z]; this.busy = true; this.hands = false;
     await ctx.cutscene(async () => {
       void ctx.cam.play('bridge', 1.0); const r = this.rows.false, i = r.index(TA); if (i >= 0) { const n = this.plates.free(r, i); store.set('a2d.off.false', String(i)); this.pin(n); g.mark('ta', this.tas.length); } await ctx.wait(0.35); g.confirm('いし', 'false', { quiet: true });
-      for (let k = 0; k < 2; k++) { this.lot.poke('false', 0.8); audio.sfx('tub', { gain: 0.35, pitch: 5 }); await ctx.wait(0.28); } this.pon([at[0], 0.6, at[2]], 1.0); this.lot.hide('false'); him.visible = true; him.place(at, 0.15); void him.play('caught'); await this.say('him', 'd2.pon'); this.rows.false.show = 0; void him.play('roll'); for (let k = 0; k < 4; k++) audio.sfx('laugh', { pitch: 3 + k, delay: k * 0.55, gain: 0.6 }); void this.her.play('delight'); await ctx.wait(3.4);
-      this.rows.note2.show = 0; him.settle('stand'); void ctx.cam.play('stems', 1.8); await him.walkTo([STEMS[HIS_STEM][0], 0, -7.4], { free: true, speed: 3.4 }); await him.turnTo(0); void him.play('pon'); await ctx.wait(0.62); this.pon([STEMS[HIS_STEM][0], 0.8, -7.6], 1.0, 3); him.visible = false; this.wood.here(HIS_STEM, 0); await ctx.tween(0.3, (k) => { this.wood.here(HIS_STEM, k); }); this.rows[`stem${HIS_STEM}`].show = 1; audio.sfx('xylo', { pitch: 9 }); await ctx.wait(0.4);
+      for (let k = 0; k < 2; k++) { this.lot.poke('false', 0.8); audio.sfx('tub', { gain: 0.35, pitch: 5 }); await ctx.wait(0.28); } this.pon([at[0], 0.6, at[2]], 1.0); this.lot.hide('false'); him.visible = true; him.place(at, 0.15); void him.play('caught'); await this.say('him', 'd2.pon'); this.rows.false.show = 0; void him.play('roll'); for (let k = 0; k < 4; k++) audio.sfx('laugh', { pitch: 3 + k, delay: k * 0.55, gain: 0.6 }); void this.her.play('delight'); await ctx.wait(3.2);
+      this.rows.note2.show = 0; him.settle('stand'); await this.twins(); void ctx.cam.play('stems', 1.8); await him.walkTo([STEMS[HIS_STEM][0], 0, -7.4], { free: true, speed: 3.4 }); await him.turnTo(0); void him.play('pon'); await ctx.wait(0.62); this.pon([STEMS[HIS_STEM][0], 0.8, -7.6], 1.0, 3); him.visible = false; this.wood.here(HIS_STEM, 0); await ctx.tween(0.3, (k) => { this.wood.here(HIS_STEM, k); }); this.rows[`stem${HIS_STEM}`].show = 1; audio.sfx('xylo', { pitch: 9 }); await ctx.wait(0.4);
     }, { skip: true });
-    him.visible = false; this.lot.hide('false'); this.rows.false.show = 0; this.rows.note2.show = 0; this.wood.here(HIS_STEM, 1); this.rows[`stem${HIS_STEM}`].show = 1; g.mark('stone'); void g.tell('d2.ke'); void ctx.cam.play('stems', 0.8); this.free();
+    him.visible = this.twin.visible = false; g.fox.follow(); this.lot.hide('false'); this.rows.false.show = 0; this.rows.note2.show = 0; this.wood.here(HIS_STEM, 1); this.rows[`stem${HIS_STEM}`].show = 1; g.mark('stone'); void g.tell('d2.ke'); void ctx.cam.play('stems', 0.8); this.free();
   }
+
+  /** For a few seconds there are two of her. She bows, and she bows. Only the fox knows whom to ask. */
+  private async twins(): Promise<void> {
+    const { ctx, g, her, him, twin } = this, A = AT.twinA, B = AT.twinB, f = g.fox, near: V3 = [(A[0] + B[0]) / 2, 0, A[2] + 0.62]; void ctx.cam.play('twins', 1.5);
+    void her.walkTo([A[0], A[1], A[2]], { free: true, speed: 2.6 }).then(() => her.turnTo(0.12)); await him.walkTo([B[0], B[1], B[2]], { free: true, speed: 3.0 }); await him.turnTo(0); void him.play('pon'); await ctx.wait(0.62); this.pon([B[0], 0.7, B[2]], 0.95, 5); him.visible = false; twin.place(B, -0.12); twin.visible = true; twin.settle('stand'); await ctx.wait(0.8);
+    void her.play('surprise'); await ctx.wait(0.28); void twin.play('surprise'); await ctx.wait(1.35); void her.play('bow'); await ctx.wait(0.24); void twin.play('bow'); await ctx.wait(1.3);
+    await Promise.race([f.sit(near, { pose: 'stand', look: [A[0], 0.8, A[2]], speed: 3.4 }), ctx.wait(1.8)]); audio.sfx('sniff', { pan: -0.1 }); void f.do('sniff'); await ctx.wait(0.9); f.look([B[0], 0.8, B[2]]); await ctx.wait(0.25); audio.sfx('sniff', { pan: 0.15, pitch: 2 }); void f.do('sniff'); await ctx.wait(0.9); f.look([B[0] + 0.4, 0.4, B[2]]); this.wag = 1; await ctx.wait(0.7); void f.do('sneeze'); audio.sfx('sneeze', { pitch: 4 }); await ctx.wait(0.55);
+    this.pon([B[0], 0.7, B[2]], 0.95, 7); twin.visible = false; him.visible = true; him.place(B, 0); void him.play('caught'); void her.play('delight'); audio.sfx('laugh', { pitch: 6 }); await ctx.wait(1.4); f.follow();
+  }
+  private wag = 0;
 
   // ═══════════════════════════════════════════════════════════════ 5: the careful one
   private pulls = 0;
@@ -371,18 +385,32 @@ export class Play {
     STEMS.forEach(([x, z], i) => { if (i !== HIS_STEM) l.push({ at: [x, 0, z + 0.3], size: 1.1 + 0.12 * ((i * 7) % 4), gone: () => { void this.ctx.tween(0.18, (k) => this.wood.here(i, 1 - k)); this.rows[`stem${i}`].show = 0; } }); });
     l.push({ at: [9.6, 0, 1.9], size: 1.2, gone: () => { this.small.stone.visible = false; } }, { at: [AT.umbrella[0] + 0.7, 0, AT.umbrella[2] + 0.6], size: 1.0, gone: () => { /* he sat behind the handle */ } }, { at: [0.9, 0, -0.9], size: 0.95, gone: () => { /* he was the moon in the brook */ } }); return l.slice(0, 20);
   }
+  /** From now on the bellies have the beat, and the orchestra only holds the ground under them. */
+  private drums(): void { audio.scene(null, { fade: 0.3 }); audio.scene('bamboo', { mood: 'drum' }); audio.loop('insects', 0.22, 3); }
   private readonly spots: { x: number; y: number; z: number; size: number }[] = [];
   private async found(): Promise<void> {
     const { ctx, g, him, troop, band } = this, list = this.hidden(); await ctx.cutscene(async () => {
-      audio.hush(0, 0.1); g.confirm('みつけた', 'board', { at: [AT.chest[0], 3.0, AT.chest[2]] }); this.plates.shake(this.rows.board, 0.6); await ctx.wait(1.5); g.mark('found'); void this.her.play('surprise'); void ctx.cam.play('main', 1.6);
+      audio.scene(null, { fade: 0.4 }); audio.loop('insects', 0, 0.3); g.confirm('みつけた', 'board', { at: [AT.chest[0], 3.0, AT.chest[2]] }); this.plates.shake(this.rows.board, 0.6); await ctx.wait(1.5); g.mark('found'); void this.her.play('surprise'); void ctx.cam.play('main', 1.6);
       // one. Then nothing. Then all of them
-      for (const [i, h] of list.entries()) { const seat = i < 10 ? i : i + 1; h.gone(); this.pon([h.at[0], 0.7, h.at[2]], 1.0, [0, 2, 4, 7, 9][i % 5] + 12 * Math.floor(i / 8) - 9); this.appear(seat, h.at, h.size); await ctx.wait(i === 0 ? 1.1 : i === 1 ? 0.7 : i < 6 ? 0.42 : 0.17); if (i === 2) { audio.hush(1, 0.4); void him.play('surprise'); } if (i === 5) void ctx.cam.play('stems', 1.4); }
+      for (const [i, h] of list.entries()) { const seat = i < 10 ? i : i + 1; h.gone(); this.pon([h.at[0], 0.7, h.at[2]], 1.0, [0, 2, 4, 7, 9][i % 5] + 12 * Math.floor(i / 8) - 9); this.appear(seat, h.at, h.size); await ctx.wait(i === 0 ? 1.1 : i === 1 ? 0.7 : i < 6 ? 0.42 : 0.17); if (i === 2) void him.play('surprise'); if (i === 5) void ctx.cam.play('stems', 1.4); }
       await ctx.wait(0.5); await this.says.all.say('d2.us', { now: true, hold: 1.4 }); await ctx.wait(0.3); void ctx.cam.play('moon', 3.2);
       // they sit down on the hill, and the moon comes to look at them
-      await Promise.all(list.map((h, i) => this.climb(i < 10 ? i : i + 1, 0.10 * i))); void this.sits(); void g.tell('d2.hundred'); await ctx.wait(0.8); this.here(); void ctx.tween(5.5, (k) => { this.sky.back = 0.9 * k; this.troop.rim.value = k; }); void ctx.mood.to(MOONLIT, 5); await ctx.wait(1.0); band.start(); void ctx.name('みつけた', [HILL.x, 1, HILL.z], { seconds: 4, reach: 40 }); audio.cue('solved'); await ctx.tween(5.2, (k) => { this.sky.moon = k; }, ease.out); g.keep('moon', 'pic.d2moon'); await ctx.wait(6);
+      await Promise.all(list.map((h, i) => this.climb(i < 10 ? i : i + 1, 0.10 * i))); void this.sits(); void g.tell('d2.hundred'); await ctx.wait(0.8); this.here(); void ctx.tween(5.5, (k) => { this.sky.back = 0.9 * k; this.troop.rim.value = k; }); void ctx.mood.to(MOONLIT, 5); await ctx.wait(1.0); this.drums(); band.start(); void ctx.name('みつけた', [HILL.x, 1, HILL.z], { seconds: 4, reach: 40 }); audio.cue('solved'); await ctx.tween(5.2, (k) => { this.sky.moon = k; }, ease.out); g.keep('moon', 'pic.d2moon'); await ctx.wait(1.2); void this.says.him.say('d2.drum', { now: true, hold: 2.4 }); await ctx.wait(6);
     }, { skip: true });
     this.settleAll(); this.free(); this.toy.begin();
   }
+  private tries = 0; private trying = false;
+  /** A leaf on one's head, eyes shut, a very big wish. If that fat one can do it … */
+  async foxTries(): Promise<void> {
+    if (this.trying || !this.looseFox()) return; const { ctx, g, leafOf: leaf } = this, f = g.fox, a = AT.audience, x = a[0] + 1.35, z = a[2] + 0.7, works = this.tries++ % 3 === 2, pot = this.stall.pot; this.trying = true; const on = (): boolean => !ctx.gone && this.trying && !this.toy.busy, over = (): void => { this.trying = false; leaf.visible = false; if (works) { pot.visible = false; pot.scale.setScalar(1); f.body.visible = true; } };
+    await Promise.race([f.sit([x, 0, z], { look: [x, 0.8, z + 4] }), ctx.wait(3)]); if (!on()) { over(); return; } leaf.visible = true; audio.sfx('leaf', { gain: 0.6 }); await ctx.wait(1.4); if (!on()) { over(); return; } f.settle('proud'); await ctx.wait(1.1); if (!on()) { over(); return; }
+    this.pon([x, 0.3, z], 0.7, 9);
+    if (works) { // it can! For two seconds
+      f.body.visible = false; pot.visible = true; pot.position.set(x, 0.02, z); pot.rotation.z = 0; pot.scale.setScalar(0.62); await ctx.wait(1.3); await ctx.tween(0.5, (k) => { pot.rotation.z = Math.sin(k * 19) * 0.12; }); audio.sfx('sneeze', { pitch: 5 }); this.pon([x, 0.3, z], 0.6, 11); pot.visible = false; f.body.visible = true; f.settle('proud'); await ctx.wait(2.2);
+    } else { f.settle('stand'); await ctx.wait(0.9); if (on()) { void f.do('back'); await ctx.wait(1.2); } void this.him.play('laugh'); audio.sfx('laugh', { pitch: 5, gain: 0.6 }); if (on()) { leaf.visible = false; audio.sfx('leaf', { gain: 0.5, pitch: -3 }); await f.do('offended'); } }
+    over(); if (!ctx.gone) f.follow();
+  }
+  private looseFox(): boolean { return this.g.fox.body.visible; }
   /** For the toy: number i comes out here … */ comes(i: number, at: V3): void { this.appear(i, at, 1.1); }
   /** … and goes to his place on the hill. */ async go(i: number): Promise<void> { this.moving.add(i); await this.climb(i, 0); this.moving.delete(i); }
   private readonly moving = new Set<number>(); onHisWay(i: number): boolean { return this.moving.has(i); }
@@ -398,7 +426,7 @@ export class Play {
   private async sits(): Promise<void> { const { ctx, him } = this; await him.walkTo([AT.top[0], 0, -9.5], { free: true, speed: 3.4 }); const [x, , z] = SEATS[10]; void him.walkTo([x, land(x, z), z], { free: true, speed: 2.6 }); void ctx; }
   private here(): void { void this.her.walkTo(AT.audience, { free: true, speed: 3.0, face: AT.top }); void this.g.fox.sit([AT.audience[0] + 1.0, 0, AT.audience[2] + 0.2], { look: AT.top }); for (let i = 0; i < 21; i++) this.band.here[i] = true; this.him.settle('drum'); }
   private settleAll(): void {
-    this.after(); const a = AT.audience; if (Math.hypot(this.her.pos.x - a[0], this.her.pos.z - a[2]) > 0.4) this.her.place(a, Math.PI); if (!this.band.play) this.band.start(); void this.ctx.cam.play('moon', 0.6); void this.ctx.wait(7).then(() => { if (this.ctx.cam.shot === this.ctx.cam.shots.moon && !this.toy.busy) void this.ctx.cam.play('play', 3.5); });
+    this.after(); const a = AT.audience; if (Math.hypot(this.her.pos.x - a[0], this.her.pos.z - a[2]) > 0.4) this.her.place(a, Math.PI); if (!this.band.play) this.band.start(); void this.ctx.cam.play('moon', 0.6); void this.ctx.wait(7).then(() => { if (this.ctx.cam.shot === this.ctx.cam.shots.moon && !this.toy.busy) void this.ctx.cam.play('play', 3.5); }); void this.ctx.wait(11).then(() => { if (!this.ctx.gone && !this.toy.busy) void this.foxTries(); });
   }
   /** Everything as it is when it is over. */
   after(): void {
@@ -442,9 +470,13 @@ export class Play {
     // the bamboo child, the owl
     if (this.squeak > 0) { this.squeak = Math.max(0, this.squeak - dt * 1.4); const s = this.small.shoot, q = Math.sin(this.squeak * 22) * this.squeak * 0.16; s.scale.set(1 - q * 0.5, 1 + q, 1 - q * 0.5); }
     if (this.head > 0) { this.head = Math.max(0, this.head - dt * 0.75); const k = 1 - this.head, e = k * k * (3 - 2 * k); this.small.owl.rotation.y = e * Math.PI * 2; if (!this.head) this.small.owl.rotation.y = 0; }
+    // the towel round the head of the cook; what looks out from under the coat of the second one; the leaf of the fox
+    this.crab.body.point('body', [0, 0.124, 0.010], v); this.towel.position.copy(v); this.towel.rotation.set(-0.10 + this.crab.g.body.rx, this.crab.yaw + this.crab.g.body.ry, this.crab.g.body.rz);
+    { const T = this.tail, w = this.twin; if (T.visible !== w.visible) T.visible = w.visible; if (w.visible) { this.wag = Math.max(0, this.wag - dt * 0.55); T.position.set(w.pos.x + 0.10, w.pos.y + 0.17, w.pos.z - 0.13); T.rotation.set(0, w.yaw, Math.sin(t * 2.1) * 0.07 + Math.sin(t * 17) * 0.32 * this.wag); } }
+    if (this.leafOf.visible) { const b = this.g.fox.body; b.body.point('head', [0, 0.375, 0.115], v); this.leafOf.position.copy(v); this.leafOf.rotation.set(0.1, b.yaw, 0); }
     // lights: the lantern of the stall, the chest, the moon behind the hill
     const G = this.glows, F = this.flash; G.set(F[0], AT.lantern[0], AT.lantern[1], AT.lantern[2] + 0.3, 1.5, 0.45 * night * this.lamp.power * (0.94 + 0.06 * Math.sin(t * 7)));
-    const c = AT.chest, q = this.shine; G.set(F[1], c[0], 0.95, c[2] - 0.05, 1.9 + 0.15 * Math.sin(t * 2.1), 0.42 * q, 1, 0.80, 0.42); const m = this.sky.moon; G.set(F[2], MOON.x, this.sky.disc.position.y, MOON.z - 0.6, MOON.r * 2.2, 0.36 * m, 1, 0.90, 0.62);
+    const c = AT.chest, q = this.shine; G.set(F[1], c[0], 0.95, c[2] - 0.05, 1.9 + 0.15 * Math.sin(t * 2.1), 0.42 * q, 1, 0.80, 0.42); { const n = this.toy.lamps, off = this.toy.gone; for (let i = 0; i < 10; i++) { const a = 0.35 + i * 0.27, R = 0.95 + 0.10 * Math.sin(i * 2.3) + off * (3 + i % 4), b = t * 0.9 + i * 1.7, on = i < n ? 1 - off : 0; G.set(F[3 + i], AT.count[0] - 0.25 - Math.cos(a) * R + 0.05 * Math.sin(b), 0.95 + Math.sin(a) * R * 0.95 + 0.05 * Math.cos(b * 1.3) + off * 1.5, AT.count[2] + 0.9, 0.30, on * (0.62 + 0.18 * Math.sin(b * 2.1)), 0.78, 1, 0.42); } } const m = this.sky.moon; G.set(F[2], MOON.x, this.sky.disc.position.y, MOON.z - 0.6, MOON.r * 2.2, 0.36 * m, 1, 0.90, 0.62);
     this.band.update(dt); this.toy.update(dt);
   }
 }

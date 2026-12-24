@@ -49,18 +49,18 @@ export class Toy {
 
   /** もう いいかい？ */
   async round(): Promise<void> {
-    const { p } = this, { ctx, g, her } = p; if (this.busy) return; this.busy = true; const n = g.num('round') + 1, first = n === 1; this.clear();
+    const { p } = this, { ctx, g, her } = p; if (this.busy) return; this.busy = true; const n = g.num('round') + 1, first = n === 1; this.clear(); this.lamps = this.gone = 0;
     await ctx.cutscene(async () => {
       void ctx.cam.play('note', 1.6); p.band.play = false; await her.walkTo([AT.countHer[0], AT.countHer[1], AT.countHer[2]], { face: [AT.count[0], 0, AT.count[2]] }); her.settle('shy'); await Promise.race([p.says.wood.say('d2.ask', { now: true }), ctx.wait(1.6)]);
       // when all of them have been found, everybody hides again
       if (first || this.sat.length >= 20) { for (let i = 0; i < 21; i++) { if (i === 10 || !p.band.here[i]) continue; p.band.here[i] = false; if (i % 3 === 0) audio.sfx('pon', { gain: 0.25, pitch: 6 - (i % 5), delay: i * 0.05 }); p.troop.away(i); } void g.tell('d2.again'); }
       for (let k = 0; k < 10; k++) { audio.beat('ひふみよいむなやことと'[k], 0.8, 0.5); this.lamps = k + 1; audio.sfx('light', { gain: 0.25, pitch: k }); await ctx.wait(first ? 0.42 : 0.24); }
-      this.deal(n); her.settle('stand'); await Promise.race([p.says.all.say('d2.ready', { now: true }), ctx.wait(1.5)]); void her.turnTo(0); void ctx.cam.play('play', 1.6); await ctx.wait(1.2);
+      this.deal(n); void ctx.tween(2.2, (k) => { this.gone = k; }); her.settle('stand'); await Promise.race([p.says.all.say('d2.ready', { now: true }), ctx.wait(1.5)]); void her.turnTo(0); void ctx.cam.play('play', 1.6); await ctx.wait(1.2);
     }, { skip: true });
-    her.settle('stand'); if (!this.now) this.deal(n); this.lamps = 10; void ctx.cam.play('play', 0.8); p.band.play = true; this.busy = false; g.progress();
+    her.settle('stand'); if (!this.now) this.deal(n); this.gone = 1; void ctx.cam.play('play', 0.8); p.band.play = true; this.busy = false; g.progress();
   }
-  /** How many lamps burn along the path. */
-  lamps = 0;
+  /** How many glow-worms have come to count with her, and how far they have flown away again. */
+  lamps = 0; gone = 0;
   private clear(): void { this.now = null; this.things.forEach((t, i) => { if (t) { this.p.ctx.dismiss(t); t.dispose(); this.things[i] = null; } this.rows[i].show = 0; }); this.note.show = 0; this.out.fill(false); }
   private deal(n: number): void {
     const { p } = this, { ctx, g, plates } = p, last = String(store.get('a2d.last') ?? '').split(',').filter(Boolean), r = (this.now = round(n, g.num('seed') || 1, last)); g.mark('seed', (g.num('seed') || 1) + 1); store.set('a2d.last', r.things.map((t) => t.id).join(','));
@@ -86,7 +86,7 @@ export class Toy {
   private async over(): Promise<void> {
     const { p } = this, { ctx, g } = p; this.busy = true; g.mark('round', this.now!.n); await ctx.wait(1.6); await ctx.cutscene(async () => {
       audio.sfx('right'); void Promise.race([p.says.all.say('d2.found', { now: true }), ctx.wait(2)]); for (let i = 0; i < COUNT; i++) this.rows[i].show = 0; this.note.show = 0; this.things.forEach((t) => { if (t) void t.do('cheer'); }); await ctx.wait(0.9); void ctx.cam.play('moon', 2.2); p.band.loud = 1.25; if (this.sat.length >= 20) { audio.cue('solved'); fx?.gold([2, 4, -12], { n: 24, size: 3 }); } await ctx.wait(7.5); p.band.loud = 1;
-    }, { skip: true }); p.band.loud = 1; this.clear(); this.lamps = 0; void ctx.cam.play('play', 1.8); this.busy = false; g.progress(); void this.hints;
+    }, { skip: true }); p.band.loud = 1; this.clear(); this.lamps = 0; void ctx.cam.play('play', 1.8); this.busy = false; g.progress(); void this.hints; void ctx.wait(2.5).then(() => { if (!ctx.gone && !this.busy) void p.foxTries(); });
   }
   update(_dt: number): void { /* the things move by themselves */ }
 }

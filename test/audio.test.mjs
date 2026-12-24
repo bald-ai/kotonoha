@@ -36,7 +36,7 @@ test('the more words are back, the more people play, up to all seven layers', ()
 
 test('somebody has the tune in every section, however many words are back and whatever the band wears', () => {
   const sr = 1000, rack = new Rack(sr), b = [0, 1, 2, 3].map(() => new Float32Array(BLOCK)); // (nobody listens: only who plays what)
-  for (const id of ['trailhead', 'shrine', 'grove', 'terraces', 'gate', 'ferry', 'pools', 'theatre', 'garden', 'cablecar', 'shops', 'market', 'steles']) for (const layers of [1, 4, 5, 7]) {
+  for (const id of ['trailhead', 'shrine', 'grove', 'terraces', 'gate', 'ferry', 'pools', 'theatre', 'garden', 'bamboo', 'cablecar', 'shops', 'market', 'steles']) for (const layers of [1, 4, 5, 7]) {
     const o = new Orchestra(THEMES[id], sr, rack, { seed: layers, layers }), sing = new Set([...'solo mel day night tree1 riff sing hi'.split(' '), ...(THEMES[id].front?.[1] ?? '').split(' ')]), secs = []; o.log = (t, n) => secs.push({ t, n, k: 0 }); o.onNote = (t, p) => { if (sing.has(p) && secs.length) secs.at(-1).k++; };
     for (let i = 0; i < 400 * sr; i += BLOCK) o.render(...b); secs.pop(); for (const s of secs) assert.ok(s.k > 2 || /^O/.test(s.n), `${id} with ${layers} layers: nobody has the tune in ${s.n} at ${s.t.toFixed(0)} s`);
   }

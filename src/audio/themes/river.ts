@@ -92,6 +92,24 @@ export const theatre: Theme = { ...river, gain: -1.5, bpm: 108, beats: 4, swing:
     pad: '@pad p', koto: '@wave', bass: '@b_walk', pon: '....x.......x... / ........x.x.x...', block: 'x...x...x...x... / o.o.x.o.o.o.x...', shime: '....,...o...,.,.' } },
   ...white.theatre } };
 
+// Nobody Came Looking: two notes that ask whether one may come, as children do everywhere here. In the fourth bar everybody holds his breath, and one belly cannot
+export const bamboo: Theme = { ...river, gain: -1.5, bpm: 112, beats: 4, form: 'P1 P2 P1 P3 P4 P2', void: '? VT3 VT VT4 VT2', moods: { drum: 'PD' }, pats: { ...pats, wave: pats.skip }, sec: {
+  P1: { ch: 'E5l | E5l | E5l | E5l | E5l | G | Am | E5l |', p: { solo: "mf A4 A4 B4 B4 | A4 B4:2 - | -:2 E5:.5 D5:.5 B4 | -:4 | A4 A4 B4 B4 | D5 B4:2 - | G4:.5 A4:.5 B4 A4 G4 | E4:2 -:2 |", shami: "mf A4 A4 B4 B4 | A4 B4:2 - | -:2 E5:.5 D5:.5 B4 | -:4 | A4 A4 B4 B4 | D5 B4:2 - | G4:.5 A4:.5 B4 A4 G4 | E4:2 -:2 |",
+    bue: "mp -:4 | -:3 B5':.5 B5':.5 | -:4 | -:4 | -:4 | -:3 D6':.5 B5':.5 | -:4 | -:2 (E5:.5 G5:.5 B5) |", bass: "mp E2 - B2 - | E2 - B2 - | E2 - D3 - | -:4 | E2 - B2 - | G2 - D3 - | A2 - E3 - | E2 -:3 |",
+    pon: '................ / ................ / ................ / ........x....... / ................ / ............x... / ................ / ......o.x.......', block: 'x...o...x...o... / x...o...x.o..... / x...o...x....... / ................ / x...o...x...o... / x...o...x.o..... / x...o...x...o... / x.......x.......' } },
+  // on tiptoe, from stem to stem
+  P2: { ch: 'E5l | E5l | E5l | Am | C | D | B | E5l |', p: { solo: "mf E4' - G4' - | A4' G4:.5 A4:.5 E4' - | E4' - B4' - | A4' B4:.5 A4:.5 G4' - | C5:1.5 B4:.5 A4 G4 | F#4:1.5 A4:.5 D5 - | B4 A4:.5 F#4:.5 D#4 F#4 | E4:2 -:2 |", shami: "mf E4' - G4' - | A4' G4:.5 A4:.5 E4' - | E4' - B4' - | A4' B4:.5 A4:.5 G4' - | C5:1.5 B4:.5 A4 G4 | F#4:1.5 A4:.5 D5 - | B4 A4:.5 F#4:.5 D#4 F#4 | E4:2 -:2 |",
+    bue: "mp -:4 | -:2 E6':.5 -:.5 E6' | -:4 | -:4 | (E5:2 G5:2) | (A5:3 F#5) | (F#5:2 A5 B5) | E5' - E6' - |", pad: '@pad p', koto: '@wave', bass: '@b_walk', pon: '................ / ............x...', block: 'x...o...x...o.o. / x...o...x.o.o...', shime: '....,...o...,.,.' } },
+  // he has been sitting there for a long time
+  P3: { ch: 'E5l | Fl | E5l | E5l | Am | C | B | E5l |', tempo: 0.9, rit: 0.12, p: { solo: "mp -:2 E4:.5 G4:.5 A4 | B4%:3 - | -:2 E4:.5 G4:.5 B4 | A4%:3 - | C5:1.5 B4:.5 A4:2 | G4:1.5 A4:.5 E4:2 | F#4 A4 B4 A4:.5 F#4:.5 | E4:2 -:2 |", shami: "mp -:2 E4:.5 G4:.5 A4 | B4%:3 - | -:2 E4:.5 G4:.5 B4 | A4%:3 - | C5:1.5 B4:.5 A4:2 | G4:1.5 A4:.5 E4:2 | F#4 A4 B4 A4:.5 F#4:.5 | E4:2 -:2 |",
+    bue: 'p -:4 | -:4 | -:4 | -:4 | (E5:3 C5) | (E5:2 G5:2) | (F#5:3 D#5) | E5%:3 - |', pad: '@pad', koto: '@wave p', bass: '@b_long', pon: '................ / ................ / ................ / ........o.......' } },
+  // somebody runs, and somebody runs after him
+  P4: { ch: 'Em | G | D | Em | C | G | B | Em |', tempo: 1.04, p: { solo: "mf E5 E5 D5 B4 | D5:.5 B4:.5 A4:2 - | A4 B4:.5 D5:.5 F#4 A4 | B4:2 -:2 | E5 E5 D5 E5 | G5:.5 E5:.5 D5:2 B4 | A4:.5 B4:.5 A4:.5 F#4:.5 D#4 F#4 | E4' - E5' - |", shami: "mf E5 E5 D5 B4 | D5:.5 B4:.5 A4:2 - | A4 B4:.5 D5:.5 F#4 A4 | B4:2 -:2 | E5 E5 D5 E5 | G5:.5 E5:.5 D5:2 B4 | A4:.5 B4:.5 A4:.5 F#4:.5 D#4 F#4 | E4' - E5' - |",
+    bue: "mf (E5:2 G5:2) | (B5:3 A5:.5 G5:.5) | (F#5:2 A5:2) | (B5:2 D6 E6) | (E6:2 D6 C6) | (B5:3 D6) | (A5:2 F#5:2) | E5' - E6' - |", pad: '@pad p', koto: '@wave', bass: '@b_walk', pon: '....x.......x... / ........x.x.x...', block: 'x...x...x...x... / o.o.x.o.o.o.x...', shime: '....,...o...,.,.' } },
+  // twenty bellies (src/scenes/a2d.band.ts) have a clock of their own: here is only the ground they stand on, and it does not move
+  PD: { ch: 'E5 | E5 | E5 | E5 | E5 | E5 | E5 | E5 |', p: { pad: '@pad', moon: 'p [E4 B4 E5]:4 | -:4 | -:4 | -:4 | [E4 B4 F#5]:4 | -:4 | -:4 | -:4 |' } },
+  ...white.theatre } };
+
 // Two Chickens in the Garden. The sentence has 13 sounds, so the bar has 13 beats; every sound has its note (src/audio/kana.ts), so the sentence is a riff:
 // ni-wa-ni-wa / ni-wa / ni-wa-to-ri-ga / i-ru = D G D G / D G / D G G D A / B G. It runs under everything like a joke. Then he finds out where to breathe, and it was a song
 const RIFF = "D5 G4 D5 G4 D5' G4 D5 G4 G4' D5 A4 B4' G4 |", RIFF2 = "D5 G4 D5 G4 E5' G4 D5 G4 G4' D5 A4 B4' A4 |";

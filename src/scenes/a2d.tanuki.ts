@@ -68,6 +68,15 @@ function body(g: Geo, rig: Rig<FJ>, w: number, q: number): void {
     const ring = seg(11); void k; for (let v = v0; v < g.nv; v++) { const o = v * 4, i = Math.min(12, Math.floor((v - v0) / ring)), t = i / 12, c = t > 0.90 ? 0 : Math.floor(t * 6.2) % 2; k = c; const col = t > 0.88 || c ? [0x5d, 0x42, 0x32] : [0xd8, 0xb0, 0x7c]; if (v - v0 < ring * 13) { g.col[o] = col[0]; g.col[o + 1] = col[1]; g.col[o + 2] = col[2]; } const z = g.pos[v * 3 + 2], y = g.pos[v * 3 + 1], a = Math.max(0, Math.min(1, (-0.22 - z) / 0.12)), f = Math.max(0, Math.min(1, ((-0.42 - z) + (y - 0.2)) / 0.20)); g.bon[o] = f > 0 ? j.x1 : j.hips; g.bon[o + 1] = f > 0 ? j.x2 : j.x1; g.bon[o + 2] = Math.round(255 * (f > 0 ? f : a)); } g.boned = true; }
 }
 
+/** What he always forgets. It looks out from under whatever he is. Root at 0, 0, 0; it curls to the right. */
+export function strayTail(g: Geo, word: number): Geo {
+  const path = curve([[0, 0, 0], [0.13, -0.05, -0.02], [0.30, -0.01, -0.02], [0.42, 0.15, 0], [0.43, 0.35, 0.01]], 15), v0 = g.nv, S = 10; g.tube(path, (t) => 0.034 + 0.078 * Math.sin(Math.min(1, t * 1.05) * Math.PI) ** 0.75, { color: FUR, kind: 'cloth', word, line: 'bold', sides: S, id: g.newId() });
+  for (let v = v0; v < Math.min(g.nv, v0 + S * 15); v++) { const i = Math.floor((v - v0) / S), c = i > 12 || Math.floor(i / 2.1) % 2 === 1 ? [0x5d, 0x42, 0x32] : [0xd8, 0xb0, 0x7c]; g.col[v * 4] = c[0]; g.col[v * 4 + 1] = c[1]; g.col[v * 4 + 2] = c[2]; }
+  return g;
+}
+/** The leaf one needs for it. */
+export function looseLeaf(g: Geo, word: number): Geo { const n = 7, wide = [0.002, 0.040, 0.062, 0.068, 0.058, 0.034, 0.002], at = (i: number, e: number): V3 => { const t = i / (n - 1); return [e * wide[i], 0.010 + 0.10 * t - 0.03 * t * t - 0.012 * e * e, 0.06 - 0.17 * t]; }; g.sheet(2, n - 1, (u, v) => at(Math.round(v * (n - 1)), (u - 0.5) * 2), { color: LEAF, kind: 'cloth', word, double: true, line: 'bold' }); return g; }
+
 export type TanukiAct = 'drum' | 'pant' | 'hide' | 'dig' | 'roll' | 'pon' | 'tease' | 'caught' | 'proud' | 'sheepish';
 export class Tanuki extends Folk<TanukiAct> {
   /** How hard each paw is on the belly right now. */
@@ -126,7 +135,7 @@ export class Troop {
   /** Light of the moon behind them, 0..1. */ readonly rim = { value: 0 };
   readonly mesh: InstancedMesh; readonly pose: Float32Array; private readonly m: Float32Array; private readonly paw: Float32Array;
   constructor(ctx: SceneCtx, o: { word: number; count: number }) {
-    const g = ctx.geo(173); body(g, rig, o.word, 0.62); const n = o.count, own: WorldMaterialOptions = { inst: true, head: 'uniform float uRim;\n#ifdef TROOP_V\nin vec4 bone; in vec4 iPose;\n#endif', vert: POSE, uniforms: { uRim: this.rim }, surface: 'C *= 1. + uRim * vec3(2.4, 1.9, 1.0) * pow(1. - max(dot(N, normalize(uEye - W)), 0.), 2.2) * smoothstep(-.3, .5, N.y);' }, m = worldMaterial(own), d = depthMaterial(own);
+    const g = ctx.geo(173); body(g, rig, o.word, 0.62); const n = o.count, own: WorldMaterialOptions = { inst: true, head: 'uniform float uRim;\n#ifdef TROOP_V\nin vec4 bone; in vec4 iPose;\n#endif', vert: POSE, uniforms: { uRim: this.rim }, surface: 'C *= 1. + uRim * (vec3(.34, .26, .10) + vec3(2.5, 1.9, .9) * pow(1. - max(dot(N, normalize(uEye - W)), 0.), 2.2) * smoothstep(-.3, .5, N.y));' }, m = worldMaterial(own), d = depthMaterial(own);
     for (const x of [m, d]) x.vertexShader = x.vertexShader.replace('#ifdef TROOP_V', '#if 1'); m.fragmentShader = m.fragmentShader.replace('#ifdef TROOP_V', '#if 0'); d.fragmentShader = d.fragmentShader.replace('#ifdef TROOP_V', '#if 0');
     const geo = g.bake(), p = new InstancedBufferAttribute(new Float32Array(n * 4), 4); geo.setAttribute('iPose', p);
     this.mesh = ctx.instances(geo, Array.from({ length: n }, (_, i) => ({ at: [0, -40, 0] as V3, bright: [1, 0.84, 1.14, 0.93, 1.06][i % 5] })), { material: ctx.own(live(m, ['instanceMatrix', 'iPose'])), depth: ctx.own(live(d, ['instanceMatrix', 'iPose'])) }); this.mesh.frustumCulled = false; this.mesh.name = 'troop';

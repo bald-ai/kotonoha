@@ -11,6 +11,7 @@ export const NEEDS: Partial<Record<SceneMusic, string>> = {
   ferry: 'leaves pole knock tok row creak thud rise splash bolt whoosh ribbit pof pon clap grow bubble pool flutter wings scrape light sparkle snuff fire laugh buzz cough boing whistle',
   pools: 'rise unfold pop clap sink pool xylo breathe ribbit pof bubble flutter pebbles splash crack lacquer giantstep whoosh wring cough leaves sniff tok creak grow light thud knock sparkle laugh',
   theatre: 'knock thud gate tok sweep tray snore flutter split clap foxhop sneeze chime bell purr whoosh pon pof laugh bubble say:child leaves breathe rise snuff light boing row ribbit hiccup heart',
+  bamboo: 'snip ribbit pop plip tok right light flutter pon laugh xylo leaves whoosh creak unfold tub purr sniff dig giantstep knock sparkle rise foxhop thud bubble',
   garden: 'thud peel slap pof gate flutter breathe laugh wring pop tub light tray crow sparkle scrape wings roll foxhop whoosh pool step:water',
   finale: 'rocket wings pop gong foxhop sparkle sneeze snowfall switch',
   cablecar: 'snore knock flutter fire light sparkle pof relay whistle foxhop switch ding peel cabledoor snowfall lever clank thud whirr sweep whoosh chime boing creak pop tray freeze glass melt tok scrape crack pen sneeze xylo',
