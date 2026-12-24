@@ -21,6 +21,7 @@ import type { SceneCtx } from '../core/scene';
 import { beside } from '../core/sight';
 import { store } from '../core/store';
 import { fx } from '../fx';
+import { meet, under } from '../fx/matter';
 import { nodIf } from './greet';
 import type { V2, V3 } from '../kit/geo';
 import { ink } from '../ink/app';
@@ -297,9 +298,10 @@ export class Stage {
       const only = this.looking?.tag;
       // In a view with one tag the thing she looks at means the tag, too: where the sign lies. Anywhere else nobody guesses for her: the leaf stays in her hand, the tag stirs.
       if (!i && only?.active()) { if (this.looking!.covers(x, y)) { game.hold(null); void this.bring(only, held); } else { only.flutter?.(); audio.sfx('leaf', { gain: 0.6 }); } return true; }
-      if (i) { game.hold(null); this.joke(held, v3(i.pos), i.def.r ?? 0.7); return true; }
+      if (i) { game.hold(null); this.joke(held, v3(i.pos), i.def.r ?? 0.7); const it = this.looking ? null : under(this.ctx, x, y), g = game.bag.glyph(held); if (it && g && this.knows(g) && fx) meet(fx, g, { ...it, at: v3(i.pos), size: Math.min(1.4, i.def.r ?? 0.7) }, this.ctx); return true; }
       game.hold(null);
       const who = this.looking ? null : this.ctx.app.someone(x, y); if (who) { this.joke(held, [who.pos.x, who.pos.y + who.eyeLevel * who.scale * 0.6, who.pos.z], 0.7); return true; } // calls somebody by that word
+      if (!this.looking) { const it = under(this.ctx, x, y); if (it) { const g = game.bag.glyph(held); this.joke(held, it.at, it.size); if (g && this.knows(g) && fx) meet(fx, g, it, this.ctx); return true; } } // or a rock, a roof, a pond: any word on any thing. (The ground puts the leaf away)
       return !!this.looking;
     }
     // A close view, and a click on nothing in particular. There is one thing to do here: which leaf? When one hangs already, when it is done, or when there never was anything to do, she steps back (another leaf: a click on the tag).
