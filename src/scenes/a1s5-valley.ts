@@ -90,7 +90,8 @@ export class Valley {
     }
     w.ribbon([[-44, floorAt(94) + 0.2, -99], [-20, floorAt(92) + 0.24, -98], [0, floorAt(92) + 0.24, -97.5], [24, floorAt(93) + 0.24, -98.5], [48, floorAt(95) + 0.2, -100]], (t) => 9 + 5 * Math.sin(t * Math.PI), { color: '#ffffff', double: false });
     ctx.mesh(new Mesh(w.bake(), ctx.own(worldMaterial({ uniforms: { uShift: this.shift, uClose: this.close }, head: 'uniform float uShift, uClose;', vert: RIVER_VERT, frag: RIVER_FRAG() }))));
-    this.way = this.strokes[1].map(([tx, ty]) => land(tx, ty)).filter((p) => EYE[2] - p[2] > 60);
+    // The lamp drifts on the middle arm. With the blindfold (src/lang/blind.ts) the river is another sign, and its second stroke may lie all at her feet: then it takes the arm that goes furthest out.
+    const ways = this.strokes.map((s) => s.map(([tx, ty]) => land(tx, ty)).filter((p) => EYE[2] - p[2] > 60)); this.way = ways[1]?.length > 1 ? ways[1] : ways.reduce((a, b) => (b.length > a.length ? b : a)); if (this.way.length < 2) this.way = this.strokes[0].map(([tx, ty]) => land(tx, ty));
     const l = new Geo(94); l.paint({ word: 63, kind: 'emissive', color: '#ffd98c', line: 'thin' }); l.sphere(0.34, { seg: 8 }).move(0, 0.7, 0); l.plate([[-0.9, 0], [0.9, 0], [0.6, -0.3], [-0.6, -0.3]], 0.5, { kind: 'wood', color: '#2c2a33' }).move(0, 0.3, 0);
     this.boat = ctx.prop(l, { shadow: false }); this.update(0);
   }
