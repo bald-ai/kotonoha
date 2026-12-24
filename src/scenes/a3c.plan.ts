@@ -51,7 +51,7 @@ export const shots: { main: Shot } & Record<string, Shot> = {
   /** On the ground: the stove, the desk, the ladder. */
   low: { look: [-2.6, 2.75, -1.4], yaw: 0, pitch: 7, fov: 18, frame: [15.2, 8.55], parallax: 0.7, tall: T([9.4, 14]) },
   /** Both galleries, the cat, the shelf that says it, the round window. */
-  gap: { look: [0, 5.35, -1.6], yaw: 0, pitch: 5, fov: 18, frame: [15.6, 8.8], parallax: 0.7, tall: T([10, 15]) },
+  gap: { look: [0, 5.5, -1.6], yaw: 0, pitch: 5, fov: 18, frame: [14, 7.9], parallax: 0.7, tall: T([10, 15]) },
   /** The way through the pipe: from the mouth on the right gallery down to the floor on the left. */
   pipe: { look: [1.2, 3.1, -1.6], yaw: 0, pitch: 5, fov: 18, frame: [13.6, 7.65], tall: T([9, 13.5]) },
   glass: { look: [2.35, 2.35, -2.2], yaw: 0, pitch: 3, fov: 18, frame: [4.6, 2.6], tall: T([3.4, 5.1]) },

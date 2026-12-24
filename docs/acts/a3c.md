@@ -14,6 +14,7 @@ d3c.small | A small animal. It was one before.
 d3c.person | It has no time. Somebody is waiting for it somewhere.
 d3c.inside | It has been open since you knocked. The cat says so, anyway.
 d3c.page | A hundred years of umbrellas, boots and trumpets. He is on page one.
+d3c.me | You have a tag, too. He did not even look up.
 d3c.bridge | It is warm, and it purrs. You hold out your arms.
 d3c.pour | Cats are a liquid. Everybody who has one knows that.
 d3c.towel | It comes out folded, like a towel. No handle.

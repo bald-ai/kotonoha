@@ -19,7 +19,7 @@ export const SLOTS: Slot[] = [];
 const slot = (x: number, y: number, z: number): void => { SLOTS.push({ at: [x, y, z], tag: [x, y - 0.27, z + 0.36] }); };
 const SHELF_Z = -4.35;
 // left gallery: two boards · right gallery: two boards · the ground: one on either side · under the roof
-for (const x of [-9.1, -7.75, -6.4]) slot(x, G1 + 1.35, SHELF_Z); for (const x of [-4.95, -3.6]) slot(x, G1 + 1.35, SHELF_Z); slot(-8.4, G1 + 2.75, SHELF_Z);
+for (const x of [-3.55, -4.85, -6.15, -7.45, -8.8]) slot(x, G1 + 1.35, SHELF_Z); slot(-8.75, G1 + 2.8, SHELF_Z);
 for (const x of [3.5, 4.75]) slot(x, G1 + 2.75, SHELF_Z); for (const x of [6.0, 7.25, 8.5]) slot(x, G1 + 2.75, SHELF_Z);
 for (const x of [-8.7, -7.4]) slot(x, 1.55, SHELF_Z); slot(-6.0, 1.55, SHELF_Z); slot(-3.2, 1.55, SHELF_Z); slot(-4.6, 1.55, SHELF_Z);
 for (const x of [-8.9, -7.2]) slot(x, LEDGE + 0.75, SHELF_Z); for (const x of [7.0, 8.7]) slot(x, LEDGE + 0.75, SHELF_Z);
@@ -37,8 +37,8 @@ function drawers(g: Geo, x0: number, x1: number, y0: number, y1: number, z: numb
 const lampAt: V3[] = [];
 /** A hanging lamp: a paper globe under a tin hat, on its own cord. Group = shelf. */
 function lamp(g: Geo, L: Lights, at: V3, group: number, up: number, word: number, s = 1): void {
-  g.rod([at[0], at[1] + 0.24 * s, at[2]], [at[0], at[1] + up, at[2]], 0.012, { color: IRON, sides: 4, line: 'thin', word }); g.lathe([[0.20 * s, 0], [0.21 * s, 0.01], [0.05 * s, 0.13 * s], [0, 0.15 * s]], { sides: 14, color: Q.pine, kind: 'metal', word, crease: 60 }).move(at[0], at[1] + 0.10 * s, at[2]);
-  L.mark(L.paper.sphere(0.12 * s, { seg: 12, color: '#ffc873', word: CH.on }), group).move(at[0], at[1], at[2]); L.glow([at[0], at[1], at[2] + 0.1], 1.9 * s, '#ffb455', group); L.glow([at[0], at[1], at[2] + 0.1], 0.55 * s, '#ffe3a8', group); lampAt.push(at);
+  g.rod([at[0], at[1] + 0.24 * s, at[2]], [at[0], at[1] + up, at[2]], 0.012, { color: IRON, sides: 4, line: 'thin', word }); g.lathe([[0.25 * s, 0], [0.26 * s, 0.01], [0.06 * s, 0.15 * s], [0, 0.17 * s]], { sides: 14, color: Q.pine, kind: 'metal', word, crease: 60 }).move(at[0], at[1] + 0.10 * s, at[2]);
+  L.mark(L.paper.sphere(0.155 * s, { seg: 12, color: '#ffc873', word: CH.on }), group).move(at[0], at[1], at[2]); L.glow([at[0], at[1], at[2] + 0.1], 1.9 * s, '#ffb455', group); L.glow([at[0], at[1], at[2] + 0.1], 0.55 * s, '#ffe3a8', group); lampAt.push(at);
 }
 const CH = { on: 63 } as const;
 /** Lamp groups of Lights. */
@@ -49,8 +49,7 @@ export interface Hall { door: Mesh; exit: Mesh; stoveDoor: Mesh; handle: Mesh; c
 export async function hall(ctx: SceneCtx, L: Lights): Promise<Hall> {
   const g = ctx.geo(201), r = rng(77), low = C.low, mid = C.mid, high = C.high;
   // ── the back wall, plaster between posts
-  const wall = (x0: number, x1: number, y0: number, y1: number, word: number): void => { g.box(x1 - x0, y1 - y0, 0.1, { color: WALL, kind: 'matte', word, line: 'thin' }).move((x0 + x1) / 2, y0, -5.05); };
-  wall(-10, 10, 0, G1, low); { const [cx, cy] = P.round, R = P.roundR; g.plate([[-10, G1], [10, G1], [10, LEDGE], [-10, LEDGE]], 0.1, { color: WALL, kind: 'matte', word: mid, line: 'thin', holes: [circle(R, 40).map(([x, y]) => [cx + x, cy + y] as V2)] }).move(0, 0, -5.05); }
+  { const V = P.view; g.plate([[-10, 0], [10, 0], [10, G1], [-10, G1]], 0.1, { color: WALL, kind: 'matte', word: low, line: 'thin', holes: [[[V.x0, V.y0], [V.x1, V.y0], [V.x1, V.y1], [V.x0, V.y1]]] }).move(0, 0, -5.05); } { const [cx, cy] = P.round, R = P.roundR; g.plate([[-10, G1], [10, G1], [10, LEDGE], [-10, LEDGE]], 0.1, { color: WALL, kind: 'matte', word: mid, line: 'thin', holes: [circle(R, 40).map(([x, y]) => [cx + x, cy + y] as V2)] }).move(0, 0, -5.05); }
   g.plate([[-10, LEDGE], [10, LEDGE], [10, 10.3], [1.6, 12.1], [-1.6, 12.1], [-10, 10.3]], 0.1, { color: WALL, kind: 'matte', word: high, line: 'thin' }).move(0, 0, -5.05);
   // floor: broad boards, worn in the middle
   for (let i = 0; i < 15; i++) { const z = -4.75 + i * 0.5; g.box(20, 0.1, 0.48, { color: mix('#a5764e', '#8a5f40', r()), kind: 'wood', word: low, line: 'thin' }).move(0, -0.1, z); }
@@ -71,13 +70,13 @@ export async function hall(ctx: SceneCtx, L: Lights): Promise<Hall> {
   { const x = P.ladder[0]; for (const s of [-1, 1]) g.beam([x + s * 0.30, 0, -0.72], [x + s * 0.30, G1 + 0.85, -1.22], 0.075, 0.10, { ...wood(OAK_L, 'use'), word: low }); for (let i = 1; i < 12; i++) { const t = i / 12; g.rod([x - 0.3, t * (G1 + 0.7), -0.72 - t * 0.48], [x + 0.3, t * (G1 + 0.7), -0.72 - t * 0.48], 0.026, { ...wood(OAK_L, 'use'), sides: 6, word: low }); } }
   { const [cx, cy, cz] = P.round, R = P.roundR; g.tube(circle(R, 48).map(([x, y]) => [cx + x, cy + y, cz + 0.02] as V3), 0.15, { closed: true, sides: 8, ...wood(OAK_D, 'bold'), word: mid }); for (const a of [0, Math.PI / 2]) g.beam([cx - Math.cos(a) * R, cy - Math.sin(a) * R, cz], [cx + Math.cos(a) * R, cy + Math.sin(a) * R, cz], 0.06, 0.06, { ...wood(OAK_D, 'thin'), word: mid }); g.tube(circle(R * 0.52, 30).map(([x, y]) => [cx + x, cy + y, cz] as V3), 0.035, { closed: true, sides: 5, ...wood(OAK_D, 'thin'), word: mid }); }
   const shelfY = [G1 + 1.35, G1 + 2.75]; // where things stand, there are no drawers
-  drawers(g, -9.6, -2.6, 2.35, 3.45, -4.95, 12, 3, low, 5); drawers(g, -9.6, -2.6, 0.12, 1.18, -4.95, 10, 2, low, 6);
-  drawers(g, -9.6, -2.6, G1 + 0.08, G1 + 1.02, -4.95, 11, 2, mid, 7); drawers(g, -7.6, -2.6, G1 + 2.35, G1 + 3.65, -4.95, 9, 4, mid, 8); drawers(g, 2.6, 8.2, G1 + 0.08, G1 + 0.56, -4.95, 8, 1, mid, 9);
+  drawers(g, -9.6, -2.6, 2.35, 3.45, -4.95, 12, 3, low, 5); drawers(g, -9.6, -2.6, 0.10, 0.98, -4.95, 10, 2, low, 6);
+  drawers(g, -9.6, -2.6, G1 + 0.08, G1 + 0.80, -4.95, 10, 2, mid, 7); drawers(g, -7.4, -2.6, G1 + 2.45, G1 + 3.6, -4.95, 8, 3, mid, 8); drawers(g, 2.6, 8.2, G1 + 0.08, G1 + 0.56, -4.95, 8, 1, mid, 9);
   drawers(g, -9.6, -5.7, LEDGE + 1.85, 10.1, -4.95, 6, 2, high, 10); drawers(g, 5.7, 9.6, LEDGE + 1.85, 10.1, -4.95, 6, 2, high, 11);
   await ctx.breathe();
   // shelves
   const board = (x0: number, x1: number, y: number, word: number): void => { g.box(x1 - x0, 0.07, 0.72, { ...wood(OAK_L), word, bevel: 0.012 }).move((x0 + x1) / 2, y - 0.07, SHELF_Z); for (const x of [x0 + 0.3, x1 - 0.3]) g.beam([x, y - 0.42, -4.95], [x, y - 0.08, -4.4], 0.05, 0.07, { ...wood(OAK_D, 'thin'), word }); };
-  board(-9.75, -2.7, shelfY[0], mid); board(-9.75, -7.7, shelfY[1], mid); board(2.7, 9.75, shelfY[1], mid); board(8.35, 9.75, shelfY[0], mid); board(-9.6, -2.6, 1.55, low); board(-9.7, -5.8, LEDGE + 0.75, high); board(5.8, 9.7, LEDGE + 0.75, high);
+  board(-9.75, -2.7, shelfY[0], mid); board(-9.75, -7.75, G1 + 2.8, mid); board(2.7, 9.75, shelfY[1], mid); board(8.35, 9.75, shelfY[0], mid); board(-9.6, -2.6, 1.55, low); board(-9.7, -5.8, LEDGE + 0.75, high); board(5.8, 9.7, LEDGE + 0.75, high);
   // ── the stove: as big as a carriage
   stove(g); pipe(g);
   // ── the cupboard under the roof, its ledge, a rack with one cap

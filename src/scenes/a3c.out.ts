@@ -17,12 +17,12 @@ export async function outside(ctx: SceneCtx, L: Lights): Promise<Out> {
   // the ledge: snow, trodden between the bench and the door
   g.terrain(26, 9.5, 40, 16, (x, z) => 0.05 * Math.sin(x * 1.3 + z) * Math.cos(z * 1.7) + 0.34 * Math.max(0, Math.abs(x) - 5.5) * 0.16 + (z < -1.2 ? 0.10 : 0) - 0.02, { color: SNOW, kind: 'snow', word: w, line: 'thin', skirt: -3 }).move(-36, 0, 1.6);
   // the rock, with a hole for the door and one for the window
-  const face: V2[] = [[-49, -1], [-25, -1], [-25, 9.5], [-28, 8.2], [-30.5, 7.4], [-33.5, 6.2], [-36.5, 5.1], [-38.6, 3.9], [-40.6, 3.4], [-43, 2.4], [-46, 2.0], [-49, 1.0]];
+  const face: V2[] = [[-49, -1], [-25, -1], [-25, 9.5], [-28, 8.6], [-30.5, 7.7], [-32.8, 6.5], [-34.9, 5.5], [-36.4, 4.2], [-38.0, 3.1], [-40.0, 2.2], [-42.4, 1.3], [-45, 0.9], [-49, 0.2]];
   const arch = (x: number, y0: number, hw: number, h: number, round: number): V2[] => { const o: V2[] = [[x - hw, y0], [x + hw, y0]]; for (let i = 0; i <= 8; i++) { const a = (i / 8) * Math.PI; o.push([x + Math.cos(a) * hw, y0 + h - round + Math.sin(a) * round]); } return o; };
   g.plate(face, 1.6, { color: STONE, kind: 'rock', word: w, line: 'bold', holes: [arch(dx, -0.02, W / 2 + 0.06, H + 0.14, 0.32), arch(wx, wy - 0.42, 0.52, 0.95, 0.2)] }).move(0, 0, dz - 0.75);
   for (const [x, y, s] of [[-41.8, 0.3, 1.1], [-29.2, 0.2, 0.9], [-39.9, 0.2, 0.6]] as const) g.ico(s, 2, { color: STONE, kind: 'rock', word: w, oneId: true } as Brush).noise(0.25, 1.1, s * 7).scale(1.1, 0.85, 0.8).move(x, y, dz + 0.2);
   // snow that lies on it
-  g.tube(curve([[-49, 1.1, dz - 0.2], [-46, 2.05, dz - 0.2], [-43, 2.5, dz - 0.2], [-40.6, 3.5, dz - 0.2], [-38.6, 4.0, dz - 0.2], [-36.5, 5.2, dz - 0.2], [-33.5, 6.3, dz - 0.2], [-30.5, 7.5, dz - 0.2], [-28, 8.3, dz - 0.2], [-25, 9.6, dz - 0.2]], 40), (t) => 0.34 + 0.10 * Math.sin(t * 23), { sides: 9, color: SNOW, kind: 'snow', word: w });
+  g.tube(curve([[-49, 0.25, dz - 0.2], [-45, 0.95, dz - 0.2], [-42.4, 1.35, dz - 0.2], [-40, 2.25, dz - 0.2], [-38, 3.15, dz - 0.2], [-36.4, 4.25, dz - 0.2], [-34.9, 5.55, dz - 0.2], [-32.8, 6.55, dz - 0.2], [-30.5, 7.75, dz - 0.2], [-28, 8.65, dz - 0.2], [-25, 9.6, dz - 0.2]], 44), (t) => 0.34 + 0.10 * Math.sin(t * 23), { sides: 9, color: SNOW, kind: 'snow', word: w });
   await ctx.breathe();
   // door frame, step, a little roof, a board over the door with a sign that is a picture
   for (const s of [-1, 1]) g.box(0.16, H + 0.05, 0.3, { ...wd(OAK_D, 'bold'), bevel: 0.02 }).move(dx + s * (W / 2 + 0.08), 0, dz + 0.10); g.box(W + 0.5, 0.18, 0.34, { ...wd(OAK_D, 'bold'), bevel: 0.02 }).move(dx, H + 0.03, dz + 0.10);

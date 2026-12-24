@@ -174,12 +174,12 @@ export class CupCat extends Performer<CJ, CupAct> {
 
 export type CatShape = '枚' | '本' | '羽' | '杯' | '匹' | '人' | null;
 /** How big the long one is: it has to carry somebody. */
-export const LONG_S = 1.5;
+export const LONG_S = 1.6;
 
 export class LostCats {
-  readonly cat: LostCat; readonly flat: FlatCat; readonly cup: CupCat; shape: CatShape = null; private readonly small = 1.12;
+  readonly cat: LostCat; readonly flat: FlatCat; readonly cup: CupCat; shape: CatShape = null; private readonly small = 1.3;
   constructor(readonly ctx: SceneCtx, word: number) {
-    this.cat = ctx.actor(new LostCat(ctx, { word, scale: this.small }), [0, -50, 0]); this.flat = ctx.actor(new FlatCat({ word, scale: 1.12 }), [0, -50, 0]); this.cup = ctx.actor(new CupCat({ word, scale: 1.25 }), [0, -50, 0]);
+    this.cat = ctx.actor(new LostCat(ctx, { word, scale: this.small }), [0, -50, 0]); this.flat = ctx.actor(new FlatCat({ word, scale: 1.3 }), [0, -50, 0]); this.cup = ctx.actor(new CupCat({ word, scale: 1.45 }), [0, -50, 0]);
     for (const c of [this.cat, this.flat, this.cup] as Actor[]) { c.nav = null; c.prints = false; } this.show();
   }
   /** The one on stage. */
@@ -197,7 +197,7 @@ export class LostCats {
       if (old === cat) { await ctx.tween(0.12, (k) => { cat.scale = cs * (1 + 0.10 * Math.sin(k * Math.PI)); }); cat.scale = cs; } else if (old === flat) { void flat.play('slip'); await ctx.wait(0.18); flat.scale = fs; }
       puff(ctx, at, s === '枚' ? 0.5 : 0.75);
     }
-    this.shape = s; cat.scale = s === '人' ? 1.42 : s === '本' ? LONG_S : this.small; cat.long = 0; this.place(at, yaw); cat.cap = cat.wings = 0; if (!live) cat.snapLong(0); this.show(); const w = this.who, W = w.scale;
+    this.shape = s; cat.scale = s === '人' ? 1.6 : s === '本' ? LONG_S : this.small; cat.long = 0; this.place(at, yaw); cat.cap = cat.wings = 0; if (!live) cat.snapLong(0); this.show(); const w = this.who, W = w.scale;
     if (w === cat) { if (s === '羽') cat.pose('fly'); else if (s === '人') cat.pose('upright'); else if (s === '本') cat.pose('longst'); else cat.pose('sit'); } else if (w === flat) flat.settle('rug'); else { cup.settle('full'); cup.tip = 0; cup.full = 1; }
     if (s === '羽') void ctx.tween(live ? 0.35 : 0, (k) => { if (this.shape === '羽') cat.wings = k * (1 + 0.35 * Math.sin(k * Math.PI)); }); if (s === '人') void ctx.tween(live ? 0.4 : 0, (k) => { if (this.shape === '人') cat.cap = k; });
     if (live) await ctx.tween(0.42, (k) => { const q = 1 + 0.30 * Math.exp(-k * 5) * Math.cos(k * 15) * (k < 1 ? 1 : 0); w.scale = W * (k < 0.05 ? 0.6 : q); }); w.scale = W;
