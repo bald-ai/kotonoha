@@ -83,7 +83,7 @@ export class Play {
     ctx.interact({ id: 'signal', at: [x, y + SIGNAL.y0 - 0.2, z + SIGNAL.z], r: 0.5, remote: true, priority: 0.3, quiet: true, when: () => this.hand !== '' && !this.up, use: () => this.click(() => this.run(() => this.give())) });
     ctx.interact({ id: 'go', at: { pos: this.cars.start.pos }, lift: 2.4, r: 0.9, remote: true, priority: 0.6, when: () => whole(this.train) && this.is('all') && !this.up, use: () => this.click(() => this.run(() => this.depart())) });
     ctx.on('hover', (e) => this.pointed(e.id)); this.hints();
-    ctx.app.report('a3d', () => (ctx.gone ? null : { busy: this.busy || this.wish !== null, train: this.train.join(','), plug: this.plug, hand: this.hand, low: this.low, up: this.up, word: word(this.train, this.plug) }));
+    ctx.app.report('a3d', () => (ctx.gone ? null : { busy: (this.busy && !this.words.waiting) || this.wish !== null, train: this.train.join(','), plug: this.plug, hand: this.hand, low: this.low, up: this.up, word: word(this.train, this.plug) }));
   }
   /** A click is never lost: what cannot be done now is done next. */
   private click(fn: () => void | Promise<void>): void { if (this.words.on) return; if (this.busy) { this.wish = () => { void fn(); }; audio.sfx('tick', { gain: 0.4 }); } else void fn(); }

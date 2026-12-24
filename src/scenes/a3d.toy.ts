@@ -27,6 +27,7 @@ export class Toy {
     this.cards.forEach((c, i) => ctx.interact({ id: `word:${i}`, at: { pos: c.at }, lift: 0, r: 1.25, remote: true, quiet: true, when: () => this.on && c.word !== null && this.pick !== null, use: () => { this.pick?.(i); } }));
     ctx.on('hover', (e) => { const i = e.id?.startsWith('word:') ? Number(e.id.slice(5)) : -1; if (i !== this.point) { this.rest(); this.point = i; this.beat = 0; } });
   }
+  /** It is her turn. */ get waiting(): boolean { return this.pick !== null; }
   update(dt: number): void {
     if (!this.on) return; const c = this.cards[this.point]; if (!c?.word || !this.pick || !this.word) return; this.beat += dt; const u = (this.beat * 1.55) % 1, k = u < 0.16 ? u / 0.16 : u < 0.30 ? 1 - (u - 0.16) / 0.14 * 0.7 : u < 0.42 ? 0.3 + ((u - 0.30) / 0.12) * 0.55 : Math.max(0, 0.85 * (1 - (u - 0.42) / 0.36)), a = c.lamps[0], b = this.now[[...this.word.kata].length - 1]; for (const l of [a, b]) { l.size = SIZE * (1 + 0.26 * k); l.lit = 1 + 0.5 * k; l.touch(); }
   }
