@@ -68,7 +68,7 @@ export class Book {
 
     const tabs = el('nav', 'nb-tabs');
     const has = new Set(this.list.map((x) => x.tab)); // the prints have no slip before the first sheet lies there
-    for (const t of TABS) { if (!has.has(t)) continue; const b = button(`nb-tab t-${t}`, str(`book.${t}`), () => { const i = this.list.findIndex((s) => s.tab === t); if (i >= 0) this.go(i); }, words(str(`book.${t}`))); b.dataset.k = `option:${t}`; tabs.append(b); }
+    for (const t of TABS) { if (!has.has(t)) continue; const b = button(`nb-tab t-${t}`, str(`book.${t}`), () => { const i = this.list.findIndex((s) => s.tab === t); if (i >= 0) this.go(i); }, words(this.narrow ? str(`book.${t}`).replace(/^The (.)/, (_m, c: string) => c.toUpperCase()) : str(`book.${t}`))); b.dataset.k = `option:${t}`; tabs.append(b); }
     const back = button('nb-turn prev', str('book.prev'), () => this.go(this.at - 1), svg('0 0 60 60', '<path class="corner" d="M4 60C6 34 16 16 40 4 34 24 26 44 4 60z"/><path class="corner-l" d="M4 60C6 34 16 16 40 4"/>')), next = button('nb-turn next', str('book.next'), () => this.go(this.at + 1), svg('0 0 60 60', '<path class="corner" d="M56 60C54 34 44 16 20 4 26 24 34 44 56 60z"/><path class="corner-l" d="M56 60C54 34 44 16 20 4"/>'));
     back.dataset.k = 'option:prev'; next.dataset.k = 'option:next';
     const close = button('nb-close', str('book.close'), () => this.close(), knows(this.game, '閉') ? inkGlyph('閉', rem() * 1.9, { color: '#fbf2df', weight: 1.1 }) : svg('0 0 40 40', '<path d="M10 9c7 6 13 13 20 22M30 9C23 16 17 23 10 31"/>')); close.dataset.k = 'close';

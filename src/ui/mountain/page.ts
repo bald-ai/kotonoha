@@ -49,8 +49,9 @@ export class Mountain {
       if (p.lamp === 'lit') { const [u, w] = knot(l, p.id), i = el('i', 'mt-breath'); i.style.left = pct(u, l.w); i.style.top = pct(w, l.h); i.style.animationDelay = `${-((this.spots.size * 1.37) % 6.8).toFixed(2)}s`; this.root.append(i); }
       if (p.state === 'dark') { const [u, w] = knot(l, p.id), i = el('i', 'mt-blink'); i.style.left = pct(u, l.w); i.style.top = pct(w, l.h); this.root.append(i); }
     }
-    if (v.back) { const b = button('btn mt-home', str('map.back'), () => void this.walk(null), words(str('map.back'))); b.dataset.k = 'option:home'; this.root.append(b); }
-    const file = button('btn mt-keep', str('prt.keep'), () => { file.disabled = true; void this.save().then((ok) => { file.disabled = false; if (this.root.isConnected) this.say(str(ok ? 'prt.kept' : 'prt.nokeep')); }); }, words(str('prt.keep'))); file.dataset.k = 'option:keep'; this.root.append(file);
+    const tools = el('div', 'mt-tools'); this.root.append(tools);
+    if (v.back) { const b = button('btn mt-home', str('map.back'), () => void this.walk(null), words(str('map.back'))); b.dataset.k = 'option:home'; tools.append(b); }
+    const file = button('btn mt-keep', str('prt.keep'), () => { file.disabled = true; void this.save().then((ok) => { file.disabled = false; if (this.root.isConnected) this.say(str(ok ? 'prt.kept' : 'prt.nokeep')); }); }, words(str('prt.keep'))); file.dataset.k = 'option:keep'; tools.append(file);
     this.root.addEventListener('pointerdown', (e) => { if (this.card && !(e.target as Element).closest('.mt-card,.mt-spot')) this.hide(); });
     this.stand(v.at); void this.paint(); void this.news();
   }
@@ -63,10 +64,10 @@ export class Mountain {
     const { l, v, s, canvas: c } = this, new_ = this.fresh(), key = JSON.stringify([l.w, Math.round(s * 1000), v.places.map((p) => [p.id, p.state, p.lamp]), v.karel, owner(this.game)]), g = c.getContext('2d', { willReadFrequently: true }); if (!g) return;
     const all = (gg: CanvasRenderingContext2D, wait: ReadonlySet<string>): Generator<void> => this.whole(gg, l, s, wait);
     const whole = (): void => { for (const _ of all(g, new Set())) { /* at once: the graphics card has forgotten it */ } };
-    if (kept?.key === key && kept.c.width === c.width && !new_.length) { g.drawImage(kept.c, 0, 0); keep(c, whole); return; }
+    if (kept?.key === key && kept.c.width === c.width && !new_.length) { g.drawImage(kept.c, 0, 0); keep(c, whole); this.root.classList.add('dry'); return; }
     const calm = settings.calm, wait = new Set(calm ? [] : new_.map((p) => p.id)); // a few pieces of the picture per frame
-    for (const it = all(g, wait); ;) { const t = performance.now(); let end = false; while (!end && performance.now() - t < 7) end = !!it.next().done; if (end) break; await this.desk.wait(0); if (!this.root.isConnected) return; }
-    for (const p of new_) memory().seen.push(p.id); if (new_.length) store.touch();
+    for (const it = all(g, wait); ;) { const t = performance.now(); let end = false; while (!end && performance.now() - t < 12) end = !!it.next().done; if (end) break; await this.desk.wait(0); if (!this.root.isConnected) return; }
+    for (const p of new_) memory().seen.push(p.id); if (new_.length) store.touch(); this.root.classList.add('dry');
     if (!calm && new_.length) await this.flood(g, new_); if (!this.root.isConnected) return;
     kept = { key, c: el('canvas') }; kept.c.width = c.width; kept.c.height = c.height; kept.c.getContext('2d', { willReadFrequently: true })?.drawImage(c, 0, 0); keep(c, whole);
   }
@@ -94,7 +95,7 @@ export class Mountain {
   /** Some lamps were not there when she last looked at the mountain: said once. */
   private async news(): Promise<void> {
     if (memory().told || !this.v.places.some((p) => p.state === 'dark')) return; memory().told = true; store.touch();
-    await this.desk.wait(1.2); if (this.root.isConnected) this.say(str('map.new'));
+    await this.desk.wait(2.4); if (this.root.isConnected) this.say(str('map.new'));
   }
 
   // ───────────────────────────────────────── the courier on the picture
