@@ -50,7 +50,7 @@ const ROWS: readonly Row[] = [
   ['spring', 'ばね', 'bane', 'metal spring', ['ばたね', 'ばねた'], 'はね', []],
   ['window', 'まど', 'mado', 'window', ['たまど', 'まどた'], 'まと', []],
   ['target', 'まと', 'mato', 'target', ['まとた', 'たまと'], 'まど', []],
-  ['kimono', 'きもの', 'kimono', 'kimono', ['きたもの', 'たきもの'], 'ぎもの', IN],
+  ['kimono', 'きもの', 'kimono', 'kimono', ['きもたの', 'きものた'], 'ぎもの', IN],
   ['tea', 'おちゃ', 'ocha', 'cup of tea', ['おたちゃ', 'おちゃた'], '', []],
   ['riceball', 'おにぎり', 'onigiri', 'rice ball', ['おにたぎり', 'おにぎりた'], 'おにきり', []],
   ['mochi', 'もち', 'mochi', 'rice cake', ['もたち', 'たもち'], '', []],
@@ -62,14 +62,14 @@ const ROWS: readonly Row[] = [
   ['strawberry', 'いちご', 'ichigo', 'strawberry', ['いたちご', 'いちごた'], 'いちこ', []],
   ['mushroom', 'きのこ', 'kinoko', 'mushroom', ['きのたこ', 'きたのこ'], 'ぎのこ', UNDER, ['かさ']],
   ['rose', 'ばら', 'bara', 'rose', ['ばたら', 'ばらた'], 'はら', []],
-  ['moon', 'つき', 'tsuki', 'moon', ['つたき', 'つきた'], 'つぎ', []],
+  ['moon', 'つき', 'tsuki', 'moon', ['つたき', 'つきた'], 'つぎ', [], ['うさぎ']],
   ['star', 'ほし', 'hoshi', 'star', ['ほたし', 'ほした'], 'ぼし', []],
   ['cloud', 'くも', 'kumo', 'cloud', ['くたも', 'たくも'], 'ぐも', ON],
   ['cat', 'ねこ', 'neko', 'cat', ['ねたこ', 'ねこた'], 'ねご', []],
   ['dog', 'いぬ', 'inu', 'dog', ['いたぬ', 'いぬた'], '', []],
   ['monkey', 'さる', 'saru', 'monkey', ['さたる', 'さるた'], 'ざる', []],
   ['horse', 'うま', 'uma', 'horse', ['うたま', 'たうま'], '', UNDER],
-  ['cow', 'うし', 'ushi', 'cow', ['うたし', 'たうし'], '', UNDER],
+  ['cow', 'うし', 'ushi', 'cow', ['うたし', 'たうし'], '', UNDER, ['ばら']],
   ['bear', 'くま', 'kuma', 'bear', ['くたま', 'くまた'], 'ぐま', UNDER],
   ['deer', 'しか', 'shika', 'deer', ['したか', 'たしか'], 'しが', UNDER],
   ['rabbit', 'うさぎ', 'usagi', 'rabbit', ['うたさぎ', 'うさたぎ'], 'うさき', []],
@@ -87,9 +87,10 @@ export const HIDEOUTS: readonly Hideout[] = ROWS.map(([id, kana, romaji, meaning
 
 /**
  * Names that must never hang on a wrong thing, because they can be true of it all the same:
- * しろ is also "white", and half of this world is. なし is also "nothing", which fits every jar.
+ * しろ is also "white", and half of this world is. なし is also "nothing", which fits every jar. もも is also a thigh: on an animal it reads like the
+ * sign at the butcher's (as ばら, belly, does on a cow; and in Japan a rabbit, うさぎ, lives in the moon: see `also`).
  */
-export const NEVER_WRONG: readonly string[] = ['しろ', 'なし'];
+export const NEVER_WRONG: readonly string[] = ['しろ', 'なし', 'もも'];
 
 /** May this label hang on this thing as a mistake (rounds 3 and 4: a stone that says かさ)? */
 export function mayWear(label: string, thing: Hideout): boolean {
@@ -99,7 +100,7 @@ export function mayWear(label: string, thing: Hideout): boolean {
 /** What a disguise says when one reads it as if it were right. For whoever knows more Japanese than the tanuki would like. */
 export const TA_JOKES: Readonly<Record<string, string>> = {
   かたさ: 'hardness', たかさ: 'height', とけたい: 'it would like to melt', きのたこ: 'an octopus of the trees', ねたこ: 'the child that has gone to sleep',
-  したか: 'did you do it?', たしか: 'if memory serves', かたき: 'a sworn enemy', かたぎ: 'an honest citizen', きたもの: 'the things one wore',
+  したか: 'did you do it?', たしか: 'if memory serves', かたき: 'a sworn enemy', かたぎ: 'an honest citizen',
   つきた: 'it has run out', ほした: 'hung out to dry',
   // family names: the frogs look round for a Mr …
   つぼた: 'Mr Tsubota', たなべ: 'Mr Tanabe', たかぎ: 'Mr Takagi', くりた: 'Mr Kurita', ももた: 'Mr Momota', たしろ: 'Mr Tashiro', しろた: 'Mr Shirota', くまた: 'Mr Kumata',

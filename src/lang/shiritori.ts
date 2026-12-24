@@ -7,6 +7,7 @@
  *   · only words that end on a full, plain sign: no ー, no ッ, no small sign at the end
  *   · the sign must be exactly the same; a card that is wrong only by its drops is not used as a wrong card (`near`)
  *   · no word twice
+ *   · no proper names (ヴェネツィア, モーツァルト), nothing that is also slang (ヤク), and no postbox: nobody in the night train may think of a letter
  */
 import { kana, plainOf } from './kana';
 import { LOANWORDS, type Loanword } from './loanwords';
@@ -21,8 +22,9 @@ export function near(a: string, b: string): boolean {
   return plainOf(a) === plainOf(b) || kana(a)?.romaji === kana(b)?.romaji || pair === 'ウヴ' || pair === 'バヴ' || pair === 'オヲ';
 }
 
+const NOT_HERE: ReadonlySet<string> = new Set(['ポスト', 'ヴェネツィア', 'モーツァルト', 'ンジャメナ', 'ヤク']);
 /** Words that can be used without an argument. */
-export const CHAIN: readonly Loanword[] = LOANWORDS.filter((w) => !SMALL_END.includes(tailOf(w.kata)) && [...w.kata].length > 1);
+export const CHAIN: readonly Loanword[] = LOANWORDS.filter((w) => !NOT_HERE.has(w.kata) && !SMALL_END.includes(tailOf(w.kata)) && [...w.kata].length > 1);
 export const loses = (word: string): boolean => tailOf(word) === 'ン';
 /** Words that may follow, without those already said. */
 export const followers = (word: string, said: readonly string[] = []): readonly Loanword[] => CHAIN.filter((w) => headOf(w.kata) === tailOf(word) && w.kata !== word && !said.includes(w.kata));

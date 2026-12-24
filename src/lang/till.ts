@@ -69,7 +69,8 @@ const cap = (x: string): string => x.charAt(0).toUpperCase() + x.slice(1);
 export function flag(stem: string, tail: Tail, who?: string): Flag {
   const v = STEM.get(stem), p = who === undefined ? undefined : GUEST.get(who);
   if (!v || (who !== undefined && !p)) throw new Error(`till: no "${v ? who : stem}"`);
-  const [base, does, done] = v.en, verb = v.text + tail, kana = v.kana + tail;
+  // somebody drops something, nobody drops anything
+  const [base, does, done] = tail === 'ません' ? (v.en.map((x) => x.replace('something', 'anything')) as unknown as Stem['en']) : v.en, verb = v.text + tail, kana = v.kana + tail;
   if (!p) return { text: verb, kana, romaji: toRomaji(kana), english: { ます: does, ません: `does not ${base}`, ました: `has ${done}`, ましょう: `let's ${base}` }[tail] };
   const lets = tail === 'ましょう', you = p.id === 'you', all = p.id === 'all';
   // with people: が · for "let us": と, and for the two who are already "us": together · everybody: みんなで, but みんな before ません

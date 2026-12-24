@@ -28,6 +28,10 @@ test('bamboo: a た is always one too many, and nothing is true by accident', ()
   assert.equal(L.mayWear('しろ', stone), false, 'しろ is white');
   assert.equal(L.mayWear('かさ', stone), true);
   assert.equal(L.mayWear('いし', stone), false);
+  const of = (id) => L.HIDEOUTS.find((h) => h.id === id);
+  assert.equal(L.mayWear('うさぎ', of('moon')), false, 'a rabbit lives in the moon');
+  for (const id of ['cow', 'horse', 'deer', 'bear', 'rabbit', 'chick']) assert.equal(L.mayWear('もも', of(id)), false, 'the sign at the butcher');
+  assert.equal(L.mayWear('ばら', of('cow')), false);
   const all = new Set(L.HIDEOUTS.flatMap((h) => h.ta));
   for (const k of Object.keys(L.TA_JOKES)) assert.ok(all.has(k), `${k} is a disguise`);
 });
@@ -68,6 +72,7 @@ test('しりとり: only words nobody can argue about, and a hand always has exa
   assert.ok(L.CHAIN.length > 80, `${L.CHAIN.length} words`);
   for (const w of L.CHAIN) assert.match(w.kata, /[^ァィゥェォッャュョヮー・]$/, w.kata);
   assert.ok(L.near('ト', 'ド') && L.near('ハ', 'パ') && L.near('ジ', 'ヂ') && !L.near('ト', 'タ'));
+  for (const w of ['ポスト', 'ヴェネツィア', 'モーツァルト', 'ヤク']) assert.ok(!L.CHAIN.some((x) => x.kata === w), w);
   assert.ok(L.OPENERS.length >= 10);
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   let longest = 0;
@@ -99,6 +104,9 @@ test('till: every flag that can come up is a sentence', () => {
   assert.equal(L.flag('ki', 'ました').kana, 'きました');
   assert.equal(L.flag('ake', 'ました').kana, 'あけました');
   assert.throws(() => L.flag('nope', 'ます'));
+  assert.equal(L.flag('otoshi', 'ません', 'frog').english, 'The frog does not drop anything.');
+  assert.equal(L.flag('otoshi', 'ません', 'all').english, 'Nobody drops anything.');
+  assert.equal(L.flag('otoshi', 'ます', 'frog').english, 'The frog drops something.');
   const seen = new Set();
   for (const st of L.STEMS) for (const t of L.TILL_TAILS) {
     const f = L.flag(st.id, t); assert.ok(f.romaji.length > 5 && f.english, f.text);
