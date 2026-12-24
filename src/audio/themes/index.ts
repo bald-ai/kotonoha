@@ -3,6 +3,7 @@ import type { SceneMusic } from '../names.ts';
 import type { Theme } from '../orchestra.ts';
 import { lonely } from '../tunes.ts';
 import { act1, act2, act3, act4, band, credits, home, letter, prologue, title } from './home.ts';
+import { lostfound, nighttrain, teahouse, weather } from './detours.ts';
 import { cablecar, lantern, market, robot } from './lantern.ts';
 import { finale, garden, pools, river, theatre } from './river.ts';
 import { stone } from './stone.ts';
@@ -24,6 +25,7 @@ export const THEMES: Record<SceneMusic, Theme> = {
   cablecar: own(cablecar, ['C1', 'solo'], 0, [0.5, 'box']), shops: own(lantern, ['L1', 'solo'], 1, [2.5, 'box']), robot: own(robot, ['R1', 'box', 8], 0, [6, 'box wood']), market: own(market, ['X1', 'solo', 8], 0, [3.5, 'box']),
   seasons: own(seasons, ['Y1', 'spring'], 0, [2, 'spring summer autumn winter']), steles: own(steles, ['Q1', 'solo'], 2, [0]), elders: own(elders, ['E3', 'stone'], 4, [0]), tree,
   letter: own(letter, six, 0, [4, 'box']), credits: own(credits, six, 0, [0]), home: own(home, six, 0, [0]), band,
+  lostfound: own(lostfound, ['P1', 'solo', 8], 2, [6]), nighttrain: own(nighttrain, ['N1', 'solo'], 3, [3, 'box']), weather: own(weather, ['D1', 'solo'], 2, [3]), teahouse: own(teahouse, ['T1', 'solo'], 1, [3, 'two bue']),
   act1, act2, act3, act4,
 };
 export { summit };

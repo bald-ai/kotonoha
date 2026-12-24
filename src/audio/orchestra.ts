@@ -47,6 +47,8 @@ export interface Theme {
   front?: [dB: number, who?: string]; // by how much the tune comes forward from the band, so that one can hum it; who carries it here besides solo and mel
   tune?: [section: string, part: string, bars?: number]; // the bars one can hum (tunes.ts); found by itself if it is not named
   void?: string;                     // what is played while no word has come back (themes/white.ts)
+  act?: 'home' | 'stone' | 'river' | 'lantern' | 'summit'; // whose players give the cues here (cues.ts)
+  mood?: string;                     // the mood when nobody names one (players with a `tag` are silent unless it is theirs)
   moods?: Record<string, string>;    // other forms that a scene can ask for (day/night)
   stages?: [layers: number, form: string][]; // the form itself may change with what has come back; ascending
   steady?: boolean;                  // always everybody, always in this order: pieces that tell something from beginning to end

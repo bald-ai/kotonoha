@@ -61,9 +61,9 @@ export const DETOURS: readonly PlaceDef[] = [
   D('a1d', 'a1.quarry',     '1-d', 1, 'terraces', '一', 'a1s4'), // (what the big thing up there is, nobody says before she has seen it)
   D('a2d', 'a2.bamboo',     '2-d', 2, 'theatre',  '竹', 'a2s3'),
   D('a2e', 'a2.weather',    '2-e', 2, 'ferry',    '雨', 'a2f'),
-  D('a3c', 'a3.office',     '3-c', 3, 'cablecar', '本', 'a3s1'),
-  D('a3d', 'a3.nighttrain', '3-d', 3, 'market',   '車', 'a3s4'),
-  D('a4d', 'a4.teahouse',   '4-d', 4, 'steles',   '茶', 'a4s2'),
+  D('a3c', 'a3.office',     '3-c', 3, 'lostfound', '本', 'a3s1'),
+  D('a3d', 'a3.nighttrain', '3-d', 3, 'nighttrain', '車', 'a3s4'),
+  D('a4d', 'a4.teahouse',   '4-d', 4, 'teahouse', '茶', 'a4s2'),
 ];
 /** Everything there is, detours behind the place they begin at. */
 const ALL: readonly PlaceDef[] = CLIMB.flatMap((p) => [p, ...DETOURS.filter((d) => d.after === p.id)]);

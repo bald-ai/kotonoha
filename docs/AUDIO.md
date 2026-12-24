@@ -24,6 +24,7 @@ audio.loop('river', 0.8);              // stays on until set to 0 (or until the 
 audio.brush(speed, pan);               // every frame while the brush is on the paper, speed 0..1; brush(0) lifts it
 audio.intensity(0.3);                  // 0 calm (writing, reading) … 0.5 normal … 1 excited
 audio.hush(0, 0.4);                    // "the wind stops": music and loops go silent in 0.4 s, effects stay. hush(1) brings them back; hush(0.4, 2, 1) turns only the music down. First number = loudness 0..1, never more; fx.hush(2) = silence for two seconds
+audio.hold(true);                      // the music stops in the middle of a bar; hold(false): it goes on from exactly there (somebody hides, and the tune hides with him). Everything else sounds on
 audio.deaf = true;                       // nothing new is heard at all, not even a step or a button (III-3, between two heartbeats). Take it back: ctx.own({ dispose: () => { audio.deaf = false; } })
 audio.learn('アナタ', 'all');            // make a tune ahead of time, a few seconds before tune()
 audio.over('title');                   // a guest: this music instead of the music of the place, over(null) lets the place come back. cue('act') does it by itself between the acts
@@ -53,6 +54,10 @@ No call ever throws or needs a check first; without sound they do nothing. Hidde
 | `tree` | | before the reveal |
 | `letter` | | the full theme, "at last", when the fox is back: everybody comes in on the turn (31 s: the flight over the world, the last note when the fox lies down), then te-ga-mi three times, then the whole tune for all the names of the credits. While she reads there is no scene music, only `read(i)` |
 | `home` (`credits`) | | the quiet room, with `loop('clock')` (one koto, not used at the moment) |
+| `nighttrain` | `wait` (default: steam, and the engine hums the leading note) · `ride` (wheels) | cars, `layers(n, 9)`: every car brings a player |
+| `lostfound` | `waltz` (default) · `cold` (the drawers tick, single notes) · `empty` (ticking and one note) · what the cat is: `flat` brushes, `long` one long note, `wings` plucked, `cup` glass | words |
+| `weather` | `storm` (default) · `clear` (the same drops in A, the key of Act III) | dolls, `layers(n, 8)` |
+| `teahouse` | `now` (default, ます: the tune) · `done` (ました: only its end) · `held` (ません: one note) · `both` (ましょう: two voices). They change at the next bar | words |
 | `title` `act1` … `act4` | | guests: the letter's tune on the cover and between the acts, one line longer each time |
 | `band` | | everybody plays the letter and the three tunes together; free to use |
 
@@ -63,8 +68,8 @@ Missing a sound? Write to `/home/claude/mail/audio.md`. Files to listen to: `nic
 ## A new place: good sound in ten lines
 
 1. **A tune first.** Copy the theme that is nearest (`src/audio/themes/stone.ts`, `river.ts`, `lantern.ts`, `summit.ts`), keep its chords, patterns and players, and write a new `mel` of eight bars. The first four bars are what she will hum: at most ten notes, one leap, one rest, the third bar like the first. Give the section a name and say so: `tune: ['A1', 'mel']`.
-2. **Enter it** in `themes/index.ts` (`myplace: own(theme, tune, turn, front)`), in `SCENES` (names.ts), and `actOf` (cues.ts) if it belongs to an act by another name. `front` = dB the tune stands before the band, 2 to 4.
-3. **In `start()`:** `audio.scene('myplace', { layers: 0, of: words })`, and `audio.layers(n, words)` after every word. That is all for the music: the white world tries to remember your tune by itself, every word lets more people play, and the orchestra begins again with the tune.
+2. **Enter it** in `themes/index.ts` (`myplace: own(theme, tune, turn, front)`), in `SCENES` (names.ts), with `act: 'river'` in the theme (whose players give its cues), and in the row of the place in `src/game/climb.ts`: then the game starts it by itself. `front` = dB the tune stands before the band, 2 to 4.
+3. **Nothing in `start()`:** the game calls `scene()` and `layers()` with the words of the place. Only a place that counts something else says `audio.layers(n, of)` itself. That is all for the music: the white world tries to remember your tune by itself, every word lets more people play, and the orchestra begins again with the tune.
 4. **When a word comes back:** `audio.cue('word')` plays a little more of your tune each time. The flood of colour: `audio.cue('colour')` with `audio.sfx('flood')`. All done: `audio.cue('solved')`. One of them at a time, two seconds apart.
 5. **The air:** two or three `audio.loop(name, 0.2 … 0.6)`: river, waterfall, rain, wind, snow, fire, birds, insects, crickets, cicadas, frogs, crowd. Animals, drops and people come with them, left and right, near and far. Wind and snow in the white world, the rest with the colour.
 6. **Touching** needs nothing. If a thing sounds wrong, `touch: 'wood'` in its `ctx.interact({ … })`.

@@ -58,6 +58,8 @@ function* tune(text: string, act: Act, all: boolean, sr: number, rack: Rack): Wo
   s.shape((x) => 1 - smooth((x - sec + 2.4) / 2.4)).level(-19.5); return [s.l, s.r];
 }
 
+/** The act whose players give the cues of a place: its theme may say so (themes/detours.ts), else the list at the top. */
+export const bandOf = (s: SceneMusic): Act => THEMES[s].act ?? actOf(s);
 /** Which of the cues are made of the tune of the place (tunes.ts). Their key ends with the name of its music. */
 export const TUNED: readonly Cue[] = ['word', 'colour', 'solved'];
 const FIRST: Record<Act, SceneMusic> = { stone: 'trailhead', river: 'ferry', lantern: 'shops', summit: 'steles', home: 'letter' }, NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'], nm = (m: number): string => NAMES[m % 12] + (Math.floor(m / 12) - 1), r3 = (x: number): number => Math.round(x * 1000) / 1000;
