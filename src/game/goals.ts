@@ -168,6 +168,17 @@ export const GOALS: Readonly<Record<string, readonly Goal[]>> = {
     ['goal.3-d.g', ['far'], 'top'],
     ['goal.3-d.h', ['out'], 'far'],
   ],
+  a4d: [
+    ['goal.4-d.a', ['open']],
+    ['goal.4-d.b', ['over']],
+    ['goal.4-d.c', ['boil']],
+    ['goal.4-d.d', ['table']],
+    ['goal.4-d.e', ['two']],
+    ['goal.4-d.f', ['come']],
+    ['goal.4-d.g', ['tea']],
+    ['goal.4-d.i', ['wish'], 'cheers'],
+    ['goal.4-d.h', null, 'cheers'],
+  ],
   a4s3: [
     ['goal.4-3.a', ['fire']],
     ['goal.4-3.b', ['labels'], 'fire'],

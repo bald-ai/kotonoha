@@ -1,0 +1,72 @@
+# IV-D · Already Here (the tea house): the lines
+
+A detour between IV-2 and IV-3. Design: `docs/EXPANSION.md` §5.3; places and shots: `src/scenes/a4d.plan.ts`; rules: `src/scenes/a4d.rules.ts`. **Spoilers.**
+Every word on the wheels and on the flags is made by `src/lang/till.ts` (checked by the language lead). This file has the English only.
+
+```strings
+scene.4-d | Already Here
+d4.arrive | Everything is ready for guests. It has been for some time.
+d4.shut | It is opening. At this speed you will be old.
+d4.open | It has always been open. You were just not here yet.
+d4.bald | They have fallen. That was that.
+d4.fall | It says that they do not fall. So they don’t.
+d4.boil | It does not boil while somebody is looking. It is like that everywhere.
+d4.out | You did not even get tired.
+d4.cup | It is good tea. The kettle would like to hear that from more people.
+d4.closed | It says no. The shutters agree.
+d4.both | With two of you it is a perfectly normal shutter.
+d4.pair | Even stones like to do it together.
+d4.cold | It would say something, but it has frozen.
+d4.pull | It has moved. You will have to believe that.
+d4.no | You do not drink. The kettle takes it personally.
+d4.wave | He waves back. That does not make him faster.
+d4.awake | They are not resting. One can see that.
+d4.nap | For five seconds nobody is awake on this mountain.
+d4.round | They have come closer. By one seat.
+d4.ice | It is ice. The flag has been saying so since summer.
+d4.two | Some words only work when there are two of you.
+d4.far | Somebody is coming. It is a very long way up.
+d4.not | He turns round. Nobody meant it like that.
+d4.here | You did not see them come.
+d4.rest | They have walked all night.
+d4.asleep | They lift their cups in their sleep. It is not the same.
+d4.gone | It is over. It was probably very nice.
+d4.score | They will go on like this until somebody stops them. Nobody wants to.
+d4.on | The path goes on behind the house. The breakfast goes on as well.
+d4.tins | One tin for every season. Whoever drinks slowly needs a year for them.
+d4.bird | It is about to land. It has been about to land for some time.
+d4.hare | It has noticed that there is nothing under it. It tries not to think about that.
+d4.wish | Somebody at the table has a wish. It is only two pictures long.
+d4.w.cat | That one was easy. The cat had already begun.
+d4.w.kachi | The plate was full a moment ago.
+d4.w.chika | One can hear very clearly what Chika is not saying.
+d4.w.night | He would like to sleep afterwards.
+d4.w.kettle | Nobody saw how the shutters opened. So it may well have been the kettle.
+d4.wishes | That was the whole table. They are starting again from the beginning.
+nud.till | Pull at the wheels. Then turn the crank.
+goal.4-d.a | The tea house is shut. Turn the wheels and see what happens.
+goal.4-d.b | The spring is on the other side. There are plenty of stones. They are only falling.
+goal.4-d.c | The kettle needs an hour. You do not have to wait that long.
+goal.4-d.d | The table has to go out into the sun. It is much too heavy.
+goal.4-d.e | The tea is ready. There is one tail you have not tried yet.
+goal.4-d.f | There are fifteen cups. Somebody should come.
+goal.4-d.g | They are all here, and they are all asleep. After that: tea, for everybody.
+goal.4-d.i | Everybody at the table has a wish, and the till can write it. The path goes on behind the house.
+goal.4-d.h | You can stay as long as you like. The path goes on behind the house.
+pic.d4table | They had been there for a while.
+```
+
+## The way through
+
+| | What she cranks | What she sees | Line |
+|---|---|---|---|
+| 1 | 開けます, then 開けました | by the width of a hand; then it has always been open, with a nest | `d4.shut` `d4.open` |
+| 2 | おちます, then おちません | they fall; they hang, and one can walk on them. Water | `d4.fall` |
+| 3 | わきます, then わきました | not while she looks; steam up to the roof | `d4.boil` |
+| 4 | はこびました | the table is in the sun | `d4.out` |
+| 5 | のみます, then のみましょう | tea for one; a second cup, and nobody | `d4.cup` `d4.two` |
+| 6 | 来ます, then 来ました | somebody very far away; nobody; a cup clinks | `d4.far` `d4.here` |
+| 7 | 休みました, のみましょう (not のみました) | everybody wakes; fifteen cups | `d4.rest` `d4.gone` |
+| 8 | sentences with が | the table is an instrument, and eleven of them have a wish | `d4.wish` `d4.wishes` |
+
+Wishes, in this order: 石が たたきます · 子が おどります · モカが のみます · ねこが 休みます · がまが わらいます · かちが たべました · チカが 言いません · 日が 見ます · 月が のみません · やかんが 開けました · みんなで うたいましょう. All of them come out of `flag()` in `src/lang/till.ts`.

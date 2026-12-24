@@ -1,0 +1,104 @@
+# IV-D · Already Here, the way a player goes (docs/EXPANSION.md §5.3). Any order is harmless; test/a4d.test.mjs tries them all.
+wait 6
+use till:crank             # 開けます: by the width of a hand
+wait 9
+use till:tail              # ました
+use till:crank             # it has always been open
+expect open
+wait 3
+use till:stem              # おち
+use till:tail              # ます
+use till:crank             # they fall
+until fell
+wait 3
+use till:crank             # the third tail has sprung loose: ません. They hang in the air
+expect hung
+wait 2
+use water                  # over the stones, and back
+until over
+wait 3
+use till:crank             # わきます: not while she looks
+wait 4
+use till:tail
+use till:crank             # わきました
+expect boiled
+wait 4.5
+use till:crank             # はこびます
+wait 5
+use till:tail
+use till:crank             # はこびました
+expect out
+wait 4.5
+use till:crank             # のみます
+until sip
+wait 12
+use till:crank             # のみましょう: a second cup
+expect two
+wait 5
+use till:crank             # 来ます: somebody, far below
+wait 8
+use till:tail
+use till:crank             # 来ました: nobody. And then a cup clinks behind her
+expect here
+wait 26
+use till:tail
+use till:crank             # 休みました
+expect rested
+wait 3
+use till:stem              # round to のみ
+use till:stem
+use till:stem
+use till:stem
+use till:stem
+use till:crank             # のみました: over, and nobody knows how it was
+wait 3
+use till:tail
+use till:tail
+use till:crank             # のみましょう: fifteen cups
+until toast
+wait 13                    # the third wheel swings out, the frog begins, and then somebody holds up a card
+use wish                   # a click on the card turns the third wheel to whoever holds it: いしが
+use till:stem              # たたき
+use till:crank
+expect wish
+wait 7
+use wish                   # こが
+use till:stem              # おどり
+use till:crank
+wait 3
+use till:who               # now what she wants herself
+use till:stem
+use till:crank             # somebody else joins in
+wait 6
+use till:tail
+use till:crank
+wait 3
+use guest:cat              # a click on somebody turns the third wheel to him
+use till:crank
+wait 3
+expect band
+use till:bell              # the old words
+wait 2
+use till:bell              # and back
+wait 7
+fox                        # the other cards, one after another
+wait 7
+fox
+wait 7
+fox
+wait 7
+fox
+wait 7
+fox
+wait 7
+fox
+wait 7
+fox
+wait 7
+fox
+wait 7
+fox
+until wishes               # everybody has sung, and she has seen the picture for the wall once more
+wait 2
+use on
+expect left

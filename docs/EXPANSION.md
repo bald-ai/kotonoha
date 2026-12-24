@@ -776,6 +776,13 @@ Walks beside her. It likes the staircase in the air best and stays on one stone 
 **Done when:** any order of cranking is harmless (`--wild 600`); the staircase can be turned to ます while she is on it: she sits down on the next ledge, wet, unhurt; the toy runs 10 minutes without drift and without garbage; the last picture at 240 px is a row of steam in front of the sun.
 **Ask:** music (12 patterns, 15 timbres, the beat), character artist (kettle; sitting poses of guard, Kachi, Moka), language lead (all flags: done, `till.ts`; the kettle is やかん: かま is also a sickle, and too near to an ugly word).
 
+**Built (24 December), and what is different.** Files `src/scenes/a4d.*.ts`, lines `docs/acts/a4d.md`.
+- The till stands in the front of nearly every picture, as big as a piano, and the eye only turns its head: what the wheels say happens behind it in the same picture. The way up is not below the edge but on a crag to the right, so it is there from the first moment.
+- **ません holds what is happening.** Nothing was happening? Then it does not happen, and that is all. So the stones have to fall first (`a4d.rules.ts`, one table, `test/a4d.test.mjs` cranks 5000 states and finds the way to the end from each).
+- Every combination does something, also the ones that solve nothing: わきません freezes the kettle, and tea is then a cup of 氷; おちましょう makes the stones dance in pairs; 休みましょう puts her, the kettle and the fox to sleep for five seconds; 来ましょう moves everybody one seat on.
+- When they are here, so are their tracks in the snow, every foot its own kind; the cat came over the roof.
+- **The toy has a direction now: wishes** (`a4d.wish.ts`). Over somebody hangs a piece of paper with two small pictures, *what* and *how*; the till can write it as a sentence, 石が たたきます。 Eleven of them, ます first, then ました and ません, last of all Karel, who can see everybody: みんなで うたいましょう。 Every wish that comes true stays in the music, so at the end the whole table plays. Nobody has to; the way on is open from the toast. Over whoever makes a sound flies a brush mark for it.
+
 ### 5.4 a2e · TWO DROPS (after the fireworks, before the cable car) · 雨 · **complete**
 
 **The hook.** *The weather house is two drops of rain away from being a power station.*
