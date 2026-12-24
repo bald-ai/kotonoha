@@ -65,7 +65,9 @@ async function part() {
 function hook(idle) {
   const S = (globalThis.__pf = { calls: 0, tris: 0, full: 0, fbo: 0, tex: 0, buf: 0, links: 0, sync: 0, uni: 0, rows: [], on: false });
   if (idle) for (const n of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'clear', 'blitFramebuffer', 'generateMipmap']) WebGL2RenderingContext.prototype[n] = function () {};
-  const P = WebGL2RenderingContext.prototype, w = (n, f) => { const g = P[n]; P[n] = function (...x) { f(x); return g.apply(this, x); }; };
+  const P = WebGL2RenderingContext.prototype, plain = new Map(), counting = new Map(), w = (n, f) => { const g = P[n]; if (!plain.has(n)) plain.set(n, g); P[n] = function (...x) { f(x); return g.apply(this, x); }; counting.set(n, P[n]); };
+  // Every counted call collects its arguments in a new array, and Chrome builds that into the game's own functions: while bytes are counted the counters are out.
+  S.bare = (on) => { for (const [n, g] of on ? plain : counting) P[n] = g; };
   const tri = (m, c, i = 1) => { S.calls++; if (m === 4) S.tris += (c / 3) * i; };
   // Full-screen passes by area: a quarter-size pass counts 1/16; the sky is depth tested and only fills what nothing covers, so it doesn't count.
   let area = 1, most = 1, depth = false;
@@ -107,7 +109,8 @@ async function measure(page, cdp, frames, act) {
   const begin = () => page.evaluate((n) => { __pf.start(n); return __k.app.shadows.redraws; }, frames), over = () => page.waitForFunction(() => __pf.k >= __pf.rows.length, null, { timeout: 0, polling: 200 });
   const cost = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((m) => [m.name, m.value])), read = () => page.evaluate(() => { __pf.on = false; return [__pf.rows.map((r) => [...r]), __k.app.shadows.redraws]; });
   await cdp.send('HeapProfiler.collectGarbage'); const close = await diary(page.context().browser()), c0 = await cost(); let still = await begin(); if (act) await page.evaluate(act); await over(); const c1 = await cost(), first = await read(), day = await close();
-  await cdp.send('HeapProfiler.collectGarbage'); await cdp.send('HeapProfiler.startSampling', { samplingInterval: 1024, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true }); const still2 = await begin(); await over(); const { profile } = await cdp.send('HeapProfiler.stopSampling'), second = await read();
+  await page.evaluate(() => { __pf.bare(true); globalThis.__from = __k.app.frames; }); await page.waitForFunction((n) => __k.app.frames > globalThis.__from + n, o.quick ? 240 : 30, { timeout: 0, polling: 200 }); // (the fast code is made anew without them)
+  await cdp.send('HeapProfiler.collectGarbage'); await cdp.send('HeapProfiler.startSampling', { samplingInterval: 1024, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true }); const still2 = await begin(); await over(); const { profile } = await cdp.send('HeapProfiler.stopSampling'), second = await read(); await page.evaluate(() => __pf.bare(false));
   const by = new Map(); let bytes = 0, tools = 0;
   const walk = (n, up) => {
     const f = n.callFrame, name = `${f.functionName || '(anonymous)'}:${f.lineNumber + 1}`, tool = f.url.includes('pptr') || f.url.includes('playwright');
@@ -115,7 +118,7 @@ async function measure(page, cdp, frames, act) {
     n.children.forEach((c) => walk(c, f.functionName || '(anonymous)'));
   };
   walk(profile.head, '');
-  const rows = [...first[0], ...second[0]], col = (i) => rows.map((r) => r[i]), per = (k) => (c1[k] - c0[k]) / frames; still = (first[1] - still + second[1] - still2) / (2 * frames);
+  const rows = first[0], col = (i) => rows.map((r) => r[i]), per = (k) => (c1[k] - c0[k]) / frames; still = (first[1] - still + second[1] - still2) / (2 * frames);
   return {
     calls: Math.max(...col(0)), tris: Math.max(...col(1)), passes: Math.max(...col(2)), uploads: Math.max(...col(4)) + Math.max(...col(5)), links: Math.max(...col(6)), sync: Math.max(...col(7)), uniforms: med(col(8)),
     js50: med(day.frames), js95: pct(day.frames, 0.95), cpu: per('ScriptDuration') * 1000, layouts: per('LayoutCount'), style: (per('LayoutDuration') + per('RecalcStyleDuration')) * 1000,
