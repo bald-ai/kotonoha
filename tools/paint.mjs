@@ -14,10 +14,12 @@ import { root } from './build.mjs';
 
 const o = args(), places = o._.length ? o._ : ['a1s2', 'a2s1', 'a3s4', 'a4s2'], N = Number(o.times ?? 10), trees = [root, ...(o.against ? [path.resolve(String(o.against))] : [])], table = new Map();
 const inside = `
-  const p = app.pipe, gl = p.gl, px = new Uint8Array(4), cost = (n, f) => { const t = process.cpuUsage(); for (let i = 0; i < n; i++) { f(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } const u = process.cpuUsage(t); return (u.user + u.system) / 1000 / n; };
-  await step(0.5); cost(2, () => app.draw()); const all = cost(${N}, () => app.draw()), finish = p.finish; p.finish = () => {}; cost(1, () => app.draw()); const world = cost(${N}, () => app.draw()); delete p.finish; if (p.finish !== finish) p.finish = finish;
-  const still = cost(${Math.max(3, N >> 1)}, () => { app.shadows.dirty = true; app.shadows.drawStatic(ctx.castStill, ctx.bounds); });
-  console.log('PAINT ' + JSON.stringify([all, world, all - world, still, app.pipe.lean.calls, app.pipe.lean.tris]));`;
+  const p = app.pipe, gl = p.gl, px = new Uint8Array(4), cost = (n, f) => { const t = process.cpuUsage(); for (let i = 0; i < n; i++) { f(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); } const u = process.cpuUsage(t); return (u.user + u.system) / 1000 / n; }, finish = p.finish.bind(p);
+  for (const on of [false, true]) {
+    ctx.reveal.all(on); await step(0.6); cost(2, () => app.draw()); const all = cost(${N}, () => app.draw()); p.finish = () => {}; cost(1, () => app.draw()); const world = cost(${N}, () => app.draw()); p.finish = finish;
+    const still = cost(${Math.max(3, N >> 1)}, () => { app.shadows.dirty = true; app.shadows.drawStatic(ctx.castStill, ctx.bounds); }), calls = (app.draw(), app.draw(), app.pipe.lean.calls);
+    console.log('PAINT ' + JSON.stringify([all, world, all - world, still, calls, app.pipe.lean.tris]));
+  }`;
 for (let round = 0; round < Number(o.rounds ?? 2); round++) for (const id of places) for (const [i, tree] of trees.entries()) {
   const r = spawnSync(process.execPath, [path.join(root, 'tools/photo.mjs'), id, '--root', tree, '--size', String(o.size ?? '960x540'), '--eval', inside, '--out', `/tmp/paint-${process.pid}.png`, ...(o.cam ? ['--cam', String(o.cam)] : [])], { encoding: 'utf8', maxBuffer: 1 << 26 });
   const rows = [...r.stdout.matchAll(/^PAINT (.*)$/gm)].map((m) => JSON.parse(m[1])); if (rows.length < 2) { console.log(`${id} in ${tree}: ${(r.stdout + r.stderr).trim().split('\n').slice(-3).join(' | ').slice(0, 300)}`); continue; }
