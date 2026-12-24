@@ -56,7 +56,7 @@ export class Ride {
   }
   private bowed = -1; private foxAt = false; private frozen = false;
   /** From now on the lamps are not written any more. */
-  private freeze(on: boolean): void { const { p } = this; if (on === this.frozen) return; if (on) { this.from.set(p.at(0), p.track.y, p.track.z); p.update(0); for (const id of p.train) p.carOf(id).lay(); } this.frozen = on; for (const id of p.train) { const c = p.carOf(id); c.still = on; c.touch(); } if (!on) p.letters.ride(m4.identity()); }
+  private freeze(on: boolean): void { const { p } = this; if (on === this.frozen) return; p.postLamps(!on); if (on) { this.from.set(p.at(0), p.track.y, p.track.z); p.update(0); for (const id of p.train) p.carOf(id).lay(); } this.frozen = on; for (const id of p.train) { const c = p.carOf(id); c.still = on; c.touch(); } if (!on) p.letters.ride(m4.identity()); }
   /** The train is somewhere else now. */
   private set(t: Track, shift: number): void { const { p } = this; p.track = t; p.shift = shift; p.settle(); }
   private cut(name: string, x: number, o: Partial<Shot> = {}): void { const c = this.ctx.cam, s = c.shots[name]; this.anchor.pos.set(x, c.floorY, s.look[2]); c.target = this.anchor; c.cut({ ...s, ...o, look: [x, (o.look ?? s.look)[1], (o.look ?? s.look)[2]], follow: 1, dead: [0, 0], limit: undefined, eye: undefined }); }

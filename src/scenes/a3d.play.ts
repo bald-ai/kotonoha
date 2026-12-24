@@ -91,6 +91,8 @@ export class Play {
     if (this.busy) return; this.busy = true; this.compare(null); try { await fn(); } catch (e) { console.error('a3d', e); } finally { this.busy = false; const w = this.wish; this.wish = null; if (w && !this.ctx.gone) w(); }
   }
   async say(text: string, romaji = toRomaji(text), hold = 0.7): Promise<void> { await this.voice.say({ text, romaji }, { now: true, hold }); }
+  /** The lamps on the post stay behind when the whole string rides on one matrix. */
+  postLamps(on: boolean): void { for (const l of this.post) { l.grow = on && this.plug !== l.char ? 1 : 0; l.touch(); } }
   /** Somebody speaks who sits where one can't see him. */
   voiceAt(at: V3, text: string, romaji: string, hold = 0.5): Promise<void> { this.spoke.set(...at); return this.inside.say({ text, romaji }, { now: true, hold }); }
   /** Beru has time until the train goes, and the passengers have taught him a game. */
