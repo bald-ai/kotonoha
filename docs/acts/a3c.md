@@ -52,7 +52,7 @@ goal.3-c.e | Only staff may open it. Find some.
 goal.3-c.f | Hundreds of umbrellas. Count them so that they can go home.
 goal.3-c.g | Everything has been counted. Almost everybody, too.
 goal.3-c.h | The chute has something for you. Or go on: the door is open.
-pic.d3cmoon | One, one, one, one, one.
+pic.d3cmoon.a | One, one, one, one, one.
 ```
 
 ## Built differently from the design

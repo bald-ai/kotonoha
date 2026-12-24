@@ -862,7 +862,7 @@ export const STRINGS = {
   "goal.3-c.f": "Hundreds of umbrellas. Count them so that they can go home.",
   "goal.3-c.g": "Everything has been counted. Almost everybody, too.",
   "goal.3-c.h": "The chute has something for you. Or go on: the door is open.",
-  "pic.d3cmoon": "One, one, one, one, one.",
+  "pic.d3cmoon.a": "One, one, one, one, one.",
   "s15.turn": "It has never looked the other way.",
   "fin.trace": "These are your words. Touch one, and paint over it.",
   "fin.down": "Put the brush down",
