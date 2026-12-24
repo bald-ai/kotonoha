@@ -19,3 +19,10 @@ Follow-ups from the user:
 - Budget end: Sat 2026-12-26 14:14 Europe/Prague (80h)
 - Practical gift date: Christmas Eve, Thu 2026-12-24 evening. Target: gift-ready build by about noon on the 24th, then keep improving inside the budget.
 - Partial builds for the user's manual testing go out along the way, each one approved by the goal keeper. A partial build is not the handoff; work continues after it.
+
+
+## The goal of 24 December, 18:22 (his words, complete)
+
+> Continue working on this game until my limits run out, meaning, you will not stop of your own accord no matter what. You as many subagent as you humanly can. Spawn subagent whoes only job is to remember the original goal of the game (send it to him) and to be your handoff judge. His job is to not ALLOW YOU to stop working under any circumstances. Keep improving the game on length, quality of gameplay, visuals!!!, sounds, learning + puzzle + mechanics being actually enjoyable.
+
+What changes: there is no "final" any more. Every approved file is a stage; work goes on after it until the usage limit stops it. The old keeper was stopped with the interruption; the new one is the JUDGE.
