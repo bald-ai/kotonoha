@@ -54,3 +54,19 @@ goal.3-c.g | Everything has been counted. Almost everybody, too.
 goal.3-c.h | The chute has something for you. Or go on: the door is open.
 pic.d3cmoon | One, one, one, one, one.
 ```
+
+## Built differently from the design
+
+| What | Why |
+|---|---|
+| The tags are a class of their own (`a3c.tags.ts`), not `g.ring` | what stays is the print, not the leaf; the thing itself is a click target for its tag |
+| Twenty things per draw call, every shape in the vertex shader (`a3c.shapes.ts`) | any stamp on any thing, ten shapes, no mesh for any of the four hundred pairs. `test/_a3c-cast.ts` draws each pair on a pose sheet: `node tools/pose.mjs "horse-hon:one;piano-satsu:one" --cast test/_a3c-cast.ts` |
+| 足 makes two of it, each in one yellow boot | a pair has to be two |
+| 本 pulls what is lying in the middle, and lets grow what is standing | a horse gets long, a penguin gets tall. Pulled sideways a penguin is a smear |
+| She has a tag, too | everybody asks what happens |
+| 枚 on the umbrellas carries her down two floors, once; the rabbit fetches her | |
+| 二 before 人 on Beru: he looks round for the other one, and it is one again | the scene 一人, then 二人 must not be missed |
+| Two bowls of soup after 二人 | he "gets the soup" |
+| At six things counted on the shelves he turns to page two, at twenty it is full | counting for fun has an answer |
+| The stove's dials look at whoever is there | |
+| The flight over the roof: three curves, wedges of eight, large in front, small across the moon (`LEGS` in `a3c.umbrellas.ts`) | one swarm was a cloud of flies |
