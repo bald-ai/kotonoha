@@ -26,7 +26,7 @@ import { fireflies } from '../kit/nature';
 import { Glows } from './a2s3.crowd';
 import { easy } from './a2s4.things';
 import { Band } from './a2d.band';
-import { AT, HILL, HIS_STEM, land, MOON, OWL, SEATS, SHOOT, STEMS, THINGS, WALK, type ShotName, type ThingId } from './a2d.plan';
+import { AT, HILL, HIS_STEM, land, MOON, OWL, SEATS, SHOOT, sizeOf, STEMS, THINGS, WALK, type ShotName, type ThingId } from './a2d.plan';
 import { Plates, type Row } from './a2d.plates';
 import { Sky } from './a2d.sky';
 import { Tanuki, Troop } from './a2d.tanuki';
@@ -103,7 +103,7 @@ export class Play {
 
   private floors(): void {
     const n = this.ctx.nav; for (const [k, p] of Object.entries(WALK)) this.areas[k] = n.area(p, land, { on: k === 'front' });
-    n.block([[-9.0, 4.4], [-3.6, 4.4], [-3.6, 5.9], [-9.0, 5.9]]); n.block([[-9.6, 6.1], [-2.5, 6.1], [-2.5, 7.3], [-9.6, 7.3]]); n.block({ x: AT.count[0], z: AT.count[2], r: 0.3 }); n.block({ x: AT.umbrella[0], z: AT.umbrella[2], r: 0.4 });
+    const X = AT.stall[0]; n.block([[X - 2.7, 4.4], [X + 2.7, 4.4], [X + 2.7, 5.9], [X - 2.7, 5.9]]); n.block([[X - 3.3, 6.1], [X + 3.85, 6.1], [X + 3.85, 7.3], [X - 3.3, 7.3]]); n.block({ x: AT.count[0], z: AT.count[2], r: 0.3 }); n.block({ x: AT.umbrella[0], z: AT.umbrella[2], r: 0.4 });
     for (const t of THINGS) n.block({ x: t.x, z: t.z, r: t.id === 'lantern' ? 0.45 : 0.55 }); for (const [x, z] of STEMS) n.block({ x, z, r: 0.2 }); n.block({ x: AT.moss[0], z: AT.moss[2], r: 0.85 });
   }
   private ways(): void { const a = this.areas, open = this.is('bow'); a.gap.on = a.glade.on = a.exit.on = open; a.back.on = this.is('found'); this.ctx.nav.touch(); }
@@ -126,7 +126,7 @@ export class Play {
     ctx.interact({ id: 'chest', at: [AT.chest[0], 0.85, AT.chest[2]], r: 0.95, stand: AT.chestHer, priority: 0.05, when: at('lid'), use: () => this.lookInside() });
     ctx.interact({ id: 'him', at: this.him, lift: 0.6, r: 0.55, remote: true, when: () => this.hands && this.him.visible, use: () => this.tickle() });
     ctx.interact({ id: 'exit', at: [12.4, 0.9, 3.2], r: 0.9, stand: [11.9, 3.2], when: () => this.hands && this.is('bow') && !this.toy.busy, use: () => this.leave() });
-    ctx.interact({ id: 'back', at: [-9.9, 0.7, 8.1], r: 0.8, stand: [-9.9, 8.2], when: () => this.hands && !this.is('found'), use: async () => { const t = (g as unknown as { turnBack?: () => Promise<void> }).turnBack; if (t) await t.call(g); } });
+    ctx.interact({ id: 'back', at: [-11.0, 0.7, 8.3], r: 0.8, stand: [-10.8, 8.3], when: () => this.hands && !this.is('found'), use: async () => { const t = (g as unknown as { turnBack?: () => Promise<void> }).turnBack; if (t) await t.call(g); } });
   }
   private readonly tops: Record<Top, Vector3[]> = { egg: [], leek: [] };
   private squeak = 0; private head = 0;
@@ -378,22 +378,22 @@ export class Play {
     }, { skip: true });
     this.settleAll(); this.free(); this.toy.begin();
   }
-  /** For the toy: number i comes out here … */ comes(i: number, at: V3): void { this.appear(i, at, 1.0 + 0.12 * ((i * 7) % 4)); }
+  /** For the toy: number i comes out here … */ comes(i: number, at: V3): void { this.appear(i, at, 1.1); }
   /** … and goes to his place on the hill. */ async go(i: number): Promise<void> { this.moving.add(i); await this.climb(i, 0); this.moving.delete(i); }
   private readonly moving = new Set<number>(); onHisWay(i: number): boolean { return this.moving.has(i); }
   private appear(i: number, at: V3, size: number): void { const s = (this.spots[i] = { x: at[0], y: land(at[0], at[2]), z: at[2] + 0.2, size }); void this.ctx.tween(0.45, (k) => { const q = Math.sin(k * 9) * 0.35 * (1 - k); this.troop.put(i, s.x, s.y + Math.sin(Math.min(1, k * 1.6) * Math.PI) * 0.35, s.z, s.size * Math.min(1, 0.4 + k * 1.4), 0, q); }); }
   /** Stiff from sitting: small hops, all of them different. */
   private async climb(i: number, wait: number): Promise<void> {
     const s = this.spots[i], [x1, , z1] = SEATS[i], y1 = land(x1, z1), x0 = s.x, y0 = s.y, z0 = s.z, d = Math.hypot(x1 - x0, z1 - z0), hops = Math.max(3, Math.round(d / 1.5)), T = 0.9 + d * 0.13; await this.ctx.wait(wait); let last = 0;
-    await this.ctx.tween(T, (k) => { const u = k * hops, n = Math.floor(u), f = u - n, h = Math.sin(f * Math.PI); if (n > last && n < hops) { last = n; if (i % 3 === 0) audio.sfx('pon', { gain: 0.10, pitch: 8 + (n % 4) }); } this.troop.put(i, x0 + (x1 - x0) * k, y0 + (y1 - y0) * k + h * 0.42, z0 + (z1 - z0) * k, s.size, Math.atan2(x1 - x0, z1 - z0) * (1 - k) * 0.6, 0.16 * (h - 0.5)); }, ease.linear); this.seat(i);
+    await this.ctx.tween(T, (k) => { const u = k * hops, n = Math.floor(u), f = u - n, h = Math.sin(f * Math.PI); if (n > last && n < hops) { last = n; if (i % 3 === 0) audio.sfx('pon', { gain: 0.10, pitch: 8 + (n % 4) }); } this.troop.put(i, x0 + (x1 - x0) * k, y0 + (y1 - y0) * k + h * 0.42, z0 + (z1 - z0) * k, s.size + (sizeOf(i) - s.size) * k, Math.atan2(x1 - x0, z1 - z0) * (1 - k) * 0.6, 0.16 * (h - 0.5)); }, ease.linear); this.seat(i);
   }
   /** Number i on his place. */
-  seat(i: number): void { const [x, , z] = SEATS[i], s = this.spots[i]?.size ?? 1.1 + 0.12 * ((i * 7) % 4); this.troop.put(i, x, land(x, z), z, s, (HILL.x - x) * 0.035, 0); this.troop.nod(i, -0.06 + 0.05 * Math.sin(i * 2.1)); }
+  seat(i: number): void { const [x, , z] = SEATS[i], s = sizeOf(i); this.troop.put(i, x, land(x, z), z, s, (HILL.x - x) * 0.03, 0); this.troop.nod(i, -0.06 + 0.05 * Math.sin(i * 2.1)); }
   /** He himself, in the middle, and she down in front with the fox. */
   private async sits(): Promise<void> { const { ctx, him } = this; await him.walkTo([AT.top[0], 0, -9.5], { free: true, speed: 3.4 }); const [x, , z] = SEATS[10]; void him.walkTo([x, land(x, z), z], { free: true, speed: 2.6 }); void ctx; }
   private here(): void { void this.her.walkTo(AT.audience, { free: true, speed: 3.0, face: AT.top }); void this.g.fox.sit([AT.audience[0] + 1.0, 0, AT.audience[2] + 0.2], { look: AT.top }); for (let i = 0; i < 21; i++) this.band.here[i] = true; this.him.settle('drum'); }
   private settleAll(): void {
-    this.after(); const a = AT.audience; if (Math.hypot(this.her.pos.x - a[0], this.her.pos.z - a[2]) > 0.4) this.her.place(a, Math.PI); if (!this.band.play) this.band.start(); void this.ctx.cam.play('moon', 0.6);
+    this.after(); const a = AT.audience; if (Math.hypot(this.her.pos.x - a[0], this.her.pos.z - a[2]) > 0.4) this.her.place(a, Math.PI); if (!this.band.play) this.band.start(); void this.ctx.cam.play('moon', 0.6); void this.ctx.wait(7).then(() => { if (this.ctx.cam.shot === this.ctx.cam.shots.moon && !this.toy.busy) void this.ctx.cam.play('main', 3.5); });
   }
   /** Everything as it is when it is over. */
   after(): void {
@@ -439,7 +439,7 @@ export class Play {
     if (this.head > 0) { this.head = Math.max(0, this.head - dt * 0.75); const k = 1 - this.head, e = k * k * (3 - 2 * k); this.small.owl.rotation.y = e * Math.PI * 2; if (!this.head) this.small.owl.rotation.y = 0; }
     // lights: the lantern of the stall, the chest, the moon behind the hill
     const G = this.glows, F = this.flash; G.set(F[0], AT.lantern[0], AT.lantern[1], AT.lantern[2] + 0.3, 1.5, 0.45 * night * this.lamp.power * (0.94 + 0.06 * Math.sin(t * 7)));
-    const c = AT.chest, q = this.shine; G.set(F[1], c[0], 1.0, c[2] + 0.1, 2.6 + 0.2 * Math.sin(t * 2.1), 0.75 * q, 1, 0.80, 0.42); const m = this.sky.moon; G.set(F[2], MOON.x, this.sky.disc.position.y, MOON.z + 0.8, MOON.r * 2.5, 0.42 * m, 1, 0.90, 0.62);
+    const c = AT.chest, q = this.shine; G.set(F[1], c[0], 0.95, c[2] - 0.05, 1.9 + 0.15 * Math.sin(t * 2.1), 0.42 * q, 1, 0.80, 0.42); const m = this.sky.moon; G.set(F[2], MOON.x, this.sky.disc.position.y, MOON.z - 0.6, MOON.r * 2.2, 0.36 * m, 1, 0.90, 0.62);
     this.band.update(dt); this.toy.update(dt);
   }
 }

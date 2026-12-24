@@ -18,7 +18,7 @@ import { AT, HILL, land, OWL, SHOOT, THINGS, type ThingId } from './a2d.plan';
 
 // ─────────────────────────────────────────────────────────── the ground
 export async function buildGround(ctx: SceneCtx, W: { wood: number; soba: number }): Promise<void> {
-  const g = ctx.geo(320), path: readonly V2[] = [[-1.5, 8.2], [2.4, 5.4], [2.9, 2.6], [5.8, 1.4], [8.6, 1.6]], near = (x: number, z: number): number => { let d = 9; for (let i = 1; i < path.length; i++) { const [ax, az] = path[i - 1], [bx, bz] = path[i], t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2))); d = Math.min(d, Math.hypot(x - ax - (bx - ax) * t, z - az - (bz - az) * t)); } return d; };
+  const g = ctx.geo(320), path: readonly V2[] = [[-3.5, 8.2], [2.4, 5.4], [2.9, 2.6], [5.8, 1.4], [8.6, 1.6]], near = (x: number, z: number): number => { let d = 9; for (let i = 1; i < path.length; i++) { const [ax, az] = path[i - 1], [bx, bz] = path[i], t = Math.max(0, Math.min(1, ((x - ax) * (bx - ax) + (z - az) * (bz - az)) / ((bx - ax) ** 2 + (bz - az) ** 2))); d = Math.min(d, Math.hypot(x - ax - (bx - ax) * t, z - az - (bz - az) * t)); } return d; };
   g.terrain(46, 46, 62, 62, (x, z) => land(x + 1, z - 8), { kind: 'ground', color: P.moss, word: W.wood, tint: (x0, z0) => { const x = x0 + 1, z = z0 - 8, n = noise2(x * 0.22, z * 0.22, 5), d = near(x, z) + noise2(x * 0.9, z * 0.9, 3) * 0.5; if (d < 0.75) return '#b9c3a0'; if (z > 5.2 && x < 0.5) return n > 0 ? '#9fae8c' : '#8fae92'; const q = Math.hypot((x - HILL.x) / HILL.rx, (z - HILL.z) / HILL.rz); return q < 1.05 ? (n > 0.1 ? '#6fae8a' : '#5f9f84') : n > 0.18 ? '#7dbb8e' : n < -0.2 ? '#5b9c86' : '#6dac88'; } }).move(1, 0, -8);
   // flat stones: they say where to go long before there is a light
   steppingStones(g, [[2.9, 4.6], [2.9, 2.4], [4.2, 1.7], [6.4, 1.5], [8.3, 1.5]], land, { size: 0.62, gap: 0.95, word: W.wood, color: P.stone, seed: 4, proud: 0.05 }); steppingStones(g, [[10.2, 1.4], [11.6, 2.6], [13.4, 3.6]], land, { size: 0.62, gap: 0.95, word: W.wood, color: P.stone, seed: 9, proud: 0.05 });
@@ -30,7 +30,7 @@ export async function buildGround(ctx: SceneCtx, W: { wood: number; soba: number
   for (const [x, z, r, s] of [[-0.35, 1.7, 0.34, 1], [-2.05, 1.9, 0.26, 2], [7.7, -7.4, 0.62, 3], [10.8, -4.6, 0.85, 4], [-7.6, -3.4, 0.8, 5], [-6.6, -1.8, 0.36, 6], [3.9, -6.3, 0.3, 7], [1.1, -5.0, 0.26, 8], [11.4, -0.6, 0.55, 9]] as const) { n.rock([x, z], { r, seed: s, moss: 0.6 }); await ctx.breathe(); }
   n.meadow([[-7.5, -7], [10, -7], [11, 1], [-6, 2.4]], 60, { seed: 3, h: 0.30, where: (x, z) => (near(x, z) < 1 ? 0 : Math.hypot(x - AT.moss[0], z - AT.moss[2]) < 1.8 ? 0 : 0.75) }); await ctx.breathe();
   n.meadow([[HILL.x - 10, -18], [HILL.x + 10, -18], [HILL.x + 11, -11.4], [HILL.x - 11, -11.4]], 70, { seed: 5, h: 0.34 }); await ctx.breathe();
-  for (let i = 0; i < 9; i++) { const x = R.range(-10, 13), z = R.range(5.6, 9.6); if (Math.abs(x + 6.3) < 4.4 || near(x, z) < 0.9) continue; n.tuft([x, z], { h: R.range(0.28, 0.5), seed: i }); }
+  for (let i = 0; i < 9; i++) { const x = R.range(-10, 13), z = R.range(5.6, 9.6); if (Math.abs(x + 7.9) < 4.4 || near(x, z) < 0.9) continue; n.tuft([x, z], { h: R.range(0.28, 0.5), seed: i }); }
   n.done(); await ctx.breathe();
 }
 

@@ -18,15 +18,15 @@ export function culm(g: Geo, o: { seed: number; h?: number; r?: number; joints?:
   const y = (i: number): number => H * Math.pow(i / J, 0.94), mid = (h: number): V2 => { const t = h / H; return [arc * H * 0.12 * t * t * t, arc * H * 0.05 * t * t]; }, rad = (h: number): number => r0 * (1 - 0.72 * Math.pow(h / H, 1.4));
   const s = g.begin({ kind: 'matte', color: base, word: o.word, id, line: o.line ?? 'normal' }); const rings: number[] = [];
   const ring = (h: number, k: number, col: string): void => { g.paint({ color: col }); void s; const [mx, mz] = mid(h), rr = rad(h) * k, v0 = g.nv; g.begin({ kind: 'matte', color: col, word: o.word, id, line: o.line ?? 'normal', sway: 0.10 * (h / H) ** 2 }); for (let i = 0; i < S; i++) { const a = (i / S) * 6.2832; g.v(mx + Math.sin(a) * rr, h, mz + Math.cos(a) * rr); } rings.push(v0); };
-  for (let i = 0; i <= J; i++) { const h = y(i); if (i) { ring(h - 0.10, 0.96, base); ring(h - 0.035, 1.0, pow); ring(h, 1.16, node); } ring(h + 0.03, i ? 1.06 : 1.15, i ? node : base); if (i < J) ring(h + 0.05, 0.95, base); }
+  for (let i = 0; i <= J; i++) { const h = y(i); if (i) { ring(h - 0.13, 0.97, base); ring(h - 0.025, 1.04, pow); ring(h, 1.17, node); } if (i < J) ring(h + 0.035, i ? 0.96 : 1.15, i ? node : base); }
   for (let k = 1; k < rings.length; k++) for (let i = 0; i < S; i++) { const a = rings[k - 1] + i, b = rings[k - 1] + ((i + 1) % S), c = rings[k] + i, d = rings[k] + ((i + 1) % S); g.q(a, b, d, c); }
   g.end(s);
   // branches: they only begin where a person cannot reach
   for (let i = 0; i < o.leaves; i++) {
-    const h = y(3 + ((i * 1.0) % (J - 3))) + 0.02 + (i >= J - 3 ? 0.0 : 0), H0 = o.low ?? 4.2; if (h < H0) continue; const e = i % 2 ? 1 : -1, a = R.range(-0.7, 0.7) + (e > 0 ? 0 : Math.PI), l = R.range(0.9, 1.9) * (1 - 0.35 * h / H), [mx, mz] = mid(h), c = Math.cos(a), q = Math.sin(a) * 0.7, up = R.range(0.25, 0.7), col = BLADE[R.int(0, 3)], lid = g.newId();
+    const h = y(Math.round(J * 0.28) + (i % Math.max(1, J - Math.round(J * 0.28)))) + 0.02, H0 = o.low ?? 4.2; if (h < H0) continue; const e = i % 2 ? 1 : -1, a = R.range(-0.7, 0.7) + (e > 0 ? 0 : Math.PI), l = R.range(0.9, 1.9) * (1 - 0.35 * h / H), [mx, mz] = mid(h), c = Math.cos(a), q = Math.sin(a) * 0.7, up = R.range(0.25, 0.7), col = BLADE[R.int(0, 3)], lid = g.newId();
     const at = (t: number): V3 => [mx + c * l * t, h + l * up * t - 0.42 * l * t * t, mz + q * l * t], sw = 0.35;
     g.tube([at(0), at(0.45), at(1)], 0.012, { sides: 3, kind: 'matte', color: node, word: o.word, id, line: 'thin', sway: 0.15, caps: false });
-    for (let b = 0; b < 7; b++) { const t = 0.30 + 0.70 * (b / 6), p = at(t), L = R.range(0.34, 0.60), th = R.range(-0.75, 0.75) + c * 0.55, w = L * 0.105, dx = Math.sin(th), dy = -Math.cos(th), dz = R.range(-0.25, 0.35), n: V3 = [-dy * w, dx * w, 0.02];
+    for (let b = 0; b < 6; b++) { const t = 0.30 + 0.70 * (b / 5), p = at(t), L = R.range(0.34, 0.60), th = R.range(-0.75, 0.75) + c * 0.55, w = L * 0.105, dx = Math.sin(th), dy = -Math.cos(th), dz = R.range(-0.25, 0.35), n: V3 = [-dy * w, dx * w, 0.02];
       const m: V3 = [p[0] + dx * L * 0.42, p[1] + dy * L * 0.42, p[2] + dz * L * 0.42], z: V3 = [p[0] + dx * L, p[1] + dy * L, p[2] + dz * L];
       g.quad(p, [m[0] + n[0], m[1] + n[1], m[2] + n[2]], z, [m[0] - n[0], m[1] - n[1], m[2] - n[2]], { double: true, kind: 'matte', color: col, word: o.word, id: lid, line: 'thin', sway: sw }); }
   }
@@ -74,11 +74,11 @@ export class Wood {
     // behind the hill, left and right of the moon
     for (let i = 0; i < 46; i++) { const e = i % 2 ? 1 : -1, x = HILL.x + e * (6.2 + Math.pow(R(), 0.8) * 19), z = -19.5 - R.range(0, 9); put(x, z, 2, { scale: R.range(0.9, 1.25), bright: R.range(0.75, 1.05) }); }
     for (const [k, l] of lists.entries()) {
-      const g = ctx.geo(310 + k); culm(g, k < 2 ? { seed: 11 + k * 5, look: k, leaves: 13, word, r: 0.092, low: 4.6 } : { seed: 31, look: 1, leaves: 9, word, joints: 13, sides: 5, r: 0.105, line: 'thin', low: 5.5 }); await ctx.breathe();
+      const g = ctx.geo(310 + k); culm(g, k < 2 ? { seed: 11 + k * 5, look: k, leaves: 10, word, r: 0.092, joints: 12, sides: 6, low: 4.6 } : { seed: 31, look: 1, leaves: 8, word, joints: 10, sides: 5, r: 0.105, line: 'thin', low: 5.5 }); await ctx.breathe();
       const [o] = own(NEAR), m = ctx.instances(g, l, { material: ctx.own(worldMaterial(o)), ...(k < 2 ? { depth: ctx.own(depthMaterial(o)) } : { shadow: false }) }); m.frustumCulled = false; m.name = `bamboo ${k}`; this.near.push(m); await ctx.breathe();
     }
     // ── the thirteen with plates. Their bark can stand on end
-    { const g = ctx.geo(315); culm(g, { seed: 23, look: 0, leaves: 12, word, r: 0.105, joints: 17, sides: 9, low: 4.4, line: 'bold' });
+    { const g = ctx.geo(315); culm(g, { seed: 23, look: 0, leaves: 10, word, r: 0.105, joints: 14, sides: 8, low: 4.4, line: 'bold' });
       const [o] = own(PLATED(STEMS.length), { head: `uniform vec4 uStem[${STEMS.length}];`, uniforms: { uStem: this.stems as never }, surface: '/* */' }); delete o.surface;
       this.plated = ctx.instances(g, STEMS.map(([x, z], i) => ({ at: [x, land(x, z) - 0.05, z] as V3, yaw: i * 1.7, scale: 1 + 0.10 * Math.sin(i * 2.3), bright: 1 + 0.08 * Math.sin(i * 1.3) })), { material: ctx.own(worldMaterial(o)), depth: ctx.own(depthMaterial(o)) }); this.plated.frustumCulled = false; this.plated.name = 'stems'; }
     ctx.onUpdate((dt) => { const u = this.u.value; u[1] *= Math.exp(-dt * 5.2); const s = this.stems.value; for (let i = 0; i < this.kick.length; i++) { this.kick[i] = this.kick[i] < 0.004 ? 0 : this.kick[i] * Math.exp(-dt * 3.6); s[i * 4] = this.kick[i]; } });

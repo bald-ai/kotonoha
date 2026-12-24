@@ -29,6 +29,6 @@ use plate:lid/0               # ta-ka-ra
 until treasure
 use plate:board/3
 until found
-wait 4
+wait 14
 use again
 wait 3

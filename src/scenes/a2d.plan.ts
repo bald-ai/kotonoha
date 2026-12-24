@@ -16,55 +16,55 @@ export const SHOTS = {
   /** The clearing: the picture of the whole evening. */
   main: { look: [1.6, 2.9, -4.5], yaw: 0, pitch: 12, fov: 24, frame: [23, 12.94], parallax: 0.5, tall: { look: [1.6, 4.6, -4.5], frame: [18, 27] } },
   /** Outside: a wall of lines, and one warm thing in front of it. */
-  front: { look: [-0.9, 3.15, 5.2], yaw: 0, pitch: 7, fov: 26, frame: [19.4, 10.9], parallax: 0.5, tall: { look: [-2.4, 4.8, 5.2], frame: [15.5, 23] } },
-  stall: { look: [-6.3, 1.72, 6.4], yaw: 0, pitch: 7.5, fov: 24, frame: [9.9, 5.57], parallax: 0.4, tall: { look: [-6.3, 2.6, 6.4], frame: [8.6, 12.4] } },
+  front: { look: [-1.7, 3.15, 5.2], yaw: 0, pitch: 7, fov: 26, frame: [19.4, 10.9], parallax: 0.5, tall: { look: [-2.4, 4.8, 5.2], frame: [15.5, 23] } },
+  stall: { look: [-7.55, 1.72, 6.4], yaw: 0, pitch: 7.5, fov: 24, frame: [9.9, 5.57], parallax: 0.4, tall: { look: [-7.6, 2.6, 6.4], frame: [8.6, 12.4] } },
   /** He closes the wood behind him. */
   gap: { look: [2.4, 2.3, 4.2], yaw: 0, pitch: 6, fov: 24, frame: [12.6, 7.1], parallax: 0.4 },
   /** Her forehead on the stem, and what he has written. */
   note: { look: [6.5, 1.75, 0.6], yaw: 0, pitch: 9, fov: 24, frame: [10.2, 5.74], parallax: 0.4, tall: { look: [6.5, 2.4, 0.6], frame: [8.6, 12.4] } },
-  umbrella: { look: [-3.9, 2.15, -4.6], yaw: 0, pitch: 8, fov: 24, frame: [11.6, 6.5], parallax: 0.4 },
+  umbrella: { look: [-3.3, 2.15, -4.6], yaw: 0, pitch: 8, fov: 24, frame: [11.6, 6.5], parallax: 0.4 },
   bridge: { look: [2.7, 1.55, -4.6], yaw: 0, pitch: 11, fov: 24, frame: [14.8, 8.33], parallax: 0.4, tall: { look: [2.7, 2.6, -4.6], frame: [13.4, 18] } },
   stems: { look: [1.6, 2.35, -8.6], yaw: 0, pitch: 7, fov: 24, frame: [17.6, 9.9], parallax: 0.4, tall: { look: [1.6, 3.4, -8.6], frame: [16.6, 23] } },
-  chest: { look: [-3.2, 1.35, 0.1], yaw: 0, pitch: 11, fov: 24, frame: [8.8, 4.95], parallax: 0.4, tall: { look: [-3.2, 1.9, 0.1], frame: [7.4, 10.4] } },
+  chest: { look: [-2.2, 1.35, 0.1], yaw: 0, pitch: 11, fov: 24, frame: [8.8, 4.95], parallax: 0.4, tall: { look: [-2.3, 1.9, 0.1], frame: [7.4, 10.4] } },
   /** The picture for the wall. */
-  moon: { look: [1.6, 5.35, -13], yaw: 0, pitch: 1.5, fov: 26, frame: [25.4, 14.3], parallax: 0.5, tall: { look: [1.6, 6.4, -13], frame: [18, 27] } },
+  moon: { look: [1.6, 4.75, -13], yaw: 0, pitch: 1.5, fov: 26, frame: [22.4, 12.6], parallax: 0.5, tall: { look: [1.6, 6.4, -13], frame: [18, 27] } },
 } satisfies Record<string, Shot> & { main: Shot };
 export type ShotName = keyof typeof SHOTS;
 
 /** The hill: middle, half axes, height. */
-export const HILL = { x: 1.6, z: -15.2, rx: 11.5, rz: 4.6, h: 2.5 } as const;
-export const MOON = { x: 2.1, z: -31, r: 6.3, up: 5.6, down: -9 } as const;
+export const HILL = { x: 1.6, z: -15.2, rx: 12.5, rz: 4.8, h: 2.3 } as const;
+export const MOON = { x: 2.1, z: -31, r: 5.7, up: 5.3, down: -8.5 } as const;
 /** Middle of the opening in the curtain. */
 export const GAP_X = 2.9;
 export const CURTAIN_Z = 3.6;
 
 export const AT = {
-  stall: [-6.3, 0, 5.0] as V3, bench: [-6.3, 0, 6.95] as V3,
+  stall: [-7.9, 0, 5.0] as V3, bench: [-7.9, 0, 6.95] as V3,
   /** か え る behind the bench, facing us: x of each */
-  seats: [-7.95, -6.3, -4.65] as const, seatZ: 6.32, bowlY: 0.80, bowlZ: 6.95,
+  seats: [-9.55, -7.9, -6.25] as const, seatZ: 6.32, bowlY: 0.80, bowlZ: 6.95,
   /** the order boards under the edge of the roof */ boardY: 2.58, boardZ: 6.58,
-  crab: [-6.3, 1.34, 5.0] as V3, pot: [-3.62, 1.0, 5.35] as V3, eggs: [-8.6, 1.0, 5.72] as V3, leeks: [-8.62, 0.0, 6.9] as V3, lantern: [-3.35, 2.42, 6.35] as V3,
-  /** her own bowl, at the end of the bench */ mine: [-2.75, 0.80, 6.95] as V3,
-  her: [-1.6, 0, 7.6] as V3,
-  stone: [0.6, 0, 5.5] as V3, leaf: [1.55, 0.02, 6.6] as V3, ring: [GAP_X, 1.72, 4.05] as V3, ringStand: [GAP_X, 5.5] as V2,
+  crab: [-7.9, 1.34, 5.0] as V3, pot: [-5.22, 1.0, 5.35] as V3, eggs: [-10.0, 1.0, 5.4] as V3, leeks: [-11.0, 0.0, 6.95] as V3, lantern: [-4.95, 2.42, 6.35] as V3,
+  /** her own bowl, at the end of the bench */ mine: [-4.5, 0.80, 6.95] as V3,
+  her: [-3.4, 0, 7.75] as V3,
+  stone: [-0.7, 0, 5.3] as V3, leaf: [0.75, 0.02, 6.7] as V3, ring: [GAP_X, 1.72, 4.05] as V3, ringStand: [GAP_X, 5.5] as V2,
   /** the old stem with the worn place */ count: [9.25, 0, 0.7] as V3, countHer: [8.95, 0, 1.28] as V3,
   /** the rack with the first note */ note: [5.75, 0, 0.1] as V3, noteHer: [5.6, 1.35] as V2,
   umbrella: [-4.5, 0, -5.0] as V3, umbrellaHer: [-2.6, -3.0] as V2, note2: [-4.3, 0, -2.75] as V3,
-  runnel: [[12.5, -9.2], [8.4, -6.6], [4.6, -5.1], [1.6, -3.9], [-0.6, -2.4], [-1.3, 0.6], [-0.9, 3.2]] as readonly V2[],
+  runnel: [[12.5, -9.2], [8.4, -6.6], [4.6, -5.1], [2.0, -3.9], [0.7, -2.4], [0.25, 0.6], [0.5, 3.4]] as readonly V2[],
   bridge: [2.65, 0, -4.55] as V3,
-  moss: [-3.4, 0, -0.5] as V3, chest: [-3.4, 0, -0.55] as V3, chestHer: [-1.75, 0.95] as V2, chestHim: [-5.2, 0, 0.15] as V3,
+  moss: [-2.7, 0, -0.5] as V3, chest: [-2.7, 0, -0.55] as V3, chestHer: [-0.95, 0.95] as V2, chestHim: [-4.5, 0, 0.15] as V3,
   /** where the path goes on */ exit: [11.4, 0, 3.0] as V3,
   /** on the hill: he sits in the middle of them */ top: [1.6, HILL.h, -15.2] as V3,
-  /** where she looks at it all */ audience: [2.9, 0, -8.0] as V3,
+  /** where she looks at it all */ audience: [3.3, 0, -8.8] as V3,
 } as const;
 
 /** Things with names round the bridge: id, what the plates say, x, z. */
 export const THINGS = [
   { id: 'stone1', text: 'いし', x: -0.55, z: -5.3 },
-  { id: 'tortoise', text: 'かめ', x: 0.95, z: -2.75 },
-  { id: 'false', text: 'いたし', x: 3.05, z: -2.5 },
-  { id: 'jar', text: 'つぼ', x: 5.15, z: -3.35 },
-  { id: 'lantern', text: 'とうろう', x: 7.35, z: -5.5 },
+  { id: 'tortoise', text: 'かめ', x: 1.65, z: -2.2 },
+  { id: 'false', text: 'いたし', x: 3.75, z: -2.35 },
+  { id: 'jar', text: 'つぼ', x: 5.85, z: -3.35 },
+  { id: 'lantern', text: 'とうろう', x: 7.7, z: -5.6 },
   { id: 'stone2', text: 'いし', x: 5.0, z: -7.1 },
 ] as const;
 export type ThingId = (typeof THINGS)[number]['id'];
@@ -76,14 +76,14 @@ export const HIS_STEM = 7;
 /** A bamboo child between them, and an owl that really is an owl. */
 export const SHOOT: V3 = [0.75, 0, -8.5], OWL: V3 = [9.9, 0, -8.6];
 
-/** Seats on the hill, from left to right: he has the middle one. */
-export const SEATS: readonly V3[] = Array.from({ length: 21 }, (_, i): V3 => {
-  const a = (i - 10) / 10, x = HILL.x + a * 10.4, back = i % 2 ? -0.55 : 0.25; return [x, 0, HILL.z + back + 0.9 * Math.abs(a)];
-});
+/** Seats on the hill, from left to right, one behind and one before: he has the middle one, right under the moon. */
+export const SEATS: readonly V3[] = Array.from({ length: 21 }, (_, i): V3 => { const a = i - 10, front = i % 2 === 1; return [HILL.x + a * 0.90, 0, HILL.z + (front ? 1.75 : -0.35)]; });
+/** How large friend i is: nearly twice as large as he. */
+export const sizeOf = (i: number): number => 1.42 + 0.11 * ((i * 7) % 4);
 
 /** Where feet may go. */
 export const WALK = {
-  front: [[-10.4, 7.6], [-2.6, 7.6], [-2.2, 5.2], [6.6, 5.2], [6.6, 8.6], [-10.4, 8.6]] as V2[],
+  front: [[-11.4, 7.6], [-3.9, 7.6], [-3.6, 5.2], [6.6, 5.2], [6.6, 8.7], [-11.4, 8.7]] as V2[],
   gap: [[GAP_X - 1.1, 5.6], [GAP_X + 1.1, 5.6], [GAP_X + 1.1, 1.0], [GAP_X - 1.1, 1.0]] as V2[],
   glade: [[-7.2, -7.6], [9.8, -7.6], [11.0, -3.0], [10.6, 2.0], [-5.6, 2.0], [-7.6, -1.6]] as V2[],
   /** open when the stems have gone */ back: [[-6.0, -7.4], [9.6, -7.4], [8.2, -10.4], [-4.6, -10.4]] as V2[],
