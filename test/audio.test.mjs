@@ -9,6 +9,7 @@ const { SOUNDS, LOOP_SOUNDS } = await load('src/audio/sfx.ts');
 const { piece } = await load('src/audio/cues.ts');
 const { READ } = await load('src/audio/read.ts');
 const { Biquad } = await load('src/audio/dsp.ts');
+const { impulse } = await load('src/audio/space.ts');
 const { beatsOf, tuneLine } = await load('src/audio/kana.ts');
 const { LETTER } = await load('src/lang/letter.ts');
 
@@ -66,6 +67,11 @@ test('every effect, loop and cue exists and is sane', () => {
   for (const n of SFX) { const keys = ['step', 'land', 'say'].includes(n) ? Object.keys(SOUNDS).filter((k) => k.startsWith(n + ':')) : [n]; assert.ok(keys.length && keys.every((k) => SOUNDS[k]), `no recipe for ${n}`); for (const k of keys) { const s = SOUNDS[k].make(sr, 0); fine([s.l], k); } }
   for (const n of LOOPS) { assert.ok(LOOP_SOUNDS[n], n); fine(LOOP_SOUNDS[n](sr), `loop ${n}`); }
   const rack = new Rack(sr); for (const k of [...CUES.map((n) => `cue/${n}/river/1`), 'beat/か/river', 'beat/が/lantern', 'beat/っ/stone', 'tune/アナタへ/lantern/box', 'tune/キャロルへ/lantern/all', 'read/0/stone', 'read/dai/stone']) { const g = piece(k, sr, rack), whole = !k.startsWith('cue/') || /word|found|tegami/.test(k); let r, n = 0; do r = g.next(); while (!r.done && (whole || n++ < 2)); if (r.done && k !== 'beat/っ/stone') fine(r.value, k); }
+});
+
+test('a room is as loud at half the sample rate as at the whole one, or the tools measure another game than she hears', () => {
+  const gain = (id, sr) => { const h = impulse(id, sr)[0]; let q = 0, n = 0; for (let f = 250; f < 2000; f += 50) { const w = (2 * Math.PI * f) / sr; let c = 0, s = 0; for (let i = 0; i < h.length; i++) { c += h[i] * Math.cos(w * i); s += h[i] * Math.sin(w * i); } q += c * c + s * s; n++; } return 10 * Math.log10(q / n); };
+  for (const id of ['snow', 'room']) { const a = gain(id, 12000), b = gain(id, 24000); assert.ok(Math.abs(a - b) < 1.6, `${id}: ${a.toFixed(1)} dB at 12 kHz, ${b.toFixed(1)} at 24`); assert.ok(b < 6, `${id} is too wet: ${b.toFixed(1)} dB`); }
 });
 
 test('a laptop, which plays nothing below 180 Hz, still has the heart, the gate and the drums', () => {

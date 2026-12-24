@@ -55,18 +55,19 @@ async function place(b, id, run) {
   if (!fs.existsSync(playFile(id))) { // a place that plays itself (the last chapter)
     const n = await tries('the last chapter', () => play(b, id, { say: o.verbose ? say : undefined })), s = await b.st(); say(`run ${run}  ${id}  ${n} moments, ${b.clicks} clicks. fine`); return { id, steps: n, clicks: b.clicks, reloaded: 0, seconds: Math.round(s.time) };
   }
-  const steps = stepsOf(id), half = Math.floor((steps.length * run) / (runs + 1)) || 1, from = (await b.st()).time, c0 = b.clicks; let again = 0;
+  const steps = stepsOf(id), half = Math.floor((steps.length * run) / (runs + 1)) || 1, from = (await b.st()).time, c0 = b.clicks; let again = 0, loud = 0;
   for (const [n, line] of steps.entries()) {
     const here = `step ${n + 1} of ${steps.length} "${line}"`;
     try { await tries(here, () => b.do(line)); } catch (e) { await b.shot(`${id}-STUCK`); throw e; }
     if (errors(b).length) throw new Stuck(`${here}: the console says ${errors(b)[0].slice(0, 300)}`);
     await b.shot(`${id}-${n + 1}-${line}`);
+    if (b.page && !o.quiet) loud = Math.max(loud, await heard(b.page).then((h) => h.rms, () => 0)); // (one moment alone says nothing: a new place may just have opened, and time runs faster here than the music)
     if (o.verbose) say(`   ${id} ${n + 1}/${steps.length} ${line}`);
     // From the middle on, at the first moment when a person could close the page: not while walking away to the next place.
     const now = o['no-reload'] || /&$/.test(line) ? false : o.every ? !/^(wait|expect|until|look|leave)/.test(line) : !again && n + 1 >= half;
     if (now && (await b.st()).scene === id) { again++; await tries(`closing and opening the page after ${here}`, () => reload(b)); }
   }
-  const s = await b.st(), h = b.page && !o.quiet ? await heard(b.page).catch(() => null) : null; say(`run ${run}  ${id}  ${steps.length} steps, ${b.clicks - c0} clicks, ${again ? `closed and opened ${again === 1 ? 'once' : `${again} times`}` : 'never closed'}${h ? `, sound ${h.on ? `rms ${h.rms}` : 'OFF'}` : ''}. fine`);
+  const s = await b.st(), h = b.page && !o.quiet ? await heard(b.page).catch(() => null) : null; say(`run ${run}  ${id}  ${steps.length} steps, ${b.clicks - c0} clicks, ${again ? `closed and opened ${again === 1 ? 'once' : `${again} times`}` : 'never closed'}${h ? `, sound ${h.on ? `rms ${h.rms} at the end, loudest ${Math.max(loud, h.rms)}` : 'OFF'}` : ''}. fine`);
   return { id, steps: steps.length, clicks: b.clicks - c0, reloaded: again, seconds: Math.round(s.time - from) };
 }
 /** The end of what is built: the closing card, and from there back to the cover. The whole game ends at the window; closed and opened again, it must still be there. */

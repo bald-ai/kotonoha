@@ -26,7 +26,7 @@ export const SPACES: Record<SpaceId, Space> = {
   hall: { pre: 0.022, t60: [2.3, 2.7, 2.7, 2.3, 1.5, 0.8], tilt: [-4, 0, 0, -1, -5, -10], build: 0.05, hp: 120, early: [[0.013, -9, -0.5], [0.021, -10, 0.5], [0.032, -11, -0.1], [0.045, -12, 0.3]] },
 };
 
-/** Two channels, each with an energy of 1, so that a send of 1 comes back exactly as loud as it went in. */
+/** Two channels. A send of 1 comes back 3 to 6 dB louder than it went in, at every sample rate: with the sends of the scores the room lies 7 dB behind the players, and the tune stays in front of it. */
 export function impulse(id: SpaceId, sr: number): [Float32Array<ArrayBuffer>, Float32Array<ArrayBuffer>] {
   const s = SPACES[id], n = Math.ceil((s.pre + Math.max(...s.t60) * 0.62) * sr) /* the last third of the decay is 37 dB down: nobody hears it go, and it costs as much as the rest */, cuts = [200, 500, 1200, 3000, 7000], seed = id.length * 977 + id.charCodeAt(0);
   return [0, 1].map((ch) => {
@@ -41,6 +41,7 @@ export function impulse(id: SpaceId, sr: number): [Float32Array<ArrayBuffer>, Fl
     for (const [t, dB, v] of s.early) { const o = Math.round((t + (ch ? 0.00037 : 0)) * sr), a = db(dB) * pan(v) * lvl * 1.1; for (let i = 0; i < 40; i++) x[o + i] += a * 0.35 * Math.exp(-i / 7) * (i ? rng.g() : 1.4); }
     for (const [t, dB, v, lp] of s.echo ?? []) { const m = Math.round(0.06 * sr), b = new Float32Array(m), q = new Biquad('lp', lp, 0.7, sr); let z = 0; for (let i = 0; i < m; i++) { b[i] = q.tick(rng.g() * Math.sin((Math.PI * i) / m) ** 2); z += b[i] * b[i]; } const o = Math.round(t * sr), a = (db(dB) * pan(v) * lvl) / Math.sqrt(z); for (let i = 0; i < m && o + i < n; i++) x[o + i] += b[i] * a; }
     new Biquad('hp', s.hp, 0.7, sr).run(x); const fade = Math.round(Math.min(0.5 * sr, n / 3)); for (let i = 0; i < fade; i++) x[n - 1 - i] *= i / fade;
-    e = 0; for (const v of x) e += v * v; const k = 1 / Math.sqrt(e); for (let i = 0; i < n; i++) x[i] *= k; return x;
+    e = 0; for (const v of x) e += v * v; const k = 0.75 / Math.sqrt((e * sr) / 24000); // (by samples alone a room would be 3 dB louder at twice the rate: its energy lies below 5 kHz at any rate)
+    for (let i = 0; i < n; i++) x[i] *= k; return x;
   }) as [Float32Array<ArrayBuffer>, Float32Array<ArrayBuffer>];
 }
