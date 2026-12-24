@@ -82,7 +82,10 @@ const word: Record<string, Section> = {
   // te-ga-mi, te-ga-mi, te-ga-mi — and at last the note that was always missing
   LC: { ch: 'G | DF | Et | As | G9 | Gm | D | D9 | G9 | Gm | D9 | D9 |', tempo: 0.9, rit: 0.2, p: { box: 'mp D5 A5 B5 | F#5:3 | D5 A5 B5 | E5:3 | D5 A5 B5 | D6:3 | -:3 | -:3 | D5 A5 B5 | D6:3 | A5 D6 F#6 | -:3 |', mel: 'p -:3 | (F#4:2 A4) | -:3 | (B4:2 A4) | -:3 | (Bb4:2 A4) | F#4%:3 | -:3 | -:3 | (D5:2 E5) | D5%:3 | -:3 |', pad: '@pad', bow: '@pad p', koto: '@drop p', bass: '@b_w', rin: 'p -:3 | -:3 | -:3 | -:3 | -:3 | -:3 | D6:3 | -:3 | -:3 | -:3 | D6:3 | -:3 |' } },
 };
-export const letter: Theme = { steady: true, bpm: 64, beats: 3, key: 'D major', scale: 'D E F# A B', space: 'hall', gain: 0, chords, pats, parts, wind: { ...wind, tune: [62, 69], void: 0.3, full: 0.1 }, sec: word, form: 'LB LC LA LC', void: 'LV', };
+export const letter: Theme = { steady: true, bpm: 64, beats: 3, key: 'D major', scale: 'D E F# A B', space: 'hall', gain: -1.5, chords, pats, parts, wind: { ...wind, tune: [62, 69], void: 0.3, full: 0.1 }, sec: word, form: 'LT LC LB LA LC', void: 'LV', };
+// It is alive. Nobody waits for the beginning now: everybody comes in on the turn, over the whole world and through the window, and the last note falls when the fox lies down
+{ const from = 8, b = word.LB, cut = (t: string): string => (/^[@xoX.]/.test(t) ? t : /^\S+/.exec(t)![0] + ' ' + t.split('|').slice(from, -1).join('|').trim() + ' |');
+  word.LT = { ch: b.ch!.split('|').slice(from, -1).join('|').trim() + ' |', rit: 0.1, p: { ...Object.fromEntries(Object.entries(b.p).map(([k, t]) => [k, cut(t).replace(/^\w+(?= )/, (d) => ({ sing: 'mf', box: 'mp' })[k] ?? d)])), taiko: 'X...o. / o..... / ....o. / o..... / ....oo / o..... / ....o. / o...oo / o..... / x..... / ......', suzu: 'o..o.. / ...o..' } }; }
 word.LV = { p: { void: 'p D5 A5 B5 | -:3 | -:3 | -:3 |' } };
 
 // ---- credits: one player, the letter once more ----

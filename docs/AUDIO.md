@@ -18,11 +18,15 @@ audio.tune('アナタへ', 'all');           // a word or a name as music: 'box'
 audio.read(i);                         // word i (0..68) of the letter. The letter is one melody, one note per word, at her speed. 'dai' 'suki' 'from' are extra
 audio.sfx('step', { on: 'snow', pan }); // one sound; pan = -1..1 across the screen, pitch in semitones, gain 0..1, delay in s, take = a certain variant
 audio.sfx('say', { who: 'river' });    // little voices without words
-audio.loop('river', 0.8);              // stays on until set to 0
+audio.sfx('bell', { far: 0.7, pan: -1, to: 1 }); // far = 0 beside her … 1 at the horizon (duller, softer, more room); to = it moves from pan to there
+audio.touch('wood', pan);              // a thing she clicks. The game does it for every ctx.interact(); say `touch: 'metal'` in the definition if the name does not tell, `touch: false` for silence
+audio.loop('river', 0.8);              // stays on until set to 0 (or until the place ends). It brings its animals along: see "Who lives around her"
 audio.brush(speed, pan);               // every frame while the brush is on the paper, speed 0..1; brush(0) lifts it
 audio.intensity(0.3);                  // 0 calm (writing, reading) … 0.5 normal … 1 excited
-audio.hush(0, 0.4);                    // "the wind stops": music and loops go silent in 0.4 s, effects stay. hush(1) brings them back. First number = loudness 0..1, never more; fx.hush(2) = silence for two seconds
+audio.hush(0, 0.4);                    // "the wind stops": music and loops go silent in 0.4 s, effects stay. hush(1) brings them back; hush(0.4, 2, 1) turns only the music down. First number = loudness 0..1, never more; fx.hush(2) = silence for two seconds
 audio.deaf = true;                       // nothing new is heard at all, not even a step or a button (III-3, between two heartbeats). Take it back: ctx.own({ dispose: () => { audio.deaf = false; } })
+audio.learn('アナタ', 'all');            // make a tune ahead of time, a few seconds before tune()
+audio.over('title');                   // a guest: this music instead of the music of the place, over(null) lets the place come back. cue('act') does it by itself between the acts
 audio.settings({ music: 0.6 });        // read and change volumes; the game saves them
 ```
 
@@ -47,11 +51,33 @@ No call ever throws or needs a check first; without sound they do nothing. Hidde
 | `steles` | | words |
 | `elders` | `apart` · `nearer` · `together` (or let `layers` 1-2, 3-5, 6-7 do it): three tunes that ignore each other, then fit | links |
 | `tree` | | before the reveal |
-| `letter` | | the full theme, "at last": when the fox is back; everybody plays from the first bar. While she reads there is no scene music, only `read(i)` |
-| `credits` `home` | | one koto; then the quiet room (with `loop('clock')`) |
+| `letter` | | the full theme, "at last", when the fox is back: everybody comes in on the turn (31 s: the flight over the world, the last note when the fox lies down), then te-ga-mi three times, then the whole tune for all the names of the credits. While she reads there is no scene music, only `read(i)` |
+| `home` (`credits`) | | the quiet room, with `loop('clock')` (one koto, not used at the moment) |
+| `title` `act1` … `act4` | | guests: the letter's tune on the cover and between the acts, one line longer each time |
 | `band` | | everybody plays the letter and the three tunes together; free to use |
 
 Missing a sound? Write to `/home/claude/mail/audio.md`. Files to listen to: `nice -n 19 node tools/audio-render.mjs --only ferry,word`, one process at a time, it is heavy work.
+
+---
+
+## A new place: good sound in ten lines
+
+1. **A tune first.** Copy the theme that is nearest (`src/audio/themes/stone.ts`, `river.ts`, `lantern.ts`, `summit.ts`), keep its chords, patterns and players, and write a new `mel` of eight bars. The first four bars are what she will hum: at most ten notes, one leap, one rest, the third bar like the first. Give the section a name and say so: `tune: ['A1', 'mel']`.
+2. **Enter it** in `themes/index.ts` (`myplace: own(theme, tune, turn, front)`), in `SCENES` (names.ts), and `actOf` (cues.ts) if it belongs to an act by another name. `front` = dB the tune stands before the band, 2 to 4.
+3. **In `start()`:** `audio.scene('myplace', { layers: 0, of: words })`, and `audio.layers(n, words)` after every word. That is all for the music: the white world tries to remember your tune by itself, every word lets more people play, and the orchestra begins again with the tune.
+4. **When a word comes back:** `audio.cue('word')` plays a little more of your tune each time. The flood of colour: `audio.cue('colour')` with `audio.sfx('flood')`. All done: `audio.cue('solved')`. One of them at a time, two seconds apart.
+5. **The air:** two or three `audio.loop(name, 0.2 … 0.6)`: river, waterfall, rain, wind, snow, fire, birds, insects, crickets, cicadas, frogs, crowd. Animals, drops and people come with them, left and right, near and far. Wind and snow in the white world, the rest with the colour.
+6. **Touching** needs nothing. If a thing sounds wrong, `touch: 'wood'` in its `ctx.interact({ … })`.
+7. **Effects:** `audio.sfx(name, { pan, gain, pitch, far })`; pan from where it stands on the screen, `gain` 0.4 to 1, `far` for what is behind the houses. A row of notes = the same sound with another `pitch`.
+8. **One silence:** `audio.hush(0, 0.4)` right before the great moment and `audio.hush(1, 1)` after it. More than one or two in a place, and none of them counts.
+9. **Hear it without ears:** `nice -n 15 node tools/audio-hear.mjs myplace`, look at `/tmp/hear/myplace.png`: the blue line in or below the green band, peak under −1 dB, `LOST` empty, `gaps 0`. Then `node tools/audio-needs.mjs` (what must be ready in time) and `node tools/audio-score.mjs` (the score below).
+10. **Test:** `node --test test/audio.test.mjs`. It counts the beats of every bar, makes sure that somebody always has the tune, and looks for carols that nobody wanted to quote. Questions, wishes, a tune you would rather not write yourself: `/home/claude/mail/audio.md`.
+
+## Who lives around her
+
+With headphones every small sound has a place (`src/audio/life.ts`). A loop is the air of a place and the same on both sides; in front of it sit the ones who make a noise now and then: small birds and a bush warbler (`birds`), bell crickets and an owl (`crickets`), an evening cicada (`cicadas`), frogs that answer each other (`frogs`), gurgling water and a fish (`river`), drops from the eaves (`rain`), a gust that goes past (`wind`), snow that slides from a branch (`snow`), embers (`fire`), somebody murmuring, clogs that walk past and a stall bell (`crowd`), the joints of the rail (`cablecar`). Three seats for each of them; now and then somebody sits down somewhere else. The ear that is turned away hears it 0.6 ms later and duller, and what is far away is mostly room. They are 15 to 25 dB below the music, so they are heard when it rests.
+
+Whatever she clicks answers in the same moment, before she has walked there: with what it is made of, and with the next note of the tune of the place. Who clicks through a place hums it.
 
 ---
 
@@ -81,7 +107,7 @@ The theme is always at its own pitch, never moved to another key. So the same no
 
 **Every sign has a note**, the same one in the whole game, so every word is a small tune and a name is a melody. The vowel is the pitch, low to high: え う お あ い = D E G A B (F# instead of G from Act III on); some rows start higher (さ 3 steps, や 2, な は ら 1; わ one lower). The consonant is the touch: k wood, t a tap, s a brush, n and m a soft bell, h breath, r twice, w and y a slide, none: pure. にわにわにわにわとりがいる is D G D G D G D G G D A B G, and that is the riff of the garden.
 
-**White world and colour.** Without words there is wind, one held breath of paper and one lonely line (`void`, themes/white.ts): two to four minutes of it for every act, in an order drawn by lot, because a place may stay white for ten minutes. Every word lets more people play; under each title below stands who comes in at which layer. While few are there, one string or music box plays the tune (`solo`), later the flute takes it over (`mel`). One round lasts between one and four and a half minutes. The accompaniment picks another variant of its figure from bar to bar, and timing, touch, breath and gusts of wind are never twice the same. After the first round the sections come in an order drawn by lot, and every section is dressed anew: everybody, without drums, the koto has the tune, the flute over held chords, or a rest with one string and one chord (`dress` in orchestra.ts). The first section after a word has come back is always everybody.
+**White world and colour.** Without words there is wind, one held breath of paper and one lonely line (`void`: themes/white.ts, and in between somebody tries to remember the tune of the place and does not get to its end, `lonely` in tunes.ts): two to four minutes of it, in an order drawn by lot, because a place may stay white for ten minutes. Every word lets more people play; under each title below stands who comes in at which layer. While few are there, one string or music box plays the tune (`solo`), later the flute takes it over (`mel`). One round lasts between one and four and a half minutes. The accompaniment picks another variant of its figure from bar to bar, and timing, touch, breath and gusts of wind are never twice the same. After the first round the sections come in an order drawn by lot, and every section is dressed anew: everybody, without drums, the koto has the tune, the flute over held chords, or a rest with one string and one chord (`dress` in orchestra.ts). When a word has come back, the orchestra begins again with the tune of the place, and the tune stands 2 to 4 dB in front of the band (`tune` and `front` of the theme).
 
 **Three tunes, one piece.** The tunes of Acts I, II and III were written to fit over each other in one key. The three elders play them against each other until they listen (`elders`), and at the end all go home with them (`band`, section CQ).
 
@@ -1030,23 +1056,29 @@ Chords (bass : pad): D = A2 : A3 D4 F#4 · Aw = A2 : A3 E4 · Dw = A2 : A3 D4 ·
 
 **letter** · 3 beats at 64 · D major · room: hall
 
-order LB LC LA LC; white world LV  
-1: box (box), pad (warm), rin (rin) · 2: air (paper), koto (finger) · 3: bass (bass) · 4: mel (shaku) · 5: chime (furin) · 6: bow (bow), sing (bow), taiko
+order LT LC LB LA LC; white world LV  
+1: box (box), pad (warm), rin (rin) · 2: air (paper), koto (finger) · 3: bass (bass) · 4: mel (shaku) · 5: suzu, chime (furin) · 6: bow (bow), sing (bow), taiko
 
 ```
 LV  
     void      p D5 A5 B5
+LT  Bm | G9 | A9 | Fm | Bm | Et | As | DF | G:2 Gm:1 | D | D9
+    mel       mf F#4%:2 (F#4 | F#5%:2 E5) | (D5:2 C#5) | (B4:2 A4) | (F#4:2 D5) | (G5:2 F#5) | (E5:2 A4) | A5%:2 B5 | (F#5%:2 E5) | D5%:3
+    sing      mf -:2 F#5 | F#6:2 E6 | D6:2 C#6 | B5:2 A5 | F#5:3 | G5:2 F#5 | E5:2 A5 | A5:2 B5 | F#5:2 E5 | D5:3
+    box       mp -:1.5 A5:.5 B5:.5 D6:.5 | · | · | · | -:1.5 F#5:.5 B5:.5 D6:.5 | · | · | · | · | A5 D6 E6 | F#6:3
+    chime     p · | D7:3 | · | · | · | · | · | A6:3 | · | · | D7:3
+    with pad @pad, bow @pad, air @pad p, koto @lace, bass @b_w, taiko, suzu
+LC  G | DF | Et | As | G9 | Gm | D | D9 | G9 | Gm | D9 | D9   (pace x0.9)
+    box       mp D5 A5 B5 | F#5:3 | D5 A5 B5 | E5:3 | D5 A5 B5 | D6:3 | · | · | D5 A5 B5 | D6:3 | A5 D6 F#6
+    mel       p · | (F#4:2 A4) | · | (B4:2 A4) | · | (Bb4:2 A4) | F#4%:3 | · | · | (D5:2 E5) | D5%:3
+    rin       p · | · | · | · | · | · | D6:3 | · | · | · | D6:3
+    with pad @pad, bow @pad p, koto @drop p, bass @b_w
 LB  D | D | Bm | G | As | DF | G9 | Et:2 A7:1 | Bm | G9 | A9 | Fm | Bm | Et | As | DF | G:2 Gm:1 | D | D9
     mel       mf -:2 (D4 | A4:2 B4) | (F#4:2 E4) | (B3:2 D4) | (E4:2 D4) | (A4:2 B4) | (D5:2 B4) | (A4 F#4 E4) | F#4%:2 (F#4 | F#5%:2 E5) | (D5:2 C#5) | (B4:2 A4) | (F#4:2 D5) | (G5:2 F#5) | (E5:2 A4) | A5%:2 B5 | (F#5%:2 E5) | D5%:3
     sing      mp · | · | · | · | · | · | · | · | -:2 F#5 | F#6:2 E6 | D6:2 C#6 | B5:2 A5 | F#5:3 | G5:2 F#5 | E5:2 A5 | A5:2 B5 | F#5:2 E5 | D5:3
     box       p · | -:1.5 F#5:.5 A5:.5 D6:.5 | · | -:1.5 F#5:.5 B5:.5 D6:.5 | · | -:1.5 A5:.5 D6:.5 F#6:.5 | · | · | -:1.5 A5:.5 B5:.5 D6:.5 | · | · | · | -:1.5 F#5:.5 B5:.5 D6:.5 | · | · | · | · | A5 D6 E6 | F#6:3
     chime     p · | · | · | · | · | · | · | · | · | D7:3 | · | · | · | · | · | A6:3 | · | · | D7:3
     with pad @pad, bow @pad, air @pad p, koto @lace, bass @b_w, taiko
-LC  G | DF | Et | As | G9 | Gm | D | D9 | G9 | Gm | D9 | D9   (pace x0.9)
-    box       mp D5 A5 B5 | F#5:3 | D5 A5 B5 | E5:3 | D5 A5 B5 | D6:3 | · | · | D5 A5 B5 | D6:3 | A5 D6 F#6
-    mel       p · | (F#4:2 A4) | · | (B4:2 A4) | · | (Bb4:2 A4) | F#4%:3 | · | · | (D5:2 E5) | D5%:3
-    rin       p · | · | · | · | · | · | D6:3 | · | · | · | D6:3
-    with pad @pad, bow @pad p, koto @drop p, bass @b_w
 LA  D9 | D | Bm | G | As | DF | G9 | Et:2 A7:1 | D | G9 | A9 | Fm | Bm | Et | As | DF | G:2 Gm:1 | D | D9   (pace x0.94)
     box       mp -:2 D5 | A5:2 B5 | F#5:2 E5 | B4:2 D5 | E5:2 D5 | A5:2 B5 | D6:2 B5 | A5 F#5 E5 | F#5:3 | F#6:2 E6 | D6:2 C#6 | B5:2 A5 | F#5:2 D5 | G5:2 F#5 | E5:2 D5 | A5:2 B5 | F#5:2 E5 | D5:3
     koto      p · | · | · | · | · | - F#4 A4 | - B4 D5 | - B4 -:1 | - A4 D5 | - B4 D5 | - G4 C#5 | - A4 E5 | - B4 F#5 | - G4 D5 | - B4 E5 | - F#4 A4 | - B4 -:1 | - F#4 A4 | {D4..D6}:3
@@ -1108,7 +1140,7 @@ CC  G9 | DF | Et | Bm | G9 | Gm | D | D9   (pace x0.94)
     with koto @walk p, pad @pad, bow @pad p, bass @b_long
 ```
 
-Chords (bass : pad): D = D2 : A3 D4 F#4 · Bm = B2 : A3 D4 F#4 · G = G2 : B3 D4 F#4 · As = A2 : A3 D4 E4 · DF = F#2 : A3 D4 F#4 · G9 = G2 : B3 D4 F#4 A4 · Et = E2 : G3 B3 D4 · A7 = A2 : G3 C#4 E4 · A9 = A2 : G3 B3 E4 · Fm = F#2 : A3 C#4 E4 · Gm = G2 : Bb3 D4 E4 · D9 = D2 : A3 D4 E4 F#4 · Em = E2 : G3 B3 D4 F#4 · Gt = G2 : B3 D4 G4
+Chords (bass : pad): Bm = B2 : A3 D4 F#4 · G9 = G2 : B3 D4 F#4 A4 · A9 = A2 : G3 B3 E4 · Fm = F#2 : A3 C#4 E4 · Et = E2 : G3 B3 D4 · As = A2 : A3 D4 E4 · DF = F#2 : A3 D4 F#4 · G = G2 : B3 D4 F#4 · Gm = G2 : Bb3 D4 E4 · D = D2 : A3 D4 F#4 · D9 = D2 : A3 D4 E4 F#4 · A7 = A2 : G3 C#4 E4 · Em = E2 : G3 B3 D4 F#4 · Gt = G2 : B3 D4 G4
 
 ### Reading the letter
 
@@ -1141,7 +1173,7 @@ l12  E5=As F#5=D
 - *Drums and effects* (`perc.ts`, `sfx.ts`, `studio.ts`): built once into a buffer in a small offline studio, each set to a measured loudness. *Wind* and *paper* (`wind.ts`) run all the time.
 - *Rooms* (`space.ts`): generated impulse responses: valley with the mountain answering, water, snow (dry and soft), wooden room, summit, hall.
 
-**Engine.** A worker computes the music 1.7 seconds ahead (up to 4 on a machine that stalls: the pipe grows when it nearly ran dry, and if it did, there is one rest of a second and a soft return, never a stutter) in pieces of a third of a second and keeps effects and cues as buffers; the page only schedules them (`index.ts`). Before the first click nothing is created. The room of the music is laid behind it in the worker (`behind.ts`); only steps, voices and cues go through ConvolverNodes, the first 1.25 s of the same room, set up in pieces of 0.25 s (2 ms each; from 0.28 s on Chrome needs 12 to 100 ms for one). Under every piece hangs a net: if the next one is late, the music fades within 50 ms and comes back softly, it never cracks. If a page may not start a worker, the same code runs on the page in slices of 3 ms with half the samples, at most nine players and one small room. At most 54 MB of effects and cues are kept, plus six endless sounds. `cues.ts` holds the timed pieces, `kana.ts` the notes of the signs, `read.ts` the reading of the letter, `names.ts` every name.
+**Engine.** A worker computes the music 1.7 seconds ahead (up to 4 while the next place is being built and on a machine that stalls: the pipe grows when it nearly ran dry, and if it did, there is one rest of a second and a soft return, never a stutter) in pieces of a third of a second and keeps effects and cues as buffers; the page only schedules them (`index.ts`). Before the first click nothing is created. The room of the music is laid behind it in the worker (`behind.ts`); only steps, voices and cues go through ConvolverNodes, the first 1.25 s of the same room, set up in pieces of 0.25 s (2 ms each; from 0.28 s on Chrome needs 12 to 100 ms for one). A recipe that breaks costs one silent sound, not the music. Under every piece hangs a net: if the next one is late, the music fades within 50 ms and comes back softly, it never cracks. If a page may not start a worker, the same code runs on the page in slices of 3 ms with half the samples, at most nine players and one small room. At most 64 MB of effects and cues are kept (the notes of the signs that are said here go last), plus six endless sounds. `cues.ts` holds the timed pieces, `kana.ts` the notes of the signs, `read.ts` the reading of the letter, `names.ts` every name.
 
 **Loudness.** One fader for all (`MASTER` in index.ts). With the settings as they come a place measures about −20 to −18 LUFS over its whole length, the white world about −24, everybody −17; the ceiling of the page ends at −1 dBFS. The music has a look-ahead of one block that takes back single strokes of the big drum; the ceiling bends softly from −3.3 dB on and is hardly ever touched. Deep sounds get overtones (`overtones` in studio.ts), because a laptop plays nothing below 180 Hz and the heart would be gone there.
 

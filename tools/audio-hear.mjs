@@ -7,6 +7,7 @@
 //     --climb act1  the places one after another in one engine, as she plays them: what is still in memory, what has to be made again
 //     --fps 2 --speed 4  on a page that draws only twice a second, with a worker four times as slow: does the music rest or stutter?
 //     --die 30      the system takes the worker away after 30 seconds: does the music come back?
+//     --tail 120    seconds she stays after the last step of the play file (the credits)
 //     --seed 3      another evening: other gusts of wind, another order of tunes
 //   node tools/audio-hear.mjs --table                       one line per place out of everything measured so far
 // How: src/audio/index.ts runs unchanged on a small Web Audio machine (tools/audio-web.mjs) with a worker that costs what it really costs, so what comes
@@ -29,12 +30,12 @@ const list = o.all ? ORDER : o._; if (!list.length) { console.error('which place
 async function record(id) {
   const file = path.join(dir, `${id}.log.json`); if (o.again && fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, 'utf8'));
   if (!process.env.KOTONOHA_DRY) { // playing takes half a gigabyte: it waits for its turn with all the other dry plays, listening does not
-    const r = spawnSync(path.join(root, 'tools/slot.sh'), [process.execPath, fileURLToPath(import.meta.url), id, '--only-play', '--dir', dir, '--pace', String(o.pace ?? 8), ...(o.until ? ['--until', String(o.until)] : [])], { stdio: 'inherit', env: { ...process.env, KOTONOHA_DRY: '1', KOTONOHA_QUEUE: '/tmp/kotonoha.dry.queue', KOTONOHA_SLOTS: '/tmp/kotonoha.dry.slot' } });
+    const r = spawnSync(path.join(root, 'tools/slot.sh'), [process.execPath, fileURLToPath(import.meta.url), id, '--only-play', '--dir', dir, '--pace', String(o.pace ?? 8), ...(o.until ? ['--until', String(o.until)] : []), ...(o.tail ? ['--tail', String(o.tail)] : [])], { stdio: 'inherit', env: { ...process.env, KOTONOHA_DRY: '1', KOTONOHA_QUEUE: '/tmp/kotonoha.dry.queue', KOTONOHA_SLOTS: '/tmp/kotonoha.dry.slot' } });
     if (r.status) throw new Error(`${id}: could not be played`); return JSON.parse(fs.readFileSync(file, 'utf8'));
   }
   const { player } = await import('./dry.mjs'), { play } = await import('./player.mjs'), open = await player({ hear: true }), b = await open(id, {}); let bad = '';
   try { await play(b, id, { pace: Number(o.pace ?? 8), until: o.until }); } catch (e) { bad = e.message.split('\n')[0]; }
-  await b.step(6).catch(() => {}); const log = await b.sounds(); await b.close(); if (bad) console.log(`${id}: played only this far: ${bad}`); if (!log?.length) throw new Error(`${id}: no sound was asked for`);
+  await b.step(Number(o.tail ?? 6)).catch(() => {}); const log = await b.sounds(); await b.close(); if (bad) console.log(`${id}: played only this far: ${bad}`); if (!log?.length) throw new Error(`${id}: no sound was asked for`);
   const x = { id, log, bad }; fs.writeFileSync(file, JSON.stringify(x)); return x;
 }
 

@@ -74,13 +74,14 @@ class Home {
     const { ctx } = this; ctx.player.visible = false; ctx.own({ dispose: () => { ctx.player.visible = true; } }); here(ctx, 'a4s4-home', 'home'); ctx.app.input.lock('cutscene');
     if (last.phase !== 'window') { this.settle(); return; }
     this.now = 'window'; this.p.sleeper.visible = false; this.p.fox.visible = false; ctx.cam.cut(this.frame(0));
-    await ctx.opened; await this.back(); await this.lies(); game.finished(); last.d.times = Math.max(1, last.d.times); last.phase = 'home'; await this.credits(); this.now = 'quiet'; audio.scene('home');
+    audio.scene('letter'); // it began on the summit and never stops: over the world with her, behind the window while the fox lies down, and then for all the names
+    await ctx.opened; await this.back(); await this.lies(); game.finished(); last.d.times = Math.max(1, last.d.times); last.phase = 'home'; await this.credits(); this.now = 'quiet'; audio.hush(1, 0.5); audio.scene('home', { fade: 4 } as never);
     if (!last.d.answered) { await ctx.wait(5); if (!this.busy) await this.bring(); }
   }
   /** The title picture: everything has long been in its place. */
   settle(): void {
     if (this.started) return; this.started = true; const { ctx, p } = this; ctx.player.visible = false; if (this.now === 'window') return;
-    this.now = 'quiet'; p.fox.visible = false; p.sleeper.visible = true; ctx.cam.cut('main'); audio.scene('home'); audio.loop('clock', 0.55); audio.loop('snow', 0.7);
+    this.now = 'quiet'; p.fox.visible = false; p.sleeper.visible = true; ctx.cam.cut('main'); audio.hush(1, 0.2); audio.scene('home'); audio.loop('clock', 0.55); audio.loop('snow', 0.7);
   }
 
   /** From the tree on the summit back over every lamp, through the snow and through the glass. */
@@ -93,8 +94,8 @@ class Home {
     for (let c = 0; c < 3; c++) { s.eye[c] = A * a.eye[c] + B * h * m(i, 'eye', c) + C * b.eye[c] + E * h * m(i + 1, 'eye', c); s.look[c] = A * a.look[c] + B * h * m(i, 'look', c) + C * b.look[c] + E * h * m(i + 1, 'look', c); } s.fov = lerp(a.fov, b.fov, t); return s as unknown as Shot;
   }
   private async back(): Promise<void> {
-    const { ctx } = this; if (calm()) { ctx.cam.cut('main'); await ctx.wait(1); return; }
-    this.p.deep.mesh.visible = true; await ctx.wait(1.4); ctx.after(3.6, () => { audio.scene(null, { fade: 3.4 } as never); audio.loop('wind', 0, 3); audio.loop('fire', 0, 1); }); ctx.after(5.4, () => { audio.loop('snow', 0.55, 2.5); audio.loop('clock', 0.5, 2.5); });
+    const { ctx } = this; if (calm()) { ctx.cam.cut('main'); audio.hush(0.36, 1, 1); audio.loop('wind', 0, 1); audio.loop('snow', 0.55, 1); audio.loop('clock', 0.5, 1); await ctx.wait(1); return; }
+    this.p.deep.mesh.visible = true; await ctx.wait(1.4); ctx.after(3.6, () => { audio.loop('wind', 0, 3); audio.loop('fire', 0, 1); }); ctx.after(7.6, () => { audio.hush(0.36, 2, 1); }); ctx.after(5.4, () => { audio.loop('snow', 0.55, 2.5); audio.loop('clock', 0.5, 2.5); });
     await ctx.tween(8.2, (k) => { ctx.cam.cut(this.frame(k)); }, ease.inOut); ctx.cam.cut('main'); await ctx.tween(1.2, (k) => { this.p.deep.amount = 1 - k; }); this.p.deep.mesh.visible = false;
   }
   /** It comes along the sill, turns three times on the loose end, and goes to sleep. Then two lines. */
@@ -110,7 +111,8 @@ class Home {
 
   // ───────────────────────────────────────── the credits, written into the night
   private async credits(): Promise<void> {
-    const { ctx, p } = this, g = gift(), you = g.kana ?? g.name ?? 'アナタ', all: (readonly [string, string, number])[] = PEOPLE.map((id) => { const [n, ...t] = str(id, { name: you } as never).split(' — '); return [n, t.join(' — '), 3.0] as const; }); this.now = 'credits'; audio.scene('credits');
+    const { ctx, p } = this, g = gift(), you = g.kana ?? g.name ?? 'アナタ', all: (readonly [string, string, number])[] = PEOPLE.map((id) => { const [n, ...t] = str(id, { name: you } as never).split(' — '); return [n, t.join(' — '), 3.0] as const; }); this.now = 'credits'; audio.scene('letter'); audio.hush(1, 3);
+   
     all.push(['', str('cred.told', { from: g.from ?? g.fromKana ?? str('cred.someone') } as never), 4.4], ['', str('cred.kanjivg'), 3.2], ['', str('cred.tech', { fonts: FONT_CREDIT } as never), 3.2], ['', str('cred.rest'), 3.6]);
     await ctx.wait(1.2); for (let i = 0; i < all.length; i++) {
       const [n, t, s] = all[i]; this.line = i; this.write_(n, t, i === PEOPLE.length); const j = p.far.lamps.length - 1 - Math.round((i / (all.length - 1)) * (p.far.lamps.length - 1)); void ctx.tween(1.8, (k) => p.far.lamp(j, 1 + 0.9 * Math.sin(k * Math.PI)));

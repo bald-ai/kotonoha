@@ -209,7 +209,8 @@ class Engine {
   intensity(x: number): void { if (Math.abs(x - this.want.heat) > 0.02) { this.want.heat = x; this.tell({ heat: x }); } }
   /** True: nothing new is heard at all, no step, no brush, no button (III-3: the silence of a heart that has stopped). Whoever sets it takes it back when the place is left. */
   deaf = false;
-  hush(level: number, sec = 0.6): void { const v = Math.max(0, Math.min(1, level)); if (this.ctx) { this.to(this.still.gain, v, sec); this.to(this.loops.gain, v, sec); } }
+  /** `air`: how much of the endless sounds is left, if that is not the same (the music goes behind a window, the clock in the room does not). */
+  hush(level: number, sec = 0.6, air = level): void { const v = clamp01(level); if (this.ctx) { this.to(this.still.gain, v, sec); this.to(this.loops.gain, clamp01(air), sec); } }
 
   // ---- pieces made on demand: cues, kana notes, names, the words of the letter ----
   private prepare(k: string, soon = false): void { if (!this.post || this.pieces.has(k) || this.asked.has(k)) return; this.asked.add(k); this.post!({ t: 'piece', key: k }, soon); }
@@ -326,6 +327,7 @@ class Engine {
 const knows = (s: SceneMusic | null, mood: string): boolean => { if (!s || !mood) return false; const t = THEMES[s]; return !!t.moods?.[mood] || mood.split('+').some((x) => Object.values(t.parts).some((p) => p.tag && p.tag === x.split(':')[0])); };
 /** n of `of` words -> layers of the score; without `of`, n is the number of layers itself. The first word always brings something. */
 const flat = (s: string): string => s.replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60)); // ア sounds like あ: one buffer for both
+const clamp01 = (x: number): number => Math.max(0, Math.min(1, x));
 const share = (n: number, of?: number): number => (of === undefined ? n : n <= 0 ? 0 : n >= of ? LAYERS : Math.max(1, Math.min(LAYERS - 1, Math.round((n / of) * LAYERS))));
 
 export const audio = new Engine();
