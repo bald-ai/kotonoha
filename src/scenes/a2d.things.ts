@@ -137,8 +137,8 @@ export class Chest {
 }
 
 // ─────────────────────────────────────────────────────────── small things
-export function buildSmall(ctx: SceneCtx, W: { wood: number; soba: number }): { face: { at: V3; yaw: number; lean: number }; stem: V3; owl: Mesh; shoot: Mesh; note: Mesh } {
-  const g = ctx.geo(370), s = place(signStone(g, { shape: 'slab', height: 1.55, width: 1.0, word: W.wood, seed: 6, line: 'bold' }), AT.stone, 0.12); for (const b of s.block) ctx.nav.block(b); const f = s.faces.front;
+export function buildSmall(ctx: SceneCtx, W: { wood: number; soba: number }): { face: { at: V3; yaw: number; lean: number }; stem: V3; owl: Mesh; shoot: Mesh; note: Mesh; stone: Mesh } {
+  const g = ctx.geo(370), sg = ctx.geo(369), s = place(signStone(sg, { shape: 'slab', height: 1.55, width: 1.0, word: W.wood, seed: 6, line: 'bold' }), AT.stone, -0.12), f = s.faces.front, stone = ctx.prop(sg); stone.name = 'old stone'; for (const b of s.block) ctx.nav.block(b);
   // the old stem where one closes one's eyes: thicker than anybody's arms, and worn at the height of a forehead
   const [cx, , cz] = AT.count, id = g.newId(); for (let i = 0; i < 13; i++) { const y0 = i * 1.05, r = 0.235 * (1 - i * 0.03); g.lathe([[r * 0.96, y0 + 0.05], [r * 0.93, y0 + 0.5], [r * 0.96, y0 + 0.96], [r * 1.13, y0 + 1.02], [r * 1.10, y0 + 1.07]], { sides: 18, kind: 'matte', color: '#8a9f57', word: W.wood, id, line: 'bold' }).tint((_x, y) => (y - y0 > 0.99 ? '#4f6637' : y - y0 > 0.90 ? '#dfe6b2' : undefined)).move(cx + 0.012 * i * i * 0.4, 0, cz); }
   g.sphere(1, { seg: 16, kind: 'wood', color: '#f0dcab', word: W.wood, line: 'normal' }).scale(0.15, 0.20, 0.05).move(cx - 0.03, 0.80, cz + 0.205);
@@ -155,5 +155,5 @@ export function buildSmall(ctx: SceneCtx, W: { wood: number; soba: number }): { 
     ring(0, 0.40, 0.30, 0.235, 0.0125); for (const e of [-1, 1]) { ring(e * 0.215, 0.605, 0.075, 0.072, 0.012); blot(e * 0.215, 0.605, 0.040, 0.038); blot(e * 0.125, 0.405, 0.092, 0.062, -e * 0.55); blot(e * 0.108, 0.420, 0.030, 0.034, 0, '#fffaf0'); blot(e * 0.105, 0.418, 0.014, 0.018); n.tube([[e * 0.31, 0.36, 0.045], [e * 0.40, 0.33, 0.045]], 0.007, { ...ink, sides: 4 }); n.tube([[e * 0.31, 0.32, 0.045], [e * 0.39, 0.27, 0.045]], 0.007, { ...ink, sides: 4 }); } blot(0, 0.335, 0.036, 0.024); n.tube([[-0.055, 0.285, 0.045], [-0.03, 0.262, 0.045], [0, 0.285, 0.045], [0.03, 0.262, 0.045], [0.055, 0.285, 0.045]], 0.008, { ...ink, sides: 4 });
     n.poly([[0, 0.62, 0.046], [0.075, 0.69, 0.046], [0.085, 0.76, 0.046], [0.02, 0.815, 0.046], [-0.045, 0.76, 0.046], [-0.05, 0.69, 0.046]], { kind: 'matte', color: '#7fae5a', word: W.wood, line: 'normal', double: true }); }, {}).move(0, 0, 0);
   const note = ctx.prop(n, { shadow: false }); note.position.set(AT.note[0], 0.56, AT.note[2] + 0.02); void smoothstep; void mix;
-  return { face: { at: [f.at[0] + f.normal[0] * 0.02, f.at[1] + f.normal[1] * 0.02, f.at[2] + f.normal[2] * 0.02], yaw: Math.atan2(f.normal[0], f.normal[2]), lean: Math.asin(Math.max(-1, Math.min(1, f.normal[1]))) }, stem: [cx, 0.8, cz + 0.2], owl, shoot, note };
+  return { face: { at: [f.at[0] + f.normal[0] * 0.02, f.at[1] + f.normal[1] * 0.02, f.at[2] + f.normal[2] * 0.02], yaw: Math.atan2(f.normal[0], f.normal[2]), lean: Math.asin(Math.max(-1, Math.min(1, f.normal[1]))) }, stem: [cx, 0.8, cz + 0.2], owl, shoot, note, stone };
 }

@@ -35,7 +35,7 @@ export interface RowDef {
   /** The pointer on a plate: this is what the card says something about. Default: the word as it stands. */ priority?: number;
 }
 export class Slot {
-  on: boolean; hop = -1; k = 1; x = 0; v = 0; a = 0; w = 0; readonly pos = new Vector3(); hit: Interactable | null = null; read = '';
+  on: boolean; hop = -1; k = 1; x = 0; v = 0; a = 0; w = 0; readonly pos = new Vector3(); hit: Interactable | null = null; read = ''; hollow = -1;
   constructor(public c: string, readonly plate: number, readonly glyph: number, public gap: boolean, readonly hook: boolean, on: boolean) { this.on = on; this.k = on ? 1 : 0; }
 }
 export class Row {
@@ -67,11 +67,12 @@ function lay(x: number, y: number, z: number, s: number, yaw: number, lean: numb
 
 export class Plates {
   readonly rows: Row[] = []; readonly loose: Loose[] = []; readonly mesh: InstancedMesh; readonly free_: InstancedMesh; readonly sticks: InstancedMesh;
+  /** The hollow where a plate is missing. */ readonly hollows: InstancedMesh;
   /** A plate was clicked. */
   taken: (row: Row, i: number) => void = () => { /* nobody */ };
   /** An empty hook was clicked. */
   hooked: (row: Row, i: number) => void = () => { /* nobody */ };
-  private n = 0; private sn = 0; private readonly signs: InkGlyphs;
+  private n = 0; private sn = 0; private hn = 0; private readonly signs: InkGlyphs;
   constructor(readonly ctx: SceneCtx, readonly o: { signs: InkGlyphs; word: number; max: number; loose?: number }) {
     this.signs = o.signs; const N = o.max, L = o.loose ?? 12, away = { at: [0, -40, 0] as V3 };
     // a plate: five corners, like the ones people hang up at shrines, with a loop of string
@@ -79,6 +80,8 @@ export class Plates {
     g.group(() => { g.plate(face, 0.085, { bevel: 0.018, crease: 30 }); g.tube([[-0.07, h * 0.80, 0.0], [-0.05, h + 0.11, 0], [0.05, h + 0.11, 0], [0.07, h * 0.80, 0]], 0.018, { sides: 4, color: '#c8472e', line: 'thin' }); }, { kind: 'paper', color: '#f0d9a8', word: o.word, line: 'normal', oneId: true }); return g; };
     this.mesh = ctx.instances(board(301), Array.from({ length: N }, () => away), { shadow: false }); this.mesh.frustumCulled = false; this.mesh.name = 'plates';
     this.free_ = ctx.instances(board(303), Array.from({ length: L }, () => away), { shadow: false, live: true }); this.free_.frustumCulled = false; this.free_.name = 'loose plates';
+    { const h = ctx.geo(304), f = (k: number): V2[] => { const w = (W / 2) * k, t = (H / 2) * k; return [[-w * 0.94, -t], [w * 0.94, -t], [w * 0.94, t * 0.70], [0, t], [-w * 0.94, t * 0.70]]; }; h.plate(f(1.0), 0.02, { kind: 'matte', color: '#2b1d17', word: o.word, line: 'use', bevel: 0.004 }).move(0, 0, -0.02); h.group(() => { h.tube([[0, H * 0.36, -0.01], [0, H * 0.36, 0.09], [0, H * 0.43, 0.115]], 0.020, { sides: 5 }); }, { kind: 'metal', color: '#c9a45a', word: o.word, line: 'normal' });
+      this.hollows = ctx.instances(h, Array.from({ length: 6 }, () => away), { shadow: false, live: true }); this.hollows.frustumCulled = false; this.hollows.name = 'hollows'; }
     const q = ctx.geo(302); q.cyl(0.5, 0.42, 1, { sides: 6, kind: 'wood', color: '#8f9a4e', word: o.word, line: 'thin' }); this.sticks = ctx.instances(q, Array.from({ length: 72 }, () => away), { shadow: false }); this.sticks.frustumCulled = false; this.sticks.name = 'sticks';
     for (let i = 0; i < L; i++) this.loose.push(new Loose(i, this.signs.add('た', { position: [0, -40, 0], size: 0.3, style: 'ink', wet: 0, opacity: 0 })));
     ctx.onUpdate((dt) => this.update(dt));
@@ -88,7 +91,7 @@ export class Plates {
     const r = new Row(def, this.sn); this.sn += def.legs ? 3 : 1; let gap = false, i = 0; const empty = def.empty ?? [];
     for (const c of def.text) {
       if (c === ' ') { gap = true; continue; }
-      const hook = empty.includes(i), s = new Slot(c, this.n++, this.signs.add(c, { position: [0, -40, 0], size: r.size, style: 'ink', wet: 0.1, hand: i % 2 }), gap, hook, !hook); gap = false; r.slots.push(s); const at = i++;
+      const hook = empty.includes(i), s = new Slot(c, this.n++, this.signs.add(c, { position: [0, -40, 0], size: r.size, style: 'ink', wet: 0.1, hand: i % 2 }), gap, hook, !hook); gap = false; if (hook) s.hollow = this.hn++; r.slots.push(s); const at = i++;
       s.hit = this.ctx.interact({ id: `plate:${def.id}/${at}`, at: { pos: s.pos }, lift: 0, r: r.size * 0.66, remote: true, quiet: true, priority: def.priority ?? 0.35, sign: '', when: () => r.show > 0.5 && (s.on ? s.hop < 0 : s.hook) && (def.when?.() ?? true), use: () => { if (s.on) this.taken(r, at); else this.hooked(r, at); } });
     }
     this.rows.push(r); this.settle(r); return r;
@@ -141,6 +144,7 @@ export class Plates {
       if (size < 0.004) { lay(0, -40, 0, 0.001, 0, 0, 0); this.put(s.plate, s.glyph); continue; }
       lay(px, py, pz, size, yaw, lean, roll); this.put(s.plate, s.glyph);
     }
+    for (const s of r.slots) if (s.hook && s.hollow >= 0) { const on = !s.on && k > 0.05; lay(on ? X + c * s.x : 0, on ? Y : -40, on ? Z - q * s.x : 0, S * k, yaw, 0, 0); (this.hollows.instanceMatrix.array as Float32Array).set(M, s.hollow * 16); }
     const bar = Y + S * (H / 2 + 0.10), len = Math.max(0.01, x1 - x0 + S * 1.55) * (k > 0.02 && !def.bare ? k : 0.001), m = (x0 + x1) / 2, bx = X + c * m, bz = Z - q * m, th = S * 0.10 + 0.012, B = -0.02;
     this.stick(r.stick, bx - (c * len) / 2 + q * B, k > 0.02 && !def.bare ? bar : -40, bz + (q * len) / 2 + c * B, len, th, yaw, true);
     if (def.legs) for (const e of [-1, 1]) { const l = e * (len / 2 - S * 0.16); this.stick(r.stick + (e < 0 ? 1 : 2), bx + c * l + q * B, k > 0.02 ? floor : -40, bz - q * l + c * B, Math.max(0.01, (bar - floor + S * 0.16) * k), th * 1.1, yaw, false); }

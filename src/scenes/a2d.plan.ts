@@ -48,7 +48,7 @@ export const AT = {
   crab: [-7.9, 1.34, 5.0] as V3, pot: [-5.22, 1.0, 5.35] as V3, eggs: [-10.0, 1.0, 5.4] as V3, leeks: [-11.0, 0.0, 6.95] as V3, lantern: [-4.95, 2.42, 6.35] as V3,
   /** her own bowl, at the end of the bench */ mine: [-4.5, 0.80, 6.95] as V3,
   her: [-3.4, 0, 7.75] as V3,
-  stone: [-2.15, 0, 5.15] as V3, leaf: [-1.0, 0.02, 6.75] as V3, ring: [GAP_X, 1.72, 4.05] as V3, ringStand: [GAP_X, 5.5] as V2,
+  stone: [5.15, 0, 5.0] as V3, /** where it has hopped to when the wood is open */ stoneOff: [11.9, 0, 4.3] as V3, leaf: [4.1, 0.02, 6.7] as V3, ring: [GAP_X, 1.72, 4.05] as V3, ringStand: [GAP_X, 5.5] as V2,
   /** the old stem with the worn place */ count: [9.25, 0, 0.7] as V3, countHer: [8.95, 0, 1.28] as V3,
   /** the rack with the first note */ note: [5.75, 0, 0.1] as V3, noteHer: [5.6, 1.35] as V2,
   umbrella: [-4.5, 0, -5.0] as V3, umbrellaHer: [-2.6, -3.0] as V2, note2: [-4.3, 0, -2.75] as V3,
@@ -57,7 +57,7 @@ export const AT = {
   moss: [-2.7, 0, -0.5] as V3, chest: [-2.7, 0, -0.55] as V3, chestHer: [-0.95, 0.95] as V2, chestHim: [-4.5, 0, 0.15] as V3,
   /** where the path goes on */ exit: [11.4, 0, 3.0] as V3,
   /** on the hill: he sits in the middle of them */ top: [1.6, HILL.h, -15.2] as V3,
-  /** where she looks at it all */ audience: [3.3, 0, -8.8] as V3,
+  /** where she looks at it all */ audience: [3.0, 0, -10.3] as V3,
 } as const;
 
 /** Things with names round the bridge: id, what the plates say, x, z. */
@@ -79,7 +79,7 @@ export const HIS_STEM = 7;
 export const SHOOT: V3 = [0.75, 0, -8.5], OWL: V3 = [9.9, 0, -8.6];
 
 /** Seats on the hill, from left to right, one behind and one before: he has the middle one, right under the moon. */
-export const SEATS: readonly V3[] = Array.from({ length: 21 }, (_, i): V3 => { const a = i - 10, front = i % 2 === 1; return [HILL.x + a * 0.90, 0, HILL.z + (front ? 1.75 : -0.35)]; });
+export const SEATS: readonly V3[] = Array.from({ length: 21 }, (_, i): V3 => { const a = i - 10, front = i % 2 === 0; return [HILL.x + a * 0.90, 0, HILL.z + (i === 10 ? 2.5 : front ? 1.75 : -0.35)]; });
 /** How large friend i is: nearly twice as large as he. */
 export const sizeOf = (i: number): number => 1.42 + 0.11 * ((i * 7) % 4);
 

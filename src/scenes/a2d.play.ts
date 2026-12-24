@@ -36,8 +36,8 @@ import { Wood } from './a2d.wood';
 
 export const WORDS = ['そば', '竹', 'かさ', 'たから', 'みつけた'] as const;
 /** Outside, before the wood has its colour. */
-export const DUSK: MoodSpec = { ...MOODS.moonNight, disc: 0, light: '#9fbccb', shade: '#27455f', fog: '#3f6f7c', fogNear: 14, fogFar: 70, mist: 0.35, mistTop: 0.1, melt: 0, wind: 0.16, windYaw: 95, sunYaw: 150, sunPitch: 36, horizon: 0 };
-const GLADE: MoodSpec = { ...DUSK, light: '#b4d0d4', shade: '#1f3c56', fog: '#2f5f6c', sunYaw: 160, sunPitch: 34 };
+export const DUSK: MoodSpec = { ...MOODS.moonNight, disc: 0, light: '#9fbccb', shade: '#27455f', fog: '#3f6f7c', fogNear: 9, fogFar: 46, mist: 0.85, mistTop: 0.55, melt: 0, wind: 0.16, windYaw: 95, sunYaw: 150, sunPitch: 36, horizon: 0 };
+const GLADE: MoodSpec = { ...DUSK, light: '#b4d0d4', shade: '#1f3c56', fog: '#2b5a66', sunYaw: 160, sunPitch: 34 };
 /** The moon stands on the ground, and everything has a rim. */
 const MOONLIT: MoodSpec = { ...DUSK, light: '#ddcfa2', shade: '#2a4560', fog: '#40666a', sunYaw: 178, sunPitch: 22, wind: 0.12 };
 
@@ -80,7 +80,7 @@ export class Play {
 
   /** Everything written here. Boards of the stall are paper; whatever belongs to the wood hangs on plates. */
   private writing(W: { wood: number; soba: number }): void {
-    const { ctx, g } = this, f = this.small.face; g.sign({ id: 'stone', text: '竹', at: f.at, size: 0.72, yaw: f.yaw, lean: f.lean, style: 'carved', color: '#f3eee0', where: 'old stone' });
+    const { ctx, g } = this, f = this.small.face; this.carved = g.sign({ id: 'stone', text: '竹', at: f.at, size: 0.72, yaw: f.yaw, lean: f.lean, style: 'carved', color: '#f3eee0', where: 'old stone', when: () => !this.is('bow') });
     { const b = ctx.geo(380); for (const [i, t] of ['たまご ぬき', 'そば', 'ねぎ ぬき'].entries()) { const x = AT.seats[i], w = [...t].length * 0.25 + 0.16; b.box(w, 0.36, 0.03, { kind: 'paper', color: '#fff3d6', word: W.soba, bevel: 0.008 }).move(x, AT.boardY - 0.18, AT.boardZ); for (const e of [-1, 1]) b.rod([x + e * w * 0.36, AT.boardY + 0.17, AT.boardZ], [x + e * w * 0.36, 2.86, AT.boardZ], 0.008, { sides: 4, kind: 'matte', color: '#6d4a35', word: W.soba, line: 'thin' }); g.sign({ id: `board${i}`, text: t, at: [x, AT.boardY, AT.boardZ + 0.03], size: 0.275, advance: 0.94, style: 'ink', where: 'order boards', notice: 14 }); }
       for (const [id, t, x, y, z] of [['eggs', 'たまご', AT.eggs[0] + 0.02, AT.eggs[1] + 0.10, AT.eggs[2] + 0.40], ['leeks', 'ねぎ', AT.leeks[0] - 0.0, 0.22, AT.leeks[2] + 0.33]] as const) { b.box([...t].length * 0.19 + 0.10, 0.26, 0.025, { kind: 'paper', color: '#fff3d6', word: W.soba, bevel: 0.006 }).move(x, y - 0.13, z); g.sign({ id, text: t, at: [x, y, z + 0.024], size: 0.19, style: 'ink', where: id, notice: 14 }); }
       ctx.add(b, { shadow: false }); }
@@ -99,7 +99,9 @@ export class Play {
     const pos = (o: { pos: Vector3 }, lift: number) => ({ pos: o.pos, lift }), sp = (id: string, name: string, a: { pos: Vector3; lift: number } | V3, pitch: number) => g.speaker({ id, name, folk: 'river', at: a, pitch });
     this.says = { crab: sp('crab', 'the crab', pos(this.crab, 0.75), 6), ka: sp('ka', 'the flat frog', pos(this.frogs[0], 0.95), -2), e: sp('e', 'the round frog', pos(this.frogs[1], 1.15), 0), ru: sp('ru', 'the long frog', pos(this.frogs[2], 1.5), 4), wood: sp('wood', 'somebody in the wood', [1.4, 3.6, -8.5], 3), him: sp('him', 'the tanuki', pos(this.him, 1.35), 2), all: sp('all', 'twenty tanuki', [HILL.x, 4.4, HILL.z], 5) };
   }
-  private mine!: { opacity(k: number): void };
+  private mine!: { opacity(k: number): void }; private carved!: { opacity(k: number): void };
+  /** The old stone makes room, too. It is a polite stone; and stones do not hop. */
+  private stoneTo(k: number): void { const a = AT.stone, b = AT.stoneOff, m = this.small.stone, u = k * 5, h = Math.abs(Math.sin(u * Math.PI)); m.position.set((b[0] - a[0]) * k, h * 0.45, (b[2] - a[2]) * k); m.rotation.z = Math.sin(u * Math.PI) * 0.06; this.carved.opacity(k > 0 ? 0 : 1); }
 
   private floors(): void {
     const n = this.ctx.nav; for (const [k, p] of Object.entries(WALK)) this.areas[k] = n.area(p, land, { on: k === 'front' });
@@ -154,7 +156,7 @@ export class Play {
     this.wood.part = i('bow') ? 1 : 0; this.sky.night = i('bow') ? 1 : 0; if (i('bow')) { r.set(0, 1); set('竹'); ctx.mood.set(GLADE); } if (i('served')) { set('そば'); this.lamp.power = 1; this.mine.opacity(1); } else this.lamp.power = 0;
     this.stall.tofu.visible = i('served') && !i('met'); this.stall.pot.visible = !i('met'); this.wood.here(HIS_STEM, 0); if (i('umbrella')) { set('かさ'); this.parasol.open = 1; }
     const show = (id: string, on: boolean) => { R[id].show = on ? 1 : 0; p.settle(R[id]); };
-    const inn = i('bow'), names = inn && !i('found'); this.inside(inn); this.wood.beams.value = inn ? 1 : 0; for (const [id, q] of Object.entries(R)) if (id.startsWith('stem') || THINGS.some((t) => t.id === id) || id === 'shoot' || id === 'owl') { if (id !== `stem${HIS_STEM}`) { q.show = names ? 1 : 0; p.settle(q); } }
+    const inn = i('bow'), names = inn && !i('found'); this.inside(inn); this.stoneTo(inn ? 1 : 0); this.wood.beams.value = inn ? 1 : 0; for (const [id, q] of Object.entries(R)) if (id.startsWith('stem') || THINGS.some((t) => t.id === id) || id === 'shoot' || id === 'owl') { if (id !== `stem${HIS_STEM}`) { q.show = names ? 1 : 0; p.settle(q); } }
     show('note1', inn && !i('umbrella')); show('face', inn && !i('umbrella')); this.small.note.visible = inn && !i('umbrella'); show('note2', i('umbrella') && !i('stone')); if (i('stone')) { this.lot.hide('false'); show('false', false); }
     if (this.step === 'stems') { this.wood.here(HIS_STEM, 1); show(`stem${HIS_STEM}`, true); }
     show('fire', this.step === 'dig'); if (i('dug')) { this.chest.up = 1; show('lid', !i('found')); if (i('treasure')) { set('たから'); p.fill(R.lid, 0, TA); this.chest.lid = 1; this.chest.glow.visible = true; this.boardUp(true); } }
@@ -223,7 +225,7 @@ export class Play {
     await ctx.cutscene(async () => {
       g.confirm('竹', 'ring', { at: [AT.ring[0], 3.2, AT.ring[2]] }); audio.cue('colour'); audio.sfx('flood'); void ctx.cam.play('main', 5.2); void ctx.mood.to(GLADE, 4); void ctx.name('竹', AT.ring, { seconds: 4.2, reach: 46 }); void ctx.tween(4, (k) => { this.sky.night = k; }); ctx.reveal.tint(0, 1);
       for (let i = 0; i < 15; i++) { audio.sfx('xylo', { delay: 0.12 + i * 0.13, pitch: [0, 2, 4, 7, 9][i % 5] + 12 * Math.floor(i / 5) - 12, pan: (i % 2 ? 1 : -1) * Math.min(0.7, i * 0.06), gain: 0.75 - i * 0.03 }); } audio.sfx('leaves', { delay: 0.3 }); audio.sfx('leaves', { delay: 1.2, pitch: -3 });
-      this.inside(true); { const l = Object.entries(this.rows).filter(([id]) => (id.startsWith('stem') && id !== `stem${HIS_STEM}`) || id === 'shoot' || id === 'owl' || id === 'note1' || id === 'face' || THINGS.some((t) => t.id === id)).sort((a, b) => Math.abs(a[1].def.at[0] - AT.ring[0]) - Math.abs(b[1].def.at[0] - AT.ring[0])); l.forEach(([, q], n) => { ctx.after(2.1 + n * 0.09, () => { q.show = 1; this.plates.shake(q, 0.5); if (n % 2 === 0) audio.sfx('tok', { gain: 0.25, pitch: 5 + (n % 7) }); }); }); } void ctx.tween(5, (k) => { wood.beams.value = k * k; }); await ctx.tween(4.2, (k) => { wood.part = k; }, ease.inOut); fx?.leaves([AT.ring[0], 4, 3], { n: 14, green: true, size: 1.4, quiet: true }); g.sound('竹', 'ring'); await ctx.wait(0.8);
+      this.inside(true); void ctx.wait(0.7).then(async () => { this.carved.opacity(0); let n = -1; await ctx.tween(2.6, (k) => { this.stoneTo(Math.max(0.0001, k)); const q = Math.floor(k * 5); if (q !== n) { n = q; audio.sfx('thud', { gain: 0.35, pitch: 3, pan: 0.2 + 0.1 * q }); } }, ease.linear); }); { const l = Object.entries(this.rows).filter(([id]) => (id.startsWith('stem') && id !== `stem${HIS_STEM}`) || id === 'shoot' || id === 'owl' || id === 'note1' || id === 'face' || THINGS.some((t) => t.id === id)).sort((a, b) => Math.abs(a[1].def.at[0] - AT.ring[0]) - Math.abs(b[1].def.at[0] - AT.ring[0])); l.forEach(([, q], n) => { ctx.after(2.1 + n * 0.09, () => { q.show = 1; this.plates.shake(q, 0.5); if (n % 2 === 0) audio.sfx('tok', { gain: 0.25, pitch: 5 + (n % 7) }); }); }); } void ctx.tween(5, (k) => { wood.beams.value = k * k; }); await ctx.tween(4.2, (k) => { wood.part = k; }, ease.inOut); fx?.leaves([AT.ring[0], 4, 3], { n: 14, green: true, size: 1.4, quiet: true }); g.sound('竹', 'ring'); await ctx.wait(0.8);
     });
     g.mark('bow'); this.ways(); this.free();
   }
@@ -367,7 +369,7 @@ export class Play {
   private hidden(): { at: V3; size: number; gone: () => void }[] {
     const l: { at: V3; size: number; gone: () => void }[] = [], lot = this.lot; for (const id of ['stone2', 'jar', 'lantern', 'stone1', 'post1', 'post2'] as const) { const p = lot.at(id); l.push({ at: [p.x, p.y, p.z], size: 1.15 + 0.1 * (l.length % 3), gone: () => { lot.hide(id); if (this.rows[id]) this.rows[id].show = 0; } }); }
     STEMS.forEach(([x, z], i) => { if (i !== HIS_STEM) l.push({ at: [x, 0, z + 0.3], size: 1.1 + 0.12 * ((i * 7) % 4), gone: () => { void this.ctx.tween(0.18, (k) => this.wood.here(i, 1 - k)); this.rows[`stem${i}`].show = 0; } }); });
-    l.push({ at: [AT.umbrella[0] + 0.7, 0, AT.umbrella[2] + 0.6], size: 1.0, gone: () => { /* he sat behind the handle */ } }, { at: [-1.2, 0, -0.6], size: 0.95, gone: () => { /* the moon in the brook */ } }); return l.slice(0, 20);
+    l.push({ at: [9.6, 0, 1.9], size: 1.2, gone: () => { this.small.stone.visible = false; } }, { at: [AT.umbrella[0] + 0.7, 0, AT.umbrella[2] + 0.6], size: 1.0, gone: () => { /* he sat behind the handle */ } }, { at: [0.9, 0, -0.9], size: 0.95, gone: () => { /* he was the moon in the brook */ } }); return l.slice(0, 20);
   }
   private readonly spots: { x: number; y: number; z: number; size: number }[] = [];
   private async found(): Promise<void> {
@@ -401,7 +403,7 @@ export class Play {
   /** Everything as it is when it is over. */
   after(): void {
     const { ctx } = this; ctx.reveal.set(0, 1); for (const w of WORDS) ctx.reveal.set(ctx.ch(w), 1); ctx.mood.set(MOONLIT); this.sky.night = 1; this.sky.back = 0.9; this.sky.moon = 1; this.troop.rim.value = 1; this.wood.part = 1; this.parasol.open = 1; STEMS.forEach((_, i) => { this.wood.here(i, 0); });
-    for (const r of Object.values(this.rows)) { r.show = 0; } for (const id of ['stone1', 'stone2', 'false', 'jar', 'lantern', 'post1', 'post2'] as const) this.lot.hide(id); this.rows.board.show = 1; this.plates.fill(this.rows.board, 3, TA); this.boardUpNow(); this.chest.up = 1; this.chest.lid = 1; this.chest.glow.visible = true; this.shine = 1;
+    for (const r of Object.values(this.rows)) { r.show = 0; } for (const id of ['stone1', 'stone2', 'false', 'jar', 'lantern', 'post1', 'post2'] as const) this.lot.hide(id); this.small.stone.visible = false; this.rows.board.show = 1; this.plates.fill(this.rows.board, 3, TA); this.boardUpNow(); this.chest.up = 1; this.chest.lid = 1; this.chest.glow.visible = true; this.shine = 1;
     for (let i = 0; i < 21; i++) if (i !== 10) { this.seat(i); this.band.here[i] = true; } this.band.here[10] = true; const [x, , z] = SEATS[10]; this.him.visible = true; this.him.place([x, land(x, z), z], 0); this.him.settle('drum'); this.ways();
   }
   private boardUpNow(): void { const [x, , z] = AT.chest; this.chest.board.visible = true; this.chest.board.position.set(x, 1.97, z - 0.10); this.rows.board.off.y = 0; }

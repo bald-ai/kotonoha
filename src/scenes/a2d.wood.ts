@@ -59,11 +59,11 @@ const BEAMS: readonly (readonly [x: number, z: number, w: number, lean: number, 
 const BEAM_V = /* glsl */ `
 precision highp float; in vec3 position; in vec4 iP; in vec2 iQ; uniform mat4 viewMatrix, projectionMatrix; out vec2 vP; out float vDep; out vec2 vK;
 void main() { vec3 w; float flat_ = position.z; vP = position.xy; vK = vec2(iQ.y, flat_);
-  if (flat_ > .5) w = vec3(iP.x + position.x * iP.z * 1.15, .10, iP.y - position.y * iP.z * .62); else { float h = (position.y * .5 + .5) * 11.; w = vec3(iP.x + position.x * iP.z * (.62 + .035 * h) + iQ.x * h * .11, .05 + h, iP.y - h * .16); }
+  if (flat_ > .5) w = vec3(iP.x + position.x * iP.z * 1.75, .14, iP.y - position.y * iP.z * 1.05); else { float h = (position.y * .5 + .5) * 11.; w = vec3(iP.x + position.x * iP.z * (.62 + .035 * h) + iQ.x * h * .11, .05 + h, iP.y - h * .16); }
   vec4 v = viewMatrix * vec4(w, 1.); vDep = -v.z - .05; gl_Position = projectionMatrix * v; }`;
 const BEAM_F = `precision highp float;` + FX_HIDE + /* glsl */ `in vec2 vP; in float vDep; in vec2 vK; uniform float uTime; uniform float uOn; uniform sampler2D uNoise; layout(location = 0) out vec4 o;
 void main() { if (uOn < .004 || hiddenAt(vDep)) discard; float a;
-  if (vK.y > .5) { float n = texture(uNoise, vP * .23 + vK.x * 3.).r, r = length(vP) + (n - .5) * .75; a = smoothstep(1., .35, r) * .30; }
+  if (vK.y > .5) { float n = texture(uNoise, vP * .16 + vK.x * 3.).r, r = length(vP) + (n - .5) * .42; a = smoothstep(1., .25, r); a *= a * .20; }
   else { float y = vP.y * .5 + .5, n = texture(uNoise, vec2(vP.x * .20 + uTime * .006 + vK.x * 7., vP.y * .035)).r, e = 1. - abs(vP.x); a = smoothstep(0., .55, e) * (.35 + 1.1 * smoothstep(.32, .68, n)) * smoothstep(.0, .10, y) * smoothstep(1., .45, y) * .125; }
   o = vec4(vec3(.70, .93, .90) * a * vK.x * uOn, 0.); }`;
 

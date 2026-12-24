@@ -33,7 +33,7 @@ function body(g: Geo, rig: Rig<FJ>, w: number, q: number): void {
   const trunk = g.lathe([[0, 0.045], [0.19, 0.055], [0.275, 0.12], [0.322, 0.22], [0.332, 0.32], [0.312, 0.43], [0.262, 0.54], [0.205, 0.625], [0.14, 0.68], [0, 0.70]], { ...fur, sides: seg(22), crease: 80 }).scale(1, 1, 0.93).skin(j.hips, j.chest, 'y', 0.18, 0.62);
   void trunk;
   // the belly is a thing of its own: it is what he makes music on
-  const bel = g.newId(); g.sphere(1, { color: CREAM, kind: 'cloth', word: w, id: bel, seg: seg(26), joint: j.x3, line: 'normal' }).scale(0.255, 0.262, 0.158).move(0, 0.340, 0.198);
+  const bel = g.newId(); g.sphere(1, { color: CREAM, kind: 'skin', word: w, id: bel, seg: seg(26), joint: j.x3, line: 'normal' }).scale(0.255, 0.262, 0.158).move(0, 0.340, 0.198);
   { const n: V3[] = [[-0.024, 0.352, 0.3545], [0, 0.338, 0.3585], [0.024, 0.352, 0.3545]]; g.tube(n, 0.0062, { color: '#8a6242', kind: 'ink', word: w, sides: 4, joint: j.x3, id: bel + 1, line: 'thin' }); }
   // head: wide, with ruffs on both cheeks. Whoever is seen from far away is known by them
   const hid = g.newId(), H: Brush = { ...fur, id: hid, joint: j.head }, head = g.sphere(1, { ...H, seg: seg(20) }).scale(0.240, 0.186, 0.196).move(0, 0.812, 0.025), s = new Skin(g, head);
@@ -48,7 +48,7 @@ function body(g: Geo, rig: Rig<FJ>, w: number, q: number): void {
     s.drop(e * 0.079, 0.820, 0.0275, 0.0345, { color: INK.sumi, kind: 'ink', word: CH_ALWAYS, joint: J, id: 0, up: 0.028, thick: 0.010, seg: seg(10) }); if (q > 0.8) s.drop(e * 0.079 + 0.009, 0.834, 0.0095, 0.0110, { color: '#fffaf0', kind: 'letter', word: CH_ALWAYS, joint: J, id: 0, up: 0.0375, thick: 0.005, seg: 7 });
   }
   // muzzle, nose, and a mouth that is a small wave
-  const m = g.newId(); g.sphere(1, { color: CREAM, kind: 'cloth', word: w, id: m, seg: seg(13), joint: j.head, line: 'normal' }).scale(0.104, 0.066, 0.080).move(0, 0.742, 0.192);
+  const m = g.newId(); g.sphere(1, { color: CREAM, kind: 'skin', word: w, id: m, seg: seg(13), joint: j.head, line: 'normal' }).scale(0.104, 0.066, 0.080).move(0, 0.742, 0.192);
   g.sphere(1, { color: INK.sumi, kind: 'ink', word: CH_ALWAYS, seg: seg(10), joint: j.head, id: 0 }).scale(0.041, 0.028, 0.026).move(0, 0.779, 0.262); if (q > 0.8) g.sphere(1, { color: '#fffaf0', kind: 'letter', word: CH_ALWAYS, seg: 6, joint: j.head, id: 0 }).scale(0.011, 0.007, 0.005).move(0.011, 0.791, 0.284);
   if (q > 0.8) g.tube(curve([[-0.050, 0.733, 0.254], [-0.040, 0.715, 0.262], [-0.022, 0.708, 0.270], [-0.005, 0.722, 0.275], [0, 0.733, 0.276], [0.005, 0.722, 0.275], [0.022, 0.708, 0.270], [0.040, 0.715, 0.262], [0.050, 0.733, 0.254]], 17), 0.0050, { color: INK.sumi, kind: 'ink', word: CH_ALWAYS, sides: 4, joint: j.smile, id: 0 });
   g.sphere(1, { color: '#6b2323', kind: 'ink', word: CH_ALWAYS, seg: seg(11), joint: j.oh, id: 0 }).scale(0.046, 0.044, 0.018).move(0, 0.712, 0.262); if (q > 0.8) g.sphere(1, { color: '#e98a7c', kind: 'skin', word: w, seg: 8, joint: j.oh, id: 0 }).scale(0.029, 0.020, 0.010).move(0, 0.694, 0.276);
