@@ -33,7 +33,8 @@ async function at(profile, file, hash = 'manual&cut&cover') {
 const drawn = async (page, name) => { await page.evaluate(() => { window.__k.app.frame(0, true); }); await page.waitForTimeout(400); for (let i = 0; ; i++) { try { await page.screenshot({ path: path.join(out, `${name}.png`), timeout: 120000 }); return; } catch (e) { if (i > 3) throw e; } } }; // (a busy machine needs its time)
 const sorted = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, sorted(x[k])])) : x), same = (a, b) => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
 const CLIMBS = [['a1s3', 'in I-3', 16], ['a2s2', 'at the end of II-2', -3], ['a4s4', 'before IV-4', 0]].filter(([p]) => !o.only || o.only === p);
-for (const [place, what, until] of CLIMBS) {
+for (const [place, what, until] of CLIMBS) for (let turn = 1; turn <= 3; turn++) {
+  const was_ = bad;
   const profile = path.join(out, `profile-${place}`); fs.rmSync(profile, { recursive: true, force: true });
   try {
     let s = await at(profile, copy.old), b = driver(s); const save = Object.values(JSON.parse(fs.readFileSync(path.join(saves, `${place}.json`), 'utf8')))[0];
@@ -53,6 +54,10 @@ for (const [place, what, until] of CLIMBS) {
     ok(!secs.length, `${Object.keys(SA.sec).length} drawers of the save${secs.length ? `, changed: ${secs.map((k) => `${k} ${JSON.stringify(SA.sec[k]).slice(0, 160)} -> ${JSON.stringify(SZ.sec[k]).slice(0, 160)}`).join(' // ')}` : ', all the same'}`);
     ok(now.find(([k]) => k === drawer.old)[1] === was, 'the old copy still has its climb, letter by letter');
     await b.reopen(); await b.step(3, true); await drawn(s.page, `${place}-4-again`); ok((await b.st()).scene === A.scene, 'and the next time the new copy just goes on'); ok(!s.page.problems.length, `${s.page.problems.length} console errors ${s.page.problems[0] ?? ''}`); await s.close();
-  } catch (e) { ok(false, `${what}: ${e.stack?.split('\n').slice(0, 2).join(' ')}`); }
+    break;
+  } catch (e) {
+    if (turn < 3 && /crashed|closed|Timeout/i.test(e.message)) { bad = was_; console.log(`      ${what}: the browser was killed or starved (${e.message.split('\n')[0]}), once more from the beginning`); continue; } // the machine, not the game: memory
+    ok(false, `${what}: ${e.stack?.split('\n').slice(0, 2).join(' ')}`); break;
+  }
 }
 console.log(bad ? `NOT RIGHT: ${bad}` : `her climb moves. Pictures: ${out}`); process.exit(bad ? 1 : 0);

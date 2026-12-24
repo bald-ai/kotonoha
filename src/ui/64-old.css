@@ -9,6 +9,6 @@
 @media (max-width:560px){.ol-sheet{padding:1.5rem 1.4rem 1rem!important} .ol-slip{gap:.9rem} .ol-title{font-size:1.8rem}} @media (max-width:430px){.ol-slip{flex-direction:column;align-items:flex-start;gap:.4rem}}
 .calm .ol-sheet{transition:none}
 /* the question on the cover of a new copy */
-.cover-before,.cover-whose{margin:0;font-size:var(--t2);line-height:1.25;text-align:center} .cover-before{font-size:var(--t3)} .cover-whose{color:var(--sumi-2);margin-top:-.35rem;padding-bottom:.35rem} .cover-menu .cover-on{font-size:calc(1.9rem*var(--ts))!important;max-width:min(30rem,84vw);line-height:1.1;padding:.3rem 1.2rem .6rem!important}
+.cover-before,.cover-whose{margin:0;font-size:var(--t2);line-height:1.25;text-align:center} .cover-before{font-size:var(--t3)} .cover-whose{color:var(--sumi-2);margin-top:-.35rem;padding-bottom:.35rem} .cover-menu .cover-on{font-size:calc(1.7rem*var(--ts))!important;text-wrap:balance;max-width:min(34rem,84vw);line-height:1.1;padding:.3rem 1.2rem .6rem!important}
 .asks .cover-small{display:none!important} .asks .cover-menu{width:max-content;max-width:min(40rem,94vw)} .asks .cover-menu .btn{max-width:100%}
 @media (max-width:560px){.asks .cover-menu.paper{padding-inline:1.1rem;min-width:0;width:92vw} .cover-menu .cover-on{font-size:1.55rem!important}} @media (max-height:480px){.asks .cover-menu{left:40%} .cover-menu .cover-on{font-size:1.4rem!important}}
