@@ -12,7 +12,7 @@ const STEPS = [
   ['next one', async (e) => { await e.use(S); await e.until('fish'); await e.until('open3'); }, 'old'],
   ['swap the tags', async (e) => { await e.use('plate:ga'); await e.use('plate:o'); await e.use('cord'); await e.until('other'); await e.until('open4'); }, 'other'],
   ['night', async (e) => { await e.bring('夜', B); await e.until('night'); await e.step(5); }, 'night'],
-  ['the moon comes', async (e) => { await e.use(S); await e.until('moon'); await e.step(3); }, 'moon'],
+  ['the moon comes', async (e) => { await e.use(S); await e.step(4); assert.ok(!e.store.is('a2s3.moon'), 'come alone is not enough: who?'); await e.bring('月', S); await e.until('moon'); await e.step(3); }, 'moon'],
   ['eat the moon', async (e) => { const r = e.theatre.rail.row; await e.use('plate:tsuki'); await e.use(`plate:${r[r.indexOf('o') - 1]}`); await e.use('cord'); await e.until('eaten'); await e.until('open5'); }, 'eaten'],
   ['the wrong way round', async (e) => { for (const f of ['ru', 'ka', 'e']) await e.use(`frog:${f}`, 0.8); await e.step(5); }, (e) => e.story.hung.every((x) => x === null)],
   ['go home', async (e) => { for (const f of ['ka', 'e', 'ru']) await e.use(`frog:${f}`, 0.8); await e.until('road'); await e.until('open6'); }, 'back'],
@@ -31,7 +31,7 @@ test('reloaded after every step, nothing is lost', async () => {
 });
 test('any order: night comes early, the fish eats the moon, nobody ever swaps the tags', async () => {
   const e = await evening(); await e.until('open1'); await e.bring('森', B); await e.until('open2');
-  await e.bring('夜', B); await e.until('night'); await e.step(5); await e.bring('来', S); await e.until('cat'); await e.use(S); await e.until('fish'); await e.until('open3'); await e.use(S); await e.until('moon'); await e.step(3);
+  await e.bring('夜', B); await e.until('night'); await e.step(5); await e.bring('来', S); await e.until('cat'); await e.use(S); await e.until('fish'); await e.until('open3'); await e.use(S); await e.step(4); await e.bring('月', S); await e.until('moon'); await e.step(3);
   await e.use('plate:tsuki'); await e.use('plate:neko'); await e.use('cord'); await e.step(6); assert.ok(!e.store.is('a2s3.eaten'), 'the moon eats the fish: not dark yet');
   await e.use('plate:sakana'); await e.use('plate:tsuki'); await e.use('cord'); await e.until('eaten'); assert.equal(e.store.get('a2s3.eater'), 'sakana'); await e.until('open5'); for (const f of ['ka', 'e', 'ru']) await e.use(`frog:${f}`, 0.8); await e.until('open6');
   await e.use('plate:to'); await e.use('plate:ga'); await e.use('plate:o'); await e.use('plate:ga'); await e.use('cord'); await e.step(9); assert.ok(!e.store.is('a2s3.together'), 'without the picture of love it is only dinner'); await e.bring('好', 'ring:love'); await e.until('love'); await e.step(5); await e.use('cord'); await e.until('together'); e.close();
