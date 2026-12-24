@@ -18,6 +18,7 @@
 //   fox                     only the fox, until nothing is left to solve   rub words         move the flame over the paper until <scene>.words is set
 //   use lane:left &         belongs together with the next step: --reload does not press F5 in between
 //   tap 0.5,0.7             click there, in parts of the picture           ? use box:door    only when it is there (a place that begins differently after another one)
+//   if mix:0   else   end  the steps between them only when that thing is there and awake (else: only when it is not): the same, for more than one step
 //   expect set:valley | ring:rest=休 | flag | known:山 | left (she is in the next place, whichever is built) | scene:a1s2
 //
 // --goals (both players, any place, --all too): what the pause page says after every step, next to the puzzle that is open then. Whoever is lost opens that page:
@@ -92,6 +93,8 @@ export function steps(b, { film = false, touch = false } = {}) {
   b.find = async (name, kinds) => { if (name.includes(':')) return name; const t = names(name), s0 = await st(); return kinds.map((k) => t[k]).find((x) => s0.items.some((i) => i.id === x)) ?? t[kinds[0]]; };
   b.do = async (line) => {
     const [verb, ...a] = line.split(/\s+/);
+    // if mix:0 … else … end: a place may ask for other things from somebody who has come the whole way. Is the thing there and awake? Not one inside another.
+    if (verb === 'if') { b.off = !(await st()).items.some((i) => i.id === a[0] && i.active); return st(); } if (verb === 'else') { b.off = !b.off; return st(); } if (verb === 'end') { b.off = false; return st(); } if (b.off) return st();
     if (verb === '?') { // is what it needs there?
       const [v, ...x] = a, id = v === 'use' || v === 'point' ? x[0] : v === 'take' ? `leaf:${x[0]}` : v === 'look' ? `look:${x[0]}` : /^(hang|put|give)$/.test(v) ? await b.find(x[1], v === 'hang' ? ['tag', 'slip'] : v === 'put' ? ['ring'] : ['give']) : null;
       if (id && !(await st()).items.some((i) => i.id === id && i.active)) return st();

@@ -11,6 +11,15 @@ use loose:ト
 use loose:マ
 until arch
 # four signs lie in the snow
+if mix:0
+# she comes from the lamp street: the signs hang, and each has one lamp of another (the name アナタ; other names: test/play/a3s4-names.mjs)
+use mix:4 &
+use mix:1
+use mix:6 &
+use mix:4
+use mix:11 &
+use mix:6
+else
 use board:スキー &
 use stall:0
 use board:ブーツ &
@@ -19,6 +28,7 @@ use board:バナナ &
 use stall:2
 use board:トマト &
 use stall:3
+end
 until stalls
 # three tables
 use stand &
