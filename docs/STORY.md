@@ -687,7 +687,8 @@ prt.keep | Keep this picture
 prt.kept | A picture for the wall. Look in your downloads.
 prt.nokeep | This page may not hand out files. It stays in the notebook.
 prt.again | Pull a new one
-prt.pulled | The same lines, clean paper.
+prt.pulled | The same lines, clean paper. The signs may look different.
+prt.other | The printer has more paper, and other ways to write it.
 prt.hang | Back to the notebook
 prt.b.mountain | A block with a mountain
 prt.b.river | A block with a river

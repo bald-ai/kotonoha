@@ -29,7 +29,7 @@ for (let row = 0; row < 3; row++) for (let i = 0; i < 8 - row; i++) { const x = 
 const woods: Piece[] = wood.map((p) => ({ ...p, right: (g, t, k, n) => { if (k < n) { flat(g, '#a9b98a'); return; } p.right!(g, t, k, n); } }));
 
 export const morning: Sheet = { id: 'morning', slip: [66, 64], needs: ['山', '川', '木', '日', '人', '林', '月', '火'], blocks: ['山', '川', '木', '日', '人', '火', '月'],
-  fields: [{ id: '日', sign: '日', at: [662, 300], want: ['日'] }, { id: '山', sign: '山', at: [420, 300], size: 66, want: ['山'] }, { id: '川', sign: '川', at: [430, 672], size: 64, want: ['川'] }, { id: '林', sign: '林', at: [216, 486], size: 58, want: ['木', '木'] }, { id: '木', sign: '木', at: [1040, 250], size: 62, want: ['木'] }, { id: '人', sign: '人', at: [806, 560], size: 44, want: ['人'] }],
+  fields: [{ id: '日', sign: '日', at: [662, 300], want: ['日'] }, { id: '山', sign: '山', also: ['やま', 'ヤマ'], at: [420, 300], size: 66, want: ['山'] }, { id: '川', sign: '川', also: ['かわ', 'カワ'], at: [430, 672], size: 64, want: ['川'] }, { id: '林', sign: '林', also: ['はやし'], at: [216, 486], size: 58, want: ['木', '木'] }, { id: '木', sign: '木', also: ['き', 'キ'], at: [1040, 250], size: 62, want: ['木'] }, { id: '人', sign: '人', also: ['ひと'], at: [806, 560], size: 44, want: ['人'] }],
   pieces: [sky, disc, geese(820, 118, 6, 0.8),
     mountain('山', 872, 236, 500, 250, 330, 31, BLUE), mountain('山', 176, 268, 500, 240, 260, 47, BLUE), mountain('山', 424, 108, 500, 330, 330, 12, ['#27506f', '#5a8799', '#c2d1c2'], 0.24),
     { shape: [hills], right: (g) => down(g, 420, 520, '#8fa896', '#d8d8b4'), lines: (g) => ink(g, hills.slice(0, -2), { w: 2.4, seed: 4 }) },

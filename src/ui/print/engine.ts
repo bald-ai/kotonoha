@@ -16,7 +16,8 @@ export interface Piece {
   /** Moves the whole piece while the picture is alive. */ sway?(g: G, t: number, a: number): void;
   /** No paper under it (mist, smoke). */ bare?: boolean;
 }
-export interface Field { id: string; /** What is written there, in red. */ sign: string; at: readonly [number, number]; size?: number; /** The blocks it wants, in any order. */ want: readonly BlockId[]; /** Written downwards instead of across. */ down?: boolean; /** Lines of the narrator made for it: prt.x.<say>.<block>. */ say?: string }
+export interface Field { id: string; /** What is written there, in red. */ sign: string; at: readonly [number, number]; size?: number; /** The blocks it wants, in any order. */ want: readonly BlockId[]; /** Written downwards instead of across. */ down?: boolean; /** Lines of the narrator made for it: prt.x.<say>.<block>. */ say?: string;
+  /** The same word in other letters: for a second pull, as soon as she can read them. */ also?: readonly string[] }
 export interface Sheet {
   id: string; /** What she must be able to read before it lies there ('!done': only after the end). */ needs: readonly string[]; fields: readonly Field[]; pieces: readonly Piece[]; /** The blocks on the table. */ blocks: readonly BlockId[];
   /** Upper corner of the title slip: a sign that has its colour is written there, in black. */ slip: readonly [x: number, y: number, size?: number];

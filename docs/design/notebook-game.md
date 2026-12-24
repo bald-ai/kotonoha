@@ -37,3 +37,5 @@ Eight sheets: morning (after I-3), guard (after I-5), ferry (II-1), rain (II-3, 
 
 - See a sheet without a browser: `node tools/printview.mjs ferry --all --alive 1 --t 5 --out /tmp/a.png` (`--on 川=火,木=木`, `+` between blocks with long names). In the real page: `tools/slot.sh node tools/uishot.mjs print --hash "sheet=ferry&on=all"`.
 - A new sheet: a file of its own, pieces from back to front (`motifs.ts` has mountains, pines, boats, frogs …), a line `prt.t.<id>` and `prt.d.<id>` in STORY.md, an entry in `sheets.ts`. `test/prints.test.mjs` checks the rest.
+
+**A second pull (why one comes back).** The black lines stay, the artist's writing changes: 川 is かわ the next time, 林 is はやし, 木 is き and later キ. `also` in a field lists the other ways of writing, `written()` takes the next one she can read by now (known, or met before and written in sounds she has). By the end of Act II the whole first sheet can be read aloud. A print that hangs says so with one line, and has a button. ひ is not among them: it is the sun and the fire, and both blocks lie on the table.

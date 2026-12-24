@@ -12,7 +12,7 @@ const word = (g: string, place: BookPlace['place'], sound = true): BookWord => {
   return { id: w?.id ?? g, glyph: g, kanji: g, ...(on && sound && w ? { kana: w.kana, romaji: w.romaji } : {}), ...(on ? { meaning: w?.meaning ?? k?.meanings[0], story: k?.story.text, note: k?.note } : {}), state: on ? 'known' : guess.get(g) ? 'guessed' : 'seen', guess: guess.get(g) ?? '', scenes: [place, 'a1.shrine'] };
 };
 const FULL = /full/.test(location.hash);
-if (FULL) { for (const w of WORDS) known.add(w.kanji ?? w.kana); for (const k of KANJI) known.add(k.char); }
+if (FULL) { for (const w of WORDS) { known.add(w.kanji ?? w.kana); known.add(w.kana); } for (const k of KANJI) known.add(k.char); }
 export function mockGame(): GamePort {
   const lookup = (t: string): SignView | null => { const k = kanji(t), w = wordOf(t); if (!k && !w) return null; return known.has(t) ? { glyph: t, script: 'kanji', state: 'known', meaning: k?.meanings[0] ?? w?.meaning, sound: w?.romaji, story: k?.story.text } : { glyph: t, script: 'kanji', state: guess.get(t) ? 'guessed' : 'seen', ...(guess.get(t) ? { guess: guess.get(t) } : {}) }; };
   const leaves: LeafView[] = [...'山川木人日月火水明'].map((g, i): LeafView => ({ id: known.has(g) ? `*${g}` : `leaf.${g}`, kind: 'leaf', glyph: g, script: 'kanji', isNew: i === 2, here: i === 1 || i === 2 }));

@@ -13,7 +13,7 @@ import { BLOCKS, type BlockId } from './blocks';
 import { covered, draw, fieldAt, finished, state, type Look, type Sheet, type Wet } from './engine';
 import { rand } from './pen';
 import { carved } from './carved';
-import { again, hung, press, seal, see, table, wipe, type On } from './prints';
+import { again, hung, press, seal, see, table, wipe, written, type On } from './prints';
 import { blockName, remark } from './say';
 
 export const redInk = (g: CanvasRenderingContext2D) => (c: string, x: number, y: number, z: number, color: string): void => { drawInk(g, c, x - z / 2, y - z / 2, z, { color, weight: 1.15, hairs: false }); };
@@ -37,8 +37,8 @@ export class PrintTable {
   get open(): boolean { return this.root !== null; }
   close(): void { this.shut?.(); }
 
-  show(s: Sheet, done: () => void = () => {}): void {
-    if (this.root) return; const d = this.desk, free = d.stage.hold('print'), unlock = d.stage.input.lock('ui'), root = (this.root = el('div', 'prt')), touch = d.stage.input.touch;
+  show(sheet: Sheet, done: () => void = () => {}): void {
+    if (this.root) return; const s = written(this.desk.game, sheet); const d = this.desk, free = d.stage.hold('print'), unlock = d.stage.input.lock('ui'), root = (this.root = el('div', 'prt')), touch = d.stage.input.touch;
     root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', str(`prt.t.${s.id}` as 'prt.t.morning')); see(s.id);
     const paper = el('div', 'prt-sheet'), c = el('canvas'), k = Math.min(2, Math.max(1, devicePixelRatio || 1)); paper.append(c);
     const row = el('div', 'prt-blocks'), slip = el('p', 'prt-said paper t'), after = el('div', 'prt-after'), ghost = el('div', 'prt-ghost');
@@ -100,15 +100,15 @@ export class PrintTable {
     this.settle = () => {
       const on = table(s.id), ok = finished(s, on), all = covered(s, on), was = hung(s.id), same = !!was && JSON.stringify(was) === JSON.stringify(on), what = !all ? '' : same ? 'kept' : ok ? 'ok' : 'own'; if (what === shown) return; const before = shown; shown = what; sealed = same ? sealed || 1 : 0; dirty = true;
       after.replaceChildren(); after.classList.toggle('on', !!what); if (!what) return;
-      if (what !== 'kept') { const b = button('prt-seal', str('prt.seal'), () => { seal(s.id); sealed = 0.02; d.sfx('stamp'); d.sfx('drum', { gain: 0.5, delay: 0.05 }); if (!ok) say(str('prt.own')); this.settle(); }, svg('0 0 100 100', '<path d="M18 8h64v44H18z" class="sl-w"/><path d="M18 52h64v14H18z" class="sl-r"/><path d="M30 8c0-10 40-10 40 0" class="sl-w"/>'), words(str('prt.seal'))); b.dataset.k = 'option:seal'; after.append(b); if (ok && before !== 'ok') { d.sfx('chime', { delay: 0.7, gain: 0.7 }); d.after(1.1, () => { if (this.root === root && shown === 'ok') say(str(`prt.d.${s.id}` as 'prt.d.morning')); }); } return; }
-      const a = button('btn', str('prt.keep'), () => { void this.save(s, on).then((r) => say(str(r ? 'prt.kept' : 'prt.nokeep'))); }, words(str('prt.keep'))), b = button('btn', str('prt.again'), () => { again(s.id); shown = ''; sealed = 0; alive = 0; wet = []; dirty = true; after.classList.remove('on'); d.sfx('peel'); say(str('prt.pulled')); }, words(str('prt.again'))), e = button('btn', str('prt.hang'), () => this.close(), words(str('prt.hang')));
+      if (what !== 'kept') { const b = button('prt-seal', str('prt.seal'), () => { seal(s); sealed = 0.02; d.sfx('stamp'); d.sfx('drum', { gain: 0.5, delay: 0.05 }); if (!ok) say(str('prt.own')); this.settle(); }, svg('0 0 100 100', '<path d="M18 8h64v44H18z" class="sl-w"/><path d="M18 52h64v14H18z" class="sl-r"/><path d="M30 8c0-10 40-10 40 0" class="sl-w"/>'), words(str('prt.seal'))); b.dataset.k = 'option:seal'; after.append(b); if (ok && before !== 'ok') { d.sfx('chime', { delay: 0.7, gain: 0.7 }); d.after(1.1, () => { if (this.root === root && shown === 'ok') say(str(`prt.d.${s.id}` as 'prt.d.morning')); }); } return; }
+      const a = button('btn', str('prt.keep'), () => { void this.save(s, on).then((r) => say(str(r ? 'prt.kept' : 'prt.nokeep'))); }, words(str('prt.keep'))), b = button('btn', str('prt.again'), () => { again(s.id); d.sfx('peel'); const back = done; done = () => {}; this.close(); this.show(sheet, back); }, words(str('prt.again'))), e = button('btn', str('prt.hang'), () => this.close(), words(str('prt.hang')));
       a.dataset.k = 'option:keep'; b.dataset.k = 'option:again'; e.dataset.k = 'option:hang'; after.append(e, a, b);
     };
     const close = button('nb-close', str('prt.hang'), () => this.close(), svg('0 0 40 40', '<path d="M10 9c7 6 13 13 20 22M30 9C23 16 17 23 10 31"/>')); close.dataset.k = 'close';
     root.append(el('i', 'prt-wood'), el('div', 'prt-in', paper, slip, row), after, ghost, close); d.full.append(root); paint0(); d.show(root); d.sfx('page'); d.sfx('tray', { delay: 0.2, gain: 0.6 }); this.settle();
     function paint0(): void { fit(); paint(); }
     keep(c, () => { dirty = true; }); raf = requestAnimationFrame(tick); const size = (): void => { off = off || !root.isConnected; if (!off) fit(); }; window.addEventListener('resize', size);
-    if (!Object.keys(table(s.id)).length) d.after(0.9, () => { if (this.root === root) say(str('prt.how'), 7); });
+    if (!Object.keys(table(s.id)).length) d.after(0.9, () => { if (this.root === root) say(str(s === sheet ? 'prt.how' : 'prt.pulled'), s === sheet ? 7 : 4); });
     const keys = onKeys((e) => { if (e.code === 'Escape') { if (hand) pick(null); else this.close(); return true; } const n = /^Digit([1-9])$/.exec(e.code); if (n) { const b = row.children[+n[1] - 1] as HTMLElement | undefined; if (b) pick(b.dataset.b as BlockId); return true; }
       if (e.code.startsWith('Arrow')) { const all = [...root.querySelectorAll<HTMLElement>('button')], i = all.indexOf(document.activeElement as HTMLElement); all[(i + (e.code === 'ArrowRight' || e.code === 'ArrowDown' ? 1 : all.length - 1)) % all.length]?.focus({ preventScroll: true }); return true; }
       return !((e.code === 'Space' || e.code === 'Enter' || e.code === 'Tab') && document.activeElement instanceof HTMLButtonElement) && e.code !== 'Tab'; });
