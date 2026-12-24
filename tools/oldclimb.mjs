@@ -37,9 +37,9 @@ const within = (a, b, path = '') => (/^diary(\.p\.[^.]*)?\.s$/.test(path) ? b >=
 const CLIMBS = [['a1s3', 'in I-3', 16], ['a2s2', 'at the end of II-2', -3], ['a4s4', 'before IV-4', 0]].filter(([p]) => !o.only || o.only === p);
 for (const [place, what, until] of CLIMBS) for (let turn = 1; turn <= 3; turn++) {
   const was_ = bad;
-  const profile = path.join(out, `profile-${place}`); fs.rmSync(profile, { recursive: true, force: true });
+  const profile = fs.mkdtempSync(path.join(out, `profile-${place}-`)); let s = null; // the cupboard of her browser
   try {
-    let s = await at(profile, copy.old), b = driver(s); const save = Object.values(JSON.parse(fs.readFileSync(path.join(saves, `${place}.json`), 'utf8')))[0];
+    s = await at(profile, copy.old); let b = driver(s); const save = Object.values(JSON.parse(fs.readFileSync(path.join(saves, `${place}.json`), 'utf8')))[0];
     await s.page.evaluate(([k, v]) => { localStorage.setItem(k, v); window.__k.store.open(); }, [drawer.old, save]); await b.reopen(); await b.enter();
     const list = !until ? [] : o.play ? fs.readFileSync(path.join(String(o.play), `${place}.txt`), 'utf8').split('\n').map((l) => l.replace(/\s+#.*$|^#.*$/, '').trim()).filter(Boolean) : stepsOf(place), rest = () => (place === 'a4s4' ? b.step(8) : b.settle(120)), n = until < 0 ? list.length + until : until; await rest(); for (const l of list.slice(0, n)) await b.do(l); await rest(); await b.call('save'); await drawn(s.page, `${place}-1-old`);
     const A = await b.st(), was = (await b.saved()).find(([k]) => k === drawer.old)[1], SA = JSON.parse(was); await s.close();
@@ -58,6 +58,7 @@ for (const [place, what, until] of CLIMBS) for (let turn = 1; turn <= 3; turn++)
     await b.reopen(); await b.step(3, true); await drawn(s.page, `${place}-4-again`); ok((await b.st()).scene === A.scene, 'and the next time the new copy just goes on'); ok(!s.page.problems.length, `${s.page.problems.length} console errors ${s.page.problems[0] ?? ''}`); await s.close();
     break;
   } catch (e) {
+    await s?.close().catch(() => {});
     if (turn < 3 && /crashed|closed|Timeout/i.test(e.message)) { bad = was_; console.log(`      ${what}: the browser was killed or starved (${e.message.split('\n')[0]}), once more from the beginning`); continue; } // the machine, not the game: memory
     ok(false, `${what}: ${e.stack?.split('\n').slice(0, 2).join(' ')}`); break;
   }
