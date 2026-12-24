@@ -51,7 +51,7 @@ export const AT = {
   /** the order boards under the edge of the roof */ boardY: 2.36, boardZ: 6.56,
   crab: [-7.9, 1.34, 5.0] as V3, pot: [-5.22, 1.0, 5.35] as V3, eggs: [-10.62, 0.80, 6.95] as V3, leeks: [-11.42, 0.0, 7.0] as V3, lantern: [-4.95, 2.42, 6.35] as V3,
   /** her own bowl, at the end of the bench */ mine: [-4.5, 0.80, 6.95] as V3,
-  her: [-3.4, 0, 7.75] as V3,
+  her: [-3.6, 0, 7.75] as V3,
   stone: [5.15, 0, 5.0] as V3, /** where it has hopped to when the wood is open */ stoneOff: [11.9, 0, 4.3] as V3, leaf: [4.1, 0.02, 6.7] as V3, ring: [GAP_X, 1.72, 4.05] as V3, ringStand: [GAP_X, 5.5] as V2,
   /** the old stem with the worn place */ count: [9.25, 0, 0.7] as V3, countHer: [8.95, 0, 1.28] as V3,
   /** the rack with the first note */ note: [5.75, 0, 0.1] as V3, noteHer: [5.6, 1.35] as V2,
@@ -60,7 +60,8 @@ export const AT = {
   /** a long low bridge, straight across the picture: whoever stands on it stands in a row */ bridge: [2.65, 0, -4.1] as V3,
   moss: [-2.7, 0, -0.5] as V3, chest: [-2.7, 0, -0.55] as V3, chestHer: [-0.95, 0.95] as V2, chestHim: [-4.5, 0, 0.15] as V3,
   /** where she stands, and where she stands as well */ twinA: [3.1, 0, -1.2] as V3, twinB: [4.4, 0, -1.2] as V3,
-  /** where the path goes on */ exit: [11.4, 0, 3.0] as V3,
+  /** where the path goes on: what one clicks has to lie in the pictures `main` and `play` (their right edge is at x = 10.9 here) */ exit: [10.0, 0.9, 2.9] as V3, exitHer: [11.0, 2.9] as V2,
+  /** the way she came: an arrow on a post beside the stall */ back: [-2.36, 0, 6.35] as V3, backHer: [-2.3, 7.1] as V2,
   /** on the hill: he sits in the middle of them */ top: [1.6, HILL.h, -15.2] as V3,
   /** where she looks at it all */ audience: [3.0, 0, -10.3] as V3,
 } as const;

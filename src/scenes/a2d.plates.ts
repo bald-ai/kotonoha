@@ -14,7 +14,7 @@
  *
  * One drawing for all plates that hang, one for the loose ones (they move all the time), one for all sticks, the signs are in the sheet of the place. Whoever hangs still costs nothing.
  */
-import { Vector3, type InstancedMesh } from 'three';
+import { Vector3, type InstancedBufferAttribute, type InstancedMesh } from 'three';
 import type { Interactable } from '../core/interact';
 import type { SceneCtx } from '../core/scene';
 import type { InkGlyphs } from '../ink';
@@ -101,11 +101,13 @@ export class Plates {
   }
   /** Another word on the same stick (as long as there are plates enough). A space = a wider gap. */
   write(r: Row, text: string): void { let gap = false, i = 0; for (const c of text) { if (c === ' ') { gap = true; continue; } const s = r.slots[i++]; if (!s) break; s.c = c; s.gap = gap; gap = false; s.on = true; s.hop = -1; this.signs.setChar(s.glyph, c); } for (; i < r.slots.length; i++) r.slots[i].on = false; this.settle(r); }
+  /** What one is asked about is as light as paper; what looks away sinks into the dusk. */
+  private tone(s: Slot): void { const a = this.mesh.geometry.getAttribute('iaux') as InstancedBufferAttribute, k = s.turn > 0.5 ? 88 : 140; if (a.getZ(s.plate) !== k) { a.setZ(s.plate, k); a.needsUpdate = true; } }
   /** Shows its back, or its face again. */
   turn(r: Row, back: boolean, delay = 0): void { if (r.back === back) return; r.back = back; r.since = -delay; r.wake(); r.awake += delay; }
   breathe(r: Row): void { r.breath = 1; r.wake(); }
   /** Everything at once where it belongs. */
-  settle(r: Row): void { for (const s of r.slots) s.turn = r.back ? 1 : 0; this.target(r); for (const s of r.slots) { s.x = this.want[s.plate]; s.v = s.a = s.w = 0; s.k = s.on || s.hook ? 1 : 0; s.hop = -1; } r.shown = r.show; r.wake(); this.reads(r); this.pose(r); this.send(); }
+  settle(r: Row): void { for (const s of r.slots) { s.turn = r.back ? 1 : 0; this.tone(s); } this.target(r); for (const s of r.slots) { s.x = this.want[s.plate]; s.v = s.a = s.w = 0; s.k = s.on || s.hook ? 1 : 0; s.hop = -1; } r.shown = r.show; r.wake(); this.reads(r); this.pose(r); this.send(); }
   private readonly want: Record<number, number> = {};
   /** Where each of its plates wants to hang, metres from the middle. */
   private target(r: Row): number { const w = r.size * W * 1.04; let x = 0, first = true; for (const s of r.slots) { const here = (s.on && !this.off(s)) || (s.hook && !s.on); if (!here) { this.want[s.plate] = x; continue; } if (s.gap && !first) x += r.size * GAP; this.want[s.plate] = x + w / 2; x += w; first = false; } for (const s of r.slots) this.want[s.plate] -= x / 2; return x; }
@@ -162,7 +164,7 @@ export class Plates {
     for (const r of this.rows) {
       if (r.shown !== r.show) { r.shown += (r.show - r.shown) * (1 - Math.exp(-9 * dt)); if (Math.abs(r.shown - r.show) < 0.004) r.shown = r.show; r.wake(); }
       if (r.awake <= 0) continue; r.awake -= dt; any = true; this.target(r); let busy = false; r.since += dt; if (r.breath > 0) { r.breath = Math.max(0, r.breath - dt * 0.9); busy = true; }
-      for (let j = 0; j < r.slots.length; j++) { const s = r.slots[j], goal = r.back ? 1 : 0; if (s.turn === goal || r.since < j * 0.09) continue; const was = s.turn; s.turn += (goal - s.turn) * (1 - Math.exp(-13 * dt)); if (Math.abs(goal - s.turn) < 0.006) s.turn = goal; if ((was - 0.5) * (s.turn - 0.5) <= 0) { s.w += 3; this.clack(r, j); } }
+      for (let j = 0; j < r.slots.length; j++) { const s = r.slots[j], goal = r.back ? 1 : 0; if (s.turn === goal || r.since < j * 0.09) continue; const was = s.turn; s.turn += (goal - s.turn) * (1 - Math.exp(-13 * dt)); if (Math.abs(goal - s.turn) < 0.006) s.turn = goal; if ((was - 0.5) * (s.turn - 0.5) <= 0) { s.w += 3; this.tone(s); this.clack(r, j); } }
       for (const s of r.slots) {
         if (s.hop >= 0) { s.hop += dt; busy = true; if (s.hop >= AWAY) { s.hop = -1; s.w += 5; this.landed(r, r.slots.indexOf(s)); this.reads(r); } }
         const w = this.want[s.plate], F = 190, D = 17; s.v += ((w - s.x) * F - s.v * D) * h; s.x += s.v * h; s.w += (-s.a * 150 - s.w * 5.5 - s.v * 5) * h; s.a += s.w * h; if (s.a > 0.6) s.a = 0.6; else if (s.a < -0.6) s.a = -0.6;

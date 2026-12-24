@@ -133,8 +133,8 @@ export class Play {
     ctx.interact({ id: 'moss', at: [AT.moss[0], 0.4, AT.moss[2]], r: 0.9, near: 1.5, priority: -0.1, when: () => this.hands && this.is('bow') && !this.is('dug'), use: async () => { fx?.sparkle([AT.moss[0], 0.7, AT.moss[2]], { n: 8, size: 0.9 }); audio.sfx('sparkle', { gain: 0.4 }); if (this.step === 'dig') void game.foxFor(g).do('sniff'); await ctx.wait(0.7); } });
     ctx.interact({ id: 'chest', at: [AT.chest[0], 0.85, AT.chest[2]], r: 0.95, stand: AT.chestHer, priority: 0.05, when: at('lid'), use: () => this.lookInside() });
     ctx.interact({ id: 'him', at: this.him, lift: 0.6, r: 0.55, remote: true, when: () => this.hands && this.him.visible, use: () => this.tickle() });
-    ctx.interact({ id: 'exit', at: [12.4, 0.9, 3.2], r: 0.9, stand: [11.9, 3.2], when: () => this.hands && this.is('bow') && !this.toy.busy, use: () => this.leave() });
-    ctx.interact({ id: 'back', at: [-11.0, 0.7, 8.3], r: 0.8, stand: [-10.8, 8.3], when: () => this.hands && !this.is('found'), use: async () => { const t = (g as unknown as { turnBack?: () => Promise<void> }).turnBack; if (t) await t.call(g); } });
+    ctx.interact({ id: 'exit', at: AT.exit, r: 0.75, stand: AT.exitHer, label: 'The path goes on', when: () => this.hands && this.is('bow') && !this.toy.busy, use: () => this.leave() });
+    ctx.interact({ id: 'back', at: [AT.back[0], 0.95, AT.back[2]], r: 0.42, stand: AT.backHer, label: 'The way back', when: () => this.hands && !this.is('found'), use: () => { void g.turnBack(); } });
   }
   private readonly tops: Record<Top, Vector3[]> = { egg: [], leek: [] };
   private squeak = 0; private head = 0;
@@ -239,7 +239,7 @@ export class Play {
   private async count(): Promise<void> {
     const { ctx, g, her } = this; this.busy = true; this.hands = false; await ctx.cutscene(async () => {
       void ctx.cam.play('note', 1.8); await her.walkTo([AT.countHer[0], AT.countHer[1], AT.countHer[2]], { face: [AT.count[0], 0, AT.count[2]] }); her.settle('shy'); audio.hush(0.25, 0.8); await ctx.wait(1.0); await this.say('wood', 'd2.notyet'); this.rustle(-5.5, -8.8); await ctx.wait(0.9); await this.say('wood', 'd2.notyet'); this.rustle(4.4, -7.0); this.lot.poke('false', 0.6); await ctx.wait(1.0);
-      await this.says.wood.say('d2.ready', { now: true, hold: 1.6 }); audio.hush(1, 1); her.settle('stand'); await her.turnTo([AT.note[0], AT.note[2] + 4]); void her.play('look'); await ctx.wait(0.5);
+      await this.says.wood.say('d2.ready', { now: true, hold: 1.6 }); audio.hush(1, 1); her.settle('stand'); await her.walkTo([7.75, 0, 1.6], { face: [AT.note[0], 0, AT.note[2]] }); void her.play('look'); await ctx.wait(0.5);
     }, { skip: true });
     her.settle('stand'); audio.hush(1, 0.3); g.mark('counted'); this.free(); void g.tell('d2.note'); void ctx.cam.play('note', 1.2);
   }
@@ -441,7 +441,9 @@ export class Play {
   sink(k: number): void { const c = this.chest, e = k * k * (3 - 2 * k), [x, , z] = AT.chest; c.up = 1 - e; c.board.position.set(x, 1.97 - 2.7 * e, z - 0.10); this.rows.board.off.y = -2.7 * e; this.rows.board.wake(); this.shine = 1 - k; const on = k < 1; c.board.visible = c.glow.visible = on; if (!on) this.rows.board.show = 0; this.ctx.app.shadows.dirty = true; }
   private boardUpNow(): void { const [x, , z] = AT.chest; this.chest.board.visible = true; this.chest.board.position.set(x, 1.97, z - 0.10); this.rows.board.off.y = 0; }
   private async tickle(): Promise<void> { if (this.laughing) return; this.laughing = true; const h = this.him; audio.sfx('laugh', { pitch: 4 + Math.random() * 3 }); await h.play(h.base === 'pant' ? 'laugh' : h.base === 'sad' ? 'nod' : 'tease'); this.laughing = false; }
-  private async leave(): Promise<void> { this.hands = false; void this.her.play('bow'); await this.ctx.wait(0.9); this.g.mark('gone'); await this.g.next(); }
+  private asked = -99;
+  /** Whoever goes before he has been found is asked once whether that is meant. Nobody is kept. */
+  private async leave(): Promise<void> { if (!this.is('found') && this.t - this.asked > 14) { this.asked = this.t; void this.her.play('look'); void this.g.tell('d2.arrive'); await this.ctx.wait(0.8); return; } this.hands = false; void this.her.play('bow'); await this.ctx.wait(0.9); this.g.mark('gone'); await this.g.next(); }
 
   // ═══════════════════════════════════════════════════════════════ the fox helps
   private help(): void {

@@ -9,6 +9,9 @@ Design: `docs/EXPANSION.md` §5.1. This file owns the lines of the place, and wh
 | Hill and moon are there from the beginning | A row of thirteen stems stands in front of them. Twelve of these are friends: when they give up, the view opens and the moon comes up behind them | One picture that is kept for the last minute |
 | The moon in the picture is far away | It stands 16 m behind the hill, 12.6 m wide | It has to be as large in the clearing as in the last picture |
 | A treasure chest with one use for one た | One goes on the lid, all others jump in by themselves, the last one stays on her scarf | The string of useless signs must come to something, whatever their number is |
+| The way on is open as soon as the wood is | Whoever goes before he has been found is asked once, the second click goes. An arrow on a post beside the stall leads back | Nobody is kept, and nobody leaves by accident |
+| Second note: one stone among many things | Three things stand on a long bridge, three beside it. All names hang with their backs to us until they are asked for | The note leaves three, the spelling picks one: both clues are needed, and there is one thing to read at a time |
+| | He turns into her for eight seconds | The tail he always forgets |
 | Toy: a band for each evening | The band grows from round to round until all twenty are there, then they hide again | "Drummers grow in number" |
 
 ## Lines

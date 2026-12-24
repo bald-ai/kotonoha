@@ -32,3 +32,5 @@ until found
 wait 14
 use again
 wait 3
+use exit                      # and on, past the lamp
+expect left
