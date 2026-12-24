@@ -72,6 +72,7 @@ export class Play {
     ctx.interact({ id: 'engine', at: { pos: this.engine.pos }, lift: 1.1, r: 1.2, remote: true, sign: READS.engine, under: true, when: () => !this.up && !ctx.app.input.locked, use: () => this.click(() => this.run(() => this.poke())) });
     const [lx, ly, lz] = P.lever; ctx.interact({ id: 'lever', at: [lx, ly + 0.75, lz + 0.3], r: 0.72, remote: true, priority: 0.2, sign: '上下', when: () => this.is('alone') && !this.train.includes('engine') && !this.up, use: () => this.click(() => this.run(() => this.turn(!this.low))) });
     ctx.interact({ id: 'list', at: P.list, r: 1.1, remote: true, quiet: true, sign: 'ン', when: () => this.is('alone') && !this.ready && !this.up, use: () => this.click(() => this.run(() => this.readList())) });
+    ctx.interact({ id: 'cart', at: [P.cart[0], P.cart[1] + 1.0, P.cart[2] + 0.2], r: 0.75, remote: true, quiet: true, sign: '車', when: () => this.is('night') && !this.ready && !this.up, use: () => this.click(() => this.run(() => this.cart())) });
     for (const c of ['ス', 'ト'] as const) ctx.interact({ id: `loose:${c}`, at: { pos: this.loose[c].pos }, lift: 0, r: 0.27, remote: true, priority: 0.4, sign: 'ストップ', when: () => this.is('alone') && !this.ready && !this.up && this.hand !== c && this.plug !== c, use: () => this.click(() => this.run(() => this.unscrew(c))) });
     const sock = new Vector3(); ctx.onUpdate(() => { sock.copy(this.cars.pudding.lamps[3].pos); });
     ctx.interact({ id: 'socket', at: { pos: sock }, lift: 0, r: 0.4, remote: true, priority: 0.45, when: () => this.is('alone') && !this.up && this.cars.pudding.hood === 0 && !this.ready && (this.hand !== '' || this.plug !== '') && (!this.train.includes('pudding') || this.train[this.train.length - 1] === 'pudding'), use: () => this.click(() => this.run(() => (this.hand ? this.screw() : this.pull()))) });
@@ -86,6 +87,8 @@ export class Play {
     if (this.busy) return; this.busy = true; this.compare(null); try { await fn(); } catch (e) { console.error('a3d', e); } finally { this.busy = false; const w = this.wish; this.wish = null; if (w && !this.ctx.gone) w(); }
   }
   async say(text: string, romaji = toRomaji(text), hold = 0.7): Promise<void> { await this.voice.say({ text, romaji }, { now: true, hold }); }
+  /** The family from far away has woken up and looks out. */
+  async snow(): Promise<void> { const c = this.cars.far; this.spoke.set(c.pos.x + 0.4, c.pos.y + 2.5, c.pos.z + 0.5); c.jolt(1.2); await this.inside.say({ text: 'ユキ！ ユキ！', romaji: 'yuki! yuki!' }, { now: true, hold: 0.8 }); }
   async hum(text: string, romaji: string, hold = 0.6): Promise<void> { await this.loco.say({ text, romaji }, { now: true, hold }); }
 
   // ───────────────────────────────────────────────────────── comparing: the whole game is in here
@@ -112,10 +115,11 @@ export class Play {
   /** Every frame: the train is where it is. */
   update(dt: number): void {
     const x = this.at(0), d = x - this.was; this.was = x; this.place(Math.abs(d) < 2 ? d : 0);
-    if (this.hand) { const l = this.loose[this.hand], h = this.her; l.pos.set(h.pos.x + Math.sin(h.yaw) * 0.34, h.pos.y + 0.78, h.pos.z + Math.cos(h.yaw) * 0.34); l.touch(); }
+    if (this.hand) { const l = this.loose[this.hand], h = this.her; const q = 0.5 - 0.5 * Math.cos((this.beat += dt) * 4.2), s = this.cars.pudding.lamps[3]; l.pos.set(h.pos.x + Math.sin(h.yaw) * 0.36, h.pos.y + 0.98, h.pos.z + Math.cos(h.yaw) * 0.36); l.size = SIGNAL.size * (1.15 + 0.2 * q); l.touch(); if (this.cars.pudding.hood === 0) { s.size = 0.56 * (1 + 0.22 * q); s.lit = 0.5 * q; s.touch(); this.breathes = true; } } else if (this.breathes) { this.breathes = false; const s = this.cars.pudding.lamps[3]; s.size = 0.56; if (!s.ink) s.lit = 0; s.touch(); }
     if (this.point) { this.beat += dt; const u = (this.beat * 1.55) % 1; this.swell(u < 0.16 ? u / 0.16 : u < 0.30 ? 1 - (u - 0.16) / 0.14 * 0.7 : u < 0.42 ? 0.3 + ((u - 0.30) / 0.12) * 0.55 : Math.max(0, 0.85 * (1 - (u - 0.42) / 0.36))); }
     this.flicker(dt); this.smoke(dt); this.steam.update(dt); this.ride.update(dt);
   }
+  /** The empty socket breathes with the lamp in her hand. */ private breathes = false;
   /** ス sits badly in its socket, and later ト, too. */ private flick = 0;
   private flicker(dt: number): void {
     if (!this.is('alone') || this.ready || this.up) return; this.flick += dt; const u = this.flick % 3.1; for (const c of ['ス', 'ト'] as const) { if (this.hand === c || this.plug === c || (c === 'ト' && !this.is('seen'))) continue; const l = this.loose[c], q = c === 'ス' ? u : (u + 1.4) % 3.1, on = q < 2.2 ? 1 : q < 2.3 ? 0.2 : q < 2.45 ? 0.9 : q < 2.8 ? 0.1 : 0.8, r = q > 2.1 ? Math.sin(q * 38) * 0.12 : 0.10; if (Math.abs(l.lit - on) > 0.01 || l.roll !== r) { l.lit = on; l.roll = r; l.touch(); } }
@@ -231,6 +235,8 @@ export class Play {
     const { engine: e, ctx } = this; e.jolt(1); if (this.train.includes('engine')) { audio.sfx('honk'); return; } if (this.low) { e.mood('hope'); await this.hum('ンンン？', 'nnn?'); return; } if (!this.is('alone')) { e.look(this.her.pos); await this.hum('ンンン…', 'nnn…'); void this.g.tell('d3.name'); e.look(null); return; }
     const c = (['start', 'pudding'] as const).find((q) => !this.train.includes(q)); if (c && !this.is('tried')) { await this.behind(c); return; } e.face = 2.7; e.mood('hope'); await this.hum('ンンン？', 'nnn?'); e.mood('sad'); e.face = null; await ctx.wait(0.3);
   }
+  /** The plate above the door is a drawing of the cart beside it. */
+  private async cart(): Promise<void> { const { ctx, g } = this, [x, y, z] = P.plate; await ctx.cam.play('shed', 1.2); audio.sfx('creak', { gain: 0.4, pan: -0.5 }); await ctx.wait(0.35); audio.sfx('tok', { pan: -0.5 }); fx.rays([x, y, z + 0.1], { size: 0.9, n: 11, quiet: true, color: '#ffe08a' }); g.confirm('車', 'cart', { at: [x, y + 0.8, z] }); void g.tell('d3.cart'); await ctx.wait(3.2); await ctx.cam.play('main', 1.4); }
   private async readList(): Promise<void> { const { ctx } = this; await ctx.cam.play('shed', 1.2); this.g.saw('ン', 'list'); void this.g.tell('d3.n'); await ctx.wait(3.4); await ctx.cam.play('main', 1.4); }
 
   // ───────────────────────────────────────────────────────── the other end

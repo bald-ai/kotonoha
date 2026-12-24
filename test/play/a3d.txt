@@ -29,4 +29,5 @@ use heap
 use heap
 until far
 walk -1489,3
+wait 8
 expect left

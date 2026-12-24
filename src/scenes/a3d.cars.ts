@@ -60,11 +60,11 @@ export function slab(g: Geo, w: number, d: number, h: number, seed = 1): Part {
   }).smooth(70);
 }
 /** What a hundred years of snow make of a car: one soft back over everything, with a hint of what stands under it. */
-function hood(g: Geo, j: Record<J, number>, top: number, bumps: readonly (readonly [x: number, h: number, w: number])[]): void {
-  const W = LONG + 0.32, D = SIDE * 2 + 0.36, N = 26, M = 14, h = (x: number): number => { let y = DECK + 0.34; for (const [bx, bh, bw] of bumps) y = Math.max(y, DECK + 0.2 + (bh - DECK) * Math.exp(-(((x - bx) / bw) ** 2) * 1.4)); return Math.min(y, top + 0.25); };
+function hood(g: Geo, j: Record<J, number>, top: number, bumps: readonly (readonly [x: number, h: number, w: number])[], round = 0.42): void {
+  const W = LONG + 0.32, D = SIDE * 2 + (round < 0.3 ? 0.72 : 0.36), N = 26, M = 14, h = (x: number): number => { let y = DECK + 0.34; for (const [bx, bh, bw] of bumps) y = Math.max(y, DECK + 0.2 + (bh - DECK) * Math.exp(-(((x - bx) / bw) ** 2) * 1.4)); return Math.min(y, top + 0.25); };
   g.sheet(N, M, (u, v) => {
     const x0 = (u - 0.5) * W, a = (v - 0.5) * Math.PI * 1.02, ex = Math.min(1, Math.min(u, 1 - u) * 9), y1 = h(x0) * (0.72 + 0.28 * Math.sqrt(ex)) + noise2(x0 * 1.3, a * 2, 3) * 0.10, c = Math.max(0, Math.cos(a)), flat = Math.sign(a) * Math.min(1, Math.abs(Math.sin(a)) * 1.25);
-    const y = 0.30 + (y1 - 0.30) * Math.pow(c, 0.42) - (v < 0.03 || v > 0.97 ? 0.05 + 0.1 * noise2(x0 * 2.1, v * 9, 7) : 0);
+    const y = 0.30 + (y1 - 0.30) * Math.pow(c, round) - (v < 0.03 || v > 0.97 ? 0.05 + 0.1 * noise2(x0 * 2.1, v * 9, 7) : 0);
     return [x0 * (1 - 0.03 * (1 - ex)), Math.max(0.16 + 0.12 * noise2(x0 * 1.9, 4, 2), y), -flat * D * 0.5 * (1 + 0.05 * noise2(x0 * 1.1, a, 8))];
   }, { color: SNOW, kind: 'snow', word: C.ground, joint: j.hood, line: 'normal', double: true }).smooth(70);
 }
@@ -203,7 +203,7 @@ const D: Record<RollId, { p: Pivots; trim: string; top: number; bumps: [number, 
     for (const s of [-1, 1]) g.box(0.06, 0.5, 0.06, { ...BRASS }).move(-0.15 + s * 1.12 - (s > 0 ? 0.3 : 0), DECK, 0.7); g.rod([-1.27, DECK + 0.5, 0.7], [0.67, DECK + 0.5, 0.7], 0.025, { ...BRASS });
   } },
   // ── ンジャメナ: a small yellow railcar with a sun on its side, from very far away. p, q = the family
-  far: { p: { p: [-0.55, DECK + 0.32, 0.2], q: [0.45, DECK + 0.32, 0.2], a: [0, DECK, 0] }, trim: '#f0b83a', top: 2.7, bumps: [[-0.8, 2.6, 1.1], [0.8, 2.55, 1.1]], draw: (g, j) => {
+  far: { p: { p: [-0.55, DECK + 0.32, 0.2], q: [0.45, DECK + 0.32, 0.2], a: [0, DECK, 0] }, trim: '#f0b83a', top: 2.75, bumps: [[-1.0, 2.86, 1.3], [0.35, 2.98, 1.3], [1.2, 2.7, 1.2]], draw: (g, j) => {
     const h = 1.16; g.box(LONG - 0.06, 0.40, 1.62, { color: '#f0b83a', kind: 'wood', bevel: 0.03, line: 'bold' }).move(0, DECK, 0); g.box(LONG - 0.06, 0.24, 1.62, { color: '#f0b83a', kind: 'wood', bevel: 0.02 }).move(0, DECK + h - 0.2, 0);
     g.box(LONG - 0.2, h - 0.5, 0.03, { color: '#ffd98c', kind: 'emissive', line: 'thin' }).move(0, DECK + 0.38, -0.5); for (const x of [-LONG / 2 + 0.09, -0.06, LONG / 2 - 0.09]) for (const z of [-0.76, 0.76]) g.box(0.12, h - 0.4, 0.1, { color: '#f0b83a', kind: 'wood', bevel: 0.012 }).move(x, DECK + 0.38, z);
     const roof = (z: number): number => DECK + h + 0.02 + 0.22 * Math.cos((z / 0.98) * 1.35); g.sheet(3, 12, (u, v) => { const z = (v - 0.5) * 1.92; return [(0.5 - u) * (LONG + 0.18), roof(z), z]; }, { color: Q.gofun, kind: 'metal', double: true, line: 'bold' }); for (const s of [-1, 1]) g.plate([...Array.from({ length: 9 }, (_, i): V2 => { const z = lerp(-0.82, 0.82, i / 8); return [z, roof(z) - DECK - h]; }), [0.82, -0.02], [-0.82, -0.02]], 0.05, { color: '#f0b83a', kind: 'wood' }).rotY(Math.PI / 2).move(s * (LONG / 2 - 0.05), DECK + h, 0);
@@ -216,7 +216,7 @@ const D: Record<RollId, { p: Pivots; trim: string; top: number; bumps: [number, 
 const baked = new Map<RollId, Model>();
 export function model(id: RollId): Model {
   const old = baked.get(id); if (old) return old; const d = D[id], rig = rigOf(d.p), g = new Geo(31 + id.length), j = rig.id;
-  g.paint({ word: C[id], joint: j.root }); truck(g, j, d.trim); g.paint({ joint: j.body }); d.draw(g, j); hood(g, j, d.top, d.bumps);
+  g.paint({ word: C[id], joint: j.root }); truck(g, j, d.trim); g.paint({ joint: j.body }); d.draw(g, j); hood(g, j, d.top, d.bumps, id === 'far' ? 0.17 : 0.42);
   const m = { rig, geometry: g.bake() }; baked.set(id, m); return m;
 }
 /** Height of the car's top, for lights and steam. */
