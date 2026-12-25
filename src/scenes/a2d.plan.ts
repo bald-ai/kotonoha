@@ -31,7 +31,7 @@ export const SHOTS = {
   /** Two of her, side by side, and the fox between them. */
   twins: { look: [3.75, 1.02, -1.2], yaw: 0, pitch: 8, fov: 24, frame: [6.6, 3.72], parallax: 0.3, tall: { look: [3.75, 1.4, -1.2], frame: [4.6, 6.6] } },
   /** For the game that never ends: the clearing, the hill and the moon in one. */
-  play: { look: [1.6, 3.9, -4.5], yaw: 0, pitch: 10, fov: 24, frame: [24.4, 13.7], parallax: 0.5, tall: { look: [1.6, 5.4, -4.5], frame: [18.6, 28] } },
+  play: { look: [1.6, 3.9, -4.5], yaw: 0, pitch: 10, fov: 24, frame: [24.4, 13.7], parallax: 0.5, tall: { look: [2.6, 5.4, -4.5], frame: [18.6, 28] } },
   /** The picture for the wall. */
   moon: { look: [1.6, 5.2, -13], yaw: 0, pitch: 2, fov: 26, frame: [21.6, 12.15], parallax: 0.5, tall: { look: [1.6, 6.4, -13], frame: [18, 27] } },
 } satisfies Record<string, Shot> & { main: Shot };
@@ -60,7 +60,7 @@ export const AT = {
   /** a long low bridge, straight across the picture: whoever stands on it stands in a row */ bridge: [2.65, 0, -4.1] as V3,
   moss: [-2.7, 0, -0.5] as V3, chest: [-2.7, 0, -0.55] as V3, chestHer: [-0.95, 0.95] as V2, chestHim: [-4.5, 0, 0.15] as V3,
   /** where she stands, and where she stands as well */ twinA: [3.1, 0, -1.2] as V3, twinB: [4.4, 0, -1.2] as V3,
-  /** where the path goes on: what one clicks has to lie in the pictures `main` and `play` (their right edge is at x = 10.9 here) */ exit: [10.0, 0.9, 2.9] as V3, exitHer: [11.0, 2.9] as V2,
+  /** where the path goes on: what one clicks has to lie in the pictures `main` and `play` (their right edge is at x = 10.9 here) */ exit: [10.0, 0.9, 2.9] as V3, exitHer: [10.5, 2.9] as V2,
   /** the way she came: an arrow on a post beside the stall */ back: [-2.36, 0, 6.35] as V3, backHer: [-2.3, 7.1] as V2,
   /** on the hill: he sits in the middle of them */ top: [1.6, HILL.h, -15.2] as V3,
   /** where she looks at it all */ audience: [3.0, 0, -10.3] as V3,
@@ -97,11 +97,13 @@ export const sizeOf = (i: number): number => 1.42 + 0.11 * ((i * 7) % 4);
 export const WALK = {
   front: [[-11.4, 7.6], [-3.9, 7.6], [-3.6, 5.2], [6.6, 5.2], [6.6, 8.7], [-11.4, 8.7]] as V2[],
   gap: [[GAP_X - 1.1, 5.6], [GAP_X + 1.1, 5.6], [GAP_X + 1.1, 1.0], [GAP_X - 1.1, 1.0]] as V2[],
-  glade: [[-7.2, -7.6], [9.8, -7.6], [11.0, -3.0], [10.6, 2.0], [-5.6, 2.0], [-7.6, -1.6]] as V2[],
+  /** not behind the stems on the right: nobody would see her there */ glade: [[-7.2, -7.6], [9.7, -7.6], [10.2, -3.0], [10.3, 2.0], [-5.6, 2.0], [-7.6, -1.6]] as V2[],
   /** open when the stems have gone */ back: [[-6.0, -7.4], [9.6, -7.4], [8.2, -11.2], [-4.6, -11.2]] as V2[],
-  exit: [[9.6, 1.9], [10.6, 0.4], [13.0, 2.6], [12.6, 4.4], [10.4, 3.4]] as V2[],
+  exit: [[9.2, 1.9], [10.5, 0.6], [10.75, 1.9], [10.75, 3.5], [9.6, 3.3]] as V2[],
 } as const;
 
+/** The right border of the picture `play`, from the ground up: whoever clicks there means the way on, not the bamboo. x, y, z, size. */
+export const EDGE: readonly (readonly [number, number, number, number])[] = [[10.9, 0.4, 3.5, 0.95], [11.45, 0.8, 1.4, 1.05], [12.4, 1.0, -1.2, 1.25], [13.5, 1.2, -4.2, 1.4], [11.3, 2.7, 1.9, 1.2], [11.7, 4.9, 1.0, 1.45], [12.1, 7.6, 0, 1.7]];
 /** Height of the ground. */
 export function land(x: number, z: number): number {
   const dx = (x - HILL.x) / HILL.rx, dz = (z - HILL.z) / HILL.rz, q = dx * dx + dz * dz;

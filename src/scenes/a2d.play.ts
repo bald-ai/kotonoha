@@ -26,7 +26,7 @@ import { fireflies } from '../kit/nature';
 import { Glows } from './a2s3.crowd';
 import { easy } from './a2s4.things';
 import { Band } from './a2d.band';
-import { AT, BRIDGE, HILL, HIS_STEM, land, MOON, named, OWL, SEATS, SHOOT, sizeOf, STEMS, THINGS, WALK, type ShotName, type ThingId } from './a2d.plan';
+import { AT, BRIDGE, EDGE, HILL, HIS_STEM, land, MOON, named, OWL, SEATS, SHOOT, sizeOf, STEMS, THINGS, WALK, type ShotName, type ThingId } from './a2d.plan';
 import { Plates, type Row } from './a2d.plates';
 import { Sky } from './a2d.sky';
 import { looseLeaf, strayTail, Tanuki, Troop } from './a2d.tanuki';
@@ -41,6 +41,8 @@ const GLADE: MoodSpec = { ...DUSK, light: '#b4d0d4', shade: '#1f3c56', fog: '#2b
 /** The moon stands on the ground, and everything has a rim. */
 const MOONLIT: MoodSpec = { ...DUSK, light: '#ddcfa2', shade: '#2a4560', fog: '#40666a', sunYaw: 178, sunPitch: 22, wind: 0.12 };
 
+/** Heights of the spots on the border, from the top. */
+const RIM = [0.10, 0.25, 0.40, 0.54, 0.68, 0.82, 0.95] as const;
 const TA = 'た', v = new Vector3(), w3 = new Vector3();
 /** What the three frogs do not want: か no egg, え everything, る no leek. */
 const NOT: readonly (Top | null)[] = ['egg', null, 'leek'];
@@ -134,10 +136,16 @@ export class Play {
     ctx.interact({ id: 'chest', at: [AT.chest[0], 0.85, AT.chest[2]], r: 0.95, stand: AT.chestHer, priority: 0.05, when: at('lid'), use: () => this.lookInside() });
     ctx.interact({ id: 'him', at: this.him, lift: 0.6, r: 0.55, remote: true, when: () => this.hands && this.him.visible, use: () => this.tickle() });
     ctx.interact({ id: 'exit', at: AT.exit, r: 0.75, stand: AT.exitHer, label: 'The path goes on', when: () => this.hands && this.is('bow') && !this.toy.busy, use: () => this.leave() });
+    EDGE.forEach(([x, y, z, e], i) => ctx.interact({ id: `edge:${i}`, at: [x, y, z], r: e, stand: AT.exitHer, pointer: true, quiet: true, priority: -0.4, label: 'The path goes on', when: () => this.hands && this.is('found') && !this.toy.busy, use: () => this.leave() }));
+    // the same along the real border of the window, however wide it is
+    RIM.forEach((_, i) => { const pos = new Vector3(0, -40, 0); this.rim.push(pos); ctx.interact({ id: `rim:${i}`, at: { pos }, lift: 0, r: 1.15, stand: AT.exitHer, pointer: true, quiet: true, priority: -0.5, label: 'The path goes on', when: () => this.rimOn && this.hands && this.is('found') && !this.toy.busy, use: () => this.leave() }); });
     ctx.interact({ id: 'back', at: [AT.back[0], 0.95, AT.back[2]], r: 0.42, stand: AT.backHer, label: 'The way back', when: () => this.hands && !this.is('found'), use: () => { void g.turnBack(); } });
   }
   private readonly tops: Record<Top, Vector3[]> = { egg: [], leek: [] };
-  private squeak = 0; private head = 0;
+  private squeak = 0; private head = 0; private gate = 0;
+  /** Seven spots down the right border of the picture. Only there while that border lies beyond the end of the path: when the camera is near something else, the border means nothing. */
+  private readonly rim: Vector3[] = []; private rimOn = false; private readonly eye = new Vector3(); private readonly ray = new Vector3();
+  private border(): void { const a = this.ctx.app, x = a.width - Math.max(30, a.width * 0.028), o = this.eye, d = this.ray; a.cam.ray(x, a.height * 0.84, o, d); this.rimOn = d.z < -0.01 && o.x + d.x * ((2 - o.z) / d.z) > 10.6; if (this.rimOn) for (let i = 0; i < RIM.length; i++) { a.cam.ray(x, a.height * RIM[i], o, d); this.rim[i].copy(o).addScaledVector(d, 30); } }
 
   private ring(): void {
     const { g } = this; g.leaf({ sign: '竹', at: AT.leaf, lean: 1.1, size: 0.5, thing: 'leaf in the grass', when: () => this.is('met') });
@@ -484,6 +492,9 @@ export class Play {
     this.crab.body.point('body', [0, 0.124, 0.010], v); this.towel.position.copy(v); this.towel.rotation.set(-0.10 + this.crab.g.body.rx, this.crab.yaw + this.crab.g.body.ry, this.crab.g.body.rz);
     { const T = this.tail, w = this.twin; if (T.visible !== w.visible) T.visible = w.visible; if (w.visible) { this.wag = Math.max(0, this.wag - dt * 0.55); T.position.set(w.pos.x + 0.10, w.pos.y + 0.17, w.pos.z - 0.13); T.rotation.set(0, w.yaw, Math.sin(t * 2.1) * 0.07 + Math.sin(t * 17) * 0.32 * this.wag); } }
     if (this.leafOf.visible) { const b = this.g.fox.body; b.body.point('head', [0, 0.375, 0.115], v); this.leafOf.position.copy(v); this.leafOf.rotation.set(0.1, b.yaw, 0); }
+    if (this.is('found')) this.border();
+    // whoever walks to where the path goes on, goes on, however she got there
+    if (this.hands && this.is('found') && !this.toy.busy && !this.ctx.app.input.locked && !h.walking && h.pos.x > 10.1 && h.pos.z > 2.2) { this.gate += dt; if (this.gate > 0.7) { this.gate = -9; void this.leave(); } } else this.gate = 0;
     // lights: the lantern of the stall, the chest, the moon behind the hill
     const G = this.glows, F = this.flash; G.set(F[0], AT.lantern[0], AT.lantern[1], AT.lantern[2] + 0.3, 1.5, 0.45 * night * this.lamp.power * (0.94 + 0.06 * Math.sin(t * 7)));
     const c = AT.chest, q = this.shine; G.set(F[1], c[0], 0.95, c[2] - 0.05, 1.9 + 0.15 * Math.sin(t * 2.1), 0.42 * q, 1, 0.80, 0.42); { const n = this.toy.lamps, off = this.toy.gone; for (let i = 0; i < 10; i++) { const a = 0.35 + i * 0.27, R = 0.95 + 0.10 * Math.sin(i * 2.3) + off * (3 + i % 4), b = t * 0.9 + i * 1.7, on = i < n ? 1 - off : 0; G.set(F[3 + i], AT.count[0] - 0.25 - Math.cos(a) * R + 0.05 * Math.sin(b), 0.95 + Math.sin(a) * R * 0.95 + 0.05 * Math.cos(b * 1.3) + off * 1.5, AT.count[2] + 0.9, 0.30, on * (0.62 + 0.18 * Math.sin(b * 2.1)), 0.78, 1, 0.42); } } const m = this.sky.moon; G.set(F[2], MOON.x, this.sky.disc.position.y, MOON.z - 0.6, MOON.r * 2.2, 0.36 * m, 1, 0.90, 0.62);

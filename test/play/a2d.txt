@@ -32,5 +32,5 @@ until found
 wait 14
 use again
 wait 3
-use exit                      # and on, past the lamp
+tap 0.985,0.84                # the right border of the picture: that is where the path goes on
 expect left
