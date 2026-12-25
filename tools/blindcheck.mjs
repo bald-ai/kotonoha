@@ -3,6 +3,7 @@
 // every word painted on a canvas, turns every page of the notebook, and looks for a true Japanese sound that still stands there.
 //
 //   node tools/blindcheck.mjs --from /home/claude/playtests/mia/.heard.jsonl     only judges what a tester has really had on the screen (tools/play.mjs writes it)
+//                                   --again   the same texts through the blindfold as it is NOW
 //   tools/slot.sh node tools/blindcheck.mjs [--file dist/index.html] [--places 11] [--load save.json] [--shots dir] [--json file]
 //
 // Prints the words that were left alone although they could be Japanese (to be read by a person: "to", "no" and "me" are English here). Exit code 1 when one of
@@ -14,9 +15,9 @@ import { args, boot } from './chrome.mjs';
 import { root } from './build.mjs';
 import { climb } from './player.mjs';
 
-const o = args(), ENGLISH = new Set('a i me he she we be no so to go do on in an one ten here are more made take name same time home some gone done use sure men pen wine eye sea tea fire ripe side wide note page page game game came come late kimono tofu ramen tanuki'.split(' '));
+const o = args(), ENGLISH = new Set('a i me he she we be no so to go do on in an one ten here are more made take name same time home some gone done use sure men pen wine eye sea tea fire ripe side wide note page page game game came come late tofu ramen piano tomato banana pen santa opera sauna panda'.split(' '));
 const say = (...a) => console.log(...a), heard = new Map(), want = Number(o.places ?? 11); let been = 0, book = false;
-if (o.from) { for (const l of fs.readFileSync(String(o.from), 'utf8').trim().split('\n')) { const h = JSON.parse(l); heard.set(`${h.kind}|${h.from}|${h.box}`, h); } } else await listen();
+if (o.from) { for (const l of fs.readFileSync(String(o.from), 'utf8').trim().split('\n')) { const h = JSON.parse(l); if (o.again) h.to = h.kind === 1 ? sounds.encode(h.from) : sounds.prose(h.from); heard.set(`${h.kind}|${h.from}|${h.box}`, h); } } else await listen();
 const { WORDS, KANA } = await language(root), dict = new Set([...WORDS.map((w) => w.romaji.toLowerCase()), ...WORDS.flatMap((w) => w.romaji.toLowerCase().split(/[ -]/)), ...KANA.map((k) => k.romaji).filter(Boolean)]);
 const left = new Map(), all = [...heard.values()]; let n = 0;
 for (const h of all) { if (h.kind === 1) n++; for (const w of h.to.toLowerCase().split(/[^a-zāīūēō']+/)) if (w && (dict.has(w) || (h.kind !== 0 && sounds.run(w)))) { const e = left.get(w) ?? { word: w, times: 0, where: h }; e.times++; left.set(w, e); } }
@@ -41,7 +42,9 @@ async function listen() {
   clearInterval(every); await take('climb');
   try {
   // the notebook, every page
-  await page.keyboard.press('KeyB').catch(() => {}); await b.step(1); await page.waitForTimeout(900);
+  for (let t = 0; !(await page.locator('.nb-book').count()); t++) { if (t > 30) throw new Error('it does not open'); await b.step(1); await page.locator('[data-k="book"]').click({ timeout: 2000 }).catch(() => {}); await b.step(0.3); await page.waitForTimeout(400); }
+  await b.step(1); await page.waitForTimeout(900);
+  for (let t = 0; t < 40; t++) { const prev = page.locator('[data-k="option:prev"]:not([disabled])'); if (!(await prev.count())) break; await prev.click({ timeout: 5000 }).catch(() => {}); await b.step(0.9); await page.waitForTimeout(650); }
   for (let i = 0; i < 60; i++) { await take('notebook'); if (i < 14) await shot(`book-${String(i).padStart(2, '0')}`); const next = page.locator('[data-k="option:next"]:not([disabled])'); for (const w of await page.locator('.nb-page.l .nb-word').all()) { await w.click({ timeout: 2000 }).catch(() => {}); await b.step(0.1); } if (!(await next.count())) break; await next.click({ timeout: 5000 }).catch(() => {}); await b.step(0.9); await page.waitForTimeout(650); }
   await take('notebook'); book = true;
   } catch (e) { say(`the notebook was not read to its end: ${e.message.split('\n')[0]}`); }

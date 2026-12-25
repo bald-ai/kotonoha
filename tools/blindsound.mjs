@@ -11,8 +11,11 @@
 const ONSET = { '': 'l', k: 'pl', g: 'bl', s: 'tr', z: 'dr', t: 'kl', d: 'gl', n: 'sm', h: 'cr', b: 'gr', p: 'scr', m: 'sp', y: 'sl', r: 'st', w: 'sn', v: 'thr' };
 const VOWEL = { a: 'u', i: 'o', u: 'e', e: 'a', o: 'i' }, LONG = { ā: 'ū', ī: 'ō', ū: 'ē', ē: 'ā', ō: 'ī' };
 const FINAL = 'x';
-/** Names that are Japanese words, in the English lines too: otherwise Gama's name would give away how がま sounds. */
-export const NAMES = ['tegami', 'kotonoha', 'koishi', 'nagi', 'gama', 'kachi', 'chika', 'moka', 'taro'];
+/**
+ * Names that are Japanese words, in the English lines too: otherwise Gama's name would give away how がま sounds. The same for words that English has borrowed: who
+ * reads "origami" under おりがみ knows four sounds at once. (A real beginner has this help; behind the blindfold it is gone.)
+ */
+export const NAMES = ['tegami', 'kotonoha', 'koishi', 'nagi', 'gama', 'kachi', 'chika', 'beru', 'moka', 'taro', 'tanuki', 'kimono', 'origami', 'sushi', 'samurai', 'futon', 'haiku', 'soba', 'ninja', 'karate', 'miso', 'wasabi', 'tsunami', 'manga', 'emoji', 'bonsai', 'karaoke', 'mon', 'cha', 'hashi', 'kami'];
 
 /** The whole blindfold as ONE function without anything around it, so that it can be sent into a page. Returns { encode, decode, prose, table }. */
 export function cipher(ONSET, VOWEL, LONG, FINAL, NAMES) {
