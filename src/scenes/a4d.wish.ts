@@ -39,7 +39,7 @@ export class Wishes {
     const g = new Geo(70), r = 0.16, pts: V2[] = []; for (const [cx, cy, a] of [[W / 2 - r, H / 2 - r, 0], [r - W / 2, H / 2 - r, 90], [r - W / 2, r - H / 2, 180], [W / 2 - r, r - H / 2, 270]] as const) { if (a === 270) pts.push([-0.13, -H / 2], [0.03, -H / 2 - 0.22], [0.06, -H / 2]); for (let i = 0; i <= 5; i++) { const b = ((a + i * 18) * Math.PI) / 180; pts.push([cx + Math.cos(b) * r, cy + Math.sin(b) * r]); } }
     g.paint({ kind: 'paper', color: '#fbf4e2', word: C.table, line: 'bold' }); g.plate(pts, 0.03, {});
     this.plate = ctx.prop(g, { shadow: false, material: paper }); this.plate.visible = false; this.signs = ink.signs(ctx, 2); for (let i = 0; i < 2; i++) this.signs.add('ー', { position: [0, -90, 0], size: 0.01, style: 'ink', color: i ? INK.red : INK.black, opacity: 0 });
-    ctx.interact({ id: 'wish', at: { position: this.plate.position }, lift: 0, r: 0.5, remote: true, quiet: true, priority: 0.2, when: () => this.on && !!this.now && this.up > 0.5, use: () => { const w = this.now; if (!w) return; this.wob = 1; audio.sfx('page', { gain: 0.4 }); pick(w.who); } });
+    ctx.interact({ id: 'wish', not: false, at: { position: this.plate.position }, lift: 0, r: 0.5, remote: true, quiet: true, priority: 0.2, when: () => this.on && !!this.now && this.up > 0.5, use: () => { const w = this.now; if (!w) return; this.wob = 1; audio.sfx('page', { gain: 0.4 }); pick(w.who); } });
   }
   get left(): boolean { return this.done < WISHES.length; }
   /** Which one is next, for the fox. */ get next(): Wish | null { return this.now; }

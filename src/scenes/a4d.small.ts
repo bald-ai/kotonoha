@@ -38,7 +38,7 @@ export function small(ctx: SceneCtx, g: Stage, play: Play): void {
   let mine = 0; const F = HOUSE.floor, calm = (): boolean => !play.busy;
   const says = (a: Answer): void => {
     const q = 'position' in a.at ? a.at.position : 'pos' in a.at ? a.at.pos : null, at: [number, number, number] = q ? [q.x, q.y + (a.lift ?? 0), q.z] : [...(a.at as V3)];
-    ctx.interact({ id: a.id, at: a.at as V3, lift: a.lift ?? 0, r: a.r, remote: true, quiet: true, priority: -(a.low ?? 0.3), when: () => calm() && (a.when?.() ?? true), use: () => {
+    ctx.interact({ id: a.id, at: a.at as V3, lift: a.lift ?? 0, r: a.r, remote: true, quiet: true, priority: -(a.low ?? 0.3), not: false, when: () => calm() && (a.when?.() ?? true), use: () => {
       if (q) { at[0] = q.x; at[1] = q.y + (a.lift ?? 0); at[2] = q.z; } a.act(); const h = ctx.player, m = ++mine; if (!h.walking) h.lookAt(at); g.fox.look(at); void ctx.wait(1.8).then(() => { if (m === mine && !ctx.gone) h.lookAt(null); }); const l = a.line?.(); if (l) void g.tell(l);
     } });
   };
