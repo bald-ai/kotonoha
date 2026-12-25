@@ -86,4 +86,4 @@ pic.d4song.a | Nobody remembers who started it.
 | 7 | 休みました, のみましょう (not のみました) | everybody wakes; fifteen cups | `d4.rest` `d4.gone` |
 | 8 | sentences with が | the table is an instrument, and eleven of them have a wish | `d4.wish` `d4.wishes` |
 
-Wishes, in this order: 石が たたきます · 子が おどります · モカが のみます · ねこが 休みます · がまが わらいます · かちが たべました · チカが 言いません · 日が 見ます · 月が のみません · やかんが 開けました · みんなで うたいましょう. All of them come out of `flag()` in `src/lang/till.ts`.
+Wishes, in this order: 石が たたきます · 子が おどります · モカが のみます · ねこが 休みます · がまが わらいます · かちが たべました · チカは 言いません · 日が 見ます · 月は のみません · やかんが 開けました · みんなで うたいましょう. All of them come out of `flag()` in `src/lang/till.ts`.

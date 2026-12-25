@@ -116,10 +116,10 @@ export class Till {
     for (const s of [-1, 1]) { g.sphere(0.066, { seg: 8 }).scale(1.35, 0.95, 0.9).rotZ(s * 0.25).move(s * (half - 0.05), cy + 0.68, -0.14); g.sphere(0.045, { seg: 7 }).move(s * (half + 0.035), cy + 0.755, -0.14); g.cone(0.016, 0.05, { sides: 5, color: deep }).rotZ(-s * Math.PI / 2).move(s * (half + 0.075), cy + 0.755, -0.14); g.box(0.11, 0.016, 0.05).rotZ(-s * 0.4).move(s * (half - 0.15), cy + 0.68, -0.14); }
     this.body = ctx.prop(g);
     for (const w of [this.stem, this.tail]) w.mesh = this.drum(w.w, w.x);
-    this.who.mesh = this.drum(this.who.w, this.who.x); { const b = new Geo(6); b.paint({ kind: 'metal', color: brass, word: C.till, line: 'use' }); for (const s of [-1, 1]) b.box(0.10, 0.98, 0.86, { bevel: 0.04 }).move(s * 1.12, 0.34, -0.02); b.box(2.30, 0.07, 0.42, { bevel: 0.02 }).move(0, T.cy + 0.44, -0.16); b.box(2.40, 0.24, 0.98, { bevel: 0.03, kind: 'wood', color: dark }).move(0, 0.10, -0.05); this.wing = ctx.prop(b); }
+    this.who.mesh = this.drum(this.who.w, this.who.x); { const b = new Geo(6); b.paint({ kind: 'metal', color: brass, word: C.till, line: 'use' }); for (const s of [-1, 1]) b.box(0.10, 0.98, 0.86, { bevel: 0.04 }).move(s * 1.12, 0.34, -0.02); b.box(2.30, 0.07, 0.42, { bevel: 0.02 }).move(0, T.cy + 0.44, -0.16); b.box(2.40, 0.24, 0.98, { bevel: 0.03, kind: 'wood', color: dark }).move(0, 0.10, -0.05); this.wing = ctx.prop(b, { shadow: false }); }
     const c = new Geo(7); c.paint({ kind: 'metal', color: brass, word: C.till, line: 'use' }); c.cyl(0.10, 0.10, 0.22, { sides: 12 }).rotZ(-Math.PI / 2).move(0, 0, 0); c.beam([0.2, 0, 0], [0.2, 0.52, 0], 0.08); c.rod([0.2, 0.5, 0], [0.46, 0.5, 0], 0.035); c.sphere(0.095, { kind: 'wood', color: '#b5452a' }).move(0.46, 0.5, 0);
-    this.crank = ctx.prop(c); this.crank.rotation.x = -0.5;
-    const b = new Geo(8); b.paint({ kind: 'metal', color: '#e7bd58', word: C.till }); b.lathe([[0.0, 0.17], [0.09, 0.155], [0.14, 0.10], [0.17, 0.02], [0.175, 0]], { sides: 18 }); b.sphere(0.03).move(0, 0.18, 0); this.bell = ctx.prop(b);
+    this.crank = ctx.prop(c, { shadow: false }); this.crank.rotation.x = -0.5; // (no shadows here: whatever turns would have the whole shadow map drawn again in every frame)
+    const b = new Geo(8); b.paint({ kind: 'metal', color: '#e7bd58', word: C.till }); b.lathe([[0.0, 0.17], [0.09, 0.155], [0.14, 0.10], [0.17, 0.02], [0.175, 0]], { sides: 18 }); b.sphere(0.03).move(0, 0.18, 0); this.bell = ctx.prop(b, { shadow: false });
     const p = new Geo(9); p.paint({ kind: 'paper', color: '#fbf4e2', line: 'bold' }); p.box(1, 0.70, 0.03).move(0, -0.31, 0); this.plate = ctx.prop(p, { shadow: false, material: this.bright }); this.plate.visible = false;
     const I = (id: Hit, w: Wheel) => ctx.interact({ id: `till:${id}`, at: { position: this.spots[id] }, lift: 0, r: 0.62, remote: true, quiet: true, priority: 0.5, when: () => this.free() && (id !== 'who' || this.open > 0.5), use: () => this.press(id) });
     I('stem', this.stem); I('tail', this.tail); I('who', this.who); for (const h of ['stem', 'tail', 'who'] as const) this.defs[h] = ctx.items.get(`till:${h}`)!.def as { label?: string };
@@ -148,7 +148,7 @@ export class Till {
   private drum(w: number, x: number): Mesh {
     const d = new Geo(4); d.paint({ kind: 'paper', color: '#fbf3df', word: C.till, line: 'thin' });
     const r = T.r / Math.cos(Math.PI / 8); d.prism(8, r, w, { flat: true }).rotY(Math.PI / 8).move(0, -w / 2, 0).rotZ(Math.PI / 2); d.paint({ kind: 'metal', color: '#c08a34' }); for (const s of [-1, 1]) { d.cyl(T.r + 0.07, T.r + 0.07, 0.07, { sides: 24 }).move(0, -0.035, 0).rotZ(Math.PI / 2).move(s * (w / 2 + 0.03), 0, 0); }
-    const m = this.ctx.prop(d, { material: this.bright }); void x; return m;
+    const m = this.ctx.prop(d, { material: this.bright, shadow: false }); void x; return m;
   }
   /** Writes the faces of the wheels anew after something has come loose. `stem`, `tail`: what comes to the front. */
   lay(stem?: string, tail?: Tail): void {

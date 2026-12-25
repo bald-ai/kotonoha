@@ -16,7 +16,7 @@ out vec2 vP; out float vK; out float vDep; out vec2 vS;
 void main() {
   int i = int(iB.x + .5); float on = uOn[i >> 2][i & 3]; vK = on; vP = vec2(position.x, position.y); vS = vec2(iB.y, iB.y * 7.1);
   vec3 r = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]); float up = position.y * iA.w * (.35 + .65 * on), lean = uWind.x * uWind.y * .22 * position.y * position.y * iA.w;
-  vec3 p = iA.xyz; p.y += uUp[i >> 2][i & 3]; vec4 q = viewMatrix * vec4(p + r * (position.x * iA.w * .42 + lean) + vec3(0., up, 0.), 1.); vDep = -q.z; gl_Position = on < .01 ? vec4(2., 2., 2., 1.) : projectionMatrix * q;
+  vec3 p = iA.xyz; p.y += uUp[i >> 2][i & 3]; vec4 q = viewMatrix * vec4(p + r * (position.x * iA.w * .30 + lean) + vec3(0., up, 0.), 1.); vDep = -q.z; gl_Position = on < .01 ? vec4(2., 2., 2., 1.) : projectionMatrix * q;
 }`;
 const F = /* glsl */ `
 precision highp float;
@@ -28,7 +28,7 @@ void main() {
   float y = vP.y, t = uTime * .16, s = vS.x; vec2 n1 = textureLod(uNoise, vec2(s * .37 + vP.x * .10, y * .34 - t * .62 + s), 0.).rg - .5, n2 = textureLod(uNoise, vec2(s * .71 + vP.x * .34, y * .95 - t * 1.35 + s * 3.), 0.).rg - .5;
   float x = vP.x + n1.x * 1.15 * smoothstep(.02, .75, y) + n2.x * .34 * smoothstep(.1, .8, y), w = mix(.23, .09, smoothstep(0., .22, y)) + .20 * smoothstep(.25, .75, y) * (.6 + n1.y);
   float d = 1. - abs(x) / max(w, .02), a = smoothstep(-.05, .62, d) * smoothstep(1., .42, y + n2.y * .30) * smoothstep(0., .05, y), hole = smoothstep(.30, .62, n2.y + .5 + y * .22); a *= mix(1., .45, hole * smoothstep(.2, .6, y));
-  float rim = smoothstep(.55, .10, d) * smoothstep(-.02, .12, d); vec3 C = mix(vec3(.985, .965, .95), uSunK.rgb, .30 + .60 * rim * uSunK.a); a *= vK * (.70 + .24 * rim);
+  float rim = smoothstep(.55, .10, d) * smoothstep(-.02, .12, d); vec3 C = mix(vec3(.985, .965, .95), uSunK.rgb, .30 + .60 * rim * uSunK.a); a *= vK * (.40 + .30 * rim);
   o = vec4(C * a, a);
 }`;
 export class Steam {
