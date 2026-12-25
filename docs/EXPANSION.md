@@ -788,6 +788,13 @@ Walks beside her. It likes the staircase in the air best and stays on one stone 
 
 **The hook.** *The weather house is two drops of rain away from being a power station.*
 
+*Built since 25 December, 03:00 (`src/scenes/a2e.*`, rules of the valley `a2e.valley.ts` with `test/a2e.test.mjs`, lines in `docs/acts/detours.md`). Different from the plan, and why:*
+- *The dolls hang on a line across the yard, against the storm, each with its own hole in the clouds above it: blue night in a white picture, doll by doll. On every skirt stands はれ. She gets one step further with each.*
+- *Stove and chimney stand against the house; the chimney goes past the girl's room, so the drum gets hot. One picture (`house`) holds pot, room, window, socket and roof sign.*
+- *Every answer can be read somewhere: 雲 雪 雫 on a scroll beside the stove, 雷 on father's drum, 電 with でんき under it on the post, てんき on the roof. The last puzzle is to compare two words.*
+- *The cat stays with the girl; its tail gets longer until it reaches the socket. Father's trousers are made of the same stuff as her skirt.*
+- *The valley stands on a low table and has a drawer with ten jars, one sign each (only those she has), instead of a pot. After the light `line` is the home picture: house below, star on the top.*
+
 **When she arrives.** The storm after the fireworks. On a rock above the river, half way to the snow, a crooked house with one huge chimney, all paper and ink. Rain as long strokes across everything. Under the eaves a row of white cloth dolls swings in the wind, upside down. Behind the house, up the black mountain, goes a line of poles with lamps, and not one of them burns.
 
 **When it is in colour: the picture for the wall.** Night, washed clean. The house leans on its rock like somebody listening. Out of its chimney rises a single thundercloud, not larger than a sofa, violet and gold, asleep; its tail hangs down over the roof, and at the end of the tail begins a string of lights. A hundred lamps go up into the mountain, bend after bend, until the last one is a star. In the window sits a girl with a drum on her knees and does not hold her ears any more.
