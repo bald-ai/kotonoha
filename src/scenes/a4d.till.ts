@@ -19,7 +19,7 @@ import { Geo, TAU, clamp, curve } from '../kit/geo';
 import { toRomaji } from '../lang';
 import { flag, GUESTS, STEMS, type Tail } from '../lang/till';
 import { icon, P_INK, type Icon } from './a4d.icons';
-import { C, NEAR, TILL as T, type StemId } from './a4d.plan';
+import { C, NEAR, NEAR_TALL, TILL as T, type StemId } from './a4d.plan';
 
 const INK = P_INK.black, RED = P_INK.red;
 /** One face of a wheel: a picture, a word, and the small signs that say how its kanji is read. */
@@ -126,16 +126,17 @@ export class Till {
     ctx.interact({ id: 'till:bell', at: { position: this.spots.bell }, lift: 0, r: 0.2, remote: true, quiet: true, priority: 0.8, when: () => this.free() && this.toy, use: () => { this.bob = 1; audio.sfx('ding', { gain: 0.8, pan: 0.2 }); this.flip(); } });
     ctx.interact({ id: 'till:crank', at: { position: this.spots.crank }, lift: 0, r: 0.48, remote: true, quiet: true, priority: 0.6, when: () => this.free(), use: () => { void this.pull(); } });
     ctx.interact({ id: 'till:flag', at: { position: this.plate.position }, r: 0.42, remote: true, quiet: true, priority: 0.3, when: () => this.plate.visible && this.up > 0.6 && this.free(), use: () => { this.bob = 0.6; audio.sfx('page', { gain: 0.4 }); } }); this.flagDef = ctx.items.get('till:flag')!.def as { label?: string };
-    this.wide(0); this.lay();
+    this.wide(0); this.lay(); ctx.on('resize', () => { this.set(); });
   }
   /** How large it is now. */ get size(): number { return at.k; }
   readonly spots = { stem: new Vector3(), tail: new Vector3(), who: new Vector3(), bell: new Vector3(), crank: new Vector3() };
   /** Which of its two places it stands in. */ near = false;
   /** Puts it there at once (the camera cuts in the same moment). `sunk`: 1 = still under the lower edge of the picture. */
+  private get tall(): boolean { return this.ctx.cam.wide < 0.85; }
   stand(near: boolean, sunk = 0): void { this.near = near; this.sunk = sunk; if (near) this.blank(); this.set(); }
   private sunk = 0; /** the flag comes out on top (far), or on the right side, over the empty snow (near) */
   private set(): void {
-    const n = this.near, o = this.open; at.k = n ? NEAR.k : 1; at.x = n ? NEAR.x + (NEAR.x3 - NEAR.x) * o : T.at[0]; at.y = n ? T.at[1] - this.sunk * 0.9 : T.at[1]; at.z = n ? NEAR.z : T.at[2];
+    const n = this.near, o = this.open, N = this.tall ? NEAR_TALL : NEAR; at.k = n ? N.k : 1; at.x = n ? N.x + (N.x3 - N.x) * o : T.at[0]; at.y = n ? T.at[1] - this.sunk * 0.9 : T.at[1]; at.z = n ? N.z : T.at[2];
     const k = at.k, w = T.who + (1 - o) * 1.6, go = (m: Mesh, x: number, y: number, z: number, sx = 1): void => { m.position.set(at.x + x * k, at.y + y * k, at.z + z * k); m.scale.set(k * sx, k, k); }, S = this.spots, sp = (v: Vector3, x: number, y: number, z: number): void => { v.set(at.x + x * k, at.y + y * k, at.z + z * k); };
     go(this.body, 0, 0, 0); go(this.stem.mesh, T.stem, T.cy, T.cz); go(this.tail.mesh, T.tail, T.cy, T.cz); go(this.who.mesh, w, T.cy, T.cz, Math.max(0.05, o)); go(this.wing, w, 0, 0, Math.max(0.05, o)); go(this.crank, T.w / 2 + 0.06, T.cy, T.cz); go(this.bell, 1.12, T.cy + 0.57, -0.12);
     sp(S.stem, T.stem, T.cy + 0.02, T.cz + T.r); sp(S.tail, T.tail, T.cy + 0.02, T.cz + T.r); sp(S.who, T.who, T.cy + 0.02, T.cz + T.r); sp(S.bell, 1.12, T.cy + 0.68, -0.12); sp(S.crank, T.w / 2 + 0.36, T.cy + 0.28, T.cz);
@@ -209,7 +210,7 @@ export class Till {
     this.plate.visible = true; this.up = 0.35; this.rise = 6; this.shownFor = who ? 2.4 : 3.6; this.flagY();
   }
   private flagY(): void {
-    const f = this.near ? at.k * 0.90 : 1, long = this.len * 0.40 + 0.35, x = this.near ? at.x + at.k * 2.35 + (long * f) * (this.up - 0.5) : at.x - 0.1, h = this.near ? at.y + 0.60 * at.k : at.y + T.cy + 0.18 + this.up * 0.74, z = at.z - 0.24 * at.k, sway = Math.sin(this.swing) * 0.03 * this.bob;
+    const side = this.near && !this.tall, f = this.near ? at.k * (side ? 0.90 : 0.78) : 1, long = this.len * 0.40 + 0.35, x = side ? at.x + at.k * 2.35 + (long * f) * (this.up - 0.5) : at.x - 0.1 * at.k - (this.near ? 0.9 * at.k * this.open : 0), h = side ? at.y + 0.60 * at.k : at.y + (T.cy + 0.18 + this.up * 0.74) * at.k, z = at.z - 0.24 * at.k, sway = Math.sin(this.swing) * 0.03 * this.bob;
     this.plate.position.set(x, h, z); this.plate.rotation.z = sway; this.plate.scale.set(long * f, f, f); put[4] = 0; put[5] = 0; put[6] = Math.sin(sway / 2); put[7] = Math.cos(sway / 2); put[2] = z + 0.025 * f;
     for (let i = 0; i < this.len + this.small.length; i++) { const s = i >= this.len, k = s ? this.small[i - this.len] : i; put[0] = x + (k - (this.len - 1) / 2) * 0.40 * f; put[1] = h - 0.03 * f + (s ? 0.25 * f : 0) + sway * (put[0] - x); put[3] = (s ? 0.135 : 0.40) * f; this.flagSigns.put(s ? 18 + i - this.len : i, put); }
   }
