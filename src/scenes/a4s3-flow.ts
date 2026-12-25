@@ -60,7 +60,7 @@ export class Evening {
   private plankUp: ReturnType<SceneCtx['nav']['area']>;
 
   constructor(readonly ctx: SceneCtx, readonly f: Fireside) {
-    const g = this.g = stage(ctx, { warm: '火日水女箸橋言葉手紙犬花心', card: 'later' }), { three } = f; this.her = ctx.player as Courier; teach(this.her);
+    const g = this.g = stage(ctx, { warm: '火日水女箸橋言葉手紙犬花心', card: 'later' }), { three } = f; g.full = () => !!this.held || this.carrying; this.her = ctx.player as Courier; teach(this.her);
     this.cuts = new Cuts(ctx, f.writing, [[-0.26, 0, 2.74]], CHAN.koishi);
     this.say = { nagi: g.speaker({ id: 'nagi', name: 'Nagi', folk: 'river', at: { pos: three.nagi.pos, lift: 1.62 } }), beru: g.speaker({ id: 'beru', name: 'Beru', folk: 'lantern', at: { pos: three.beru.pos, lift: 1.80 } }) };
     this.plankUp = this.floors(); this.things(); this.hints();

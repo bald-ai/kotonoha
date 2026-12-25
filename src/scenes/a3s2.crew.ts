@@ -40,7 +40,7 @@ export class Town {
   hand: Held | null = null;
   private readonly voices: Partial<Record<Who, Voice>> = {};
   constructor(readonly ctx: SceneCtx, readonly env: Envelope, readonly goodsOf: MarketSet) {
-    this.g = stage(ctx, { card: 'later', sheets: 14, signs: 40, ground: 'snow', warm: '休木人大中小夜' });
+    this.g = stage(ctx, { card: 'later', sheets: 14, signs: 40, ground: 'snow', warm: '休木人大中小夜' }); this.g.full = () => this.hand !== null;
   }
   async people(): Promise<void> {
     const { ctx } = this, add = (id: Who, look: LanternLook): void => { const a = new LanternOne(look, id); ctx.actor(a, [0, -40, 0]); this.cast[id] = a; };

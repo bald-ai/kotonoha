@@ -133,7 +133,7 @@ export class Play {
     { const d = new Geo(8); d.lathe([[0, 0], [0.09, 0.03], [0.155, 0.13], [0.14, 0.27], [0.06, 0.37], [0, 0.39]], { sides: 12, kind: 'matte', color: '#8a4f2c', word: 63, line: 'bold' }).scale(1, 1, 0.55).move(0, -0.18, 0); this.seed = ctx.prop(d, { shadow: false }); this.seed.visible = false; }
     this.text.lid.set('春'); this.lidText();
     const by = land(AT.bed[0], AT.bed[2]);
-    ctx.interact({ id: 'bed', at: [AT.bed[0], by + 0.15, AT.bed[2]], r: 0.95, stand: [AT.bed[0] - 0.55, AT.bed[2] + 1.75], priority: -0.1, when: () => !this.s.planted && !this.bedBusy && this.reach('A'), use: () => this.sow() });
+    ctx.interact({ id: 'bed', at: [AT.bed[0], by + 0.15, AT.bed[2]], r: 0.95, stand: [AT.bed[0] - 0.55, AT.bed[2] + 1.75], priority: -0.1, when: () => !this.s.planted && !this.bedBusy && this.reach('A'), not: () => (this.s.planted ? 'not.4-1.bed' : null), use: () => this.sow() });
 
     // ---- the fruit
     { const h = new SGeo(9); persimmon(h); this.fruit = ctx.prop(new Geo(9).box(0.01, 0.01, 0.01) && h.bake(), { shadow: 'live' }); this.fruit.visible = false; }

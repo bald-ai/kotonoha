@@ -57,7 +57,7 @@ export class Play {
   // ───────────────────────────────────────── what can be touched
 
   build(): void {
-    const { ctx, g, so, m, src, taro, pr } = this.p, nav = ctx.nav, I = ctx.interact.bind(ctx);
+    const { ctx, g, so, m, src, taro, pr } = this.p, nav = ctx.nav, I = ctx.interact.bind(ctx); g.full = () => so.held !== null || this.heart;
     // the four sources
     I({ id: 'taro', at: taro, lift: 0.36, r: 0.6, when: () => this.free && !this.heart && !this.up, near: 1.0, use: () => this.source('ワン') });
     for (const [id, s] of [['barrel', 'ゴロ'], ['wheel', 'グル'], ['ice', 'キラ']] as const) I({ id, at: src.at[id].mid, r: id === 'wheel' ? 0.9 : 0.75, stand: src.at[id].stand, when: () => this.free && !this.up, use: () => this.source(s) });

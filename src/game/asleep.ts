@@ -43,7 +43,7 @@ export function installAsleep(app: App, game: Game): (x: number, y: number) => A
   /** What it says itself, or what answers.ts says for it. undefined = nothing special. */
   const own = (i: Interactable): Not => {
     const n = i.def.not; if (n !== undefined) return typeof n === 'function' ? n() : n; const t = ANSWERS[app.ctx!.id], g = game.stage; if (!t || !g) return undefined;
-    const e = t[i.id] ?? t[i.id.slice(0, i.id.indexOf(':') + 1)]; return typeof e === 'function' ? e(g, i) : e;
+    const e = t[i.id] ?? t[i.id.slice(0, i.id.indexOf(':') + 1)] ?? t[i.id.replace(/\d+$/, '')]; return typeof e === 'function' ? e(g, i) : e;
   };
   /** The first one under the pointer that has something to say, and what. */
   const find = (x: number, y: number): { i: Interactable; not: Not; at: Vector3 } | null => {

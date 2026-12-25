@@ -49,7 +49,7 @@ export class Market implements Pack {
     const me = gift();
     this.env = envelope(me.name, { override: me.kana });
     this.goods = marketSet(this.env.name, 'spine');
-    this.g = stage(ctx, { card: 'later', sheets: 24, signs: 150, warm: '火水木山口名夕光売言読' });
+    this.g = stage(ctx, { card: 'later', sheets: 24, signs: 150, warm: '火水木山口名夕光売言読' }); this.g.full = () => this.hand !== null;
     this.small = ctx.geo(200); this.ink = ink.signs(ctx, 96); this.called = new Called(this);
   }
   take(p: Pack): void { Object.assign(this, p); }
