@@ -1200,4 +1200,99 @@ tools/slot.sh node tools/audio-chrome.mjs --cpu [--tour]   the real engine in Ch
 ```
 How to read the picture: blue = what she hears (line: 3 s, thin: 0.4 s), orange = the music alone, green band = −20 to −16 LUFS, red words = cues. Below, every effect as a dot: red = louder than the music around it, blue = far below it. At the bottom the spectrum. `audio-hear` runs `src/audio/index.ts` unchanged on a small Web Audio machine (tools/audio-web.mjs), with a worker that costs what it really costs, so what comes too late there comes too late for her.
 
+## How loud every place is
+
+Measured on 25 December 2026, commit 3efed1a6, with `tools/audio-hear.mjs`: the real sound module plays the diary of a whole play-through, without a browser. The diaries of II-D and III-D are from that morning; those of the other places from the evening of the 24th, so a sound that a scene has got since is not in them. The peak is measured at half the sample rate and is up to 1.5 dB too high: the highest one (III-2) is −2.3 dB at the full rate.
+
+| place | minutes | whole, LUFS | loudest 3 s | peak, dB | gaps | sounds that came too late | silence on purpose |
+|---|---|---|---|---|---|---|---|
+| Prologue | 2.2 | -21.4 | -14.7 | -5.0 | 0 | 0 | 3 s after the page is gone |
+| I-1 | 6.6 | -19.2 | -14.6 | -1.9 | 0 | 0 |  |
+| I-2 | 6.6 | -20.9 | -15.5 | -2.4 | 0 | 0 |  |
+| I-3 | 7.3 | -19.5 | -14.1 | -1.8 | 0 | 0 |  |
+| I-4 | 8.9 | -19.8 | -15.2 | -1.6 | 0 | 0 |  |
+| I-5 | 9.8 | -19.2 | -14.7 | -2.3 | 0 | 0 |  |
+| II-1 | 8.5 | -19.1 | -15.3 | -2.5 | 0 | 0 |  |
+| II-2 | 11.7 | -20.2 | -16.1 | -2.7 | 0 | 0 |  |
+| II-3 | 9.9 | -19.9 | -15.1 | -2.2 | 0 | 0 | the dark minute: only water |
+| II-D | 8.6 | -20.8 | -15.7 | -2.4 | 0 | 0 | when he hides, the tune stops in the middle of a bar; the empty chest |
+| II-4 | 6.8 | -19.6 | -15.7 | -1.5 | 0 | 0 |  |
+| II-F | 3.8 | -18.5 | -15.3 | -2.0 | 0 | 0 |  |
+| III-1 | 9.0 | -18.5 | -14.4 | -2.2 | 0 | 0 |  |
+| III-2 | 9.4 | -18.7 | -14.8 | -0.8 | 0 | 0 |  |
+| III-3 | 10.3 | -22.2 | -16.8 | -2.4 | 0 | 0 | no music until the heart beats; nothing at all between its two beats |
+| III-4 | 18.7 | -18.6 | -14.7 | -3.1 | 0 | 20 | before her name, and before the lights |
+| III-D | 8.7 | -18.6 | -14.8 | -3.4 | 0 | 1 | above the clouds: only the wheels |
+| IV-1 | 7.2 | -20.5 | -15.1 | -1.9 | 0 | 0 |  |
+| IV-2 | 11.9 | -19.4 | -14.2 | -1.9 | 0 | 0 |  |
+| IV-3 | 12.1 | -19.4 | -15.2 | -1.6 | 0 | 0 |  |
+| IV-4 | 6.4 | -19.5 | -15.6 | -3.2 | 0 | 1 | between the scenes of the last evening; before 大好き |
+
+**The same in real Chrome** (`tools/audio-chrome.mjs --log`, 48 kHz, with the sound of commit cc46ee55, on a machine with twenty other jobs; its clock of the sound ran slower than the wall there, so a second of these is not quite a second):
+
+| place | Chrome, LUFS / loudest 3 s / peak | without a browser |
+|---|---|---|
+| I-1, first 120 s | −21.6 / −17.3 / −2.8, 0 gaps | −21.0 / −16.9 / −2.1 |
+| III-4, first 120 s | −18.3 / −15.4 / −1.9, 1 rest | −18.9 / −15.5 / −3.7 |
+| III-D, first 150 s | −18.7 / −16.2 / −4.2, 1 rest | −18.7 / −16.4 / −3.4 |
+
+## How soon the same music comes again
+
+`tools/audio-repeat.mjs --md`: twenty minutes of the conductor for every place, 25 December 2026, commit 3efed1a6. A "tune" is a section of the score, 8 to 19 bars. In the white world, where she thinks longest, the first line that comes again does so after the number of seconds in the sixth column.
+
+| place | music | state | different tunes | seconds of them | first time again after | soonest later | on average | in the same dress, on average |
+|---|---|---|---|---|---|---|---|---|
+| prologue | prologue | in colour | 3 | 72 | 48 | 48 | 72 | 72 |
+| I-1 | trailhead | white | 6 | 220 | 183 | 182 | 217 | 217 |
+| I-1 | trailhead | colour | 5 | 150 | 121 | 118 | 150 | 324 |
+| I-2 | shrine | white | 6 | 256 | 215 | 209 | 251 | 251 |
+| I-2 | shrine | sun | 3 | 97 | 97 | 97 | 97 | 253 |
+| I-2 | shrine | moon | 3 | 101 | 101 | 101 | 101 | 267 |
+| I-2 | shrine | both | 2 | 64 | 64 | 64 | 64 | 64 |
+| I-3 | grove | white | 6 | 202 | 202 | 166 | 203 | 203 |
+| I-3 | grove | colour | 4 | 111 | 54 | 54 | 107 | 275 |
+| I-4 | terraces | white | 6 | 233 | 195 | 190 | 221 | 221 |
+| I-4 | terraces | colour | 4 | 110 | 79 | 79 | 110 | 323 |
+| I-5 | gate | white | 6 | 227 | 227 | 187 | 228 | 228 |
+| I-5 | gate | colour | 5 | 163 | 130 | 130 | 156 | 356 |
+| II-1, II-F | ferry | white | 6 | 154 | 127 | 127 | 152 | 152 |
+| II-1, II-F | ferry | colour | 5 | 106 | 106 | 84 | 106 | 302 |
+| II-2 | pools | white | 6 | 199 | 166 | 155 | 200 | 200 |
+| II-2 | pools | colour | 4 | 101 | 101 | 75 | 101 | 230 |
+| II-3 | theatre | white | 5 | 117 | 117 | 91 | 116 | 116 |
+| II-3 | theatre | colour | 5 | 93 | 56 | 56 | 91 | 246 |
+| II-4 | garden | white | 5 | 127 | 127 | 97 | 126 | 126 |
+| II-4 | garden | colour | 6 | 121 | 121 | 91 | 121 | 347 |
+| II-F | finale | fireworks | 3 | 54 | 36 | 36 | 54 | 54 |
+| II-F | finale | afterwards | 3 | 87 | 87 | 87 | 87 | 87 |
+| III-1 | cablecar | white | 6 | 129 | 129 | 107 | 128 | 128 |
+| III-1 | cablecar | colour | 6 | 100 | 83 | 83 | 99 | 289 |
+| III-2 | shops | white | 6 | 167 | 141 | 132 | 165 | 165 |
+| III-2 | shops | colour | 4 | 83 | 63 | 60 | 83 | 284 |
+| III-3 | robot | after the heart | 3 | 76 | 76 | 76 | 76 | 244 |
+| III-4 | market | white | 5 | 108 | 82 | 82 | 109 | 109 |
+| III-4 | market | colour | 6 | 139 | 116 | 114 | 138 | 306 |
+| IV-1 | seasons | white | 6 | 180 | 150 | 149 | 179 | 179 |
+| IV-1 | seasons | one season | 3 | 70 | 70 | 47 | 70 | 238 |
+| IV-1 | seasons | all four | 3 | 70 | 70 | 47 | 70 | 238 |
+| IV-2 | steles | white | 6 | 242 | 200 | 200 | 236 | 236 |
+| IV-2 | steles | colour | 5 | 165 | 132 | 130 | 164 | 470 |
+| IV-3 | elders | three who do not listen | 4 | 110 | 110 | 83 | 110 | 110 |
+| IV-3 | elders | two who do | 4 | 110 | 83 | 83 | 110 | 267 |
+| IV-3 | elders | all together | 4 | 111 | 111 | 82 | 111 | 281 |
+| II-D | bamboo | white | 5 | 110 | 87 | 85 | 109 | 109 |
+| II-D | bamboo | colour | 4 | 70 | 70 | 51 | 69 | 235 |
+| III-D | nighttrain | white | 6 | 131 | 111 | 104 | 130 | 130 |
+| III-D | nighttrain | the station | 4 | 66 | 50 | 48 | 66 | 259 |
+| III-D | nighttrain | the ride | 4 | 66 | 50 | 48 | 66 | 259 |
+| III-C | lostfound | the waltz | 3 | 58 | 58 | 58 | 58 | 193 |
+| II-E | weather | the storm | 2 | 41 | 41 | 41 | 41 | 41 |
+| II-E | weather | the sun | 2 | 40 | 40 | 20 | 40 | 157 |
+| IV-D | teahouse | ます | 2 | 44 | 44 | 44 | 44 | 44 |
+| IV-4 | letter | the letter theme | 4 | 180 | 149 | 69 | 170 | 170 |
+| IV-4 | credits | credits | 2 | 90 | 90 | 90 | 90 | 90 |
+| IV-4 | home | the quiet room | 3 | 146 | 117 | 86 | 152 | 152 |
+
+<!-- end of the tables -->
+
 What no test can say: **nobody has listened to it yet.** Notes, timing, levels, spectra, rubbing intervals and every play-through were checked on paper and by measurement. Taste, balance between instruments and whether the end moves anyone need ears; start with `letter`, `reading-the-letter`, `name`, `treelight`, `grove`, `ferry`.
