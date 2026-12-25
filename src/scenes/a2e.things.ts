@@ -70,7 +70,7 @@ export class Lid {
 }
 
 export class Drum {
-  readonly mesh: Mesh; readonly cap: Mesh; heat = 1; snow = 0; private k = 0; private vel = 0; readonly face: V3 = [lean(AT.drum[0], UP + 1.0), UP + 1.02, AT.drum[2] + 0.46]; private readonly n: number; private readonly u = { value: 1 };
+  readonly mesh: Mesh; readonly cap: Mesh; heat = 1; snow = 0; private k = 0; private vel = 0; readonly face: V3 = [lean(AT.drum[0], UP + 1.0), UP + 1.02, AT.drum[2] + 0.46]; private t = 0; private readonly n: number; private readonly u = { value: 1 };
   constructor(ctx: SceneCtx, readonly ink: InkGlyphs, W: Words) {
     const g = ctx.geo(455), red: Brush = { kind: 'wood', word: W.snow, color: '#a8432f' }, dark: Brush = { kind: 'wood', word: W.snow, color: '#4c3432' }, r = 0.80, head = (z: number, e: number): void => { g.cyl(r * 0.90, r * 0.90, 0.02, { sides: 26, kind: 'paper', word: W.snow, color: '#f4e6c6' }).rotX((e * Math.PI) / 2).move(0, 0, z); };
     g.group(() => { g.lathe([[r * 0.92, -0.40], [r * 1.04, -0.24], [r * 1.09, 0], [r * 1.04, 0.24], [r * 0.92, 0.40]], { sides: 26, ...red }).rotX(Math.PI / 2); head(0.40, 1); g.tube(circle(r * 0.92, 28).map(([x, y]): V3 => [x, y, 0.40]), 0.045, { ...dark, closed: true, sides: 6 }); for (let i = 0; i < 18; i++) { const a = (i / 18) * TAU; g.sphere(0.028, { seg: 6, kind: 'gold', word: W.snow, color: '#e3b653', line: 'thin' }).move(Math.cos(a) * r * 1.0, Math.sin(a) * r * 1.0, 0.345); } }, { line: 'bold' });
@@ -79,8 +79,18 @@ export class Drum {
     const c = ctx.geo(457); c.group(() => { for (const [x, y, q] of [[0, 0.86, 0.24], [0.26, 0.80, 0.21], [-0.27, 0.80, 0.22], [0.48, 0.67, 0.16], [-0.49, 0.66, 0.17], [0.12, 0.92, 0.16]] as const) c.sphere(q, { seg: 10 }).scale(1.15, 0.72, 1.6).move(x, y, 0.02); for (const [x, l] of [[-0.40, 0.20], [-0.12, 0.13], [0.20, 0.24], [0.42, 0.16]] as const) c.cone(0.045, l, { sides: 6 }).rotX(Math.PI).move(x, 0.72 - Math.abs(x) * 0.35, 0.42); }, { kind: 'snow', word: W.snow, color: '#f7fbff', oneId: true }); this.cap = ctx.prop(c, { shadow: false }); this.cap.position.copy(this.mesh.position); this.cap.visible = false;
     this.n = ink.add('雷', { position: [...this.face], size: 0.98, style: 'ink' }); ctx.onUpdate((dt) => this.update(dt));
   }
+  /** Metres above its place: it can swim. */ swim = 0;
   /** It rumbles by itself. */ roll(k = 1): void { this.vel += 2.4 * k; }
-  private update(dt: number): void { this.vel += (-this.k * 900 - this.vel * 6) * dt; this.k += this.vel * dt; this.u.value = this.heat; const s = 1 + Math.max(-0.05, Math.min(0.05, this.k)); this.mesh.scale.set(s, s, 1); lay(this.ink, this.n, this.face[0], this.face[1], this.face[2], 0.98 * s, 0); const on = this.snow > 0.01; if (this.cap.visible !== on) this.cap.visible = on; this.cap.scale.set(0.5 + 0.5 * this.snow, this.snow, 0.5 + 0.5 * this.snow); this.cap.position.y = this.mesh.position.y + 0.62 * (1 - this.snow); }
+  private update(dt: number): void { this.vel += (-this.k * 900 - this.vel * 6) * dt; this.k += this.vel * dt; this.u.value = this.heat; const s = 1 + Math.max(-0.05, Math.min(0.05, this.k)); this.mesh.scale.set(s, s, 1); const up = this.swim, a = up * 0.10 * Math.sin(this.t += dt * 2.2); this.mesh.position.y = UP + 1.02 + up; this.mesh.rotation.z = a; lay(this.ink, this.n, this.face[0], this.face[1] + up, this.face[2], 0.98 * s, a); const on = this.snow > 0.01; if (this.cap.visible !== on) this.cap.visible = on; this.cap.scale.set(0.5 + 0.5 * this.snow, this.snow, 0.5 + 0.5 * this.snow); this.cap.position.y = this.mesh.position.y + 0.62 * (1 - this.snow); }
+}
+
+/** The room as a bathtub: a front with waves on it, and the surface behind. y = 0 is the surface. */
+export function tub(ctx: SceneCtx, word: number): Mesh {
+  const g = ctx.geo(463), l = HOUSE.l + 0.10 - 0.16, r = HOUSE.r - 0.10 - 0.16, W = r - l, wave = (u: number, k: number): number => 0.045 * Math.sin(u * 17 + k * 2.1) + 0.022 * Math.sin(u * 41 + k);
+  g.sheet(30, 5, (u, v) => [l + u * W, wave(u, v * 3) * (1 - v * 0.4), 1.50 - v * 4.55], { kind: 'matte', word, color: '#6fb2dc', double: true, line: 'normal' }).tint((x, y) => (y > 0.03 ? '#b9e0f0' : Math.sin(x * 5) > 0.7 ? '#86c2e4' : undefined));
+  g.sheet(30, 4, (u, v) => [l + u * W, wave(u, 0) - v * 0.98, 1.51 + 0.03 * Math.sin(u * 9 + v * 4)], { kind: 'matte', word, color: '#4a90c8', double: true, line: 'normal' }).tint((x, y) => (Math.sin(x * 6 + Math.sin(y * 9)) > 0.86 ? '#7fbfe4' : undefined));
+  for (let i = 0; i < 9; i++) g.sphere(0.05 + 0.02 * (i % 3), { seg: 8, kind: 'paper', word: CH_ALWAYS, color: '#ffffff', line: 'thin' }).move(l + 0.5 + i * 0.78, 0.03, 1.46 + 0.05 * (i % 2)); // (soap: nobody knows where it came from)
+  const m = ctx.prop(g, { shadow: false }); m.visible = false; return m;
 }
 
 /** Rolled up under the edge of the floor, then all the way down. */
