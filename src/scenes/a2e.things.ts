@@ -51,20 +51,20 @@ export class Dolls {
   private update(dt: number): void {
     const t = (this.t += dt), w = this.wind;
     for (let i = 0; i < DOLLS; i++) {
-      const push = w * (0.62 + 0.26 * Math.sin(t * 2.3 + i * 0.9) + 0.16 * Math.sin(t * 5.7 + i * 2.1)) + 0.045 * Math.sin(t * 0.9 + i * 1.3); this.v[i] += ((-push - this.kick[i]) * 26 - this.v[i] * 2.6) * dt; this.kick[i] += this.v[i] * dt; const a = -this.kick[i], k = this.up[i], [x, y, z] = knot0(i), end = (HEM + (HEAD - HEM) * k) * SIZE, L = STRING + end, sx = x - Math.sin(a) * L, sy = y - Math.cos(a) * L, turn = -a + Math.PI * (1 - k) + (w * 0.05 + 0.01) * Math.sin(t * 7 + i);
+      const push = w * (0.62 + 0.26 * Math.sin(t * 2.3 + i * 0.9) + 0.16 * Math.sin(t * 5.7 + i * 2.1)) + 0.045 * Math.sin(t * 0.9 + i * 1.3); this.v[i] += ((-push - this.kick[i]) * 26 - this.v[i] * 2.6) * dt; this.kick[i] += this.v[i] * dt; const a = -this.kick[i], k = this.up[i], K = KNOTS[i], x = K[0], y = K[1], z = K[2], end = (HEM + (HEAD - HEM) * k) * SIZE, L = STRING + end, sx = x - Math.sin(a) * L, sy = y - Math.cos(a) * L, turn = -a + Math.PI * (1 - k) + (w * 0.05 + 0.01) * Math.sin(t * 7 + i);
       const m = this.mid[i]; m.set(sx, sy, z + 0.02); put(this.strings, i, x, y, z, -a, 1, STRING); if (i === FOX) { put(this.mesh, i, 0, -60, 0, 0, 0.0001); if (this.fox.visible !== this.foxHere) this.fox.visible = this.foxHere; if (this.foxHere) { this.fox.position.set(x - Math.sin(a) * (STRING + 0.50), y - Math.cos(a) * (STRING + 0.50), z + 0.02); this.fox.rotation.set(0, 0, -a); m.set(this.fox.position.x, this.fox.position.y - 0.1, z); } continue; }
       put(this.mesh, i, sx, sy, z, turn, SIZE); const c = Math.cos(turn), n = Math.sin(turn); for (let r = 0; r < 2; r++) { const ly = (-0.10 - r * 0.245) * SIZE; lay(this.ink, this.sign[i][r], sx - ly * n, sy + ly * c, z + (0.235 + r * 0.045) * SIZE, 0.27 * SIZE, turn); }
     }
   }
 }
-const KNOTS = Array.from({ length: DOLLS }, (_, i) => knot(i)), knot0 = (i: number): V3 => KNOTS[i];
+const KNOTS = Array.from({ length: DOLLS }, (_, i) => knot(i));
 
 export class Lid {
   readonly mesh: Mesh; private readonly n: number; private k = 0; private vel = 0; private t = 0;
   constructor(ctx: SceneCtx, readonly ink: InkGlyphs, W: Words) {
     const g = ctx.geo(454), wood: Brush = { kind: 'wood', word: W.cloud, color: '#7a4f3f' }; // a round wooden lid that hangs upright, dark, so that the gold on it can be read
     g.group(() => { g.cyl(0.66, 0.66, 0.09, { sides: 26, ...wood, color: '#2c2f35', bevel: 0.02 }).rotX(Math.PI / 2).move(0, 0, -0.045); g.tube(circle(0.66, 28).map(([x, y]): V3 => [x, y, 0]), 0.055, { ...wood, closed: true, sides: 7, color: '#8f5c44' }); g.box(0.24, 0.12, 0.10, { ...wood, bevel: 0.02 }).move(0, 0.64, 0); g.tube(Array.from({ length: 9 }, (_, i): V3 => { const a = (i / 8) * Math.PI; return [Math.cos(a) * 0.09, 0.74 + Math.sin(a) * 0.10, 0]; }), 0.022, { sides: 5, kind: 'metal', word: W.cloud, color: '#3a3a4a' }); }, { line: 'bold' });
-    this.mesh = ctx.prop(g, { shadow: 'live' }); this.mesh.position.set(...AT.lid); this.n = ink.add('雨', { position: [...AT.lid], size: 0.94, style: 'paint', color: [0.94, 0.74, 0.34] }); ctx.onUpdate((dt) => { const t = (this.t += dt); this.vel += (-this.k * 60 - this.vel * 3.2) * dt; this.k += this.vel * dt; const a = this.k + 0.012 * Math.sin(t * 1.3), [x, y, z] = AT.lid, cx = x + Math.sin(a) * 0.8, cy = y + 0.8 - Math.cos(a) * 0.8; this.mesh.position.set(cx, cy, z); this.mesh.rotation.z = a; lay(this.ink, this.n, cx, cy - 0.01, z + 0.03, 0.94, a); });
+    this.mesh = ctx.prop(g, { shadow: 'live' }); this.mesh.position.set(...AT.lid); this.n = ink.add('雨', { position: [...AT.lid], size: 0.94, style: 'paint', color: [0.94, 0.74, 0.34] }); ctx.onUpdate((dt) => { const t = (this.t += dt); this.vel += (-this.k * 60 - this.vel * 3.2) * dt; this.k += this.vel * dt; const a = this.k + 0.012 * Math.sin(t * 1.3), x = AT.lid[0], y = AT.lid[1], z = AT.lid[2], cx = x + Math.sin(a) * 0.8, cy = y + 0.8 - Math.cos(a) * 0.8; this.mesh.position.set(cx, cy, z); this.mesh.rotation.z = a; lay(this.ink, this.n, cx, cy - 0.01, z + 0.03, 0.94, a); });
   }
   clap(k = 1): void { this.vel += 1.5 * k; }
 }

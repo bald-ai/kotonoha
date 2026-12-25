@@ -963,6 +963,7 @@ export const STRINGS = {
   "d5.goro": "Thunder does it, and a cat does it. It is the same word.",
   "d5.hook": "A hook with a plug. Something, somewhere, is missing its end.",
   "d5.socket": "Two small holes. Something belongs in there.",
+  "d5.lamp": "Click. Nothing. It does not know yet what it is for.",
   "d5.early": "For a moment it was about to happen. But nothing is plugged in.",
   "d5.house": "It is still a weather house. It says so on the roof.",
   "d5.rolls": "On that one every drop rolls off.",
