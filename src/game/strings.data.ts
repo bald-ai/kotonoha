@@ -889,6 +889,8 @@ export const STRINGS = {
   "d3c.mine3": "It is light enough for this room. So are you.",
   "d3c.sill": "The best seat in the house. Nobody had even missed it.",
   "d3c.boat": "Somebody has asked for the boat.",
+  "d3c.n.gap": "Five metres of nothing. Even the cat only looks at it.",
+  "d3c.n.flap": "One thing at a time. The next one is already pushing.",
   "d3c.newstamp": "Somebody has lost a stamp, too.",
   "d3c.window": "Far down in the valley a window lights up.",
   "d3c.also": "That is right, too. He would like that to stop.",
