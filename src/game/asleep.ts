@@ -52,8 +52,9 @@ export function installAsleep(app: App, game: Game): Asleep {
   const find = (x: number, y: number): { i: Interactable; not: Not; at: Vector3 } | null => {
     const c = app.ctx; if (!c) return null; let first: Interactable | null = null;
     if (x < 0) { // the use key: only what has an answer of its own, and only right in front of her
-      const p = app.player.pos; let best: Interactable | null = null, far = 1.9; for (const i of c.items.list) { if (i.def.not === false || i.active) continue; const l = Math.hypot(i.pos.x - p.x, i.pos.z - p.z) - (i.def.r ?? 0.7) * 0.5; if (l >= far || Math.abs(i.pos.y - p.y) > 2.4) continue; const a = own(i); if (a === undefined || a === null || a === false) continue; far = l; best = i; }
-      return best && { i: best, not: own(best), at: best.pos };
+      const p = app.player.pos, far = (i: Interactable): number => Math.hypot(i.pos.x - p.x, i.pos.z - p.z) - (i.def.r ?? 0.7) * 0.5;
+      for (const i of c.items.list.filter((q) => q.def.not !== false && !q.active && far(q) < 1.9 && Math.abs(q.pos.y - p.y) < 2.4).sort((q, r) => far(q) - far(r))) { const a = own(i); if (a !== undefined && a !== null && a !== false) return { i, not: a, at: i.pos }; }
+      return null;
     }
     const l = c.items.sleeping(x, y, app.cam, app.input.touch); if (!l.length) return null;
     app.cam.ray(x, y, o, d); const h = strike(c, o, d), who = app.someone(x, y), hit = h ? new Vector3(h.x, h.y, h.z) : null, floor = !h || h.kind === KIND.ground || h.kind === KIND.sky || h.kind === KIND.snow || h.kind === KIND.cloud || onFloor(c, h);
