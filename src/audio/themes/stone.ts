@@ -98,6 +98,21 @@ const sec: Record<string, Section> = {
     mel: "mf (E5:.5 D5:.5 B4) A4' - | (D5:.5 B4:.5 A4) G4' - | (A4 B4:.5 A4:.5) (G4:.5 A4:.5 E4) | G4%:3 - | (E5 D5:.5 E5:.5) (G5 E5) | (D5 B4) D5%:2 | (E5:.5 D5:.5 B4) (A4:.5 B4:.5 A4) | G4%:2 -:2 |",
     low: 'mf -:2.5 E3:.5 G3:.5 A3:.5 | -:2.5 D3:.5 E3:.5 G3:.5 | -:4 | -:1.5 E3:.5 G3 B3 | -:4 | -:4 | -:4 | -:2 D3:.5 E3:.5 G3 |', hi: "mp -:4 | -:4 | -:4 | -:4 | -:4 | -:3 A5':.5 B5':.5 | -:4 | -:1.5 G5':.5 A5':.5 B5':.5 G5' |",
     pad: '@pad p', koto: '@leaf', bass: '@b_sing', moku: 'x..,o...x.,.o...', shime: '....o.....o.o... / ....o.....o.o.,,', taiko: 'x.....o.x....... / x.....o.x...o...' } },
+  // The quarry (a1d, One Line Short): a phrase of five notes, and the fourth is missing. It is there (`line`) as long as the loose line lies in a sign: audio.mood('line'), else mood('gap')
+  Q: { ch: 'G | Em | C | Ds | GB | C | Am:2 Ds:2 | G |', tempo: 0.96, p: {
+    letter: 'mp D5:4 | A5:4 | B5:4 | F#5:4 | E5:4 | B4:4 | D5:4 | E5:4 |',
+    solo: 'mp D4 G4 A4 - | G4%:3 - | E4 G4 A4 - | A4%:3 - | D4 G4 A4 - | E5:2 D5 B4 | A4 G4 E4 - | G4%:3 - |',
+    mel: 'mf (D4 G4 A4) - | G4%:3 - | (E4 G4 A4) - | A4%:3 - | (D4 G4 A4) - | (E5:2 D5 B4) | (A4 G4 E4) - | G4%:3 - |',
+    line: 'mf -:3 B4 | -:4 | -:3 B4 | -:4 | -:3 D5 | -:4 | -:3 D4 | -:4 |',
+    hi: 'mp -:4 | -:1.5 E4:.5 G4 B4 | -:4 | -:1.5 E4:.5 G4 A4 | -:4 | -:4 | -:4 | - {G4..G5}:1.5 -:1.5 |',
+    pad: '@pad', koto: '@still', bass: '@b_step', moku: 'x...,...o...,... / x...,.......,...', taiko: 'x.......,....... / x.........o.....', rin } },
+  Q2: { ch: 'Em | Bm | C | Em | Am | GB | C:2 Ds:2 | G |', tempo: 0.96, p: {
+    letter: 'mp D5:4 | A5:4 | B5:4 | F#5:4 | E5:4 | B4:4 | D5:4 | E5:4 |',
+    solo: 'mp B4 D5 E5 - | D5%:3 - | A4 B4 D5 - | B4%:3 - | E4 G4 A4 - | D5:2 B4 G4 | A4 B4 A4 - | G4%:3 - |',
+    mel: 'mf (B4 D5 E5) - | D5%:3 - | (A4 B4 D5) - | B4%:3 - | (E4 G4 A4) - | (D5:2 B4 G4) | (A4 B4 A4) - | G4%:3 - |',
+    line: 'mf -:3 G5 | -:4 | -:3 E5 | -:4 | -:3 B4 | -:4 | -:3 E4 | -:4 |',
+    hi: 'mp -:4 | -:1.5 F#4:.5 A4 B4 | -:4 | -:4 | -:4 | -:4 | -:4 | - {D4..D5}:1.5 -:1.5 |',
+    pad: '@pad', koto: '@walk', bass: '@b_step', moku: 'x...,...o...,... / x...,.,.o...,...', taiko: 'x.......,....... / x.....o.....,...', rin: 'p B5:4 | -:4 | -:4 | -:4 | E5:4 | -:4 | -:4 | -:4 |' } },
   // The Great Gate, the hymn: it opens like a door, a fifth wide, and goes through
   W1: { ch: 'D5 | G | C | D5 | GB | C | Am:2 Ds:2 | D5 |', tempo: 0.94, rit: 0.1, p: {
     letter: 'mp D5:4 | A5:4 | B5:4 | F#5:4 | E5:4 | B4:4 | D5:4 | E5:4 |', solo: 'mf D4:1.5 A4:.5 A4:2 | B4:1.5 A4:.5 G4:2 | E4 G4 A4 B4 | A4:4 | B4:1.5 D5:.5 D5:2 | E5:1.5 D5:.5 B4:2 | A4 G4 E4 G4 | D4:3 - |', mel: 'mf (D4:1.5 A4:.5 A4:2) | (B4:1.5 A4:.5 G4:2) | (E4 G4 A4 B4) | A4%:3 - | (B4:1.5 D5:.5 D5:2) | (E5:1.5 D5:.5 B4:2) | (A4 G4 E4 G4) | D4%:3 - |',
@@ -125,6 +140,7 @@ export const stone: Theme = {
     shime: { in: 'drum:shime', lay: 5, vol: -13, pan: -0.3, send: -12, hot: 3 }, big: { in: 'drum:taiko', lay: 5, vol: -7, send: -10, hot: 3 }, clap: { in: 'drum:hyoshigi', lay: 5, vol: -12, pan: 0.4, send: -6 }, suzu: { in: 'drum:suzuLong', lay: 5, vol: -14, pan: -0.35, send: -8 },
     hi: { in: 'koto', lay: 6, vol: -4.5, pan: 0.3, send: -8 }, low: { in: 'bass', lay: 6, vol: -4, pan: -0.25, send: -12 },
     letter: { in: 'ishi', lay: 1, vol: -11, pan: -0.15, send: -6, folk: true },
+    line: { in: 'ishi', lay: 1, vol: -4.5, pan: 0.05, send: -5, tag: 'line' },
     day: { in: 'bue', lay: 1, vol: -5, pan: 0.2, send: -6 }, night: { in: 'koto', lay: 1, vol: -3, pan: -0.2, send: -7 }, tree1: { in: 'koto', lay: 4, vol: -3, pan: -0.2, send: -8 }, tree3: { in: 'koto', lay: 6, vol: -6, pan: 0.35, send: -7, soft: 0.3 },
     bell: { in: 'bonsho', lay: 6, vol: -5, send: -8 },
   },

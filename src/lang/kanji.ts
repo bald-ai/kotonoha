@@ -207,6 +207,11 @@ export const KANJI: readonly Kanji[] = [
     char: '犬', act: 1, scene: 'a1.terraces', tier: 'extra', meanings: ['dog'], readings: [kun('いぬ')], strokes: 4,
     layout: 'mark', parts: [p('大'), p('丶')], story: { truth: 'playful', text: 'Looks like something big, 大, with one ear up. Really it was a drawing of a whole dog.' },
   },
+  {
+    char: '太', act: 1, scene: 'a1.quarry', tier: 'extra', meanings: ['thick', 'fat'], readings: [kun('ふと', 'い'), on('たい')], strokes: 4,
+    layout: 'mark', parts: [p('大'), p('丶')], story: { truth: 'playful', text: 'Think of something big, 大, that has just had dinner.' },
+    note: 'Long ago it was simply 大. The dot came later: bigger than big. 太い is said of ropes, lines and legs.',
+  },
 
   // ───────────────────────── Act I · The Great Gate
   {

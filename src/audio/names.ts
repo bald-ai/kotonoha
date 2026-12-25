@@ -3,7 +3,7 @@
 /** One theme per place. Places of one act are movements of the same piece: same instruments and key, different tune, order and pace. */
 export const SCENES = [
   'title', 'prologue',
-  'trailhead', 'shrine', 'grove', 'terraces', 'gate',
+  'trailhead', 'shrine', 'grove', 'terraces', 'gate', 'quarry',
   'ferry', 'pools', 'theatre', 'garden', 'finale', 'bamboo',
   'cablecar', 'shops', 'robot', 'market',
   'seasons', 'steles', 'elders', 'tree',

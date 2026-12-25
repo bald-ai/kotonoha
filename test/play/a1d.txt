@@ -1,0 +1,43 @@
+# a1d One Line Short. She carries one line, and wherever she lays it, the thing there becomes the next word.
+wait 6
+use lose:line             # he holds it out to her
+use me                    # across her own shoulders: big, for three seconds
+use hollow:one            # one line and a line: two stones in the brook
+expect named.a1d.二
+walk -5,2.2
+use lose:line             # out of the first sign, from the other side
+use hollow:two            # two and a line: the third step
+expect named.a1d.三
+walk -2.9,-2.4
+expect up
+use lose:line             # the step goes with it
+use hollow:flat           # the sun is an eye: it stares at the crow
+wait 4
+use crow
+use lose:line
+use hollow:up             # the sun is a field: the crow comes, and puts the dot down
+wait 3
+use lose:dot
+expect got
+use hollow:fat            # rounder
+wait 2
+use lose:dot
+use hollow:ear            # big, with one ear up
+expect dog
+wait 2
+use dog
+use lose:line
+use hollow:hill &         # it brings it back
+wait 14
+expect fetched
+use hollow:hill &
+use lose:dot              # while it stands there: a stone does not bring things back
+wait 4
+expect laid
+put 火 torch
+expect lit
+use hollow:dot            # the last dot
+expect hill
+walk 13,-13
+walk 13.3,-20
+expect left

@@ -21,6 +21,7 @@ export const THEMES: Record<SceneMusic, Theme> = {
   grove: own({ ...stone, gain: -1, bpm: 72, form: 'R R A2 R K R B' }, ['R', 'solo'], 2, [3, 'tree3']), // one tree, two trees, a wood
   terraces: own({ ...stone, gain: -1.2, form: 'T T2 T A T2 K' }, ['T', 'solo'], 3, [5]),
   gate: own({ ...stone, gain: -0.7, bpm: 64, form: 'W1 W B W1 A2 W K' }, ['W1', 'solo'], 4, [3]),
+  quarry: own({ ...stone, gain: -1, bpm: 62, form: 'Q Q2 K Q A2 Q2 C' }, ['Q', 'solo'], 2, [4]), // a1d, One Line Short: one note short
   ferry: own(river, ['F1', 'solo'], 0, [5]), pools: own(pools, ['E1', 'solo', 8], 2, [2, 'call echo']), theatre: own(theatre, ['K1', 'solo'], 0, [5, 'shami']), garden: own(garden, ['N1', 'riff', 1], 0, [3]), finale: own(finale, ['G1', 'mel'], 0, [6]),
   bamboo: own(bamboo, ['P1', 'solo'], 1, [5, 'shami']),
   cablecar: own(cablecar, ['C1', 'solo'], 0, [0.5, 'box']), shops: own(lantern, ['L1', 'solo'], 1, [2.5, 'box']), robot: own(robot, ['R1', 'box', 8], 0, [6, 'box wood']), market: own(market, ['X1', 'solo', 8], 0, [3.5, 'box']),
