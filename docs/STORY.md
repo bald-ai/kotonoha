@@ -383,6 +383,7 @@ s42.you | The fox looks from the stone to you and back. For exercise.   # hint: 
 s42.lake | The lake is expensive now. You did write that.
 s42.hill | A full moon on a molehill. One of the two is wrong.   # when she first comes to the hill
 s42.moon | The moon came along. Now it sits on the last stone, and nobody can read it.   # first time on top
+s42.dark | Too dark to read. Nobody has told the moon where to be.   # a click on the last stone while the moon's stone lacks a word: there is no moon in the sky
 s42.giant | The view is good up there. But nobody can reach him.
 s42.iru | One small word, and it is looking at you.
 s43.arrive | Once a year they climb up here to not speak to each other.

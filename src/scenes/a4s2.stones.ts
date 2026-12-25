@@ -11,7 +11,7 @@ import { ease } from '../core/ease';
 import { INK, PIGMENT as P } from '../core/look-palette';
 import { TAU, hash3, mix, type V2, type V3 } from '../kit/geo';
 import { GROUP, L, type LGeo, type Lamp } from './a4s2.light';
-import { line, type Part, type Slot, type State, type Stone } from './a4s2.model';
+import { line, moonOnTop, sunStone, type Part, type Slot, type State, type Stone } from './a4s2.model';
 import { STONES, type StoneId } from './a4s2.plan';
 
 export const GOLD: V3 = [0.95, 0.78, 0.38], TILE_INK: V3 = [0.10, 0.085, 0.11];
@@ -97,10 +97,17 @@ export class StoneSet {
   }
   /** Writes what the state says. Call it as often as you like, it only touches what changed. */
   show(s: State): void {
+    this.dim(s);
     const key = `${s.A}|${s.B}|${s.C}|${s.W}|${s.M}|${s.N}|${s.L}|${s.T}|${s.order}`; if (key === this.seen) return; this.seen = key;
     for (const st of Object.keys(FACES) as Stone[]) for (const id of FACES[st]) this.write(id, line(s, st));
     this.moved();
   }
+  /** No moon in the sky: what is written on the summit can hardly be seen. (It stood there bright and clear, the stone did not open, and nobody said why: Anna, 25 December.) */
+  private dim(s: State): void {
+    const to = s.M === '高' && !moonOnTop(s) && !sunStone(s) ? 0.16 : 1; if (to === this.dimTo) return; this.dimTo = to; const j = ++this.dj, from = this.clear.get('T')!;
+    void this.ctx.tween(1.2, (k) => { if (j === this.dj) { this.clear.set('T', from + (to - from) * k); this.moved(); } });
+  }
+  private dimTo = 1; private dj = 0;
   private day = false; private hourK = 1; private hj = 0;
   /** 今は 夜です。 becomes 今は 朝です。 all by itself: the world can write on stones, too. */
   hours(day: boolean, live = true): void {

@@ -107,6 +107,7 @@ export const STRINGS = {
   "s42.lake": "The lake is expensive now. You did write that.",
   "s42.hill": "A full moon on a molehill. One of the two is wrong.",
   "s42.moon": "The moon came along. Now it sits on the last stone, and nobody can read it.",
+  "s42.dark": "Too dark to read. Nobody has told the moon where to be.",
   "s42.giant": "The view is good up there. But nobody can reach him.",
   "s42.iru": "One small word, and it is looking at you.",
   "s43.arrive": "Once a year they climb up here to not speak to each other.",
