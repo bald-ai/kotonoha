@@ -7,7 +7,7 @@
  *
  * f = the way the camera of the place looks. Between the pictures of one place it turns little; where it does, the order is only less good, never wrong.
  */
-import { Vector3, type BufferGeometry, type InstancedMesh, type Mesh, type Object3D } from 'three';
+import { CustomBlending, Vector3, type BufferGeometry, type InstancedMesh, type Material, type Mesh, type Object3D } from 'three';
 import type { Shot } from './camera';
 import { CL, unbox } from './sight';
 
@@ -20,6 +20,7 @@ export function looks(s: Shot): Vector3 {
 /** How late it is painted: by its middle, and large things (the ground, a mountain) later still, for whatever stands on them is in front of them. */
 function late(o: Object3D, f: Vector3): number {
   const m = o as InstancedMesh; if (!m.isMesh || m.geometry.getAttribute('bone')) return -1e9; // people, and the group of things that move
+  const a = m.material as Material; if (a.blending === CustomBlending || a.depthWrite === false) return 2e9; // what is laid over the others comes after them, as before one after the other
   const s = m.isInstancedMesh ? m.boundingSphere : m.geometry.boundingSphere; if (!s) return 1e9;
   return s.center.dot(f) + s.radius / 2;
 }

@@ -13,8 +13,8 @@ test('the camera looks where the shot says', () => {
   const e = looks({ look: [0, 2, 0], eye: [10, 2, 0] }); assert.ok(Math.abs(e.x + 1) < 1e-9);
 });
 test('near things before far ones, the ground they stand on after them, what moves before everything', () => {
-  const S = new Object3D(), near = at(5), far = at(-9), ground = still(new Geo(1).box(40, 0.1, 40).g.bake()), moving = new Object3D(); S.add(ground, far, near, moving); things(S, f);
-  assert.deepEqual(S.children.map((o) => [ground, far, near, moving].indexOf(o)), [3, 2, 1, 0]);
+  const S = new Object3D(), near = at(5), far = at(-9), ground = still(new Geo(1).box(40, 0.1, 40).g.bake()), moving = new Object3D(), glass = at(8), haze = at(2); glass.material.depthWrite = false; haze.material.blending = 5; S.add(glass, haze, ground, far, near, moving); things(S, f);
+  assert.deepEqual(S.children.map((o) => [ground, far, near, moving, glass, haze].indexOf(o)), [3, 2, 1, 0, 4, 5], 'and what is laid over them at the end');
 });
 test('inside a large drawing: the same triangles, the nearest packets first, once', () => {
   const g = new Geo(2); for (let i = 0; i < 40; i++) g.sphere(0.4).move((i * 7) % 11, 0, ((i * 13) % 40) - 20); const m = still(g.bake()), X = m.geometry.index.array, P = m.geometry.getAttribute('position').array, key = (t) => `${X[t]},${X[t + 1]},${X[t + 2]}`;
