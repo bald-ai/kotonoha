@@ -33,6 +33,7 @@ import { FONT_CREDIT } from '../ui/fonts';
 import { onKeys } from '../ui/desk';
 import { inkWord } from '../ui/later';
 import { AnswerSheet } from './a4s4.answer';
+import { post } from '../game/post';
 import { farVillage, TOP, type Far } from './a4s4.far';
 import { gift, toHer } from './a4s4.gift';
 import { Guest, knock } from './a4s4.guest';
@@ -57,6 +58,7 @@ const SHEET: V3 = [1.62, 0.035, 1.34], SHEET_W = 2.75;
 const PEOPLE: readonly StrId[] = ['cred.guard', 'cred.keepers', 'cred.she', 'cred.he', 'cred.child', 'cred.gate', 'cred.nagi', 'cred.gama', 'cred.frogs', 'cred.kachi', 'cred.hens', 'cred.chika', 'cred.beru', 'cred.moka', 'cred.karel', 'cred.noel', 'cred.koishi', 'cred.her', 'cred.fox'];
 
 interface Parts { deep: Snow; far: Far; guest: Guest; tree: Night; words: HerWord[]; sill: Sill; ink: LetterInk; sleeper: Sleeper; fox: Fox; sheet: Mesh }
+/** Which window that is: the house to the right of the cups, the only one that can be seen whole. */ const READS = 9;
 const p14 = Array.from({ length: 14 }, (_, i) => i);
 interface Hot { id: string; at: () => V3 | { readonly x: number; readonly y: number; readonly z: number }; r: number; min?: number; when?: () => boolean; use: () => void | Promise<void>; near?: (on: boolean) => void }
 interface Key { t: number; eye: V3; look: V3; fov: number }
@@ -65,8 +67,10 @@ class Home {
   now = 'quiet'; private readonly over: Overlay; private busy = 0; private zoomed = false; private cred: HTMLElement | null = null; private next: (() => void) | null = null; private readonly hot: Hot[] = []; private hover: Hot | null = null; private x = -1; private y = -1; private moved = false; private started = false;
   private readonly o = { x: 0, y: 0 }; private readonly v = { x: 0, y: 0, z: 0 }; private readonly shot: { eye: [number, number, number]; look: [number, number, number]; fov: number; parallax: number } = { eye: [0, 0, 0], look: [0, 0, 0], fov: 25, parallax: 0 };
   private line: number | null = null; private foxTaps = 0; private foxAt = -9; private sheetHere = false; private answerSheet: AnswerSheet | null = null; private lampPicked = -1; private leafPicked = -1;
+  /** The window of the village where somebody sits over her letter, from the evening on which it left. */ private readonly reads: { power: number };
   constructor(readonly ctx: SceneCtx, readonly p: Parts) {
     this.over = new Overlay(ctx); this.spots(); this.listen();
+    this.reads = ctx.light(p.far.windows[READS], { r: 4.6, color: '#ffdf9a' }); this.reads.power = post.d.sent ? 1 : 0;
     ctx.app.report('home', () => ({ now: this.now, zoomed: this.zoomed, credit: this.line, at: this.now === 'sheet' ? this.px([SHEET[0], 0.1, SHEET[2]]) : null, hot: this.hot.filter((h) => h.when?.() ?? true).map((h) => ({ id: h.id, ...this.px(h.at()) })) }));
     ctx.on('scene:backdrop', () => this.settle()); ctx.on('cover:letter', (e) => { if (e.how === 'answer') void this.write(); });
   }
@@ -199,7 +203,7 @@ class Home {
   }
   /** The brush. */
   private async write(): Promise<void> {
-    if (this.busy) return; const { ctx, p } = this; this.busy++; const was = this.now; this.now = 'write'; this.write_(null); this.answerSheet ??= new AnswerSheet(ctx, forAnswer(p.words)); const s = await this.answerSheet.open(); this.now = was === 'sheet' ? 'sheet' : 'quiet'; if (s && s.length) await this.sent(s); this.busy--;
+    if (this.busy) return; const { ctx, p } = this; this.busy++; const was = this.now; this.now = 'write'; this.write_(null); this.answerSheet ??= new AnswerSheet(ctx, forAnswer(p.words)); const s = await this.answerSheet.open(); this.now = was === 'sheet' ? 'sheet' : 'quiet'; if (s && s.length) { post.sent(this.answerSheet.said, s); await this.sent(s); } this.busy--;
   }
   /** The sheet sneezes, folds itself into a second, smaller fox, and trots off along the sill towards whoever is sitting next to her. */
   private async sent(strokes: number[][]): Promise<void> {
@@ -209,6 +213,7 @@ class Home {
     const page = new FoxSheet({ inside: false }).addTo(ctx).letter(t, { eye: [0.06, 0.94] }); underLamp(page.mesh.material as RawShaderMaterial); page.width = SHEET_W; page.yaw = -0.06; page.scale = KIT; page.turn = -Math.PI / 2 + 0.5; page.pos.set(SHEET[0], 0.02, SHEET[2]); page.open = 5; page.pose(); const kit = ctx.actor(new Fox(), [SHEET[0], 0.02, SHEET[2]], page.turn).letter(t); underLamp(kit.body.mesh.material as RawShaderMaterial); kit.scale = KIT; kit.nav = null; kit.ink = 1; kit.visible = false;
     await ctx.wait(0.5); sheet.visible = false; page.visible = true; await ctx.wait(1.4); audio.sfx('ear'); await ctx.tween(0.4, (k) => { page.open = 5 - 0.18 * Math.sin(k * Math.PI); }); await ctx.wait(0.45); audio.cue('refold'); await page.fold(true); page.visible = false; kit.visible = true; kit.settle('sit'); kit.cutNow = true; await ctx.wait(0.35); audio.sfx('sneeze', { pitch: 4 }); void kit.play('sneeze'); sleeper.eye = true; await ctx.wait(1.5);
     kit.lookAt([0, 6, 20]); void kit.play('nod'); await ctx.wait(1.3); kit.lookAt(null); kit.settle('stand'); kit.speed = 3.6; void this.over.narrate(str('after.done'), 3.4); await kit.walkTo([-10.2, 0.02, 1.75]); kit.visible = false; sleeper.eye = false; this.now = 'quiet';
+    await ctx.wait(2.2); audio.sfx('light', { gain: 0.35, pitch: -3 }); void ctx.tween(2.6, (k) => { this.reads.power = k; }, ease.soft); // far away a window grows bright, and stays so. Nobody says anything about it
   }
 
   // ───────────────────────────────────────── the pointer

@@ -41,7 +41,7 @@ interface Here {
 }
 const here0 = (): Here => ({ v: 2, scene: '', at: false, x: 0, y: 0, z: 0, yaw: 0, been: [], done: false, before: false, back: null, over: [] });
 /** What stays when she starts again. */
-const KEEP = ['settings', 'gift'];
+const KEEP = ['settings', 'gift', 'post'];
 
 const nothing = (): object => ({});
 export class Game implements GamePort {

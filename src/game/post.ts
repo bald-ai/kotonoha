@@ -1,0 +1,28 @@
+/**
+ * What the game remembers of the letter she writes at the very end, so that somebody can answer it another day (docs/design/tomorrow.md, post.md).
+ * Nothing here is ever sent anywhere: it lies in her own browser, like the rest of her climb.
+ *
+ *   post.sent(['月', 'きれい'], strokes)   the small fox has carried it off
+ *   post.d.sent                           the day on which it left, '2026-12-25'; '' = she has not written
+ *
+ * The section survives "Walk up again" (KEEP in game.ts): an answer must not come twice, and none may be lost.
+ */
+import { store } from '../core/store';
+
+export interface PostSave {
+  /** Her own calendar day on which her sheet left. */ sent: string;
+  /** The words she laid under her brush, in her order. */ said: string[];
+  /** What she wrote: strokes as BrushPad keeps them (x, y, weight), rounded. Empty when it would be too large to keep. */ sheet: number[][];
+  /** What she has read already (nothing writes this yet). */ seen: string[];
+}
+const blank = (): PostSave => ({ sent: '', said: [], sheet: [], seen: [] });
+/** Numbers kept of one sheet at most: about 60 KB in the save. A long letter is about 6,000. */
+const MOST = 9000;
+export const dayOf = (d = new Date()): string => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const post = {
+  get d(): PostSave { return store.section('post', blank); },
+  sent(said: readonly string[], strokes: readonly (readonly number[])[], day = dayOf()): void {
+    const d = post.d, n = strokes.reduce((a, s) => a + s.length, 0);
+    d.sent = day; d.said = [...said].slice(0, 40); d.sheet = n > MOST ? [] : strokes.map((s) => s.map((x) => Math.round(x * 1e4) / 1e4)); store.touch();
+  },
+};

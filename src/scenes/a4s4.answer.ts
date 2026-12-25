@@ -36,6 +36,7 @@ let styled = false;
 
 export class AnswerSheet {
   strokes: number[][] = [];
+  /** The words she has laid under her brush, in her order. */ readonly said: string[] = [];
   constructor(private readonly ctx: SceneCtx, private readonly words: readonly HerWord[]) { if (!styled && typeof document !== 'undefined' && document.head) { styled = true; const s = document.createElement('style'); s.textContent = CSS; document.head.append(s); } }
 
   /** Resolves with what she wrote, or null. */
@@ -48,7 +49,7 @@ export class AnswerSheet {
       const box = guide.getBoundingClientRect(), S = box.height / 6.15, n = [...text].length; if (line > 0 && line + n > 6) { col++; line = 0; } if ((col + 1) * S * 1.16 > box.width) { col = 0; for (const c of [...guide.children]) c.remove(); }
       for (const ch of text) { const c = inkGlyph(ch, S, { color: '#6f7fb0', thirst: 0.1 }); c.style.left = `${box.width - S * 0.25 - (col + 1) * S * 1.16}px`; c.style.top = `${S * 0.08 + line * S * 0.99}px`; const v = verticalForm(ch); if (v === 'bar') c.style.rotate = '90deg'; else if (v === 'small') c.style.translate = `${S * 0.13}px ${S * -0.1}px`; /* upright columns: ー stands up, ょ and っ sit at the upper right */ guide.append(c); void c.offsetWidth; c.classList.add('on'); line++; }
     };
-    for (const w of [...this.words].sort((p, q) => first(p.text) - first(q.text))) { const b = button('fin-leaf', w.meaning ? `${w.text}, ${w.meaning}` : w.text, () => { audio.sfx('leaf', { gain: 0.6 }); lay(w.text); }, w.text); b.lang = 'ja'; if (w.meaning) b.title = w.meaning; palette.append(b); }
+    for (const w of [...this.words].sort((p, q) => first(p.text) - first(q.text))) { const b = button('fin-leaf', w.meaning ? `${w.text}, ${w.meaning}` : w.text, () => { audio.sfx('leaf', { gain: 0.6 }); this.said.push(w.text); lay(w.text); }, w.text); b.lang = 'ja'; if (w.meaning) b.title = w.meaning; palette.append(b); }
     return new Promise((done) => {
       let over = false; const end = (r: number[][] | null): void => { if (over) return; over = true; off(); free(); audio.brush(0); root.classList.remove('on'); app.script.after(0.75, () => root.remove()); done(r); };
       down = button('btn first', str('fin.down'), () => { audio.sfx('brushup'); end(this.strokes); }, str('fin.down')); down.dataset.k = 'option:down'; keep = button('btn', str('after.keep'), () => this.keep(), str('after.keep')); keep.dataset.k = 'option:keep';
