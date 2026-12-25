@@ -157,7 +157,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a2e | `ring:pot` | goal.2-e.d | She is afraid of thunder. She likes cats. Look at the two words. | `cool`, until 雷 lies in the lap of the girl (`cat`) |
 | a2e | `hook`, `tail`, `plug` | goal.2-e.e | Her cat has no tail. The mountain has no light. | `cat`, until the tail sits in the socket (`plug`) |
 | a2e | `sign` | goal.2-e.f | Everything is plugged in. But what does it say on the roof? | `plug`, until it says でんき (`on`) |
-| a2e | `valley0`, `way`, `valley` | goal.2-e.g | Her valley stands on the low table. You may. | from the light on (`on`) |
+| a2e | `valley0`, `way`, `valley`, `enough` | goal.2-e.g | Her valley stands on the low table. You may. | from the light on (`on`) |
 
 ## II-4 · Where to Breathe
 
