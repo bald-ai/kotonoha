@@ -52,13 +52,14 @@ export function installChars(app: App): C {
   app.understudies.push(double(her));
   let left: Object3D[] = []; // what the last scene hung on her
   bus.on('scene:leave', () => { her.chosen = false; left = [...her.hold.children, ...her.hand.children]; });
-  bus.on('scene:enter', () => {
+  const dressed = (): void => {
     for (const o of left) if (o.parent === her.hold || o.parent === her.hand) o.removeFromParent(); left = [];
     if (!her.chosen) { her.wearing(has('dress') ? 'back' : 'hat'); her.chosen = false; }
     if (has('dress')) her.badge = true;
     const r = app.ctx?.reveal; if (!r) return;
     const st = app.params.state;
     if (!st) dressUp(r); else for (const p of ['skin', 'cheeks', 'dress', 'fox'] as const) r.set(CH[p], st === 'colour' && p !== 'fox' ? 1 : 0);
-  });
+  };
+  bus.on('scene:enter', dressed); bus.on('scene:backdrop', dressed); // (on the cover, too: she looks as she did when the game was closed)
   return her;
 }
