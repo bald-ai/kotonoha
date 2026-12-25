@@ -92,7 +92,7 @@ export class Flow {
 
     { const s = ctx.geo(88); s.group(() => { for (let i = 0; i < 5; i++) { const a = (i / 5) * 6.283 + 0.3; s.tube([[0, 0.05, 0], [Math.cos(a) * 0.24, 0.06, Math.sin(a) * 0.24], [Math.cos(a) * 0.46, 0.02, Math.sin(a) * 0.46]], (t) => 0.11 * (1 - t * 0.72), { sides: 7 }); } s.sphere(0.14, { seg: 9 }).scale(1, 0.6, 1).move(0, 0.05, 0); }, { color: '#e67c35', kind: 'cloth', word: 63, oneId: true }); this.star = ctx.prop(s, { shadow: false }); this.star.visible = false; }
     this.passengers(); this.choir.push(this.frogs['か'], this.frogs['え'], this.frogs['る']); this.wetOne = this.riders.get('kachi')!; this.words(); this.signs(); this.things(); this.help();
-    ctx.nav.area([[-15, 7.95], [-3.4, 7.95], [-3.4, 9.75], [-15, 9.75]], DECK); ctx.nav.area([[-19, 4.6], [-12.2, 6.4], [-12.4, 7.2], [-13.4, 8.4], [-19, 9.4]], DECK);
+    ctx.nav.area([[-15, 7.95], [-3.4, 7.95], [-3.4, 9.75], [-15, 9.75]], DECK); ctx.nav.area([[-19, 4.6], [-12.2, 6.4], [-12.4, 7.2], [-12.45, 8.3], [-19, 9.4]], DECK); /* (the bank goes right up to the boards: with a notch there she got stuck in it) */
     const s = this.g, at = (a: Actor, lift: number) => ({ pos: a.pos, lift });
     this.say = s.speaker({ id: 'nagi', name: 'Nagi', folk: 'river', at: at(this.nagi, 1.75), beat: (_n, sign) => this.tapped(sign) });
     this.chorus = s.speaker({ id: 'frogs', name: 'the three frogs', folk: 'river', at: at(this.frogs['え'], 1.3), pitch: 5, beat: (_n, sign) => { const f = this.frogs[sign as FrogSign]; if (f) { void f.play('sing'); this.water.ring(f.pos.x, f.pos.z + 1.2, 0.6); } } });
