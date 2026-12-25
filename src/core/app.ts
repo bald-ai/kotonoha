@@ -11,6 +11,7 @@ import { ease } from './ease';
 import { View } from './lean';
 import { bus } from './events';
 import { Drops, Flecks, Passing, Weather } from './fx';
+import { Found, type FoundSees } from './found';
 import { Lens, type LensSees } from './lens';
 import { Thicket } from './thicket';
 import { Governor, steadyDt } from './governor';
@@ -53,6 +54,11 @@ export class App {
   readonly passing = new Passing();
   /** How near the camera is while she plays (lens.ts). */
   readonly lens = Object.assign(new Lens(), { on: !params.whole });
+  /** Whoever opens the game finds her in the picture (found.ts). */
+  readonly found = new Found();
+  private readonly finds: FoundSees = ((app: App) => ({
+    get cam() { return app.cam; }, get her() { return app.player; }, get using() { return app.using; }, get scripted() { return app.sees.scripted; }, get free() { return !app.input.locked; }, get only() { return !!app.ctx?.only; }, get width() { return app.cssW; }, get height() { return app.cssH; },
+  }))(this);
   /** What stands still here and could hide her from a near camera. */
   private thicket: Thicket | null = null;
   private readonly sees: LensSees = ((app: App) => ({
@@ -185,7 +191,7 @@ export class App {
     this.control(dt);
     this.ctx?.update(dt);
     this.cam.px = n.over || n.touch ? clamp(n.nx, -1, 1) : 0; this.cam.py = n.over || n.touch ? clamp(n.ny, -1, 1) : 0;
-    if (this.ctx) this.lens.update(dt, this.sees);
+    if (this.ctx) { this.lens.update(dt, this.sees); this.found.update(dt, this.finds); }
     this.cam.update(dt);
     if (this.ctx) this.ctx.reveal.update(dt);
     this.mood.update(dt); this.drops.update(dt);
@@ -605,7 +611,7 @@ export class App {
     this.ctx = c;
     if (params.manual || params.t !== null) { this.time = this.lastT = 0; U.uWind.value.w = 0; this.weather.rewind(); } // the same picture every time, however long loading took
     this.mood.set({ ...(f.mood ?? {}) });
-    this.cam.shots = f.shots; this.cam.target = this.player; this.lens.arrive();
+    this.cam.shots = f.shots; this.cam.target = this.player; this.lens.arrive(); this.found.arrive(!!back);
     { const t = (this.thicket = new Thicket()), work = t.fill(c.scene, s.at[0], s.at[1], s.at[2]); if (params.manual) while (!work.next().done); else this.chore(work, c); }
     c.restoreWords();
     if (params.state === 'ink') c.reveal.all(false); else if (params.state === 'colour') c.reveal.all(true);

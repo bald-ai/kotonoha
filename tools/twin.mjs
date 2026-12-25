@@ -4,6 +4,7 @@
 // Every place is played twice, without a browser: once straight through (A), once with the page closed and opened before every step (B). After every step the two are
 // compared: is she in the picture, how big is she, where does she stand, where does the camera stand. (dry.mjs --reload compares what is SAVED, right after opening.
 // It said "ok" while in IV-2 she could never get down from the summit again: the mountain came down in the save and not in the picture. 25 December.)
+// And right after opening: is she in the picture? (Two and a half seconds; src/core/found.ts sees to it.)
 // A fault is only what stays: both get ten more seconds before anything is said.
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -30,7 +31,7 @@ for (const [id, quick] of queue) { // quick: a step that needs speed failed beca
     for (const [i, l] of steps.entries()) {
       const line = l.replace(/\s*&$/, ''), last = i === steps.length - 1; n++;
       // Not in the middle of something: a word in her hand, a board that is open, two steps that belong together.
-      if (i && !/&$/.test(steps[i - 1]) && !/^(wait|expect|until|look|leave|spell|option|write)/.test(line) && !midway(await B.st()) && n >= Number(o.from ?? 0)) { try { await reload(B); shut++; closed = true; } catch (e) { console.log(`  ${id} ${n} "${line}": ${e.message}`); } }
+      if (i && !/&$/.test(steps[i - 1]) && !/^(wait|expect|until|look|leave|spell|option|write)/.test(line) && !midway(await B.st()) && n >= Number(o.from ?? 0)) { try { await reload(B); shut++; closed = true; const f = B.opening; if (f && !f.in && !f.unseen && !f.locked?.length && f.scene !== '') { bad++; faults++; console.log(`FAULT  ${id} ${n}, closed before "${line}": it opens without her (${f.x},${f.y}), she stands at ${f.her.map((x) => x.toFixed(1))}`); } } catch (e) { console.log(`  ${id} ${n} "${line}": ${e.message}`); } }
       const fresh = closed; closed = false; let stuck = null; for (const [k, b] of [['A', A], ['B', B]]) { b.onward = /^walk/.test(line) && /^walk/.test(steps[i + 1] ?? ''); try { if (k === 'B' && fresh && lastUse && /^(slot|tile)/.test(line)) await b.do(lastUse).catch(() => { /* it is open already */ }); /* the board was open: she goes there again */ await b.do(line); } catch (e) { stuck = `${k === 'A' ? 'straight through' : 'after closing'}: ${e.message.split('\n')[0]}`; if (k === 'B' || !B) break; } }
       if (/^use /.test(line)) lastUse = line;
       if (stuck?.startsWith('straight') && !quick) { queue.splice(queue.findIndex(([x]) => x === id) + 1, 0, [id, true]); console.log(`  ${id} ${n} "${line}" needs speed: once more, without extra seconds`); break; }

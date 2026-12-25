@@ -53,8 +53,8 @@ export class Own {
   /** The time that is hers. */
   async run(): Promise<void> {
     const { ctx, g, p } = this; if (g.is('own') && !p.again) return; // (who comes to see it again gets the powder again)
-    this.open = true; this.shots.start(0); audio.scene('finale'); audio.mood('loud'); audio.intensity(0.45); void ctx.cam.play('main', 1.2); await ctx.wait(0.9);
-    for (const f of p.frogs) void f.play('gasp'); void p.says.frogs.say('fr.more', { now: true }); void g.tell('s2f.left', { high: true }); g.nudge('nud.sky', { draw: 'drag', at: [0, 10.5, Z], until: () => this.count > 0 || !this.open, after: 2.5 });
+    const late = ctx.time < 4 && !p.again; /* the game was closed here and is open again: she needs a moment, and somebody has to say again what the tube is for */ this.open = true; this.shots.start(0); audio.scene('finale'); audio.mood('loud'); audio.intensity(0.45); void ctx.cam.play('main', 1.2); await ctx.wait(0.9);
+    for (const f of p.frogs) void f.play('gasp'); void p.says.frogs.say('fr.more', { now: true }); void g.tell('s2f.left', { high: true, again: late }); if (late) { this.idle = -14; ctx.after(3.5, () => { if (this.open && !this.count && !this.wish) this.call(); }); } g.nudge('nud.sky', { draw: 'drag', at: [0, 10.5, Z], until: () => this.count > 0 || !this.open, after: 2.5 });
     // while nobody does anything the boats ask for something, once in a while. Then it is quiet by itself
     await ctx.until(() => { if (this.idle > (this.wished ? 9 : 7) && !this.wish && this.wished < 5 && (this.count > 0 || this.wished === 0)) this.call(); return this.enough || this.idle > (this.count ? 21 : 17); });
     this.open = false; g.mark('own'); if (this.up) this.shots.let(this.up.range); for (const r of this.before) this.shots.let(r); await ctx.wait(1.2); ctx.after(4, () => { this.shots.stop(); });

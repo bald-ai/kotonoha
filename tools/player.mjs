@@ -267,7 +267,9 @@ const midway = (s) => !!s.heard?.held || Object.entries(s).some(([k, v]) => k.st
 /** Press F5 in the middle of everything: nothing may be lost. (The story may have gone on by itself meanwhile.) */
 export async function reload(b) {
   await b.call('save');
-  const a = await b.st(); await b.reopen(); await b.enter(); await b.settle(); const z = await b.st(); b.goals?.again(a, z); const bad = (what) => { throw new Stuck(`reload lost ${what}`); };
+  const a = await b.st(); await b.reopen(); await b.enter();
+  try { await b.step(2.5); const e = await b.call('eye'); b.opening = e && { ...e, locked: (await b.st()).locked }; } catch { b.opening = null; } // the first picture: is she in it? (src/core/found.ts)
+  await b.settle(); const z = await b.st(); b.goals?.again(a, z); const bad = (what) => { throw new Stuck(`reload lost ${what}`); };
   if (a.scene !== z.scene) bad(`the place: ${a.scene} -> ${z.scene}`);
   const gone = (l, m) => (l ?? []).filter((x) => !(m ?? []).includes(x)), leaves = gone(a.game?.bag, z.game?.bag), known = gone([...(a.game?.known ?? '')], [...(z.game?.known ?? '')]), words = Object.keys(a.words).filter((w) => a.words[w] && !z.words[w]);
   if (leaves.length) bad(`leaves ${leaves.join(' ')}`); if (known.length) bad(`signs ${known.join('')}`); if (words.length) bad(`the colour of ${words.join(' ')}`);
