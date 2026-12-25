@@ -2,6 +2,33 @@
 
 Kept by the performance lead. Date, commit, command, before → after; what is not known is said. The machine has two cores for twenty people and more, so everything here is processor time unless it says "clock". Since the restart on 24 December, 18:11, it has another processor: milliseconds of the 23rd and the 24th cannot be compared.
 
+## Main beside rc2 and rc5 (25 December, 05:37 to 06:44)
+
+What a finished picture costs, painted by Mesa on one thread at 1920x1080, processor time, the cheapest of four pictures. Main and rc2: two rounds and more, main first at a73dcbb1 (lights, answers, colour in Act III), then at 615b379e (word in the hand, I-D too: same triangles, same draw calls). rc5: one round only, so its numbers may be too high. The machine was busy (load 14 to 28) and single runs wavered by up to 40 %; the lowest one counts, because a busy machine only ever adds. No real graphics card has been measured. The limit is 1.25 times rc2.
+
+| place | rc2, ms blank / colour | rc5 | main | main : rc2 | rc5 : rc2 | draw calls in Chrome, rc2 → main | bytes per picture in Chrome, rc2 → main |
+|---|---|---|---|---|---|---|---|
+| I-4 | 669 / 948 | 774 / 1194 | 586 / 873 | **0.88 / 0.92** | 1.16 / 1.26 | 66 → 52 | 6,742 → 11,774 |
+| II-1 | 933 / 974 | 1079 / 1064 | 839 / 853 | **0.90 / 0.88** | 1.16 / 1.09 | 59 → 55 | 17,169 → 10,499 |
+| II-3 | 696 / 844 | 804 / 1030 | 694 / 687 | **1.00 / 0.81** | 1.16 / 1.22 | 68 → 67 | 18,314 → 16,596 |
+| III-3 | 628 / 627 | 830 / 980 | 638 / 616 | **1.02 / 0.98** | 1.32 / 1.56 | 50 → 54 | 6,281 → 13,678 |
+| III-4 | 774 / 794 | 964 / 995 | 763 / 801 | **0.99 / 1.01** | 1.25 / 1.25 | 71 → 69 | 6,208 → 8,584 |
+| IV-1 | 1070 / 1075 | 1420 / 1469 | 910 / 1015 | **0.85 / 0.94** | 1.33 / 1.37 | 51 → 54 | 6,917 → 7,392 |
+
+Draw calls and bytes from Chrome (`perf.mjs --quick`, main at a73dcbb1; rc2 on the 24th, table below): no compiles, no read-backs, JavaScript at most 0.67 ms (median) and 1.60 ms (95 %, II-3). Every place is over the 4 KB of B8, as in rc2; I-4, III-3 and III-4 need more bytes than then. The limit of 80 draw calls holds everywhere.
+
+Places and moments that rc2 does not have (as they stand, one round; the dearest picture of rc2 above is 1,075 ms):
+
+| moment | main, ms | rc5, ms | draw calls | triangles |
+|---|---|---|---|---|
+| II-D, the word before the moon | 674 | not in it | 48 | 251,149 |
+| II-D, at the noodle stall | 1,021 | 1,097 | 58 | 264,251 |
+| III-D, the ring round the summit | 809 | not in it | 33 | 137,991 |
+
+In Chrome II-D has 53 draw calls and 15,277 bytes, III-D 53 and 11,789. III-D still has one block of 101 ms while it is built (limit 50).
+
+**Why main is cheaper than rc5 although it shows more:** what stands in front is painted first (`src/core/order.ts`). Until then the ground came before everything that stands on it. Times that a pixel of the world is worked out, on average over the picture (counted at 960x540, not timed): I-4 1.40 → 1.05, II-3 1.53 → 1.25, III-4 1.33 → 0.83. More is hardly to be had: 0.88, 0.85 and 0.67 of the picture are covered at all. The print and the wet ground also work out only what is seen. Old and new order were compared pixel by pixel in 19 places, blank and in colour: at most 0.35 % of the pixels differ (III-2), single dots and thin lines where two surfaces touch.
+
 ## All places in Chrome: tonight's file (24 December)
 
 `node tools/perf.mjs --quick --file Kotonoha-giver.html` (= kotonoha-gift-rc2, commit 6353998, sha256 984d4f59…), 19:24 to 19:58, load up to 30, sound worker running. `--quick`: the real Chrome with a graphics card that does nothing and a beat of its own, sixty pictures a second with pauses in between, so the code is as warm as on a computer that keeps up. Each row is the worst of three states (blank, during a flood, everything named). Full-screen passes: 2.06 everywhere (limit 3). About 0.6 to 1 KB of the bytes is made by the tool.

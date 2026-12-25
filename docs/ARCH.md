@@ -25,6 +25,7 @@ tools/land.sh                                       # type-check, build, tests, 
 | `src/core/look.ts` | **all shaders that decide the look** (art lead) |
 | `src/core/materials.ts` | world, instanced, puppet and fx materials; `worldMaterial({...})` for special surfaces |
 | `src/core/lean.ts` | the drawing code (plain WebGL 2, no garbage) · `pipeline.ts` passes and targets · `shadow.ts` · `governor.ts` dynamic resolution |
+| `src/core/order.ts` | what stands in front is painted first: drawings by distance, and the triangles inside large still drawings in packets of 48. Whatever is laid over others (blending, no depth) comes last. Nothing to call. Two surfaces in exactly the same place: do not count on which of them wins |
 | `src/core/reveal.ts` | 64 word channels, floods · `mood.ts` light, sky, season, weather · `fx.ts` halos, snow, rain, petals |
 | `src/core/camera.ts` | shots, glides, follow, `project()` · `nav.ts` floors, A*, sliding · `input.ts` |
 | `src/core/actor.ts` | people who walk · `puppet.ts` joints · `interact.ts` clickable things |
