@@ -334,7 +334,7 @@ private async foxWedding(): Promise<void> { if (this.c.t.playing) return; this.g
   private async onStand(sign: string): Promise<void> {
     const { t } = this.c, g = this.g; t.cards.hang(STAND, sign); audio.sfx('hang', { pan: 0.7 }); g.progress();
     // At night she calls the moon by its name instead of saying "come" once more: whoever is announced comes, and the card turns over and says what it meant.
-    if (sign === '月' && this.hour === 'night' && !g.is('moon') && !this.calling && !t.playing) { this.calling = true; try { await this.ctx.wait(0.35); t.cards.swap(STAND, '来'); g.saw('来', 'stand'); g.mark('stand', '来'); await this.moonComes(); } finally { this.calling = false; } return; }
+    if (sign === '月' && this.hour === 'night' && !g.is('moon') && !this.calling && !t.playing) { this.calling = true; try { await this.ctx.wait(0.35); t.cards.swap(STAND, '来'); g.saw('来', 'stand'); g.mark('stand', '来'); g.mark('called'); await this.moonComes(); } finally { this.calling = false; } return; }
     if (sign !== '来') { this.lock++; this.react('lean', 1); await this.ctx.wait(1.4); this.react('what', 1); t.cards.nod(STAND); await this.ctx.wait(0.8); t.cards.down(STAND); audio.sfx('unhang', { pan: 0.7 }); this.lock--; if (this.hour === 'night') this.shy = 2.4; await this.stays(); return; }
     g.saw('来', 'stand'); if (!this.ctx.named('来')) { void this.ctx.name('来', AT.stand as unknown as V3, { seconds: 2.6, reach: 24 }); audio.cue('colour'); audio.sfx('flood', { gain: 0.8 }); g.confirm('来', 'stand', { at: [7.3, 5.6, 1.2] }); }
     g.mark('stand', '来'); await this.ctx.wait(0.35); await this.next();
@@ -625,6 +625,7 @@ private async foxWedding(): Promise<void> { if (this.c.t.playing) return; this.g
     if (typeof beam === 'string') [...beam].forEach((c, i) => { if (c !== '_' && i < 3) { this.beam[i] = c; t.cards.hang(i, c, true); } });
     t.picture(this.list(), true); if (store.get(`${ctx.id}.stand`) === '来') t.cards.hang(STAND, '来', true);
     if (s === 2 && t.cards.char(STAND) === '来' && !g.is('cat')) void ctx.opened.then(() => ctx.until(() => this.hands)).then(() => { if (!g.is('cat')) void this.next(); }); // the page was closed while the cat was on its way
+    if (g.is('called') && !moon) void ctx.opened.then(() => ctx.until(() => this.hands)).then(() => { if (!g.is('moon')) void this.moonComes(); }); // … or the moon
     frogs.forEach((f, i) => { f.place([AT.frogs[i][0], SEAT_Y, AT.frogs[i][2]], Math.PI); f.settle('sit'); }); kachi.settle('stand');
     const l = this.list(), day = l.includes('朝') || l.includes('日') || l.includes('明'); this.hour = dark ? 'dark' : night ? (day ? 'morning' : 'night') : 'day';
     this.daylight();

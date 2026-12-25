@@ -31,6 +31,10 @@ test('while she works she is about a fifth of the picture, and both are in it', 
   const tall = 1.04 * o.cam.pixelsPerMetre(-4, 0.5, 2); assert.ok(tall > 720 / 6.6 && tall < 720 / 4, `she is ${tall.toFixed(0)} px high`);
   for (const p of [[-4, 0, 2], [-4, 1.04, 2], [-2.4, 1.2, 1.4]]) { o.cam.project(...p, q); assert.ok(q.x > 60 && q.x < 1220 && q.y > 40 && q.y < 680, `${p} is at ${q.x.toFixed(0)}, ${q.y.toFixed(0)}`); }
 });
+test('a strip along the lower edge covers neither her nor her thing', () => {
+  const o = world(), q = { x: 0, y: 0 }; o.lens.foot = 0.3; o.run(1); o.s.using = o.thing(-2.4, 1.2, 1.4); o.run(3); assert.ok(o.cam.nearness > 0.3);
+  for (const p of [[-4, 0, 2], [-4, 1.04, 2], [-2.4, 1.2, 1.4]]) { o.cam.project(...p, q); assert.ok(q.y > 20 && q.y < 720 * 0.70, `${p} is at ${q.y.toFixed(0)}`); }
+});
 test('it never looks past the edge of the shot, wherever she is and wherever the player points', () => {
   for (const shot of ['main', 'low']) { const o = world(); o.cam.cut(shot); o.cam.px = 0; o.run(1); let n = 0;
     for (const [x, z, px, py] of [[-13, 5, -1, -1], [12, -4, 1, 1], [0, 7, 0.9, -0.9], [-6, 0, -0.7, 0.8], [30, 9, 1, 0]]) { o.s.her.pos.x = x; o.s.her.pos.z = z; o.s.her.walking = n % 2 === 0; o.s.using = n % 3 === 1 ? o.thing(x + 2, 1, z) : null; o.cam.px = px; o.cam.py = py; o.run(1.5, () => inside(o.cam, shot)); n++; }

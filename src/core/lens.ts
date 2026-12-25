@@ -41,6 +41,8 @@ const WORK = 5.4, SPEAK = 5.0, ACT = 4.8, WALK = 8.4, REST = 9.6;
 export class Lens {
   /** false = always the whole picture (setting "less movement"). */
   on = true;
+  /** Share of the height that lies under the interface at the lower edge: the sentence strip, the spelling board, the fan. She and her thing stay above it. (Set by the interface.) */
+  foot = 0;
   private since = 0; private touched = false; private open = 0; private linger = 0; private quiet = 0; private far = false;
   private readonly at = new Vector3(); private size = 0; private hold = 0;
   private readonly last = new Vector3(); private lastR = 0; private had = false;
@@ -86,17 +88,20 @@ export class Lens {
     if (this.quiet > (s.finger ? 2.5 : 5)) { a[4] = 0.42; return; }
     this.on1(c, p, s.her.walking ? WALK : Math.max(REST, c.whole * 0.62), s.covered); a[4] = s.her.walking ? 0.8 : 0.6;
   }
+  /** What is left of the picture above the interface, and how far down the camera looks so that this part shows what matters (share of the height). */
+  private get free(): number { return 1 - Math.min(this.foot, 0.4); }
+  private down(open: number, covered: boolean, closed: number): number { return Math.min(covered ? closed : open, this.foot > 0.05 ? -this.foot * 0.5 : open); }
   /** Her alone, a little below the middle. */
-  private on1(c: CameraRig, p: Vector3, tall: number, covered: boolean): void { const a = c.ask; a[0] = p.x; a[1] = p.y + 0.55 + tall * (covered ? -0.05 : 0.12) * c.up.y; a[2] = p.z; a[3] = tall; }
+  private on1(c: CameraRig, p: Vector3, tall: number, covered: boolean): void { const a = c.ask; a[0] = p.x; a[1] = p.y + 0.55 + tall * this.down(0.12, covered, -0.05) * c.up.y; a[2] = p.z; a[3] = tall; }
   /** A place where something happens, or a thing that she uses from afar: she and it when both fit into half of the picture, otherwise the thing. */
   private there(c: CameraRig, p: Vector3, q: Vector3, r: number, covered: boolean): void {
-    const a = c.ask; this.both(c, p, q, r, SPEAK, covered); if (a[3] < c.whole * 0.55) return; const T = Math.max(6.4, r * 3.4); a[0] = q.x; a[1] = q.y + T * (covered ? -0.08 : 0); a[2] = q.z; a[3] = T;
+    const a = c.ask; this.both(c, p, q, r, SPEAK, covered); if (a[3] < c.whole * 0.55) return; const T = Math.max(6.4, r * 3.4 / this.free); a[0] = q.x; a[1] = q.y + T * this.down(0, covered, -0.08); a[2] = q.z; a[3] = T;
   }
   /** Her and a thing. */
   private both(c: CameraRig, p: Vector3, q: Vector3, r: number, tall: number, covered: boolean): void {
     const a = c.ask, dx = q.x - p.x, dy = q.y - (p.y + 0.55), dz = q.z - p.z, x = Math.abs(dx * c.right.x + dy * c.right.y + dz * c.right.z), y = Math.abs(dx * c.up.x + dy * c.up.y + dz * c.up.z);
-    const T = Math.max(tall, r * 2.7, (x + r + 0.9) / (c.wide * 0.80), (y + r + 1.0) / 0.80), k = r > 2 ? 0.5 + Math.min(0.3, (r - 2) * 0.1) : 0.5;
-    a[0] = p.x + dx * k; a[1] = p.y + 0.55 + dy * k + T * (covered ? -0.08 : 0.05) * c.up.y; a[2] = p.z + dz * k; a[3] = T;
+    const T = Math.max(tall, (r * 2.7) / this.free, (x + r + 0.9) / (c.wide * 0.80), (y + r + 1.0) / (0.80 * this.free)), k = r > 2 ? 0.5 + Math.min(0.3, (r - 2) * 0.1) : 0.5;
+    a[0] = p.x + dx * k; a[1] = p.y + 0.55 + dy * k + T * this.down(0.05, covered, -0.08) * c.up.y; a[2] = p.z + dz * k; a[3] = T;
   }
 }
 const known = new WeakMap<Record<string, Shot>, Set<Shot>>();

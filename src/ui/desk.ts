@@ -4,7 +4,7 @@
  */
 import { audio, type Sfx, type SfxOpts } from '../audio/index.ts';
 import type { GamePort } from '../game/ports';
-import { el } from './dom';
+import { el, rem } from './dom';
 import { Pins } from './pins';
 
 export interface Stage {
@@ -17,6 +17,8 @@ export interface Stage {
   readonly input: { lock(name: string): () => void; readonly touch: boolean };
   readonly mood: { num(k: 'night'): number };
   readonly frames: number;
+  /** The camera that goes nearer (core/lens.ts): it is told how much of the lower edge is covered. */
+  readonly lens?: { foot: number };
   hold(name: string): () => void;
 }
 
@@ -67,6 +69,7 @@ export class Desk {
   asking(on: boolean): void { this.question = on; this.play.classList.toggle('asking', on); this.edges(); }
   private edges(): void {
     let most = 0; for (const [n, v] of this.feet) if (n !== 'line' && n !== 'high') most = Math.max(most, v);
+    if (this.stage.lens) this.stage.lens.foot = most && this.stage.height ? (most * rem()) / this.stage.height : 0;
     const line = this.feet.get('line') ?? 0, up = Math.max(this.feet.get('high') ?? 0, this.question ? line : 0);
     this.pins.foot = most + (line && !this.question ? line + 2.7 : 0); this.pins.head = up && up + 1.9;
   }
