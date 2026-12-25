@@ -14,7 +14,7 @@ import type { V2, V3 } from '../kit/geo';
 
 export const SHOTS = {
   /** The clearing: the picture of the whole evening. */
-  main: { look: [1.6, 2.9, -4.5], yaw: 0, pitch: 12, fov: 24, frame: [23, 12.94], parallax: 0.5, tall: { look: [1.6, 4.6, -4.5], frame: [18, 27] } },
+  main: { look: [1.6, 2.9, -4.5], yaw: 0, pitch: 12, fov: 24, frame: [23, 12.94], parallax: 0.5, tall: { look: [1.6, 8.4, -4.5], frame: [18, 27] } },
   /** Outside: a wall of lines, and one warm thing in front of it. */
   front: { look: [-1.7, 3.15, 5.2], yaw: 0, pitch: 7, fov: 26, frame: [19.4, 10.9], parallax: 0.5, tall: { look: [-2.4, 4.8, 5.2], frame: [15.5, 23] } },
   stall: { look: [-7.05, 1.72, 6.4], yaw: 0, pitch: 7.5, fov: 24, frame: [10.3, 5.8], parallax: 0.4, tall: { look: [-7.4, 2.6, 6.4], frame: [8.6, 12.4] } },
@@ -31,9 +31,9 @@ export const SHOTS = {
   /** Two of her, side by side, and the fox between them. */
   twins: { look: [3.75, 1.02, -1.2], yaw: 0, pitch: 8, fov: 24, frame: [6.6, 3.72], parallax: 0.3, tall: { look: [3.75, 1.4, -1.2], frame: [4.6, 6.6] } },
   /** For the game that never ends: the clearing, the hill and the moon in one. */
-  play: { look: [1.6, 3.9, -4.5], yaw: 0, pitch: 10, fov: 24, frame: [24.4, 13.7], parallax: 0.5, near: false, tall: { look: [2.6, 5.4, -4.5], frame: [18.6, 28] } },
+  play: { look: [1.6, 3.9, -4.5], yaw: 0, pitch: 10, fov: 24, frame: [24.4, 13.7], parallax: 0.5, near: false, tall: { look: [2.6, 9.0, -4.5], frame: [18.6, 28] } },
   /** The picture for the wall. */
-  moon: { look: [1.6, 5.2, -13], yaw: 0, pitch: 2, fov: 26, frame: [21.6, 12.15], parallax: 0.5, near: false, tall: { look: [1.6, 6.4, -13], frame: [18, 27] } },
+  moon: { look: [1.6, 5.2, -13], yaw: 0, pitch: 2, fov: 26, frame: [21.6, 12.15], parallax: 0.5, near: false, tall: { look: [1.6, 10.6, -13], frame: [17.6, 27] } },
 } satisfies Record<string, Shot> & { main: Shot };
 export type ShotName = keyof typeof SHOTS;
 
@@ -56,7 +56,7 @@ export const AT = {
   /** the old stem with the worn place */ count: [9.25, 0, 0.7] as V3, countHer: [8.95, 0, 1.28] as V3,
   /** the rack with the first note */ note: [5.75, 0, 0.1] as V3, noteHer: [5.6, 1.35] as V2,
   umbrella: [-6.9, 0, -4.6] as V3, umbrellaHer: [-5.2, -2.9] as V2, note2: [-2.3, 0, -2.6] as V3,
-  runnel: [[13.5, -9.0], [8.6, -7.9], [5.4, -6.9], [3.4, -5.6], [2.7, -4.1], [2.5, -2.8], [2.0, -1.3], [0.95, 0.4], [0.45, 3.0], [0.95, 6.2], [0.35, 8.6], [0.9, 12.5]] as readonly V2[],
+  runnel: [[13.5, -9.0], [8.6, -7.9], [5.4, -6.9], [3.4, -5.6], [2.7, -4.1], [2.5, -2.8], [2.0, -1.3], [0.95, 0.4], [0.45, 3.0], [0.95, 6.2], [0.35, 8.6], [0.9, 12.5], [1.6, 17], [0.6, 24], [2.0, 33], [0.4, 46]] as readonly V2[],
   /** a long low bridge, straight across the picture: whoever stands on it stands in a row */ bridge: [2.65, 0, -4.1] as V3,
   moss: [-2.7, 0, -0.5] as V3, chest: [-2.7, 0, -0.55] as V3, chestHer: [-0.95, 0.95] as V2, chestHim: [-4.5, 0, 0.15] as V3,
   /** where she stands, and where she stands as well */ twinA: [3.1, 0, -1.2] as V3, twinB: [4.4, 0, -1.2] as V3,
