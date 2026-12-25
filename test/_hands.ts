@@ -57,6 +57,7 @@ export class Hands implements UiPort {
     return { done, close };
   }
   private saying: (() => void) | null = null;
+  hush(): void { /* the strip goes away */ }
   narrate(text: string, o: { hold?: number } = {}): Promise<void> {
     this.saying?.(); this.note('narrator', text);
     return new Promise((r) => { let over = false; const end = () => { if (over) return; over = true; if (this.saying === end) this.saying = null; r(); }; this.saying = end; const hold = o.hold ?? reading(text); if (Number.isFinite(hold)) void this.app.script.wait(hold).then(end); });

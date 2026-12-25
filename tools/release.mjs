@@ -57,6 +57,17 @@ async function opens(file) {
   const errors = [...s.page.problems]; await s.close();
   return [!errors.length && !asked.length && t.ok, `title after ${t.ms} ms, first click works, scene ${after.scene}; ${errors.length} console errors${errors.length ? `: ${errors[0].slice(0, 200)}` : ''}; ${asked.length} requests${asked.length ? `: ${asked[0]}` : ''}`];
 }
+/** Saves of moments where she may well close the game (test/saves-open): opened like a person opens it, real clock. Is there a picture? (25 December: one state of IV-2 never opened again.) */
+async function comesBack(file) {
+  const dir = path.join(root, 'test/saves-open'), said = []; let good = true;
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.json'))) {
+    const s = await open({ file, w: 960, h: 540, manual: false, hash: 'cover' }), { page } = s, wait = () => page.waitForFunction(() => window.__k, null, { timeout: 60000 }); await wait();
+    await page.evaluate((x) => { localStorage.clear(); for (const [k, v] of Object.entries(JSON.parse(x))) localStorage.setItem(k, v); window.__k.store.open(); }, fs.readFileSync(path.join(dir, f), 'utf8')); await page.reload(); await wait();
+    const t0 = Date.now(); let there = false; while (!there && Date.now() - t0 < 40000) { await page.waitForTimeout(500); there = await page.evaluate(() => { const a = window.__k.app; return !!a.ctx && !a.busy && a.cover < 0.01; }); }
+    const bad = !there || page.problems.length; if (bad) good = false; said.push(`${f.replace('.json', '')} ${there ? `${((Date.now() - t0) / 1000).toFixed(1)} s` : 'NEVER OPENS'}${page.problems.length ? ` (${page.problems[0].slice(0, 160)})` : ''}`); await s.close();
+  }
+  return [good, said.join(', ')];
+}
 async function title(page) {
   const t0 = Date.now(); await page.waitForSelector('[data-k="option:begin"]:visible', { timeout: 90000 }); const ms = Date.now() - t0;
   await page.waitForTimeout(1500); await page.click('[data-k="option:begin"]'); await page.waitForFunction(() => !document.querySelector('.cover'), null, { timeout: 30000 }); await page.waitForTimeout(2500);
@@ -114,7 +125,7 @@ function complete(file, scenes) {
 }
 async function check(file, scenes, dir, whole = null) {
   const rows = [], add = async (name, f) => { let r; try { r = await f(); } catch (e) { r = [false, e.message.split('\n')[0]]; } rows.push([name, ...r]); console.log(`${r[0] ? 'ok  ' : 'FAIL'}  ${name}: ${r[1]}`); };
-  await add('size', () => size(file)); await add('one file', () => looksInside(file)); await add('file://, no network', () => opens(file)); await add('sandboxed frame', () => sandboxed(file)); await add('no sound system', () => silent(file)); await add('sound', () => sounds(file));
+  await add('size', () => size(file)); await add('one file', () => looksInside(file)); await add('file://, no network', () => opens(file)); await add('sandboxed frame', () => sandboxed(file)); await add('no sound system', () => silent(file)); await add('sound', () => sounds(file)); await add('comes back', () => comesBack(file));
   if (scenes) await add('closing card', () => ends(file, scenes, dir));
   else await add('all scenes', () => complete(file, whole));
   return rows;

@@ -22,7 +22,8 @@ const differ = (a, b) => {
   if (a.in && b.in && a.tall > 8 && (b.tall / a.tall > 2.5 || b.tall / a.tall < 0.4)) l.push(`she is ${b.tall} px tall, not ${a.tall}`);
   if (dist(a.cam, b.cam) > 9 && !a.in && !b.in /* (A leans over a stone, B stands before it and sees the whole place: that is as it should be) */) l.push(`the camera is ${dist(a.cam, b.cam).toFixed(0)} m away`); return l;
 };
-for (const id of places) {
+const queue = places.map((id) => [id, false]);
+for (const [id, quick] of queue) { // quick: a step that needs speed failed because both had been given extra seconds. Once more without them
   const t0 = Date.now(); let steps; try { steps = stepsOf(id); } catch { console.log(`${id}: no play file`); continue; } if (!steps.length) continue;
   const A = await open(id, {}), B = await open(id, {}); A.from = B.from = id; let n = 0, shut = 0, faults = 0, closed = false, lastUse = '';
   try {
@@ -32,11 +33,12 @@ for (const id of places) {
       if (i && !/&$/.test(steps[i - 1]) && !/^(wait|expect|until|look|leave|spell|option|write)/.test(line) && !midway(await B.st()) && n >= Number(o.from ?? 0)) { try { await reload(B); shut++; closed = true; } catch (e) { console.log(`  ${id} ${n} "${line}": ${e.message}`); } }
       const fresh = closed; closed = false; let stuck = null; for (const [k, b] of [['A', A], ['B', B]]) { b.onward = /^walk/.test(line) && /^walk/.test(steps[i + 1] ?? ''); try { if (k === 'B' && fresh && lastUse && /^(slot|tile)/.test(line)) await b.do(lastUse).catch(() => { /* it is open already */ }); /* the board was open: she goes there again */ await b.do(line); } catch (e) { stuck = `${k === 'A' ? 'straight through' : 'after closing'}: ${e.message.split('\n')[0]}`; if (k === 'B' || !B) break; } }
       if (/^use /.test(line)) lastUse = line;
+      if (stuck?.startsWith('straight') && !quick) { queue.splice(queue.findIndex(([x]) => x === id) + 1, 0, [id, true]); console.log(`  ${id} ${n} "${line}" needs speed: once more, without extra seconds`); break; }
       if (stuck) { // is it only not yet? And if not: does the fox still lead her out of here?
         bad++; faults++; const b = stuck.startsWith('after') ? B : A; let more = ''; await b.step(20); try { await b.do(line); more = 'twenty seconds later it works'; } catch { const e = await see(b); try { const r = await onlyFox(b); more = `${e.in ? 'she is in the picture' : `SHE IS NOT IN THE PICTURE (${e.x},${e.y})`}; with the fox: ${r.left ? `DEAD END at ${r.left}` : `out of it after ${r.calls} calls`}`; } catch (x) { more = `the fox: ${x.message.split('\n')[0]}`; } }
-        console.log(`FAULT  ${id} ${n} "${line}": ${stuck}. ${more}`); break;
+        console.log(`FAULT  ${id} ${n} "${line}": ${stuck}. ${more}`); if (/works$/.test(more)) { if (stuck.startsWith('after')) await A.step(20); continue; } break;
       }
-      let a = await see(A), b = await see(B), d = differ(a, b); if (d.length && !last) { for (let t = 0; t < 10 && d.length; t += 2) { await A.step(2); await B.step(2); a = await see(A); b = await see(B); d = differ(a, b); } }
+      let a = await see(A), b = await see(B), d = differ(a, b); if (d.length && !last && !quick) { for (let t = 0; t < 10 && d.length; t += 2) { await A.step(2); await B.step(2); a = await see(A); b = await see(B); d = differ(a, b); } }
       if (o.say) console.log(`  ${id} ${n} ${line}   ${a.in ? 'in' : 'out'}/${b.in ? 'in' : 'out'} ${dist(a.her, b.her).toFixed(1)} m, ${a.tall}/${b.tall} px`);
       if (d.length && !last) { bad++; faults++; console.log(`FAULT  ${id} ${n} "${line}", closed before it: ${d.join('; ')}`); if (faults > 5) break; }
       if ((await A.st()).scene !== id) break;
