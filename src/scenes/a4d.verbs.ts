@@ -166,8 +166,9 @@ export class Verbs {
     if (i === 14) { const k = Math.max(this.mine, l); if (k > 0 && Math.abs(h.x - TABLE.out[0]) < 1.2 && Math.abs(h.z - TABLE.out[2] - 1) < 0.9) { // (when she is not at the table it stays where it is)
         o3[0] = lerp(o3[0], h.x, k); o3[1] = lerp(o3[1], h.y + (l > this.mine ? 0.86 : 0.47), k) + Math.sin(k * Math.PI) * 0.06; o3[2] = lerp(o3[2], h.z - 0.27, k); } }
     else { if (i === 4 && this.slide > 0 && this.slide < 1) { const k = 1 - ease.out(this.slide); o3[0] += (this.seatOf(14) - o3[0]) * k; o3[2] += 0.42 * k; } o3[1] += l * 0.52; o3[2] -= l * (G?.seatZ(i) ?? 0) * 0.35; }
-    o3[1] += this.hop * (0.5 + 0.5 * ((i * 7) % 5) / 4); put(this.p.cups, i, o3[0], o3[1] + (up ? 0.125 * CUP : 0), o3[2], up ? Math.PI : 0, i, 0, CUP);
+    if (i < 15) this.lifted[i] = o3[1] - TABLE.out[1] - TABLE.h; o3[1] += this.hop * (0.5 + 0.5 * ((i * 7) % 5) / 4); put(this.p.cups, i, o3[0], o3[1] + (up ? 0.125 * CUP : 0), o3[2], up ? Math.PI : 0, i, 0, CUP);
   }
+  /** How high every cup is over the table, for its steam. */ readonly lifted = new Float32Array(15);
   private seatOf(i: number): number { return TABLE.out[0] + this.guests.seatX(i); }
   private hakobi(was: How, now: How, live: boolean): void {
     this.lastPull = 0; const k = this.kettle; if (now === 'done') { this.way = 1; if (live && was !== 'done') this.home(false); }

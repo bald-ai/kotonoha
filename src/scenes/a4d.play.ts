@@ -208,7 +208,7 @@ export class Play {
   /** Which cups steam. 0..14 the table, 15 the kettle, 16 the smoke hole. */
   private smoke(dt: number): void {
     const { s, steam } = this, h = s.how, hot = h.waki !== 'not' && h.waki !== 'held', out = h.hakobi === 'done' || h.hakobi === 'both', full = this.guests.shown && hot && h.nomi !== 'done'; for (let i = 0; i < 15; i++) steam.set(i, out && hot && (full || (!this.guests.shown && (i === 14 ? h.nomi === 'now' || h.nomi === 'both' : i === 4 && h.nomi === 'both'))) ? 1 : 0);
-    steam.set(15, h.waki === 'done' ? 1 : h.waki === 'now' && this.kettle.boil > 0.1 ? 0.35 : 0); steam.set(16, h.waki === 'done' ? 0.8 : h.waki === 'now' ? 0.3 : 0); steam.sun.w = 0.35 + 0.65 * this.hour; steam.update(dt);
+    steam.set(15, h.waki === 'done' ? 1 : h.waki === 'now' && this.kettle.boil > 0.1 ? 0.35 : 0); steam.set(16, h.waki === 'done' ? 0.8 : h.waki === 'now' ? 0.3 : 0); for (let i = 0; i < 15; i++) steam.up[i] = this.verbs.lifted[i]; steam.sun.w = 0.35 + 0.65 * this.hour; steam.update(dt);
   }
   /** For pictures and films: as if she had done all this. pose('open,hung,over', { ake: 'done' }) */
   pose(facts: string, how: Partial<Record<StemId, How>> = {}, front?: StemId, tail: Tail = 'ます'): void { const f = new Set(facts.split(',')), m: Record<string, string | boolean> = {}; for (const x of f) m[x] = true; for (const k in how) m[`how.${k}`] = how[k as StemId]!; this.verbs.how.ki = this.verbs.how.hakobi = 'rest'; this.restore((k) => m[k]); if (front) this.till.lay(front, tail); }
