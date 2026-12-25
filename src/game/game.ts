@@ -20,6 +20,7 @@ import { Lexicon } from './lexicon';
 import { ALBUM } from './album';
 import { NullUi, type AlbumPage, type BookPlace, type GamePort, type JoinAnswer, type LeafView, type MapPlace, type MapView, type OldClimb, type SignView, type UiPort } from './ports';
 import { hasStr, str, strs, type StrId } from './strings';
+import { installAsleep } from './asleep';
 import { FoxMind } from './fox';
 import { installGreetings } from './greet';
 import { installSteps } from './steps';
@@ -60,9 +61,11 @@ export class Game implements GamePort {
   /** She was put back at her last checkpoint. */
   private returned = false;
 
+  /** What a click there would get from something that is asleep (tools/silent.mjs). */
+  readonly answerTo: ReturnType<typeof installAsleep>;
   constructor(readonly app: App) {
     app.addCompanion(this.foxMind.body);
-    installSteps(app, () => this.stage); installGreetings(app); installTouch(app);
+    installSteps(app, () => this.stage); installGreetings(app); installTouch(app); this.answerTo = installAsleep(app, this);
     app.onClick = (i, x, y) => this.stage?.click(i, x, y) ?? false;
     // After a reload, or behind the cover, she stands where she stood. Another entrance asked for by name wins.
     app.where = (id, spawn) => { const h = this.here; this.returned = h.at && h.scene === id && (!spawn || spawn === store.spawn); return this.returned ? h : null; };
@@ -90,7 +93,17 @@ export class Game implements GamePort {
     bus.on('pause', leave); if (typeof window !== 'undefined') window.addEventListener('pagehide', leave);
     bus.on('action', (e) => { if (e.name === 'hint') this.askHelp(); });
   }
-  attach(ui: UiPort): void { this.ui = ui; }
+  attach(ui: UiPort): void {
+    this.ui = ui; const say = ui.narrate.bind(ui), hint = ui.hint.bind(ui); this.quietly = say;
+    ui.narrate = (t, o) => { this.lines++; const end = (): void => { this.lines--; }; const p = say(t, o); p.then(end, end); return p; };
+    ui.hint = (t, s, at, aim) => { this.hinted = this.app.time + 6; hint(t, s, at, aim); };
+  }
+  private quietly: UiPort['narrate'] = () => Promise.resolve();
+  private lines = 0; private hinted = -9;
+  /** Somebody is telling her something just now: a line of the story, or a hint of the fox. */
+  get telling(): boolean { return this.lines > 0 || this.app.time < this.hinted; }
+  /** A remark beside the story, the answer to a click (asleep.ts): it waits for nobody and gives way to every other line. */
+  aside(text: string): void { void this.quietly(text); }
   /** The puzzles of the place on stage; null in places that never asked for a stage. */
   get stage(): Stage | null { return stageOf(this.app.ctx); }
   /** The fox, told which place it is in. The first call in a place decides whether it walks with her. */

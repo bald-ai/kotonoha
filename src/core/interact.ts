@@ -11,7 +11,23 @@
  */
 import { Vector3 } from 'three';
 import { len2, type V2, type V3 } from '../kit/geo';
+import type { StrId } from '../game/strings';
 import type { CameraRig } from './camera';
+
+/** Why something that is asleep does nothing now: a line of the narrator (several take turns), with what she and the fox do about it. */
+export interface Why {
+  say?: StrId | readonly StrId[];
+  /** What it sounds like: a small breath, somewhere hollow, two pats on cloth (her hands are full), two notes that go down (not yet), a dry tap (the usual). */
+  why?: 'asleep' | 'dark' | 'full' | 'later' | 'no';
+  /** An act of her body instead of the usual look, once she stands before it. */
+  her?: string;
+  /** An act of the fox. */
+  fox?: string;
+  /** She stays where she is. */
+  stay?: boolean;
+}
+/** null = the usual: she goes there and looks, the fox looks, a soft sound. true = it has answered by itself (a gesture of its own). false = it is not there: the click means what lies behind it. */
+export type Not = StrId | readonly StrId[] | Why | boolean | null | undefined;
 
 export interface InteractDef {
   id: string;
@@ -45,6 +61,8 @@ export interface InteractDef {
   mum?: boolean;
   /** Only there while this is true. */
   when?: () => boolean;
+  /** She clicks it while `when` says no (src/game/asleep.ts). Left out: the usual answer, if there is something to be seen. Asked at a click, never per frame. */
+  not?: Not | (() => Not);
   /** Wins over others that overlap on screen. Default 0. */
   priority?: number;
   use: () => void | Promise<void>;
@@ -97,6 +115,16 @@ export class Interactables {
       if (!best || s < bs) { best = i; bs = s; }
     }
     return best;
+  }
+  /** Those under the pointer that are asleep, the nearest first. Only for clicks: it makes a list. */
+  sleeping(x: number, y: number, cam: CameraRig, touch: boolean): Interactable[] {
+    const l: Interactable[] = [], at: number[] = []; this.ask();
+    for (const i of this.list) {
+      if (i.on || i.def.not === false || !cam.project(i.pos.x, i.pos.y, i.pos.z, p)) continue;
+      const s = len2(p.x - x, p.y - y) / Interactables.screenRadius(i, cam, touch); if (s > 1) continue;
+      const v = s - (i.def.priority ?? 0) * 2; let k = 0; while (k < l.length && at[k] <= v) k++; l.splice(k, 0, i); at.splice(k, 0, v);
+    }
+    return l;
   }
   /** The one a keyboard player means: close by, preferably in front. */
   nearest(at: Vector3, yaw: number, reach = 2.4): Interactable | null {

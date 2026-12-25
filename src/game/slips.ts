@@ -2,7 +2,7 @@
 import { Vector3 } from 'three';
 import { audio } from '../audio/index.ts';
 import { ease } from '../core/ease';
-import type { Interactable } from '../core/interact';
+import type { InteractDef, Interactable } from '../core/interact';
 import { store } from '../core/store';
 import type { V2, V3 } from '../kit/geo';
 import { game } from './game';
@@ -97,6 +97,8 @@ export interface PlateDef {
   style?: 'carved' | 'paint' | 'ink';
   color?: string;
   when?: () => boolean;
+  /** What a click gets while it cannot be turned (src/game/asleep.ts). */
+  not?: InteractDef['not'];
   /** It shows this word now. live = false right after a reload. */
   turned: (word: string, live: boolean) => void | Promise<void>;
   /** The thing on the pin, if you have modelled one: it turns with the word. */
@@ -108,7 +110,7 @@ export class Plate {
     const c = stage.ctx, key = `${c.id}.plate.${def.id}`;
     const w = stage.sign({ id: `plate.${def.id}`, text: this.text(), at: def.at, size: def.size ?? 0.4, yaw: def.yaw, style: def.style ?? 'carved', ...(def.color ? { color: def.color } : {}), touch: false });
     this.write = w;
-    this.item = c.interact({ id: `plate:${def.id}`, at: def.at, r: Math.max(0.5, (def.size ?? 0.4) * def.sides[0].length * 0.6), sign: this.text(), ...(def.stand ? { stand: def.stand } : {}), when: () => !this.busy && (def.when?.() ?? true), use: () => this.flip() });
+    this.item = c.interact({ id: `plate:${def.id}`, at: def.at, r: Math.max(0.5, (def.size ?? 0.4) * def.sides[0].length * 0.6), sign: this.text(), ...(def.stand ? { stand: def.stand } : {}), when: () => !this.busy && (def.when?.() ?? true), ...(def.not !== undefined ? { not: def.not } : {}), use: () => this.flip() });
     void c.opened.then(() => def.turned(this.value, false));
     this.key = key;
   }

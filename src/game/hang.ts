@@ -97,7 +97,7 @@ class Tag implements Target {
     if (owner.def.only) this.only = owner.def.only;
     this.sheet = owner.stage.sheets.add({ at: v3(whereTo(def.at, tmp)), shape: 0, size: this.size, cord: this.cord });
     if ('pos' in def.at) { this.sheet.follow = def.at; this.sheet.offset.set(def.at.offset?.[0] ?? 0, (def.at.lift ?? 0) + (def.at.offset?.[1] ?? 0), def.at.offset?.[2] ?? 0); }
-    this.page = owner.stage.ctx.interact({ id: `read:${this.id}`, at: { pos: this.pos }, lift: 0, r: this.size * 0.7, remote: true, quiet: true, priority: -0.5, when: () => owner.done && !owner.busy && !this.gone, use: () => game.read(`read:${this.id}`) });
+    this.page = owner.stage.ctx.interact({ id: `read:${this.id}`, at: { pos: this.pos }, lift: 0, r: this.size * 0.7, remote: true, quiet: true, priority: -0.5, when: () => owner.done && !owner.busy && !this.gone, not: false, use: () => game.read(`read:${this.id}`) });
   }
   get right(): readonly string[] { return ([] as string[]).concat(this.def.is as string | string[]); }
   knot = (): V3 => v3(this.sheet.pos);

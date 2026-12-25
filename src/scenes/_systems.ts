@@ -46,6 +46,10 @@ export default defineScene({
     ctx.interact({ id: 'small', at: [-3.4, 0.5, -1.8], r: 0.6, label: 'A small stone', use: async () => { void small.say('山'); void small.say('大'); } });
     const st = ctx.geo(6); st.ico(0.42, 2, { color: '#8d8a80', kind: 'stone' }).scale(1, 1.2, 0.9).move(-3.4, 0.45, -1.8); ctx.add(st);
 
+    // --- something that is not its turn yet: every click gets an answer (src/game/asleep.ts, answers.ts)
+    const box = ctx.geo(7); box.box(0.7, 0.6, 0.6, { color: '#8a5a3a', kind: 'wood', bevel: 0.04 }).move(1.2, 0, 4.6); ctx.add(box);
+    ctx.interact({ id: 'box', at: [1.2, 0.35, 4.6], r: 0.5, when: () => g.is('rested'), use: () => { g.mark('box'); } });
+
     // --- the set of tags the wind reads
     const set = g.set({
       id: 'valley',

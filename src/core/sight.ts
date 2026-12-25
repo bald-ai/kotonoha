@@ -192,17 +192,18 @@ export function perch(ctx: SceneCtx, who: Actor, at: P3, r: number): Vector3 | n
 
 // ───────────────────────────────────────────── what is it made of?
 
-export interface Hit { x: number; y: number; z: number; /** KIND */ kind: number }
-const S = { t: Infinity, kind: -1 }, UNSEEN = new Set<number>([KIND.sky]);
+export interface Hit { x: number; y: number; z: number; /** KIND */ kind: number; /** what was hit */ of: Object3D | null }
+const S = { t: Infinity, kind: -1, of: null as Object3D | null }, UNSEEN = new Set<number>([KIND.sky]);
 function struck(o: Object3D): void {
   if (!o.visible) return; const m = o as Mesh;
   if (m.isMesh && !m.userData.fx) {
     const g = m.geometry, A = g.getAttribute('aux'), P = g.getAttribute('iPos');
     if (P && A) { // leaves and needles are cards that turn towards us: whichever ball lies on the line
-      const a = P.array, e = m.matrixWorld.elements; if (P.itemSize === 4) for (let i = 0; i < a.length; i += 4) { const x = a[i] + e[12] - E.x, y = a[i + 1] + e[13] - E.y, z = a[i + 2] + e[14] - E.z, t = x * D.x + y * D.y + z * D.z, r = Math.min(0.5, a[i + 3]) * 0.8; if (t > 0 && t < S.t && x * x + y * y + z * z - t * t < r * r) { S.t = t; S.kind = KIND.foliage; } }
+      const a = P.array, e = m.matrixWorld.elements; if (P.itemSize === 4) for (let i = 0; i < a.length; i += 4) { const x = a[i] + e[12] - E.x, y = a[i + 1] + e[13] - E.y, z = a[i + 2] + e[14] - E.z, t = x * D.x + y * D.y + z * D.z, r = Math.min(0.5, a[i + 3]) * 0.8; if (t > 0 && t < S.t && x * x + y * y + z * z - t * t < r * r) { S.t = t; S.kind = KIND.foliage; S.of = m; } }
     } else if (g.index && A && !g.getAttribute('bone')) {
-      if (!g.boundingSphere) g.computeBoundingSphere(); const s = g.boundingSphere!, n = (m as InstancedMesh).isInstancedMesh ? (m as InstancedMesh).count : 0, both = (m.material as Material).side === 2;
+      if (!g.boundingSphere) g.computeBoundingSphere(); const s = g.boundingSphere!, n = (m as InstancedMesh).isInstancedMesh ? (m as InstancedMesh).count : 0, both = (m.material as Material).side === 2, t0 = S.t;
       if (!n) { if (close(m.matrixWorld.elements, s)) nearest(g, m.matrixWorld, both); } else for (let i = 0; i < n; i++) { I4.fromArray((m as InstancedMesh).instanceMatrix.array, i * 16).premultiply(m.matrixWorld); if (close(I4.elements, s)) nearest(g, I4, both); }
+      if (S.t < t0) S.of = m;
     }
   }
   const c = o.children; for (let i = 0; i < c.length; i++) struck(c[i]);
@@ -223,5 +224,5 @@ function nearest(g: BufferGeometry, at: Matrix4, both: boolean): void {
 }
 /** What this line of sight meets first in the world, and what that is made of. d has length 1. null = only sky. */
 export function strike(ctx: SceneCtx, o: P3, d: P3): Hit | null {
-  E.set(o.x, o.y, o.z); D.set(d.x, d.y, d.z); mid.copy(E).addScaledVector(D, 250); girth = 0.02; S.t = Infinity; S.kind = -1; struck(ctx.scene); return S.kind < 0 ? null : { x: o.x + d.x * S.t, y: o.y + d.y * S.t, z: o.z + d.z * S.t, kind: S.kind };
+  E.set(o.x, o.y, o.z); D.set(d.x, d.y, d.z); mid.copy(E).addScaledVector(D, 250); girth = 0.02; S.t = Infinity; S.kind = -1; S.of = null; struck(ctx.scene); const of = S.of; S.of = null; return S.kind < 0 ? null : { x: o.x + d.x * S.t, y: o.y + d.y * S.t, z: o.z + d.z * S.t, kind: S.kind, of };
 }

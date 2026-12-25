@@ -16,6 +16,7 @@
 import { Vector3 } from 'three';
 import { audio } from '../audio/index.ts';
 import { store } from '../core/store';
+import type { InteractDef } from '../core/interact';
 import { ink } from '../ink/app';
 import { CH_ALWAYS, circle, type V2, type V3 } from '../kit/geo';
 import type { Layout } from '../lang/types';
@@ -67,6 +68,8 @@ export interface RingDef {
   label?: Where;
   only?: readonly string[];
   when?: () => boolean;
+  /** What a click gets while `when` says no (src/game/asleep.ts). Default: nothing is there; a ring you have modelled yourself is still there. */
+  not?: InteractDef['not'];
   /** True while it is only busy for a moment: a leaf that is on its way waits in front of it instead of flying home. */
   soon?: () => boolean;
   /** Radius in metres. Default 0.42. */
@@ -95,11 +98,13 @@ class Slot implements Target {
   readonly stand?: V2;
   readonly only?: readonly string[];
   readonly foot?: { readonly pos: Vector3; readonly r: number };
+  readonly not: InteractDef['not'];
   sheet: Sheet | null = null;
   constructor(readonly ring: Ring, readonly at: Where, readonly n: number) {
     this.id = ring.def.slots ? `ring:${ring.def.id}/${n}` : `ring:${ring.def.id}`; this.size = (ring.def.r ?? 0.42) * 1.35; this.r = Math.max(0.55, (ring.def.r ?? 0.42) * 1.1);
     if (ring.def.stand) this.stand = ring.def.stand;
     if (ring.def.only) this.only = ring.def.only;
+    this.not = ring.def.not ?? (ring.def.drawn === false ? undefined : false);
     const l = ring.def.foot, f = !l ? undefined : 'length' in l ? l[n] : n === 0 ? l : undefined; if (f) { const v = new Vector3(); whereTo(f.at, v); this.foot = { pos: v, r: f.r ?? 0.9 }; }
     whereTo(at, this.pos);
   }

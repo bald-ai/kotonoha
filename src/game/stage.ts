@@ -16,7 +16,7 @@ import type { Ground } from '../audio/names';
 import type { Actor, Spot } from '../core/actor';
 import { ease } from '../core/ease';
 import { bus } from '../core/events';
-import type { Interactable } from '../core/interact';
+import type { InteractDef, Interactable } from '../core/interact';
 import type { SceneCtx } from '../core/scene';
 import { beside } from '../core/sight';
 import { store } from '../core/store';
@@ -83,6 +83,8 @@ export interface Target {
   back?(): void;
   /** Clicked with empty hands. Default: open the fan. */
   touch?(): void;
+  /** What a click gets while it is not active (InteractDef.not). Default: nothing is there. */
+  readonly not?: InteractDef['not'];
   /** She has nothing to hang here yet. */
   flutter?(): void;
 }
@@ -180,7 +182,7 @@ export class Stage {
     ctx.onUpdate((dt) => this.update(dt));
     // The fox answers when one clicks on it (or on her bag, while it rides there), like the key H. When there is nothing to help with, it only keeps its distance.
     const fox = game.foxMind, spot = new Vector3();
-    ctx.interact({ id: 'fox', at: { pos: spot }, lift: 0, r: 0.4, remote: true, pointer: true, quiet: true, get priority() { return !fox.here ? -0.35 : fox.showing ? 0.3 : 0.05; }, label: str('hud.fox'), when: () => game.stage === this && fox.ctx === ctx && fox.spot(spot), use: () => { ctx.after(0.02, () => { if (this.current()) this.askHelp(); else void fox.shy(); }); } });
+    ctx.interact({ id: 'fox', at: { pos: spot }, lift: 0, r: 0.4, remote: true, pointer: true, quiet: true, not: false, get priority() { return !fox.here ? -0.35 : fox.showing ? 0.3 : 0.05; }, label: str('hud.fox'), when: () => game.stage === this && fox.ctx === ctx && fox.spot(spot), use: () => { ctx.after(0.02, () => { if (this.current()) this.askHelp(); else void fox.shy(); }); } });
     ctx.on('word:named', () => this.progress());
     this.aims = GOALS[ctx.id]; ctx.on('scene:leave', () => { this.left = true; });
     if (o.warm) for (const c of o.warm) if (c.trim()) ink.atlas.slot(c);
@@ -195,7 +197,7 @@ export class Stage {
     const free = () => !game.bag.has(d.sign) && (d.when?.() ?? true), pos = new Vector3();
     s.visible = free();
     c.onUpdate(() => { if (s.glyph !== d.sign) return; const f = free(); if (f !== s.visible) { s.visible = f; if (f) { s.grow = 0.01; void s.growTo(1); } } if (f) this.sheets.middle(s, pos); });
-    c.interact({ id: `leaf:${id}`, at: { pos }, lift: 0, r: 0.5, sign: d.sign, stand: d.stand, near: 1.1, priority: 0.3, when: free, use: async () => {
+    c.interact({ id: `leaf:${id}`, at: { pos }, lift: 0, r: 0.5, sign: d.sign, stand: d.stand, near: 1.1, priority: 0.3, when: free, not: false, use: async () => {
       if (game.bag.has(d.sign)) return;
       audio.sfx('leaf');
       s.follow = null;
@@ -259,8 +261,9 @@ export class Stage {
   /** Register anything that takes leaves. Sets and rings do it themselves. */
   addTarget(t: Target): Target {
     this.targets.push(t); this.things.set(t.id, t); if (t.foot) this.alias(`${t.id}:foot`, t);
-    this.ctx.interact({ id: t.id, at: t, lift: 0, r: t.r ?? 0.55, remote: true, priority: 0.2, ...(t.stand ? { stand: t.stand } : {}), when: () => t.active(), use: () => { this.touch(t); } }); // stand: with the keys it can be meant from there, too (interact.ts, nearest)
-    if (t.foot) this.ctx.interact({ id: `${t.id}:foot`, at: { pos: t.foot.pos }, lift: 0, r: t.foot.r, remote: true, pointer: true, quiet: true, priority: 0.1, when: () => t.active(), use: () => { this.touch(t); } });
+    const asleep: { not?: InteractDef['not'] } = !('not' in t) ? { not: false } : t.not !== undefined ? { not: t.not } : {}; // (undefined on purpose: something is standing there)
+    this.ctx.interact({ id: t.id, at: t, lift: 0, r: t.r ?? 0.55, remote: true, priority: 0.2, ...(t.stand ? { stand: t.stand } : {}), when: () => t.active(), ...asleep, use: () => { this.touch(t); } }); // stand: with the keys it can be meant from there, too (interact.ts, nearest)
+    if (t.foot) this.ctx.interact({ id: `${t.id}:foot`, at: { pos: t.foot.pos }, lift: 0, r: t.foot.r, remote: true, pointer: true, quiet: true, priority: 0.1, when: () => t.active(), ...asleep, use: () => { this.touch(t); } });
     return t;
   }
 

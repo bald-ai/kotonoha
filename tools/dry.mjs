@@ -84,6 +84,20 @@ async function page() {
     leaks: async () => (await import('./leaks.mjs')).whoHolds(),
     /** What the fox would point at now, for every open puzzle (--hints). */
     tips: () => (game.stage?.puzzles ?? []).filter((p) => p.open()).map((p) => { const l = p.look?.() ?? null, t = p.think?.() ?? null; return { id: p.id, thing: l?.thing ?? null, a: t?.aName ?? null, b: t?.bName ?? null, line: t?.line ?? null, own: p.lines ?? null, sign: p.sign?.() ?? null }; }),
+    /** What looks as if one could click it and is asleep, and what a click there gets (tools/silent.mjs). wide: also the whole picture, point by point. */
+    silence: (wide) => {
+      const c = app.ctx, W = app.width, H = app.height, q = { x: 0, y: 0 }, o = app.player.pos.clone(), d = o.clone(), kinds = Object.fromEntries(Object.entries(m.KIND).map(([k, v]) => [v, k])), here = (i) => { if (i.on === undefined) return; i.on = i.active; };
+      const at = (x, y) => { const i = c.items.pick(x, y, app.cam, touch); if (i) return { how: 'awake', id: i.id }; const a = game.answerTo(x, y); if (a) return { how: a.kind, id: a.id, say: a.say }; const w = app.someone(x, y); if (w) return { how: 'somebody', id: w.name }; app.cam.ray(x, y, o, d); const h = m.strike(c, o, d); return h ? { how: 'knock', kind: kinds[h.kind], h } : { how: 'sky' }; };
+      const items = [], locked = app.input.locked || !!c.only || app.rooted; for (const i of c.items.list) here(i);
+      for (const i of c.items.list) {
+        if (i.on || i.id === 'fox' || !app.cam.project(i.pos.x, i.pos.y, i.pos.z, q) || q.x < 0 || q.y < 0 || q.x > W || q.y > H) continue;
+        const r = Math.min(170, (i.def.r ?? 0.7) * app.cam.pixelsPerMetre(i.pos.x, i.pos.y, i.pos.z)), x0 = q.x, y0 = q.y, n = { mine: 0, all: 0, say: undefined, how: undefined, over: undefined, kind: undefined };
+        for (const [a, b] of [[0, 0], [0.4, 0], [-0.4, 0], [0, 0.4], [0, -0.4], [0.6, 0.6], [-0.6, 0.6], [0.6, -0.6], [-0.6, -0.6]]) { const x = x0 + a * r, y = y0 + b * r; if (x < 0 || y < 0 || x > W || y > H) continue; n.all++; const z = at(x, y); if (z.id === i.id && z.how !== 'awake') { n.mine++; n.how = z.how; n.say = z.say; app.cam.ray(x, y, o, d); n.kind ??= kinds[m.strike(c, o, d)?.kind]; } else n.over ??= z.id ?? z.kind; }
+        items.push({ id: i.id, x: Math.round(x0), y: Math.round(y0), px: Math.round(r), share: n.all ? n.mine / n.all : 0, how: n.how ?? null, say: n.say, over: n.over, kind: n.kind, none: i.def.not === false });
+      }
+      const props = {}; if (wide && !locked) { const prop = new Map((c.props ?? []).map((p, k) => [p.mesh, k])); for (let y = 12; y < H; y += H / 18) for (let x = 12; x < W; x += W / 32) { const z = at(x, y); if (z.how !== 'knock' || !prop.has(z.h.of)) continue; const p = (props[prop.get(z.h.of)] ??= { n: 0, kind: z.kind, at: [z.h.x, z.h.y, z.h.z].map((v) => Math.round(v * 10) / 10), x: Math.round(x), y: Math.round(y) }); p.n++; } }
+      return { items, props, locked };
+    },
     /** What is still held after the rubbish has been taken out: script objects and typed arrays in MB, things on the graphics card. */
     heap: async () => {
       const v8 = await import('node:v8'), vm = await import('node:vm'); v8.setFlagsFromString('--expose-gc'); const gc = vm.runInNewContext('gc'); gc(); await new Promise((r) => { setTimeout(r, 20); }); gc();
@@ -146,7 +160,7 @@ export async function player({ size = [1280, 720], touch = false, keyless = fals
       load: async (saved) => { await ask('close'); await ask.stop(); ask = await start('cover&manual&cut', saved); await b.enter(); },
       reopen: async () => { b.read.push(...(await ask('log'))); const saved = await ask('close'); await ask.stop(); ask = await start(['cover&manual&cut', ...(String(scene ?? '').match(/(?:name|kana)=[^&]*/g) ?? [])].join('&'), saved); }, // F5 keeps the address, and with it her name
       close: async () => { if (b.over) return; b.over = true; b.read.push(...(await ask('log'))); await ask.stop(); },
-      buttons: () => ask('buttons'), heap: () => ask('heap'), doubles: () => ask('doubles'), tips: () => ask('tips'), leaks: () => ask('leaks'), garbage: (warm, frames) => ask('garbage', warm, frames), file,
+      buttons: () => ask('buttons'), heap: () => ask('heap'), doubles: () => ask('doubles'), tips: () => ask('tips'), leaks: () => ask('leaks'), silence: (wide) => ask('silence', wide), garbage: (warm, frames) => ask('garbage', warm, frames), file,
     };
     steps(b); void verbose; if (goals) b.goals = goals;
     if (!scene) await b.enter();

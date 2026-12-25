@@ -14,6 +14,7 @@
 import { Quaternion, Vector3 } from 'three';
 import { audio } from '../audio/index.ts';
 import { damp } from '../core/ease';
+import type { InteractDef } from '../core/interact';
 import type { Shot } from '../core/camera';
 import { bus } from '../core/events';
 import { ink } from '../ink/app';
@@ -42,6 +43,8 @@ export interface LookDef {
   drawn?: boolean;
   mossy?: boolean;
   when?: () => boolean;
+  /** What she gets for a click while `when` says no (src/game/asleep.ts). */
+  not?: InteractDef['not'];
   /** Called when she has arrived / when she leaves. */
   enter?: () => void | Promise<void>;
   leave?: () => void;
@@ -71,7 +74,7 @@ export class Look implements Puzzle {
     const c = stage.ctx, [x, y, z] = def.at;
     this.pos = new Vector3(x, y, z);
     if (def.drawn !== false) this.draw();
-    c.interact({ id: `look:${def.id}`, at: [x, y + 0.15, z], r: 0.75, stand: [x, z], when: () => stage.looking !== this && (def.when?.() ?? true), use: () => { void this.enter(); } });
+    c.interact({ id: `look:${def.id}`, at: [x, y + 0.15, z], r: 0.75, stand: [x, z], when: () => stage.looking !== this && (def.when?.() ?? true), ...(def.not !== undefined ? { not: def.not } : {}), use: () => { void this.enter(); } });
     if (def.fit) { this.glyph = ink.signs(c, 1, { big: true }); this.n = this.glyph.add('一', { position: def.fit.at, size: def.fit.size, opacity: 0, style: 'ink' }); }
   }
   get id(): string { return `look:${this.def.id}`; }

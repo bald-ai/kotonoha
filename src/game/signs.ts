@@ -11,6 +11,7 @@
 import { Euler, Quaternion, Vector3 } from 'three';
 import { audio } from '../audio/index.ts';
 import { ease } from '../core/ease';
+import type { InteractDef } from '../core/interact';
 import { ink } from '../ink/app';
 import type { InkGlyphs, InkStyle } from '../ink';
 import { rect, rgb, type Col, type V3 } from '../kit/geo';
@@ -48,6 +49,8 @@ export interface SignDef {
   /** Runs when she clicks it. */
   use?: () => void | Promise<void>;
   when?: () => boolean;
+  /** What a click gets while `when` says no. Default: nothing is there. */
+  not?: InteractDef['not'];
 }
 export interface WrittenSign {
   readonly def: SignDef;
@@ -87,7 +90,7 @@ export class Signs {
     this.list.push(it);
     if (d.touch !== false) {
       const len = signsIn(d.text).length ? [...d.text.replace(/\s/g, '')].length : 1, r = Math.max(0.35, d.size * (0.45 + 0.35 * (len - 1)));
-      c.interact({ id: `sign:${d.id}`, at: { pos: it.pos }, lift: 0, r: Math.min(r, 1.6), remote: true, quiet: !d.use, priority: -0.4, when: d.when, use: async () => { this.notice(it); audio.sfx('hover'); game.read(`sign:${d.id}`); this.stage.fox.look(d.at); await d.use?.(); } });
+      c.interact({ id: `sign:${d.id}`, at: { pos: it.pos }, lift: 0, r: Math.min(r, 1.6), remote: true, quiet: !d.use, priority: -0.4, when: d.when, not: d.not ?? false, use: async () => { this.notice(it); audio.sfx('hover'); game.read(`sign:${d.id}`); this.stage.fox.look(d.at); await d.use?.(); } });
     }
     return it;
   }

@@ -350,8 +350,10 @@ export class App {
   onClick: ((i: Interactable | null, x: number, y: number) => boolean) | null = null;
   /** Somebody who is no part of a puzzle was clicked (src/game/greet.ts). Return true when it is taken care of; false = she walks there as if it were ground. */
   onSomeone: ((a: Actor) => boolean) | null = null;
+  /** Something that cannot be used now was clicked, or (x, y < 0) she pressed the use key and nothing near her can be used (src/game/asleep.ts). Return true when it is taken care of. */
+  onAsleep: ((x: number, y: number) => boolean) | null = null;
   /** A click on nothing in particular: what is there answers with what it is made of (src/fx/knock.ts). She walks all the same. */
-  onKnock: ((o: Vector3, d: Vector3) => void) | null = null;
+  onKnock: ((o: Vector3, d: Vector3, /** the dust, but no sound */ mute?: boolean) => void) | null = null;
   /** The pointer has come to somebody. */
   onNotice: ((a: Actor) => void) | null = null;
   /** She stands still and looks (looking stones): clicks on things work, clicks on the ground don't make her walk. */
@@ -368,6 +370,7 @@ export class App {
     const i = this.ctx.items.pick(x, y, this.cam, this.input.touch); if (i) { t[0] = x; t[1] = y; t[2] = this.time; }
     if (this.onClick?.(i, x, y)) return;
     if (i) { this.use(i); return; }
+    if (this.onAsleep?.(x, y)) return;
     const who = this.onSomeone ? this.someone(x, y) : null;
     if (who && this.onSomeone!(who)) { this.using = null; return; }
     if (this.onKnock) { this.cam.ray(x, y, o, d); this.onKnock(o, d); }
@@ -399,7 +402,8 @@ export class App {
     if (!w || this.input.locked || this.using || this.held.size || this.time - w.t > 9) return;
     if (w.i) { if (w.i.active && !this.onClick?.(w.i, w.x, w.y)) void this.useIt(w.i); } else if (w.to && !this.rooted) void this.player.walkTo(w.to);
   }
-  private walkTowards(x: number, y: number, tell: boolean): void {
+  /** Where a click on the ground there would send her. */
+  walkTowards(x: number, y: number, tell: boolean): void {
     const c = this.ctx; if (!c || this.rooted) return;
     this.cam.ray(x, y, o, d);
     if (!c.nav.pick(o, d, this.player.pos, hit)) return;
@@ -417,7 +421,7 @@ export class App {
     if (this.onClick?.(i, -1, -1)) return;
     if (i) { this.use(i); return; }
     // Nothing to use: somebody to greet?
-    if (!this.onSomeone || this.rooted) return; const p = this.player; let who: Actor | null = null, far = 2.2;
+    if (this.onAsleep?.(-1, -1) || !this.onSomeone || this.rooted) return; const p = this.player; let who: Actor | null = null, far = 2.2;
     for (const a of this.ctx.actors) { if (!a.greets || !a.visible || this.keeps(a) || Math.abs(a.pos.y - p.pos.y) > 1.5) continue; const dx = a.pos.x - p.pos.x, dz = a.pos.z - p.pos.z, l = len2(dx, dz) - (dx * Math.sin(p.yaw) + dz * Math.cos(p.yaw)) * 0.3; if (l < far) { far = l; who = a; } }
     if (who) this.onSomeone(who);
   }

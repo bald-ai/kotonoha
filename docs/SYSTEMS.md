@@ -35,6 +35,9 @@ Then write `test/play/a1s1.txt` (one step per line) and run `node tools/dry.mjs 
 After a reload she already stands at her last checkpoint when `start()` runs. If that spot is on ground that `start()` still has to open, she is put there right afterwards. Place her yourself in `start()` and yours wins.
 
 **What you get for nothing** (docs/design/feel.md): without a `stand` she stops where the camera can see her (`core/sight.ts`); somebody who has no `interact` of his own, or whose `when` is false just now, is greeted, answers and says his last line again (`game/greet.ts`; `who.greets = false` = never); birds or fireflies live in every place (`fx/life.ts`; `ctx.quiet = true` in build() = none). A test step for it: `greet nagi`.
+**Every click gets an answer** (`game/asleep.ts`): a thing whose `when` says no, and that can be seen, is not silent. She goes there and leans over to it, the fox looks, there is a soft sound. When it could say why, give it a line or a gesture:
+`not: 'not.2-d.umbrella'` · `not: ['not.a', 'not.b']` (they take turns, then only the gesture) · `not: () => (tired ? { say: 'not.x', her: 'shake', why: 'asleep' } : null)` · `not: () => { wobble(); return true; }` · `not: false` = it is not there.
+Lines live in `docs/acts/answers.md`; what needs no secret of the scene can stand in `src/game/answers.ts` (place → id). Where it is still silent: `node tools/silent.mjs a2d`.
 
 ## 2. The blocks
 
