@@ -29,7 +29,7 @@ export const ANSWERS: Readonly<Record<string, Answers>> = {
   },
   a1s2: { exit: later('not.1-2.door'), 'old.basin': 'not.1-2.basin', 'old.lamp': 'not.1-2.lamp', 'old.cup': 'not.1-2.cup', 'old.bowl': 'not.1-2.fire' }, // (they only sleep when the two have met)
   a1s3: {
-    cedar: (g) => (g.is('rest') ? null : later('not.1-3.cedar')), hill: (g) => (g.is('rest') ? null : later('not.1-3.hill')), exit: later('not.1-3.up'),
+    cedar: (g) => (g.is('rest') ? null : later('not.1-3.cedar')), hill: (g) => (g.is('rest') ? null : later('not.1-3.hill')), exit: later('not.1-3.up'), echo: later('not.1-3.echo'),
   },
   a1s4: { plough: (g) => (g.is('ploughed') ? 'not.1-4.plough' : null), 'look:': (g) => (g.is('family') ? 'not.1-4.look' : null) },
   a1s5: { bar: later('not.1-5.bar') },

@@ -29,6 +29,7 @@ not.1-2.cup | Somebody left this for somebody. Not for you.
 not.1-2.fire | It is warm, and it was meant for someone else. You may stand next to it.
 not.1-3.cedar | It stands behind the guard. He is not tired, and he is not moving.   # I-3, while he keeps the way
 not.1-3.hill | The small hill smokes. The guard says it always does that.
+not.1-3.echo | Somebody has written something up there. From here it is only grey.
 not.1-3.up | Up there it goes on. Down here it does not.
 not.1-4.plough | It has done enough for one day. So have you.   # I-4, after the furrows
 not.1-4.look | You know what one sees from here.   # a looking stone whose view is no riddle any more
