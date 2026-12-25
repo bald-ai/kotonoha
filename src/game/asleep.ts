@@ -25,7 +25,7 @@ import type { Game } from './game';
 import { str, type StrId } from './strings';
 
 type Body = Performer<string, string>;
-/** What she does in front of something that says nothing: another thing every time. */
+/** What she does in front of something that says nothing: the first two take turns, the third is for the third click. */
 const HERS = ['peek', 'reach', 'shake'], FOX = ['tilt', 'sniff', 'look'];
 /** To whoever clicks the same silent thing three times. */
 const PATIENCE: Why = { say: ['not.again1', 'not.again2', 'not.again3'] };
@@ -100,7 +100,7 @@ export function installAsleep(app: App, game: Game): Asleep {
         else if (x >= 0) { app.walkTowards(x, y, false); const t = c.time; await c.until(() => !p.walking || c.time - t > 12); if (p.walking) return; }
       } else if (p.walking) p.stop();
       if (!live() || p.walking) return; await p.turnTo([to.pos.x, to.pos.z]); const free = p.base === 'stand'; if (!live() || p.walking || p.act !== null || !(free || LADEN.has(p.base)) || app.input.locked) return;
-      const l = p.acts as string[], act = free ? w?.her ?? HERS[times % HERS.length] : 'shake'; // (only her head: something lies in her arms) if (l.includes(act)) void p.play(act);
+      const l = p.acts as string[], act = free ? w?.her ?? HERS[times < 2 ? me % 2 : 2] : 'shake'; // (only her head: something lies in her arms) if (l.includes(act)) void p.play(act);
       if (fox?.here && fox.mode === 'follow' && !fox.body.walking && fox.body.act === null) void fox.do((w?.fox ?? FOX[times % FOX.length]) as 'tilt');
     })();
     return true;
