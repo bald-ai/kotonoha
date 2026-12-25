@@ -49,7 +49,7 @@ not.2-3.stays | This one belongs to the play. It stays.
 not.2-3.road | The road is on the right. The play is not over yet.
 not.2-4.gap1 | A very long ribbon. Somebody must have a lot to say.   # II-4, the ribbon, while they are still at the sign
 not.2-4.gap2 | There is air in it now. He would like to keep it.
-not.2-4.hen | Somebody lives in there. Nobody has called them by their name.   # the hen house
+not.2-4.hen | Somebody lives here. Nobody has called them by their name yet.   # the hen house and the nests
 not.2-4.way | There is no way across yet. He is still saying it.
 not.2-4.garden | First the sign. Then the gate. Then the garden.
 not.2-f.tube | The tube is empty. It would only cough.   # II-F, the big firework, before there is a word in it
