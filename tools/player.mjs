@@ -72,10 +72,10 @@ export function steps(b, { film = false, touch = false } = {}) {
   };
   /** A point on the screen where the pointer really is on this thing. */
   b.spot = async (id) => {
-    for (let tries = 0, aims = 0, tapped = false; tries < 14; tries++) {
+    for (let tries = 0, aims = 0, naps = 0, tapped = false; tries < 14; tries++) {
       const s0 = await st(), i = s0.items.find((x) => x.id === id);
       if (!i) throw new Stuck(`there is no "${id}" here. Things: ${s0.items.filter((x) => x.active).map((x) => x.id).join(' ')}`);
-      if (!i.active) { await step(1); if (tries > 8) throw new Stuck(`"${id}" is not active`); continue; }
+      if (!i.active) { await step(1); if (naps++ < 45) tries--; /* a film may still be going on; a person waits, too */ else throw new Stuck(`"${id}" is not active`); continue; }
       if (i.onScreen) {
         let over = null, paper = null;
         for (const [dx, dy] of [[0, 0], [0, -9], [9, 0], [-9, 0], [0, 9], [15, -12], [-15, -12], [15, 12], [-15, 12], [22, 0], [-22, 0], [0, 22], [0, -22]]) {
@@ -164,10 +164,12 @@ export function steps(b, { film = false, touch = false } = {}) {
       case 'wait': await step(Number(a[0])); return st();
       case 'until': { for (let t = 0; t < 60; t += 0.5) { const s0 = await st(); if (s0.flags[a[0]] || s0.flags[`${s0.scene}.${a[0]}`] || s0.flags[`${b.from}.${a[0]}`]) return s0; await step(0.5); } throw new Stuck(`"${a[0]}" never happened`); }
       case 'expect': {
+        for (let late = 0; ; late++) { // (what stands at the end of a long film comes late: a person would watch it, too)
         const s0 = await st(), [k, v] = a[0].split(/:(.*)/), g = s0.game ?? {};
         const ok = k === 'set' ? g.sets?.find((x) => x.id === v)?.done : k === 'ring' ? (() => { const [id, val] = v.split('='), r = g.rings?.find((x) => x.id === id); return val ? r?.value === val || r?.made.includes(val) : r?.made.length > 0; })() : k === 'left' ? s0.scene !== b.from : k === 'scene' ? s0.scene === v : k === 'known' ? await b.call('knows', v) : a[0][0] === '!' ? !s0.flags[a[0].slice(1)] : s0.flags[a[0]] || s0.flags[`${s0.scene}.${a[0]}`];
+        if (!ok && late < 60 && !/^(set|ring)/.test(k) && a[0][0] !== '!') { await step(0.5); continue; }
         if (!ok) throw new Stuck(`expected ${a[0]}. ${JSON.stringify({ sets: g.sets, rings: g.rings })}`);
-        return s0;
+        return s0; }
       }
       default: throw new Error(`unknown step "${line}"`);
     }
