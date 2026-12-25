@@ -20,7 +20,7 @@ const say = (...a) => console.log(...a), heard = new Map(), want = Number(o.plac
 if (o.from) { for (const l of fs.readFileSync(String(o.from), 'utf8').trim().split('\n')) { const h = JSON.parse(l); if (o.again) h.to = h.kind === 1 ? sounds.encode(h.from) : sounds.prose(h.from); heard.set(`${h.kind}|${h.from}|${h.box}`, h); } } else await listen();
 const { WORDS, KANA } = await language(root), dict = new Set([...WORDS.map((w) => w.romaji.toLowerCase()), ...WORDS.flatMap((w) => w.romaji.toLowerCase().split(/[ -]/)), ...KANA.map((k) => k.romaji).filter(Boolean)]);
 const left = new Map(), all = [...heard.values()]; let n = 0;
-for (const h of all) { if (h.kind === 1) n++; for (const w of h.to.toLowerCase().split(/[^a-zāīūēō']+/)) if (w && (dict.has(w) || (h.kind !== 0 && sounds.run(w)))) { const e = left.get(w) ?? { word: w, times: 0, where: h }; e.times++; left.set(w, e); } }
+for (const h of all) { if (/pencil/.test(h.box)) continue; if (h.kind === 1) n++; // (pencil: her own words) for (const w of h.to.toLowerCase().split(/[^a-zāīūēō']+/)) if (w && (dict.has(w) || (h.kind !== 0 && sounds.run(w)))) { const e = left.get(w) ?? { word: w, times: 0, where: h }; e.times++; left.set(w, e); } }
 const bad = [...left.values()].filter((e) => !ENGLISH.has(e.word) || e.where.kind !== 0);
 // The other way round: an English word that was swapped gives a sound away as well ("to" in a line of the narrator).
 const words = (t) => t.split(/[^A-Za-zāīūēō'’]+/).filter(Boolean), lost = new Map();
