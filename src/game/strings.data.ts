@@ -1210,4 +1210,8 @@ export const STRINGS = {
   "map.back": "Back to where you were",
   "lamp.first": "One of the lights from the path. It had only been hiding.",
   "lamp.last": "It is not dark on the way any more. That helps.",
+  "post.touch": "A word tells you what it means when you touch it. Beside the sheet, it all folds up again.",
+  "post.back": "It knew the way back, too.",
+  "post.two": "That one was not for us.",
+  "post.from": "{name}",
 } as const;

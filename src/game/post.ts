@@ -4,25 +4,36 @@
  *
  *   post.sent(['月', 'きれい'], strokes)   the small fox has carried it off
  *   post.d.sent                           the day on which it left, '2026-12-25'; '' = she has not written
+ *   post.back                             it is a later day in her calendar: the small fox sits on the sill again (scenes/a4s4.mail.ts)
+ *   post.read, post.open()                she has turned the sheet over; from then on the fox sleeps there
+ *
+ * '#today=2026-12-26' puts another day into the calendar, for trying out.
  *
  * The section survives "Walk up again" (KEEP in game.ts): an answer must not come twice, and none may be lost.
  */
+import { params } from '../core/params';
 import { store } from '../core/store';
 
 export interface PostSave {
   /** Her own calendar day on which her sheet left. */ sent: string;
   /** The words she laid under her brush, in her order. */ said: string[];
   /** What she wrote: strokes as BrushPad keeps them (x, y, weight), rounded. Empty when it would be too large to keep. */ sheet: number[][];
-  /** What she has read already (nothing writes this yet). */ seen: string[];
+  /** What she has read already: 're:2026-12-25', the answer to the sheet of that day. */ seen: string[];
 }
 const blank = (): PostSave => ({ sent: '', said: [], sheet: [], seen: [] });
 /** Numbers kept of one sheet at most: about 60 KB in the save. A long letter is about 6,000. */
 const MOST = 9000;
 export const dayOf = (d = new Date()): string => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+/** The day in her calendar. */
+export const today = (): string => { const t = params.get('today'); return t && /^\d{4}-\d\d-\d\d$/.test(t) ? t : dayOf(); };
 export const post = {
   get d(): PostSave { return store.section('post', blank); },
-  sent(said: readonly string[], strokes: readonly (readonly number[])[], day = dayOf()): void {
+  sent(said: readonly string[], strokes: readonly (readonly number[])[], day = today()): void {
     const d = post.d, n = strokes.reduce((a, s) => a + s.length, 0);
     d.sent = day; d.said = [...said].slice(0, 40); d.sheet = n > MOST ? [] : strokes.map((s) => s.map((x) => Math.round(x * 1e4) / 1e4)); store.touch();
   },
+  /** Somebody has had time to answer: another day has begun since. A clock that was turned back brings nothing and takes nothing away. */
+  get back(): boolean { const d = post.d; return d.sent !== '' && (today() > d.sent || post.read); },
+  get read(): boolean { const d = post.d; return d.sent !== '' && d.seen.includes(`re:${d.sent}`); },
+  open(): void { const d = post.d, k = `re:${d.sent}`; if (d.sent && !d.seen.includes(k)) { d.seen.push(k); store.save(); } },
 };
