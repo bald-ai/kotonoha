@@ -325,6 +325,7 @@ export class SceneCtx {
     for (let i = 0; i < this.actors.length; i++) { const a = this.actors[i]; a.preUpdate(dt); a.update(dt); }
     this.items.update();
     if (this.navSeen !== this.nav.version) { this.navSeen = this.nav.version; for (const a of this.actors) a.rescue(); }
+    if (this.behind) return; // (behind the title nobody walks in or out: whoever closed the game on the way out goes on when she goes on)
     const p = this.player.pos, s = this.stood; if (s[0] === p.x && s[1] === p.z && s[2] === this.zones.length) return; // she stands where she stood
     s[0] = p.x; s[1] = p.z; s[2] = this.zones.length;
     for (let i = 0; i < this.zones.length; i++) { const z = this.zones[i], now = inPoly(z.poly, p.x, p.z); if (now !== z.in) { z.in = now; if (now) z.enter?.(); else z.leave?.(); } }

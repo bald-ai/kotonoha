@@ -269,6 +269,7 @@ export class Play {
   /** Beru has something to pass the time with. One word is enough: the arm of the post says where. */
   async invite(): Promise<void> { void this.beru.play('wave'); await this.say('シリトリ？', 'shiritori?', 0.5); void this.g.tell('d3.toy'); }
   /** She goes. The engine has seen it. */ leaving = false;
+  /** The game was opened again where the way out is: resume() says goodbye, not the way. */ back = false;
   async goodbye(): Promise<void> { if (this.leaving) return; this.leaving = true; const { engine: e, ctx } = this; e.face = 2.2; e.look(this.her.pos); void this.beru.play('salute'); await ctx.wait(0.25); void this.toot(); await ctx.wait(1.9); if (ctx.gone) return; this.mark('out'); await this.g.next(); }
   /** Down again with the empty train: the yard, as a toy, and Beru's game. */
   async down(): Promise<void> { if (this.leaving) return; this.leaving = true; const { ctx } = this; void this.toot(); await ctx.wait(1.4); if (ctx.gone) return; this.mark('out'); this.g.progress(); await ctx.app.go('a3d', 'start'); }

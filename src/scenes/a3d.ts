@@ -35,12 +35,12 @@ export default defineScene({
     // the post at the top: 上 is the white path, 下 the yard again. A click on the first lamp of the path is enough, too
     { const [a, , b] = P.ways, x = TOP.x + a, free = (): boolean => p.up && p.is('far') && !p.busy && !p.leaving, on = (): void => { void p.her.walkTo([TOP.x + 10, 3]); }; for (const [id, dx, dy] of [['上', 0.06, 1.13], ['下', -0.04, 0.61]] as const) g.sign({ id: `ways.${id}`, text: id, at: [x + dx, dy, b + 0.135], size: 0.34, style: 'paint', color: '#f0c65c', touch: false });
       ctx.interact({ id: 'up', at: [x, 1.28, b + 0.1], r: 0.36, remote: true, sign: '上', when: free, use: on }); ctx.interact({ id: 'up:lamp', at: [TOP.x + 9.6, 1.9, 1.4], r: 1.0, remote: true, quiet: true, when: free, use: on }); ctx.interact({ id: 'down', at: [x, 0.74, b + 0.1], r: 0.36, remote: true, sign: '下', when: free, use: () => { void p.down(); } }); ctx.nav.block({ x, z: b, r: 0.2 }); }
-    ctx.zone([[TOP.x + 8.4, 1.6], [TOP.x + 12, 1.6], [TOP.x + 12, 5], [TOP.x + 8.4, 5]], { enter: () => { if (p.up && p.is('far')) void p.goodbye(); } });
+    ctx.zone([[TOP.x + 8.4, 1.6], [TOP.x + 12, 1.6], [TOP.x + 12, 5], [TOP.x + 8.4, 5]], { enter: () => { if (p.back) p.back = false; else if (p.up && p.is('far')) void p.goodbye(); } });
     here.set(ctx, p); ctx.expose('__a3d', p);
   },
   early: true,
   async start(ctx) {
-    const p = here.get(ctx)!, g = p.g; p.restore((k) => store.get(`a3d.${k}`)); audio.loop('snow', 0.25); await ctx.opened;
+    const p = here.get(ctx)!, g = p.g; p.restore((k) => store.get(`a3d.${k}`)); p.back = p.up && g.is('far') && p.her.pos.x > TOP.x + 8.4; audio.loop('snow', 0.25); await ctx.opened;
     if (!g.is('card')) { g.mark('card'); await g.card(); void g.tell('d3.arrive'); } void p.resume();
   },
   update(dt, ctx) { here.get(ctx)?.update(dt); },
