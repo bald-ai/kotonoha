@@ -6,6 +6,7 @@
 import { Vector3, type InstancedMesh } from 'three';
 import { audio } from '../audio/index.ts';
 import { fx } from '../fx';
+import { game } from '../game/game';
 import { MODELS, type ModelId } from '../game/pool/models';
 import type { Act } from '../game/pool/moves';
 import { paperFx, paperMaterial } from '../game/pool/paper';
@@ -61,6 +62,8 @@ export class Toy {
     const { p } = this, { g } = p; this.ready = true; if (g.is('toy') || g.num('round') > 0) { // they are hiding again, and somewhere somebody giggles
       const s = String(store.get('a2d.sat') ?? ''); for (let i = 0; i < 21; i++) if (i !== 10 && !s.includes(`,${i},`)) { p.band.here[i] = false; p.troop.away(i); } p.sink(1); this.stage_(true); p.ctx.cam.cut('play'); p.band.start(); void g.tell('d2.again'); audio.sfx('laugh', { gain: 0.25, pitch: 8, delay: 1.6, pan: 0.5 });
     } else { p.band.start(); }
+    // she has found out since then for whom the letter is (III-4). They need no leaf for that
+    const name = game.envelope(); if (name && this.sat.length >= 16 && (g.is('hid') || g.num('round') === 0)) { void p.ctx.wait(3).then(() => { if (!p.ctx.gone && !this.busy && this.now === null) void this.held(name); }); return; }
     if (this.sat.length >= 20 && !g.is('hid') && g.num('round') > 0) void p.ctx.wait(2).then(() => { if (!p.ctx.gone && !this.busy) void this.yourTurn(); }); // she closed the book just before the best of it
   }
 
