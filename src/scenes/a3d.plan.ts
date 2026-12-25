@@ -33,7 +33,7 @@ export const ROW = 0.72;
 export const FRONT = { y: 0.4, z: -2.2 }, BACK = { y: 1.45, z: -6.4 };
 const f = (x: number): V3 => [x, FRONT.y, FRONT.z], b = (x: number): V3 => [x, BACK.y, BACK.z];
 /** Middle of every car on its siding, at rail height. */
-export const HOME = { toilet: f(1.05), door: f(5.05), soup: f(9.9), pudding: b(-1.5), record: b(3.1), ice: b(8.05), start: b(12.0) } as const;
+export const HOME = { toilet: f(1.05), door: f(5.05), soup: f(9.9), pudding: b(-1.5), record: b(2.7), ice: b(8.05), start: b(12.0) } as const;
 
 export const P = {
   platform: { x0: -9.5, x1: 15, z0: 6.5, z1: 9.4, y: -1.2 },

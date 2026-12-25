@@ -28,7 +28,7 @@ export class Ride {
   private seated = false; private late = -1; private lateT = 0;
   constructor(readonly p: Play) {
     this.ctx = p.ctx; this.air = new Beam(p.ctx); const { ctx } = this, far = p.cars.far;
-    ctx.interact({ id: 'heap', at: { pos: far.pos }, lift: 0.9, r: 1.5, stand: [FAR_AT + 0.2, 2.3], when: () => p.up && !p.is('far') && !p.busy, use: () => p.run(() => this.brush()) });
+    ctx.interact({ id: 'heap', at: { pos: far.pos }, lift: 0.9, r: 1.5, stand: [FAR_AT + 0.2, 2.3], when: () => p.up && !p.is('far') && !p.busy, use: () => { p.tidy(); void p.run(() => this.brush()); } });
     p.g.hint({ id: 'far', about: { verb: 'brush and push', needs: 'ン at the end of the engine', kanji: '', funny: 'a family that has never seen snow' }, open: () => p.up && !p.is('far'), look: () => ({ at: { pos: far.pos, lift: 1 }, thing: 'heap of snow on the track' }), show: () => p.run(async () => { while (!p.is('far') && !this.ctx.gone) await this.brush(); }) });
     p.g.hint({ id: 'out', open: () => p.up && p.is('far'), look: () => ({ at: [TOP.x + 9.5, 0.6, 3], thing: 'white path' }), show: () => { void p.her.walkTo([TOP.x + 10.8, 3]); } });
   }
@@ -64,7 +64,7 @@ export class Ride {
   // ───────────────────────────────────────────────────────── the way
 
   async go(): Promise<void> {
-    const { p, ctx } = this; this.on = true; ctx.app.rooted = true; const run = this.trip(); ctx.app.skippable(run); try { await run; } finally { this.on = false; this.seated = false; this.wide = false; this.along = null; this.late = -1; this.foxAt = false; this.freeze(false); ctx.app.rooted = false; ctx.cam.target = p.her; this.power = 0; this.tunnel.u.y = 0; for (const m of [this.tunnel.shade, this.tunnel.tail, ...this.tunnel.ribs]) m.visible = false; }
+    const { p, ctx } = this; this.on = true; ctx.app.rooted = true; p.tidy(true); const run = this.trip(); ctx.app.skippable(run); try { await run; } finally { this.on = false; this.seated = false; this.wide = false; this.along = null; this.late = -1; this.foxAt = false; this.freeze(false); ctx.app.rooted = false; ctx.cam.target = p.her; this.power = 0; this.tunnel.u.y = 0; for (const m of [this.tunnel.shade, this.tunnel.tail, ...this.tunnel.ribs]) m.visible = false; }
     if (!ctx.gone) this.arrive(true);
   }
   private async trip(): Promise<void> {

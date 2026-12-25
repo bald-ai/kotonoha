@@ -10,7 +10,7 @@ import type { Beru } from '../chars/beru';
 import { ease } from '../core/ease';
 import type { SceneCtx } from '../core/scene';
 import { fx } from '../fx';
-import type { Stage, Voice } from '../game';
+import { game, type Stage, type Voice } from '../game';
 import type { Lamp, LampLetters, Lights } from '../game/lamps';
 import type { V3 } from '../kit/geo';
 import { toRomaji } from '../lang';
@@ -91,8 +91,10 @@ export class Play {
     ctx.on('hover', (e) => this.pointed(e.id)); this.hints();
     ctx.app.report('a3d', () => (ctx.gone ? null : { busy: (this.busy && !this.words?.waiting) || this.wish !== null, train: this.train.join(','), plug: this.plug, hand: this.hand, low: this.low, up: this.up, word: word(this.train, this.plug) }));
   }
+  /** What the fox has said goes away as soon as she does something. Once for every hint, so that the narrator is not cut short. */
+  tidy(film = false): void { const h = this.g.helpNow; if (film || (h && h !== this.heard)) game.ui.hush(); if (film) game.ui.nudge(null); this.heard = h; } private heard: unknown = null;
   /** A click is never lost: what cannot be done now is done next. */
-  private click(fn: () => void | Promise<void>): void { if (this.words?.on) return; if (this.busy) { this.wish = () => { void fn(); }; audio.sfx('tick', { gain: 0.4 }); } else void fn(); }
+  private click(fn: () => void | Promise<void>): void { if (this.words?.on) return; this.tidy(); if (this.busy) { this.wish = () => { void fn(); }; audio.sfx('tick', { gain: 0.4 }); } else void fn(); }
   async run(fn: () => Promise<void>): Promise<void> {
     if (this.busy) return; this.busy = true; this.compare(null); try { await fn(); } catch (e) { console.error('a3d', e); } finally { this.busy = false; const w = this.wish; this.wish = null; if (w && !this.ctx.gone) w(); }
   }
@@ -349,7 +351,7 @@ export class Play {
     if (this.is('top') && !this.toyed) this.ride.arrive(false);
   }
   /** After a reload in the middle of something: go on where it stopped. */
-  async resume(): Promise<void> { if (this.toyed) { void this.g.tell('d3.again'); return; } if (this.up) return; if (this.train.at(-1) === 'soup' && !this.is('alone')) await this.run(() => this.alone()); else if (whole(this.train) && !this.is('all')) await this.run(() => this.everybody()); else if (this.low && !this.is('all')) await this.run(() => this.after()); }
+  async resume(): Promise<void> { if (this.toyed) { void this.g.tell('d3.again'); return; } if (this.up) { if (this.is('far') && this.her.pos.x > TOP.x + 8.4) { await this.ctx.wait(3); await this.goodbye(); } return; } if (this.train.at(-1) === 'soup' && !this.is('alone')) await this.run(() => this.alone()); else if (whole(this.train) && !this.is('all')) await this.run(() => this.everybody()); else if (this.low && !this.is('all')) await this.run(() => this.after()); }
 
   // ───────────────────────────────────────────────────────── the fox
 
