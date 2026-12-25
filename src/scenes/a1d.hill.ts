@@ -117,6 +117,11 @@ function model(word: number, strokes: V2[][], dot: V2, wood: Forest): Geo {
   // little piles of wood in two long rows, and one alone
   const pile = (q: V2): void => { const p = onHill(q[0], q[1]), a = r.range(-0.5, 0.5); g.group(() => { for (let i = 0; i < 3; i++) for (const s of [-1, 1]) g.box(0.46, 0.13, 0.13, { color: i & 1 ? '#4a3028' : '#5e3d2e', kind: 'wood' }).move(0, i * 0.13, s * 0.15).rotY(a + (i & 1) * 1.5708); }, { joint: id.body, word, oneId: true, line: 'normal' }).move(p[0], p[1] - 0.12, p[2] + 0.15); };
   for (const s of [strokes[1], strokes[2]]) for (const q of s) pile(q); pile(dot);
+  // four toes, each with its own line round it, and claws like cut stones: from above one has to see at once what this bridge is
+  for (const [x, z, k] of [[10.9, -12.1, 0.88], [12.25, -11.5, 1], [13.8, -11.5, 1], [15.15, -12.1, 0.88]] as const) {
+    g.ico(1, 3, { joint: id.leg, kind: 'foliage', color: '#c9774a', word, line: 'normal', id: g.newId() }).scale(0.86 * k, 0.98 * k, 1.35 * k).noise(0.05, 0.9).move(x, 2.42, z).tint((_x: number, y: number) => mix('#a85a34', '#f0c08c', smoothstep(2.4, 3.2, y)));
+    g.cone(0.23 * k, 0.50 * k, { sides: 6, joint: id.leg, kind: 'rock', color: '#4a3b40', word, line: 'normal', id: g.newId() }).rotX(1.75).move(x, 2.98, z + 1.10 * k);
+  }
   // the face, for later: a nose that is a boulder, two eyes under lids that are ledges of rock, ears that are groves
   g.ico(1, 2, { joint: id.head, kind: 'rock', color: '#3a2f33', word, line: 'normal', id: g.newId() }).scale(1.35, 1.25, 1.75).noise(0.10, 0.8).rotY(YAW).move(...NOSE);
   g.sphere(1, { joint: id.head, kind: 'letter', color: '#b9a3b4', seg: 8, word, id: 0 }).scale(0.25, 0.20, 0.58).rotY(YAW).move(NOSE[0] + F[0] * 0.85, NOSE[1] + 0.88, NOSE[2] + F[2] * 0.85);
