@@ -37,12 +37,12 @@ Asked for by the judge of 24 December ("she is tiny in a wide picture for many s
 | 7 | **Pigment, not colour.** Broad flat-brush strokes in large planes, warm where light falls, cool in the shade | Flat areas are the last thing that looks like a computer | all places | 1 read | built |
 | 8 | **Light through mist:** soft slanting bands, anchored in the world | Depth and weather in every wide picture | 12 places | 2 reads where there is mist | built |
 | 9 | **Wet ground.** After rain and beside the water the sky lies in the hollows; on stone, planks and roofs the moon runs towards us and every lantern has its own broken streak | Night pictures get a second light, and the ground stops being empty | I-5, II-1, II-2, II-3 | arithmetic and 1 read, only where it is wet | built |
-| 10 | **Something near.** A dark branch, reeds, a snowy twig, large, at the edge, moving a little against the rest (Hiroshige's plum branch) | Depth for the price of one shape | III-3, II-4 done; prologue, III-2, III-4, IV-2 to do | 1 draw call each | begun |
-| 11 | **Light that falls out of windows:** panes of gold on the snow | Warmth is the feeling of Act III | III-2, III-3, III-4, prologue, IV-4 | 0 to 1 draw call | |
+| 10 | **Something near.** A dark branch, reeds, a snowy twig, large, at the edge, moving a little against the rest (Hiroshige's plum branch) | Depth for the price of one shape | III-3, II-4 | 1 draw call each | built where it helps. Tried in the prologue and in III-2 and taken back: their edges are full already. III-4 has no draw call to spare, IV-2 lives from being empty |
+| 11 | **Light that falls out of windows:** panes of gold on the snow | Warmth is the feeling of Act III | III-2, III-3, III-4, prologue | 0 to 1 draw call | built: III-4 has a pool of light for every stall and a lantern for every table, III-3 Chika's lamp and the shed in the beam |
 | 12 | **I-5, the last picture:** the moon framed by the gate and running over wet stones | The act ended on dark grey doors | I-5 | 0 | built |
-| 13 | **Faces near the camera:** round hat brims, soft light on paper cheeks, breath on the pane | The lens brings faces near now | puppets | small | |
-| 14 | **II-1's board and I-4's wide picture:** fewer things of one size, one large quiet shape | The two weakest wide pictures | II-1, I-4 | less than now | |
-| 15 | **Something always passes by:** one leaf, a pair of geese, a cat on a wall, snow sliding off a roof, every 20 to 40 s | A picture that waits for her looks alive | all places | 0 to 1 draw call | geese and falling stars built; what lives in each place to come |
+| 13 | **Faces near the camera:** round hat brims, soft light on paper cheeks, breath on the pane | The lens brings faces near now | puppets | small | built: hat brims, hair, scarf, lantern heads (24 sides). The rounder coat waits on branch art-coat for room in I-3 |
+| 14 | **II-1's board and I-4's wide picture:** fewer things of one size, one large quiet shape | The two weakest wide pictures | II-1, I-4 | less than now | done by the camera: II-1 goes to its board (7ba7975e); I-4 in white was looked at again on 25 December and is calm since number 4 |
+| 15 | **Something always passes by:** one leaf, a pair of geese, a cat on a wall, snow sliding off a roof, every 20 to 40 s | A picture that waits for her looks alive | all places | 0 to 1 draw call | geese and falling stars built; birds, fireflies and the like come with stage 3 (feel) |
 
 ## Log
 
@@ -73,9 +73,25 @@ Asked for by the judge of 24 December ("she is tiny in a wide picture for many s
 
 **What the before and after sheets showed** (`/home/claude/art-review/pairs/pair-0.jpg` to `pair-6.jpg`: the 18 places with a play file, camera switched off; the Letter and the ending have no "before" and were only looked at, `tools/places.mjs --hash whole`). They were due before the landing and were made after it.
 - II-2 in the rain: the moon ran over the meadow like a white river. Repaired (41fe14a5): light streaks lie on stone, planks and roofs only, never on grass or earth.
-- III-3: inside the dark shed the joints of the wall now have silver lines, although no moon gets in there. Open, small.
+- III-3: inside the dark shed the joints of the wall had silver lines, although no moon gets in there. Cured on 25 December: a lit outline fades where everything around it is black.
 - II-2 at step 52 has 82 draw calls (limit 80). Open; perf's branch skips people outside the picture.
 - IV-1 in white: since 0e8ad7f1 the slate of the big board is drawn as faintly as the rest, 2.9:1 (before 5.0:1). Open, mailed to a4s2.
 - The haze that I gave the first hour of IV-1 changes no measured contrast; it may as well go.
 
-**Still open:** 11 (light out of windows), 13 (faces; hat, hair and scarf of the courier and round lantern heads are done), 14, more of 10; the cost of the new shaders is not measured on a real graphics card (perf estimates 5 to 10 % more per picture; my own measurement on a busy machine was too noisy to say anything). A rounder coat for the courier waits on branch art-coat: with it I-3 comes to 298,000 of 300,000 triangles.
+**Still open:** the cost of the new shaders is not measured on a real graphics card (perf estimates 5 to 10 % more per picture; my own measurement on a busy machine was too noisy to say anything). A rounder coat for the courier waits on branch art-coat: with it I-3 comes to 298,000 of 300,000 triangles.
+
+**25 December, early morning. Colour earlier in Act III.** The judge: III-3 stayed grey-blue until step 28 of 35, III-4 for half of its length. Now every solved step wakes something, at once and to stay, and what is still to be done stays grey in the middle of it (robot, tree).
+
+| Place | Step | What wakes |
+|---|---|---|
+| III-3 | Taro is heard | the drawing of the robot, blue and red |
+| III-3 | the second pair of sounds | Chika, with her lamp; its light goes with her |
+| III-3 | the bark in its socket | the wheels and the scrap, rust |
+| III-3 | the heap | the snowman, his hat and nose |
+| III-3 | the light | the shed in the beam |
+| III-3 | the heart | red light around her as she carries it out of the black shed |
+| III-4 | each sign that is right again | its stall, with a pool of light in front of it |
+| III-4 | Moka is met | his kitchen, and a lantern on every table he can serve |
+
+- The letters of シーン are sawn from ice, no two blocks alike. Before, they hung in the sky like torn paper (design, 03:37).
+- Clouds by night are a band of mist with a flake of silver here and there. Before, a pattern of tiles stood behind the willow at fork II.
