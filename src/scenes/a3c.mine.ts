@@ -6,6 +6,7 @@
 import { Vector3, type Mesh } from 'three';
 import { audio } from '../audio/index.ts';
 import { ease } from '../core/ease';
+import { store } from '../core/store';
 import { fx } from '../fx';
 import { game } from '../game';
 import { umbrella } from '../kit/arch';
@@ -36,7 +37,11 @@ export class Mine {
     to('down', [0, 0.7, 0.7], 1.9, 'floor', () => this.perch !== null, -0.1); to('down2', [-4.4, 0.7, 0.7], 1.9, 'floor', () => this.perch !== null, -0.1); ctx.interact({ id: 'f:mine', at: this.shut, lift: -0.4, r: 0.5, remote: true, priority: 0.15, touch: 'cloth', when: mine, use: () => this.float(this.perch ? 'floor' : 'sill') }); // the umbrella itself: up, and from anywhere down again
   }
   private lean(where: Perch | 'floor'): void { const S = SEAT[where]; this.shut.position.set(...S.lean); this.shut.rotation.z = S.tilt; }
-  restore(): void { this.shut.visible = this.play.is('mine'); }
+  /** She closed the game up there: there she is again, sitting, with the umbrella beside her. */
+  restore(): void {
+    this.shut.visible = this.play.is('mine'); const w = store.get('a3c.mine.perch'), her = this.play.her; if (!this.play.is('mine') || !this.play.inside || (w !== 'sill' && w !== 'boat' && w !== 'ledge')) return;
+    const S = SEAT[w]; this.perch = w; this.upT = 0; this.lean(w); her.place(S.at, S.yaw); if (S.sit) her.settle('sit'); void this.p.ctx.opened.then(() => { if (this.perch === w && game.foxMind.here) { this.p.g.fox.show(S.fox, -0.5); void this.p.g.fox.sit(S.fox); } });
+  }
   /** It opens where it lies, looks round, and is with her. */
   async give(at: V3): Promise<void> {
     const { ctx, g } = this.p, her = this.play.her, o = this.open; audio.sfx('brolly'); o.visible = true; o.position.set(at[0], at[1] + 1.0, at[2] + 0.2); o.rotation.set(0, 0, 0); await ctx.tween(0.4, (k) => { o.scale.setScalar(Math.max(0.05, k)); }, ease.back); void g.tell('d3c.mine2'); await ctx.wait(0.7); audio.sfx('flutter', { gain: 0.6 });
@@ -55,7 +60,7 @@ export class Mine {
       play.self(); this.shut.visible = false; this.open.visible = true; this.open.scale.setScalar(1); this.held = true; her.settle('aloft'); audio.sfx('brolly'); her.nav = null; await ctx.wait(0.25); void play.view2('main', 1.8);
       const a = her.pos.clone(), d = Math.hypot(S.at[0] - a.x, S.at[1] - a.y, S.at[2] - a.z), T = Math.min(4.6, 1.6 + d * 0.28), front = 0.9; audio.sfx('whoosh', { gain: 0.35, pitch: -4 });
       await ctx.tween(T, (k) => { const q = k * k * (3 - 2 * k), w = Math.sin(k * Math.PI); her.pos.set(a.x + (S.at[0] - a.x) * q + 0.35 * w * Math.sin(k * 7), a.y + (S.at[1] - a.y) * q + 0.7 * w + 0.05 * Math.sin(k * 30) * w, a.z + (S.at[2] - a.z) * q + (front - Math.max(a.z, S.at[2])) * w * 0.8); her.yaw = 0.5 * Math.sin(k * 6) * w; this.sway = 0.22 * Math.cos(k * 7) * w; if (k * T > this.flap + 0.9) { this.flap = k * T; audio.sfx('flutter', { gain: 0.2 }); } }, ease.linear); this.flap = 0; this.sway = 0;
-      her.nav = ctx.nav; her.place(S.at, S.yaw); this.perch = where === 'floor' ? null : where; this.upT = 0; audio.sfx('pof', { gain: 0.4, pitch: 3 }); if (S.sit) { this.held = false; this.open.visible = false; her.settle('sit'); } else if (where === 'floor') this.letGo(); else { this.held = false; this.open.visible = false; her.settle('stand'); }
+      her.nav = ctx.nav; her.place(S.at, S.yaw); this.perch = where === 'floor' ? null : where; this.upT = 0; store.set('a3c.mine.perch', where); this.p.g.progress(); audio.sfx('pof', { gain: 0.4, pitch: 3 }); if (S.sit) { this.held = false; this.open.visible = false; her.settle('sit'); } else if (where === 'floor') this.letGo(); else { this.held = false; this.open.visible = false; her.settle('stand'); }
       if (where !== 'floor') { this.lean(where); this.shut.visible = true; }
       if (game.foxMind.here) { g.fox.show(S.fox, where === 'floor' ? -0.6 : -0.5); if (where === 'floor') g.fox.follow(); else void g.fox.sit(S.fox); } if (where === 'floor') return;
       void play.view2(where === 'ledge' ? 'roof' : where, 2.2); if (where !== 'ledge') { await ctx.wait(1.4); await g.tell(where === 'sill' ? 'd3c.sill' : 'd3c.boat'); }
