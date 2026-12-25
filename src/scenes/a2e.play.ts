@@ -22,6 +22,7 @@ import { addDrawing, glyph, type InkGlyphs } from '../ink';
 import { ink } from '../ink/app';
 import type { V2, V3 } from '../kit/geo';
 import { TAIL } from '../lang/kanji';
+import { flame } from './a2e.flame';
 import { Father, Goro, lump } from './a2e.folk';
 import { buildHouse, buildRock, type Words } from './a2e.house';
 import { AT, DOLLS, FOX, ground, HOUSE, lean, LIMIT, RIGHT_WAY, UNDER, UP, WALK, WORDS, type ShotName } from './a2e.plan';
@@ -70,7 +71,7 @@ export class Play {
     this.frog = ctx.actor(new Frog('か', { word: W.yard, scale: 0.9 }), AT.frog, 0.5); this.frog.nav = null; await ctx.breathe();
     for (const [x, y, z, r] of [[lean(AT.lamp[0], AT.lamp[1]), AT.lamp[1], AT.lamp[2] + 0.25, 2.3], [AT.stove[0], 0.4, AT.stove[2] + 1.1, 1.1], [UNDER[0], 2.42, 1.35, 1.5], [UNDER[1], 2.42, 1.35, 1.5]] as const) this.bulbs.push(ctx.light([x, y, z], { r, color: '#ffbe6a', word: W.light })); this.candle = ctx.light([lean(AT.candle[0], AT.candle[1]), AT.candle[1] + 0.05, AT.candle[2] + 0.45], { r: 2.5, color: '#ffb866', word: W.snow }); this.candle.power = 0; this.glows = new Glows(ctx, 12); for (let i = 0; i < 12; i++) this.gl.push(this.glows.add());
     { const d = ctx.geo(470); d.sphere(0.055, { seg: 9, kind: 'glass', word: 63, color: '#9fd6f4', line: 'normal' }).scale(0.85, 1.3, 0.85); const geo = d.bake(); for (let i = 0; i < 2; i++) { const m = ctx.prop(geo, { shadow: false }); m.visible = false; this.drops.push({ m, v: 0 }); } }
-    this.parts(W); await ctx.breathe(); this.writing(); this.floors(); this.touch(); this.pot(); this.help(); this.valley = new Dome(this, W.light); await ctx.breathe(); this.w.home = (o) => this.beside(o); this.cat.home = (o) => { o.set(AT.lap[0], AT.lap[1] - 0.24, AT.lap[2]); }; easy(ctx, [this.frog]); ctx.onUpdate((dt) => this.update(dt));
+    this.parts(W); await ctx.breathe(); this.writing(); this.floors(); this.touch(); this.pot(); this.help(); this.valley = new Dome(this, W.light); await ctx.breathe(); flame(ctx); this.w.home = (o) => this.beside(o); this.cat.home = (o) => { o.set(AT.lap[0], AT.lap[1] - 0.24, AT.lap[2]); }; easy(ctx, [this.frog]); ctx.onUpdate((dt) => this.update(dt));
     ctx.app.report('weather', () => (ctx.gone ? null : { busy: this.busy, step: this.step, right: this.right, weather: this.w.kind, cat: this.cat.kind, carrying: this.carrying, run: Math.round(this.sky.run * 100) }));
   }
   /** Two things beside the stove that count as halves of signs. */
