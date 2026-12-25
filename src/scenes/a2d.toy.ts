@@ -63,7 +63,7 @@ export class Toy {
       const s = String(store.get('a2d.sat') ?? ''); for (let i = 0; i < 21; i++) if (i !== 10 && !s.includes(`,${i},`)) { p.band.here[i] = false; p.troop.away(i); } p.sink(1); this.stage_(true); p.ctx.cam.cut('play'); p.band.start(); void g.tell('d2.again'); audio.sfx('laugh', { gain: 0.25, pitch: 8, delay: 1.6, pan: 0.5 });
     } else { p.band.start(); }
     // she has found out since then for whom the letter is (III-4). They need no leaf for that
-    const name = game.envelope(); if (name && this.sat.length >= 16 && (g.is('hid') || g.num('round') === 0)) { void p.ctx.wait(3).then(() => { if (!p.ctx.gone && !this.busy && this.now === null) void this.held(name); }); return; }
+    const name = game.envelope(); if (name && this.sat.length >= 16 && (g.is('hid') || g.num('round') === 0)) { void p.ctx.wait(1.6).then(() => { if (!p.ctx.gone && !this.busy && this.now === null) void p.ctx.cutscene(async () => { await Promise.race([p.her.walkTo(AT.audience, { speed: 3.8, face: AT.top }), p.ctx.wait(6)]); void p.her.play('lookup'); await this.held(name); }, { skip: true }); }); return; }
     if (this.sat.length >= 20 && !g.is('hid') && g.num('round') > 0) void p.ctx.wait(2).then(() => { if (!p.ctx.gone && !this.busy) void this.yourTurn(); }); // she closed the book just before the best of it
   }
 
