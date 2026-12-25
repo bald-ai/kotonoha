@@ -9,6 +9,9 @@ A gesture is better than a line. Whoever clicks the same thing again hears somet
 ```strings
 not.box1 | It is shut. It looks pleased about it.   # the workshop
 not.box2 | Still shut.
+not.again1 | It is not broken. It is just not its turn.   # the third click on something that has nothing to say, anywhere
+not.again2 | The fox has looked at it, too. It has no idea, either.
+not.again3 | Once more. It is very consistent.
 not.full1 | You have two hands. Both of them are busy.   # something she would need a hand for, with something large in her arms
 not.full2 | One thing at a time.
 not.full3 | You try it with your elbow. It is not the same.

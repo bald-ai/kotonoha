@@ -50,6 +50,9 @@ export default defineScene({
     const box = ctx.geo(7); box.box(0.7, 0.6, 0.6, { color: '#8a5a3a', kind: 'wood', bevel: 0.04 }).move(1.2, 0, 4.6); ctx.add(box);
     ctx.interact({ id: 'box', at: [1.2, 0.35, 4.6], r: 0.5, when: () => g.is('rested'), use: () => { g.mark('box'); } });
 
+    const crate = ctx.geo(8); crate.box(0.6, 0.5, 0.5, { color: '#9a978d', kind: 'stone', bevel: 0.04 }).move(4.8, 0, 5.4); ctx.add(crate); // … and one that has no words for it
+    ctx.interact({ id: 'crate', at: [4.8, 0.3, 5.4], r: 0.5, when: () => g.is('rested'), use: () => { g.mark('crate'); } });
+
     // --- the set of tags the wind reads
     const set = g.set({
       id: 'valley',

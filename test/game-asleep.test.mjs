@@ -24,3 +24,9 @@ test('the ground beside it is the ground, and what is asleep and not to be seen 
   const e = (await b.st()).items.find((i) => i.id === 'exit'); await b.tap(e.x, e.y); await b.settle(); assert.equal((await lines(b)).length, was);
   assert.deepEqual(errors(b), []); });
 });
+test('something without words of its own: she goes where a click there always sent her, and at the third click it is said that nothing is broken', { timeout: 240000 }, async () => {
+  await play(async (b) => { const was = (await lines(b)).length, i = (await b.st()).items.find((x) => x.id === 'crate'); assert.equal(i.active, false);
+  await b.tap(i.x, i.y); await b.settle(); const p = (await b.st()).player.at; assert.ok(Math.hypot(p[0] - 4.8, p[2] - 5.4) < 1.8, `she went there: ${p}`); assert.equal((await lines(b)).length, was);
+  for (let k = 0; k < 2; k++) { const j = (await b.st()).items.find((x) => x.id === 'crate'); await b.tap(j.x, j.y); await b.step(1.6); }
+  assert.deepEqual((await lines(b)).slice(was), ['It is not broken. It is just not its turn.']); assert.deepEqual(errors(b), []); });
+});

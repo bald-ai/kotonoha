@@ -8,7 +8,7 @@
  *   not: { say: 'not.x', her: 'shake' }       with an act of her body; fox: 'tilt', stay: true (she does not walk there)
  *   not: () => false                          it is not there: the click means what lies behind it
  *
- * Left out, and something can be seen there: the usual. Nothing to be seen: a click on the ground, as ever. No line comes while anybody else is telling something, or
+ * Left out, and something can be seen there: the usual (and at the third click the narrator says that it is not broken). Nothing to be seen: a click on the ground, as ever. No line comes while anybody else is telling something, or
  * during a film, and none twice in a row. Nothing here runs per frame, and the next click takes her on at once.
  */
 import { audio } from '../audio/index.ts';
@@ -27,6 +27,8 @@ import { str, type StrId } from './strings';
 type Body = Performer<string, string>;
 /** What she does in front of something that says nothing: another thing every time. */
 const HERS = ['peek', 'reach', 'shake'], FOX = ['tilt', 'sniff', 'look'];
+/** To whoever clicks the same silent thing three times. */
+const PATIENCE: Why = { say: ['not.again1', 'not.again2', 'not.again3'] };
 /** Poses with something in both arms. */
 const LADEN = new Set(['carry', 'aloft', 'holdOut', 'show']);
 /** A line is heard again after so many seconds. */
@@ -82,7 +84,7 @@ export function installAsleep(app: App, game: Game): Asleep {
     p.regard(to, 2.2); if (fox?.here && fox.mode !== 'sleep') fox.body.regard(to, 2.6);
     if (not === true) return true; // (it makes its own sound)
     audio.sfx('answer', { why: w?.why ?? 'no', pan: app.cam.project(to.pos.x, to.pos.y, to.pos.z, spot) ? Math.max(-1, Math.min(1, (spot.x / app.width) * 2 - 1)) * 0.7 : 0 });
-    remark(w);
+    if (w) remark(w); else if (times === 2) remark(PATIENCE); // (the third click: is it broken?)
     if (app.rooted || c.only) return true;
     void (async () => {
       const live = (): boolean => me === n && !c.gone && app.ctx === c && !app.using;
