@@ -57,7 +57,7 @@ export class App {
   /** Whoever opens the game finds her in the picture (found.ts). */
   readonly found = new Found();
   private readonly finds: FoundSees = ((app: App) => ({
-    get cam() { return app.cam; }, get her() { return app.player; }, get using() { return app.using; }, get scripted() { return app.sees.scripted; }, get free() { return !app.input.locked; }, get only() { return !!app.ctx?.only; }, get width() { return app.cssW; }, get height() { return app.cssH; },
+    get cam() { return app.cam; }, get her() { return app.player; }, get presses() { return app.input.presses; }, get keys() { return !!(app.input.axis.x || app.input.axis.y); }, get scripted() { return app.sees.scripted; }, get free() { return !app.input.locked; }, get only() { return !!app.ctx?.only; }, get width() { return app.cssW; }, get height() { return app.cssH; },
   }))(this);
   /** What stands still here and could hide her from a near camera. */
   private thicket: Thicket | null = null;
@@ -611,7 +611,7 @@ export class App {
     this.ctx = c;
     if (params.manual || params.t !== null) { this.time = this.lastT = 0; U.uWind.value.w = 0; this.weather.rewind(); } // the same picture every time, however long loading took
     this.mood.set({ ...(f.mood ?? {}) });
-    this.cam.shots = f.shots; this.cam.target = this.player; this.lens.arrive(); this.found.arrive(!!back);
+    this.cam.shots = f.shots; this.cam.target = this.player; this.lens.arrive(); this.found.arrive(!!back, this.input.presses);
     { const t = (this.thicket = new Thicket()), work = t.fill(c.scene, s.at[0], s.at[1], s.at[2]); if (params.manual) while (!work.next().done); else this.chore(work, c); }
     c.restoreWords();
     if (params.state === 'ink') c.reveal.all(false); else if (params.state === 'colour') c.reveal.all(true);

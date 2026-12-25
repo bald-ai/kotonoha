@@ -46,15 +46,17 @@ export class Own {
     const t: Target = (this.target = { id: 'tag:sky', pos: new Vector3(AT.muzzle[0], AT.muzzle[1] - 1.2, AT.muzzle[2]), r: 1.5, foot: { pos: new Vector3(0, 11.5, Z), r: 13 }, size: 0.8, cord: 0, purpose: 'give', stand: seat, knot: () => [AT.muzzle[0], AT.muzzle[1] + 0.25, AT.muzzle[2] + 0.1], active: () => this.open && this.flying < 2, soon: () => this.open, text: () => '', current: () => null, touch: () => { void this.choose(); }, take: (item, sheet) => this.take(item, sheet) }); g.addTarget(t);
     g.hint({ id: 'own', open: () => this.open && !this.helped, look: () => ({ at: [AT.muzzle[0], AT.muzzle[1] - 1.2, AT.muzzle[2] + 0.4], thing: 'big tube' }), show: async () => { this.helped = true; const l = game.leaves().find((x) => x.glyph === '花') ?? game.leaves().find((x) => x.glyph); if (l) await g.bring(t, l.id); } });
     for (const [id, who] of [['nagi', p.nagi], ['gama', p.gama]] as const) ctx.interact({ id: `enough:${id}`, at: who, lift: 0.9, r: 0.8, remote: true, quiet: true, priority: 0.6, when: () => this.open, use: () => { void who.play('nod'); this.enough = true; } });
-    ctx.onUpdate((dt) => { if (this.open && !this.flying && !this.choosing && !game.held()) this.idle += dt; });
+    ctx.onUpdate((dt) => { if (this.waits >= 0 && ctx.app.input.presses !== this.waits) this.waits = -1; if (this.open && this.waits < 0 && !this.flying && !this.choosing && !game.held()) this.idle += dt; });
   }
+  /** The game was opened here, and she has not touched anything yet: the sky waits for her, and not the other way round. -1 = she has. */
+  private waits = -1;
   private async choose(): Promise<void> { this.choosing = true; try { await this.g.choose(this.target); } finally { this.choosing = false; this.idle = 0; } }
 
   /** The time that is hers. */
   async run(): Promise<void> {
     const { ctx, g, p } = this; if (g.is('own') && !p.again) return; // (who comes to see it again gets the powder again)
     const late = ctx.time < 4 && !p.again; /* the game was closed here and is open again: she needs a moment, and somebody has to say again what the tube is for */ this.open = true; this.shots.start(0); audio.scene('finale'); audio.mood('loud'); audio.intensity(0.45); void ctx.cam.play('main', 1.2); await ctx.wait(0.9);
-    for (const f of p.frogs) void f.play('gasp'); void p.says.frogs.say('fr.more', { now: true }); void g.tell('s2f.left', { high: true, again: late }); if (late) { this.idle = -14; ctx.after(3.5, () => { if (this.open && !this.count && !this.wish) this.call(); }); } g.nudge('nud.sky', { draw: 'drag', at: [0, 10.5, Z], until: () => this.count > 0 || !this.open, after: 2.5 });
+    for (const f of p.frogs) void f.play('gasp'); void p.says.frogs.say('fr.more', { now: true }); void g.tell('s2f.left', { high: true, again: late }); if (late) { this.waits = ctx.app.input.presses; ctx.after(3.5, () => { if (this.open && !this.count && !this.wish) this.call(); }); } g.nudge('nud.sky', { draw: 'drag', at: [0, 10.5, Z], until: () => this.count > 0 || !this.open, after: 2.5 });
     // while nobody does anything the boats ask for something, once in a while. Then it is quiet by itself
     await ctx.until(() => { if (this.idle > (this.wished ? 9 : 7) && !this.wish && this.wished < 5 && (this.count > 0 || this.wished === 0)) this.call(); return this.enough || this.idle > (this.count ? 21 : 17); });
     this.open = false; g.mark('own'); if (this.up) this.shots.let(this.up.range); for (const r of this.before) this.shots.let(r); await ctx.wait(1.2); ctx.after(4, () => { this.shots.stop(); });
@@ -68,7 +70,7 @@ export class Own {
   // ───────────────────────────────────────── one leaf
   private async take(item: string, sheet: Sheet): Promise<void> {
     const c = [...game.bag.glyph(item)][0]; if (!c) { this.p.tube.shake(0.03); audio.sfx('cough', { pitch: -9 }); await this.g.home(sheet); return; }
-    sheet.free(); void this.launch(c);
+    sheet.free(); this.waits = -1; void this.launch(c);
   }
   private at(t: number, fn: () => void): void { this.ctx.after(Math.max(0, t - this.shots.clock), () => { if (!this.ctx.gone) fn(); }); }
   private async launch(c: string): Promise<void> {
