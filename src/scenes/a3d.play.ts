@@ -349,10 +349,12 @@ export class Play {
     this.train = ['light']; for (const id of saved.slice(1)) { const c = this.carOf(id), prev = this.carOf(this.train[this.train.length - 1]); this.train.push(id); prev.joinR = 1; prev.given = true; c.joinL = 1; c.gild(1); for (const l of c.lamps) l.lit = 1; if (c instanceof Car) c.wake = 1; ctx.reveal.set(c.ch, 1); prev.touch(); c.touch(); }
     for (const id of ROLLS) if (this.swept(id)) this.cars[id].hood = 0; if (this.is('night')) { this.cars.light.wake = 1; for (const l of this.cars.light.lamps) l.lit = 1; ctx.reveal.set(C.light, 1); } for (const c of Object.values(this.cars)) c.touch();
     this.dress(); this.setLever(this.low ? 1 : 0); void this.signal(false); e.mood(this.is('alone') ? 'sad' : 'proud'); if (this.low && !this.train.includes('engine')) { e.pos.set(this.waiting, MAIN.y, MAIN.z); e.mood('hope'); } if (this.train.includes('engine')) e.mood('glad'); this.was = this.at(0); this.wire.set(this.train, this.plug, false); this.update(0);
-    if (this.is('top') && !this.toyed) this.ride.arrive(false);
+    if (this.is('top') && !this.toyed) this.ride.arrive(false); this.stand();
   }
+  /** The save knows where she stood, and the flags know where the place is now. When she closes the game between the two, the flags are right. */
+  private stand(): void { const h = this.her, far = h.pos.x < -200; if (this.up && !far) { h.place([TOP.x + 1.0, 0, 3.0], 1); this.g.fox.follow(); } else if (!this.up && far) { h.place([...P.her], Math.PI); h.scarf.reset(); this.g.fox.follow(); } }
   /** After a reload in the middle of something: go on where it stopped. */
-  async resume(): Promise<void> { if (this.toyed) { if (this.is('ring')) { audio.mood('ring'); this.ctx.cam.cut('crest'); await this.ctx.wait(1.6); await this.ctx.cam.play('main', 4.2); } void this.g.tell('d3.again'); return; } if (this.up) { if (this.is('far') && this.her.pos.x > TOP.x + 8.4) { await this.ctx.wait(3); await this.goodbye(); } return; } if (this.train.at(-1) === 'soup' && !this.is('alone')) await this.run(() => this.alone()); else if (whole(this.train) && !this.is('all')) await this.run(() => this.everybody()); else if (this.low && !this.is('all')) await this.run(() => this.after()); }
+  async resume(): Promise<void> { this.stand(); if (this.toyed) { if (this.is('ring')) { audio.mood('ring'); this.ctx.cam.cut('crest'); await this.ctx.wait(1.6); await this.ctx.cam.play('main', 4.2); } void this.g.tell('d3.again'); return; } if (this.up) { if (this.is('far') && this.her.pos.x > TOP.x + 8.4) { await this.ctx.wait(3); await this.goodbye(); } return; } if (this.train.at(-1) === 'soup' && !this.is('alone')) await this.run(() => this.alone()); else if (whole(this.train) && !this.is('all')) await this.run(() => this.everybody()); else if (this.low && !this.is('all')) await this.run(() => this.after()); }
 
   // ───────────────────────────────────────────────────────── the fox
 
