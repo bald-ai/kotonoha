@@ -374,3 +374,45 @@ Still open from that log: III-1 (screenshot timeout) was repeated on rc2 by the 
 **Not in one piece:** no climb of rc2 from cover to window exists.
 
 **The work is what he asked for.** Strongest: the camera that comes closer, the night train (a3d), the prints, the changes in III-2, III-4 and IV-3. Weakest: nobody plays; the speed of the new look is not measured; no way for her climb into a newer file has been shown; the notebook has seven tabs.
+
+## 2026-12-25 01:35 · Entry 10 · Stage 2, candidate 3 (rc3): **REJECTED** (withdrawn by the lead while I was checking it)
+
+File `/home/claude/releases/kotonoha-gift-rc3.html`, 5,929,451 bytes, sha256 **0e88ee6abdbebd86eee0a4a646281fcaffd74a35260eab8ddc3a31d3ecef86ab** (computed by me), commit 65475287.
+The lead withdrew it because of the grey garden in IV-1. I would have rejected it anyway, because of the summit in IV-2.
+
+### What rc4 needs
+
+| # | Place | What happens | Seen by | In rc2 too? |
+|---|---|---|---|---|
+| 1 | **IV-2, no way down** | Close the game on the summit, open it, take 高い out: the mountain stays up, she is gone, a rock hangs over the clouds. 20 s, nothing changes. Only closing and opening again in that empty picture helps | me, by hand; the climb at 01:31 (`shots3/055-a4s2_STUCK.png`) | **yes**, tried by me at 01:34, there on white paper as well |
+| 2 | **IV-1, grey garden** | Closed and opened inside the garden: black and white to its end | the lead; I see it in the climb, pictures 015 to 030 of a4s1 | yes (the lead's word) |
+| 3 | **IV-3, plank** | With a stone in her hands the plank does not answer, the stone cannot be put down, the hollows have no mark. Anna: 6¾ minutes, the fox's last hint | me, by hand (two clicks on the plank); Anna | not tried |
+| 4 | IV-2, summit stone without a moon | Three clicks, no word, although the writing is bright and readable. Anna: 3½ minutes, two reloads | me, by hand; Anna | not tried |
+| 5 | II-D, the exit | A click on the right edge walks her past it, behind the bamboo | me, by hand; Cyril | II-D is not in rc2 |
+| 6 | II-3, the ribbon of the frogs | Lies over the word plates for 9 s. Alone no reason to hold the file | the climb; read by me in the code | no |
+
+I do not sign without 1, 2 and 3. The cause of 1 is not found yet.
+
+### What was checked on rc3, and what counts for rc4 if the diff stays inside the places
+
+| Point | What, and by whom |
+|---|---|
+| His page | By me: `giver`, "Come in", her name, the letter with translation. giftcheck on this file, run by me: all lines ok |
+| Her start | By me, in a copy with names: cover, envelope, the first minute of the prologue. 0 errors |
+| II-D, III-D | By me, by hand, from the fork to the next place. 0 errors |
+| Old climbs | By me: rc2 into rc3 itself, I-3, end of II-2, before IV-4: 38 of 38 lines ok (`/tmp/judge3/oldclimb.log`). A climb that was closed **inside IV-1** is not among them |
+| The climb in Chrome | Cover to window, 01:01 to 01:34, with three stops, and after each one it began the next place from its own door. So it is **not** one piece. II-3: the ribbon; I played the place alone, 70 of 70 steps. III-D: the test clicked during the film. IV-2: fault 1, steps 25 to 43 not played in Chrome |
+| Pictures | About 720 of 786 pictures of the climb as small sheets, and the 43 of the ending. No blank sign, nothing torn, except IV-1 and IV-2 above. Small sheets do not show small faults |
+| Act IV by a stranger | Anna, to the last room, 58:43. On build 7cae845, not on rc3. She needed the fox's last hint; she never stood still for 8 minutes (longest: 6¾). What I wrote to the lead ("she did both") was wrong |
+| Japanese | Signed by two AI readers. I read their lists, not every string |
+| **Speed beside rc2** | **Not measured.** Asked for since 21:03 |
+
+**My own slips:** two messages to the lead carry times that I guessed (01:29 and 01:34; `date` said 01:27 and 01:33). Rule 8 is for me, too.
+
+### Why nobody saw it
+
+The reload test compares the state right after opening. Fault 1 shows only one step later, fault 2 only in the picture. New rule for every release: **close, open, take one more step, compare the picture** with the same step without closing. Three faults of tonight are of this kind.
+
+### The message
+
+Draft for rc4: `/home/claude/gate/gift/message4.draft.md`. Not approved: "keeps her place" and the fault sentence have to be true of rc4 first. The line about music is out, because I have not checked it.
