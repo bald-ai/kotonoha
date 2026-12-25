@@ -97,14 +97,13 @@ export class StoneSet {
   }
   /** Writes what the state says. Call it as often as you like, it only touches what changed. */
   show(s: State): void {
-    this.dim(s);
-    const key = `${s.A}|${s.B}|${s.C}|${s.W}|${s.M}|${s.N}|${s.L}|${s.T}|${s.order}`; if (key === this.seen) return; this.seen = key;
-    for (const st of Object.keys(FACES) as Stone[]) for (const id of FACES[st]) this.write(id, line(s, st));
-    this.moved();
+    const key = `${s.A}|${s.B}|${s.C}|${s.W}|${s.M}|${s.N}|${s.L}|${s.T}|${s.order}`, first = !this.seen;
+    if (key !== this.seen) { this.seen = key; for (const st of Object.keys(FACES) as Stone[]) for (const id of FACES[st]) this.write(id, line(s, st)); this.moved(); }
+    this.dim(s, !first); // (after the writing: there is nothing to dim before)
   }
   /** No moon in the sky: what is written on the summit can hardly be seen. (It stood there bright and clear, the stone did not open, and nobody said why: Anna, 25 December.) */
-  private dim(s: State): void {
-    const to = s.M === '高' && !moonOnTop(s) && !sunStone(s) ? 0.16 : 1; if (to === this.dimTo) return; this.dimTo = to; const j = ++this.dj, from = this.clear.get('T')!;
+  private dim(s: State, live: boolean): void {
+    const to = s.M === '高' && !moonOnTop(s) && !sunStone(s) ? 0.16 : 1; if (to === this.dimTo) return; this.dimTo = to; const j = ++this.dj, from = this.clear.get('T')!; if (!live) { this.clear.set('T', to); this.moved(); return; }
     void this.ctx.tween(1.2, (k) => { if (j === this.dj) { this.clear.set('T', from + (to - from) * k); this.moved(); } });
   }
   private dimTo = 1; private dj = 0;
