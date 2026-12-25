@@ -323,6 +323,7 @@ goal.3-d.d | The engine has to be last. It needs a sign to hold on to.
 goal.3-d.e | The pudding has room for one more lamp. Two are loose.
 goal.3-d.f | One car is left, and one engine. Say it.
 goal.3-d.g | The engine still looks behind itself. Look there, too.
+goal.3-d.h | One word begins with ン after all. The post says where to go now.
 pic.train.a | One very long word.
 ```
 Speech (language lead: `lines.ts`): Beru `シュッパツ、シンコウ！` (*shuppatsu, shinkou*, what Japanese train crews really call when the signal is clear) · `スミマセン。` · `ヨシ！` · `ゼロ。` when the engine comes back alone. Engine `ンンン…` · `ンンン？` · whistle `ポッポー！` (what every child in Japan says for a steam engine; `ポーッ` would read *poo* in our letters). Passenger of the hut `コンコン` (knocks back; also what a fox says), then `ハイッテマス！`. Family `ユキ！ ユキ！`. At the game `エート…` · `ン！` · `アハハ！`.

@@ -25,6 +25,7 @@ For the language check. "checked" = read and accepted by the language lead on 24
 |---|---|---|---|
 | 力 | chikara | badge on the engine | checked |
 | 上 下 | ue, shita | lever: upper end, lower end of the yard | checked |
+| 上 下 | ue, shita | post at the top: on along the path, down again to the yard | **new place, 25 Dec** |
 | 車 | kuruma | plate above the door of the shed; a hand cart on its end leans beside it | row in kanji.ts, checked; the plate signed 21:51 |
 | アイス エンジン コーヒー チケット ベル ボタン ホテル ワイン ン | aisu, enjin, koohii, chiketto, beru, botan, hoteru, wain, n | Beru's list: one word for every sign | checked |
 | ンア ンキ ンム ンロ | – | crossed out: no such words | checked |
@@ -38,6 +39,9 @@ For the language check. "checked" = read and accepted by the language lead on 24
 | Beru | シュッパツ、シンコウ！ | shuppatsu, shinkou! | departure | checked |
 | Beru | スミマセン。 | sumimasen. | at every door, four minutes late | checked |
 | Beru | シリトリ？ | shiritori? | afterwards, when she comes back: do you play? | signed 21:51 |
+| three who wait for the sun | オハヨウ！ | ohayou! | at the top, when she clicks them | **new, 25 Dec** |
+| passenger | アーア… | aaa… | he has ended on ン himself: "oh well" | **new, 25 Dec** |
+| passenger | any word of the game with ？ | its sound with ? | a string that does not fit is read aloud, puzzled | **new, 25 Dec** |
 | engine | ンンン… / ンンン？ | nnn… / nnn? | humming; hoping | checked |
 | engine | ポッポー！ | poppoo! | whistle | checked |
 | hut | コンコン | konkon | two knocks | checked |

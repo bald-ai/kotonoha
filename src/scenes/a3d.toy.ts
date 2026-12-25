@@ -1,7 +1,8 @@
 /**
  * III-D, afterwards: しりとり with the passengers of the soup car. Whoever comes back finds a yard that is a toy, and a kettle full of people who are waiting
  * for somebody to play with. One of them says a word; it hangs between the poles. Three strings of lamps hang under it: one begins with the sign on which the
- * word ends. That one swings up, and the word goes on from there. No points, no end but laughter: whoever ends on ン has lost. Words: lang/shiritori.ts.
+ * word ends. That one swings up, and the word goes on from there. Sometimes two fit; sometimes one of them ends on ン and is bait. A wrong word loses its
+ * thread, and its lamps hop over the roofs. No points, no end but laughter: whoever ends on ン has lost. Words: lang/shiritori.ts.
  */
 import { Vector3 } from 'three';
 import { audio } from '../audio/index.ts';
@@ -11,7 +12,7 @@ import { game } from '../game';
 import type { Lamp } from '../game/lamps';
 import { rng } from '../kit/geo';
 import type { Loanword } from '../lang/loanwords';
-import { dealCards, followers, goesOn, loses, OPENERS } from '../lang/shiritori';
+import { CHAIN, followers, goesOn, headOf, loses, near, OPENERS, tailOf } from '../lang/shiritori';
 import { GOLD } from './a3d.car';
 import { C } from './a3d.plan';
 import type { Play } from './a3d.play';
@@ -20,6 +21,7 @@ const LONGEST = 8, STEP = 0.72, SIZE = 0.62, ROW: readonly [x: number, y: number
 interface Card { lamps: Lamp[]; word: Loanword | null; readonly at: Vector3; readonly x: number }
 
 export class Toy {
+  /** What has been said since she came back: rather something new. */ private readonly before = new Set<string>(); private readonly ends: string[] = []; private rounds = 0;
   on = false; private now: Lamp[] = []; private old: Lamp[] = []; private readonly cards: Card[] = []; private word: Loanword | null = null; private readonly list: string[] = []; private pick: ((i: number) => void) | null = null; private point = -1; private beat = 0; private readonly r = rng(7 + Math.floor(Math.random() * 9000));
   constructor(readonly p: Play) {
     const { ctx, letters } = p, lamp = (upright: boolean): Lamp => letters.add('ラ', { at: [0, -40, -8], size: SIZE, word: C.ground, color: PALE, lit: 1, upright, tag: 'toy' }).hide();
@@ -36,27 +38,39 @@ export class Toy {
   async play(): Promise<void> {
     const { p } = this, { ctx } = p; let left = false; this.on = true; this.list.length = 0; this.word = null; const over = game.closeUp(() => { left = true; this.pick?.(-1); }); p.wire.hide(); void ctx.cam.play('words', 1.6); await ctx.wait(0.9); void p.g.tell('d3.game');
     try {
-      let w = OPENERS[Math.floor(this.r() * OPENERS.length)]!; await this.next(w); await this.say(w);
+      this.ends.length = 0; let w = this.best(OPENERS); await this.next(w); await this.say(w);
       for (let n = 0; !left && !ctx.gone; n++) {
-        const hand = dealCards(w.kata, this.list, () => this.r()); if (!hand) { await this.end(true); return; } const i = await this.choose(hand.fits, hand.others); if (i < 0) return;
-        const from = this.cards[i]!; w = hand.fits; await this.join(from); await this.next(w, from.lamps); this.clear(); p.g.saw(w.kata, 'game'); await this.say(w); if (left) return; if (loses(w.kata)) { await this.end(false); return; }
+        const hand = this.deal(w.kata, n); if (!hand) { await this.end(true); return; } const i = await this.choose(hand); if (i < 0) return;
+        const from = this.cards[i]!; w = from.word!; await this.join(from); await this.next(w, from.lamps); this.clear(); p.g.confirm(w.kata, 'game', { quiet: true }); await this.say(w); if (left) return; if (loses(w.kata)) { await this.end(false); return; }
         await this.speak('エート…', 'eeto…', 0.5); await ctx.wait(0.5); const can = followers(w.kata, this.list), safe = can.filter((q) => !loses(q.kata) && goesOn(q.kata, this.list)), bad = can.filter((q) => loses(q.kata)); if (left) return;
-        const l = (n >= 2 && bad.length > 0 && this.r() < 0.35 + 0.12 * n) || !safe.length ? bad : safe; if (!l.length) { await this.end(true); return; } w = l[Math.floor(this.r() * l.length)]!; await this.join(null); await this.next(w); await this.say(w); if (loses(w.kata)) { await this.end(true); return; }
+        const l = (n >= 3 && bad.length > 0 && this.r() < 0.25 + 0.12 * n) || !safe.length ? bad : safe; if (!l.length) { await this.end(true); return; } w = this.best(l); await this.join(null); await this.next(w); p.g.saw(w.kata, 'game', { heard: true }); await this.say(w); if (loses(w.kata)) { await this.end(true); return; }
       }
     } finally { over(); this.clear(); for (const l of [...this.now, ...this.old]) if (l.grow) l.hide(); this.on = false; this.pick = null; if (!ctx.gone) { p.wire.set(p.train, p.plug); await ctx.cam.play('main', 1.6); } }
   }
   private speak(text: string, romaji: string, hold: number): Promise<void> { const c = this.p.cars.soup.pos; return this.p.voiceAt([c.x + 0.2, 2.9, -7.6], text, romaji, hold); }
-  private async say(w: Loanword): Promise<void> { this.word = w; this.list.push(w.kata); await this.speak(w.kata, `${w.romaji} · ${w.english}`, 0.5); }
+  private async say(w: Loanword): Promise<void> { this.word = w; this.list.push(w.kata); this.before.add(w.kata); this.ends.push(tailOf(w.kata)); await this.speak(w.kata, `${w.romaji} · ${w.english}`, 0.5); }
 
-  /** Three strings come down on their threads; she takes one. Two of them only swing. */
-  private async choose(fits: Loanword, others: readonly Loanword[]): Promise<number> {
-    const { ctx } = this.p, l = [fits, ...others]; for (let i = 2; i > 0; i--) { const j = Math.floor(this.r() * (i + 1)); [l[i], l[j]] = [l[j]!, l[i]!]; }
+  /** The best of these: not said yet since she came back, and not the same end again and again (half the world ends on ト). */
+  private best(l: readonly Loanword[]): Loanword { let b = l[0]!, least = 1e9; for (const w of l) { const e = tailOf(w.kata), s = (this.before.has(w.kata) ? 3 : 0) + 1.6 * this.ends.filter((x) => x === e).length + (e === 'ト' ? 1 : 0) + 1.7 * this.r(); if (s < least) { least = s; b = w; } } return b; }
+  /** What hangs there. One word that fits and keeps the game going; often a second one, and that may be bait, with ン at its end; the rest begins with something else. */
+  private deal(word: string, n: number): Loanword[] | null {
+    const can = followers(word, this.list), good = can.filter((w) => !loses(w.kata)), alive = good.filter((w) => goesOn(w.kata, this.list)), bad = can.filter((w) => loses(w.kata)), out: Loanword[] = []; if (!can.length) return null;
+    if (good.length) out.push(this.best(alive.length ? alive : good)); if (bad.length && (!good.length || ((n > 0 || this.rounds > 0) && this.r() < 0.55))) out.push(this.best(bad)); else { const more = good.filter((w) => !out.includes(w)); if (more.length && this.r() < 0.6) out.push(this.best(more)); }
+    while (out.length < 3) out.push(this.best(CHAIN.filter((w) => !near(headOf(w.kata), tailOf(word)) && w.kata !== word && !this.list.includes(w.kata) && !out.some((o) => headOf(o.kata) === headOf(w.kata))))); return out;
+  }
+  /** Three strings come down on their threads; she takes one. */
+  private async choose(l: Loanword[]): Promise<number> {
+    const { ctx } = this.p, end = tailOf(this.word!.kata); for (let i = 2; i > 0; i--) { const j = Math.floor(this.r() * (i + 1)); [l[i], l[j]] = [l[j]!, l[i]!]; }
     this.cards.forEach((c, i) => { const w = l[i]!, cs = [...w.kata]; c.word = w; c.at.set(c.x, TOP - 0.95, ROW[2]); c.lamps.forEach((q, k) => { if (k >= cs.length) { q.hide(); return; } this.p.letters.setChar(q, cs[k]!); q.color(HUES[i]!); q.ink = 1; q.lit = 1; q.size = SIZE; q.grow = 1; }); audio.sfx('unhang', { gain: 0.25, pitch: i * 2 }); void ctx.tween(0.7, (k) => this.hang(c, 5 * (1 - k), 0.10 * (1 - k)), ease.out); }); await ctx.wait(0.7);
     for (;;) {
-      const i = await new Promise<number>((ok) => { this.pick = ok; }); this.rest(); this.pick = null; if (i < 0) return i; const c = this.cards[i]!; if (c.word === fits) return i;
-      // not this one: it bounces on its thread, and somebody down there giggles
-      const a = c.lamps[0]!, b = this.now[[...this.word!.kata].length - 1]!; audio.beat(b.char, 0.7); await ctx.wait(0.16); audio.beat(a.char, 0.7); audio.sfx('boing', { gain: 0.5 }); await ctx.tween(0.8, (k) => this.hang(c, -0.5 * Math.abs(Math.sin(k * 9)) * (1 - k), 0.22 * Math.sin(k * 16) * (1 - k)), ease.linear); this.hang(c, 0, 0);
+      const i = await new Promise<number>((ok) => { this.pick = ok; }); this.rest(); this.pick = null; if (i < 0) return i; const c = this.cards[i]!; if (headOf(c.word!.kata) === end) return i;
+      // not this one. Somebody reads it aloud, puzzled; the thread gives way, and the lamps hop over the roofs like beads, and climb up again
+      const a = c.lamps[0]!, b = this.now[[...this.word!.kata].length - 1]!; audio.beat(b.char, 0.7); await ctx.wait(0.16); audio.beat(a.char, 0.7); audio.sfx('boing', { gain: 0.5 }); void this.speak(`${c.word!.kata}？`, `${c.word!.romaji}?`, 0.3); await this.beads(c);
     }
+  }
+  private async beads(c: Card): Promise<void> {
+    const { ctx } = this.p, n = [...c.word!.kata].length, /* roofs, or the snow where the cars have stood */ floor = this.p.train.length > 6 ? 1.8 : 3.6, T = 1.9; for (let k = 0; k < n; k++) for (const [t, q] of [[0.42, 1], [0.78, 0.5]] as const) void ctx.wait((n - 1 - k) * 0.07 + t).then(() => { if (this.on) audio.sfx('xylo', { pitch: k * 2 - (q < 1 ? 5 : 0), gain: 0.35 * q }); });
+    await ctx.tween(T, (u) => { for (let k = 0; k < n; k++) { const l = c.lamps[k]!, t = Math.max(0, u * T - (n - 1 - k) * 0.07), y0 = TOP - k * DOWN, side = (k % 2 ? 1 : -1) * (0.25 + 0.17 * k); let y = y0, x = 0; if (t < 0.42) { const f = t / 0.42; y = y0 + (floor - y0) * f * f; x = side * f * 0.6; } else if (t < 0.78) { const f = (t - 0.42) / 0.36; y = floor + 0.75 * 4 * f * (1 - f); x = side * (0.6 + 0.4 * f); } else if (t < 1.0) { const f = (t - 0.78) / 0.22; y = floor + 0.2 * 4 * f * (1 - f); x = side; } else { const f = ease.inOut(Math.min(1, (t - 1.0) / 0.42)); y = floor + (y0 - floor) * f; x = side * (1 - f); } l.roll = x * 1.6; l.at(c.x + x, y, ROW[2]); l.touch(); } }, ease.linear); for (let k = 0; k < n; k++) c.lamps[k]!.roll = 0; this.hang(c, 0, 0);
   }
   private hang(c: Card, up: number, swing: number): void { const n = [...(c.word?.kata ?? '')].length; for (let k = 0; k < n; k++) { const l = c.lamps[k]!; l.at(c.x + Math.sin(swing) * k * DOWN, TOP - k * DOWN * Math.cos(swing) + up, ROW[2]); l.touch(); } }
   /** The two signs that are the same become one. */
@@ -73,8 +87,9 @@ export class Toy {
     for (let i = 0; i < cs.length; i++) { const l = this.now[i]!; audio.beat(cs[i]!, 0.8); if (l.grow < 1) void ctx.tween(0.25, (k) => { l.grow = Math.max(0.001, k); l.touch(); }, ease.back); l.lit = 1.4; l.touch(); void ctx.wait(0.18).then(() => { l.lit = 1; l.touch(); }); await ctx.wait(0.12); }
   }
   private clear(): void { for (const c of this.cards) { c.word = null; c.at.y = -40; for (const l of c.lamps) if (l.grow) l.hide(); } }
-  /** ン！ Everybody has seen it. */
+  /** ン！ Everybody has seen it. He groans when it was his; when it was hers, they were hoping for it. The small engine is not sure what is so funny about トレイン. */
   private async end(won: boolean): Promise<void> {
-    const { p } = this, { ctx } = p; await ctx.wait(0.3); if (this.word && loses(this.word.kata)) { const l = this.now[[...this.word.kata].length - 1]!; l.color('#ff9a72'); l.lit = 1.7; l.touch(); void ctx.tween(0.9, (k) => { l.size = SIZE * (1 + 0.5 * Math.sin(k * Math.PI)); l.touch(); }); await this.speak('ン！', 'n!', 0.4); } p.cars.soup.jolt(2); audio.sfx('laugh', { gain: 0.6 }); void this.speak('アハハ！', 'ahaha!', 1.0); if (won) { audio.cue('solved'); fx.sparkle([ROW[0] + 3, ROW[1], ROW[2] + 0.2], { size: 2.2, quiet: true }); } await ctx.wait(2.6);
+    const { p } = this, { ctx } = p, over = !!this.word && loses(this.word.kata); this.rounds++; await ctx.wait(0.3); if (over) { const l = this.now[[...this.word!.kata].length - 1]!; l.color('#ff9a72'); l.lit = 1.7; l.touch(); void ctx.tween(0.9, (k) => { l.size = SIZE * (1 + 0.5 * Math.sin(k * Math.PI)); l.touch(); }); await this.speak('ン！', 'n!', 0.4); }
+    p.cars.soup.jolt(2); if (won) { audio.sfx('breathe', { gain: 0.6 }); await this.speak('アーア…', 'aaa…', 0.6); audio.cue('solved'); for (let i = 0; i < 3; i++) void ctx.wait(i * 0.22).then(() => fx.sparkle([ROW[0] + 1.2 + i * 2.4, ROW[1] - 0.4 * (i % 2), ROW[2] + 0.2], { size: 1.8, quiet: true })); } audio.sfx('laugh', { gain: 0.6 }); void this.speak('アハハ！', 'ahaha!', 0.9); if (!won && over) void p.g.tell('d3.lose'); await ctx.wait(2.2); if (this.word?.kata === 'トレイン') await p.hum('ンンン？', 'nnn?', 0.6);
   }
 }

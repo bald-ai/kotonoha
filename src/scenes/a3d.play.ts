@@ -56,7 +56,7 @@ export class Play {
   // ───────────────────────────────────────────────────────── who is there
 
   build(again: boolean): void {
-    const { ctx, g, letters } = this;
+    const { ctx, g, letters } = this, me = this;
     this.cars.light = ctx.actor(new Car('light', ctx, letters, READS.light, [0, MAIN.y, MAIN.z])); this.cars.light.hood = 0; for (const id of ROLLS) this.cars[id] = ctx.actor(new Car(id, ctx, letters, id === 'pudding' ? 'プリンス' : READS[id], HOME[id]));
     this.cars.far = ctx.actor(new Car('far', ctx, letters, 'ンジャメナ', [FAR_AT, 0, 0])); this.engine = ctx.actor(new Engine(ctx, letters, P.engine));
     for (const c of Object.values(this.cars)) c.light = ctx.light([0, -40, 0], { r: 1.9, color: HUE[c.id], word: c.ch }); this.engine.light = ctx.light([0, -40, 0], { r: 1.6, color: '#ffc070', word: C.engine });
@@ -67,15 +67,21 @@ export class Play {
     this.wrongs = new Wrong(ctx, letters, (c, text, romaji) => { this.spoke.set(c.pos.x, c.pos.y + c.top + 0.2, c.pos.z + 0.4); return this.inside.say({ text, romaji }, { now: true, hold: 0.5 }); }, (q) => this.pan(q));
 
     if (again) this.words = new Toy(this); ctx.interact({ id: 'beru', at: { pos: this.beru.pos }, lift: 0.9, r: 0.6, remote: true, priority: 0.5, when: () => this.words !== null && this.toyed && !this.up && !this.words.on, use: () => this.click(() => this.run(() => this.ask())) });
-    for (const id of ['light', ...ROLLS] as const) { const c = this.cars[id]; ctx.interact({ id: `car:${id}`, at: { pos: c.pos }, lift: 1.0, r: 1.35, remote: true, sign: READS[id], under: true, when: () => c.visible && this.swept(id) && !this.up && !ctx.app.input.locked, use: () => (this.ride.on ? void this.use(id) : this.click(() => this.use(id))) }); }
+    for (const id of ['light', ...ROLLS] as const) { const c = this.cars[id]; ctx.interact({ id: `car:${id}`, at: { pos: c.pos }, lift: 1.0, r: 1.35, remote: true, get sign() { return reads(id, me.plug); }, under: true, when: () => c.visible && this.swept(id) && (!this.up || this.is('far')) && !ctx.app.input.locked, use: () => (this.ride.on ? void this.use(id) : this.click(() => this.use(id))) }); }
     // the last joint of the train: a click on the golden lamp opens it again
     const joint = new Vector3(); ctx.onUpdate(() => { const t = this.train; if (t.length > 1 && !this.up) this.first(t[t.length - 1], joint); else joint.set(0, -40, 0); });
     ctx.interact({ id: 'joint', at: { pos: joint }, lift: 0, r: 0.42, remote: true, quiet: true, priority: 0.5, when: () => this.train.length > 1 && !this.ready && !this.up, use: () => this.click(() => this.run(() => this.uncouple())) });
-    ctx.interact({ id: 'engine', at: { pos: this.engine.pos }, lift: 1.1, r: 1.2, remote: true, sign: READS.engine, under: true, when: () => !this.up && !ctx.app.input.locked, use: () => this.click(() => this.run(() => this.poke())) });
-    const [lx, ly, lz] = P.lever; ctx.interact({ id: 'lever', at: [lx, ly + 0.75, lz + 0.3], r: 0.72, remote: true, priority: 0.2, sign: '上下', when: () => this.is('alone') && !this.train.includes('engine') && !this.up, use: () => this.click(() => this.run(() => this.turn(!this.low))) });
+    ctx.interact({ id: 'engine', at: { pos: this.engine.pos }, lift: 1.1, r: 1.2, remote: true, sign: READS.engine, under: true, when: () => !ctx.app.input.locked && !this.ride.on, use: () => this.click(() => this.run(() => this.poke())) });
+    const [lx, ly, lz] = P.lever; ctx.interact({ id: 'lever', at: [lx, ly + 0.75, lz + 0.3], r: 0.72, remote: true, priority: 0.2, sign: '上下', when: () => this.is('alone') && (this.toyed || !this.train.includes('engine')) && !this.up, use: () => this.click(() => this.run(() => (this.train.includes('engine') ? this.rattle() : this.turn(!this.low)))) });
     ctx.interact({ id: 'list', at: P.list, r: 1.1, remote: true, quiet: true, sign: 'ン', when: () => this.is('alone') && !this.ready && !this.up, use: () => this.click(() => this.run(() => this.readList())) });
     ctx.interact({ id: 'cart', at: [P.cart[0], P.cart[1] + 1.0, P.cart[2] + 0.2], r: 0.75, remote: true, quiet: true, sign: '車', when: () => this.is('night') && !this.ready && !this.up, use: () => this.click(() => this.run(() => this.cart())) });
     for (const c of ['ス', 'ト'] as const) ctx.interact({ id: `loose:${c}`, at: { pos: this.loose[c].pos }, lift: 0, r: 0.27, remote: true, priority: 0.4, sign: 'ストップ', when: () => this.is('alone') && !this.ready && !this.up && this.hand !== c && this.plug !== c, use: () => this.click(() => this.run(() => this.unscrew(c))) });
+    // afterwards the post waves, and the word on the wire can be played like a string of bells
+    ctx.interact({ id: 'post', at: [x, y + SIGNAL.arm, z + SIGNAL.z], r: 0.45, remote: true, quiet: true, when: () => this.is('alone') && !this.up && !this.ready && this.hand === '', use: () => this.click(() => this.run(() => this.waves())) });
+    const mid = new Vector3(); ctx.onUpdate(() => { const n = this.wire.length; mid.set(P.wire.x0 + ((n - 1) / 2) * P.wire.step, n && !this.up ? P.wire.y - 0.1 : -40, P.wire.z + 0.2); }); ctx.interact({ id: 'wire', at: { pos: mid }, lift: 0, r: 1.5, remote: true, quiet: true, priority: -0.2, when: () => this.is('night') && !this.up && !this.ride.on && this.wire.length > 0, use: () => this.click(() => this.run(() => this.sing())) });
+    // at the top: the family, and three who have been waiting for the sun
+    ctx.interact({ id: 'far', at: { pos: this.cars.far.pos }, lift: 1.1, r: 1.2, remote: true, sign: 'ンジャメナ', under: true, when: () => this.up && this.is('far') && !this.leaving, use: () => this.click(() => this.run(() => this.snow())) });
+    ctx.interact({ id: 'waiters', at: [TOP.x + 3.4, 0.9, -1.95], r: 0.8, remote: true, quiet: true, when: () => this.up && !this.leaving, use: () => this.click(() => this.run(() => this.voiceAt([TOP.x + 3.4, 1.9, -1.7], 'オハヨウ！', 'ohayou!', 0.7))) });
     const sock = new Vector3(); ctx.onUpdate(() => { sock.copy(this.cars.pudding.lamps[3].pos); });
     ctx.interact({ id: 'socket', at: { pos: sock }, lift: 0, r: 0.4, remote: true, priority: 0.45, when: () => this.is('alone') && !this.up && this.cars.pudding.hood === 0 && !this.ready && (this.hand !== '' || this.plug !== '') && (!this.train.includes('pudding') || this.train[this.train.length - 1] === 'pudding'), use: () => this.click(() => this.run(() => (this.hand ? this.screw() : this.pull()))) });
     // with a lamp in her hand the whole lower half of that car is the socket: on a small screen a lamp is no larger than a grain of rice
@@ -127,9 +133,11 @@ export class Play {
     const x = this.at(0), d = x - this.was; this.was = x; this.place(Math.abs(d) < 2 ? d : 0);
     if (this.hand) { const l = this.loose[this.hand], h = this.her; const q = 0.5 - 0.5 * Math.cos((this.beat += dt) * 4.2), s = this.cars.pudding.lamps[3]; l.pos.set(h.pos.x + Math.sin(h.yaw) * 0.36, h.pos.y + 0.98, h.pos.z + Math.cos(h.yaw) * 0.36); l.size = SIGNAL.size * (1.15 + 0.2 * q); l.touch(); if (this.cars.pudding.hood === 0) { s.size = 0.56 * (1 + 0.22 * q); s.lit = 0.5 * q; s.touch(); this.breathes = true; } } else if (this.breathes) { this.breathes = false; const s = this.cars.pudding.lamps[3]; s.size = 0.56; if (!s.ink) s.lit = 0; s.touch(); }
     if (this.point) { this.beat += dt; const u = (this.beat * 1.55) % 1; this.swell(u < 0.16 ? u / 0.16 : u < 0.30 ? 1 - (u - 0.16) / 0.14 * 0.7 : u < 0.42 ? 0.3 + ((u - 0.30) / 0.12) * 0.55 : Math.max(0, 0.85 * (1 - (u - 0.42) / 0.36))); }
+    if (this.busy && !this.ride.on && !this.up && (this.calm += dt) > 4) { this.calm = 0; this.g.progress(); }
     this.flicker(dt); this.smoke(dt); this.steam.update(dt); this.ride.update(dt); this.words?.update(dt);
   }
   /** The empty socket breathes with the lamp in her hand. */ private breathes = false;
+  /** While something is going on the fox keeps its mouth shut. */ private calm = 0;
   /** ス sits badly in its socket, and later ト, too. */ private flick = 0;
   private flicker(dt: number): void {
     if (!this.is('alone') || this.ready || this.up) return; this.flick += dt; const u = this.flick % 3.1; for (const c of ['ス', 'ト'] as const) { if (this.hand === c || this.plug === c || (c === 'ト' && !this.is('seen'))) continue; const l = this.loose[c], q = c === 'ス' ? u : (u + 1.4) % 3.1, on = q < 2.2 ? 1 : q < 2.3 ? 0.2 : q < 2.45 ? 0.9 : q < 2.8 ? 0.1 : 0.8, r = q > 2.1 ? Math.sin(q * 38) * 0.12 : 0.10; if (Math.abs(l.lit - on) > 0.01 || l.roll !== r) { l.lit = on; l.roll = r; l.touch(); } }
@@ -241,8 +249,28 @@ export class Play {
     // somebody has leaned on the lever
     void this.g.fox.do('push'); await ctx.tween(0.5, (k) => this.setLever(0.22 * Math.sin(k * Math.PI))); audio.sfx('tick'); await ctx.wait(1.0); await ctx.cam.play('main', 1.5);
   }
+  /** The points when the engine is in the train: they click, and it looks round. */
+  private async rattle(): Promise<void> { const { ctx, engine: e } = this, a = this.low ? 1 : 0; audio.sfx('lever'); e.look(P.lever); e.jolt(1); await ctx.tween(0.3, (k) => this.setLever(a + (0.5 - a) * k), ease.back); await ctx.wait(0.35); audio.sfx('tick'); await ctx.tween(0.3, (k) => this.setLever(0.5 + (a - 0.5) * k), ease.back); await this.hum('ンンン？', 'nnn?', 0.3); e.look(null); }
+  /** The arm of the signal goes up and down again. */
+  private async waves(): Promise<void> { const { ctx } = this, a = this.yard.arm, z = a.rotation.z; audio.sfx('ding'); await ctx.tween(1.1, (k) => { a.rotation.z = z + 0.5 * Math.sin(k * Math.PI * 4) * (1 - k); }, ease.linear); a.rotation.z = z; }
+  /** One sign after the other, from the first car to the last. */
+  private async sing(): Promise<void> { const { ctx } = this, l = this.string(), n = this.wire.length; for (let i = 0; i < n; i++) { const x = l[i]; if (x) { audio.beat(x.char, 0.8, this.pan(x.pos.x)); const was = x.lit; x.lit = was + 0.6; x.touch(); void ctx.wait(0.2).then(() => { x.lit = was; x.touch(); }); } this.wire.wave(i, 1); void ctx.wait(0.24).then(() => this.wire.wave(i, 0)); await ctx.wait(0.17); } }
+  /** At the top. It has been alone for a hundred years. */ private petted = 0;
+  private async hug(): Promise<void> {
+    const { engine: e, her, ctx } = this; if (!this.is('far')) { e.look(this.cars.far.pos); e.face = 2.7; e.mood('hope'); await this.hum('ンンン？', 'nnn?', 0.4); return; }
+    if (this.petted++ % 2) { await this.toot(); return; }
+    await her.walkTo([e.pos.x - 0.35, 1.72], { speed: 2.8 }); await her.turnTo(Math.PI); her.settle('holdOut'); e.face = 0.9; e.look(her.pos); e.mood('glad'); audio.sfx('purr', { gain: 0.5 }); e.jolt(0.7); fx.sparkle([e.pos.x - 0.5, 2.3, 0.7], { size: 1.0, quiet: true }); await this.hum('ンンン…', 'nnn…', 0.9); her.settle('stand'); await ctx.wait(0.2); e.look(null);
+  }
+  /** One long and one short, and all the steam it has. */
+  async toot(): Promise<void> { const { engine: e, ctx } = this; e.mood('glad'); e.jolt(1.4); audio.sfx('honk'); for (let i = 0; i < 4; i++) void ctx.wait(i * 0.16).then(() => { e.chimney(v2); this.steam.puff(v2, 0.3, 1.5, 0.8, 2.6); }); await this.hum('ポッポー！', 'poppoo!', 0.5); }
+  /** Beru has something to pass the time with. One word is enough: the arm of the post says where. */
+  async invite(): Promise<void> { void this.beru.play('wave'); await this.say('シリトリ？', 'shiritori?', 0.5); void this.g.tell('d3.toy'); }
+  /** She goes. The engine has seen it. */ leaving = false;
+  async goodbye(): Promise<void> { if (this.leaving) return; this.leaving = true; const { engine: e, ctx } = this; e.face = 2.2; e.look(this.her.pos); void this.beru.play('salute'); await ctx.wait(0.25); void this.toot(); await ctx.wait(1.9); if (ctx.gone) return; this.mark('out'); await this.g.next(); }
+  /** Down again with the empty train: the yard, as a toy, and Beru's game. */
+  async down(): Promise<void> { if (this.leaving) return; this.leaving = true; const { ctx } = this; void this.toot(); await ctx.wait(1.4); if (ctx.gone) return; this.mark('out'); this.g.progress(); await ctx.app.go('a3d', 'start'); }
   private async poke(): Promise<void> {
-    const { engine: e, ctx } = this; e.jolt(1); if (this.train.includes('engine')) { audio.sfx('honk'); return; } if (this.low) { e.mood('hope'); await this.hum('ンンン？', 'nnn?'); return; } if (!this.is('alone')) { e.look(this.her.pos); await this.hum('ンンン…', 'nnn…'); void this.g.tell('d3.name'); e.look(null); return; }
+    const { engine: e, ctx } = this; if (this.up) { await this.hug(); return; } e.jolt(1); if (this.train.includes('engine')) { await this.toot(); return; } if (this.low) { e.mood('hope'); await this.hum('ンンン？', 'nnn?'); return; } if (!this.is('alone')) { e.look(this.her.pos); await this.hum('ンンン…', 'nnn…'); void this.g.tell('d3.name'); e.look(null); return; }
     const c = (['start', 'pudding'] as const).find((q) => !this.train.includes(q)); if (c && !this.is('tried')) { await this.behind(c); return; } e.face = 2.7; e.mood('hope'); await this.hum('ンンン？', 'nnn?'); e.mood('sad'); e.face = null; await ctx.wait(0.3);
   }
   /** The plate above the door is a drawing of the cart beside it. */
@@ -333,7 +361,7 @@ export class Play {
     if (w === 'engine') return () => this.couple(); return w ? () => this.come(w) : null;
   }
   private hints(): void {
-    const { g } = this, show = async (): Promise<void> => { const s = this.step(); if (s) await this.run(s); }, yard = (): boolean => !this.up && !this.toyed;
+    const { g } = this, show = async (): Promise<void> => { const s = this.step(); if (s) await this.run(s); }, yard = (): boolean => !this.up && !this.toyed && !this.ride.on;
     const open = (): V3 => { const p = this.tail.pos; return [p.x, p.y, p.z]; }, next = (): V3 => { const w = wanted(this.train), c = w && w !== 'light' ? this.carOf(w) : this.cars.toilet; c.end(false, v2); return [v2.x, v2.y, v2.z]; };
     g.hint({ id: 'first', about: { verb: 'send a car', needs: 'ト at the end of ライト; the first sign of each car', kanji: '', funny: 'a door that opens on the wrong house' }, open: () => yard() && !this.is('night'), look: () => ({ at: open(), thing: 'last lamp of the first car' }), think: () => ({ a: open(), aName: 'last lamp', b: next(), bName: 'first lamp of the hut' }), show });
     g.hint({ id: 'middle', about: { verb: 'send a car', needs: 'the end of each word', kanji: '', funny: 'a wave of soup that freezes' }, open: () => yard() && this.is('night') && !this.is('alone'), look: () => ({ at: open(), thing: 'open end of the train' }), think: () => ({ a: open(), aName: 'last lamp of the train', b: next(), bName: 'lamp that looks just like it' }), show });

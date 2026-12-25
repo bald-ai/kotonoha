@@ -219,7 +219,8 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a3d | `plug` | goal.3-d.d | The engine has to be last. It needs a sign to hold on to. | until a wrong pair has met down there (`seen`) |
 | a3d | `plug` | goal.3-d.e | The pudding has room for one more lamp. Two are loose. | until プリン is プリンス (`prince`) |
 | a3d | `start`, `go` | goal.3-d.f | One car is left, and one engine. Say it. | until the train is at the top (`top`) |
-| a3d | `far`, `out` | goal.3-d.g | The engine still looks behind itself. Look there, too. | from the top until she takes the white path |
+| a3d | `far` | goal.3-d.g | The engine still looks behind itself. Look there, too. | from the top until the yellow car hangs on (`far`) |
+| a3d | `out` | goal.3-d.h | One word begins with ン after all. The post says where to go now. | from then until she takes the white path or goes down again (`out`) |
 
 ## IV-1 · Four Kinds of Weather
 

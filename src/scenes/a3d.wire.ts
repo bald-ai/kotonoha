@@ -17,6 +17,7 @@ export class Wire {
     for (let i = 0; i < N + GHOST; i++) { const x = W.x0 + i * W.step + (i >= N ? 0.3 : 0), l = letters.add('ラ', { at: [x, wireY(x), W.z + 0.2], size: W.size, word: C.ground, color: HUE, lit: 0, tag: 'wire' }); l.grow = 0; l.touch(); (i < N ? this.lamps : this.ghosts).push(l); }
   }
   /** Where the last letter hangs. */ get end(): Lamp { return this.lamps[Math.max(0, this.len - 1)]; }
+  /** How many signs hang there. */ get length(): number { return this.len; }
   /** The train has changed. */
   set(train: readonly CarId[], plug: Loose | '', live = true): void {
     this.ghost(null); let w = ''; const joints: number[] = []; for (const c of train) { const r = reads(c, plug); if (w) { joints.push([...w].length - 1); w += [...r].slice(1).join(''); } else w = r; } const cs = [...w], from = live ? this.len : cs.length; this.len = cs.length; this.joints.clear(); for (const j of joints) this.joints.add(j); if (w === this.seen && live) return; this.seen = w;

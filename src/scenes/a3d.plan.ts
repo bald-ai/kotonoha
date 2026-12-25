@@ -33,13 +33,14 @@ export const ROW = 0.72;
 export const FRONT = { y: 0.4, z: -2.2 }, BACK = { y: 1.45, z: -6.4 };
 const f = (x: number): V3 => [x, FRONT.y, FRONT.z], b = (x: number): V3 => [x, BACK.y, BACK.z];
 /** Middle of every car on its siding, at rail height. */
-export const HOME = { toilet: f(1.4), door: f(5.5), soup: f(10.7), pudding: b(-1.5), record: b(4.2), ice: b(9.1), start: b(12.7) } as const;
+export const HOME = { toilet: f(1.05), door: f(5.05), soup: f(9.9), pudding: b(-1.5), record: b(3.1), ice: b(8.05), start: b(12.0) } as const;
 
 export const P = {
   platform: { x0: -9.5, x1: 15, z0: 6.5, z1: 9.4, y: -1.2 },
   /* right of the line that the narrator speaks, on every screen */ her: [6.75, -1.2, 7.3] as V3, beru: [7.95, -1.2, 7.25] as V3, back: [-4.2, -1.2, 7.15] as V3,
   engine: [-6.5, FRONT.y, FRONT.z] as V3, shed: [-9.4, 0.24, -6.2] as V3, list: [-6.45, 3.95, -4.42] as V3, lever: [-2.15, 0.24, 0.5] as V3,
   signal: [-3.95, 1.25, -5.0] as V3,
+  /** at the top, measured from TOP: a post with two arms */ ways: [7.55, 0, 4.35] as V3,
   /** a hand cart that somebody has stood on its end, and the plate above the door */ cart: [-8.42, 0.24, -4.05] as V3, plate: [-9.95, 3.32, -4.29] as V3,
   /** where the ground ends and the viaduct begins */ edge: -13.5,
   /** the wire on which the whole train hangs once more, as one word */ wire: { x0: -3.75, y: 4.95, z: -8.3, step: 0.70, size: 0.60 },
@@ -66,7 +67,7 @@ export const shots: { main: Shot } & Record<string, Shot> = {
   sit: { look: [0, 2.7, 5], yaw: -6, pitch: 2, fov: 24, frame: [13, 7.3], tall: { frame: [8, 12] } },
   word: { look: [2.0, 0.6, 5], yaw: 0, pitch: 9, fov: 24, frame: [10.6, 6], tall: { frame: [7, 10] } },
   words: { look: [2.3, 5.05, -8], yaw: 0, pitch: 1, fov: 24, frame: [15.6, 8.8], tall: { frame: [13.5, 21] } },
-  top: { look: [-1498.6, 2.7, 0], yaw: 0, pitch: 8, fov: 24, frame: [18.5, 10.4], tall: { frame: [11, 17] } },
+  top: { look: [-1498.6, 2.7, 0], yaw: 0, pitch: 8, fov: 24, frame: [18.5, 10.4], follow: 1, dead: [0.5, 9], limit: [-1507, -9, -1498.6, 9], tall: { frame: [11, 17] } },
   end: { look: [-1498.0, 1.5, 0], yaw: 0, pitch: 9, fov: 24, frame: [12, 6.75], tall: { frame: [8, 12] } },
 };
 export const spawns = { start: { at: [6.75, P.platform.y, 7.3] as V3, yaw: 180 } };
