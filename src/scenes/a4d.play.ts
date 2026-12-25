@@ -138,9 +138,9 @@ export class Play {
 
   /** Over the stones, and water for the kettle. */
   private async fetch(): Promise<void> {
-    const { ctx, kettle, her } = this; if (this.s.over) return; this.busy = true; try {
+    const { ctx, kettle, her } = this; if (this.s.over) return; this.busy = true; void this.view('spring', 1.3); try {
       kettle.settle('trot'); void kettle.walkTo([SPRING[0] - 1.1, 0.8, SPRING[2] + 0.9], { near: 0.3 }); audio.sfx('pool', { gain: 0.6, pan: 0.6 }); void her.play('take'); await ctx.until(() => !kettle.walking); kettle.place([SPRING[0] - 0.9, 0.8, SPRING[2] + 0.6], 2.4); await ctx.wait(0.6);
-      audio.sfx('bubble', { gain: 0.6, pan: 0.6, pitch: 2 }); void kettle.play('yes'); await ctx.wait(1.4); this.s.over = true; this.g.mark('over'); this.verbs.home(true); await this.her.walkTo([GAP.from[0] - 1.2, 0, GAP.from[2] + 1.6]);
+      audio.sfx('bubble', { gain: 0.6, pan: 0.6, pitch: 2 }); void kettle.play('yes'); await ctx.wait(1.4); this.s.over = true; this.g.mark('over'); void this.view('gap', 1.6); this.verbs.home(true); await this.her.walkTo([GAP.from[0] - 1.2, 0, GAP.from[2] + 1.6]);
     } finally { this.busy = false; } this.news('over');
   }
   private async greet(): Promise<void> { const k = this.kettle; k.lookAt(this.her); await k.play(this.s.how.waki === 'done' ? 'yes' : 'nod'); k.lookAt(null); }

@@ -67,6 +67,8 @@ export const SHOTS = {
   main: from(1.5, 4.2, 32, { tall: tall(-1.5, 3, 25) }),
   house: from(-6.6, 5.0, 28.5, { tall: tall(-5, 4, 25) }),
   gap: from(13, 4.6, 31, { tall: tall(11, 4, 29) }),
+  /** On the other side, at the spring. */
+  spring: from(26, 4.4, 26, { tall: tall(33, 4, 26) }),
   path: from(9, 5.2, 28, { tall: tall(7, 4, 24) }),
   table: from(-0.4, 5.4, 27.5, { tall: tall(-5, 4, 35) }),
   /** Out there. Nobody can see the table from here. */
