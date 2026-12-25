@@ -14,7 +14,7 @@ export const OPEN = { x0: -4.7, x1: 4.7, y0: 1.72, y1: 5.95, z: 0, back: -3.1 } 
 export const DECK: readonly V2[] = [[-10.4, -2.6], [10.6, -2.6], [10.6, 4.1], [-10.4, 4.1]];
 
 export const AT = {
-  spawn: [-13.6, 0.1, 3.4], her: [9.1, 0, 2.5], kachi: [-7.4, 0, 1.6], hand: [-5.75, 0, 1.75],
+  spawn: [-13.6, 0.1, 3.4], /** beside the stage, and inside the picture of the rail (its right edge is at 8.1 down there) */ her: [7.85, 0, 2.5], /** in front of the drawers, lower than the lowest of them */ fox: [4.75, 0, 3.8], kachi: [-7.4, 0, 1.6], hand: [-5.75, 0, 1.75],
   cord: [6.45, 2.5, 0.75], rail: [0, 0.62, 1.05], stand: [7.0, 2.6, 0.55],
   /** か え る: they sit in the wrong order, え る か */
   frogs: [[2.05, -0.60, 5.75], [-1.75, -0.60, 5.75], [0.15, -0.60, 5.75]],
