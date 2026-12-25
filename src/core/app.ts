@@ -420,7 +420,7 @@ export class App {
       if (thing && len2(thing[0] - hit.x, thing[2] - hit.z) > 4) thing = null; // (a roof behind the hill: she only goes that way)
       this.drops.add(hit.x, hit.y + 0.02, hit.z, 0.42, false); p.regard({ pos: thing ? new Vector3(thing[0], thing[1], thing[2]) : hit.clone(), eyeLevel: 0 }, thing ? 1.4 : 0.7); bus.emit('walk:click', thing ? { x: hit.x, y: hit.y, z: hit.z, thing } : { x: hit.x, y: hit.y, z: hit.z });
     }
-    void p.walkTo(hit, thing ? { face: thing } : {});
+    const there = p.walkTo(hit); if (thing) { const [tx, , tz] = thing; void there.then((ok) => { if (ok && !this.using && this.ctx === c && len2(tx - p.pos.x, tz - p.pos.z) > 0.25) void p.turnTo([tx, tz]); }); } // (from where she stands then, not from where she set out)
   }
   private useNearest(): void {
     if (this.input.locked || !this.ctx || this.held.size) return;
