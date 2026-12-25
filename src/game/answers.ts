@@ -27,20 +27,20 @@ export const ANSWERS: Readonly<Record<string, Answers>> = {
     mile: (g) => (g.is('met') ? null : 'not.1-1.mile'),
     pine: 'not.1-1.pine',
   },
-  a1s2: { exit: later('not.1-2.door'), 'old.basin': 'not.1-2.basin', 'old.lamp': 'not.1-2.lamp', 'old.cup': 'not.1-2.cup', 'old.bowl': 'not.1-2.fire' }, // (they only sleep when the two have met)
+  a1s2: { exit: (g) => (g.is('met') ? null : later('not.1-2.door')), 'old.basin': 'not.1-2.basin', 'old.lamp': 'not.1-2.lamp', 'old.cup': 'not.1-2.cup', 'old.bowl': 'not.1-2.fire' }, // (they only sleep when the two have met)
   a1s3: {
     cedar: (g) => (g.is('rest') ? null : later('not.1-3.cedar')), hill: (g) => (g.is('rest') ? null : later('not.1-3.hill')), exit: later('not.1-3.up'), echo: later('not.1-3.echo'),
   },
   a1s4: { plough: (g) => (g.is('ploughed') ? 'not.1-4.plough' : null), 'look:': (g) => (g.is('family') ? 'not.1-4.look' : null) },
-  a1s5: { bar: later('not.1-5.bar') },
+  a1s5: { bar: (g) => (g.is('turned') ? false : later('not.1-5.bar')) },
 
   // ── Act II
   a2s1: {
     crank: (g) => (g.is('up') ? 'not.2-1.crank2' : later('not.2-1.crank1')),
-    post: 'not.2-1.posts', isle: later('not.2-1.isle'), logs: later('not.2-1.logs'), 'way.up': later('not.2-1.up'), 'way.down': later('not.2-1.down'),
+    post: 'not.2-1.posts', isle: (g) => (g.is('risen') ? false : g.is('eye') ? null : later('not.2-1.isle')), logs: (g) => (g.is('wani') ? false : later('not.2-1.logs')), 'way.up': later('not.2-1.up'), 'way.down': later('not.2-1.down'),
   },
   a2s4: {
-    'gap:': (g) => (g.is('solved') ? 'not.2-4.gap2' : g.is('gate') ? null : later('not.2-4.gap1')), 'hen:': (g) => (g.is('gate') ? later('not.2-4.hen') : null),
+    'gap:': (g) => (g.is('solved') ? 'not.2-4.gap2' : g.is('gate') ? null : later('not.2-4.gap1')), 'hen:': (g) => (g.is('gate') && !g.is('solved') ? later('not.2-4.hen') : null),
     way: later('not.2-4.way'), raft: later('not.2-4.way'), 'stone:': (g) => (g.is('gate') ? null : later('not.2-4.garden')), gama: (g) => (g.is('gate') ? null : later('not.2-4.garden')),
   },
   a2f: { light: later('not.2-f.tube'), 'drop:bucket': 'not.2-f.bucket' },
@@ -54,7 +54,7 @@ export const ANSWERS: Readonly<Record<string, Answers>> = {
   a3s3: {
     taro: full, crank: (g) => (g.is('handle') ? null : later('not.3-3.crank')), lift: (g) => (g.is('heap') ? null : later('not.3-3.lift')), foot: (g) => (g.is('bark') ? null : { say: 'not.3-3.foot', why: 'asleep' }),
     'sock:': (g) => (g.full?.() ? 'not.3-3.sock' : null), body: (g) => (g.is('name') ? 'not.3-3.karel' : null),
-    'for:tea': (g) => (g.full?.() ? null : g.is('mended') ? 'not.3-3.tea2' : 'not.3-3.tea1'), 'drawer:': later('not.3-3.drawers'),
+    'for:tea': (g) => (g.full?.() ? null : g.is('mended') ? 'not.3-3.tea2' : 'not.3-3.tea1'), /* (the drawers: a3s3.play.ts) */
   },
   a3s4: {
     'chika:asks': full, crate: full, 'mix:': full, 'to:noel': full, switch: full, machine: full,
@@ -66,6 +66,6 @@ export const ANSWERS: Readonly<Record<string, Answers>> = {
   },
 
   // ── Act IV
-  a4s1: { persimmon: false, crystal: false, 'leaf:': false, 'far:': false, 'read:board': { say: 'not.4-1.board', stay: true }, screen: later('not.4-1.screen'), vines: later('not.4-1.vines') } /* (the bed: a4s1.play.ts) */,
+  a4s1: { persimmon: false, crystal: false, 'leaf:': false, 'far:': false, 'read:board': { say: 'not.4-1.board', stay: true } } /* (the bed, the vines and the way out: a4s1.play.ts) */,
   a4s2: { on: later('not.4-2.on') },
 };

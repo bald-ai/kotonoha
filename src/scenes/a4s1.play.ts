@@ -153,8 +153,8 @@ export class Play {
     this.tunnel.run = (who, back) => this.through(who as { pos: Vector3; yaw: number; gait: number; walked: number }, back);
     this.beyond = ctx.nav.area([[AT.screen[0] - 1.3, -9.7], [AT.screen[0] + 1.3, -9.7], [AT.screen[0] + 1.1, -12.4], [AT.screen[0] - 1.1, -12.4]], TOP, { on: false });
     this.vines = ctx.nav.link([AT.vines[0], LEDGE, AT.vines[2] + 0.75], [AT.vines[0], TOP, AT.vines[2] - 0.95], { kind: 'climb', seconds: 2.4, on: false });
-    ctx.interact({ id: 'vines', at: [AT.vines[0], LEDGE + 1.5, AT.vines[2] + 0.3], r: 1.0, stand: [AT.vines[0], LEDGE, AT.vines[2] + 0.85], priority: -0.2, when: () => this.at_ === 'N', use: () => this.climb() });
-    ctx.interact({ id: 'screen', at: [AT.screen[0], TOP + 1.4, AT.screen[2] + 0.1], r: 1.7, stand: [AT.screen[0], AT.screen[2] + 0.62], priority: -0.3, when: () => this.at_ === 'T' && solved(this.s), use: () => this.leave() });
+    ctx.interact({ id: 'vines', at: [AT.vines[0], LEDGE + 1.5, AT.vines[2] + 0.3], r: 1.0, stand: [AT.vines[0], LEDGE, AT.vines[2] + 0.85], priority: -0.2, when: () => this.at_ === 'N', not: () => (this.s.t.N ? null : { say: 'not.4-1.vines', why: 'later' }), use: () => this.climb() });
+    ctx.interact({ id: 'screen', at: [AT.screen[0], TOP + 1.4, AT.screen[2] + 0.1], r: 1.7, stand: [AT.screen[0], AT.screen[2] + 0.62], priority: -0.3, when: () => this.at_ === 'T' && solved(this.s), not: () => (solved(this.s) ? null : { say: 'not.4-1.screen', why: 'later' }), use: () => this.leave() });
     ctx.onUpdate((dt) => this.update(dt));
     ctx.on('scene:enter', () => this.storey());
     ctx.own({ dispose: () => { this.wayOut?.(); ctx.player.speed = this.speed0; ctx.player.surface = 'ground'; } });

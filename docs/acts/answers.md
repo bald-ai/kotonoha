@@ -67,6 +67,8 @@ not.3-3.sock | That is not where a heart goes.   # she carries the heart to a so
 not.3-3.tea1 | The tea was ready a hundred years ago.   # the kettle on the sledge
 not.3-3.tea2 | It burns. He took it for a lamp. It does not mind.
 not.3-3.drawers | Drawers, high up, in the dark. There is no ladder.   # seen from below
+not.3-3.dark | It is too dark up here to see what is written on it.   # beside them, without the light
+not.3-3.empty | The drawer is empty. You have what was in it.
 not.3-3.karel | He looks down at you. From up there it takes a moment.
 not.3-4.dark1 | It is dark. Nobody sells anything in the dark.   # III-4, before the arch is lit
 not.3-4.dark2 | You feel your way along it. It is cold, and it is closed.
