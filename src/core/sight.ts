@@ -22,6 +22,8 @@ type P3 = { readonly x: number; readonly y: number; readonly z: number };
 export const CL = 48;
 const made = new WeakMap<BufferGeometry, Float32Array>();
 export const boxed = (g: BufferGeometry): boolean => made.has(g);
+/** Its triangles stand in another order now (order.ts). */
+export const unbox = (g: BufferGeometry): void => { made.delete(g); };
 export function boxes(g: BufferGeometry): Float32Array {
   let b = made.get(g); if (b) return b; const P = g.getAttribute('position').array, X = g.index!.array, n = Math.ceil(X.length / 3 / CL); b = new Float32Array(n * 6);
   for (let c = 0; c < n; c++) { let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity; for (let t = c * CL * 3, e = Math.min(X.length, t + CL * 3); t < e; t++) { const v = X[t] * 3, x = P[v], y = P[v + 1], z = P[v + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; } b[c * 6] = x0; b[c * 6 + 1] = y0; b[c * 6 + 2] = z0; b[c * 6 + 3] = x1; b[c * 6 + 4] = y1; b[c * 6 + 5] = z1; }

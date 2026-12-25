@@ -14,6 +14,7 @@ import { Interactable, Interactables, type InteractDef } from './interact';
 import { MAT, U } from './materials';
 import type { Mood, MoodSpec } from './mood';
 import { Nav } from './nav';
+import { looks, things, triangles } from './order';
 import { CH_ALWAYS } from '../kit/geo';
 import { Reveal } from './reveal';
 import { Script } from './script';
@@ -302,12 +303,10 @@ export class SceneCtx {
 
   // --- engine side
   finishBuild(): void { this.halos.build(this.fx); if (this.bounds.isEmpty()) this.bounds.set(new Vector3(-5, 0, -5), new Vector3(5, 5, 5)); this.nav.build(); this.sortScene(); }
-  /** Near things first, so hidden pixels are never painted. */
-  private sortScene(): void {
-    const s = this.def.shots.main, y = ((s.yaw ?? 25) * Math.PI) / 180, c = sv, d = (o: Object3D) => { const m = o as Mesh; const b = (m as InstancedMesh).isInstancedMesh ? (m as InstancedMesh).boundingSphere : m.geometry?.boundingSphere; return b ? b.center.x * Math.sin(y) + b.center.z * Math.cos(y) + b.radius * 0.5 : 1e6; };
-    void c;
-    this.scene.children.sort((a, b) => d(b) - d(a));
-  }
+  /** Near things first, so hidden pixels are never painted (order.ts). */
+  private sortScene(): void { things(this.scene, looks(this.def.shots.main)); }
+  /** The same inside the large drawings, a few milliseconds in all. */
+  order(): Generator<void> { return triangles(this.scene, looks(this.def.shots.main)); }
   update(dt: number): void {
     this.time += dt;
     this.script.update(dt);

@@ -507,6 +507,7 @@ export class App {
       await def.build(c); this.dressed?.(c);
       t.stop(); await this.turn(); t.start();
       c.finishBuild(); for (const f of this.grown) f(c);
+      for (const _ of c.order()) { void _; await c.breathe(); }
       t.stop();
       this.onBreathe = null;
       this.buildStats = { id, total: t.total, longest: t.longest, blocks: t.blocks };
