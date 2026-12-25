@@ -15,7 +15,7 @@ export const WORDS = ['心', '見', 'ロボット', 'カレル'] as const;
 /** Reveal channels. 1..4 are the words (ctx.ch), the rest are groups that take their colour together. */
 export const C = {
   ground: 0, robot: 1, plate: 2, stencil: 3, badge: 4,
-  taro: 8, barrel: 9, wheel: 10, ice: 11, plan: 12, shed: 13, chika: 14, yard: 15, town: 16, heap: 17, fir: 18, lift: 19,
+  taro: 8, barrel: 9, wheel: 10, ice: 11, plan: 12, shed: 13, chika: 14, yard: 15, town: 16, heap: 17, fir: 18, lift: 19, scrap: 20,
   // light without a surface of its own (ctx.light)
   litEye: 40, litShed: 41, litHeart: 42, litIce: 43, litPole: 44, litYard: 45, litRoof: 46, litLane1: 47, litLane2: 48, litLane3: 49, litChika: 50, litTea: 51, litTown: 52,
 } as const;

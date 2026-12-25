@@ -109,7 +109,7 @@ export class Play {
 
   // ───────────────────────────────────────── sounds
 
-  private catch(w: Word): void { this.busy = true; void this.p.so.catch(w).then((r) => { this.busy = false; if (r === 'joined') { this.p.g.once('two', () => { audio.cue('secret'); }); } }); }
+  private catch(w: Word): void { this.busy = true; void this.p.so.catch(w).then((r) => { this.busy = false; if (r === 'joined') { this.p.g.once('two', () => this.paired()); } }); }
   /** A thing does what it does, once, and its sound jumps out. */
   private async source(s: Four): Promise<void> {
     const { ctx, g, so, src, taro } = this.p, id = SRC[s], at: V3 = id === 'taro' ? [taro.pos.x + Math.sin(taro.yaw) * 0.35, 0.75, taro.pos.z + Math.cos(taro.yaw) * 0.35] : src.at[id].mouth; void this.her.play('reach');
@@ -120,10 +120,16 @@ export class Play {
     }
     const w = so.make(s, false, at, 0.2); audio.sfx('pop', { gain: 0.5 }); g.confirm(s, `${id}.heard`, { quiet: true });
     if (this.heart) { await so.go(w, () => so.place(v), { seconds: 0.5 }); audio.sfx('boing'); await so.drop(w); return; } // no hand free
-    this.busy = true; const r = await so.catch(w); this.busy = false; if (r === 'joined') g.once('two', () => { audio.cue('secret'); });
+    this.busy = true; const r = await so.catch(w); this.busy = false; if (r === 'joined') g.once('two', () => this.paired());
   }
+  /**
+   * Every solved step wakes a part of the yard, at once and to stay: the drawing with the first bark, Chika with the first two that belong together, everything
+   * rusty when the machine barks, the snowman when its arm rolls, the shed in the light of its eye. What waits for the heart is the machine, the wall, the trees; and the lamps wait for him.
+   */
+  private wake(k: keyof typeof WAKES, at: V3): void { const r = this.p.ctx.reveal; for (const c of WAKES[k]) if (!r.isOpen(c)) void r.flood(c, at, { seconds: 1.9, reach: 22 }); }
+  private paired(): void { audio.cue('secret'); const c = this.p.chika; this.wake('two', [c.pos.x, 0.9, c.pos.z]); void c.play('clap'); }
   /** The first colours of the place belong to whatever has made a sound. */
-  private colour(s: Four, at: V3): void { const c = { ワン: C.taro, ゴロ: C.barrel, グル: C.wheel, キラ: C.ice }[s], f = `heard.${SRC[s]}`; if (this.is(f)) return; this.mark(f); void this.p.ctx.reveal.flood(c, at, { seconds: 1.4, reach: 5 }); }
+  private colour(s: Four, at: V3): void { const c = { ワン: C.taro, ゴロ: C.barrel, グル: C.wheel, キラ: C.ice }[s], f = `heard.${SRC[s]}`; if (this.is(f)) return; this.mark(f); if (s === 'キラ') this.p.src.stay = true; void this.p.ctx.reveal.flood(c, at, { seconds: 1.4, reach: 5 }); if (s === 'ワン') this.wake('heard.taro', at); }
 
   // ───────────────────────────────────────── the board
 
@@ -193,7 +199,7 @@ export class Play {
     if (where === '手' && s === 'ゴロ' && !this.is('heap')) { await this.rollHeap(); return; }
     if (where === '手' && s === 'グル' && this.is('peg')) { audio.sfx('creak'); await ctx.wait(2.2); this.look(); return; }
     if (where === '手' && s === 'グル') { await ctx.wait(1.1); void this.spray(); await ctx.wait(1.6); this.look(); return; }
-    if (where === '目' && s === 'キラ') { audio.sfx('light', { pitch: -5 }); g.once('lit', () => { audio.cue('found'); }); await ctx.wait(3.0); this.look(); return; }
+    if (where === '目' && s === 'キラ') { audio.sfx('light', { pitch: -5 }); g.once('lit', () => { audio.cue('found'); }); this.wake('lit', [P.shed.x0 + 1, 4.5, P.shed.z1]); await ctx.wait(3.0); this.look(); return; }
     if (where === '目' && s === 'ワン') { this.p.chika.settle('shy'); void this.p.taro.turnTo([P.robot[0], P.robot[2]] as unknown as V2); await ctx.wait(2.4); this.p.chika.settle('stand'); return; }
     if (where === '口' && s === 'ゴロ') { void this.p.pr.thunder(this.p.m.at.mouth, () => this.p.so.plug.口?.s === 'ゴロ'); await ctx.wait(1.8); return; }
     if (where === '手' && s === 'ワン') { void this.p.pr.shadowDog(() => this.p.so.plug.手?.s === 'ワン'); await ctx.wait(2.2); this.look(); return; }
@@ -210,7 +216,7 @@ export class Play {
 
   private async bark(): Promise<void> {
     const { ctx, g, k, F, taro, pr, chika } = this.p; void ctx.cam.play('robot', 1.2); await ctx.wait(1.3); void taro.play('surprise'); await ctx.wait(0.4); void k.play('snow'); await ctx.wait(0.25); audio.sfx('snowfall'); audio.sfx('thud', { delay: 0.5 }); F.start(FG.robot, FG.arm); ctx.cam.shake(0.10, 0.9); await ctx.wait(1.7);
-    this.mark('bark'); this.ears(); k.settle('sit'); this.stencil(1); audio.cue('word'); void chika.play('surprise'); await ctx.wait(0.6);
+    this.mark('bark'); this.wake('bark', [P.robot[0] - 1, 4.5, P.robot[2] + 1.5]); this.ears(); k.settle('sit'); this.stencil(1); audio.cue('word'); void chika.play('surprise'); await ctx.wait(0.6);
     // Taro is beside himself: barks along, digs, brings what he finds
     const at: V3 = [P.robot[0] - 1.7, 0, P.robot[2] + 4.3]; void taro.walkTo(at, { speed: 4.2 }).then(async () => { for (let i = 0; i < 4; i++) { void taro.play('jump'); audio.sfx('bark', { gain: 0.6, pitch: i }); audio.sfx('dig', { gain: 0.5 }); fx.puff([at[0] + 0.3, 0.1, at[2] + 0.2], { size: 0.6, n: 4, quiet: true }); await ctx.wait(0.42); } });
     await ctx.wait(1.6); g.confirm('口', 'board.mouth', { quiet: true }); await pr.handleOut([at[0] + 0.5, 0.12, at[2] + 0.35], this.her.pos); this.mark('dug'); await this.want(); this.look();
@@ -224,7 +230,7 @@ export class Play {
 
   private async rollHeap(): Promise<void> {
     const { ctx, F, so, pr, m, chika, k } = this.p; pr.ball.visible = true; F.how(FG.heap, 1.9, -1, 0, 1); let R = 0.35; const roll = (t: number): void => { R = 0.35 + 0.72 * Math.min(1, t / 2.4); const h = m.at.hand; so.ball.set(h.x + 0.55, R * 0.94, h.z + 0.55); so.ballR = R; pr.ball.position.copy(so.ball); pr.ball.scale.setScalar(R); pr.ball.rotation.set(t * 2.3, 0.3, -t * 3.1); F.gather(so.ball.x, so.ball.y, so.ball.z); };
-    await ctx.wait(0.7); F.start(FG.heap); audio.sfx('roll', { pitch: -4 }); await ctx.tween(2.7, (u) => roll(u * 2.7), ease.linear); this.mark('heap'); this.heapBlock.on = false; this.way.on = true;
+    await ctx.wait(0.7); F.start(FG.heap); audio.sfx('roll', { pitch: -4 }); await ctx.tween(2.7, (u) => roll(u * 2.7), ease.linear); this.mark('heap'); this.wake('heap', [P.heap[0], 1, P.heap[2]]); this.heapBlock.on = false; this.way.on = true;
     // one push, and it rolls aside
     void this.her.play('surprise'); const a = so.ball.clone(); audio.sfx('giantstep', { gain: 0.6 }); await ctx.tween(1.0, (u) => { pr.ball.position.set(a.x + (P.ball[0] - a.x) * u, R * 0.94, a.z + (P.ball[2] - a.z) * u); pr.ball.rotation.x = 6 + u * 2.4; }, ease.out); so.ball.y = -50; k.lean = 0; audio.sfx('thud'); ctx.cam.shake(0.05, 0.2);
     void chika.walkTo([P.ball[0] + 0.9, 0, P.ball[2] + 0.55] as unknown as V2, { speed: 3 }).then(async () => { await chika.turnTo([P.ball[0], P.ball[2]] as unknown as V2); void chika.play('reach'); await ctx.wait(0.6); pr.snowman(true); fx.puff([P.ball[0], 1.2, P.ball[2]]); audio.sfx('pop'); void chika.play('clap'); }); await ctx.wait(1.2); this.look();
@@ -337,7 +343,7 @@ export class Play {
   // ───────────────────────────────────────── coming back
 
   restore(): void {
-    this.ears(); const { ctx, F, k, so, taro, pr, chika } = this.p, r = ctx.reveal; for (const [id, c] of [['taro', C.taro], ['barrel', C.barrel], ['wheel', C.wheel], ['ice', C.ice]] as const) r.set(c, this.is(`heard.${id}`) ? 1 : 0); pr.heart.visible = pr.ball.visible = false; F.how(FG.heap, 1.9, -1, 0, 1); F.how(FG.robot, 0.9, 0.7, 8, 1.5); F.how(FG.arm, 0.7, 0.6, 7, 1.4);
+    this.ears(); const { ctx, F, k, so, taro, pr, chika } = this.p, r = ctx.reveal; for (const [id, c] of [['taro', C.taro], ['barrel', C.barrel], ['wheel', C.wheel], ['ice', C.ice]] as const) r.set(c, this.is(`heard.${id}`) ? 1 : 0); for (const w in WAKES) if (this.is(w)) for (const c of WAKES[w as keyof typeof WAKES]) r.set(c, 1); this.p.src.stay = this.is('heard.ice'); pr.heart.visible = pr.ball.visible = false; F.how(FG.heap, 1.9, -1, 0, 1); F.how(FG.robot, 0.9, 0.7, 8, 1.5); F.how(FG.arm, 0.7, 0.6, 7, 1.4);
     if (!this.is('bark')) { k.settle('off'); this.stencil(0); if (this.is('heard.taro')) for (const i of [0, 1]) { const w = so.make('ワン', false, [taro.pos.x + 1.45 + i * 2.0, 0.33, taro.pos.z - 0.35], 0.60); w.state = 'snow'; w.roll = i ? 0.13 : -0.13; this.bits[i] = w; this.bitAt[i].set(w.pos.x, 0.3, w.pos.z); } for (const s of SOCK) { const w = String(ctx.flags.get(`${ctx.id}.sock.${s}`) ?? ''); if (w && w !== 'false') { so.set(s, w as Four); if (s !== '手') k.sound(s, w as Four); } } this.aim(); return; }
     F.gone(FG.robot, FG.arm); k.settle('sit'); this.stencil(1); taro.place([P.robot[0] - 2.4, 0, P.robot[2] + 4.7], 0.5); if (this.is('dug') && !this.is('handle')) pr.handleRest([P.robot[0] - 1.2, 0.12, P.robot[2] + 4.65]); if (!this.is('dug')) { this.mark('dug'); pr.handleRest([P.robot[0] - 1.2, 0.12, P.robot[2] + 4.65]); } if (this.is('peg')) pr.handleRest('peg'); else if (this.is('handle')) pr.handleRest(null);
     if (this.is('heap')) { F.gone(FG.heap); this.heapBlock.on = false; this.way.on = true; pr.ball.visible = false; pr.snowman(false); } if (this.is('beats')) return;
@@ -345,6 +351,7 @@ export class Play {
     for (const s of SOCK) { const w = String(ctx.flags.get(`${ctx.id}.sock.${s}`) ?? ''); if (w && w !== 'false') { so.set(s, w as Four); k.sound(s, w as Four); } } this.aim(); if (this.is('box')) { this.heart = true; pr.heart.visible = true; this.her.settle('carry'); this.arms(pr.heart.position); }
   }
 }
+const WAKES = { 'heard.taro': [C.plan], two: [C.chika, C.litChika], bark: [C.scrap, C.chika, C.litChika], heap: [C.heap], lit: [C.shed, C.lift] } as const;
 const w3 = new Vector3(), LP: [number, number, number] = [0, 0, 0], LQ: [number, number, number, number] = [0, 0, 0, 1];
 export const LABEL = { note: 'ノート', coat: 'コート', heart: 'ハート' } as const;
 const crankAt: V3 = (() => { const c = Math.cos(-P.robotYaw), s = Math.sin(-P.robotYaw), x = P.crank[0] - P.robot[0], z = P.crank[2] + 0.35 - P.robot[2]; return [(x * c + z * s) / P.robotS, P.crank[1] / P.robotS + 1.8, (-x * s + z * c) / P.robotS]; })();

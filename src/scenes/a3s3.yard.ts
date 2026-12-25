@@ -64,7 +64,7 @@ export function cog(g: Geo, R: number, teeth: number, d: number, color: string, 
   return g.group(() => { g.plate(o, d, { bevel: 0.02, holes: [hole(0, R, R * 0.16), ...[0, 1, 2, 3, 4].map((i) => { const a = (i / 5) * TAU + 0.3; return hole(Math.cos(a) * R * 0.52, R + Math.sin(a) * R * 0.52, R * 0.19, 9); })] }); g.cyl(R * 0.24, R * 0.24, d * 1.7, { sides: 12 }).rotX(Math.PI / 2).move(0, R, -d * 0.85); }, { color, kind: 'metal', word: w });
 }
 function scrap(g: Geo): void {
-  const w = C.yard, r = rng(23), at = (x: number, z: number): V3 => [x, land(x, z), z];
+  const w = C.scrap, r = rng(23), at = (x: number, z: number): V3 => [x, land(x, z), z];
   const pipe = (a: V3, b: V3, R: number, c: string): void => { g.cyl(R, R, Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), { sides: 10, color: c, kind: 'metal', word: w }).along(a, b); const q = g.cyl(R * 1.22, R * 1.22, 0.10, { sides: 10, color: c, kind: 'metal', word: w, bevel: 0.015 }).along(b, a); void q; g.cyl(R * 0.78, R * 0.78, 0.02, { sides: 10, color: INK.sumi, kind: 'ink', word: w, line: 'thin' }).along([b[0] + (b[0] - a[0]) * 0.012, b[1] + (b[1] - a[1]) * 0.012, b[2] + (b[2] - a[2]) * 0.012], b); };
   // behind the machine: what it leans on. A big wheel, pipes, an old stove
   { const [x, y, z] = at(5.2, -6.5); cog(g, 1.45, 14, 0.24, RUST2, w).rotZ(0.2).rotX(-0.22).rotY(-0.35).move(x + 0.2, y - 0.5, z); cog(g, 0.72, 10, 0.18, '#7f6a3c', w).rotX(-0.5).rotY(0.5).move(x - 1.25, y - 0.1, z + 0.55); pipe([x + 1.6, y - 0.2, z - 0.4], [x + 2.5, y + 1.55, z + 0.1], 0.17, '#4e5b66'); drift(g, x + 0.1, y, z + 0.55, 4.2, 1.6, 0.55); snowCap(g, 0.8, 0.22).scale(1.5, 1, 0.5).rotZ(-0.12).move(x + 0.05, y + 2.25, z - 0.12).paint({ word: C.ground }); }

@@ -46,9 +46,11 @@ export class Sources {
   touch(id: 'barrel' | 'wheel' | 'ice'): void {
     if (id === 'barrel') { this.swing = 1.25; this.swingT = 0; audio.sfx('roll', { gain: 0.6, pitch: 3 }); } else if (id === 'wheel') { this.spin = 11; audio.sfx('whirr', { gain: 0.5 }); audio.sfx('creak', { gain: 0.25, pitch: 5 }); } else { this.glint = 0; audio.sfx('sparkle', { gain: 0.6 }); audio.sfx('glass', { gain: 0.3, pitch: 7 }); fx.sparkle([P.ice[0], 1.6, P.ice[2] + 0.5], { size: 1.1, quiet: true }); }
   }
+  /** It has been found: a small light stays on in the ice. */ stay = false; private low = 0;
   update(dt: number, L: Lights): void {
     if (this.swingT < 6) { this.swingT += dt; const t = this.swingT; this.roll(this.swing * Math.sin(t * 2.7) * Math.exp(-t * 0.75)); if (this.swingT >= 6) this.roll(0); }
     if (this.spin > 0.01 || this.spin < -0.01) { this.angle += this.spin * dt; this.spin *= Math.exp(-dt * 0.85); this.rotor.rotation.z = -this.angle; }
-    if (this.glint < 3) { this.glint += dt; L.set(GL.ice, Math.max(0, Math.sin(Math.min(1, this.glint / 0.35) * Math.PI * 0.5) * Math.exp(-Math.max(0, this.glint - 0.35) * 1.6)) * (0.75 + 0.25 * Math.sin(this.glint * 31))); if (this.glint >= 3) L.set(GL.ice, 0); }
+    if (this.glint < 3) { this.glint += dt; L.set(GL.ice, Math.max(this.low, Math.sin(Math.min(1, this.glint / 0.35) * Math.PI * 0.5) * Math.exp(-Math.max(0, this.glint - 0.35) * 1.6)) * (0.75 + 0.25 * Math.sin(this.glint * 31))); if (this.glint >= 3) L.set(GL.ice, this.low); }
+    else if (this.stay && this.low < 0.55) { this.low = Math.min(0.55, this.low + dt * 0.5); L.set(GL.ice, this.low); }
   }
 }

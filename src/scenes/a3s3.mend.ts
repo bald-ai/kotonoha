@@ -22,7 +22,7 @@ import { BRASS } from './a3s3.shed';
 const T = 60 / 76, UP = new Vector3(0, 1, 0), X1 = new Vector3(1, 0, 0), v = new Vector3(), w = new Vector3(), q = new Quaternion();
 const flat = (x: number, z: number): V2 => [x, z];
 /** Everything that takes its colour from the heart, and with which beat. */
-const RINGS: readonly (readonly number[])[] = [[C.robot, C.stencil], [C.plan, C.chika, C.taro], [C.wheel, C.barrel, C.ice], [C.yard, C.heap], [C.shed, C.lift], [C.fir]];
+const RINGS: readonly (readonly number[])[] = [[C.robot, C.stencil], [C.plan, C.chika, C.taro], [C.wheel, C.barrel, C.ice], [C.yard, C.scrap, C.heap], [C.shed, C.lift], [C.fir]];
 
 /** A light tells the graphics card when it moves. Nobody sees three centimetres, and somebody who breathes moves all the time: so it hears only what can be seen. */
 class Lamp {
@@ -35,14 +35,14 @@ class Lamp {
 }
 
 export class Mend {
-  private pole!: Mesh; private readonly tip = new Vector3(); private readonly aimAt = new Vector3(); poleOn = 0; private poleLit = 0; private readonly poleLight: Lamp; private readonly heartLight: Lamp; private readonly eyeLight: Lamp; /** The glow of the heart: where, and how strong in this moment. */ private readonly glow = new Vector4(0, -50, 0, 0);
+  private pole!: Mesh; private readonly tip = new Vector3(); private readonly aimAt = new Vector3(); poleOn = 0; private poleLit = 0; private readonly poleLight: Lamp; private readonly heartLight: Lamp; private readonly eyeLight: Lamp; private readonly chikaLight: Lamp; /** The glow of the heart: where, and how strong in this moment. */ private readonly glow = new Vector4(0, -50, 0, 0);
   private rings: { age: Float32Array; at: Vector3 } = { age: new Float32Array(6).fill(-1), at: new Vector3() }; private nextRing = 0; private beatIn = -1; private n = 0;
   ring!: Ring; private riding = false; private readonly fire = { nose: 0, tail: 0, tea: 0 }; private readonly noseLight: Lamp; private readonly tailLight: Lamp; private readonly teaLight: Lamp; private steamT = 0;
   /** Where the snow on his badge was when it was made: it goes where he goes. */ private readonly lump = new Vector3();
   /** The giant fir: 0 = on its sleds, 1 = over his shoulder. */ private firUp = 0; private readonly firAt = new Vector3(); private readonly dir = new Vector3(); private readonly qb = new Quaternion();
   constructor(readonly p: Parts, readonly play: Play, readonly yd: Yard) {
     this.firAt.copy(yd.fir.position); this.lump.copy(p.m.at.badge);
-    const { ctx } = p; const lamp = (r: number, color: string, word: number): Lamp => new Lamp(ctx.light([0, -50, 0], { r, color, word })); this.poleLight = lamp(2.7, '#ffb455', C.litPole); this.heartLight = lamp(2.6, '#ff5a48', C.litHeart); this.eyeLight = lamp(2.2, '#ffd98c', C.litEye);
+    const { ctx } = p; const lamp = (r: number, color: string, word: number): Lamp => new Lamp(ctx.light([0, -50, 0], { r, color, word })); this.poleLight = lamp(2.7, '#ffb455', C.litPole); this.heartLight = lamp(2.6, '#ff5a48', C.litHeart); this.eyeLight = lamp(2.2, '#ffd98c', C.litEye); this.chikaLight = lamp(1.9, '#ffb455', C.litChika);
     this.noseLight = lamp(1.1, '#ffb455', C.litPole); this.tailLight = lamp(0.9, '#ffb455', C.litPole); this.teaLight = lamp(1.0, '#ffb455', C.litTea).at(P.sled[0] + 0.1, 0.75, P.sled[2] + 0.1);
   }
   build(): void {
@@ -78,7 +78,7 @@ void main() { if (vA < 0.) { float g = 1. - length(vP); if (g <= 0. || hiddenAt(
         // one ring for every beat, and every ring leaves colour behind
         ctx.reveal.set(C.litHeart, 1); this.heartLight.set(0.8); this.beatIn = -1; this.shown = 0; pl.sunk = 0;
         for (let i = 0; i < 6; i++) {
-          this.thump(i); const at: V3 = [c.x, c.y, c.z]; for (const ch of RINGS[i]) void ctx.reveal.flood(ch, at, { seconds: 2.1, reach: 12 + i * 7 });
+          this.thump(i); const at: V3 = [c.x, c.y, c.z]; for (const ch of RINGS[i]) if (!ctx.reveal.isOpen(ch)) void ctx.reveal.flood(ch, at, { seconds: 2.1, reach: 12 + i * 7 });
           if (i === 0) { F.start(FG.snowSi); audio.sfx('crack', { gain: 0.5 }); k.settle('sit'); k.squint = 0.8; } if (i === 1) { F.start(FG.snowBar, FG.snowN); audio.sfx('snowfall'); void ctx.cam.play('hush', 2.6); } if (i === 2) { audio.sfx('crack'); audio.sfx('crack', { delay: 0.2, pitch: 5 }); } if (i === 3) { F.start(FG.n); audio.sfx('glass', { pitch: -7 }); audio.sfx('crack', { pitch: -4 }); ctx.cam.shake(0.10, 0.4); }
           if (i === 4) { F.start(FG.si, FG.bar); audio.sfx('glass', { pitch: -9 }); audio.sfx('snowfall'); ctx.cam.shake(0.16, 0.7); pl.mark('beats'); audio.hush(1, 0.5); audio.loop('snow', 0.5); audio.loop('wind', 0.25); void ctx.name('心', at, { seconds: 2.4, reach: 40 }); audio.cue('colour'); void ctx.mood.to({ snowfall: 1, wind: 0.10 }, 1.2); chika.settle('stand'); void chika.play('surprise'); void taro.play('jump'); audio.sfx('bark'); void ctx.cam.play('main', 4.2); }
           await ctx.wait(T);
@@ -200,10 +200,13 @@ void main() { if (vA < 0.) { float g = 1. - length(vP); if (g <= 0. || hiddenAt(
 
   // ───────────────────────────────────────── every frame
 
+  private carried = false;
   update(dt: number): void {
-    const { ctx, m, k, pr, taro } = this.p, r = this.rings; for (let i = 0; i < 6; i++) if (r.age[i] >= 0) { r.age[i] += dt; if (r.age[i] > 4.5) r.age[i] = -1; }
+    const { ctx, m, k, pr, taro } = this.p, pl = this.play, r = this.rings; for (let i = 0; i < 6; i++) if (r.age[i] >= 0) { r.age[i] += dt; if (r.age[i] > 4.5) r.age[i] = -1; }
     this.shown += dt; if (this.beatIn >= 0) { this.beatIn += dt; if (this.beatIn >= T) { this.beatIn -= T; this.n++; this.shown = this.beatIn; k.beat(); if (this.n < 24 && this.n % 2 === 0) { r.age[this.nextRing] = 0; r.at.copy(m.at.心); this.nextRing = (this.nextRing + 1) % 6; } } }
-    if (this.heartLight.on) { const h = m.at.心; this.heartLight.at(h.x, h.y, h.z + 0.5); this.glow.set(h.x, h.y, h.z + 0.4, 0.22 + 0.78 * Math.min(1, this.shown * 16) * Math.exp(-this.shown * 4.5)); }
+    if (this.heartLight.on && !pl.heart) { const h = m.at.心; this.heartLight.at(h.x, h.y, h.z + 0.5); this.glow.set(h.x, h.y, h.z + 0.4, 0.22 + 0.78 * Math.min(1, this.shown * 16) * Math.exp(-this.shown * 4.5)); }
+    if (pl.heart) { const h = pr.heart.position; if (!ctx.reveal.isOpen(C.litHeart)) ctx.reveal.set(C.litHeart, 1); this.heartLight.at(h.x, h.y, h.z + 0.25).set(0.42); this.carried = true; } else if (this.carried) { this.carried = false; if (!pl.is('beats')) this.heartLight.set(0); } // the way to its place glows red, then it is quiet
+    if (ctx.reveal.isOpen(C.litChika)) { const c = this.p.chika; this.chikaLight.at(c.pos.x, c.pos.y + c.top * 0.8, c.pos.z + 0.3).set(0.85); }
     this.eyeLight.at(m.at.eye.x, m.at.eye.y, m.at.eye.z + 0.4);
     if (this.poleOn > 0) { const h = m.at.hand; v.copy(this.aimAt).sub(h); const d = v.length() || 1; v.multiplyScalar(1 / d); q.setFromUnitVectors(UP, v); const out = Math.min(0, d - 3.35); this.pole.position.set(h.x + v.x * out, h.y + v.y * out, h.z + v.z * out); this.pole.quaternion.copy(q); this.pole.scale.setScalar(this.poleOn); this.tip.set(this.pole.position.x + v.x * 3.3, this.pole.position.y + v.y * 3.3, this.pole.position.z + v.z * 3.3); this.poleLight.at(this.tip.x, this.tip.y, this.tip.z).set(this.poleLit); } else this.poleLight.set(0);
     if (this.fire.nose > 0) this.noseLight.at(pr.snow.pos.x - 0.1, 1.68, pr.snow.pos.z + 0.62).set(0.95); this.tailLight.set(this.fire.tail > 0 ? 1 : 0); if (this.fire.tail > 0) this.tailLight.at(taro.pos.x - Math.sin(taro.yaw) * 0.3, 0.6, taro.pos.z - Math.cos(taro.yaw) * 0.3); this.teaLight.set(this.fire.tea > 0 ? 0.95 : 0);

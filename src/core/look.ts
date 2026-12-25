@@ -499,7 +499,8 @@ void main() {
   vec4 e1 = texture(tE, min(q + a, top)), e2 = texture(tE, min(q - a, top)), e3 = texture(tE, min(q + b, top)), e4 = texture(tE, min(q - b, top)); float s = 2. * (e0.r * .28 + (e1.r + e2.r + e3.r + e4.r) * .18);
   vec4 fd = abs(vec4(e1.a, e2.a, e3.a, e4.a) - e0.a); float jump = smoothstep(.05, .16, max(max(fd.x, fd.y), max(fd.z, fd.w)));      // the outline between a named and an un-named thing is not a wet front
   // the outline that looks towards the light is thin, breaks sooner, and in the evening and at night it is painted with light
-  float lit = s > .012 ? (e0.b * .28 + (e1.b + e2.b + e3.b + e4.b) * .18) * 8. / s : 0.; lit = sat(lit * 1.15) * smoothstep(1.7, 1.25, lit); s *= 1. - uRim.w * lit * (1. - .5 * uRim.z);
+  float lit = s > .012 ? (e0.b * .28 + (e1.b + e2.b + e3.b + e4.b) * .18) * 8. / s : 0.; lit = sat(lit * 1.15) * smoothstep(1.7, 1.25, lit) * smoothstep(.055, .11, dot(S.rgb, vec3(.3, .59, .11)));      // (where everything around is black, no light gets in: the joints of a dark shed stay black)
+  s *= 1. - uRim.w * lit * (1. - .5 * uRim.z);
   float ln = smoothstep(.055, .20, s + gr * .06) * (.80 + .28 * nz.g), st = e0.g * (1. - .25 * gr), ink = 1. - (1. - ln) * (1. - st), halo = sat((.5 - S.a) * 2.6) * (1. - step(.5, e0.b));
   // ---- the wet front, in pixels of paper, positive = inside. Water leads, pigment follows, droplets are thrown ahead.
   float P0 = 999., water = 1., pig = 1., rimW = 0., rimP = 0., wet = 0., near = 0., band = 0.;
