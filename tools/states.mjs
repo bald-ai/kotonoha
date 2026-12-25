@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // IV-2 can be in 193,144 states, and she may close the game in any of them. Does it open again, is she in the picture, and can she go on?
-//   node tools/states.mjs [--top] [--every 7] [--par 2]
+//   node tools/states.mjs [--top | --low] [--every 7] [--par 2]
 // Every state that looks different after opening (on the summit: river, moon, sun, order, warmth: 440; below: she, the small stone, the mountain, the moon: 889) is put
 // into a save, the page is opened with it (tools/dry.mjs, no browser), then she takes the word out of the mountain where she can and must still be in the picture.
 // Reason (25 December): one state of the summit made the start fail for ever, and the play files never stood in it. They only know the straight way.
@@ -12,7 +12,7 @@ if (!process.env.KOTONOHA_DRY && !process.env.KOTONOHA_NO_QUEUE) { const r = spa
 const { args } = await import('./chrome.mjs'), { player } = await import('./dry.mjs'), { load } = await import('../test/_load.mjs'), o = args();
 const m = await load('src/scenes/a4s2.model.ts'), top = new Map(), low = new Map();
 m.prove(m.start(), (s) => { const k = s.at === 'top' ? [s.C, s.N, s.L, s.T, s.order, s.warm].join('/') : [s.at, s.A, s.B, s.M, s.N && s.L ? s.N + s.L : ''].join('/'), t = s.at === 'top' ? top : low; if (!t.has(k)) t.set(k, { ...s }); });
-let list = [...top.values(), ...(o.top ? [] : low.values())]; const n = Number(o.every ?? 1); list = list.filter((_, i) => i % n === 0);
+let list = [...(o.low ? [] : top.values()), ...(o.top ? [] : low.values())]; const n = Number(o.every ?? 1); list = list.filter((_, i) => i % n === 0);
 const open = await player(), t0 = Date.now(); let bad = 0, done = 0;
 const base = await open('a4s2', {}); await base.settle(); await base.call('save'); const saved = await base.saved(), at = saved.findIndex(([, v]) => { try { return !!JSON.parse(v).sec; } catch { return false; } }); await base.close();
 const one = async (b, s) => {
