@@ -416,3 +416,17 @@ The reload test compares the state right after opening. Fault 1 shows only one s
 ### The message
 
 Draft for rc4: `/home/claude/gate/gift/message4.draft.md`. Not approved: "keeps her place" and the fault sentence have to be true of rc4 first. The line about music is out, because I have not checked it.
+
+## 2026-12-25 02:31 · Entry 11 · Stage 2, candidate 4 (rc4): **REJECTED**
+
+File `/home/claude/releases/kotonoha-gift-rc4.html`, 5,932,709 bytes, sha256 **6e0f119101668636364224244ada116d8582f64ff6b1dda17bb987bb7c4c6b3b** (computed by me), commit 8d3eea87.
+
+**Why.** IV-2, the game closed while the mountain is 高い and the moon stone lacks its word: it never opens again. "Grinding the ink." for ever, `start-up failed TypeError` in `moved()` (`a4s2.stones.ts`). Normal page, real clock: rc4 not ready after 30 s, rc3 with the same save after 5.4 s. The cure for the dark stone brought it: `show()` dimmed the writing before the writing was there. This is where a stuck player closes the game, so she would have lost her climb. Found because the first thing I did was to open the climb in which I had been stuck on rc3.
+
+**The other cures hold, by my own hand on rc4:** IV-1 closed twice, full colour · IV-2 closed under the moon, 高い out, she stands below · IV-2 the dark stone, played on without closing: dark, and one line says why · IV-3 with the stone over her head: the plank answers, the hollows can be seen · II-D: the click on the right corner that failed on rc3 leaves · II-3 step 24: 月 goes on (the stop of `twin.mjs` was the test's). 0 errors in seven sessions. By the lead's runs on this file, exit 0 each: an rc2 climb closed inside IV-1, IV-1 to IV-3 closed after every step, II-3 to its end, II-D by the edge.
+
+**Two rules from it**
+1. A test that plays the right way finds only faults of the right way. She is stuck on the wrong one. So: open the game in every state that can be reached, not only in those of the play file (`tools/states.mjs`, `tools/closings.mjs`, new tonight).
+2. Every climb in which a tester was ever stuck is kept as a save, and every release opens it. Five are in `/home/claude/gate/saves/` (iv1-, iv2-, iv3-).
+
+**My slip again:** a message said "02:18 (`date`)", the clock had said 02:17:43.
