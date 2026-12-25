@@ -191,7 +191,7 @@ export class Till {
   private readonly mid = { x: 0, y: 0 };
   /** Turns a wheel by itself, for the fox and for something new. */
   async show(stem?: string, tail?: Tail): Promise<void> { const l = this.verbs.length ? this.verbs : this.stems; if (stem) { const i = l.indexOf(stem as StemId); if (i >= 0) this.stem.turnTo(i); } if (tail) { const i = this.tails.indexOf(tail); if (i >= 0) this.tail.turnTo(i); } this.particle(); this.tags(); this.picked(this.verb, this.tailNow); await this.ctx.wait(0.55); }
-  /** Turns the third wheel to somebody. */ pick(who: string): void { const i = this.guests.indexOf(who); if (i >= 0) this.who.turnTo(i); this.tags(); }
+  /** Turns the third wheel to somebody. */ pick(who: string, now = false): void { const i = this.guests.indexOf(who); if (i >= 0) this.who.turnTo(i); if (now) this.who.k = this.who.to; this.tags(); if (!now) this.picked(this.verb, this.tailNow); }
   /** Once round. The bell rings at the top, and then it is so. */
   async pull(): Promise<void> {
     if (this.turning) { this.again = true; return; } this.turning = true; this.touched = true; this.last = this.ctx.time; this.pulled(); const { ctx } = this; for (let i = 0; i < 4; i++) audio.sfx('ratchet', { gain: 0.45 + 0.1 * i, pan: 0.3, pitch: i, delay: i * 0.045 }); audio.sfx('ching', { gain: 0.9, pan: 0.25, delay: 0.125 }); // (its bell is a fifth of a second in: exactly when the flag jumps)

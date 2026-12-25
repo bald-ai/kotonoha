@@ -19,6 +19,8 @@ export const C = { ground: 0, house: 1, slope: 2, hearth: 3, table: 4, people: 5
 
 /** The terrace is flat and ends in the clouds. */
 export const EDGE: readonly V2[] = [[-15, -3.2], [-10, -4.6], [-5, -5.1], [-1, -4.4], [3.2, -3.6], [5.2, -1.6], [5.6, 0.6], [5.0, 2.8], [6.4, 5.4], [9, 8], [9, 14], [-15, 14]];
+/** Where she may walk: nowhere where no picture shows her. */
+export const FLOOR: readonly V2[] = [[-9.2, -3.0], [-5, -4.7], [-1, -4.0], [3.0, -3.2], [4.9, -1.4], [5.35, 0.7], [4.8, 2.9], [5.9, 5.4], [6.5, 7.6], [6.4, 9.6], [-5.0, 9.6], [-7.4, 5.6], [-9.2, 2.6]];
 export const TILL = { at: [0.1, 0, 8.0] as V3, w: 3.5, r: 0.5, cy: 0.86, cz: 0.12, stem: -0.76, tail: 0.88, who: -2.86, size: 0.36, step: Math.PI / 4 } as const;
 /** … and where it stands when everybody is here: small, on the ground before the table. x3: with the third wheel. */
 export const NEAR = { x: -1.30, x3: -0.30, z: 4.2, k: 0.46 } as const;
@@ -82,7 +84,7 @@ export type StemId = 'ake' | 'ochi' | 'waki' | 'hakobi' | 'nomi' | 'ki' | 'yasum
 /** In the order in which they come onto the wheel, and the picture in which one sees what they mean. */
 export const STEM_SHOT: Readonly<Record<StemId, ShotId>> = { ake: 'house', ochi: 'gap', waki: 'house', hakobi: 'main', nomi: 'table', ki: 'path', yasumi: 'table' };
 export const TAILS: readonly Tail[] = ['ます', 'ました', 'ません', 'ましょう'];
-export const spawns = { south: { at: [7.9, 0, 9.6] as V3, yaw: 235 } };
+export const spawns = { south: { at: [6.2, 0, 9.3] as V3, yaw: 235 } };
 /** The way on: past the house, on the left. A lamp on the corner of the deck shows it, one of those from the way up. */
 export const GUIDE: V3 = [-3.38, DECK.y, 1.86];
 export const EXIT: V3 = [-4.75, 0, 5.3];

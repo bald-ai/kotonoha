@@ -22,6 +22,7 @@ import type { Till } from './a4d.till';
 import type { Verbs } from './a4d.verbs';
 import { WISHES, Wishes, type Wish } from './a4d.wish';
 import type { NavPiece } from '../core/nav';
+import { store } from '../core/store';
 
 export class Play {
   readonly s: State = begin();
@@ -33,7 +34,7 @@ export class Play {
 
   build(): void {
     const { ctx, g, till } = this;
-    till.picked = (stem) => { if (!this.toy) { if (!this.s.here || shotOf(this.s, stem as StemId) === 'wall') void this.look(stem as StemId); this.come(); } this.g.progress(); }; till.rung = (stem, tail, who) => { if (who) this.sentence(who, stem as VerbId, tail); else this.ring(stem as StemId, tail); }; till.flip = () => { void this.play(!this.toy); }; till.free = () => !this.busy; till.met = (v) => this.toy || (this.s.how[v as StemId] ?? 'done') !== 'rest'; till.pulled = () => { const h = this.her; if (!this.sitting && !h.walking && Math.hypot(h.pos.x - HER[0], h.pos.z - HER[2]) < 0.9) void h.play('reach'); };
+    till.picked = (stem) => { if (!this.toy) { if (!this.s.here || shotOf(this.s, stem as StemId) === 'wall') void this.look(stem as StemId); this.come(); } this.keepWheels(); this.g.progress(); }; till.rung = (stem, tail, who) => { if (who) this.sentence(who, stem as VerbId, tail); else this.ring(stem as StemId, tail); }; till.flip = () => { void this.play(!this.toy); }; till.free = () => !this.busy; till.met = (v) => this.toy || (this.s.how[v as StemId] ?? 'done') !== 'rest'; till.pulled = () => { const h = this.her; if (!this.sitting && !h.walking && Math.hypot(h.pos.x - HER[0], h.pos.z - HER[2]) < 0.9) void h.play('reach'); };
     const line = Array.from({ length: 9 }, (_, i) => { const p = stair(i / 8); return [p[0], p[1], p[2]] as const; }); this.way = ctx.nav.path([[GAP.from[0] - 0.7, 0, GAP.from[2] + 0.1], ...line, [GAP.to[0] + 0.5, 0.8, GAP.to[2]]], 1.0, { on: false });
     ctx.nav.area(LEDGE, 0.8); this.lane = ctx.nav.block([[-3.6, 3.75], [9, 3.75], [9, 5.35], [-3.6, 5.35]], { on: false });
     ctx.interact({ id: 'water', at: [SPRING[0], SPRING[1] + 0.35, SPRING[2]], r: 1.0, stand: [SPRING[0] - 0.4, SPRING[2] + 1.15], when: () => !this.busy && !this.s.over && (bridge(this.s) || this.far), use: () => this.fetch() });
@@ -56,8 +57,16 @@ export class Play {
   /** The wheel shows something else: the picture goes there, the till stays in it. */
   private async look(stem: StemId, seconds = 1.05): Promise<void> { await this.view(shotOf(this.s, stem), seconds); }
   async view(id: ShotId, seconds = 1.05): Promise<void> { if (this.shot === id) return; this.shot = id; const near = id === 'wall'; if (near !== this.till.near) { this.stand(near); this.ctx.cam.cut(id); return; } await this.ctx.cam.play(id, seconds, ease.inOut); }
+  /** The wheels stay as she has left them, also when she closes the game. */
+  private keepWheels(): void { const t = this.till, x = `${t.verb}:${t.tailNow}:${t.whoNow ?? ''}`; if (store.get('a4d.wheels') !== x) store.set('a4d.wheels', x); }
   /** The till has two places, and there is no way from one to the other: the picture cuts. While it is near nobody walks before the lens. */
   private lane!: NavPiece; private stand(near: boolean, sunk = 0): void { this.till.stand(near, sunk); this.lane.on = near; }
+  /** She is always in the picture: when she has walked out of it, it follows her. */
+  private lost = 0; private readonly spot = { x: 0, y: 0 };
+  private seek(dt: number): void {
+    if (this.busy || this.toy || this.shot === 'wall' || this.ctx.cam.moving || this.till.turning) { this.lost = 0; return; } const h = this.her, a = this.ctx.app, p = this.spot, on = this.ctx.cam.project(h.pos.x, h.pos.y + 0.6, h.pos.z, p) && p.x > 12 && p.x < a.width - 12 && p.y > 0 && p.y < a.height; if (on) { this.lost = 0; return; }
+    if ((this.lost += dt) < 0.7) return; this.lost = 0; const x = h.pos.x; void this.view(x > 3 ? (this.shot === 'gap' ? 'main' : 'gap') : x < -2 ? (this.shot === 'house' ? 'main' : 'house') : 'main', 1.2);
+  }
   /** She comes to the till by herself: nobody waits for her. */
   private come(): void { const h = this.her; if (this.s.here || this.far || this.sitting || h.walking || Math.hypot(h.pos.x - HER[0], h.pos.z - HER[2]) < 1.0) return; void h.walkTo(HER, { face: [TILL.at[0] + 1.6, TILL.at[2] - 0.9] }); }
 
@@ -209,11 +218,11 @@ export class Play {
   /** Reads the save, and puts everything as it was. */
   restore(is: (k: string) => string | number | boolean | undefined): void {
     const s = this.s; for (const f of FACTS) s[f] = !!is(f); for (const id of Object.keys(s.how) as StemId[]) { const h = is(`how.${id}`); if (typeof h === 'string') s.how[id] = h as How; } if (s.here && s.how.ki === 'rest') s.how.ki = 'done';
-    const r = this.ctx.reveal, t = this.till; t.stems = stems(s); t.tails = tails(s); const a = advice(s); t.lay(a && a !== 'cross' ? a.stem : 'ake', 'ます'); this.verbs.jump(); this.way.on = bridge(s);
-    r.set(C.till, 1); r.set(0, s.hung ? 1 : s.open ? 0.35 : 0); r.set(C.house, s.open ? 1 : 0); r.set(C.slope, s.hung ? 1 : 0); this.sky.wet(s.hung ? 1 : 0); this.sky.from(0.42, -0.10); this.hour = this.late; this.light(this.hour); r.set(C.hearth, s.boiled ? 1 : 0); r.set(C.table, s.out ? 1 : 0); r.set(C.people, s.here ? 1 : 0); r.set(C.hills, s.hung ? 1 : 0); if (s.cheers) { this.wishes.done = Math.max(0, Math.min(WISHES.length, Number(is('wish') ?? 0) || 0)); void this.play(true, false); const b = is('band'); if (typeof b === 'string' && b) { this.band.load(b); this.name(); } } this.shot = this.toy ? 'wall' : shotOf(s, t.verb as StemId); if (!s.fell && !s.open) this.shot = 'main'; this.stand(this.shot === 'wall');
+    const r = this.ctx.reveal, t = this.till; t.stems = stems(s); t.tails = tails(s); const a = advice(s), [v0, t0, w0] = String(is('wheels') ?? '').split(':'), known = t.stems.includes(v0 as StemId); t.lay(known ? v0 : a && a !== 'cross' ? a.stem : 'ake', known && t.tails.includes(t0 as Tail) ? (t0 as Tail) : 'ます'); this.verbs.jump(); this.way.on = bridge(s);
+    r.set(C.till, 1); r.set(0, s.hung ? 1 : s.open ? 0.35 : 0); r.set(C.house, s.open ? 1 : 0); r.set(C.slope, s.hung ? 1 : 0); this.sky.wet(s.hung ? 1 : 0); this.sky.from(0.42, -0.10); this.hour = this.late; this.light(this.hour); r.set(C.hearth, s.boiled ? 1 : 0); r.set(C.table, s.out ? 1 : 0); r.set(C.people, s.here ? 1 : 0); r.set(C.hills, s.hung ? 1 : 0); if (s.cheers) { this.wishes.done = Math.max(0, Math.min(WISHES.length, Number(is('wish') ?? 0) || 0)); const table = (VERBS as readonly string[]).includes(v0) && !!w0; void this.play(true, false); if (table) { t.lay(v0, t0 as Tail); t.pick(w0, true); } const b = is('band'); if (typeof b === 'string' && b) { this.band.load(b); this.name(); } } this.shot = this.toy ? 'wall' : shotOf(s, t.verb as StemId); if (!s.fell && !s.open) this.shot = 'main'; this.stand(this.shot === 'wall');
   }
   update(dt: number): void {
-    this.sky.update(dt); this.till.update(dt); this.verbs.update(dt); this.guests.update(dt); if (this.guests.shown) this.band.update(dt); this.wishes.on = this.toy && this.guests.shown && !this.busy; this.wishes.update(dt); this.smoke(dt); if (dt > 0) this.shade(); if (this.sitting && this.her.walking) this.sitting = false; const h = this.her.pos, k = this.kettle.pos; if (dt > 0 && this.s.how.ochi === 'held') { this.perched(); this.verbs.tread(h.x, h.z, h.y); if (k.x > 5) this.verbs.tread(k.x, k.z, k.y); }
+    this.sky.update(dt); this.till.update(dt); this.verbs.update(dt); this.guests.update(dt); if (this.guests.shown) this.band.update(dt); this.wishes.on = this.toy && this.guests.shown && !this.busy; this.wishes.update(dt); this.smoke(dt); if (dt > 0) { this.shade(); this.seek(dt); } if (this.sitting && this.her.walking) this.sitting = false; const h = this.her.pos, k = this.kettle.pos; if (dt > 0 && this.s.how.ochi === 'held') { this.perched(); this.verbs.tread(h.x, h.z, h.y); if (k.x > 5) this.verbs.tread(k.x, k.z, k.y); }
   }
   /** Which cups steam. 0..14 the table, 15 the kettle, 16 the smoke hole. */
   private smoke(dt: number): void {
