@@ -68,6 +68,7 @@ export class Verbs {
 
   private lift = 0; private stage = 0; /** both have hold of it */ private two = false;
   private hang(): void { this.p.shutters.rotation.x = -1.46 * this.lift; }
+  /** Somebody has knocked at the shutters. */ rattle(): void { if (this.lift > 0.02) return; void this.ctx.tween(0.5, (k) => { this.p.shutters.rotation.x = this.lift > 0.02 ? -1.46 * this.lift : -0.05 * (1 - k) * Math.abs(Math.sin(k * 16)); }, ease.linear); }
   private ake(was: How, now: How, live: boolean): void {
     this.stage = 0; this.p.nest.visible = this.s.open && now !== 'both'; this.p.bird.visible = !this.s.open;
     if (now === 'done') { this.lift = 1; if (live && was !== 'done') this.home(false); }

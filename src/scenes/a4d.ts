@@ -34,7 +34,7 @@ export default defineScene({
     ctx.nav.area([[DECK.x0 + 0.05, DECK.z0 + 0.1], [DECK.x1 - 0.05, DECK.z0 + 0.1], [DECK.x1 - 0.05, DECK.z1 - 0.05], [DECK.x0 + 0.05, DECK.z1 - 0.05]], DECK.y);
     ctx.nav.block([[TABLE.out[0] - 3.4, -0.3], [TABLE.out[0] + 3.4, -0.3], [TABLE.out[0] + 3.4, 0.9], [TABLE.out[0] - 3.4, 0.9]]);
     { const o: [number, number, number] = [0, 0, 0], src = Array.from({ length: 15 }, (_, i) => ({ at: [TABLE.out[0] + play.guests.seatX(i), DECK.y + TABLE.h + 0.09, TABLE.out[2] + play.guests.seatZ(i)] as [number, number, number], high: 0.95 })); void o; play.steam = new Steam(ctx, [...src, { at: [KETTLE.fire[0] - 0.42, KETTLE.fire[1] + 0.46, KETTLE.fire[2]], high: 1.1 }, { at: [HOUSE.at[0] - 0.9, 5.1, HOUSE.at[2] + 0.1], high: 3.6, n: 3 }]); }
-    small(ctx, g, play.p, play.verbs, play.s); play.build(); play.restore((k) => store.get(`a4d.${k}`)); this.shots.main = SHOTS.main; here.set(ctx, play); ctx.expose('__a4d', play);
+    small(ctx, g, play); play.build(); play.restore((k) => store.get(`a4d.${k}`)); this.shots.main = SHOTS.main; here.set(ctx, play); ctx.expose('__a4d', play);
   },
   async start(ctx) {
     const play = here.get(ctx)!, g = play.g; (ctx.player as Courier).wearing('back'); play.first(); g.fox.follow(); audio.loop('wind', 0.25); await ctx.opened; play.tune(); await play.arriveHere();

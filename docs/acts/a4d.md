@@ -36,6 +36,22 @@ d4.on | The path goes on behind the house. The breakfast goes on as well.
 d4.tins | One tin for every season. Whoever drinks slowly needs a year for them.
 d4.bird | It is about to land. It has been about to land for some time.
 d4.hare | It has noticed that there is nothing under it. It tries not to think about that.
+d4.k.shut | Nobody opens. The till looks as if it knew something about it.
+d4.k.hearth | Cold. The kettle says that this is not its fault.
+d4.k.rabbit | Somebody has had a lot of time.
+d4.k.cups | They stand on their heads, so that no dust falls in. No tea, either.
+d4.k.seat | One place is free. It has been free for quite some time.
+d4.k.sleep | He says that he is not asleep. He says it in his sleep.
+d4.k.guest | Nobody drinks before everybody drinks.
+d4.k.pile | They are up there and do nothing. For stones that is a full day.
+d4.k.fall | They all go past. Nobody can walk on something that is just falling.
+d4.k.gap | The spring is on the other side. The path has a hole in it, and in the hole there are clouds.
+d4.k.far | It is too far to call. There must be a shorter word for it.
+d4.k.way | A lamp at every bend. Somebody lights them every evening, in case.
+d4.k.echo | The mountain says the same thing, only later.
+d4.k.drawer | The drawer is stuck. It has not sold anything for a hundred years.
+d4.k.on | The path goes on behind the house. But the kettle looks like somebody who has put out fifteen cups.
+d4.k.on2 | You cannot go now. They have only just come.
 d4.wish | Somebody at the table has a wish. It is only two pictures long.
 d4.w.cat | That one was easy. The cat had already begun.
 d4.w.kachi | The plate was full a moment ago.
