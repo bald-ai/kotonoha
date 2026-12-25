@@ -58,7 +58,7 @@ No call ever throws or needs a check first; without sound they do nothing. Hidde
 | `home` (`credits`) | | the quiet room, with `loop('clock')` (one koto, not used at the moment) |
 | `nighttrain` | `wait` (default: steam, and the engine hums the leading note) · `ride` (wheels) · `ring` (after `cue('endless')`: the tune as a round of three voices whose last note leads into its first) | cars, `layers(n, 9)`: every car brings a player |
 | `lostfound` | `waltz` (default) · `cold` (the drawers tick, single notes) · `empty` (ticking and one note) · what the cat is: `flat` brushes, `long` one long note, `wings` plucked, `cup` glass | words |
-| `weather` | `storm` (default) · `clear` (the same drops in A, the key of Act III) | dolls, `layers(n, 8)` |
+| `weather` | (`cue('lampline')`: the lamps run up the mountain, 9 s, and land on the first note of `cablecar`) `storm` (default) · `clear` (the same drops in A, the key of Act III) | dolls, `layers(n, 8)` |
 | `teahouse` | `now` (default, ます: the tune) · `done` (ました: only its end) · `held` (ません: one note) · `both` (ましょう: two voices). They change at the next bar | words |
 | `title` `act1` … `act4` | | guests: the letter's tune on the cover and between the acts, one line longer each time |
 | `band` | | everybody plays the letter and the three tunes together; free to use |

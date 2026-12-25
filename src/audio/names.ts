@@ -48,6 +48,7 @@ export const CUES = [
   'refold',     // ear, ear, nose, tail, quickly (0, 0.28, 0.56, 0.9 s): it is back
   'delivered',  // the three notes, and at last the fourth
   'signs',      // II-d, 112 a minute: every 2.14 s one sign of み つ け, 6.43 s た with a hole in it (nearly silent), 8.57 s he hops in: everybody, over at 17 s
+  'lampline',   // II-e: a hundred lamps run up the mountain, 0 to 9.0 s, and the last one is the first note of Act III (C sharp); over at 12.5 s
   'endless',    // III-d: clink, and the leading note that hummed all evening goes home (5 s). Then mood('ring')
   'breakfast',  // IV-d: 0 s fifteen cups clink, 1.5 s one long warm chord, everybody in it, ends on the open fifth (12 s)
   'umbrellas',  // III-c: 0 s one pair of wings, 1 to 7 s a wood of them, 9 s the skylight opens, 10.5 s the waltz over the moon, 22.5 s one held note (26 s)
@@ -85,7 +86,9 @@ export const SFX = [
   // jokes
   'pof', 'boing', 'pon', 'quack', 'whoosh',
   // the long way round (detours.ts): the lost property office, the tea house
-  'catpour', 'brolly', 'chute', 'slurp', 'crunch', 'spoon', 'hm', 'string', 'ching', 'ratchet', 'kettle', 'stack', 'tumble',
+  'catpour', 'brolly', 'chute', 'slurp', 'crunch', 'spoon', 'hm', 'string', 'ching', 'ratchet', 'kettle', 'stack', 'tumble', 'zap',
+  // far and round, 3 s; with pitch 24 it is the purr of a small cloud
+  'thunder',
   // a click on something that has nothing to give just now: opts.why = 'asleep' | 'dark' | 'full' (her hands) | 'later' | 'no'
   'answer',
 ] as const;
