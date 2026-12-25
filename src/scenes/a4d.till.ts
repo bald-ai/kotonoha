@@ -59,7 +59,7 @@ class Wheel {
     const n = this.n, S = this.signs, f0 = Math.round(this.k); if (this.mesh) this.mesh.rotation.x = this.k * T.step;
     for (let q = f0 - 1; q <= f0 + 1; q++) {
       const s = ((q % 3) + 3) % 3, base = this.first + s * (this.chars + 4), f = this.faces[((q % n) + n) % n], th = (q - this.k) * T.step, c = Math.cos(th), sn = Math.sin(th), near = clamp(1.25 - Math.abs(th) * 1.25, 0, 1), op = n < 2 && q !== f0 ? 0 : (Math.abs(th) < 0.2 ? 1 : (th < 0 ? 0.25 : 0.80) * near) * this.shown;
-      const L = f.text.length, pic = f.icon ? 0.40 : 0, gap = pic ? 0.07 : 0, size = T.size, wide = pic + gap + L * size, x0 = this.x - wide / 2;
+      const L = f.text.length, long = L > 2 && !!f.icon, pic = f.icon ? (long ? 0.34 : 0.40) : 0, gap = pic ? (long ? 0.05 : 0.07) : 0, size = Math.min(T.size, (this.w - 0.14 - pic - gap) / Math.max(1, L)), wide = pic + gap + L * size, x0 = this.x - wide / 2;
       if (this.at[s] !== q) { this.at[s] = q; if (f.icon) S.setChar(base, icon(f.icon)); for (let i = 0; i < this.chars; i++) if (i < L) S.setChar(base + 1 + i, f.text[i]); for (let i = 0; i < 3; i++) if (f.ruby[i]) S.setChar(base + 1 + this.chars + i, f.ruby[i]); }
       for (let i = 0; i < this.chars + 4; i++) {
         const ruby = i > this.chars, k = ruby ? i - this.chars - 1 : i - 1, on = i === 0 ? !!f.icon : ruby ? k < f.ruby.length : k < L, sz = i === 0 ? pic : ruby ? 0.125 : size;
@@ -151,10 +151,12 @@ export class Till {
     const r = T.r / Math.cos(Math.PI / 8); d.prism(8, r, w, { flat: true }).rotY(Math.PI / 8).move(0, -w / 2, 0).rotZ(Math.PI / 2); d.paint({ kind: 'metal', color: '#c08a34' }); for (const s of [-1, 1]) { d.cyl(T.r + 0.07, T.r + 0.07, 0.07, { sides: 24 }).move(0, -0.035, 0).rotZ(Math.PI / 2).move(s * (w / 2 + 0.03), 0, 0); }
     const m = this.ctx.prop(d, { material: this.bright, shadow: false }); void x; return m;
   }
+  /** Nobody has a hand on it and nothing turns: its faces may be written anew. */
+  get still(): boolean { return !this.drag && !this.turning && [this.stem, this.tail, this.who].every((w) => Math.abs(w.k - w.to) < 0.2); }
   /** Writes the faces of the wheels anew after something has come loose. `stem`, `tail`: what comes to the front. */
   lay(stem?: string, tail?: Tail): void {
     const s = this.verb, t = this.tailNow, names = this.verbs.length ? this.verbs : this.stems;
-    this.stem.set(names.map((id) => { const v = VERB.get(id)!; return face(v.text, v.kana, this.verbs.length ? undefined : (id as Icon)); }), Math.max(0, names.indexOf(stem ?? s)));
+    this.stem.set(names.map((id) => { const v = VERB.get(id)!; return face(v.text, v.kana, !this.verbs.length || this.met(id) ? (id as Icon) : undefined); }), Math.max(0, names.indexOf(stem ?? s)));
     this.tail.set(this.tails.map((x) => face(x, x, x as Icon)), Math.max(0, this.tails.indexOf(tail ?? t)));
     this.particle(true); this.tags();
   }
@@ -181,7 +183,7 @@ export class Till {
     if (d.moved) w.let(d.speed); else { const p = this.mid; this.ctx.cam.project(s.x, s.y, s.z, p); w.step(d.y > p.y + px * 0.55 ? -1 : 1); }
     d.done(); this.after(d.on, before);
   }
-  /** What one reads when one points at a wheel: how it sounds; and what a verb means as soon as she has seen it happen. */
+  /** What one reads when one points at a wheel: how it sounds; and what a verb means as soon as she has seen it happen. Then it has its small picture on the wheel, too. */
   met: (verb: string) => boolean = () => false;
   private tags(): void { const v = VERB.get(this.verb), w = WHO.get(this.whoNow ?? ''), d = this.defs; if (d.stem && v) d.stem.label = `${toRomaji(v.kana)}${this.met(v.id) ? `  ·  ${v.en[0]}` : ''}`; if (d.tail) d.tail.label = toRomaji(this.tailNow); if (d.who && w) d.who.label = `${toRomaji(w.kana)}  ·  ${w.en}`; }
   private readonly defs: Partial<Record<Hit, { label?: string }>> = {};
