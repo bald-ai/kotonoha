@@ -36,6 +36,8 @@ const PARTS: Readonly<Record<VerbId, Part>> = {
   ii:     { at: [0],                    v: [0],                   deed: 'call',   d: 1.9 },
 };
 const SCALE = [0, 2, 4, 7, 9] as const, tone = (n: number): number => SCALE[((n % 5) + 5) % 5] + 12 * Math.floor(n / 5);
+/** The one who plucks the bass is not at the table (it is the table): D, B, G, A, a bar each. step · how loud · how far over the ground */
+const GROUND = [0, -3, -7, -5] as const, BASS = [[0, 0.62, 0], [6, 0.34, 0], [8, 0.5, 7], [14, 0.3, 12]] as const;
 /** Everybody at the table, in the order of the wheel: which seats they are, where their voice lies (degrees above D4), what they sing. */
 export interface Player { readonly who: string; readonly ids: readonly string[]; readonly low: number; readonly sings: string }
 /* prettier-ignore */
@@ -79,6 +81,7 @@ export class Band {
   private play(step: number, delay: number): void {
     const e = step % 16, bar = Math.floor(step / 16); this.bar = bar; const all = this.tutti && bar >= this.tuttiAt && bar < this.tuttiAt + this.long ? this.tutti : null; if (this.tutti && bar >= this.tuttiAt + this.long) { this.tutti = null; this.long = 1; for (const p of this.players) this.pose(p); }
     if (e % 4 === 0) { this.beat(e / 4, this.rows.size); this.guests.bob(e / 4, this.has); } let hole = false; if (!all) for (const r of this.rows.values()) if (r.tail === 'ません') { const a = PARTS[r.verb].at; if (e === a[0] || (a.length > 3 && e === a[3])) { hole = true; break; } }
+    if (!hole && this.rows.size >= 3) for (const b of BASS) if (b[0] === e) audio.sfx('string', { gain: b[1], pitch: GROUND[bar % 4] + b[2], pan: 0, delay }); // from three on somebody has to hold them together
     let n = 0; for (const p of this.players) if (all || this.rows.has(p.who)) n++; const thin = 1 / Math.sqrt(Math.max(1, n * 0.5));
     for (let i = 0; i < this.players.length; i++) {
       const p = this.players[i]; if (p.who === 'all') continue; const r = this.rows.get(p.who), verb = all ?? r?.verb; if (!verb) continue; const tail: Tail = all ? 'ます' : r!.tail; if (tail === 'ません' || hole) continue;
@@ -94,13 +97,13 @@ export class Band {
       case 'tataki': audio.sfx('xylo', { pitch, gain: gain(0.95), pan, delay }); break;
       case 'utai': { const c = p.sings[k % p.sings.length]; if (sings(p, k, bar)) audio.beat(c, gain(0.95), pan, delay); break; }
       case 'odori': audio.sfx('step', { on: 'wood', gain: gain(0.8 * v), pan, pitch: p.low * 0.6, delay }); break;
-      case 'nomi': audio.sfx('bubble', { gain: gain(0.7), pan, pitch: p.low * 0.8 + 3 * v, delay }); break;
-      case 'tabe': audio.sfx('tok', { gain: gain(0.8 * v), pan, pitch: 2 + p.low * 0.7, delay }); break;
+      case 'nomi': audio.sfx('slurp', { gain: gain(0.85), pan, pitch: p.low * 0.7 + 3 * v, delay }); break;
+      case 'tabe': audio.sfx('crunch', { gain: gain(0.9 * v), pan, pitch: p.low * 0.6, delay }); break;
       case 'warai': audio.sfx('laugh', { gain: gain(0.75), pan, pitch: p.low, delay }); break;
       case 'mi': audio.sfx('rin', { gain: gain(0.6), pan, pitch: tone(p.low + v) - 12 * Math.sign(Math.max(0, p.low)), delay }); break;
       case 'ake': audio.sfx('cork', { gain: gain(0.8 * v), pan, pitch: p.low, delay }); break;
-      case 'otoshi': audio.sfx('coin', { gain: gain(0.6), pan, pitch: p.low + v * 4, delay }); break;
-      case 'kiki': audio.sfx('say', { who: this.voice(p), gain: gain(0.7), pan, pitch: p.low + 5, delay }); break;
+      case 'otoshi': audio.sfx('spoon', { gain: gain(0.8), pan, pitch: v ? 0 : -5, delay }); break;
+      case 'kiki': audio.sfx('hm', { gain: gain(0.9), pan, pitch: p.low * 0.8, delay }); break;
       case 'yasumi': if (bar % 2 === 0) audio.sfx('snore', { gain: gain(0.7), pan, pitch: p.low * 0.6, delay }); break;
       case 'ii': audio.sfx('say', { who: this.voice(p), gain: gain(0.8), pan, pitch: p.low * 0.8, delay }); if (bar % 4 === 1 && WORD[p.who]) this.say(p.who, WORD[p.who]); break;
     }

@@ -26,9 +26,9 @@ layout(location = 0) out vec4 o;
 void main() {
   if (hiddenAt(vDep - .25)) discard;
   float y = vP.y, t = uTime * .16, s = vS.x; vec2 n1 = textureLod(uNoise, vec2(s * .37 + vP.x * .10, y * .34 - t * .62 + s), 0.).rg - .5, n2 = textureLod(uNoise, vec2(s * .71 + vP.x * .34, y * .95 - t * 1.35 + s * 3.), 0.).rg - .5;
-  float x = vP.x + n1.x * 1.15 * smoothstep(.02, .75, y) + n2.x * .34 * smoothstep(.1, .8, y), w = mix(.34, .10, smoothstep(0., .22, y)) + .20 * smoothstep(.25, .75, y) * (.6 + n1.y);
+  float x = vP.x + n1.x * 1.15 * smoothstep(.02, .75, y) + n2.x * .34 * smoothstep(.1, .8, y), w = mix(.23, .09, smoothstep(0., .22, y)) + .20 * smoothstep(.25, .75, y) * (.6 + n1.y);
   float d = 1. - abs(x) / max(w, .02), a = smoothstep(-.05, .62, d) * smoothstep(1., .42, y + n2.y * .30) * smoothstep(0., .05, y), hole = smoothstep(.30, .62, n2.y + .5 + y * .22); a *= mix(1., .45, hole * smoothstep(.2, .6, y));
-  float rim = smoothstep(.55, .10, d) * smoothstep(-.02, .12, d); vec3 C = mix(vec3(.985, .965, .95), uSunK.rgb, .30 + .60 * rim * uSunK.a); a *= vK * (.80 + .18 * rim);
+  float rim = smoothstep(.55, .10, d) * smoothstep(-.02, .12, d); vec3 C = mix(vec3(.985, .965, .95), uSunK.rgb, .30 + .60 * rim * uSunK.a); a *= vK * (.70 + .24 * rim);
   o = vec4(C * a, a);
 }`;
 export class Steam {

@@ -49,9 +49,9 @@ export class Wishes {
     this.now = null; this.done++; this.v = 3.2; this.rest = 5.5; return true;
   }
   private raise(): void {
-    const w = WISHES[this.done]; if (!w) return; const by = w.by ?? w.who, s = this.guests.list.find((x) => x.id === by), a = this.at; this.now = w; this.s = by === 'karel' ? 1.7 : 1.3;
-    if (s) { a[0] = s.at[0] - 0.05; a[1] = s.at[1] + (TALL[by] ?? 1.2) + 0.75; a[2] = s.at[2]; if (by === 'karel') { a[1] += 0.9; a[2] += 0.6; } } else { a[0] = this.kettle.pos.x - 0.05; a[1] = this.kettle.pos.y + 1.55; a[2] = this.kettle.pos.z; }
-    if (by !== 'karel') { const E = SHOTS.table.eye!, z = Math.max(1.1, a[2] + 0.1), k = (E[2] - z) / (E[2] - a[2]); a[0] = E[0] + (a[0] - E[0]) * k; a[1] = E[1] + (a[1] - E[1]) * k; a[2] = z; } // in front of the parasol, and for the eye still over his head
+    const w = WISHES[this.done]; if (!w) return; const by = w.by ?? w.who, s = this.guests.list.find((x) => x.id === by), a = this.at; this.now = w; this.s = by === 'karel' ? 1.45 : 0.88;
+    if (s) { a[0] = s.at[0] - 0.05; a[1] = s.at[1] + (TALL[by] ?? 1.2) + 0.52; a[2] = s.at[2]; if (by === 'karel') { a[1] += 0.9; a[2] += 0.6; } } else { a[0] = this.kettle.pos.x - 0.05; a[1] = this.kettle.pos.y + 1.55; a[2] = this.kettle.pos.z; }
+    if (by !== 'karel') { const E = SHOTS.wall.eye!, z = Math.max(1.1, a[2] + 0.1), k = (E[2] - z) / (E[2] - a[2]); a[0] = E[0] + (a[0] - E[0]) * k; a[1] = E[1] + (a[1] - E[1]) * k; a[2] = z; } // in front of the parasol, and for the eye still over his head
     this.signs.setChar(0, icon(PIC[w.verb])); this.signs.setChar(1, tailIcon(w.tail)); this.wob = 0.6; audio.sfx('page', { gain: 0.5, pan: Math.max(-0.7, Math.min(0.7, a[0] / 6)) }); this.raised(w);
   }
   /** On every beat of the band it nods a little. */ beat(): void { if (this.up > 0.5) this.wob = Math.max(this.wob, 0.22); }

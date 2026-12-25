@@ -7,7 +7,7 @@
  *   till.picked = (stem) => {…}            a wheel has come to rest on something else
  *   till.rung = (stem, tail, who) => {…}   the crank went round, the bell has rung: now it is so
  */
-import type { Mesh, RawShaderMaterial } from 'three';
+import { Vector3, type Mesh, type RawShaderMaterial } from 'three';
 import { audio } from '../audio/index.ts';
 import { ease } from '../core/ease';
 import { bus } from '../core/events';
@@ -19,7 +19,7 @@ import { Geo, TAU, clamp, curve } from '../kit/geo';
 import { toRomaji } from '../lang';
 import { flag, GUESTS, STEMS, type Tail } from '../lang/till';
 import { icon, P_INK, type Icon } from './a4d.icons';
-import { C, TILL as T, type StemId } from './a4d.plan';
+import { C, NEAR, TILL as T, type StemId } from './a4d.plan';
 
 const INK = P_INK.black, RED = P_INK.red;
 /** One face of a wheel: a picture, a word, and the small signs that say how its kanji is read. */
@@ -49,7 +49,7 @@ class Wheel {
   update(dt: number): boolean {
     if (!this.faces.length) return false;
     if (!this.held) { const goal = this.to + this.lean, a = (goal - this.k) * 210 - this.v * 19; this.v += a * dt; this.k += this.v * dt; if (Math.abs(goal - this.k) < 0.0008 && Math.abs(this.v) < 0.01) { this.k = goal; this.v = 0; } } else this.v = 0;
-    const t = Math.round(this.k); if (t !== this.tick) { this.tick = t; audio.sfx('tick', { gain: 0.55, pitch: this.pan > 0 ? 2 : -2, pan: this.pan }); }
+    const t = Math.round(this.k); if (t !== this.tick) { this.tick = t; audio.sfx('ratchet', { gain: 0.8, pitch: this.pan > 0 ? 2 : -2, pan: this.pan }); }
     if (this.k === this.drawn) return false; this.drawn = this.k; this.draw(); return true;
   }
   /** Draw it again, whether it has moved or not. */ stale(): void { this.drawn = NaN; }
@@ -64,15 +64,19 @@ class Wheel {
       for (let i = 0; i < this.chars + 4; i++) {
         const ruby = i > this.chars, k = ruby ? i - this.chars - 1 : i - 1, on = i === 0 ? !!f.icon : ruby ? k < f.ruby.length : k < L, sz = i === 0 ? pic : ruby ? 0.125 : size;
         const x = i === 0 ? x0 + pic / 2 : ruby ? x0 + pic + gap + size / 2 + (k - (f.ruby.length - 1) / 2) * 0.13 : x0 + pic + gap + (k + 0.5) * size, up = ruby ? 0.205 : i === 0 ? 0.01 : -0.02, a = th + up / T.r, ca = Math.cos(a), sa = Math.sin(a), R = T.r + 0.012;
-        put[0] = T.at[0] + x; put[1] = T.at[1] + T.cy + R * sa; put[2] = T.at[2] + T.cz + R * ca; put[3] = sz; put[4] = Math.sin(-a / 2); put[5] = 0; put[6] = 0; put[7] = Math.cos(a / 2); S.put(base + i, put); S.setOpacity(base + i, on ? op : 0);
+        put[0] = at.x + x * at.k; put[1] = at.y + (T.cy + R * sa) * at.k; put[2] = at.z + (T.cz + R * ca) * at.k; put[3] = sz * at.k; put[4] = Math.sin(-a / 2); put[5] = 0; put[6] = 0; put[7] = Math.cos(a / 2); S.put(base + i, put); S.setOpacity(base + i, on ? op : 0);
       }
       void c; void sn;
     }
   }
 }
 const put = new Float32Array(8);
+/** Where the till stands, and how large it is there. It has two places: like a piano in the foreground while the world around the house is turned (far), and, once everybody is
+ *  here, small and low before the long table (near), so that one sees faces. Everything below is written for a till at the origin and put there through this. */
+const at = { x: T.at[0], y: T.at[1], z: T.at[2], k: 1 };
 
 type Hit = 'stem' | 'tail' | 'who';
+const RADII = [['stem', 0.62], ['tail', 0.62], ['who', 0.62], ['bell', 0.2], ['crank', 0.48], ['flag', 0.42]] as const;
 export class Till {
   readonly signs: InkGlyphs; readonly stem: Wheel; readonly tail: Wheel; readonly who: Wheel;
   private body!: Mesh; private crank!: Mesh; private bell!: Mesh; private plate!: Mesh; private wing!: Mesh; private readonly flagSigns: InkGlyphs;
@@ -95,7 +99,7 @@ export class Till {
   build(): void {
     const roll = (e: Event): void => { const w = e as WheelEvent, on = this.over; if (!on || !this.free() || this.drag) return; const now = performance.now(); if (now - this.rolled < 70) return; this.rolled = now; this.touched = true; this.last = this.ctx.time; const wh = this.wheel(on), was = wh.now; wh.step(Math.sign(w.deltaY || w.deltaX) || 1); this.after(on, was); }, cv = this.ctx.app.canvas; cv.addEventListener('wheel', roll, { passive: true }); this.ctx.own({ dispose: () => { cv.removeEventListener('wheel', roll); } });
     this.ctx.on('hover', (e) => { const id = e.id?.startsWith('till:') ? e.id.slice(5) : ''; this.over = id === 'stem' || id === 'tail' || id === 'who' ? id : null; for (const h of ['stem', 'tail', 'who'] as const) { const w = this.wheel(h); w.lean = this.over === h && w.n > 1 && !this.ctx.app.input.touch ? 0.16 : 0; } this.itch = id === 'crank' ? 1 : 0; });
-    const { ctx } = this, [x, y, z] = T.at, brass = '#d9a441', dark = '#7c5236';
+    const { ctx } = this, brass = '#d9a441', dark = '#7c5236';
     const g = new Geo(5); g.paint({ kind: 'metal', color: brass, word: C.till, line: 'use' }); const cy = T.cy, half = T.w / 2, deep = '#a8712a', pale = '#eec56a';
     // a chest of dark wood on lion's feet, with a drawer that has not been opened for a long time
     g.box(T.w + 0.40, 0.20, 1.18, { bevel: 0.03, kind: 'wood', color: dark }).move(0, 0.10, -0.05); g.box(T.w + 0.52, 0.05, 1.28, { bevel: 0.018, kind: 'wood', color: '#5a3a2c' }).move(0, 0.30, -0.05);
@@ -110,25 +114,41 @@ export class Till {
     g.box(T.w - 0.08, 0.05, 0.10, { bevel: 0.014, color: pale }).move(0, 0.36, 0.52);
     // two small birds on top, looking away from each other
     for (const s of [-1, 1]) { g.sphere(0.066, { seg: 8 }).scale(1.35, 0.95, 0.9).rotZ(s * 0.25).move(s * (half - 0.05), cy + 0.68, -0.14); g.sphere(0.045, { seg: 7 }).move(s * (half + 0.035), cy + 0.755, -0.14); g.cone(0.016, 0.05, { sides: 5, color: deep }).rotZ(-s * Math.PI / 2).move(s * (half + 0.075), cy + 0.755, -0.14); g.box(0.11, 0.016, 0.05).rotZ(-s * 0.4).move(s * (half - 0.15), cy + 0.68, -0.14); }
-    this.body = ctx.prop(g); this.body.position.set(x, y, z);
+    this.body = ctx.prop(g);
     for (const w of [this.stem, this.tail]) w.mesh = this.drum(w.w, w.x);
     this.who.mesh = this.drum(this.who.w, this.who.x); { const b = new Geo(6); b.paint({ kind: 'metal', color: brass, word: C.till, line: 'use' }); for (const s of [-1, 1]) b.box(0.10, 0.98, 0.86, { bevel: 0.04 }).move(s * 1.12, 0.34, -0.02); b.box(2.30, 0.07, 0.42, { bevel: 0.02 }).move(0, T.cy + 0.44, -0.16); b.box(2.40, 0.24, 0.98, { bevel: 0.03, kind: 'wood', color: dark }).move(0, 0.10, -0.05); this.wing = ctx.prop(b); }
     const c = new Geo(7); c.paint({ kind: 'metal', color: brass, word: C.till, line: 'use' }); c.cyl(0.10, 0.10, 0.22, { sides: 12 }).rotZ(-Math.PI / 2).move(0, 0, 0); c.beam([0.2, 0, 0], [0.2, 0.52, 0], 0.08); c.rod([0.2, 0.5, 0], [0.46, 0.5, 0], 0.035); c.sphere(0.095, { kind: 'wood', color: '#b5452a' }).move(0.46, 0.5, 0);
-    this.crank = ctx.prop(c); this.crank.position.set(x + T.w / 2 + 0.06, y + T.cy, z + T.cz); this.crank.rotation.x = -0.5;
-    const b = new Geo(8); b.paint({ kind: 'metal', color: '#e7bd58', word: C.till }); b.lathe([[0.0, 0.17], [0.09, 0.155], [0.14, 0.10], [0.17, 0.02], [0.175, 0]], { sides: 18 }); b.sphere(0.03).move(0, 0.18, 0); this.bell = ctx.prop(b); this.bell.position.set(x + 1.12, y + T.cy + 0.57, z - 0.12);
+    this.crank = ctx.prop(c); this.crank.rotation.x = -0.5;
+    const b = new Geo(8); b.paint({ kind: 'metal', color: '#e7bd58', word: C.till }); b.lathe([[0.0, 0.17], [0.09, 0.155], [0.14, 0.10], [0.17, 0.02], [0.175, 0]], { sides: 18 }); b.sphere(0.03).move(0, 0.18, 0); this.bell = ctx.prop(b);
     const p = new Geo(9); p.paint({ kind: 'paper', color: '#fbf4e2', line: 'bold' }); p.box(1, 0.70, 0.03).move(0, -0.31, 0); this.plate = ctx.prop(p, { shadow: false, material: this.bright }); this.plate.visible = false;
-    const I = (id: Hit, w: Wheel) => ctx.interact({ id: `till:${id}`, at: [x + w.x, y + T.cy + 0.02, z + T.cz + T.r], r: 0.62, remote: true, quiet: true, priority: 0.5, when: () => this.free() && (id !== 'who' || this.open > 0.5), use: () => this.press(id) });
+    const I = (id: Hit, w: Wheel) => ctx.interact({ id: `till:${id}`, at: { position: this.spots[id] }, lift: 0, r: 0.62, remote: true, quiet: true, priority: 0.5, when: () => this.free() && (id !== 'who' || this.open > 0.5), use: () => this.press(id) });
     I('stem', this.stem); I('tail', this.tail); I('who', this.who); for (const h of ['stem', 'tail', 'who'] as const) this.defs[h] = ctx.items.get(`till:${h}`)!.def as { label?: string };
-    ctx.interact({ id: 'till:bell', at: [x + 1.12, y + T.cy + 0.68, z - 0.12], r: 0.2, remote: true, quiet: true, priority: 0.8, when: () => this.free() && this.toy, use: () => { this.bob = 1; audio.sfx('ding', { gain: 0.8, pan: 0.2 }); this.flip(); } });
-    ctx.interact({ id: 'till:crank', at: [x + T.w / 2 + 0.36, y + T.cy + 0.28, z + T.cz], r: 0.48, remote: true, quiet: true, priority: 0.6, when: () => this.free(), use: () => { void this.pull(); } });
+    ctx.interact({ id: 'till:bell', at: { position: this.spots.bell }, lift: 0, r: 0.2, remote: true, quiet: true, priority: 0.8, when: () => this.free() && this.toy, use: () => { this.bob = 1; audio.sfx('ding', { gain: 0.8, pan: 0.2 }); this.flip(); } });
+    ctx.interact({ id: 'till:crank', at: { position: this.spots.crank }, lift: 0, r: 0.48, remote: true, quiet: true, priority: 0.6, when: () => this.free(), use: () => { void this.pull(); } });
     ctx.interact({ id: 'till:flag', at: { position: this.plate.position }, r: 0.42, remote: true, quiet: true, priority: 0.3, when: () => this.plate.visible && this.up > 0.6 && this.free(), use: () => { this.bob = 0.6; audio.sfx('page', { gain: 0.4 }); } }); this.flagDef = ctx.items.get('till:flag')!.def as { label?: string };
     this.wide(0); this.lay();
   }
+  /** How large it is now. */ get size(): number { return at.k; }
+  readonly spots = { stem: new Vector3(), tail: new Vector3(), who: new Vector3(), bell: new Vector3(), crank: new Vector3() };
+  /** Which of its two places it stands in. */ near = false;
+  /** Puts it there at once (the camera cuts in the same moment). `sunk`: 1 = still under the lower edge of the picture. */
+  stand(near: boolean, sunk = 0): void { this.near = near; this.sunk = sunk; if (near) this.blank(); this.set(); }
+  private sunk = 0; /** the flag comes out on top (far), or on the right side, over the empty snow (near) */
+  private set(): void {
+    const n = this.near, o = this.open; at.k = n ? NEAR.k : 1; at.x = n ? NEAR.x + (NEAR.x3 - NEAR.x) * o : T.at[0]; at.y = n ? T.at[1] - this.sunk * 0.9 : T.at[1]; at.z = n ? NEAR.z : T.at[2];
+    const k = at.k, w = T.who + (1 - o) * 1.6, go = (m: Mesh, x: number, y: number, z: number, sx = 1): void => { m.position.set(at.x + x * k, at.y + y * k, at.z + z * k); m.scale.set(k * sx, k, k); }, S = this.spots, sp = (v: Vector3, x: number, y: number, z: number): void => { v.set(at.x + x * k, at.y + y * k, at.z + z * k); };
+    go(this.body, 0, 0, 0); go(this.stem.mesh, T.stem, T.cy, T.cz); go(this.tail.mesh, T.tail, T.cy, T.cz); go(this.who.mesh, w, T.cy, T.cz, Math.max(0.05, o)); go(this.wing, w, 0, 0, Math.max(0.05, o)); go(this.crank, T.w / 2 + 0.06, T.cy, T.cz); go(this.bell, 1.12, T.cy + 0.57, -0.12);
+    sp(S.stem, T.stem, T.cy + 0.02, T.cz + T.r); sp(S.tail, T.tail, T.cy + 0.02, T.cz + T.r); sp(S.who, T.who, T.cy + 0.02, T.cz + T.r); sp(S.bell, 1.12, T.cy + 0.68, -0.12); sp(S.crank, T.w / 2 + 0.36, T.cy + 0.28, T.cz);
+    for (const [id, r] of RADII) { const d = this.ctx.items.get(`till:${id}`)?.def as { r?: number } | undefined; if (d) d.r = r * k; } this.stem.stale(); this.tail.stale(); this.who.stale(); if (this.plate?.visible) this.flagY();
+  }
+  /** Where its wheels are, for the fox and for whoever has to look there. */ spot(): [number, number, number] { return [at.x, at.y + at.k, at.z + 0.6 * at.k]; }
+  /** Where the flag comes out. */ mouth(): [number, number, number] { return [at.x - 0.1 * at.k, at.y + (T.cy + 1.05) * at.k, at.z - 0.3 * at.k]; }
+  /** It comes up from below into the picture. */ async emerge(): Promise<void> { await this.ctx.tween(0.7, (k) => { this.sunk = 1 - k; this.set(); }, ease.back); }
   private flagDef: { label?: string } | null = null;
   private drum(w: number, x: number): Mesh {
     const d = new Geo(4); d.paint({ kind: 'paper', color: '#fbf3df', word: C.till, line: 'thin' });
     const r = T.r / Math.cos(Math.PI / 8); d.prism(8, r, w, { flat: true }).rotY(Math.PI / 8).move(0, -w / 2, 0).rotZ(Math.PI / 2); d.paint({ kind: 'metal', color: '#c08a34' }); for (const s of [-1, 1]) { d.cyl(T.r + 0.07, T.r + 0.07, 0.07, { sides: 24 }).move(0, -0.035, 0).rotZ(Math.PI / 2).move(s * (w / 2 + 0.03), 0, 0); }
-    const m = this.ctx.prop(d, { material: this.bright }); m.position.set(T.at[0] + x, T.at[1] + T.cy, T.at[2] + T.cz); return m;
+    const m = this.ctx.prop(d, { material: this.bright }); void x; return m;
   }
   /** Writes the faces of the wheels anew after something has come loose. `stem`, `tail`: what comes to the front. */
   lay(stem?: string, tail?: Tail): void {
@@ -154,10 +174,10 @@ export class Till {
     return new Promise((done) => { this.drag = { on, y: n.y, k: w.k, last: n.y, speed: 0, moved: false, done }; });
   }
   private hand(dt: number): void {
-    const d = this.drag; if (!d) return; const n = this.ctx.app.input, w = this.wheel(d.on), px = this.ctx.cam.pixelsPerMetre(T.at[0] + w.x, T.at[1] + T.cy, T.at[2] + T.cz + T.r) * T.r * T.step;
+    const d = this.drag; if (!d) return; const n = this.ctx.app.input, w = this.wheel(d.on), s = this.spots[d.on], px = this.ctx.cam.pixelsPerMetre(s.x, s.y, s.z) * T.r * at.k * T.step;
     if (n.down) { const y = n.y; if (Math.abs(y - d.y) > 7) d.moved = true; if (d.moved) { w.held = true; w.k = d.k + (y - d.y) / px; if (dt > 0) d.speed += ((y - d.last) / px / dt - d.speed) * Math.min(1, dt * 18); } d.last = y; return; }
     this.drag = null; const before = w.now;
-    if (d.moved) w.let(d.speed); else { const p = this.mid; this.ctx.cam.project(T.at[0] + w.x, T.at[1] + T.cy, T.at[2] + T.cz + T.r, p); w.step(d.y > p.y + px * 0.55 ? -1 : 1); }
+    if (d.moved) w.let(d.speed); else { const p = this.mid; this.ctx.cam.project(s.x, s.y, s.z, p); w.step(d.y > p.y + px * 0.55 ? -1 : 1); }
     d.done(); this.after(d.on, before);
   }
   /** What one reads when one points at a wheel: how it sounds; and what a verb means as soon as she has seen it happen. */
@@ -174,10 +194,10 @@ export class Till {
   /** Turns the third wheel to somebody. */ pick(who: string): void { const i = this.guests.indexOf(who); if (i >= 0) this.who.turnTo(i); this.tags(); }
   /** Once round. The bell rings at the top, and then it is so. */
   async pull(): Promise<void> {
-    if (this.turning) { this.again = true; return; } this.turning = true; this.touched = true; this.last = this.ctx.time; this.pulled(); const { ctx } = this; audio.sfx('lever', { gain: 0.5, pan: 0.3 });
+    if (this.turning) { this.again = true; return; } this.turning = true; this.touched = true; this.last = this.ctx.time; this.pulled(); const { ctx } = this; for (let i = 0; i < 4; i++) audio.sfx('ratchet', { gain: 0.45 + 0.1 * i, pan: 0.3, pitch: i, delay: i * 0.045 }); audio.sfx('ching', { gain: 0.9, pan: 0.25, delay: 0.125 }); // (its bell is a fifth of a second in: exactly when the flag jumps)
     const verb = this.verb, tail = this.tailNow, who = this.guests.length ? this.whoNow : undefined;
     void ctx.tween(0.62, (k) => { this.crank.rotation.x = -0.5 + k * Math.PI * 2; }, ease.inOut);
-    await ctx.wait(0.34); this.bob = 1; audio.sfx('ding', { gain: 0.85, pan: 0.25 }); this.raise(verb, tail, who); this.rung(verb, tail, who); this.tags();
+    await ctx.wait(0.34); this.bob = 1; this.raise(verb, tail, who); this.rung(verb, tail, who); this.tags();
     await ctx.wait(0.3); this.turning = false; if (this.again) { this.again = false; void this.pull(); }
   }
   /** The flag: the whole word, or the whole sentence. */
@@ -186,11 +206,12 @@ export class Till {
     const f = flag(verb, tail, who), t = [...f.text], S = this.flagSigns, at = t.indexOf(' ') + 1, v = VERB.get(verb)!, over = (k: number, kana: string): void => { [...kana].forEach((c, i) => { if (this.small.length < 8) { S.setChar(18 + this.small.length, c); this.small.push(k + (i - (kana.length - 1) / 2) * 0.36); } }); };
     this.flagged = f.text; this.len = t.length; if (this.flagDef) { const d = this.flagDef; d.label = f.romaji; void this.ctx.wait(who ? 0.2 : 2.4).then(() => { if (this.flagged === f.text) { d.label = `${f.romaji}  ·  ${f.english}`; this.fresh('flag'); } }); } for (let i = 0; i < 18; i++) { if (i < t.length && t[i] !== ' ') { S.setChar(i, t[i]); S.setOpacity(i, 1); } else S.setOpacity(i, 0); }
     this.small.length = 0; if (who && isKanji(t[0])) over(0, WHO.get(who)!.kana); if (isKanji(v.text[0])) over(at, face(v.text, v.kana).ruby); for (let i = 0; i < 8; i++) S.setOpacity(18 + i, i < this.small.length ? 1 : 0);
-    this.plate.scale.x = t.length * 0.40 + 0.35; this.plate.visible = true; this.up = 0.35; this.rise = 6; this.shownFor = who ? 2.4 : 3.6; this.flagY();
+    this.plate.visible = true; this.up = 0.35; this.rise = 6; this.shownFor = who ? 2.4 : 3.6; this.flagY();
   }
   private flagY(): void {
-    const [x, y, z] = T.at, h = y + T.cy + 0.18 + this.up * 0.74, sway = Math.sin(this.swing) * 0.03 * this.bob; this.plate.position.set(x - 0.1, h, z - 0.24); this.plate.rotation.z = sway; put[4] = 0; put[5] = 0; put[6] = Math.sin(sway / 2); put[7] = Math.cos(sway / 2); put[2] = z - 0.215;
-    for (let i = 0; i < this.len + this.small.length; i++) { const s = i >= this.len, k = s ? this.small[i - this.len] : i; put[0] = x - 0.1 + (k - (this.len - 1) / 2) * 0.40; put[1] = h - 0.03 + (s ? 0.25 : 0) + sway * (put[0] - x); put[3] = s ? 0.135 : 0.40; this.flagSigns.put(s ? 18 + i - this.len : i, put); }
+    const f = this.near ? at.k * 0.90 : 1, long = this.len * 0.40 + 0.35, x = this.near ? at.x + at.k * 2.35 + (long * f) * (this.up - 0.5) : at.x - 0.1, h = this.near ? at.y + 0.60 * at.k : at.y + T.cy + 0.18 + this.up * 0.74, z = at.z - 0.24 * at.k, sway = Math.sin(this.swing) * 0.03 * this.bob;
+    this.plate.position.set(x, h, z); this.plate.rotation.z = sway; this.plate.scale.set(long * f, f, f); put[4] = 0; put[5] = 0; put[6] = Math.sin(sway / 2); put[7] = Math.cos(sway / 2); put[2] = z + 0.025 * f;
+    for (let i = 0; i < this.len + this.small.length; i++) { const s = i >= this.len, k = s ? this.small[i - this.len] : i; put[0] = x + (k - (this.len - 1) / 2) * 0.40 * f; put[1] = h - 0.03 * f + (s ? 0.25 * f : 0) + sway * (put[0] - x); put[3] = (s ? 0.135 : 0.40) * f; this.flagSigns.put(s ? 18 + i - this.len : i, put); }
   }
   private blank(): void { this.plate.visible = false; this.len = this.small.length = 0; for (let i = 0; i < 26; i++) this.flagSigns.setOpacity(i, 0); }
   update(dt: number): void {
@@ -203,5 +224,5 @@ export class Till {
   away(on: boolean): void { const v = !on; this.body.visible = this.stem.mesh.visible = this.tail.mesh.visible = this.crank.visible = this.bell.visible = v; this.wing.visible = this.who.mesh.visible = v && this.open > 0.01; this.stem.shown = this.tail.shown = v ? 1 : 0; this.who.shown = v && this.open > 0.98 ? 1 : 0; this.stem.stale(); this.tail.stale(); this.who.stale(); if (on) { this.shownFor = -1; this.blank(); } }
   /** Lays the flag down. */ lower(): void { this.shownFor = Math.min(this.shownFor, 0.01); }
   /** The third wheel swings out. */
-  wide(k: number): void { this.open = k; this.wing.visible = this.who.mesh.visible = k > 0.01; const x = T.at[0] + T.who + (1 - k) * 1.6; this.wing.position.set(x, T.at[1], T.at[2]); this.who.mesh.position.x = x; this.wing.scale.x = this.who.mesh.scale.x = Math.max(0.05, k); this.who.shown = k > 0.98 ? 1 : 0; this.who.stale(); if (k <= 0.98) this.who.update(0); }
+  wide(k: number): void { this.open = k; this.wing.visible = this.who.mesh.visible = k > 0.01; this.who.shown = k > 0.98 ? 1 : 0; this.set(); if (k <= 0.98) this.who.update(0); }
 }

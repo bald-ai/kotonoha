@@ -14,7 +14,7 @@ import { Band, BAR, VERBS, type VerbId } from './a4d.band';
 import type { Guests } from './a4d.guests';
 import type { Kettle } from './a4d.kettle';
 import type { Place } from './a4d.place';
-import { BACK, C, DECK, EXIT, GAP, HER, HOUSE, KETTLE, LEDGE, PARASOL, SHOTS, SPRING, stair, STEM_SHOT, TABLE, TILL, type ShotId, type StemId } from './a4d.plan';
+import { BACK, C, DECK, EXIT, GAP, GUIDE, HER, HOUSE, KETTLE, LEDGE, PARASOL, SHOTS, SPRING, stair, STEM_SHOT, TABLE, TILL, type ShotId, type StemId } from './a4d.plan';
 import { advice, begin, bridge, FACTS, stems, tails, turn, type Fact, type How, type State } from './a4d.rules';
 import type { Sky } from './a4d.sky';
 import type { Steam } from './a4d.steam';
@@ -33,12 +33,14 @@ export class Play {
 
   build(): void {
     const { ctx, g, till } = this;
-    till.picked = (stem) => { if (!this.toy) { void this.look(stem as StemId); this.come(); } this.g.progress(); }; till.rung = (stem, tail, who) => { if (who) this.sentence(who, stem as VerbId, tail); else this.ring(stem as StemId, tail); }; till.flip = () => { void this.play(!this.toy); }; till.free = () => !this.busy; till.met = (v) => this.toy || (this.s.how[v as StemId] ?? 'done') !== 'rest'; till.pulled = () => { const h = this.her; if (!this.sitting && !h.walking && Math.hypot(h.pos.x - HER[0], h.pos.z - HER[2]) < 0.9) void h.play('reach'); };
+    till.picked = (stem) => { if (!this.toy) { if (!this.s.here || shotOf(this.s, stem as StemId) === 'wall') void this.look(stem as StemId); this.come(); } this.g.progress(); }; till.rung = (stem, tail, who) => { if (who) this.sentence(who, stem as VerbId, tail); else this.ring(stem as StemId, tail); }; till.flip = () => { void this.play(!this.toy); }; till.free = () => !this.busy; till.met = (v) => this.toy || (this.s.how[v as StemId] ?? 'done') !== 'rest'; till.pulled = () => { const h = this.her; if (!this.sitting && !h.walking && Math.hypot(h.pos.x - HER[0], h.pos.z - HER[2]) < 0.9) void h.play('reach'); };
     const line = Array.from({ length: 9 }, (_, i) => { const p = stair(i / 8); return [p[0], p[1], p[2]] as const; }); this.way = ctx.nav.path([[GAP.from[0] - 0.7, 0, GAP.from[2] + 0.1], ...line, [GAP.to[0] + 0.5, 0.8, GAP.to[2]]], 1.0, { on: false });
-    ctx.nav.area(LEDGE, 0.8);
+    ctx.nav.area(LEDGE, 0.8); this.lane = ctx.nav.block([[-3.6, 3.75], [9, 3.75], [9, 5.35], [-3.6, 5.35]], { on: false });
     ctx.interact({ id: 'water', at: [SPRING[0], SPRING[1] + 0.35, SPRING[2]], r: 1.0, stand: [SPRING[0] - 0.4, SPRING[2] + 1.15], when: () => !this.busy && !this.s.over && (bridge(this.s) || this.far), use: () => this.fetch() });
     { const p = stair(0.32); ctx.interact({ id: 'stones', at: [p[0], p[1] + 0.2, p[2]], r: 1.1, stand: [SPRING[0] - 0.4, SPRING[2] + 1.15], quiet: true, priority: -0.05, when: () => !this.busy && !this.s.over && bridge(this.s), use: () => this.fetch() }); } // (on a tall screen the spring itself is out of the picture)
-    ctx.interact({ id: 'on', at: [EXIT[0], 0.6, EXIT[2]], r: 0.9, stand: [EXIT[0] + 0.3, EXIT[2]], label: 'Go on', when: () => this.s.cheers && !this.busy, use: async () => { await this.her.walkTo([EXIT[0] - 1.8, 0, EXIT[2] - 0.2]); await g.next(); } });
+    const on = async (): Promise<void> => { await this.her.walkTo([EXIT[0] - 1.8, 0, EXIT[2] - 0.2]); await g.next(); };
+    ctx.interact({ id: 'on', at: [GUIDE[0] - 0.12, GUIDE[1] + 0.80, GUIDE[2]], r: 0.50, stand: [-4.35, 2.75], label: 'Go on', when: () => this.s.cheers && !this.busy && this.p.guide.visible, use: on });
+    ctx.interact({ id: 'on2', at: [EXIT[0], 0.6, EXIT[2]], r: 0.9, stand: [EXIT[0] + 0.3, EXIT[2]], label: 'Go on', when: () => this.s.cheers && !this.busy && this.shot !== 'wall', use: on });
     ctx.interact({ id: 'back', at: [BACK[0], 0.6, BACK[2]], r: 0.7, stand: [BACK[0] - 0.4, BACK[2]], label: 'The way back', when: () => !this.busy, use: () => { void g.turnBack(); } });
     ctx.interact({ id: 'parasol', at: [PARASOL[0], 3.2, PARASOL[2]], r: 1.0, remote: true, quiet: true, priority: -0.2, when: () => this.toy && !this.busy && this.p.parasol.visible, use: () => { this.band.clear(); this.name(); this.tune(); g.mark('band', ''); audio.sfx('rin', { gain: 0.4 }); this.till.lower(); } });
     ctx.interact({ id: 'seat', at: [TABLE.out[0], 0.5, TABLE.out[2] + 0.95], r: 0.45, remote: false, stand: [TABLE.out[0], TABLE.out[2] + 1.55], priority: 0.1, when: () => this.s.cheers && !this.busy && this.p.cushion.visible && !this.sitting, use: () => { this.sit(true); } });
@@ -52,14 +54,16 @@ export class Play {
     ctx.app.report('a4d', () => (ctx.gone ? null : { busy: this.busy || till.turning, how: { ...this.s.how }, verb: till.verb, tail: till.tailNow, facts: FACTS.filter((f) => this.s[f]).join(','), shot: this.shot }));
   }
   /** The wheel shows something else: the picture goes there, the till stays in it. */
-  private async look(stem: StemId, seconds = 1.05): Promise<void> { await this.view(STEM_SHOT[stem], seconds); }
-  async view(id: ShotId, seconds = 1.05): Promise<void> { if (this.shot === id) return; this.shot = id; await this.ctx.cam.play(id, seconds, ease.inOut); }
+  private async look(stem: StemId, seconds = 1.05): Promise<void> { await this.view(shotOf(this.s, stem), seconds); }
+  async view(id: ShotId, seconds = 1.05): Promise<void> { if (this.shot === id) return; this.shot = id; const near = id === 'wall'; if (near !== this.till.near) { this.stand(near); this.ctx.cam.cut(id); return; } await this.ctx.cam.play(id, seconds, ease.inOut); }
+  /** The till has two places, and there is no way from one to the other: the picture cuts. While it is near nobody walks before the lens. */
+  private lane!: NavPiece; private stand(near: boolean, sunk = 0): void { this.till.stand(near, sunk); this.lane.on = near; }
   /** She comes to the till by herself: nobody waits for her. */
-  private come(): void { const h = this.her; if (this.far || this.sitting || h.walking || Math.hypot(h.pos.x - HER[0], h.pos.z - HER[2]) < 1.0) return; void h.walkTo(HER, { face: [TILL.at[0] + 1.6, TILL.at[2] - 0.9] }); }
+  private come(): void { const h = this.her; if (this.s.here || this.far || this.sitting || h.walking || Math.hypot(h.pos.x - HER[0], h.pos.z - HER[2]) < 1.0) return; void h.walkTo(HER, { face: [TILL.at[0] + 1.6, TILL.at[2] - 0.9] }); }
 
   /** The bell has rung. */
   private ring(stem: StemId, tail: Tail): void {
-    const { s, g } = this, was = s.how[stem], got = turn(s, stem, tail); rung(); if (!got.includes('here')) sent(stem); if (s.how[stem] !== was) this.show(stem, s.how[stem]); void this.dawn(); g.mark(`how.${stem}`, s.how[stem]); for (const f of got) g.mark(f); this.g.progress(); if (stem !== 'nomi' && !((stem === 'ake' || stem === 'hakobi') && tail === 'ましょう')) this.come(); void this.look(stem, 0.9); audio.mood(tail === 'ます' ? 'now' : tail === 'ました' ? 'done' : tail === 'ません' ? 'held' : 'both');
+    const { s, g } = this, was = s.how[stem], got = turn(s, stem, tail); rung(this.till.spots.bell, this.till.size); if (!got.includes('here')) sent(stem, this.till.mouth()); if (s.how[stem] !== was) this.show(stem, s.how[stem]); void this.dawn(); g.mark(`how.${stem}`, s.how[stem]); for (const f of got) g.mark(f); this.g.progress(); if (stem !== 'nomi' && !((stem === 'ake' || stem === 'hakobi') && tail === 'ましょう')) this.come(); void this.look(stem, 0.9); audio.mood(tail === 'ます' ? 'now' : tail === 'ました' ? 'done' : tail === 'ません' ? 'held' : 'both');
     if (got.includes('here')) { void this.arrive(); return; }
     if (stem === 'ki' && tail === 'ましょう' && s.how.ki === 'done') { this.guests.shuffle(); void g.tell('d4.round'); return; }
     this.verbs.set(stem, true); this.ways(); this.beast(stem); if (got.length) this.tune(); else this.quiet(); this.guests.glance(stem === 'ochi' ? [9, 2, 0] : stem === 'ki' ? [12, 2, -20] : stem === 'ake' ? [-5, 2, 1] : [-1, 1, 6]); for (const f of got) this.news(f);
@@ -133,19 +137,21 @@ export class Play {
   /** 来ました. Nothing. Nobody. And then a cup clinks, behind her. */
   private async arrive(): Promise<void> {
     const { ctx, g, verbs } = this; this.busy = true; const n = ctx.app.input; try {
-      this.p.walker.visible = false; audio.hush(0, 0.15); await this.view('way', 1.5); await ctx.wait(2.8); verbs.set('ki', true); audio.sfx('glass', { gain: 0.5, pan: -0.5, pitch: -3 });
-      const from = n.presses, t0 = ctx.time; let called = false; await ctx.until(() => { if (!called && ctx.time - t0 > 3) { called = true; audio.sfx('whistle', { gain: 0.5, pan: -0.6, pitch: 4 }); } return n.presses !== from || n.axis.x !== 0 || n.axis.y !== 0 || ctx.time - t0 > 5.5; });
-      ctx.reveal.set(C.people, 1); this.beside(); await this.view('table', 1.5); audio.hush(1, 1.2); void g.tell('d4.here');
-    } finally { this.busy = false; } if (this.till.stems.length !== stems(this.s).length) { this.till.stems = stems(this.s); this.till.lay('ki', 'ました'); } void ctx.wait(9).then(() => { if (!ctx.gone && !this.s.rested) void g.tell('d4.rest'); }); void ctx.until(() => this.guests.asleep() || this.s.rested).then(() => { if (!ctx.gone && !this.busy) if (this.till.verb === 'ki') void this.till.show('yasumi', 'ます'); });
+      this.p.walker.visible = false; audio.hush(0, 0.15); { const there = this.view('way', 1.5); await ctx.wait(1.1); this.beside(); await there; } await ctx.wait(2.8); verbs.set('ki', true); this.guests.unseen(true); verbs.home(false); this.sit(true); this.till.away(true); audio.sfx('glass', { gain: 0.5, pan: -0.5, pitch: -3 });
+      const from = n.presses, t0 = ctx.time; let called = false; await ctx.until(() => { if (!called && ctx.time - t0 > 3) { called = true; audio.sfx('kettle', { gain: 0.45, pan: -0.6 }); } return n.presses !== from || n.axis.x !== 0 || n.axis.y !== 0 || ctx.time - t0 > 5.5; });
+      // and the picture turns round, slowly, from one end of the table to the other. This is what the whole place has been waiting for
+      ctx.reveal.set(C.people, 1); this.guests.unseen(false); this.guests.again(); ctx.cam.cut('left'); audio.hush(1, 1.2); this.guests.greet(6); void ctx.wait(1.2).then(() => { if (!ctx.gone) void g.tell('d4.here'); }); await ctx.wait(0.5); await ctx.cam.play('right', 6, ease.inOut); await ctx.wait(0.4); this.shot = 'wall'; await ctx.cam.play('wall', 1.9, ease.inOut);
+      this.till.stems = stems(this.s); this.till.lay('ki', 'ました'); this.stand(true, 1); this.till.away(false); this.guests.again(); await this.till.emerge();
+    } finally { this.busy = false; } void ctx.wait(9).then(() => { if (!ctx.gone && !this.s.rested) void g.tell('d4.rest'); }); void ctx.until(() => this.guests.asleep() || this.s.rested).then(() => { if (!ctx.gone && !this.busy) if (this.till.verb === 'ki') void this.till.show('yasumi', 'ます'); });
   }
   /** のみましょう, and now there is somebody. */
   private async cheers(): Promise<void> {
     const { ctx, g } = this; this.busy = true; ctx.app.rooted = true; try {
-      const her = this.her; if (!this.sitting) void her.walkTo([TABLE.out[0], DECK.y, TABLE.out[2] + 1.45]); await this.view('table', 1.0); await ctx.wait(this.sitting ? 0.3 : 1.1); this.sit(true); this.verbs.toast(true); this.guests.lift(); audio.hush(0.25, 0.8); await ctx.wait(1.3);
+      const her = this.her; if (!this.sitting) void her.walkTo([TABLE.out[0], DECK.y, TABLE.out[2] + 1.45]); await this.view('wall', 1.0); await ctx.wait(this.sitting ? 0.3 : 1.1); this.sit(true); this.verbs.toast(true); this.guests.lift(); audio.hush(0.25, 0.8); await ctx.wait(1.3);
       // fifteen cups. Cut on the clink
-      this.till.away(true); this.shot = 'wall'; ctx.cam.cut('wall'); audio.sfx('glass', { gain: 0.8, pitch: -2 }); audio.sfx('glass', { gain: 0.5, pitch: 3, delay: 0.12, pan: 0.4 }); audio.sfx('glass', { gain: 0.5, pitch: 0, delay: 0.2, pan: -0.4 }); ctx.reveal.set(C.hills, 1); void this.dawn(5.5); await ctx.wait(1.5); audio.hush(1, 2.0); audio.cue('colour'); await ctx.wait(2.6);
+      this.till.away(true); ctx.cam.cut('toast'); audio.cue('breakfast'); ctx.reveal.set(C.hills, 1); void this.dawn(5.5); await ctx.wait(1.5); audio.hush(1, 2.0); await ctx.wait(2.6);
       this.guests.toast(); became.toast(); this.verbs.toast(false); await ctx.wait(1.3); void this.voice('frog').say('d4.good', { now: true }); await ctx.wait(1.1); void this.voice('moka').say('d4.good.k', { now: true }); await ctx.wait(1.0); void this.voice('day').say('d4.good.s'); void this.kettle.play('yes'); await ctx.wait(3.4); g.keep('d4table'); await ctx.wait(1.6);
-      this.till.away(false); this.shot = 'table'; ctx.cam.cut('table');
+      ctx.cam.cut('wall'); this.till.stand(true, 1); this.till.away(false); await this.till.emerge();
     } finally { this.busy = false; ctx.app.rooted = false; } g.mark('toast'); g.confirm('おいしい', 'toast', { quiet: true }); await this.play(true); void g.tell('d4.on');
   }
   /** Walks to her place and sits down there. */
@@ -159,7 +165,7 @@ export class Play {
   /** The third wheel swings out, and the wheels carry other words: the table is an instrument now. */
   async play(on: boolean, live = true): Promise<void> {
     const t = this.till; if (on === this.toy && live) return; this.toy = on; t.toy = true; t.lower(); if (on) { this.back(live); this.guests.jam(); t.guests = this.band.players.map((p) => p.who); t.verbs = [...VERBS]; t.tails = [...tails(this.s)]; t.lay('utai', 'ます'); } else { t.verbs = []; t.guests = []; t.stems = stems(this.s); t.lay('nomi', 'ましょう'); }
-    if (!live) { t.wide(on ? 1 : 0); return; } audio.sfx('screw', { gain: 0.5, pan: -0.4 }); void this.view(on ? 'table' : STEM_SHOT[t.verb as StemId]); await this.ctx.tween(0.9, (k) => { t.wide(on ? k : 1 - k); }, ease.back); if (on && !this.band.rows.size && !this.ctx.gone) { await this.ctx.wait(0.4); if (this.toy) await t.pull(); }
+    if (!live) { t.wide(on ? 1 : 0); return; } audio.sfx('screw', { gain: 0.5, pan: -0.4 }); void this.view('wall'); await this.ctx.tween(0.9, (k) => { t.wide(on ? k : 1 - k); }, ease.back); if (on && !this.band.rows.size && !this.ctx.gone) { await this.ctx.wait(0.4); if (this.toy) await t.pull(); }
   }
   /** Whatever she has done to them with the old words: when the table plays, they are here, and the table is outside. */
   private back(live: boolean): void { for (const v of ['hakobi', 'ki'] as const) if (this.s.how[v] !== 'done') { this.s.how[v] = 'done'; this.g.mark(`how.${v}`, 'done'); this.verbs.set(v, live); } }
@@ -172,7 +178,7 @@ export class Play {
   }
   /** The last wish: everybody sings, and once more the picture for the wall. */
   private async finale(): Promise<void> {
-    const { ctx, g } = this; this.busy = true; this.band.long = 2; try { await ctx.wait(0.8); this.till.lower(); await ctx.until(() => this.band.together); this.till.away(true); this.shot = 'wall'; ctx.cam.cut('wall'); this.guests.lift(); became.song(); await ctx.wait(1.4); g.keep('d4song'); await ctx.wait(BAR * 2 - 1.6); this.guests.toast(); became.toast(); await ctx.wait(3.6); this.till.away(false); this.shot = 'table'; ctx.cam.cut('table'); this.band.pose_(); } finally { this.busy = false; this.till.away(false); } g.mark('wishes'); void g.tell('d4.wishes');
+    const { ctx, g } = this; this.busy = true; this.band.long = 2; try { await ctx.wait(0.8); this.till.lower(); await ctx.until(() => this.band.together); this.till.away(true); ctx.cam.cut('toast'); this.guests.lift(); became.song(); await ctx.wait(1.4); g.keep('d4song'); await ctx.wait(BAR * 2 - 1.6); this.guests.toast(); became.toast(); await ctx.wait(3.6); ctx.cam.cut('wall'); this.till.stand(true, 1); this.till.away(false); this.band.pose_(); await this.till.emerge(); } finally { this.busy = false; this.till.away(false); } g.mark('wishes'); void g.tell('d4.wishes');
   }
   private voice(who: string): Voice {
     const ids = this.band.players.find((p) => p.who === who)?.ids ?? [], s = this.guests.list.find((x) => ids.includes(x.id)), k = this.kettle; let v = this.voices.get(who);
@@ -180,8 +186,8 @@ export class Play {
   }
 
   private hints(): void {
-    const { g, s } = this, till: readonly [number, number, number] = [TILL.at[0], 1.0, TILL.at[2] + 0.6], show = async (): Promise<void> => { const a = advice(s); if (!a) return; if (a === 'cross') { const i = this.ctx.items.get('water'); if (i) void this.ctx.app.use(i); return; } if (this.busy) await this.ctx.until(() => !this.busy); await this.till.show(a.stem, a.tail); await this.till.pull(); };
-    const h = (id: string, open: () => boolean, at: () => readonly [number, number, number], what: string | (() => string), about: { verb: string; needs: string; kanji: string; funny: string }, does = show): void => { const thing = (): string => (typeof what === 'string' ? what : what()); g.hint({ id, open, look: () => ({ at: [...at()], thing: thing() }), think: () => ({ a: [...at()], aName: thing(), b: [...till], bName: 'wheels' }), show: does, about }); };
+    const { g, s } = this, show = async (): Promise<void> => { const a = advice(s); if (!a) return; if (a === 'cross') { const i = this.ctx.items.get('water'); if (i) void this.ctx.app.use(i); return; } if (this.busy) await this.ctx.until(() => !this.busy); await this.till.show(a.stem, a.tail); await this.till.pull(); };
+    const h = (id: string, open: () => boolean, at: () => readonly [number, number, number], what: string | (() => string), about: { verb: string; needs: string; kanji: string; funny: string }, does = show): void => { const thing = (): string => (typeof what === 'string' ? what : what()); g.hint({ id, open, look: () => ({ at: [...at()], thing: thing() }), think: () => ({ a: [...at()], aName: thing(), b: this.till.spot(), bName: 'wheels' }), show: does, about }); };
     h('open', () => !s.open, () => [-5, 1.6, 0.8], 'shutters', { verb: 'turn a verb', needs: 'the same word with another tail', kanji: '開 from the gate', funny: 'the kettle lifts them by the width of a hand and sits down' });
     h('over', () => !s.over, () => (bridge(s) ? [SPRING[0], SPRING[1] + 0.6, SPRING[2]] : [9, 2, 0]), () => (bridge(s) ? 'spring on the other side' : s.how.ochi === 'now' || s.how.ochi === 'both' ? 'falling stones' : 'stones up there'), { verb: 'stop something while it happens', needs: 'let them fall first, then the tail with the crossed arms', kanji: '-', funny: 'a hare runs in the air' });
     h('boil', () => s.open && s.over && !s.boiled, () => [KETTLE.fire[0], 1, KETTLE.fire[2]], 'kettle', { verb: 'not wait', needs: 'nothing boils while one looks', kanji: '-', funny: 'it stops when she looks' });
@@ -204,7 +210,7 @@ export class Play {
   restore(is: (k: string) => string | number | boolean | undefined): void {
     const s = this.s; for (const f of FACTS) s[f] = !!is(f); for (const id of Object.keys(s.how) as StemId[]) { const h = is(`how.${id}`); if (typeof h === 'string') s.how[id] = h as How; } if (s.here && s.how.ki === 'rest') s.how.ki = 'done';
     const r = this.ctx.reveal, t = this.till; t.stems = stems(s); t.tails = tails(s); const a = advice(s); t.lay(a && a !== 'cross' ? a.stem : 'ake', 'ます'); this.verbs.jump(); this.way.on = bridge(s);
-    r.set(C.till, 1); r.set(0, s.hung ? 1 : s.open ? 0.35 : 0); r.set(C.house, s.open ? 1 : 0); r.set(C.slope, s.hung ? 1 : 0); this.sky.wet(s.hung ? 1 : 0); this.sky.from(0.42, -0.10); this.hour = this.late; this.light(this.hour); r.set(C.hearth, s.boiled ? 1 : 0); r.set(C.table, s.out ? 1 : 0); r.set(C.people, s.here ? 1 : 0); r.set(C.hills, s.hung ? 1 : 0); if (s.cheers) { this.wishes.done = Math.max(0, Math.min(WISHES.length, Number(is('wish') ?? 0) || 0)); void this.play(true, false); const b = is('band'); if (typeof b === 'string' && b) { this.band.load(b); this.name(); } } this.shot = STEM_SHOT[t.verb as StemId]; if (!s.fell && !s.open) this.shot = 'main';
+    r.set(C.till, 1); r.set(0, s.hung ? 1 : s.open ? 0.35 : 0); r.set(C.house, s.open ? 1 : 0); r.set(C.slope, s.hung ? 1 : 0); this.sky.wet(s.hung ? 1 : 0); this.sky.from(0.42, -0.10); this.hour = this.late; this.light(this.hour); r.set(C.hearth, s.boiled ? 1 : 0); r.set(C.table, s.out ? 1 : 0); r.set(C.people, s.here ? 1 : 0); r.set(C.hills, s.hung ? 1 : 0); if (s.cheers) { this.wishes.done = Math.max(0, Math.min(WISHES.length, Number(is('wish') ?? 0) || 0)); void this.play(true, false); const b = is('band'); if (typeof b === 'string' && b) { this.band.load(b); this.name(); } } this.shot = this.toy ? 'wall' : shotOf(s, t.verb as StemId); if (!s.fell && !s.open) this.shot = 'main'; this.stand(this.shot === 'wall');
   }
   update(dt: number): void {
     this.sky.update(dt); this.till.update(dt); this.verbs.update(dt); this.guests.update(dt); if (this.guests.shown) this.band.update(dt); this.wishes.on = this.toy && this.guests.shown && !this.busy; this.wishes.update(dt); this.smoke(dt); if (dt > 0) this.shade(); if (this.sitting && this.her.walking) this.sitting = false; const h = this.her.pos, k = this.kettle.pos; if (dt > 0 && this.s.how.ochi === 'held') { this.perched(); this.verbs.tread(h.x, h.z, h.y); if (k.x > 5) this.verbs.tread(k.x, k.z, k.y); }
@@ -217,8 +223,10 @@ export class Play {
   /** For pictures and films: as if she had done all this. pose('open,hung,over', { ake: 'done' }) */
   pose(facts: string, how: Partial<Record<StemId, How>> = {}, front?: StemId, tail: Tail = 'ます'): void { const f = new Set(facts.split(',')), m: Record<string, string | boolean> = {}; for (const x of f) m[x] = true; for (const k in how) m[`how.${k}`] = how[k as StemId]!; this.verbs.how.ki = this.verbs.how.hakobi = 'rest'; this.restore((k) => m[k]); if (front) this.till.lay(front, tail); }
   /** The picture that belongs to the wheel, at once. The first time: from far away, and then closer. */
-  first(): void { this.ctx.cam.cut(this.g.is('card') ? this.shot : 'vista'); }
+  first(): void { this.ctx.cam.cut(this.g.is('card') ? this.shot : 'vista'); const h = this.her.pos; if (this.shot === 'wall' && (h.z > 3 || Math.hypot(h.x - TABLE.out[0], h.z - TABLE.out[2] - 1) < 2.5)) this.sit(true); }
   async arriveHere(): Promise<void> { const { ctx, g } = this; if (g.is('card')) return; g.mark('card'); void this.her.walkTo([3.9, 0, 7.2], { face: [0, 0, -1] }); await g.card(); void g.tell('d4.arrive'); await ctx.cam.play('main', 4.2, ease.inOut); this.shot = 'main'; g.nudge('nud.till', { draw: 'click', at: [TILL.at[0] + TILL.tail, TILL.cy + 0.3, TILL.at[2] + 0.6], until: () => this.till.touched, after: 2 }); }
 }
+/** Where one sees what a verb does. When everybody is here, tea and rest are seen from near. */
+const shotOf = (s: State, stem: StemId): ShotId => (s.here && (stem === 'nomi' || stem === 'yasumi') ? 'wall' : STEM_SHOT[stem]);
 const LIGHT = [[0.96, 0.84, 0.82], [1.0, 0.955, 0.87]], SHADE = [[0.64, 0.65, 0.85], [0.79, 0.765, 0.93]], FOG = [[0.93, 0.82, 0.82], [1.0, 0.92, 0.80]];
 export { SHOTS };

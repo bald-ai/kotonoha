@@ -47,13 +47,13 @@ export class Verbs {
   // ─────────────────────────────────────────────────────────────── the kettle
 
   /** Where it is when nobody needs it. */
-  spot(): V3 { const s = this.s; return s.here || s.out ? KETTLE.table : s.over && s.open ? KETTLE.fire : KETTLE.start; }
+  spot(): V3 { const s = this.s; return s.here ? KETTLE.seat : s.out ? KETTLE.table : s.over && s.open ? KETTLE.fire : KETTLE.start; }
   /** Sends it somewhere. false = something else came between. */
   private async send(to: V3, yaw: number, live = true): Promise<boolean> {
     const mine = ++this.errand, k = this.kettle; k.low = to === KETTLE.fire ? 0 : 1; if (!live) { k.nav = null; k.place(to, yaw); return true; }
     k.nav = this.ctx.nav; k.relax(); k.settle('trot'); const far = Math.hypot(to[0] - k.pos.x, to[2] - k.pos.z); if (far > 0.25) { if (Math.abs(to[1] - k.pos.y) > 0.6 || !(await k.walkTo(to, { near: 0.1 }))) { if (mine !== this.errand) return false; k.place(to, yaw); } } if (mine !== this.errand || this.ctx.gone) return false; k.nav = null; k.place(to, yaw); return true;
   }
-  home(live: boolean): void { const p = this.spot(), fire = p === KETTLE.fire; void this.send(p, fire ? 0.35 : p === KETTLE.table ? 0.9 : 0.5, live).then((ok) => { if (ok) this.kettle.settle(fire ? (this.how.waki === 'now' || this.how.waki === 'both' ? 'simmer' : this.how.waki === 'not' || this.how.waki === 'held' ? 'ice' : 'perch') : 'stand'); }); }
+  home(live: boolean): void { const p = this.spot(), fire = p === KETTLE.fire; void this.send(p, fire ? 0.35 : p === KETTLE.table ? 0.9 : p === KETTLE.seat ? -0.42 : 0.5, live).then((ok) => { if (ok) this.kettle.settle(fire ? (this.how.waki === 'now' || this.how.waki === 'both' ? 'simmer' : this.how.waki === 'not' || this.how.waki === 'held' ? 'ice' : 'perch') : 'stand'); }); }
   /** ましょう: two of them. She comes, takes hold, and stays for as long as it lasts. */ private hand = 0; private helping = false;
   private async join(to: V3, yaw: number, pose: string): Promise<void> { const h = this.her, mine = ++this.hand; this.helping = false; if (h.pos.x > 8) return; await Promise.race([h.walkTo(to, { near: 0.15 }), this.ctx.wait(4)]); if (mine !== this.hand || this.ctx.gone) return; if (Math.hypot(h.pos.x - to[0], h.pos.z - to[2]) < 0.6) { h.stop(); h.place([h.pos.x, h.pos.y, h.pos.z], yaw); h.settle(pose as never); this.helping = true; } }
   private release(): void { this.hand++; if (this.helping) { this.helping = false; this.her.settle('stand' as never); void this.her.play('nod' as never); } }
@@ -132,7 +132,7 @@ export class Verbs {
   /** Is somebody looking? (The pointer is on it.) */ looking: () => boolean = () => false;
   private waki(was: How, now: How, live: boolean): void {
     const k = this.kettle; this.blub = 0; this.caught = 0;
-    if (now === 'done') { this.heat = 1; k.boil = 1; if (live && was !== 'done') { this.sfx('whistle', -7, 0.9, 5); void k.play('scream'); } if (k.pos.y > 0.5) k.settle('perch'); }
+    if (now === 'done') { this.heat = 1; k.boil = 1; if (live && was !== 'done') { this.sfx('kettle', -7, 0.9); void k.play('scream'); } if (k.pos.y > 0.5) k.settle('perch'); }
     else if (now === 'not' || now === 'held') { this.heat = 0; k.boil = 0; if (live) this.sfx('freeze', -7, 0.8, 2); k.settle('ice'); if (live) this.guests.all_('surprise'); }
     else if (now === 'now' || now === 'both') { this.heat = now === 'both' ? 0.8 : 0.45; k.boil = 0; if (live) this.sfx('light', -7, 0.6); k.settle(now === 'both' ? 'perch' : 'innocent'); }
     else { this.heat = 0; k.boil = 0; }

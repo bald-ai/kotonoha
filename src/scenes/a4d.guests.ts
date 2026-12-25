@@ -91,11 +91,18 @@ export class Guests {
   bob(beat: number, busy: (id: string) => boolean): void { for (let i = 0; i < this.list.length; i++) { const s = this.list[i]; if (((i + beat) & 1) === 0 && s.seat < 15 && !s.body.act && !busy(s.id)) s.body.hop(0.035); } }
   /** 来ましょう with everybody here: they come. One seat further. */ private round = 0;
   shuffle(): void { const far = this.list.filter((s) => s.seat < 9); this.round++; audio.sfx('step', { on: 'wood', gain: 0.5 }); for (let i = 0; i < far.length; i++) { const s = far[i], to = seatAt((s.seat + this.round) % 9), a = s.body.pos.x, b = to[0], d = i * 0.05; void this.ctx.wait(d).then(() => this.ctx.tween(0.45, (k) => { s.body.pos.x = a + (b - a) * k; s.body.pos.y = to[1] + Math.sin(k * Math.PI) * (Math.abs(b - a) > 2 ? 0.8 : 0.22); })); } }
+  /** The first look: whoever the camera comes to does something. `sec` = how long it takes from one end of the table to the other. */
+  greet(sec: number): void {
+    const does: Readonly<Record<string, Deed>> = { guard: 'nod', day: 'wave', child: 'laugh', moka: 'yawn', kachi: 'chew', ka: 'talk', e: 'laugh', ru: 'clap', night: 'look', chika: 'talk', cat: 'yawn', gama: 'wave', karel: 'wave', tanuki: 'laugh' };
+    for (const s of this.list) { const k = Math.max(0, Math.min(1, (s.at[0] + 3.3) / 8.0)); void this.ctx.wait(0.35 + k * sec * 0.86).then(() => { if (this.ctx.gone || !this.shown) return; this.deed(s, does[s.id] ?? 'nod'); this.say(s, 0.34); }); }
+  }
+  /** The story begins again from here. */ again(): void { this.t = this.turn = 0; }
+  /** They are here, but nobody has turned round yet. */ unseen(yes: boolean): void { for (const s of this.list) s.body.visible = !yes && this.shown; }
   asleep(): boolean { return this.shown && this.mood === 'asleep' && this.next >= this.list.length; }
   update(dt: number): void {
     if (this.up_ !== this.want) { const d = dt * (this.want ? 0.9 : 1.6); this.up_ = this.want ? Math.min(1, this.up_ + d) : Math.max(0, this.up_ - d); } if (!this.shown) return; this.t += dt; const l = this.list;
     if (this.mood === 'story') { // somebody is telling a story, somebody laughs; and then, one after another, their heads sink
-      if (this.t > 7.5) { this.mood = 'asleep'; this.t = 0; this.next = 0; } else if (this.t > this.turn) { this.turn += 0.55; const s = l[(this.turn * 7.3 | 0) % l.length]; this.deed(s, (this.turn * 13 | 0) % 3 ? 'talk' : 'laugh'); this.say(s, 0.3); } return;
+      if (this.t > 9.5) { this.mood = 'asleep'; this.t = 0; this.next = 0; } else if (this.t > this.turn) { this.turn += 0.55; const s = l[(this.turn * 7.3 | 0) % l.length]; this.deed(s, (this.turn * 13 | 0) % 3 ? 'talk' : 'laugh'); this.say(s, 0.3); } return;
     }
     if (this.mood === 'asleep' && this.next < l.length) { if (this.t > 0.42) { this.t = 0; const s = l[(this.next++ * 5) % l.length]; this.deed(s, 'sleep', true); if (this.next % 3 === 0) audio.sfx('snore', { gain: 0.3, pitch: s.pitch * 0.5, pan: s.at[0] / 7 }); } return; }
     if (this.mood === 'awake' && this.tea === 'now' && this.t > 0.5) { this.t = 0; const s = l[(this.turn++ * 5) % l.length]; this.deed(s, 'sip'); }

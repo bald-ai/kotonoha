@@ -20,6 +20,8 @@ export const C = { ground: 0, house: 1, slope: 2, hearth: 3, table: 4, people: 5
 /** The terrace is flat and ends in the clouds. */
 export const EDGE: readonly V2[] = [[-15, -3.2], [-10, -4.6], [-5, -5.1], [-1, -4.4], [3.2, -3.6], [5.2, -1.6], [5.6, 0.6], [5.0, 2.8], [6.4, 5.4], [9, 8], [9, 14], [-15, 14]];
 export const TILL = { at: [0.1, 0, 8.0] as V3, w: 3.5, r: 0.5, cy: 0.86, cz: 0.12, stem: -0.76, tail: 0.88, who: -2.86, size: 0.36, step: Math.PI / 4 } as const;
+/** … and where it stands when everybody is here: small, on the ground before the table. x3: with the third wheel. */
+export const NEAR = { x: -1.30, x3: -0.30, z: 4.2, k: 0.46 } as const;
 /** She stands here when she turns the wheels: beside the crank. */
 export const HER: V3 = [2.95, 0, 7.75];
 
@@ -28,7 +30,7 @@ export const HEARTH: V3 = [-7.4, HOUSE.floor, -1.5];
 /** The wooden deck in front of the house: everybody sits on it. */
 export const DECK = { x0: -3.75, x1: 4.75, z0: -1.72, z1: 2.05, y: 0.15 } as const;
 /** The kettle has three places: at the shutters, on the fire, and beside the table. */
-export const KETTLE = { start: [-3.4, 0, 1.6] as V3, push: [-5.0, HOUSE.floor, 0.95] as V3, fire: [-7.15, HOUSE.floor + 0.30, -1.35] as V3, table: [-3.25, DECK.y, 1.15] as V3, edge: [4.0, 0, -0.9] as V3 } as const;
+export const KETTLE = { start: [-3.4, 0, 1.6] as V3, push: [-5.0, HOUSE.floor, 0.95] as V3, fire: [-7.15, HOUSE.floor + 0.30, -1.35] as V3, table: [-3.25, DECK.y, 1.15] as V3, edge: [4.0, 0, -0.9] as V3, seat: [2.72, DECK.y, 1.52] as V3 } as const;
 export const TABLE = { in: [-5.15, HOUSE.floor, -0.75] as V3, out: [0.45, DECK.y, 0.35] as V3, w: 6.6, d: 0.95, h: 0.44 } as const;
 export const PARASOL: V3 = [-1.75, 0, -1.30];
 
@@ -65,8 +67,13 @@ export const SHOTS = {
   table: from(-0.4, 5.4, 27.5, { tall: tall(-5, 4, 35) }),
   /** Out there. Nobody can see the table from here. */
   way: from(15.4, -0.55, 13, { parallax: 0.5, tall: tall(14.5, -1, 10) }),
+  /** When they are here: near enough for every face, the till small at the lower edge. */
+  wall: { eye: [0.75, 1.95, 10.3], look: [0.42, 1.27, 0], fov: 32, parallax: 0.3, tall: { eye: [0.75, 2.0, 11.0], look: [0.5, 1.5, 0], fov: 28 } },
+  /** The first look at them: from one end of the table to the other. */
+  left: { eye: [-0.45, 1.75, 4.5], look: [-2.75, 1.22, -0.75], fov: 31, parallax: 0.2 },
+  right: { eye: [1.7, 1.70, 4.7], look: [3.75, 1.12, -0.65], fov: 31, parallax: 0.2 },
   /** The picture for the wall: low, close, the sun behind the steam. */
-  wall: { eye: [0.75, 1.72, 9.6], look: [0.42, 1.52, 0], fov: 32, parallax: 0.3, tall: { eye: [0.75, 1.9, 10.6], look: [0.5, 1.6, 0], fov: 26 } },
+  toast: { eye: [0.75, 1.72, 9.6], look: [0.42, 1.52, 0], fov: 32, parallax: 0.3, tall: { eye: [0.75, 1.9, 10.6], look: [0.5, 1.6, 0], fov: 26 } },
   vista: { eye: [5.5, 5.4, 31], look: [-0.6, 3.4, 0], fov: 27, parallax: 0.4, tall: { eye: [2, 5.6, 34], look: [-1.2, 3.6, 0], fov: 24 } },
 } satisfies Record<string, Shot>;
 export type ShotId = keyof typeof SHOTS;
@@ -76,6 +83,7 @@ export type StemId = 'ake' | 'ochi' | 'waki' | 'hakobi' | 'nomi' | 'ki' | 'yasum
 export const STEM_SHOT: Readonly<Record<StemId, ShotId>> = { ake: 'house', ochi: 'gap', waki: 'house', hakobi: 'main', nomi: 'table', ki: 'path', yasumi: 'table' };
 export const TAILS: readonly Tail[] = ['ます', 'ました', 'ません', 'ましょう'];
 export const spawns = { south: { at: [7.9, 0, 9.6] as V3, yaw: 235 } };
-/** The way on: past the house, on the left. */
+/** The way on: past the house, on the left. A lamp on the corner of the deck shows it, one of those from the way up. */
+export const GUIDE: V3 = [-3.38, DECK.y, 1.86];
 export const EXIT: V3 = [-4.75, 0, 5.3];
 export const BACK: V3 = [5.3, 0, 5.4];

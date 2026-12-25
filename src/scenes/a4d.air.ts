@@ -7,7 +7,7 @@ import { fx as magic } from '../fx';
 import type { V3 } from '../kit/geo';
 import type { Player, VerbId } from './a4d.band';
 import type { Guests } from './a4d.guests';
-import { DECK, KETTLE, PARASOL, TABLE, TILL, type StemId } from './a4d.plan';
+import { DECK, KETTLE, PARASOL, TABLE, type StemId } from './a4d.plan';
 
 /** How tall they are where they sit. */
 export const TALL: Readonly<Record<string, number>> = { guard: 2.05, child: 0.95, moka: 1.75, cat: 0.75, gama: 1.1, kachi: 1.3, chika: 1.7, day: 1.3, night: 2.3, karel: 8.7, tanuki: 1.15, ka: 0.9, e: 0.9, ru: 0.95 };
@@ -40,9 +40,9 @@ export function seen(guests: Guests, other: { readonly x: number; readonly y: nu
 
 /** Where a word goes. */
 const TO: Readonly<Record<StemId, V3>> = { ake: [-5.3, 2.5, 1.0], ochi: [8.6, 3.4, -0.6], waki: [KETTLE.fire[0], 1.5, KETTLE.fire[2] + 0.5], hakobi: [-1.2, 1.0, 0.8], nomi: [TABLE.out[0] + 0.1, 0.95, TABLE.out[2] + 1.0], ki: [15.2, 0.4, -37], yasumi: [TABLE.out[0], 1.5, -0.2] };
-const FROM: V3 = [TILL.at[0] - 0.1, TILL.cy + 1.05, TILL.at[2] - 0.3], NEAR = { seconds: 0.42, leaves: 0, quiet: true, width: 0.035, alpha: 0.55, bend: [0, 0.7, 0] as V3 }, FAR = { ...NEAR, seconds: 0.7, width: 0.12, bend: [0, 2.5, 0] as V3 };
-export function sent(stem: StemId): void { void magic.wind(FROM, TO[stem], stem === 'ki' ? FAR : NEAR); }
-/** The bell. */ export function rung(): void { magic.rays([TILL.at[0] + 1.12, TILL.cy + 0.72, TILL.at[2] - 0.05], { size: 0.17, n: 5, spread: 2.6, quiet: true }); }
+const NEAR = { seconds: 0.42, leaves: 0, quiet: true, width: 0.035, alpha: 0.55, bend: [0, 0.7, 0] as V3 }, FAR = { ...NEAR, seconds: 0.7, width: 0.12, bend: [0, 2.5, 0] as V3 };
+export function sent(stem: StemId, from: V3): void { void magic.wind(from, TO[stem], stem === 'ki' ? FAR : NEAR); }
+/** The bell. */ export function rung(at: { readonly x: number; readonly y: number; readonly z: number }, k: number): void { magic.rays([at.x, at.y + 0.04 * k, at.z + 0.07], { size: 0.17 * k, n: 5, spread: 2.6, quiet: true }); }
 /** The moment in which something has become so. */
 export const became = {
   open: (): void => { magic.sparkle([-5.6, 3.1, 1.5], { size: 0.7, n: 6, quiet: true }); magic.dust([-6.3, 2.6, 1.6], 'snow', { size: 0.2, n: 5 }); },

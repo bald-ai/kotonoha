@@ -31,7 +31,7 @@ export function stems(s: State): StemId[] {
   if (s.boiled) l.push('hakobi');
   if (s.out) l.push('nomi');
   if (s.two) l.push('ki');
-  if (s.here) l.push('yasumi');
+  if (s.here) return ['ake', 'ochi', 'waki', 'hakobi', 'ki', 'yasumi', 'nomi']; // after the rest comes the tea: one step of the wheel
   return l;
 }
 /** Which tails are loose. */

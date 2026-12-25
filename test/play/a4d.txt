@@ -43,11 +43,7 @@ use till:tail
 use till:crank             # 休みました
 expect rested
 wait 3
-use till:stem              # round to のみ
-use till:stem
-use till:stem
-use till:stem
-use till:stem
+use till:stem              # のみ: the next one on the wheel
 use till:crank             # のみました: over, and nobody knows how it was
 wait 3
 use till:tail

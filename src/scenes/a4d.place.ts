@@ -12,11 +12,11 @@ import { paperLantern } from '../kit/arch';
 import { CH_ALWAYS, Geo, curve, lerp, mix, noise2, rng, smoothstep, TAU, type V2, type V3 } from '../kit/geo';
 import { birds, Nature } from '../kit/nature';
 import { Stage as Ground } from '../kit/stage';
-import { BENDS, C, CUPS, DECK, EDGE, HOUSE, LEDGE, PARASOL, RIDGE, SPRING, STONES, TABLE, SHOTS } from './a4d.plan';
+import { BENDS, C, CUPS, DECK, EDGE, GUIDE, HOUSE, LEDGE, PARASOL, RIDGE, SPRING, STONES, TABLE, SHOTS } from './a4d.plan';
 
 export interface Place {
   /** Three shutters that hang from their upper edge: rotation.x = 0 shut, -1.5 up under the eaves. */ shutters: Mesh; nest: Mesh;
-  table: Mesh; cups: InstancedMesh; /** parasol, cushions, bowls: what is there when it is done */ parasol: Mesh; furled: Mesh; stones: InstancedMesh; hare: Mesh; fir: Mesh; /** about to land, for as long as nobody has come */ bird: Mesh; /** a rope one metre long, along +Z */ rope: Mesh; /** the small pot that sits beside the kettle when they boil together */ pot: Mesh; walker: Mesh; fire: Mesh; cushion: Mesh; /** where everybody has walked who is here */ tracks: Mesh;
+  table: Mesh; cups: InstancedMesh; /** parasol, cushions, bowls: what is there when it is done */ parasol: Mesh; furled: Mesh; stones: InstancedMesh; hare: Mesh; fir: Mesh; /** about to land, for as long as nobody has come */ bird: Mesh; /** a rope one metre long, along +Z */ rope: Mesh; /** the small pot that sits beside the kettle when they boil together */ pot: Mesh; walker: Mesh; fire: Mesh; cushion: Mesh; /** where everybody has walked who is here */ tracks: Mesh; /** a lamp that shows the way on */ guide: Mesh;
   /** Local place in the house → world. */ inHouse(x: number, y: number, z: number): V3;
   /** Where every stone lies while nothing falls. */ pile: V3[];
   /** Lamps of the way up, from below. */ bends: V3[]; /** somewhere on it, 0..1 */ way(u: number): V3;
@@ -166,5 +166,7 @@ export async function place(ctx: SceneCtx): Promise<Place> {
   const tracks = ctx.prop(tr, { shadow: false }); tracks.visible = false; await ctx.breathe();
   // somebody on his way: a hat, a stick, a bundle. From here he is no bigger than a grain of rice
   const wk = new Geo(62); wk.paint({ kind: 'ink', color: '#2a2530', word: CH_ALWAYS, line: 'bold' }); wk.cone(0.24, 0.62, { sides: 7 }); wk.cone(0.27, 0.17, { sides: 9, color: '#e8d6a8' }).move(0, 0.72, 0); wk.sphere(0.12, { seg: 7 }).move(0, 0.66, 0); wk.sphere(0.15, { seg: 7, color: '#cf4c28' }).move(-0.16, 0.42, -0.05); wk.rod([0.22, 0, 0.05], [0.26, 0.95, 0.05], 0.022, { sides: 4 }); const walker = ctx.prop(wk, { shadow: false }); walker.visible = false; walker.scale.setScalar(1.55); void audio;
-  return { tracks, bird, rope, pot, shutters, nest, table, cups, parasol, furled, stones, hare, fir, walker, fire, cushion, inHouse, pile, bends, way };
+  const gu = new Geo(64); gu.paint({ word: C.people }); gu.rod([0, 0, 0], [0.01, 1.02, 0], 0.028, { sides: 5, kind: 'wood', color: P.barkDeep }); gu.rod([0.01, 1.0, 0], [-0.16, 1.05, 0.03], 0.018, { sides: 5, kind: 'wood', color: P.barkDeep }); gu.sphere(0.115, { seg: 9, kind: 'emissive', color: P.lantern, line: 'bold' }).scale(1, 1.25, 1).move(-0.17, 0.87, 0.03); for (const y of [0.735, 1.005]) gu.cyl(0.062, 0.062, 0.02, { sides: 9, kind: 'wood', color: P.barkDeep }).move(-0.17, y, 0.03); gu.poly([[0.03, 0.62, 0.032], [-0.30, 0.62, 0.032], [-0.42, 0.53, 0.032], [-0.30, 0.44, 0.032], [0.03, 0.44, 0.032]], { double: true, kind: 'wood', color: '#c88a52', line: 'bold' });
+  const guide = ctx.prop(gu, { shadow: false }); guide.position.set(...GUIDE); guide.visible = false;
+  return { guide, tracks, bird, rope, pot, shutters, nest, table, cups, parasol, furled, stones, hare, fir, walker, fire, cushion, inHouse, pile, bends, way };
 }
