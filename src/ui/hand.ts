@@ -90,7 +90,12 @@ export class Hand {
       const q: Question = { close: () => end(null) };
       this.ask(q);
       fan.onPick = (id) => { if (id === a.current) { end(null); return; } d.sfx('hang'); end({ leaf: id }); };
-      fan.onDrop = (id, x, y) => { const p = { x: 0, y: 0 }; const near = !a.at || !d.pins.where(a.at, p) || Math.hypot(p.x - x, p.y - y) < rem() * 9 || y < d.stage.height * 0.62; if (near) fan.onPick(id); return near; };
+      fan.onDrag = (_id, x, y) => this.game.aim?.(x, y) ?? false;
+      fan.onDrop = (id, x, y) => {
+        // Dropped on something that takes leaves: that is what she means, also when the fan was opened for another one, and wherever on it she let go. (Three times a leaf came back from the foot of a tree: Anna, 24 December)
+        const to = this.game.taker?.(x, y); if (to === a.at && to) { fan.onPick(id); return true; } if (to) { end(null); return this.game.drop(id, x, y); }
+        const p = { x: 0, y: 0 }; const near = !a.at || !d.pins.where(a.at, p) || Math.hypot(p.x - x, p.y - y) < rem() * 9 || y < d.stage.height * 0.62; if (near) fan.onPick(id); return near;
+      };
       if (a.current) { const name = str('fan.back'), b = button('fan-back paper t', name, () => { d.sfx('unhang'); end({ takeBack: true }); }, el('i', 'shade'), svg('0 0 24 24', '<path d="M7 3v9a5 5 0 0 0 10 0V9" /><path d="M13.500 12L17 8l3.500 4"/>', 'fan-hook'), words(name)); b.dataset.k = 'back'; fan.root.append(b); }
       const offKeys = onKeys((e) => {
         if (typing(e)) return false;
@@ -300,6 +305,8 @@ class Fan {
     }
     this.lay();
   }
+  /** From the middle of the picture to the end of the leaves. */
+  private half = 0;
   private get room(): number { return Math.max(3, Math.min(9, Math.floor((this.desk.stage.width - rem() * 7) / (this.size * 0.86)))); }
   turn(by: number): void { const n = this.cells.length, f = Math.max(0, Math.min(n - this.room, this.first + by)); if (f !== this.first) { this.first = f; this.desk.sfx('leaf', { gain: 0.6 }); this.lay(); } }
   /** The leaf she has taken into her hand stands higher. */
@@ -311,7 +318,7 @@ class Fan {
   }
   /** Give every leaf its place. Only when something changed; the page animates the way there. */
   private lay(): void {
-    const n = Math.min(this.room, this.cells.length), mid = this.first + (n - 1) / 2, step = Math.min(this.size * 0.9, (this.desk.stage.width - rem() * 9) / Math.max(1, n));
+    const n = Math.min(this.room, this.cells.length), mid = this.first + (n - 1) / 2, step = Math.min(this.size * 0.9, (this.desk.stage.width - rem() * 9) / Math.max(1, n)); this.half = (n / 2) * step + this.size * 0.3;
     this.cells.forEach(({ b }, i) => {
       const k = i - mid, seen = i >= this.first && i < this.first + n;
       b.style.setProperty('--x', `${(k * step).toFixed(1)}px`); b.style.setProperty('--y', `${(k * k * this.size * 0.0165).toFixed(1)}px`); b.style.setProperty('--r', `${(k * 4.1).toFixed(2)}deg`); b.style.setProperty('--d', `${Math.abs(k) * 28}ms`);
@@ -351,7 +358,7 @@ class Fan {
     const up = (e: PointerEvent) => {
       if (e.pointerId !== id) return; id = -1; if (!on) return; on = false;
       this.dragged = true; setTimeout(() => { this.dragged = false; }, 60);
-      if (e.type !== 'pointercancel') { const o = other(); if (o || y < y0 - this.size * 0.5) this.onDrop(leaf.id, x, y, o); }
+      if (e.type !== 'pointercancel') { const o = other(); if (o || y < y0 - this.size * 0.5 || Math.abs(x - this.desk.stage.width / 2) > this.half) this.onDrop(leaf.id, x, y, o); } /* (out of the fan sideways, too: the tree on the left stands as low as the leaves) */
       b.classList.remove('held', 'lit'); for (const k of ['--dx', '--dy', '--rot', '--tx', '--ty', '--mx', '--my']) b.style.removeProperty(k); this.onDrag('', -1, -1);
     };
     b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);

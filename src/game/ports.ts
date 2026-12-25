@@ -330,6 +330,8 @@ export interface GamePort {
   held(): string | null;
   /** Dragging: the name of what would take the leaf here ('' = something without a name), or null. x, y in CSS pixels. */
   over(x: number, y: number): string | null;
+  /** The thing itself that would take a leaf there (it is what chooseLeaf() was asked for with `at`), or null. */
+  taker?(x: number, y: number): unknown;
   /** The same, but where in the picture the thing is that would take the leaf: it swells, and the leaf is drawn to it. Outside of the picture: let it be flat again. */
   aim?(x: number, y: number): { readonly x: number; readonly y: number } | null;
   /** Let go of a leaf over the picture. */

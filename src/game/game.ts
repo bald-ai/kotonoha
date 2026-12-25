@@ -246,6 +246,7 @@ export class Game implements GamePort {
     bus.emit('hand:changed', { id });
   }
   held(): string | null { return this.hand; }
+  taker(x: number, y: number): unknown { return this.stage?.targetAt(x, y) ?? null; }
   over(x: number, y: number): string | null { const t = this.stage?.targetAt(x, y); return t ? (t.name ?? '') : null; }
   private readonly aimAt = { x: 0, y: 0 };
   private aiming = false;
