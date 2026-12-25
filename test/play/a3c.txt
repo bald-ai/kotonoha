@@ -31,9 +31,12 @@ wait 4
 use f:window
 wait 3
 use f:boat
-wait 3
-use stamp:枚
+wait 9
 use f:down
+wait 1
+use f:mine
+wait 3
+use f:mine
 wait 2
 use exit
 expect left

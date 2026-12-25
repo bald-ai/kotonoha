@@ -362,7 +362,7 @@ export class Play {
   // ───────────────────────────────────────── every frame
 
   private pick(): string {
-    const p = this.her.pos, up = this.mine?.perch; if (p.x < -20) return 'out'; if (up) return up === 'ledge' ? 'roof' : up; if (p.y > 6.5) return 'roof'; if (p.y > 3) return !this.is('over') ? 'gap' : !this.is('handle') ? 'pipe' : p.x < 1 ? 'gap' : 'right';
+    const p = this.her.pos, m = this.mine, up = m?.perch; if (p.x < -20) return 'out'; if (up) return up === 'ledge' ? 'roof' : m.close ? up : 'main'; if (p.y > 6.5) return 'roof'; if (p.y > 3) return !this.is('over') ? 'gap' : !this.is('handle') ? 'pipe' : p.x < 1 ? 'gap' : 'right';
     if (this.is('flown')) return this.is('end') ? (this.toy > 0 || p.x > 3.4 ? 'counter' : 'main') : this.is('two') ? 'end' : 'one'; return this.is('handle') ? 'main' : this.is('page') ? 'low' : 'main';
   }
   update(dt: number): void {

@@ -15,32 +15,36 @@ import type { Parts, Play } from './a3c.play';
 
 export type Perch = 'sill' | 'boat' | 'ledge';
 /** Where she sits, where the fox does, and which way she comes in. */
-const SEAT: Readonly<Record<Perch | 'floor', { at: V3; fox: V3; yaw: number; sit: boolean }>> = {
-  sill: { at: [-0.28, 3.80, -4.58], fox: [0.62, 3.80, -4.55], yaw: 0.25, sit: true }, boat: { at: [-6.45, 10.24, -0.86], fox: [-5.55, 10.36, -0.86], yaw: 0.2, sit: true },
-  ledge: { at: [0.5, LEDGE, P.ledgeZ], fox: [1.5, LEDGE, P.ledgeZ - 0.1], yaw: 0, sit: false }, floor: { at: [1.9, 0, 0.95], fox: [2.8, 0, 1.15], yaw: 0, sit: false },
+const SEAT: Readonly<Record<Perch | 'floor', { at: V3; fox: V3; yaw: number; sit: boolean; /** the closed umbrella: its tip, and how it leans */ lean: V3; tilt: number }>> = {
+  sill: { at: [-0.28, 3.80, -4.58], fox: [0.62, 3.80, -4.55], yaw: 0.25, sit: true, lean: [-0.92, 4.66, -4.52], tilt: 0.10 }, boat: { at: [-6.45, 10.24, -0.86], fox: [-5.55, 10.36, -0.86], yaw: 0.2, sit: true, lean: [-7.28, 11.05, -0.74], tilt: 0.22 },
+  ledge: { at: [0.5, LEDGE, P.ledgeZ], fox: [1.5, LEDGE, P.ledgeZ - 0.1], yaw: 0, sit: false, lean: [-0.35, LEDGE + 0.86, -4.1], tilt: 0.12 }, floor: { at: [1.9, 0, 0.95], fox: [2.8, 0, 1.15], yaw: 0, sit: false, lean: [3.28, 0.86, -0.60], tilt: -0.16 },
 };
-const REST: V3 = [3.28, 0.86, -0.60], v = new Vector3();
+const v = new Vector3();
 
 export class Mine {
-  /** Where she is, up there. null: on her own feet. */ perch: Perch | null = null; readonly open: Mesh; private readonly shut: Mesh; /** She holds it. */ private held = false; private sway = 0; private flap = 0;
+  /** Where she is, up there. null: on her own feet. */ perch: Perch | null = null; private upT = 0;
+  /** The picture stays with her for a while; then it opens again, so that everything one can fly to is in it. */
+  get close(): boolean { return this.perch !== null && this.upT < 8; }
+  readonly open: Mesh; private readonly shut: Mesh; /** She holds it. */ private held = false; private sway = 0; private flap = 0;
   constructor(readonly p: Parts, readonly play: Play) {
     const { ctx } = p, look = { r: 0.66, color: '#3b3f86', ring: '#f6edd8', word: 63 } as const, a = ctx.geo(330); umbrella(a, { ...look, open: 1, handle: 0.98 }); this.open = ctx.prop(a, { shadow: false }); this.open.visible = false; this.open.frustumCulled = false;
-    const b = ctx.geo(331); umbrella(b, { ...look, r: 0.5, open: 0, handle: 0.86 }); this.shut = ctx.prop(b, { shadow: false }); this.shut.position.set(...REST); this.shut.rotation.z = -0.16; this.shut.visible = false;
+    const b = ctx.geo(331); umbrella(b, { ...look, r: 0.5, open: 0, handle: 0.86 }); this.shut = ctx.prop(b, { shadow: false }); this.lean('floor'); this.shut.visible = false;
     // two more places where one can be: a strip on the frame of the window, a bench in the boat
     const n = ctx.nav, strip = (s: V3, w: number): V2[] => [[s[0] - w, s[2] + 0.12], [s[0] + w, s[2] + 0.12], [s[0] + w, s[2] - 0.12], [s[0] - w, s[2] - 0.12]]; n.area(strip(SEAT.sill.at, 0.35), SEAT.sill.at[1]); n.area(strip(SEAT.boat.at, 0.3), SEAT.boat.at[1]);
     const mine = (): boolean => play.is('mine') && play.inside && !play.busy, to = (id: string, at: V3, r: number, where: Perch | 'floor', when: () => boolean, priority: number): void => { ctx.interact({ id: `f:${id}`, at, r, remote: true, priority, touch: 'cloth', when: () => mine() && when(), use: () => this.float(where) }); };
     to('window', P.round, 1.5, 'sill', () => this.perch !== 'sill', -0.2); to('boat', [-6.35, 10.3, -0.9], 1.0, 'boat', () => this.perch !== 'boat', -0.2); to('hooks', [0, LEDGE + 1.3, P.cupboard.z + 0.3], 1.5, 'ledge', () => this.perch !== 'ledge', -0.2);
-    to('down', [0, 0.7, 0.7], 1.9, 'floor', () => this.perch !== null, -0.1); to('down2', [-4.4, 0.7, 0.7], 1.9, 'floor', () => this.perch !== null, -0.1); to('mine', [REST[0], 0.5, REST[2]], 0.42, 'sill', () => this.perch === null, 0.1);
+    to('down', [0, 0.7, 0.7], 1.9, 'floor', () => this.perch !== null, -0.1); to('down2', [-4.4, 0.7, 0.7], 1.9, 'floor', () => this.perch !== null, -0.1); ctx.interact({ id: 'f:mine', at: this.shut, lift: -0.4, r: 0.5, remote: true, priority: 0.15, touch: 'cloth', when: mine, use: () => this.float(this.perch ? 'floor' : 'sill') }); // the umbrella itself: up, and from anywhere down again
   }
+  private lean(where: Perch | 'floor'): void { const S = SEAT[where]; this.shut.position.set(...S.lean); this.shut.rotation.z = S.tilt; }
   restore(): void { this.shut.visible = this.play.is('mine'); }
   /** It opens where it lies, looks round, and is with her. */
   async give(at: V3): Promise<void> {
     const { ctx, g } = this.p, her = this.play.her, o = this.open; audio.sfx('brolly'); o.visible = true; o.position.set(at[0], at[1] + 1.0, at[2] + 0.2); o.rotation.set(0, 0, 0); await ctx.tween(0.4, (k) => { o.scale.setScalar(Math.max(0.05, k)); }, ease.back); void g.tell('d3c.mine2'); await ctx.wait(0.7); audio.sfx('flutter', { gain: 0.6 });
     const x = o.position.x, y = o.position.y, z = o.position.z; await ctx.tween(1.7, (k) => { this.hand(v); o.position.set(x + (v.x - x) * k, y + (v.y - y) * k + 1.1 * Math.sin(k * Math.PI), z + (v.z - z) * k); o.rotation.z = 0.35 * Math.sin(k * 9) * (1 - k); }, ease.inOut);
-    this.held = true; her.settle('aloft'); audio.cue('secret'); fx?.sparkle([her.pos.x, her.pos.y + 2.0, her.pos.z], { size: 0.8, n: 8, quiet: true }); await ctx.wait(0.5); const y0 = her.pos.y, nav = her.nav; her.nav = null; audio.sfx('wings', { gain: 0.4 }); await ctx.tween(2.2, (k) => { her.pos.y = y0 + 0.75 * Math.sin(k * Math.PI); }, ease.inOut); her.pos.y = y0; her.nav = nav;
+    this.held = true; her.settle('aloft'); audio.cue('secret'); fx?.sparkle([her.pos.x, her.pos.y + 2.0, her.pos.z], { size: 0.8, n: 8, quiet: true }); await ctx.wait(0.5); const F = SEAT.floor.at, x0 = her.pos.x, z0 = her.pos.z; her.nav = null; audio.sfx('wings', { gain: 0.4 }); this.play.toy = 0; void this.play.view2('main', 2.6); await ctx.tween(2.6, (k) => { her.pos.set(x0 + (F[0] - x0) * k, 1.0 * Math.sin(k * Math.PI), z0 + (F[2] - z0) * k); }, ease.inOut); her.nav = ctx.nav; her.place(F, 0); // a small hop to the middle of the room: from there one sees all of it
     this.play.mark('mine'); await g.tell('d3c.mine3'); this.letGo();
   }
-  private letGo(): void { this.held = false; this.open.visible = false; this.play.her.settle('stand'); this.shut.visible = true; audio.sfx('pof', { gain: 0.4 }); }
+  private letGo(): void { this.held = false; this.open.visible = false; this.play.her.settle('stand'); this.lean('floor'); this.shut.visible = true; audio.sfx('pof', { gain: 0.4 }); }
   /** The tip of the umbrella when she holds it over her head. */
   private hand(out: Vector3): void { const h = this.play.her.pos; out.set(h.x, h.y + 2.02, h.z + 0.07); }
 
@@ -51,11 +55,12 @@ export class Mine {
       play.self(); this.shut.visible = false; this.open.visible = true; this.open.scale.setScalar(1); this.held = true; her.settle('aloft'); audio.sfx('brolly'); her.nav = null; await ctx.wait(0.25); void play.view2('main', 1.8);
       const a = her.pos.clone(), d = Math.hypot(S.at[0] - a.x, S.at[1] - a.y, S.at[2] - a.z), T = Math.min(4.6, 1.6 + d * 0.28), front = 0.9; audio.sfx('whoosh', { gain: 0.35, pitch: -4 });
       await ctx.tween(T, (k) => { const q = k * k * (3 - 2 * k), w = Math.sin(k * Math.PI); her.pos.set(a.x + (S.at[0] - a.x) * q + 0.35 * w * Math.sin(k * 7), a.y + (S.at[1] - a.y) * q + 0.7 * w + 0.05 * Math.sin(k * 30) * w, a.z + (S.at[2] - a.z) * q + (front - Math.max(a.z, S.at[2])) * w * 0.8); her.yaw = 0.5 * Math.sin(k * 6) * w; this.sway = 0.22 * Math.cos(k * 7) * w; if (k * T > this.flap + 0.9) { this.flap = k * T; audio.sfx('flutter', { gain: 0.2 }); } }, ease.linear); this.flap = 0; this.sway = 0;
-      her.nav = ctx.nav; her.place(S.at, S.yaw); this.perch = where === 'floor' ? null : where; audio.sfx('pof', { gain: 0.4, pitch: 3 }); if (S.sit) { this.held = false; this.open.visible = false; her.settle('sit'); } else if (where === 'floor') this.letGo(); else { this.held = false; this.open.visible = false; her.settle('stand'); }
+      her.nav = ctx.nav; her.place(S.at, S.yaw); this.perch = where === 'floor' ? null : where; this.upT = 0; audio.sfx('pof', { gain: 0.4, pitch: 3 }); if (S.sit) { this.held = false; this.open.visible = false; her.settle('sit'); } else if (where === 'floor') this.letGo(); else { this.held = false; this.open.visible = false; her.settle('stand'); }
+      if (where !== 'floor') { this.lean(where); this.shut.visible = true; }
       if (game.foxMind.here) { g.fox.show(S.fox, where === 'floor' ? -0.6 : -0.5); if (where === 'floor') g.fox.follow(); else void g.fox.sit(S.fox); } if (where === 'floor') return;
       void play.view2(where === 'ledge' ? 'roof' : where, 2.2); if (where !== 'ledge') { await ctx.wait(1.4); await g.tell(where === 'sill' ? 'd3c.sill' : 'd3c.boat'); }
     });
   }
-  update(dt: number): void { void dt; if (!this.held) return; this.hand(v); this.open.position.copy(v); this.open.rotation.z = this.sway; }
+  update(dt: number): void { if (this.perch) this.upT += dt; if (!this.held) return; this.hand(v); this.open.position.copy(v); this.open.rotation.z = this.sway; }
 }
 export { G1 };
