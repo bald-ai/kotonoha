@@ -31,7 +31,7 @@ export interface Seated { readonly id: string; readonly body: Body; readonly act
 
 /** Seats 0..8 far side from left to right, 9 10 left end, 11 12 right end, 13 the kettle, 14 she. */
 const X0 = -2.9, DX = 0.725;
-const seatAt = (i: number): V3 => { const [x, , z] = TABLE.out, y = DECK.y + 0.06; return i < 9 ? [x + X0 + i * DX, y, z - 0.86] : i === 9 ? [x - 3.05, y - 0.06, z - 1.95] : i === 10 ? [x - 3.75, y, z + 0.45] : i === 11 ? [x + 3.12, DECK.y + TABLE.h, z + 0.02] : i === 15 ? [6.7, -6.95, -7.5] : i === 16 ? [x + 3.05, y - 0.06, z + 1.28] : [x + 3.8, y, z + 0.42]; };
+const seatAt = (i: number): V3 => { const [x, , z] = TABLE.out, y = DECK.y + 0.06; return i < 9 ? [x + X0 + i * DX, y, z - 0.86] : i === 9 ? [x - 3.05, y - 0.06, z - 1.95] : i === 10 ? [x - 3.75, y, z + 0.45] : i === 11 ? [x + 3.12, DECK.y + TABLE.h, z + 0.02] : i === 15 ? [6.7, -6.95, -7.5] : [x + 3.8, y, z + 0.42]; };
 
 /** Nobody works while he is not here, and at the far side of a table every other picture is enough. */
 function lazy(b: Actor, n: number): void { const full = b.update.bind(b); let owed = 0, turn = n & 1; b.update = (dt: number): void => { if (!b.visible) return; if (dt === 0) { full(0); return; } owed += dt; turn ^= 1; if (turn) { full(owed); owed = 0; } }; }
@@ -49,10 +49,10 @@ export class Guests {
     A('ka', new Frog('か', w), FROG, 4, 'river', 9); A('e', new Frog('え', w), FROG, 5, 'river', 5); A('ru', new Frog('る', w), FROG, 6, 'river', 0);
     A('night', new NightKeeper(w), FOLK, 7, 'stone', -5); A('chika', new LanternOne({ ...LOOKS.chika, word: C.people }, 'chika'), LAMP, 8, 'lantern', 4);
     A('gama', new Gama(w), FOLK, 12, 'river', -4, -0.9); A('cat', new Cat(w), CAT, 11, 'lantern', 3, -0.6);
-    if (store.is('a2d.found')) A('tanuki', new Tanuki(w), TANUKI, 16, 'river', -1, -2.5); // she has met him in the wood of lanterns; he has brought nobody, and eats for three
+    if (store.is('a2d.found')) A('tanuki', new Tanuki(w), TANUKI, 10, 'river', -1, 0.75); // she has met him in the wood of lanterns; he has brought nobody, and eats for three
     const karel = new Karel(w); karel.pole = false; karel.heart = 1; karel.beam = 0.4; A('karel', karel, ROBOT, 15, 'robot', -12, -0.12); for (const p of karel.puppets) p.shadow.removeFromParent(); // (his shadow falls into the clouds)
   }
-  seatX(i: number): number { return i < 9 ? X0 + i * DX : i === 9 ? -3.05 : i === 10 ? -3.0 : i === 11 ? 2.52 : i === 12 ? 2.95 : i === 13 ? -1.55 : i === 16 ? 3.0 : 0; }
+  seatX(i: number): number { return i < 9 ? X0 + i * DX : i === 9 ? -3.05 : i === 10 ? -3.0 : i === 11 ? 2.52 : i === 12 ? 2.95 : i === 13 ? -1.55 : 0; }
   seatZ(i: number): number { return i < 9 ? -0.27 : i === 9 ? -0.12 : i === 11 ? 0.17 : i === 10 || i === 12 ? 0.22 : 0.27; }
   turned(i: number): boolean { return !this.up[i]; }
   /** Nobody is here yet: her cup, and perhaps a second one. */
