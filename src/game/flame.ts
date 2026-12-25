@@ -123,6 +123,7 @@ export class Flame {
     if (this.def.act) await this.def.act(this); else await this.wait(0.35);
     if (await this.onHat(her)) await this.wait(0.02);
     await this.home();
+    if (lampOf(ctx.id) < 0) return; // a light beside a long way round: nobody speaks of it
     const all = flames.all; if (all) void g.tell('lamp.last'); else void g.tell('lamp.first');
   }
   /** The crown of her hat. */
