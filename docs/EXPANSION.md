@@ -724,7 +724,7 @@ d4.here | You did not see them come.
 d4.rest | They have walked all night.
 d4.score | They will go on like this until somebody stops them. Nobody wants to.
 goal.4-d.a | The tea house is shut. Turn the wheels and see what happens.
-goal.4-d.b | The spring is on the other side. There are plenty of stones. They are only falling.
+goal.4-d.b | The spring is on the other side. There are plenty of stones, all falling.
 goal.4-d.c | The kettle needs an hour. You do not have to wait that long.
 goal.4-d.d | The table has to go out into the sun. It is much too heavy.
 goal.4-d.e | The tea is ready. There is one tail you have not tried yet.
