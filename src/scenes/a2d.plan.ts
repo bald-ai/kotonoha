@@ -16,7 +16,7 @@ export const SHOTS = {
   /** The clearing: the picture of the whole evening. */
   main: { look: [1.6, 2.9, -4.5], yaw: 0, pitch: 12, fov: 24, frame: [23, 12.94], parallax: 0.5, tall: { look: [1.6, 8.4, -4.5], frame: [18, 27] } },
   /** Outside: a wall of lines, and one warm thing in front of it. */
-  front: { look: [-1.7, 3.15, 5.2], yaw: 0, pitch: 7, fov: 26, frame: [19.4, 10.9], parallax: 0.5, tall: { look: [-2.4, 4.8, 5.2], frame: [15.5, 23] } },
+  front: { look: [-1.7, 3.15, 5.2], yaw: 0, pitch: 7, fov: 26, frame: [19.4, 10.9], parallax: 0.5, tall: { look: [-1.9, 4.8, 5.2], frame: [17.6, 23] } },
   stall: { look: [-7.05, 1.72, 6.4], yaw: 0, pitch: 7.5, fov: 24, frame: [10.3, 5.8], parallax: 0.4, tall: { look: [-7.4, 2.6, 6.4], frame: [8.6, 12.4] } },
   /** He closes the wood behind him. */
   gap: { look: [2.4, 2.3, 4.2], yaw: 0, pitch: 6, fov: 24, frame: [12.6, 7.1], parallax: 0.4 },
@@ -98,7 +98,7 @@ export const sizeOf = (i: number): number => 1.42 + 0.11 * ((i * 7) % 4);
 
 /** Where feet may go. */
 export const WALK = {
-  /** two floors that overlap: round the corner of the bench she used to stop */ front: [[-11.4, 7.6], [6.6, 7.6], [6.6, 8.7], [-11.4, 8.7]] as V2[], yard: [[-3.75, 5.2], [6.6, 5.2], [6.6, 8.6], [-3.75, 8.6]] as V2[],
+  /** two floors that overlap: round the corner of the bench she used to stop */ front: [[-9.8, 7.6], [6.0, 7.6], [6.0, 8.7], [-9.6, 8.7]] as V2[], yard: [[-3.75, 5.2], [6.0, 5.2], [6.0, 8.6], [-3.75, 8.6]] as V2[],
   gap: [[GAP_X - 1.1, 5.6], [GAP_X + 1.1, 5.6], [GAP_X + 1.1, 1.0], [GAP_X - 1.1, 1.0]] as V2[],
   /** not behind the stems on the right: nobody would see her there */ glade: [[-7.2, -7.6], [9.7, -7.6], [10.2, -3.0], [10.3, 2.0], [-5.6, 2.0], [-7.6, -1.6]] as V2[],
   /** open when the stems have gone */ back: [[-6.0, -7.4], [9.6, -7.4], [8.2, -12.2], [-4.6, -12.2]] as V2[],

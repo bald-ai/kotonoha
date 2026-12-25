@@ -247,7 +247,7 @@ export class Play {
     await ctx.cutscene(async () => {
       g.confirm('竹', 'ring', { at: [AT.ring[0], 3.2, AT.ring[2]] }); audio.cue('colour'); audio.sfx('flood'); void ctx.cam.play('main', 5.2); void ctx.mood.to(GLADE, 4); void ctx.name('竹', AT.ring, { seconds: 4.2, reach: 46 }); void ctx.tween(4, (k) => { this.sky.night = k; }); ctx.reveal.tint(0, 1);
       for (let i = 0; i < 15; i++) { audio.sfx('xylo', { delay: 0.12 + i * 0.13, pitch: [0, 2, 4, 7, 9][i % 5] + 12 * Math.floor(i / 5) - 12, pan: (i % 2 ? 1 : -1) * Math.min(0.7, i * 0.06), gain: 0.75 - i * 0.03 }); } audio.sfx('leaves', { delay: 0.3 }); audio.sfx('leaves', { delay: 1.2, pitch: -3 });
-      this.inside(true); void ctx.wait(0.7).then(async () => { this.carved.opacity(0); let n = -1; await ctx.tween(2.6, (k) => { this.stoneTo(Math.max(0.0001, k)); const q = Math.floor(k * 5); if (q !== n) { n = q; audio.sfx('thud', { gain: 0.35, pitch: 3, pan: 0.2 + 0.1 * q }); } }, ease.linear); }); { const l = Object.entries(this.rows).filter(([id]) => (id.startsWith('stem') && id !== `stem${HIS_STEM}`) || id === 'shoot' || id === 'owl' || id === 'note1' || id === 'face' || THINGS.some((t) => t.id === id)).sort((a, b) => Math.abs(a[1].def.at[0] - AT.ring[0]) - Math.abs(b[1].def.at[0] - AT.ring[0])); l.forEach(([, q], n) => { ctx.after(2.1 + n * 0.09, () => { q.show = 1; this.plates.shake(q, 0.5); if (n % 2 === 0) audio.sfx('tok', { gain: 0.25, pitch: 5 + (n % 7) }); }); }); } void ctx.tween(5, (k) => { wood.beams.value = k * k; }); await ctx.tween(4.2, (k) => { wood.part = k; }, ease.inOut); fx?.leaves([AT.ring[0], 4, 3], { n: 14, green: true, size: 1.4, quiet: true }); g.sound('竹', 'ring'); await ctx.wait(0.8);
+      this.inside(true); void ctx.wait(0.7).then(async () => { this.carved.opacity(0); let n = -1; await ctx.tween(2.6, (k) => { this.stoneTo(Math.max(0.0001, k)); const q = Math.floor(k * 5); if (q !== n) { n = q; audio.sfx('thud', { gain: 0.35, pitch: 3, pan: 0.2 + 0.1 * q }); } }, ease.linear); }); { const l = Object.entries(this.rows).filter(([id]) => (id.startsWith('stem') && id !== `stem${HIS_STEM}`) || id === 'shoot' || id === 'owl' || id === 'note1' || id === 'face' || THINGS.some((t) => t.id === id)).sort((a, b) => Math.abs(a[1].def.at[0] - AT.ring[0]) - Math.abs(b[1].def.at[0] - AT.ring[0])); l.forEach(([, q], n) => { ctx.after(2.1 + n * 0.09, () => { q.show = 1; this.plates.shake(q, 0.5); if (n % 2 === 0) audio.sfx('tok', { gain: 0.25, pitch: 5 + (n % 7) }); }); }); } void ctx.tween(5, (k) => { wood.beams.value = k * k; }); await ctx.tween(4.2, (k) => { wood.part = k; }, ease.inOut); void this.her.walkTo([AT.ring[0], 0, 3.1], { free: true, speed: 1.7 }); fx?.leaves([AT.ring[0], 4, 3], { n: 14, green: true, size: 1.4, quiet: true }); g.sound('竹', 'ring'); await ctx.wait(0.8);
     });
     g.mark('bow'); this.ways(); this.free();
   }
@@ -433,6 +433,12 @@ export class Play {
     }, { skip: true });
     this.settleAll(); this.free(); this.toy.begin();
   }
+  /** She is before the wood, or right of the stall, where the picture of the open question does not reach: then the picture of the forecourt, and back again. Nobody walks out of the picture. */
+  private outside = false;
+  private follow(): void {
+    if (!this.hands || this.busy || this.toy.busy || this.toy.hiding || this.ctx.app.input.locked) return; const p = this.her.pos, cam = this.ctx.cam, out = this.is('bow') ? p.z > (this.outside ? 4.0 : 4.6) : this.step === 'bowls' && p.x > (this.outside ? -3.2 : -2.5); if (out === this.outside) return; this.outside = out;
+    if (out) void cam.play('front', 1.6); else if (cam.shot === cam.shots.front) void cam.play(this.home, 1.8);
+  }
   private ringLit = 0; private pulse = 3; private tries = 0; private trying = false;
   /** A leaf on one's head, eyes shut, a very big wish. If that fat one can do it … */
   async foxTries(): Promise<void> {
@@ -532,6 +538,7 @@ export class Play {
     // whoever walks to where the path goes on, goes on, however she got there
     if (this.hands && this.is('found') && !this.toy.busy && !this.toy.hiding && !this.ctx.app.input.locked && !h.walking && h.pos.x > 10.1 && h.pos.z > 2.2) { this.gate += dt; if (this.gate > 0.7) { this.gate = -9; void this.leave(); } } else this.gate = 0;
     for (let i = 0; i < 3; i++) { const a = this.spark[i] = Math.max(0, this.spark[i] - dt * 2.6), j = this.shot[i], q0 = SEATS[j]; this.glows.set(this.flash[13 + i], q0[0], land(q0[0], q0[2]) + 0.42 * sizeOf(j), q0[2] + 0.5, 0.95, 0.75 * a * a, 1, 0.86, 0.5); }
+    this.follow();
     // the ring in the grass glimmers, brighter when she has something in her hand
     { const on = this.toy.ringOn ? 1 : 0, l = AT.held; this.ringLit += (on - this.ringLit) * Math.min(1, dt * 3); this.glows.set(this.flash[16], l[0], l[1], l[2] - 0.12, 1.0 + 0.08 * Math.sin(t * 1.7), this.ringLit * ((game.held() ? 0.62 : 0.36) + 0.08 * Math.sin(t * 2.3)), 1, 0.86, 0.48); }
     // lights: the lantern of the stall, the chest, the moon behind the hill
