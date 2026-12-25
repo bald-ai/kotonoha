@@ -35,6 +35,7 @@ export interface RowDef {
   /** No stick: they hang on something that is already there. */ bare?: boolean;
   /** Can its plates be taken now? */ when?: () => boolean;
   /** 0 = not there yet. */ shown?: number;
+  /** What she knows of the writing is shown below it, not above: there stands the thing it belongs to. */ under?: boolean;
   /** The pointer on a plate: this is what the card says something about. Default: the word as it stands. */ priority?: number;
 }
 export class Slot {
@@ -95,7 +96,7 @@ export class Plates {
     for (const c of def.text) {
       if (c === ' ') { gap = true; continue; }
       const hook = empty.includes(i), s = new Slot(c, this.n++, this.signs.add(c, { position: [0, -40, 0], size: r.size, style: 'ink', wet: 0.1, hand: i % 2 }), gap, hook, !hook); gap = false; if (hook) s.hollow = this.hn++; r.slots.push(s); const at = i++;
-      s.hit = this.ctx.interact({ id: `plate:${def.id}/${at}`, at: { pos: s.pos }, lift: 0, r: r.size * 0.66, remote: true, quiet: true, priority: def.priority ?? 0.35, sign: '', when: () => r.show > 0.5 && (s.on ? s.hop < 0 : s.hook) && (def.when?.() ?? true), use: () => { if (s.on) this.taken(r, at); else this.hooked(r, at); } });
+      s.hit = this.ctx.interact({ id: `plate:${def.id}/${at}`, at: { pos: s.pos }, lift: 0, r: r.size * 0.66, remote: true, quiet: true, priority: def.priority ?? 0.35, under: def.under, sign: '', when: () => r.show > 0.5 && (s.on ? s.hop < 0 : s.hook) && (def.when?.() ?? true), use: () => { if (s.on) this.taken(r, at); else this.hooked(r, at); } });
     }
     this.rows.push(r); this.settle(r); return r;
   }

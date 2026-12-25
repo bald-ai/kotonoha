@@ -57,15 +57,18 @@ export class Play {
   private readonly fly = [0, 0, 0]; private readonly areas: Record<string, { on: boolean }> = {}; private readonly flash: number[] = []; private laughing = false; private steam = 0; private looked = false;
   constructor(readonly ctx: SceneCtx) {}
   get her(): Courier { return this.ctx.player as Courier; }
-  is(k: string): boolean { return this.g.is(k); }
-  get step(): Step { const i = (k: string) => this.is(k); return i('found') ? 'toy' : i('treasure') ? 'board' : i('dug') ? 'lid' : i('stem') ? 'dig' : i('stone') ? 'stems' : i('umbrella') ? 'names' : i('n1') ? 'umbrella' : i('counted') ? 'note1' : i('bow') ? 'count' : i('met') ? 'ring' : i('served') ? 'chase' : 'bowls'; }
+  /** What has happened. Eighty things ask in every frame, and every question used to build a new string: so it is remembered, and g.mark writes it (see build). */
+  private readonly facts: Record<string, boolean | undefined> = {};
+  is(k: string): boolean { return (this.facts[k] ??= this.g.is(k)); }
+  get step(): Step { return this.is('found') ? 'toy' : this.is('treasure') ? 'board' : this.is('dug') ? 'lid' : this.is('stem') ? 'dig' : this.is('stone') ? 'stems' : this.is('umbrella') ? 'names' : this.is('n1') ? 'umbrella' : this.is('counted') ? 'note1' : this.is('bow') ? 'count' : this.is('met') ? 'ring' : this.is('served') ? 'chase' : 'bowls'; }
   /** The picture in which the open question and its answer stand side by side. */
-  get home(): ShotName { const s = this.step; return s === 'bowls' ? 'stall' : s === 'chase' || s === 'ring' ? 'front' : s === 'note1' ? 'note' : s === 'names' ? 'bridge' : s === 'stems' ? 'stems' : s === 'dig' || s === 'lid' || s === 'board' ? 'chest' : s === 'toy' ? 'play' : 'main'; }
+  get home(): ShotName { const s = this.step; return s === 'bowls' ? 'stall' : s === 'chase' || s === 'ring' ? 'front' : s === 'names' ? 'bridge' : s === 'stems' ? 'stems' : s === 'dig' || s === 'lid' || s === 'board' ? 'chest' : s === 'toy' ? 'play' : 'main'; }
 
   // ═══════════════════════════════════════════════════════════════ building
   async build(): Promise<void> {
     const { ctx } = this, W = { soba: ctx.ch('そば'), wood: ctx.ch('竹'), kasa: ctx.ch('かさ'), box: ctx.ch('たから'), moon: ctx.ch('みつけた') };
     const g = (this.g = stage(ctx, { warm: '竹たぬきけほるから', sheets: 10, signs: 40, ground: (x, z) => (z > 5 ? 'stone' : Math.abs(x - AT.bridge[0]) < BRIDGE.half && Math.abs(z - AT.bridge[2]) < 0.8 ? 'wood' : 'grass') }));
+    { const mark = g.mark.bind(g); g.mark = (k: string, v: boolean | number | string = true): void => { this.facts[k] = !!v; mark(k, v); }; }
     this.sky = new Sky(ctx); await ctx.breathe(); await buildGround(ctx, W); this.wood = new Wood(ctx, W.wood); await this.wood.build(); await ctx.breathe();
     this.stall = new Stall(ctx, W.soba); await ctx.breathe(); this.parasol = new Parasol(ctx, W.kasa, W.wood); this.lot = new Lot(ctx, W.wood); await ctx.breathe(); this.chest = new Chest(ctx, W.box); this.small = buildSmall(ctx, W); await ctx.breathe();
     this.glows = new Glows(ctx, 16); for (let i = 0; i < 16; i++) this.flash.push(this.glows.add());
@@ -106,7 +109,7 @@ export class Play {
     this.says = { crab: sp('crab', 'the crab', pos(this.crab, 0.75), 6), ka: sp('ka', 'the flat frog', pos(this.frogs[0], 0.95), -2), e: sp('e', 'the round frog', pos(this.frogs[1], 1.15), 0), ru: sp('ru', 'the long frog', pos(this.frogs[2], 1.5), 4), wood: sp('wood', 'somebody in the wood', [1.4, 3.6, -8.5], 3), him: sp('him', 'the tanuki', pos(this.him, 1.35), 2), all: sp('all', 'twenty tanuki', [HILL.x, 4.4, HILL.z], 5) };
   }
   /** One thing to read at a time: the names in the wood only show their faces while somebody is asking for them. */
-  private faces(now = false): void { const p = this.plates, n2 = this.is('n2') && !this.is('stone'), s = this.is('stone'); let n = 0; for (const [id, r] of Object.entries(this.rows)) { const thing = THINGS.some((t) => t.id === id), stem = id.startsWith('stem') || id === 'shoot' || id === 'owl'; if (!thing && !stem) continue; const back = thing ? !n2 : !s || this.is('stem'); if (now) { r.back = back; p.settle(r); } else p.turn(r, back, back ? 0 : 0.12 * n++); } }
+  private faces(now = false): void { const p = this.plates, n2 = this.is('n2') && !this.is('stone'), s = this.is('stone'); let n = 0; for (const [id, r] of Object.entries(this.rows)) { const thing = THINGS.some((t) => t.id === id), stem = id.startsWith('stem') || id === 'shoot' || id === 'owl', note = id === 'note1' || id === 'face'; if (!thing && !stem && !note) continue; const back = note ? !this.is('counted') : thing ? !n2 : !s || this.is('stem'); if (now) { r.back = back; p.settle(r); } else p.turn(r, back, back ? 0 : 0.12 * n++); } }
   private mine!: { opacity(k: number): void }; private carved!: { opacity(k: number): void };
   /** The old stone makes room, too. It is a polite stone; and stones do not hop. */
   private stoneTo(k: number): void { const a = AT.stone, b = AT.stoneOff, m = this.small.stone, u = k * 5, h = Math.abs(Math.sin(u * Math.PI)); m.position.set((b[0] - a[0]) * k, h * 0.45, (b[2] - a[2]) * k); m.rotation.z = Math.sin(u * Math.PI) * 0.06; this.carved.opacity(k > 0 ? 0 : 1); }
@@ -126,21 +129,25 @@ export class Play {
     ctx.interact({ id: 'crab', at: this.crab, lift: 0.3, r: 0.5, remote: true, when: () => this.hands, use: async () => { audio.sfx('snip', { pan: g.pan(this.crab) }); await this.crab.play('snip'); } });
     // the wood
     ctx.interact({ id: 'curtain', at: [AT.ring[0], 2.9, 3.4], r: 1.5, remote: true, quiet: true, priority: -0.5, when: () => this.hands && !this.is('bow'), use: async () => { audio.sfx('xylo', { pitch: 5 }); audio.sfx('leaves', { gain: 0.5 }); this.wood.gust = 0.7; void ctx.tween(1.2, (k) => { this.wood.gust = 0.7 * (1 - k); }); await ctx.wait(0.5); } });
-    ctx.interact({ id: 'count', at: this.small.stem, r: 0.55, stand: [AT.countHer[0], AT.countHer[2]], when: at('count'), use: () => this.count() }); ctx.interact({ id: 'again', at: this.small.stem, r: 0.55, stand: [AT.countHer[0], AT.countHer[2]], when: () => this.hands && this.step === 'toy' && this.toy.ready, use: () => this.toy.round() });
-    ctx.interact({ id: 'umbrella', at: [AT.umbrella[0], 1.9, AT.umbrella[2]], r: 0.9, stand: AT.umbrellaHer, when: () => this.hands && this.is('counted') && !this.is('umbrella'), use: () => this.openUmbrella() });
-    for (const t of THINGS) ctx.interact({ id: `thing:${t.id}`, at: [t.x, t.id === 'lantern' ? 1.45 : t.on ? 1.22 : 0.98, t.z], r: t.id === 'lantern' ? 0.6 : 0.55, ...(t.on ? { stand: [t.x + 0.95, -2.62] as V2 } : { near: 1.25 }), when: () => this.hands && this.is('counted') && !this.is('found') && (t.id !== 'false' || !this.is('stone')), use: () => this.poke(t.id) });
-    STEMS.forEach(([x, z], i) => ctx.interact({ id: `stem:${i}`, at: [x, 2.35, z], r: 0.55, near: 1.1, priority: -0.05, when: () => this.hands && !this.is('found') && (i === HIS_STEM ? this.step === 'stems' : this.is('bow')), use: () => this.pull(i) }));
+    ctx.interact({ id: 'count', at: this.small.stem, r: 0.55, stand: [AT.countHer[0], AT.countHer[2]], when: at('count'), use: () => this.count() }); ctx.interact({ id: 'again', at: this.small.stem, r: 0.55, stand: [AT.countHer[0], AT.countHer[2]], when: () => this.hands && this.step === 'toy' && this.toy.ready && !this.toy.hiding, use: () => this.toy.round() });
+    ctx.interact({ id: 'umbrella', at: [AT.umbrella[0], 1.9, AT.umbrella[2]], r: 0.9, stand: AT.umbrellaHer, when: () => this.hands && this.is('bow') && !this.is('umbrella'), use: () => (this.is('counted') ? this.openUmbrella() : this.notYet(() => this.wobbleShut())) });
+    ctx.interact({ id: 'board', at: [AT.note[0], 1.35, AT.note[2] + 0.1], r: 1.0, near: 1.3, priority: -0.1, when: at('count'), use: () => this.notYet(() => { this.plates.shake(this.rows.note1, 0.8); void this.wobble(); }) });
+    for (const t of THINGS) ctx.interact({ id: `thing:${t.id}`, at: [t.x, t.id === 'lantern' ? 1.45 : t.on ? 1.22 : 0.98, t.z], r: t.id === 'lantern' ? 0.6 : 0.55, ...(t.on ? { stand: [t.x + 0.95, -2.62] as V2 } : { near: 1.25 }), when: () => this.hands && this.is('bow') && !this.is('found') && (t.id !== 'false' || !this.is('stone')), use: () => (this.is('counted') ? this.poke(t.id) : this.notYet(() => this.lot.poke(t.id, 0.7))) });
+    STEMS.forEach(([x, z], i) => ctx.interact({ id: `stem:${i}`, at: [x, 2.35, z], r: 0.55, stand: [x + 0.95, z + 1.3], priority: -0.05, when: () => this.hands && !this.is('found') && (i === HIS_STEM ? this.step === 'stems' : this.is('bow')), use: () => this.pull(i) }));
     ctx.interact({ id: 'shoot', at: [SHOOT[0], 0.75, SHOOT[2]], r: 0.4, near: 1.2, when: () => this.hands && this.is('bow'), use: async () => { audio.sfx('say', { who: 'child', pitch: 9 }); this.squeak = 1; void this.her.play('bow'); await ctx.wait(0.9); } });
     ctx.interact({ id: 'owl', at: [OWL[0], 1.95, OWL[2]], r: 0.45, near: 1.6, when: () => this.hands && this.is('bow'), use: async () => { this.head = 1; audio.sfx('creak', { gain: 0.3, pitch: 8 }); await ctx.wait(1.3); } });
     ctx.interact({ id: 'moss', at: [AT.moss[0], 0.4, AT.moss[2]], r: 0.9, near: 1.5, priority: -0.1, when: () => this.hands && this.is('bow') && !this.is('dug'), use: async () => { fx?.sparkle([AT.moss[0], 0.7, AT.moss[2]], { n: 8, size: 0.9 }); audio.sfx('sparkle', { gain: 0.4 }); if (this.step === 'dig') void game.foxFor(g).do('sniff'); await ctx.wait(0.7); } });
     ctx.interact({ id: 'chest', at: [AT.chest[0], 0.85, AT.chest[2]], r: 0.95, stand: AT.chestHer, priority: 0.05, when: at('lid'), use: () => this.lookInside() });
+    for (let k = 0; k < 8; k++) { this.pegs.push(new Vector3(0, -20, 0)); ctx.interact({ id: `ta:${k}`, at: { pos: this.pegs[k] }, lift: 0, r: 0.2, remote: true, pointer: true, quiet: true, priority: 0.7, touch: 'wood', when: () => this.hands && k < this.tas.length && (this.step === 'lid' || this.step === 'board'), use: () => this.drag(k) }); }
+    SEATS.forEach(([x, , z], i) => { if (i !== 10) ctx.interact({ id: `seat:${i}`, at: [x, land(x, z) + 0.5 * sizeOf(i), z], r: 0.42, remote: true, quiet: true, touch: false, priority: -0.2, when: () => this.hands && this.step === 'toy' && this.toy.ready && !this.toy.busy && !this.toy.hiding && this.band.here[i], use: () => this.tap(i) }); });
     ctx.interact({ id: 'him', at: this.him, lift: 0.6, r: 0.55, remote: true, when: () => this.hands && this.him.visible, use: () => this.tickle() });
     ctx.interact({ id: 'exit', at: AT.exit, r: 0.75, stand: AT.exitHer, label: 'The path goes on', when: () => this.hands && this.is('bow') && !this.toy.busy, use: () => this.leave() });
-    EDGE.forEach(([x, y, z, e], i) => ctx.interact({ id: `edge:${i}`, at: [x, y, z], r: e, stand: AT.exitHer, pointer: true, quiet: true, priority: -0.4, label: 'The path goes on', when: () => this.hands && this.is('found') && !this.toy.busy, use: () => this.leave() }));
+    EDGE.forEach(([x, y, z, e], i) => ctx.interact({ id: `edge:${i}`, at: [x, y, z], r: e, stand: AT.exitHer, pointer: true, quiet: true, priority: -0.4, label: 'The path goes on', when: () => this.hands && this.is('found') && !this.toy.busy && !this.toy.hiding, use: () => this.leave() }));
     // the same along the real border of the window, however wide it is
-    RIM.forEach((_, i) => { const pos = new Vector3(0, -40, 0); this.rim.push(pos); ctx.interact({ id: `rim:${i}`, at: { pos }, lift: 0, r: 1.15, stand: AT.exitHer, pointer: true, quiet: true, priority: -0.5, label: 'The path goes on', when: () => this.rimOn && this.hands && this.is('found') && !this.toy.busy, use: () => this.leave() }); });
+    RIM.forEach((_, i) => { const pos = new Vector3(0, -40, 0); this.rim.push(pos); ctx.interact({ id: `rim:${i}`, at: { pos }, lift: 0, r: 1.15, stand: AT.exitHer, pointer: true, quiet: true, priority: -0.5, label: 'The path goes on', when: () => this.rimOn && this.hands && this.is('found') && !this.toy.busy && !this.toy.hiding, use: () => this.leave() }); });
     ctx.interact({ id: 'back', at: [AT.back[0], 0.95, AT.back[2]], r: 0.42, stand: AT.backHer, label: 'The way back', when: () => this.hands && !this.is('found'), use: () => { void g.turnBack(); } });
   }
+  private readonly pegs: Vector3[] = [];
   private readonly tops: Record<Top, Vector3[]> = { egg: [], leek: [] };
   private squeak = 0; private head = 0; private gate = 0;
   /** Seven spots down the right border of the picture. Only there while that border lies beyond the end of the path: when the camera is near something else, the border means nothing. */
@@ -245,12 +252,17 @@ export class Play {
   }
   /** One closes one's eyes and counts. She does it by herself: everybody does. */
   private async count(): Promise<void> {
-    const { ctx, g, her } = this; this.busy = true; this.hands = false; await ctx.cutscene(async () => {
+    const { ctx, g, her } = this; this.busy = true; this.hands = false; game.ui.hush?.(); await ctx.cutscene(async () => {
       void ctx.cam.play('note', 1.8); await her.walkTo([AT.countHer[0], AT.countHer[1], AT.countHer[2]], { face: [AT.count[0], 0, AT.count[2]] }); her.settle('shy'); audio.hush(0.25, 0.8); await ctx.wait(1.0); await this.say('wood', 'd2.notyet'); this.rustle(-5.5, -8.8); await ctx.wait(0.9); await this.say('wood', 'd2.notyet'); this.rustle(4.4, -7.0); this.lot.poke('false', 0.6); await ctx.wait(1.0);
       await this.says.wood.say('d2.ready', { now: true, hold: 1.6 }); audio.hush(1, 1); her.settle('stand'); await her.walkTo([7.75, 0, 1.6], { face: [AT.note[0], 0, AT.note[2]] }); void her.play('look'); await ctx.wait(0.5);
     }, { skip: true });
-    her.settle('stand'); audio.hush(1, 0.3); g.mark('counted'); this.free(); void g.tell('d2.note'); void ctx.cam.play('note', 1.2);
+    her.settle('stand'); audio.hush(1, 0.3); g.mark('counted'); this.faces(); this.free(); void g.tell('d2.note'); void ctx.cam.play('note', 1.2); void ctx.wait(4.2).then(() => { if (this.step === 'note1' && !this.busy && !ctx.gone) void ctx.cam.play('main', 2.4); });
   }
+  /** Whatever she touches before she has counted: it holds its breath, and somebody calls まあだだよ. Then her eyes go to the old stem. */
+  private async notYet(move: () => void): Promise<void> {
+    const { ctx, her } = this, [x, , z] = AT.count; move(); audio.sfx('creak', { gain: 0.35, pitch: 4 }); await ctx.wait(0.3); await this.say('wood', 'd2.notyet'); void her.turnTo([x, z]); fx?.sparkle([x, 0.95, z + 0.35], { n: 12, size: 0.7 }); audio.sfx('sparkle', { gain: 0.45, pan: 0.6 }); ctx.app.lens.wide(4); this.g.progress();
+  }
+  private wobbleShut(): void { void this.ctx.tween(0.8, (k) => { this.parasol.open = 0.07 * Math.abs(Math.sin(k * 15)) * (1 - k); }).then(() => { if (!this.is('umbrella')) this.parasol.open = 0; }); }
   private rustle(x: number, z: number): void { audio.sfx('leaves', { gain: 0.45, pan: this.g.pan([x, 1, z]) }); audio.sfx('foxhop', { gain: 0.4, pan: this.g.pan([x, 1, z]) }); fx?.leaves([x, 1.2, z], { n: 5, green: true, quiet: true }); }
 
   // ═══════════════════════════════════════════════════════════════ plates
@@ -268,6 +280,14 @@ export class Play {
   private wear(now: boolean): void { this.peg(this.tas.length, v); const n = this.plates.spawn(TA, v, 0.17); this.tas.push(n); void now; }
   /** Where plate k hangs on her scarf: from its end upwards. */
   private peg(k: number, out: Vector3): void { const long = k < 6, j = long ? 14 - k * 2 : 8 - (k - 6) * 2, s = this.her.scarf; LOCAL[0] = long ? 0 : 1; LOCAL[2] = long ? (j / 14) * 1.75 : (j / 8) * 0.72; s.point(`c${long ? j : 15 + j}`, LOCAL, out); out.y = Math.max(land(out.x, out.z) + 0.11, out.y - 0.12); out.z += 0.05; }
+  /** She takes one off her scarf and holds it: it goes where the hand goes, and hangs where it is let go before an empty nail. A short tap sends it to the place in front. */
+  private held = -1;
+  private async drag(k: number): Promise<void> {
+    const { ctx, plates } = this, inp = ctx.app.input, id = this.tas[k], l = plates.loose[id], row = this.step === 'board' ? this.rows.board : this.rows.lid; if (!l?.used) return; const x0 = inp.x, y0 = inp.y, t0 = this.t, o = new Vector3(), d = new Vector3(), Z = row.def.at[2] + 0.3; let far = 0;
+    this.held = id; audio.sfx('unhang', { gain: 0.6 }); l.sizeTo = row.size * 0.95; while (inp.down && this.t - t0 < 15 && !ctx.gone) { ctx.app.cam.ray(inp.x, inp.y, o, d); const q = (Z - o.z) / d.z; l.pos.set(o.x + d.x * q, Math.max(0.15, o.y + d.y * q), Z); far = Math.max(far, Math.hypot(inp.x - x0, inp.y - y0)); await ctx.wait(0.001); }
+    const nail = row.slots.findIndex((s) => s.hook && !s.on && (far < 10 || Math.hypot(s.pos.x - l.pos.x, s.pos.y - l.pos.y) < 0.62)); this.held = -1;
+    if (nail < 0) { l.sizeTo = 0.17; this.peg(k, v); plates.fly(id, v.x, v.y, v.z, { seconds: 0.4, size: 0.17, high: 0.3, turns: 0 }); audio.sfx('flutter', { gain: 0.4 }); return; } this.tas.splice(k, 1); this.tas.push(id); await this.hook(row, nail);
+  }
   /** One た goes from her scarf to somewhere else. Returns the number of its plate, -1 when she has none. */
   private give(): number { const n = this.tas.pop(); this.g.mark('ta', this.tas.length); return n ?? -1; }
 
@@ -293,7 +313,7 @@ export class Play {
   /** An empty hook. */
   private async hook(r: Row, i: number): Promise<void> {
     const { ctx, g } = this, id = r.def.id; if (!this.tas.length) { this.plates.nudge(r, i); audio.sfx('creak', { gain: 0.3 }); return; }
-    this.hands = false; this.busy = true; const n = this.give(), s = r.slots[i]; void this.her.turnTo([s.pos.x, s.pos.z]);
+    this.hands = false; this.busy = true; const C = AT.chestHer; if (Math.hypot(this.her.pos.x - C[0], this.her.pos.z - C[1]) > 0.9) await Promise.race([this.her.walkTo([C[0], 0, C[1]], { face: AT.chest, speed: 3 }), ctx.wait(2.2)]); const n = this.give(), s = r.slots[i]; void this.her.turnTo([s.pos.x, s.pos.z]);
     await new Promise<void>((done) => { this.plates.fly(n, s.pos.x, s.pos.y, s.pos.z + 0.05, { seconds: 0.62, size: r.size, high: 0.6, turns: 1, then: done }); }); this.plates.gone(n); this.plates.fill(r, i, TA); audio.sfx('pon', { pitch: 4 }); audio.sfx('tok');
     if (id === 'board') { await this.found(); return; }
     if (i === 0) { await this.treasure(); return; }
@@ -304,11 +324,11 @@ export class Play {
 
   // ═══════════════════════════════════════════════════════════════ 3: the umbrella
   private async read1(): Promise<void> {
-    const { ctx, g } = this; this.busy = true; this.hands = false; audio.sfx('right'); this.plates.shake(this.rows.note1, 0.4); g.confirm('かさ', 'note1', { at: [AT.note[0], 2.5, AT.note[2]] }); await ctx.wait(1.1); g.mark('n1'); void ctx.cam.play('main', 1.8); await ctx.wait(1.4); this.rustle(AT.umbrella[0], AT.umbrella[2]); await ctx.tween(0.7, (k) => { this.parasol.open = 0.05 * Math.sin(k * 19) * (1 - k) + 0.05 * (1 - k); }); this.parasol.open = 0; this.free();
+    const { ctx, g } = this; this.busy = true; this.hands = false; audio.sfx('right'); this.plates.shake(this.rows.note1, 0.4); g.confirm('かさ', 'note1', { at: [AT.note[0], 2.5, AT.note[2]] }); await ctx.wait(1.1); g.mark('n1'); void ctx.cam.play('main', 1.8); await ctx.wait(1.4); g.confirm('なか', 'note1', { at: [AT.note[0] + 1.2, 2.6, AT.note[2]], quiet: g.knows('なか') }); this.rustle(AT.umbrella[0], AT.umbrella[2]); await ctx.tween(0.7, (k) => { this.parasol.open = 0.05 * Math.sin(k * 19) * (1 - k) + 0.05 * (1 - k); }); this.parasol.open = 0; this.free();
   }
   private async openUmbrella(): Promise<void> {
-    const { ctx, g } = this, at: V3 = [AT.umbrella[0], 1.6, AT.umbrella[2]]; if (!this.is('n1')) { // too early: somebody is in there, but not he
-      audio.sfx('creak', { gain: 0.5 }); await ctx.tween(0.5, (k) => { this.parasol.open = 0.16 * k; }); audio.sfx('ribbit', { pitch: 7 }); fx?.puff([at[0], 0.9, at[2] + 0.4], { size: 0.3, quiet: true }); await ctx.wait(0.7); await ctx.tween(0.35, (k) => { this.parasol.open = 0.16 * (1 - k); }); audio.sfx('pof', { gain: 0.4 }); return; }
+    const { ctx, g } = this, at: V3 = [AT.umbrella[0], 1.6, AT.umbrella[2]]; if (!this.is('n1')) { // she has read it in her head. Then the signs nobody needs come by themselves
+      const q = this.rows.note1; for (let i = q.index(TA); i >= 0; i = q.index(TA)) { const n = this.plates.free(q, i); store.set('a2d.off.note1', String(store.get('a2d.off.note1') ?? '') + i); this.pin(n); audio.sfx('pon', { pitch: 2 + this.tas.length }); } g.mark('ta', this.tas.length); g.confirm('かさ', 'note1', { at: [at[0], 3.6, at[2]] }); g.mark('n1'); }
     this.busy = true; this.hands = false; await ctx.cutscene(async () => {
       void ctx.cam.play('umbrella', 1.4); await this.her.turnTo([at[0], at[2]]); void this.her.play('reach'); await ctx.wait(0.5); audio.sfx('unfold'); audio.sfx('flood', { gain: 0.6 }); audio.cue('word'); void ctx.name('かさ', at, { seconds: 1.6, reach: 7 }); await ctx.tween(1.1, (k) => { this.parasol.open = k; }, ease.back); audio.sfx('pof', { pitch: -4 }); fx?.petals([at[0], 3, at[2]], { n: 10, size: 1.4 }); this.pon([at[0] + 0.9, 0.6, at[2] + 0.2], 0.6); await ctx.wait(0.7);
       this.rows.note1.show = this.rows.face.show = 0; this.small.note.visible = false; this.rows.note2.show = 1; audio.sfx('xylo', { pitch: 7 }); audio.sfx('xylo', { pitch: 12, delay: 0.12 }); await ctx.wait(0.9);
@@ -316,7 +336,7 @@ export class Play {
   }
 
   // ═══════════════════════════════════════════════════════════════ 4: one name too many
-  private async read2(): Promise<void> { const { ctx, g } = this; this.busy = true; this.hands = false; audio.sfx('right'); this.plates.shake(this.rows.note2, 0.4); g.confirm('はし', 'note2', { at: [AT.note2[0], 2.1, AT.note2[2]], quiet: true }); await ctx.wait(1.0); void ctx.cam.play('bridge', 1.8); g.mark('n2'); await ctx.wait(0.7); this.faces(); await ctx.wait(0.9); this.free(); }
+  private async read2(): Promise<void> { const { ctx, g } = this; this.busy = true; this.hands = false; audio.sfx('right'); this.plates.shake(this.rows.note2, 0.4); g.confirm('はし', 'note2', { at: [AT.note2[0], 2.1, AT.note2[2]], quiet: true }); await ctx.wait(1.0); void ctx.cam.play('bridge', 1.8); g.confirm('うえ', 'note2', { at: [AT.note2[0] + 1.2, 2.7, AT.note2[2]], quiet: g.knows('うえ') }); g.mark('n2'); await ctx.wait(0.7); this.faces(); await ctx.wait(0.9); this.free(); }
   private async poke(id: ThingId): Promise<void> {
     const { ctx, g } = this, p = this.lot.at(id), at: V3 = [p.x, p.y + 0.6, p.z]; if (id === 'false' && this.step === 'names' && this.is('n2')) { await this.caught(); return; } this.lot.poke(id); const pan = g.pan(at);
     if (id === 'jar') { audio.sfx('tub', { pan, pitch: 3 }); await ctx.wait(0.35); audio.sfx('tub', { pan, pitch: -4, gain: 0.5 }); } else if (id === 'tortoise') { audio.sfx('thud', { pan, gain: 0.4, pitch: 6 }); } else if (id === 'lantern') { audio.sfx('snuff', { pan, gain: 0.5 }); await ctx.wait(0.7); audio.sfx('light', { pan, gain: 0.5 }); }
@@ -354,7 +374,7 @@ export class Play {
   private async fur(): Promise<void> {
     if (this.is('stem') || this.busy) return; const { ctx, g, him } = this, [x, z] = STEMS[HIS_STEM]; this.busy = true; this.hands = false;
     await ctx.cutscene(async () => {
-      this.wood.shake(HIS_STEM, 0.8); audio.sfx('purr', { gain: 0.6 }); g.confirm('け', 'stem', { at: [x, 2.3, z + 0.3] }); await ctx.tween(0.5, (k) => { this.wood.fur(HIS_STEM, k); }); this.wood.shake(HIS_STEM, 1.8); audio.sfx('laugh', { pitch: 7, gain: 0.5 }); await ctx.wait(0.6); await ctx.tween(0.16, (k) => { this.wood.here(HIS_STEM, 1 - k); }); this.rows[`stem${HIS_STEM}`].show = 0; this.pon([x, 0.8, z + 0.6], 1.0); him.visible = true; him.place([x, 0, z + 0.9], 0); void him.play('caught'); await ctx.wait(1.5); await this.say('him', 'd2.win'); void him.play('sheepish'); await ctx.wait(1.4);
+      void ctx.cam.play({ look: [x + 0.5, 1.75, z + 0.6], yaw: 0, pitch: 7, fov: 24, frame: [9.2, 5.18], parallax: 0.3, near: false }, 1.3); if (Math.abs(this.her.pos.x - x) < 1.55 && this.her.pos.z > z) void this.her.walkTo([x + 1.75, 0, z + 1.7], { speed: 3.4 }).then(() => this.her.turnTo([x, z + 0.9])); this.wood.shake(HIS_STEM, 0.8); audio.sfx('purr', { gain: 0.6 }); g.confirm('け', 'stem', { at: [x, 2.3, z + 0.3] }); await ctx.tween(0.5, (k) => { this.wood.fur(HIS_STEM, k); }); this.wood.shake(HIS_STEM, 1.8); audio.sfx('laugh', { pitch: 7, gain: 0.5 }); await ctx.wait(0.6); await ctx.tween(0.16, (k) => { this.wood.here(HIS_STEM, 1 - k); }); this.rows[`stem${HIS_STEM}`].show = 0; this.pon([x, 0.8, z + 0.6], 1.0); him.visible = true; him.place([x, 0, z + 0.9], 0); void him.play('caught'); await ctx.wait(1.5); g.confirm('たぬき', 'him', { at: [x, 2.5, z + 0.9] }); await this.say('him', 'd2.win'); void him.play('sheepish'); await ctx.wait(1.4);
       void ctx.cam.play('chest', 2.4); void this.her.walkTo([AT.chestHer[0], 0, AT.chestHer[1]], { face: AT.moss }); await him.walkTo([AT.chestHim[0] + 0.6, 0, -2.2], { free: true, speed: 2.8 }); await him.walkTo(AT.chestHim, { free: true, speed: 2.0 }); void him.turnTo(0.6); him.settle('pant'); this.rows.fire.show = 1; audio.sfx('xylo', { pitch: 5 }); await ctx.wait(1.2);
     }, { skip: true });
     this.wood.here(HIS_STEM, 0); this.rows[`stem${HIS_STEM}`].show = 0; him.visible = true; him.place([AT.chestHim[0], land(AT.chestHim[0], AT.chestHim[2]), AT.chestHim[2]], 0.6); him.settle('pant'); this.rows.fire.show = 1; g.mark('stem'); this.faces(); void ctx.cam.play('chest', 0.8); this.free();
@@ -397,7 +417,7 @@ export class Play {
     l.push({ at: [9.6, 0, 1.9], size: 1.2, gone: () => { this.small.stone.visible = false; } }, { at: [AT.umbrella[0] + 0.7, 0, AT.umbrella[2] + 0.6], size: 1.0, gone: () => { /* he sat behind the handle */ } }, { at: [0.9, 0, -0.9], size: 0.95, gone: () => { /* he was the moon in the brook */ } }); return l.slice(0, 20);
   }
   /** From now on the bellies have the beat, and the orchestra only holds the ground under them. */
-  private drums(): void { audio.scene(null, { fade: 0.3 }); audio.scene('bamboo', { mood: 'drum' }); audio.loop('insects', 0.22, 3); }
+  drums(): void { audio.scene(null, { fade: 0.3 }); audio.scene('bamboo', { mood: 'drum' }); audio.loop('insects', 0.22, 3); }
   private readonly spots: { x: number; y: number; z: number; size: number }[] = [];
   private async found(): Promise<void> {
     const { ctx, g, him, troop, band } = this, list = this.hidden(); await ctx.cutscene(async () => {
@@ -406,7 +426,7 @@ export class Play {
       for (const [i, h] of list.entries()) { const seat = i < 10 ? i : i + 1; h.gone(); this.pon([h.at[0], 0.7, h.at[2]], 1.0, [0, 3, 5, 7, 10][i % 5] - 6 + 12 * Math.floor(i / 10)); this.appear(seat, h.at, h.size); await ctx.wait(i === 0 ? 1.1 : i === 1 ? 0.7 : i < 6 ? 0.42 : 0.17); if (i === 2) void him.play('surprise'); if (i === 5) void ctx.cam.play('stems', 1.4); }
       await ctx.wait(0.5); await this.says.all.say('d2.us', { now: true, hold: 1.4 }); await ctx.wait(0.3); void ctx.cam.play('moon', 3.2);
       // they sit down on the hill, and the moon comes to look at them
-      await Promise.all(list.map((h, i) => this.climb(i < 10 ? i : i + 1, 0.10 * i))); void this.sits(); void g.tell('d2.hundred'); await ctx.wait(0.8); this.here(); void ctx.tween(5.5, (k) => { this.sky.back = 0.9 * k; this.troop.rim.value = k; }); void ctx.mood.to(MOONLIT, 5); await ctx.wait(1.0); this.drums(); band.start(); void ctx.name('みつけた', [HILL.x, 1, HILL.z], { seconds: 4, reach: 40 }); audio.cue('solved'); await ctx.tween(5.2, (k) => { this.sky.moon = k; }, ease.out); g.keep('moon', 'd2moon'); await ctx.wait(1.2); void this.says.him.say('d2.drum', { now: true, hold: 2.4 }); await ctx.wait(6);
+      await Promise.all(list.map((h, i) => this.climb(i < 10 ? i : i + 1, 0.10 * i))); void this.sits(); void g.tell('d2.hundred'); await ctx.wait(0.8); this.here(); void ctx.tween(5.5, (k) => { this.sky.back = 0.9 * k; this.troop.rim.value = this.him.rim.value = k; }); void ctx.mood.to(MOONLIT, 5); await ctx.wait(1.0); this.drums(); band.start(); void ctx.name('みつけた', [HILL.x, 1, HILL.z], { seconds: 4, reach: 40 }); audio.cue('solved'); await ctx.tween(5.2, (k) => { this.sky.moon = k; }, ease.out); g.keep('moon', 'd2moon'); await ctx.wait(1.2); void this.says.him.say('d2.drum', { now: true, hold: 2.4 }); await ctx.wait(6);
     }, { skip: true });
     this.settleAll(); this.free(); this.toy.begin();
   }
@@ -427,12 +447,25 @@ export class Play {
   private readonly moving = new Set<number>(); onHisWay(i: number): boolean { return this.moving.has(i); }
   private appear(i: number, at: V3, size: number): void { const s = (this.spots[i] = { x: at[0], y: land(at[0], at[2]), z: at[2] + 0.2, size }); void this.ctx.tween(0.45, (k) => { const q = Math.sin(k * 9) * 0.35 * (1 - k); this.troop.put(i, s.x, s.y + Math.sin(Math.min(1, k * 1.6) * Math.PI) * 0.35, s.z, s.size * Math.min(1, 0.4 + k * 1.4), 0, q); }); }
   /** Stiff from sitting: small hops, all of them different. */
-  private async climb(i: number, wait: number): Promise<void> {
-    const s = this.spots[i], [x1, , z1] = SEATS[i], y1 = land(x1, z1), x0 = s.x, y0 = s.y, z0 = s.z, d = Math.hypot(x1 - x0, z1 - z0), hops = Math.max(3, Math.round(d / 1.5)), T = 0.9 + d * 0.13; await this.ctx.wait(wait); let last = 0;
-    await this.ctx.tween(T, (k) => { const u = k * hops, n = Math.floor(u), f = u - n, h = Math.sin(f * Math.PI); if (n > last && n < hops) { last = n; if (i % 3 === 0) audio.sfx('pon', { gain: 0.10, pitch: 8 + (n % 4) }); } this.troop.put(i, x0 + (x1 - x0) * k, y0 + (y1 - y0) * k + h * 0.42, z0 + (z1 - z0) * k, s.size + (sizeOf(i) - s.size) * k, Math.atan2(x1 - x0, z1 - z0) * (1 - k) * 0.6, 0.16 * (h - 0.5)); }, ease.linear); this.seat(i);
+  private async climb(i: number, wait: number): Promise<void> { const [x, , z] = SEATS[i]; await this.hopTo(i, x, z, sizeOf(i), wait); this.seat(i); }
+  /** Down from the hill and off to somewhere: is she here? */
+  async search(i: number, to: V3, wait: number): Promise<void> { this.band.here[i] = false; await this.hopTo(i, to[0], to[2], 1.12, wait); await this.ctx.tween(1.1, (k) => { this.troop.nod(i, 0.42 * Math.sin(k * Math.PI)); }); this.troop.nod(i, 0); }
+  /** On the spot, for joy. */
+  jump(i: number, wait: number): void { const s = this.spots[i]; if (!s) return; void this.ctx.wait(wait).then(() => { this.troop.hit(i, 0, 1); this.troop.hit(i, 1, 1); return this.ctx.tween(0.9, (k) => { const h = Math.abs(Math.sin(k * Math.PI * 2)) * 0.45 * (1 - k * 0.4); this.troop.put(i, s.x, s.y + h, s.z, s.size, 0, 0.14 * (h - 0.2)); }); }); }
+  private async hopTo(i: number, x1: number, z1: number, size: number, wait: number): Promise<void> {
+    const s = this.spots[i], y1 = land(x1, z1), x0 = s.x, y0 = s.y, z0 = s.z, d = Math.hypot(x1 - x0, z1 - z0), hops = Math.max(3, Math.round(d / 1.5)), T = 0.9 + d * 0.13, s0 = s.size; await this.ctx.wait(wait); let last = 0;
+    await this.ctx.tween(T, (k) => { const u = k * hops, n = Math.floor(u), f = u - n, h = Math.sin(f * Math.PI); if (n > last && n < hops) { last = n; if (i % 3 === 0) audio.sfx('pon', { gain: 0.10, pitch: 8 + (n % 4) }); } this.troop.put(i, x0 + (x1 - x0) * k, y0 + (y1 - y0) * k + h * 0.42, z0 + (z1 - z0) * k, s0 + (size - s0) * k, Math.atan2(x1 - x0, z1 - z0) * (1 - k) * 0.6, 0.16 * (h - 0.5)); }, ease.linear); s.x = x1; s.y = y1; s.z = z1; s.size = size;
   }
   /** Number i on his place. */
-  seat(i: number): void { const [x, , z] = SEATS[i], s = sizeOf(i); this.troop.put(i, x, land(x, z), z, s, (HILL.x - x) * 0.03, 0); this.troop.nod(i, -0.06 + 0.05 * Math.sin(i * 2.1)); }
+  seat(i: number): void { const [x, , z] = SEATS[i], s = sizeOf(i); this.spots[i] = { x, y: land(x, z), z, size: s }; this.troop.put(i, x, land(x, z), z, s, (HILL.x - x) * 0.03, 0); this.troop.nod(i, -0.06 + 0.05 * Math.sin(i * 2.1)); }
+  /** He goes back to his place in the middle. */
+  async sitsAgain(): Promise<void> { const { him } = this, [x, , z] = SEATS[10]; await him.walkTo([AT.top[0], 0, -9.5], { free: true, speed: 3.6 }); await him.walkTo([x, land(x, z), z], { free: true, speed: 2.8 }); him.settle('drum'); }
+  /** Who touches a belly gets its note: low on the left, high on the right. The whole hill is one instrument. */
+  private async tap(i: number): Promise<void> {
+    const k = Math.floor((i < 10 ? i : i - 1) / 2), q = [0, 3, 5, 7, 10][k % 5] + 12 * Math.floor(k / 5), pan = this.band.pan(i); audio.sfx('pon', { band: true, pitch: q - 6, gain: 0.85, pan }); audio.sfx('xylo', { band: true, pitch: q - 10, gain: 0.4, pan }); this.troop.hit(i, 0, 1); this.troop.hit(i, 1, 1); this.jump(i, 0); this.lit = (this.lit + 1) % 3; this.shot[this.lit] = i; this.spark[this.lit] = 1; await this.ctx.wait(0.12);
+    for (const j of [i - 1, i + 1]) if (j >= 0 && j < 21 && j !== 10 && this.band.here[j]) { this.ctx.after(0.16, () => { this.troop.hit(j, j > i ? 1 : 0, 0.6); }); }
+  }
+  private lit = 0; private readonly shot = [0, 0, 0]; private readonly spark = [0, 0, 0];
   /** He himself, in the middle, and she down in front with the fox. */
   private async sits(): Promise<void> { const { ctx, him } = this; await him.walkTo([AT.top[0], 0, -9.5], { free: true, speed: 3.4 }); const [x, , z] = SEATS[10]; void him.walkTo([x, land(x, z), z], { free: true, speed: 2.6 }); void ctx; }
   private here(): void { this.ways(); void this.her.walkTo(AT.audience, { speed: 3.4, face: AT.top }); void this.g.fox.sit([AT.audience[0] + 1.0, 0, AT.audience[2] + 0.2], { look: AT.top }); for (let i = 0; i < 21; i++) this.band.here[i] = true; this.him.settle('drum'); }
@@ -441,7 +474,7 @@ export class Play {
   }
   /** Everything as it is when it is over. */
   after(): void {
-    const { ctx } = this; ctx.reveal.set(0, 1); for (const w of WORDS) ctx.reveal.set(ctx.ch(w), 1); ctx.mood.set(MOONLIT); this.sky.night = 1; this.sky.back = 0.9; this.sky.moon = 1; this.troop.rim.value = 1; this.wood.part = 1; this.parasol.open = 1; STEMS.forEach((_, i) => { this.wood.here(i, 0); });
+    const { ctx } = this; ctx.reveal.set(0, 1); for (const w of WORDS) ctx.reveal.set(ctx.ch(w), 1); ctx.mood.set(MOONLIT); this.sky.night = 1; this.sky.back = 0.9; this.sky.moon = 1; this.troop.rim.value = this.him.rim.value = 1; this.wood.part = 1; this.parasol.open = 1; STEMS.forEach((_, i) => { this.wood.here(i, 0); });
     for (const r of Object.values(this.rows)) { r.show = 0; } for (const id of ['stone1', 'stone2', 'false', 'jar', 'lantern', 'post1', 'post2'] as const) this.lot.hide(id); this.small.stone.visible = false; this.rows.board.show = 1; this.plates.fill(this.rows.board, 3, TA); this.boardUpNow(); this.chest.up = 1; this.chest.lid = 1; this.chest.glow.visible = true; this.shine = 1;
     for (let i = 0; i < 21; i++) if (i !== 10) { this.seat(i); this.band.here[i] = true; } this.band.here[10] = true; const [x, , z] = SEATS[10]; this.him.visible = true; this.him.place([x, land(x, z), z], 0); this.him.settle('drum'); this.ways();
   }
@@ -481,7 +514,7 @@ export class Play {
     // steam: from the bowls, and from the pot as long as it is one
     this.steam -= dt; if (this.steam < 0) { this.steam = 0.55; const i = Math.floor(t * 1.8) % 5; if (i < 3 && !this.is(`s${i}`)) fx?.smoke([AT.seats[i], AT.bowlY + 0.45, AT.bowlZ], { size: 0.22, n: 1 }); else if (i > 2 && S.pot.visible) fx?.smoke([AT.pot[0], AT.pot[1] + 0.95, AT.pot[2]], { size: 0.34, n: 1 }); }
     // the string of plates on her scarf. They click when she walks
-    for (let k = 0; k < this.tas.length; k++) { const l = this.plates.loose[this.tas[k]]; if (!l || !l.used) continue; this.peg(k, v); if (l.t >= 1) { w3.copy(l.pos); l.w += (v.x - l.pos.x) * 9; l.pos.copy(v); } else l.goal.copy(v); }
+    for (let k = 0; k < this.tas.length; k++) { const l = this.plates.loose[this.tas[k]]; if (!l || !l.used) continue; this.pegs[k]?.copy(l.pos); if (this.tas[k] === this.held) continue; this.peg(k, v); if (l.t >= 1) { w3.copy(l.pos); l.w += (v.x - l.pos.x) * 9; l.pos.copy(v); } else l.goal.copy(v); }
     const h = this.her; if (this.tas.length && h.walked - this.walked > 0.46) { this.walked = h.walked; for (let k = 0; k < Math.min(4, this.tas.length); k++) audio.sfx('xylo', { gain: 0.05 + 0.012 * this.tas.length, pitch: 14 + ((k * 5 + Math.floor(h.walked * 3)) % 9), delay: k * 0.05 }); }
     // where a plate is missing: it breathes when she stands there with one on her scarf
     if (this.hands && this.tas.length && (this.is('dug') && !this.is('found'))) { this.pulse += dt; if (this.pulse > 4.2) { this.pulse = 0; this.plates.breathe(this.is('treasure') ? this.rows.board : this.rows.lid); } } else this.pulse = 3;
@@ -494,7 +527,8 @@ export class Play {
     if (this.leafOf.visible) { const b = this.g.fox.body; b.body.point('head', [0, 0.375, 0.115], v); this.leafOf.position.copy(v); this.leafOf.rotation.set(0.1, b.yaw, 0); }
     if (this.is('found')) this.border();
     // whoever walks to where the path goes on, goes on, however she got there
-    if (this.hands && this.is('found') && !this.toy.busy && !this.ctx.app.input.locked && !h.walking && h.pos.x > 10.1 && h.pos.z > 2.2) { this.gate += dt; if (this.gate > 0.7) { this.gate = -9; void this.leave(); } } else this.gate = 0;
+    if (this.hands && this.is('found') && !this.toy.busy && !this.toy.hiding && !this.ctx.app.input.locked && !h.walking && h.pos.x > 10.1 && h.pos.z > 2.2) { this.gate += dt; if (this.gate > 0.7) { this.gate = -9; void this.leave(); } } else this.gate = 0;
+    for (let i = 0; i < 3; i++) { const a = this.spark[i] = Math.max(0, this.spark[i] - dt * 2.6), j = this.shot[i], q0 = SEATS[j]; this.glows.set(this.flash[13 + i], q0[0], land(q0[0], q0[2]) + 0.42 * sizeOf(j), q0[2] + 0.5, 0.95, 0.75 * a * a, 1, 0.86, 0.5); }
     // lights: the lantern of the stall, the chest, the moon behind the hill
     const G = this.glows, F = this.flash; G.set(F[0], AT.lantern[0], AT.lantern[1], AT.lantern[2] + 0.3, 1.5, 0.45 * night * this.lamp.power * (0.94 + 0.06 * Math.sin(t * 7)));
     const c = AT.chest, q = this.shine; G.set(F[1], c[0], 0.95, c[2] - 0.05, 1.9 + 0.15 * Math.sin(t * 2.1), 0.42 * q, 1, 0.80, 0.42); { const n = this.toy.lamps, off = this.toy.gone; for (let i = 0; i < 10; i++) { const a = 0.35 + i * 0.27, R = 0.95 + 0.10 * Math.sin(i * 2.3) + off * (3 + i % 4), b = t * 0.9 + i * 1.7, on = i < n ? 1 - off : 0; G.set(F[3 + i], AT.count[0] - 0.25 - Math.cos(a) * R + 0.05 * Math.sin(b), 0.95 + Math.sin(a) * R * 0.95 + 0.05 * Math.cos(b * 1.3) + off * 1.5, AT.count[2] + 0.9, 0.30, on * (0.62 + 0.18 * Math.sin(b * 2.1)), 0.78, 1, 0.42); } } const m = this.sky.moon; G.set(F[2], MOON.x, this.sky.disc.position.y, MOON.z - 0.6, MOON.r * 2.2, 0.36 * m, 1, 0.90, 0.62);

@@ -12,6 +12,11 @@ Design: `docs/EXPANSION.md` §5.1. This file owns the lines of the place, and wh
 | The way on is open as soon as the wood is | Whoever goes before he has been found is asked once, the second click goes. An arrow on a post beside the stall leads back | Nobody is kept, and nobody leaves by accident |
 | Second note: one stone among many things | Three things stand on a long bridge, three beside it. All names hang with their backs to us until they are asked for | The note leaves three, the spelling picks one: both clues are needed, and there is one thing to read at a time |
 | | He turns into her for eight seconds | The tail he always forgets |
+| After the note: the hunt | The note is blank until she has counted; whatever she touches before wobbles, and somebody calls まあだだよ. Whoever has read the note in her head may go straight to the umbrella | Cyril's play of 24 December: "the game shrugged" |
+| The hunt grows harder for eight evenings | Six rounds: た, た, wrong names, whole notes, drops, everything. A wrong name only ever hangs on a thing whose right name has stood before her (tested) | Whole notes were the best of all and came too late; new things could only be guessed |
+| Twenty friends sit on the hill, the end | Then they put their paws before their eyes: it is **her** turn. She becomes a thing with a scarf, and her name has a た too many, too. He reads it, takes it out: みつけた！ | The title is turned round: somebody came looking |
+| | Glow-worms at the old stem: as many as are still to be found | "The round just ends without saying so" |
+| | Every belly on the hill is a drum with its own note, low on the left, high on the right | "Is that me or them?" |
 | Toy: a band for each evening | The band grows from round to round until all twenty are there, then they hide again | "Drummers grow in number" |
 
 ## Lines
@@ -38,6 +43,10 @@ goal.2-d.e | He is one of the stems. He has made one mistake.
 goal.2-d.f | He owes you a treasure. Read what stands in front of the fireflies.
 goal.2-d.g | The chest is empty. It says so. Do something about that.
 goal.2-d.h | One word on the old board is not finished.
-goal.2-d.i | Twenty friends, and a moon. Close your eyes at the old stem to go on.
+goal.2-d.i | The old stem is for one more round. The path goes on by the lamp.
+goal.2-d.l | They are counting. This time you hide. Any stump will do.
 pic.d2moon | Found.
+pic.d2you | Found, too.
+d2.hide | Now you.
+d2.you | Somebody came looking.
 ```

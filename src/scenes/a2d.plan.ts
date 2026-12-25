@@ -31,9 +31,9 @@ export const SHOTS = {
   /** Two of her, side by side, and the fox between them. */
   twins: { look: [3.75, 1.02, -1.2], yaw: 0, pitch: 8, fov: 24, frame: [6.6, 3.72], parallax: 0.3, tall: { look: [3.75, 1.4, -1.2], frame: [4.6, 6.6] } },
   /** For the game that never ends: the clearing, the hill and the moon in one. */
-  play: { look: [1.6, 3.9, -4.5], yaw: 0, pitch: 10, fov: 24, frame: [24.4, 13.7], parallax: 0.5, tall: { look: [2.6, 5.4, -4.5], frame: [18.6, 28] } },
+  play: { look: [1.6, 3.9, -4.5], yaw: 0, pitch: 10, fov: 24, frame: [24.4, 13.7], parallax: 0.5, near: false, tall: { look: [2.6, 5.4, -4.5], frame: [18.6, 28] } },
   /** The picture for the wall. */
-  moon: { look: [1.6, 5.2, -13], yaw: 0, pitch: 2, fov: 26, frame: [21.6, 12.15], parallax: 0.5, tall: { look: [1.6, 6.4, -13], frame: [18, 27] } },
+  moon: { look: [1.6, 5.2, -13], yaw: 0, pitch: 2, fov: 26, frame: [21.6, 12.15], parallax: 0.5, near: false, tall: { look: [1.6, 6.4, -13], frame: [18, 27] } },
 } satisfies Record<string, Shot> & { main: Shot };
 export type ShotName = keyof typeof SHOTS;
 

@@ -21,4 +21,6 @@ For the language check. place | text | reading | what it says. Lines that are sp
 | Old board | みつけ → みつけた | mitsuketa | found you |
 | Game, counting | ひ ふ み よ い む な や こ と | first sounds | one to ten, as old people count; ten glow-worms |
 
-New since the reading of 20:15: nothing. The three on the bridge are the same words as before, only their places have changed.
+New since the reading of 20:15 (25 December, 00:58): no new words. Two old ones in a new place, please look: (1) もう いいかい？ is said by the twenty when it is HER turn to hide; she does not answer, she never speaks. (2) Her own name plate while she is hidden is one of the disguises of `bamboo.ts`: かため (tortoise), then はたこ, かたさ, ふたね, たしろ in later evenings. He takes the た out and says みつけた！
+
+Before that: nothing new. The three on the bridge are the same words as before, only their places have changed.

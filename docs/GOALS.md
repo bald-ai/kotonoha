@@ -130,7 +130,8 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a2d | `dig` | goal.2-d.f | He owes you a treasure. Read what stands in front of the fireflies. | `stem`, until ほたる says ほる |
 | a2d | `lid` | goal.2-d.g | The chest is empty. It says so. Do something about that. | the chest is there (`dug`), until it says たから |
 | a2d | `board` | goal.2-d.h | One word on the old board is not finished. | `treasure`, until the last plate hangs on the old board |
-| a2d | `round` | goal.2-d.i | Twenty friends, and a moon. Close your eyes at the old stem to go on. | all of them are found (`found`): the game that never ends |
+| a2d | `round` | goal.2-d.i | The old stem is for one more round. The path goes on by the lamp. | all of them are found (`found`): the game that never ends |
+| a2d | `hide` | goal.2-d.l | They are counting. This time you hide. Any stump will do. | all twenty sit on the hill again, until she stands on a stump |
 
 ## II-4 · Where to Breathe
 

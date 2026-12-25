@@ -77,12 +77,17 @@ export function strayTail(g: Geo, word: number): Geo {
 /** The leaf one needs for it. */
 export function looseLeaf(g: Geo, word: number): Geo { const n = 7, wide = [0.002, 0.040, 0.062, 0.068, 0.058, 0.034, 0.002], at = (i: number, e: number): V3 => { const t = i / (n - 1); return [e * wide[i], 0.010 + 0.10 * t - 0.03 * t * t - 0.012 * e * e, 0.06 - 0.17 * t]; }; g.sheet(2, n - 1, (u, v) => at(Math.round(v * (n - 1)), (u - 0.5) * 2), { color: LEAF, kind: 'cloth', word, double: true, line: 'bold' }); return g; }
 
+/** The moon stands behind them: a warm edge, and a little of it everywhere. */
+const MOONLIGHT = 'C *= 1. + uRim * (vec3(.34, .26, .10) + vec3(2.5, 1.9, .9) * pow(1. - max(dot(N, normalize(uEye - W)), 0.), 2.2) * smoothstep(-.3, .5, N.y));';
+
 export type TanukiAct = 'drum' | 'pant' | 'hide' | 'dig' | 'roll' | 'pon' | 'tease' | 'caught' | 'proud' | 'sheepish';
 export class Tanuki extends Folk<TanukiAct> {
+  /** Light of the moon, 0..1, as on his friends (Troop.rim). */ readonly rim = { value: 0 };
   /** How hard each paw is on the belly right now. */
   readonly paws = new Float32Array(2);
   constructor(o: FolkOptions = {}) {
     super('tanuki', B, (r) => { const g = new Geo(171); body(g, r, o.word ?? 0, 1); return g.bake(); }, ACTS as unknown as Clips<never, TanukiAct>);
+    this.body.reskin({ head: 'uniform float uRim;', uniforms: { uRim: this.rim }, surface: MOONLIGHT });
     this.scale = o.scale ?? 1; this.speed = 1.7; this.stride = 0.42; this.spring(11, 0.30, 'x3'); this.spring(8, 0.34, 'x1', 'x2'); this.spring(10, 0.28, 'hat'); this.spring(9, 0.4, 'x4'); this.spring(15, 0.6, 'hips');
   }
   /** One beat: 0 his left paw, 1 his right one. */
@@ -121,21 +126,23 @@ const rig = folkRig(B), at = (n: FJ): string => { const i = rig.id[n] * 3; retur
 const POSE = /* glsl */ `
 { int b = int(bone.x + .5); vec3 q = position, m = normal; float hl = iPose.x, hr = iPose.y, hit = hl + hr, side = 0., h = 0.; float shut = clamp(hit * 1.7, 0., 1.);
   if (${is('x3')}) { vec3 o = vec3(0., .345, .12); q = o + (q - o) * vec3(1. + .16 * hit, 1. - .07 * hit, 1. + .16 * hit); }
+  shut = max(shut, uCover);
   if (${is('eyeL')}) q.y = mix(q.y, .822 + (q.y - .822) * .10, shut); if (${is('eyeR')}) q.y = mix(q.y, .822 + (q.y - .822) * .10, shut);
   if (${is('oh')}) { vec3 o = ${at('oh')}; q = o + (q - o) * (.001 + iPose.w * 1.25); }
   if (${is('hat')}) { q.z -= (q.y - .975) * .5 * hit; }
   if (${is('head', 'eyeL', 'eyeR', 'smile', 'oh', 'hat')}) { vec3 o = ${at('head')}; float c = cos(iPose.z), s = sin(iPose.z), r = (hl - hr) * .14, C = cos(r), S = sin(r); vec3 p = q - o; p = vec3(p.x * C - p.y * S, p.x * S + p.y * C, p.z); p = vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c); q = p + o; m = vec3(m.x, m.y * c - m.z * s, m.y * s + m.z * c); }
   if (${is('armL', 'handL')}) { side = 1.; h = hl; } if (${is('armR', 'handR')}) { side = -1.; h = hr; }
-  if (side != 0.) { vec3 o = vec3(side * .205, .59, .05), d = normalize(mix(vec3(side * .34, -.02, .52), vec3(-side * .30, -.56, .80), h)), y = -d, x = normalize(cross(y, vec3(0., .2, 1.))), z = cross(x, y); q = o + x * (q.x - o.x) + y * (q.y - o.y) * 1.12 + z * (q.z - o.z); m = x * m.x + y * m.y + z * m.z; }
+  if (side != 0.) { vec3 o = vec3(side * .205, .59, .05), d = normalize(mix(mix(vec3(side * .34, -.02, .52), vec3(-side * .30, -.56, .80), h), vec3(-side * .15, .30, .40), uCover)), y = -d, x = normalize(cross(y, vec3(0., .2, 1.))), z = cross(x, y); q = o + x * (q.x - o.x) + y * (q.y - o.y) * 1.12 + z * (q.z - o.z); m = x * m.x + y * m.y + z * m.z; }
   if (${is('legL', 'footL', 'legR', 'footR')}) { vec3 o = vec3(0., .16, .04), p = q - o; q = o + vec3(p.x * 1.25, p.z * .95 + .02, -p.y * 1.05); m = vec3(m.x, m.z, -m.y); }
   q.y -= .055; wp = (instanceMatrix * vec4(q, 1.)).xyz; n = normalize(mat3(instanceMatrix) * m); }`;
 
 /** Up to 21 of them (that is how many fit into one drawing without a buffer being sent). */
 export class Troop {
   /** Light of the moon behind them, 0..1. */ readonly rim = { value: 0 };
+  /** 1 = both paws before the eyes, all of them: they are counting. */ readonly cover = { value: 0 };
   readonly mesh: InstancedMesh; readonly pose: Float32Array; private readonly m: Float32Array; private readonly paw: Float32Array;
   constructor(ctx: SceneCtx, o: { word: number; count: number }) {
-    const g = ctx.geo(173); body(g, rig, o.word, 0.62); const n = o.count, own: WorldMaterialOptions = { inst: true, head: 'uniform float uRim;\n#ifdef TROOP_V\nin vec4 bone; in vec4 iPose;\n#endif', vert: POSE, uniforms: { uRim: this.rim }, surface: 'C *= 1. + uRim * (vec3(.34, .26, .10) + vec3(2.5, 1.9, .9) * pow(1. - max(dot(N, normalize(uEye - W)), 0.), 2.2) * smoothstep(-.3, .5, N.y));' }, m = worldMaterial(own), d = depthMaterial(own);
+    const g = ctx.geo(173); body(g, rig, o.word, 0.62); const n = o.count, own: WorldMaterialOptions = { inst: true, head: 'uniform float uRim; uniform float uCover;\n#ifdef TROOP_V\nin vec4 bone; in vec4 iPose;\n#endif', vert: POSE, uniforms: { uRim: this.rim, uCover: this.cover }, surface: MOONLIGHT }, m = worldMaterial(own), d = depthMaterial(own);
     for (const x of [m, d]) x.vertexShader = x.vertexShader.replace('#ifdef TROOP_V', '#if 1'); m.fragmentShader = m.fragmentShader.replace('#ifdef TROOP_V', '#if 0'); d.fragmentShader = d.fragmentShader.replace('#ifdef TROOP_V', '#if 0');
     const geo = g.bake(), p = new InstancedBufferAttribute(new Float32Array(n * 4), 4); geo.setAttribute('iPose', p);
     this.mesh = ctx.instances(geo, Array.from({ length: n }, (_, i) => ({ at: [0, -3, 0] as V3, scale: 0.01, bright: [1, 0.84, 1.14, 0.93, 1.06][i % 5] })), { material: ctx.own(live(m, ['instanceMatrix', 'iPose'])), depth: ctx.own(live(d, ['instanceMatrix', 'iPose'])) }); this.mesh.frustumCulled = false; this.mesh.name = 'troop';
