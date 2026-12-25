@@ -3,6 +3,8 @@ import { mtof, smooth } from './dsp.ts';
 import type { Studio } from './studio.ts';
 
 const TAU = Math.PI * 2, CUP: [number, number, number][] = [[1, 0, 0.3], [2.71, -7, 0.13], [5.2, -15, 0.06]];
+/** A belly drum at a midi note. */
+const belly = (s: Studio, at: number, midi: number, g: number): Studio => s.modes(at, mtof(midi), [[1, 0, 0.2], [1.59, -7, 0.1], [2.14, -11, 0.07], [2.9, -17, 0.04]], g, 0, 0.7, 0.22, 0.028);
 type Recipe = [takes: number, sec: number, lufs: number, make: (s: Studio, take: number) => void, o?: { send?: number; vary?: number; gap?: number }];
 export const DETOUR_SOUNDS = {
   // ---- a3c: the cat that is poured ----
@@ -24,4 +26,13 @@ export const DETOUR_SOUNDS = {
   kettle: [2, 2.9, -28, (s, k) => { // it has been waiting for this: up, wobble, and the lid jumps
     const up = (t: number): number => 520 * (1 + 0.95 * smooth(t / 1.5)) * (1 + 0.011 * Math.sin(TAU * (5 + 2.4 * t) * t)) * (k ? 1.06 : 1), e = (t: number): number => smooth(t / 0.7) * (1 - smooth((t - 2.25) / 0.35)); s.tone(0, 2.7, up, 0.34, e, -0.1, [-16, -24]); s.tone(0.3, 2.4, (t) => up(t + 0.3) * 1.2, 0.14, (t) => e(t + 0.3), 0.1, [-22]); s.noise(0, 2.7, 'bp', (t) => up(t) * 1.5, 1.4, 0.16, e);
     for (let i = 0; i < 9; i++) s.modes(1.2 + i * 0.125 + s.rng.r(0, 0.03), 1046 * s.rng.r(0.95, 1.05), [[1, 0, 0.06], [2.7, -8, 0.03]], 0.12 + 0.012 * i, 0, 0.2); }, { send: 0.25 }],
+  // ---- a2d: twenty-one tanuki make a sign out of themselves, and fall down again ----
+  stack: [3, 1.2, -29, (s, k) => { const N = [52, 55, 57, 59, 62, 64, 67, 69, 71]; for (let i = 0; i < 9; i++) { const t = 0.02 + 0.115 * i + s.rng.r(0, 0.018); belly(s, t, N[i] + (k === 2 && i > 5 ? -5 : 0), 0.45 + 0.05 * i); s.noise(t - 0.012, 0.05, 'bp', s.rng.r(900, 1500), 0.8, 0.1, [0.004, 0.03]); } }, { send: 0.22, vary: 0 }],
+  tumble: [3, 1.9, -29, (s) => { let t = 0.05; for (let i = 0; i < 13; i++) { belly(s, t, 71 - 1.5 * i + s.rng.r(-1.5, 1.5), 0.6 - 0.025 * i); s.noise(t, 0.12, 'bp', s.rng.r(1800, 3600), 0.8, 0.12, [0.01, 0.08]); t += (0.06 + 0.008 * i) * s.rng.r(0.7, 1.4); } s.noise(0.1, 1.4, 'bp', (u) => 2600 - 900 * u, 0.7, 0.1, (u) => smooth(u / 0.2) * (1 - smooth((u - 0.7) / 0.7))); }, { send: 0.22 }],
+  // ---- a thing that has nothing to give just now says so: opts.why. Soft, four of each; the engine never takes the same one twice in a row ----
+  'answer:asleep': [4, 1.1, -36, (s, k) => { const f = [196, 220, 175, 208][k], d = 0.62 + 0.06 * k; s.noise(0, d, 'bp', (t) => 620 - 260 * (t / d), 1.6, 0.6, (t) => Math.sin((Math.PI * t) / d) ** 1.5); s.tone(0.03, d, (t) => f * (1.04 - 0.1 * (t / d)), 0.16, (t) => Math.sin((Math.PI * t) / d) ** 2, 0, [-10, -20]); if (k > 1) s.tone(d - 0.1, 0.22, (t) => 1100 + 500 * t, 0.03, [0.06, 0.05, 0.1]); }],
+  'answer:dark': [4, 0.9, -35, (s, k) => { const f = [147, 165, 131, 156][k]; s.modes(0, f, [[1, 0, 0.26], [1.72, -7, 0.13], [2.6, -14, 0.07]], 0.7, 0, 2.2); s.noise(0.06, 0.7, 'lp', 420, 0.8, 0.22, (t) => Math.sin((Math.PI * t) / 0.7) ** 2); if (k & 1) s.modes(0.16, f * 1.12, [[1, 0, 0.18], [1.72, -9, 0.08]], 0.3, 0, 2.6); }, { send: 0.6 }],
+  'answer:full': [4, 0.6, -35, (s, k) => { for (const [t, g] of [[0, 1], [0.13 + 0.015 * k, 0.7]]) { s.noise(t, 0.1, 'lp', 640 + 60 * k, 0.7, 0.9 * g, [0.007, 0.065]); s.noise(t + 0.01, 0.12, 'bp', 2900 + 300 * k, 0.8, 0.14 * g, [0.012, 0.08]); } s.modes(0.14, mtof([57, 59, 52, 64][k]), [[1, 0, 0.12], [2.76, -13, 0.04]], 0.2, 0, 1.2); }],
+  'answer:later': [4, 0.7, -35, (s, k) => { const [a, b] = [[71, 69], [76, 71], [69, 64], [76, 69]][k]; for (const [t, m, g] of [[0, a, 0.6], [0.17, b, 0.45]]) s.modes(t, mtof(m), [[1, 0, 0.26], [2.76, -13, 0.08], [5.2, -22, 0.03]], g, 0, 1.3); }], // two notes that go down: B, E and A are at home in every act
+  'answer:no': [4, 0.5, -36, (s, k) => { const m = [64, 69, 71, 57][k]; for (const [t, g] of [[0, 1], [0.075, 0.6], [0.15, 0.35]].slice(0, 2 + (k & 1))) s.noise(t, 0.035, 'bp', 1700 + 250 * k, 1, 0.35 * g, [0.001, 0.022]); s.modes(0.004, mtof(m), [[1, 0, 0.2], [2.4, -14, 0.06]], 0.4, 0, 1.4); }],
 } satisfies Record<string, Recipe>;

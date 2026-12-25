@@ -76,13 +76,12 @@ const VOICE: Record<Voice, [takes: number, sec: number, lufs: number, make: (s: 
 const hit = (n: string, k: number, s: Studio, at: number, g: number): Studio => { const t = HITS[n][2](new Studio(s.sr, HITS[n][0], k * 31 + 5)), o = Math.round(at * s.sr); for (let i = 0; i < t.n && i + o < s.n; i++) { s.l[i + o] += t.l[i] * g; if (s.stereo) s.r[i + o] += t.l[i] * g; } return s; };
 const bell = (lufs: number, sec: number, f: (s: Studio, k: number) => void, takes = 1, send = 0.4): Sound => S(takes, sec, lufs, f, { stereo: true, send, vary: 0, gap: 60 });
 
-type Key = Exclude<Sfx, 'step' | 'land' | 'say' | 'touch'> | `touch:${Touch}` | `step:${Ground}` | `land:${Ground}` | `say:${Voice}`;
+type Key = Exclude<Sfx, 'step' | 'land' | 'say' | 'touch' | 'answer'> | `touch:${Touch}` | `step:${Ground}` | `land:${Ground}` | `say:${Voice}`;
 const each = <K extends string, P extends string>(p: P, o: Record<K, Sound>): Record<`${P}:${K}`, Sound> => Object.fromEntries(Object.entries(o).map(([k, v]) => [`${p}:${k}`, v])) as Record<`${P}:${K}`, Sound>;
 const grounds = Object.keys(FEET) as Ground[];
 
 export const SOUNDS = {
   // who lives around her (life.ts): nobody asks for them by name
-  ...(Object.fromEntries(Object.entries(DETOUR_SOUNDS as Record<string, [number, number, number, (s: Studio, take: number) => void, More?]>).map(([k, [n, sec, lufs, make, o]]) => [k, S(n, sec, lufs, make, o)])) as Record<keyof typeof DETOUR_SOUNDS, Sound>),
   ...(Object.fromEntries(Object.entries(LIFE_SOUNDS).map(([k, [n, sec, lufs, make]]) => [`life:${k}`, S(n, sec, lufs, make, { vary: 0.5, send: 0.2, gap: 0 })])) as Record<string, Sound>),
   ...each('touch', Object.fromEntries((Object.keys(SKIN) as Touch[]).map((t) => [t, S(2, 1.2, -33, SKIN[t], { vary: 0, send: 0.3, gap: 40 })])) as Record<Touch, Sound>),
   ...each('step', Object.fromEntries(grounds.map((g) => [g, S(5, 0.45, g === 'water' ? -34 : g === 'grass' || g === 'paper' ? -38 : -36, (s) => FEET[g](s, 1), { vary: 0.8, gap: 60 })])) as Record<Ground, Sound>),
@@ -158,7 +157,7 @@ export const SOUNDS = {
   fire: S(2, 1.9, -25, (s) => { s.noise(0, 1.2, 'lp', (t) => 180 + 900 * Math.exp(-Math.abs(t - 0.22) / 0.2), 0.9, 1, (t) => smooth(t / 0.2) * Math.exp(-Math.max(0, t - 0.2) / 0.4)); s.noise(0.05, 0.9, 'bp', 1700, 0.7, 0.2, [0.18, 0.6]); crackle(s, 0.12, 1.7, 46, 2300, 1.2, 1.5, [0.1, 1.5]); crackle(s, 0.12, 1.7, 160, 4200, 1, 0.5, [0.1, 1.2]); }, { send: 0.2 }),
   gate: S(1, 4.2, -24, (s) => { creak(s, 0, 1.5, 150, 1); creak(s, 0.25, 1.5, 205, 0.7); s.noise(0.05, 1.9, 'bp', (t) => 150 + 50 * Math.sin(t * 3), 0.7, 0.9, [0.4, 0.8, 0.7]); thump(s, 1.95, 64, 1.1, 0.42); plank(s, 1.95, 118, 0.9, 2.2); s.modes(1.95, 73.4, [[1, 0, 1.9], [1.5, -8, 1.3], [2.02, -9, 0.9], [2.7, -14, 0.6]], 0.45, 0, 5); s.noise(1.97, 0.7, 'bp', 700, 0.7, 0.1, [0.02, 0.6]); }, { send: 0.45, vary: 0 }),
   bolt: S(2, 0.9, -26, (s) => { s.noise(0, 0.36, 'bp', (t) => 520 + 500 * t, 1.6, 0.6, (t) => smooth(t / 0.06) * (0.6 + 0.4 * Math.sin(t * 120)) * (1 - smooth((t - 0.28) / 0.07))); plank(s, 0.36, 150, 1, 1); s.modes(0.38, 430, WOOD, 0.35, 0, 0.7); thump(s, 0.36, 72, 0.6, 0.12); }, { send: 0.3 }),
-  thud: S(3, 0.5, -28, (s) => { thump(s, 0, 66, 1, 0.16); s.noise(0, 0.1, 'lp', 420, 0.8, 0.5, [0.002, 0.07]); }),
+  thud: S(3, 0.5, -28, (s) => { thump(s, 0, 66, 1, 0.16); s.noise(0, 0.1, 'lp', 420, 0.8, 0.68, [0.002, 0.07]); }),
   bell: bell(-21, 9, (s) => s.bell(0, 'bonsho', 45, 0.8), 1, 0.5),
   rin: bell(-26, 5, (s, k) => s.bell(0, 'rin', NOTE[[8, 5, 9, 10][k]], 0.6), 4),
   chime: bell(-33, 2.6, (s) => { let t = 0; for (let i = 0; i < 3 + s.rng.i(4); i++) { s.bell(t, 'furin', s.rng.pick([98, 100, 103, 105, 107]) - 2, 0.35 + 0.4 * s.rng.u(), s.rng.r(-0.6, 0.6)); t += s.rng.r(0.05, 0.42); } }, 4),
@@ -249,6 +248,8 @@ export const SOUNDS = {
   pon: S(3, 0.8, -28.5, (s, k) => { hit('tsuzumi', k, s, 0, 1); }, { send: 0.25 }),
   quack: S(3, 0.4, -31, (s, k) => { const f = [310, 340, 285][k]; for (const [t, d] of [[0, 0.11], [0.15, 0.13]]) s.noise(t, d + 0.03, 'bp', (u) => 1150 - 1800 * u, 3.2, 1.3, [0.01, d - 0.03, 0.03], 0, ((): (() => number) => { let p = 0; return () => { p += (f * (1 - 0.06 * p * 0)) / s.sr; if (p >= 1) { p -= 1; return 3; } return -0.1; }; })()); }),
   whoosh: S(3, 0.7, -30, (s) => { s.noise(0, 0.65, 'bp', (t) => 380 + 1500 * Math.sin((Math.PI * t) / 0.65), 0.9, 0.8, (t) => Math.sin((Math.PI * Math.min(t, 0.65)) / 0.65) ** 2); }, { vary: 1 }),
+  // (last: the grain of a sound depends on its place in this list, and nobody wants the old ones to change)
+  ...(Object.fromEntries(Object.entries(DETOUR_SOUNDS as Record<string, [number, number, number, (s: Studio, take: number) => void, More?]>).map(([k, [n, sec, lufs, make, o]]) => [k, S(n, sec, lufs, make, o)])) as Record<keyof typeof DETOUR_SOUNDS, Sound>),
 } satisfies Record<Key, Sound> as Record<string, Sound>;
 
 // ---- things that go on ----

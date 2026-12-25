@@ -20,6 +20,7 @@ audio.sfx('step', { on: 'snow', pan }); // one sound; pan = -1..1 across the scr
 audio.sfx('say', { who: 'river' });    // little voices without words
 audio.sfx('bell', { far: 0.7, pan: -1, to: 1 }); // far = 0 beside her … 1 at the horizon (duller, softer, more room); to = it moves from pan to there
 audio.touch('wood', pan);              // a thing she clicks. The game does it for every ctx.interact(); say `touch: 'metal'` in the definition if the name does not tell, `touch: false` for silence
+audio.sfx('answer', { why: 'dark', pan }); // a click on something that has nothing to give just now: 'asleep' 'dark' 'full' (her hands) 'later' 'no'. Four of each, never the same twice in a row
 audio.loop('river', 0.8);              // stays on until set to 0 (or until the place ends). It brings its animals along: see "Who lives around her"
 audio.brush(speed, pan);               // every frame while the brush is on the paper, speed 0..1; brush(0) lifts it
 audio.intensity(0.3);                  // 0 calm (writing, reading) … 0.5 normal … 1 excited
@@ -55,7 +56,7 @@ No call ever throws or needs a check first; without sound they do nothing. Hidde
 | `tree` | | before the reveal |
 | `letter` | | the full theme, "at last", when the fox is back: everybody comes in on the turn (31 s: the flight over the world, the last note when the fox lies down), then te-ga-mi three times, then the whole tune for all the names of the credits. `mood('guest')`: somebody comes down the mountain and whistles it along, nearer and nearer. While she reads there is no scene music, only `read(i)` |
 | `home` (`credits`) | | the quiet room, with `loop('clock')` (one koto, not used at the moment) |
-| `nighttrain` | `wait` (default: steam, and the engine hums the leading note) · `ride` (wheels) | cars, `layers(n, 9)`: every car brings a player |
+| `nighttrain` | `wait` (default: steam, and the engine hums the leading note) · `ride` (wheels) · `ring` (after `cue('endless')`: the tune as a round of three voices whose last note leads into its first) | cars, `layers(n, 9)`: every car brings a player |
 | `lostfound` | `waltz` (default) · `cold` (the drawers tick, single notes) · `empty` (ticking and one note) · what the cat is: `flat` brushes, `long` one long note, `wings` plucked, `cup` glass | words |
 | `weather` | `storm` (default) · `clear` (the same drops in A, the key of Act III) | dolls, `layers(n, 8)` |
 | `teahouse` | `now` (default, ます: the tune) · `done` (ました: only its end) · `held` (ません: one note) · `both` (ましょう: two voices). They change at the next bar | words |

@@ -47,6 +47,8 @@ export const CUES = [
   'unfold',     // tail, nose, ear, ear (0, 0.8, 1.6, 2.4 s): the fox is a letter again
   'refold',     // ear, ear, nose, tail, quickly (0, 0.28, 0.56, 0.9 s): it is back
   'delivered',  // the three notes, and at last the fourth
+  'signs',      // II-d, 112 a minute: every 2.14 s one sign of み つ け, 6.43 s た with a hole in it (nearly silent), 8.57 s he hops in: everybody, over at 17 s
+  'endless',    // III-d: clink, and the leading note that hummed all evening goes home (5 s). Then mood('ring')
   'breakfast',  // IV-d: 0 s fifteen cups clink, 1.5 s one long warm chord, everybody in it, ends on the open fifth (12 s)
   'umbrellas',  // III-c: 0 s one pair of wings, 1 to 7 s a wood of them, 9 s the skylight opens, 10.5 s the waltz over the moon, 22.5 s one held note (26 s)
   'blossom',    // IV-4: the tree of words and its forest open: 0 s stone, 2.6 s river, 5.1 s lantern call te-ga-mi, 7.7 s everybody, stands open from 12.9 s, over at 16
@@ -83,7 +85,9 @@ export const SFX = [
   // jokes
   'pof', 'boing', 'pon', 'quack', 'whoosh',
   // the long way round (detours.ts): the lost property office, the tea house
-  'catpour', 'brolly', 'chute', 'slurp', 'crunch', 'spoon', 'hm', 'string', 'ching', 'ratchet', 'kettle',
+  'catpour', 'brolly', 'chute', 'slurp', 'crunch', 'spoon', 'hm', 'string', 'ching', 'ratchet', 'kettle', 'stack', 'tumble',
+  // a click on something that has nothing to give just now: opts.why = 'asleep' | 'dark' | 'full' (her hands) | 'later' | 'no'
+  'answer',
 ] as const;
 export type Sfx = (typeof SFX)[number];
 export type Ground = 'stone' | 'wood' | 'grass' | 'snow' | 'water' | 'leaves' | 'paper';
@@ -94,8 +98,10 @@ export type Voice = 'stone' | 'river' | 'lantern' | 'robot' | 'frog' | 'fox' | '
 export const LOOPS = ['wind', 'river', 'rain', 'fire', 'insects', 'crowd', 'cablecar', 'snow', 'waterfall', 'cicadas', 'crickets', 'birds', 'frogs', 'generator', 'neon', 'clock', 'heart'] as const;
 export type Loop = (typeof LOOPS)[number];
 
+/** Why a thing does not answer with more: it sleeps, it is too dark, her hands are full, not yet, or simply no. */
+export type Why = 'asleep' | 'dark' | 'full' | 'later' | 'no';
 export interface SfxOpts {
-  on?: Ground; who?: Voice; of?: Touch;
+  on?: Ground; who?: Voice; of?: Touch; /** for 'answer': why nothing happens */ why?: Why;
   /** 0..1, default 1. */ gain?: number;
   /** -1 left … 1 right: where the thing is on the screen. */ pan?: number;
   /** 0 = beside her … 1 = across the valley: softer, duller, and more of the room. */ far?: number;
