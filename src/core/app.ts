@@ -428,9 +428,9 @@ export class App {
     if (this.onClick?.(i, -1, -1)) return;
     if (i) { this.use(i); return; }
     // Nothing to use: somebody to greet?
-    if (this.onAsleep?.(-1, -1) || !this.onSomeone || this.rooted) return; const p = this.player; let who: Actor | null = null, far = 2.2;
-    for (const a of this.ctx.actors) { if (!a.greets || !a.visible || this.keeps(a) || Math.abs(a.pos.y - p.pos.y) > 1.5) continue; const dx = a.pos.x - p.pos.x, dz = a.pos.z - p.pos.z, l = len2(dx, dz) - (dx * Math.sin(p.yaw) + dz * Math.cos(p.yaw)) * 0.3; if (l < far) { far = l; who = a; } }
-    if (who) this.onSomeone(who);
+    const p = this.player; let who: Actor | null = null, far = 2.2;
+    if (this.onSomeone && !this.rooted) for (const a of this.ctx.actors) { if (!a.greets || !a.visible || this.keeps(a) || Math.abs(a.pos.y - p.pos.y) > 1.5) continue; const dx = a.pos.x - p.pos.x, dz = a.pos.z - p.pos.z, l = len2(dx, dz) - (dx * Math.sin(p.yaw) + dz * Math.cos(p.yaw)) * 0.3; if (l < far) { far = l; who = a; } }
+    if (who) this.onSomeone!(who); else this.onAsleep?.(-1, -1); // … or something that says why it is not its turn
   }
   /** The player goes there and uses it. */
   use(i: Interactable): Promise<void> { return this.useIt(i); }
