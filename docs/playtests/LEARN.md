@@ -16,8 +16,8 @@ node tools/play.mjs help
 Always with `--name <you>`. The clock of the game only runs while you do something. If the game falls asleep or the machine restarts: the same line with `--go-on`.
 Do not read the source, `docs/` (except README.md and this page), or the logs of others.
 
-One thing the blindfold takes away that a real player has: some signs visibly contain others (two of the same tree in one sign). Under the blindfold they do not look like it. When the game
-puts two leaves together and a new sign comes out, believe what happens, not what it looks like.
+Signs that are made of others show it (a sign made of "person" and "tree" is drawn from the two shapes that person and tree have here). Files before rc6 can not do that: there a put-together
+sign is simply another sign. Believe what happens, not what it looks like, and say in your report which file you played.
 
 ## What you write down
 1. **While you play**, with `note`, in your own words, when it happens: what a sign or a sound might mean and what made you think so. One sentence.
@@ -32,6 +32,10 @@ puts two leaves together and a new sign comes out, believe what happens, not wha
 5. When you meet a sign again in a later place and can read it: `note "READ AGAIN: …"`.
 
 Play like a person at home. Use the notebook if you feel like it, not because of this test, and say when you did.
+
+## The small exam
+At the title of Act II, before you go on: notes closed, look at `/home/claude/playtests/exam1.png`, twelve signs, and write the lines (see below) into your report. Then go on playing. The same signs come again in the
+big exam: that shows what stays.
 
 ## Stop
 At the title of Act III (the cable car), or after 150 minutes of play. `stop`.

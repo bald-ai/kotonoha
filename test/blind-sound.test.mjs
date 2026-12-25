@@ -38,3 +38,12 @@ test('the blindfold in a page: sounds are swapped, English words that look like 
   try { const { blindfold, forPage } = await import('../tools/blindsound.mjs'); blindfold(await forPage(root)); hear([{ type: 'childList', addedNodes: texts }]); } finally { for (const k in was) globalThis[k] = was[k]; }
   assert.deepEqual(texts.map((t) => t.data), ['to', 'so', sounds.encode('Tegami'), 'me', sounds.encode('te'), sounds.encode('to'), 'mountain', sounds.encode('ga'), 'Kotonoha']);
 });
+test('signs made of two show the blind shapes of their parts, in the seats of the true ones', async () => {
+  const was = globalThis.location; globalThis.location = { hash: '#blind=7', search: '', href: 'file:///x#blind=7' };
+  try {
+    const { load } = await import('./_load.mjs'), { blindfoldInk, isComposed, glyph, blindPicture } = await load('test/_blind-entry.ts'), n = (c) => glyph(c).strokes.length, real = n('休');
+    assert.equal(real, 6); const parts = Object.fromEntries([...'人木日月女子門口耳田力'].map((c) => [c, glyph(blindPicture(c)).strokes.length])); blindfoldInk();
+    for (const [c, ...p] of ['休人木', '林木木', '森木木木', '明日月', '好女子', '男田力', '問門口', '聞門耳'].map((x) => [...x])) { assert.ok(isComposed(c), c); assert.equal(n(c), p.reduce((k, x) => k + parts[x], 0), `${c} is drawn from ${p.join(' and ')}`); assert.deepEqual(glyph(c).components.map((x) => (p.includes(x.orig) ? x.orig : x.el)), p); for (const x of glyph(c).components) assert.ok(x.box.every((v) => v > -0.05 && v < 1.05)); }
+    for (const c of '山川木人花言') assert.ok(!isComposed(c), c);
+  } finally { if (was === undefined) delete globalThis.location; else globalThis.location = was; }
+});

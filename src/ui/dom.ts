@@ -1,5 +1,7 @@
 /** Small helpers for building the interface. No framework: elements are made once and moved with transform and opacity. */
-import { shownText } from '../core/blind';
+import { isBlind, shownText } from '../core/blind';
+import { isComposed } from '../ink/blindfold';
+import { inkGlyph } from './brush';
 
 type Kid = Node | string | null | undefined | false;
 
@@ -28,7 +30,9 @@ export function verse(text: string, cls = '', most = 34): HTMLSpanElement {
   const box = el('span', cls); for (const l of lines) { const w = words(l); w.className = 'line'; box.append(w); } return box;
 }
 /** Japanese text, set in the pencil hand (shapes for learners). Goes through the blindfold table. */
-export function ja(text: string, cls = '', tag: 'span' | 'div' | 'b' = 'span'): HTMLElement { const e = el(tag, `ja ${cls}`.trim(), shownText(text)); e.lang = 'ja'; return e; }
+export function ja(text: string, cls = '', tag: 'span' | 'div' | 'b' = 'span'): HTMLElement { const e = el(tag, `ja ${cls}`.trim()); if (isBlind() && [...text].some(isComposed)) for (const c of text) e.append(isComposed(c) ? painted(c) : shownText(c)); else e.append(shownText(text)); e.lang = 'ja'; return e; }
+/** Blindfold only: a sign that no font has, as large as the letters beside it. */
+const painted = (c: string): HTMLElement => { const g = inkGlyph(c, 48); g.style.width = g.style.height = '1.24em'; g.style.margin = '-.12em'; return g; };
 
 const NS = 'http://www.w3.org/2000/svg';
 export function svg(viewBox: string, inner: string, cls = ''): SVGSVGElement {

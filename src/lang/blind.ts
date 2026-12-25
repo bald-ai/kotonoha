@@ -7,7 +7,7 @@
  * Structure that a real player can see is kept:
  * - signs that take raindrops ゛ stay among themselves, so か and が are still "the same sign, with and without drops"
  * - small signs follow their big ones (や → よ, so ゃ → ょ)
- * - a kanji built from parts is drawn from the blind shapes of its parts, in the same layout (blindParts), so 林 still shows
+ * - a kanji built from parts is drawn from the blind shapes of its parts, in the same seats (src/ink/blindfold.ts), so 林 still shows
  *   twice whatever 木 shows
  *
  * Where the shape itself is the clue (the mountain that IS 山), pass exact = true: those puzzles are judged separately.
@@ -109,6 +109,9 @@ const COMPOSITE_NEXT: ReadonlyMap<string, string> = (() => {
   }
   return m;
 })();
+
+/** The other picture for a small picture (木 -> 口); null for everything that is no single picture. */
+export const blindPicture = (ch: string): string | null => KANJI_NEXT.get(ch) ?? null;
 
 /** The character to draw instead of `ch`. Always one printable character of the same script. */
 export function blindGlyph(ch: string, exact = false): string {

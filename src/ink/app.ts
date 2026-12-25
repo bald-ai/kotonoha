@@ -5,7 +5,7 @@
 import type { IUniform, Vector2, Vector3 } from 'three';
 import { audio } from '../audio/index.ts';
 import type { App } from '../core/app';
-import { shown } from '../core/blind';
+import { blindfoldInk } from './blindfold';
 import { bus } from '../core/events';
 import type { SceneCtx } from '../core/scene';
 import { rgb } from '../kit/geo';
@@ -75,7 +75,7 @@ export class Ink {
     const gpu = new InkGpu(p.lean);
     this.painter = new InkPainter(gpu); p.guests.push(this.painter.material);
     this.atlas = new InkAtlas(this.painter);
-    setGlyphSwap(shown); // blindfold build
+    blindfoldInk();
     this.depth = { // read through getters: the pipeline replaces its targets when the window changes
       tDepth: { get value() { return p.depth; }, set value(_) { /* not ours */ } },
       uUse: { value: p.use }, uScreen: { value: p.screen },

@@ -67,7 +67,7 @@ const listeners = new Set<() => void>();
 export function glyph(char: string): GlyphDef { return load(swap ? swap(char) : char); }
 
 /** A small drawing of our own under a private name (U+E000 …), so that it can be written, shown and melted like any sign. See game/doodles.ts. */
-export function addDrawing(name: string, strokes: StrokeDef[]): void { cache.set(name, { char: name, strokes, components: [] }); }
+export function addDrawing(name: string, strokes: StrokeDef[], components: Component[] = []): void { cache.set(name, { char: name, strokes, components }); }
 
 function load(char: string): GlyphDef {
   const hit = cache.get(char);
