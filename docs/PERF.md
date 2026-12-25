@@ -4,7 +4,7 @@ Kept by the performance lead. Date, commit, command, before → after; what is n
 
 ## Main beside rc2 and rc5 (25 December, 05:37 to 06:44)
 
-What a finished picture costs, painted by Mesa on one thread at 1920x1080, processor time, the cheapest of four pictures. Main and rc2: two rounds and more, main first at a73dcbb1 (lights, answers, colour in Act III), then at 615b379e (word in the hand, I-D too: same triangles, same draw calls). rc5: one round only, so its numbers may be too high. The machine was busy (load 14 to 28) and single runs wavered by up to 40 %; the lowest one counts, because a busy machine only ever adds. No real graphics card has been measured. The limit is 1.25 times rc2.
+What a finished picture costs, painted by Mesa on one thread at 1920x1080, processor time, the cheapest of four pictures. Main and rc2: two rounds and more, main first at a73dcbb1 (lights, answers, colour in Act III), then at 615b379e (word in the hand, I-D too: same triangles, same draw calls). rc5: one round only, so its numbers may be too high. The machine was busy (load 14 to 28) and single runs lay up to half above the lowest; the lowest one counts, because a busy machine only ever adds. No real graphics card has been measured. The limit is 1.25 times rc2.
 
 | place | rc2, ms blank / colour | rc5 | main | main : rc2 | rc5 : rc2 | draw calls in Chrome, rc2 → main | bytes per picture in Chrome, rc2 → main |
 |---|---|---|---|---|---|---|---|
