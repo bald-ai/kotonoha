@@ -39,6 +39,7 @@ export class Chute {
 
   async build(): Promise<void> {
     const { ctx } = this.p, ids = LOST_THINGS.map((t) => t.id); for (let k = 0; k < ids.length; k += ROOM) { const part = ids.slice(k, k + ROOM), g = new Goods(ctx, part, () => 63, 310 + k, { pairs: true, wide: 1.9, tall: 1.25, giant: [P.counterH, 1.55] }); g.mesh.visible = false; g.stiff = 17; part.forEach((id, i) => { g.list[i].on = false; this.item.set(id, { g, i }); }); this.goods.push(g); await ctx.breathe(); }
+    { const g = new Goods(ctx, ['mine'], () => 63, 360, { pairs: true, wide: 1.9, tall: 1.25, giant: [P.counterH, 1.55] }); g.mesh.visible = false; g.stiff = 17; g.list[0].on = false; this.item.set('mine', { g, i: 0 }); this.goods.push(g); }
     // ten stamps of stone: a block, a knob. The sign stands on the front, because the print is under it
     const s = ctx.geo(320); s.paint({ word: 63 }); s.box(0.25, 0.27, 0.17, { color: INK.slate, bevel: 0.022, line: 'use' }); s.lathe([[0.075, 0.27], [0.06, 0.30], [0.05, 0.33], [0.075, 0.37], [0.07, 0.41], [0, 0.43]], { sides: 10, color: '#4a4e57' }); this.stamps = ctx.instances(s, ALL.map((_, i) => ({ at: this.seat(i) })), { live: true, shadow: false }); this.stamps.visible = false; this.stamps.frustumCulled = false;
     // the board with the tag: its name, as the lantern people write it, and 一 with a hollow
@@ -56,16 +57,16 @@ export class Chute {
 
   /** The evening begins, or goes on where it stopped. */
   begin(live: boolean): void {
-    const S = this.save, { ctx } = this.p; if (!S.seed) { S.seed = 1 + Math.floor((game.app.time ?? 1) * 1000) % 100000; store.touch(); } this.order = evening(S.seed); this.on = true; for (const g of this.goods) g.mesh.visible = true; this.stamps.visible = true; this.board.visible = true; this.glyphs.setOpacity(this.numeral, 0); for (let i = 0; i < S.lit; i++) this.sky.lit(this.house(i), 1); if (live) { this.busy = true; void ctx.wait(1.6).then(() => { this.play.toy = 40; void this.p.ctx.player.walkTo([4.15, 0, 0.35], { face: [6, -1] }); void this.p.beru.walkTo([1.5, 0, 1.25], { speed: 1.7 }).then(() => this.p.beru.walkTo([6.8, 0, 1.25], { speed: 1.7 })).then(() => this.p.beru.walkTo(P.beruCounter, { speed: 1.4, face: -0.6 })); return ctx.wait(1.4); }).then(() => { void this.p.g.tell('d3c.next'); return this.next(); }); } else void this.next(true);
+    const S = this.save, { ctx } = this.p; if (!S.seed) { S.seed = 1 + Math.floor((game.app.time ?? 1) * 1000) % 100000; store.touch(); } this.order = evening(S.seed); this.on = true; for (const g of this.goods) g.mesh.visible = true; this.stamps.visible = true; this.board.visible = true; this.glyphs.setOpacity(this.numeral, 0); for (let i = 0; i < S.lit; i++) this.sky.lit(this.house(i), 1); if (live) { this.busy = true; void ctx.wait(1.6).then(() => { this.play.toy = 40; void this.p.ctx.player.walkTo([4.15, 0, 0.35], { face: [6, -1] }); void this.p.beru.walkTo([1.5, 0, 1.25], { speed: 1.7 }).then(() => this.p.beru.walkTo([6.8, 0, 1.25], { speed: 1.7 })).then(() => this.p.beru.walkTo(P.beruCounter, { speed: 1.4, face: -0.6 })); return ctx.wait(1.4); }).then(() => { void this.p.g.tell(this.play.is('mine') ? 'd3c.next' : 'd3c.mine1'); return this.next(); }); } else void this.next(true);
   }
   /** The windows do not light up from left to right, as in a row of buttons, but here and there, as in a valley. */
   private house(i: number): number { return (i * 17 + 5) % HOUSES.length; }
 
   private async next(quick = false): Promise<void> {
-    const S = this.save, { ctx, hall, g } = this.p; if (S.n >= this.order.length) { await this.finish(); return; } this.busy = true; this.tried = 0;
-    const k = NEW_AFTER.indexOf(S.n as never); if (k >= 0 && !this.have.includes(LATER[k])) { await this.present(LATER[k]); } while (missing(this.order[S.n], this.have)) await this.present(missing(this.order[S.n], this.have)!);
-    this.id = this.order[S.n]; const it = this.item.get(this.id)!, l = it.g.list[it.i], F = P.flap; this.now = it; it.g.count(it.i, null, false); l.on = true; l.free = false; l.roll = 0; const S0 = 1.32; it.g.put(it.i, quick ? AT : [F[0], F[1] - 0.45, F[2] + 0.1], 0, S0); if (!quick) { audio.sfx('chute'); void ctx.tween(0.35, (q) => { hall.flap.rotation.x = -1.2 * Math.sin(q * Math.PI); }); await ctx.tween(0.55, (q) => { l.pos[0] = F[0] + (AT[0] - 1.1 - F[0]) * q; l.pos[1] = F[1] - 0.45 + (AT[1] - F[1] + 0.45) * Math.min(1, q * 1.1); l.pos[2] = F[2] + 0.1 + (AT[2] - F[2] - 0.1) * q; l.roll = 0.25 * (1 - q); }, ease.in); audio.sfx('thud'); await ctx.tween(0.4, (q) => { l.pos[0] = AT[0] - 1.1 + 1.1 * q; l.pos[1] = AT[1] + 0.10 * Math.sin(q * Math.PI); l.roll = -0.12 * Math.sin(q * Math.PI * 2); }, ease.out); }
-    this.write(lost(this.id).kata); this.busy = false; this.idle = 0; void g; void quick;
+    const S = this.save, { ctx, hall, g } = this.p; const own = !this.play.is('mine'); if (S.n >= this.order.length && !own) { await this.finish(); return; } this.busy = true; this.tried = 0;
+    const k = own ? -1 : NEW_AFTER.indexOf(S.n as never); if (k >= 0 && !this.have.includes(LATER[k])) { await this.present(LATER[k]); } while (!own && missing(this.order[S.n], this.have)) await this.present(missing(this.order[S.n], this.have)!);
+    this.id = own ? 'mine' : this.order[S.n]; const it = this.item.get(this.id)!, l = it.g.list[it.i], F = P.flap; this.now = it; it.g.count(it.i, null, false); l.on = true; l.free = false; l.roll = 0; const S0 = 1.32; it.g.put(it.i, quick ? AT : [F[0], F[1] - 0.45, F[2] + 0.1], 0, S0); if (!quick) { audio.sfx('chute'); void ctx.tween(0.35, (q) => { hall.flap.rotation.x = -1.2 * Math.sin(q * Math.PI); }); await ctx.tween(0.55, (q) => { l.pos[0] = F[0] + (AT[0] - 1.1 - F[0]) * q; l.pos[1] = F[1] - 0.45 + (AT[1] - F[1] + 0.45) * Math.min(1, q * 1.1); l.pos[2] = F[2] + 0.1 + (AT[2] - F[2] - 0.1) * q; l.roll = 0.25 * (1 - q); }, ease.in); audio.sfx('thud'); await ctx.tween(0.4, (q) => { l.pos[0] = AT[0] - 1.1 + 1.1 * q; l.pos[1] = AT[1] + 0.10 * Math.sin(q * Math.PI); l.roll = -0.12 * Math.sin(q * Math.PI * 2); }, ease.out); }
+    this.write(own ? '' : lost(this.id).kata); this.busy = false; this.idle = 0; void g; void quick;
   }
   /** Its name on the board: she can read that, too. */
   private write(kata: string): void { const c = [...kata], s = Math.min(0.19, 1.2 / c.length); this.name.forEach((i, k) => { const on = k < c.length; if (on) { this.glyphs.setChar(i, c[k]); this.glyphs.place(i, [TAG[0] + (k - (c.length - 1) / 2) * s * 0.98, TAG[1] + 0.29, TAG[2] + 0.04], undefined, s); } this.glyphs.setOpacity(i, on ? 1 : 0); }); this.glyphs.setOpacity(this.numeral, 1); this.glyphs.setOpacity(this.print, 0); }
@@ -76,10 +77,14 @@ export class Chute {
 
   /** Tok. */
   private async stamp(i: number): Promise<void> {
-    const it = this.now; if (!it || this.busy) return; this.busy = true; const { ctx, g } = this.p, sign = ALL[i]; this.idle = 0; this.tried++; this.play.toy = 40; { const h = this.p.ctx.player; if (h.pos.x < 3 && !h.walking) void h.walkTo([4.15, 0, 0.35], { face: [6, -1] }); }
+    const it = this.now; if (!it || this.busy) return; this.busy = true; const { ctx, g } = this.p, sign = ALL[i]; this.idle = 0; this.tried++; this.play.toy = 40; { const h = this.p.ctx.player; if (h.pos.x < 3 && !h.walking && !this.play.mine.perch) void h.walkTo([4.15, 0, 0.35], { face: [6, -1] }); }
     await ctx.tween(0.17, (k) => { this.go[i] = k; }, ease.out); audio.sfx('tok'); audio.sfx('stamp', { gain: 0.7 }); ctx.cam.shake?.(0.02, 0.12); this.glyphs.setChar(this.print, sign); this.glyphs.setOpacity(this.print, 1); void ctx.tween(0.2, (k) => { this.go[i] = 1 - k; }, ease.inOut); void ctx.tween(0.22, (k) => { this.glyphs.place(this.print, [TAG[0] + 0.32, TAG[1] - 0.16, TAG[2] + 0.04], undefined, 0.36 * (1.6 - 0.6 * k)); }, ease.back);
     if (!game.lex.knows(sign)) game.confirm([sign], `${g.place}:chute`, [TAG[0] + 0.3, TAG[1], TAG[2]]); const l = it.g.list[it.i]; it.g.count(it.i, sign); puff(ctx, [l.pos[0], l.pos[1] + 0.15, l.pos[2] + 0.2], 0.6); this.play.call(sign); audio.sfx(({ 枚: 'flutter', 本: 'boing', 羽: 'wings', 杯: 'plip', 匹: 'pop', 人: 'pof', 台: 'whirr', 冊: 'page', 足: 'pon', 頭: 'thud' } as const)[sign]); if (sign === '頭') ctx.cam.shake?.(0.12, 0.3);
-    if (right(this.id, sign)) { await ctx.wait(1.05); await this.home(it, sign); } else { const n = ++this.told; void ctx.wait(1.25).then(() => { if (n === this.told && this.now === it) void this.p.beru.play(sign === '人' && this.tried % 2 === 0 ? 'bow' : SEES[sign]); }); await ctx.wait(0.35); this.busy = false; }
+    if (this.id === 'mine' ? sign === '本' : right(this.id, sign)) { await ctx.wait(1.05); await (this.id === 'mine' ? this.hers(it) : this.home(it, sign)); } else { const n = ++this.told; void ctx.wait(1.25).then(() => { if (n === this.told && this.now === it) void this.p.beru.play(sign === '人' && this.tried % 2 === 0 ? 'bow' : SEES[sign]); }); await ctx.wait(0.35); this.busy = false; }
+  }
+  /** This one knows the way, too. It is not far. */
+  private async hers(it: Item): Promise<void> {
+    const l = it.g.list[it.i], at: V3 = [l.pos[0], l.pos[1], l.pos[2]]; this.now = null; it.g.count(it.i, null); this.glyphs.setOpacity(this.numeral, 0); this.glyphs.setOpacity(this.print, 0); await this.p.ctx.wait(0.25); l.on = false; await this.play.act(() => this.play.mine.give(at)); void this.p.g.tell('d3c.next'); await this.next();
   }
   /** It remembers where it belongs. */
   private async home(it: Item, sign: Stamp): Promise<void> {
@@ -101,6 +106,6 @@ export class Chute {
     for (let i = 0; i < ALL.length; i++) { const s = this.seats[i], k = this.go[i], on = have.includes(ALL[i]) ? 1 : 0, x = s[0] + (TAG[0] + 0.32 - s[0]) * k, y = s[1] + (TAG[1] - 0.30 - s[1]) * k + 0.45 * Math.sin(Math.min(1, k) * Math.PI) + (this.idle > 14 ? 0.03 * Math.max(0, Math.sin(T * 5 - i * 0.7)) : 0), z = s[2] + (TAG[2] + 0.14 - s[2]) * k; m4.compose(pos.set(x, y, z), q4.identity(), scl.setScalar(Math.max(0.0001, on))); m4.toArray(a, i * 16); R[0] = x; R[1] = y + 0.135; R[2] = z + 0.092; R[3] = 0.21; R[4] = R[5] = R[6] = 0; R[7] = 1; this.glyphs.put(this.face[i], R); if (this.shown[i] !== on) { this.shown[i] = on; this.glyphs.setOpacity(this.face[i], on); } }
   }
   private readonly seats = ALL.map((_, i) => this.seat(i)); private readonly shown = new Float32Array(ALL.length).fill(-1);
-  report(): unknown { return { busy: this.busy && this.on, on: this.on, thing: this.id, n: this.save.n, lit: this.save.lit, have: this.save.have, right: this.now ? lost(this.id).right : [] }; }
+  report(): unknown { return { busy: this.busy && this.on, on: this.on, thing: this.id, n: this.save.n, lit: this.save.lit, have: this.save.have, right: !this.now ? [] : this.id === 'mine' ? ['本'] : lost(this.id).right }; }
 }
 export { curve };

@@ -25,6 +25,7 @@ import { LG, SLOTS, type Hall } from './a3c.hall';
 import { countable, Morph, SELF, SHAPES } from './a3c.her';
 import type { Out } from './a3c.out';
 import { C, G1, LEDGE, P, spawns, WALK, WORDS } from './a3c.plan';
+import type { Mine } from './a3c.mine';
 import type { Rabbit, RabbitAct } from './a3c.rabbit';
 import type { Goods } from './a3c.shapes';
 import type { Sky } from './a3c.sky';
@@ -51,6 +52,11 @@ export class Play {
   is(f: string): boolean { return this.p.g.is(f); }
   mark(f: string): void { this.p.g.mark(f); }
   get inside(): boolean { return this.her.pos.x > -20; }
+  /** Her own umbrella (a3c.mine.ts). */ mine!: Mine;
+  /** For the reward: a scene, herself, a picture. */
+  act(f: () => Promise<void>): Promise<void> { return this.scene(f); }
+  self(): void { this.herself(); }
+  view2(shot: string, s: number): Promise<void> { return this.show(shot, s); }
   /** What stands between her and the end. */
   need(): Need | null { return !this.is('in') ? 'door' : !this.inside && !this.is('over') ? 'enter' : !this.is('over') ? 'over' : !this.is('handle') ? 'pour' : !this.is('up') ? 'up' : !this.is('staff') ? 'staff' : !this.is('flown') ? 'fly' : !this.is('one') ? 'one' : !this.is('two') ? 'two' : !this.is('end') ? 'cat' : null; }
 
@@ -80,7 +86,7 @@ export class Play {
     ctx.interact({ id: 'door', at: [P.door[0], 1.1, P.door[2] + 0.1], r: 0.9, stand: [P.door[0], -0.65], label: '', when: () => !this.inside && !this.busy, use: () => this.door() });
     ctx.interact({ id: 'back', at: [P.inDoor[0], 1.0, P.inDoor[2]], r: 0.7, stand: [-9.0, 0.7], when: () => this.inside && this.her.pos.y < 1 && !this.busy, use: () => this.goOut() });
     ctx.interact({ id: 'path', at: [-42.0, 0.6, 1.2], r: 0.9, stand: [-41.6, 1.2], when: () => !this.inside && !this.is('end') && !this.busy, use: () => { void g.turnBack(); } });
-    ctx.interact({ id: 'exit', at: [P.outDoor[0], 1.0, P.outDoor[2]], r: 0.8, stand: [9.0, 0.7], when: () => this.is('end') && this.her.pos.y < 1 && !this.busy, use: () => this.leave() });
+    ctx.interact({ id: 'exit', at: [P.outDoor[0], 1.0, P.outDoor[2]], r: 0.8, stand: [9.0, 0.7], when: () => this.is('end') && (this.her.pos.y < 1 || !!this.mine.perch) && !this.busy, use: async () => { if (this.mine.perch) await this.mine.float('floor'); await this.leave(); } });
     ctx.interact({ id: 'bunny', at: { pos: this.p.rabbit.pos }, lift: 0.5, r: 0.55, priority: 0.5, stand: [5.9, -1.75], when: () => this.inside && !this.busy && this.tagRabbit.stamp === '羽' && this.is('handle') && !this.is('up'), use: () => this.ride() });
     const climb = (id: string, x: number, low: V3, high: V3, when: () => boolean): void => { ctx.interact({ id, at: [x, 2.7, -0.95], r: 0.62, remote: true, when: () => this.inside && !this.busy && this.her.pos.y < 5 && when(), use: async () => { await this.her.walkTo(this.her.pos.y < 2 ? high : low); } }); };
     climb('ladder', P.ladder[0], [P.ladder[0], 0, 0.2], [P.ladder[0] + 0.9, G1, -1.7], () => true); climb('rope', P.rope[0], [P.rope[0], 0, 0.2], [P.rope[0] - 1.2, G1, -1.7], () => this.is('over'));
@@ -349,14 +355,14 @@ export class Play {
   /** The page may be closed at any moment, also between two floors: she never wakes up where no way leads on. */
   private stranded(): void {
     if (!this.inside) return; const y = this.her.pos.y, to = (n: keyof typeof spawns): void => { this.her.place(spawns[n].at, spawns[n].yaw * Math.PI / 180); };
-    if (this.is('flown')) { if (y > 6) to('middle'); } else if (this.is('up')) { if (y < 6) to('roof'); } else if (y > 6) to('right'); else if (this.gapped() && !this.bridge.on) to(this.is('over') ? 'right' : 'left');
+    if (this.is('flown')) { if (y > 1 && !(Math.abs(y - G1) < 0.1 && Math.abs(this.her.pos.x) > 2.6 && this.her.pos.z > -3)) to('middle'); } else if (this.is('up')) { if (y < 6) to('roof'); } else if (y > 6) to('right'); else if (this.gapped() && !this.bridge.on) to(this.is('over') ? 'right' : 'left');
   }
   private catHomeNow(): void { const h = this.catHome, { cats } = this.p; if (!cats.shape) { cats.place(h.at, h.yaw); cats.cat.pose(h.pose); } }
 
   // ───────────────────────────────────────── every frame
 
   private pick(): string {
-    const p = this.her.pos; if (p.x < -20) return 'out'; if (p.y > 6.5) return 'roof'; if (p.y > 3) return !this.is('over') ? 'gap' : !this.is('handle') ? 'pipe' : p.x < 1 ? 'gap' : 'right';
+    const p = this.her.pos, up = this.mine?.perch; if (p.x < -20) return 'out'; if (up) return up === 'ledge' ? 'roof' : up; if (p.y > 6.5) return 'roof'; if (p.y > 3) return !this.is('over') ? 'gap' : !this.is('handle') ? 'pipe' : p.x < 1 ? 'gap' : 'right';
     if (this.is('flown')) return this.is('end') ? (this.toy > 0 || p.x > 3.4 ? 'counter' : 'main') : this.is('two') ? 'end' : 'one'; return this.is('handle') ? 'main' : this.is('page') ? 'low' : 'main';
   }
   update(dt: number): void {

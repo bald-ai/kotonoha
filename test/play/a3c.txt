@@ -26,6 +26,14 @@ wait 6
 use stamp:枚
 use stamp:羽
 use stamp:本
-wait 5
+until mine
+wait 4
+use f:window
+wait 3
+use f:boat
+wait 3
+use stamp:枚
+use f:down
+wait 2
 use exit
 expect left
