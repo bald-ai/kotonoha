@@ -72,7 +72,7 @@ export function steps(b, { film = false, touch = false } = {}) {
   };
   /** A point on the screen where the pointer really is on this thing. */
   b.spot = async (id) => {
-    for (let tries = 0, aims = 0, naps = 0, tapped = false; tries < 14; tries++) {
+    let last = 1e9, turnd = -1; for (let tries = 0, aims = 0, naps = 0, tapped = false; tries < 14; tries++) {
       const s0 = await st(), i = s0.items.find((x) => x.id === id);
       if (!i) throw new Stuck(`there is no "${id}" here. Things: ${s0.items.filter((x) => x.active).map((x) => x.id).join(' ')}`);
       if (!i.active) { await step(1); if (naps++ < 45) tries--; /* a film may still be going on; a person waits, too */ else throw new Stuck(`"${id}" is not active`); continue; }
@@ -92,7 +92,8 @@ export function steps(b, { film = false, touch = false } = {}) {
       if (s0.near > 0.05 && aims++ < 5 && Number.isFinite(i.x)) { await b.move(Math.max(3, Math.min(W - 3, i.x)), Math.max(3, Math.min(H - 3, i.y))); await step(0.5); tries--; continue; }
       // Not in the picture: walk in that direction. She clicks on the ground there, not on her bag and not on some other thing that happens to lie on the way.
       const x0 = Math.max(40, Math.min(W - 40, i.x)), y0 = Math.max(60, Math.min(H - 60, i.y)); let at = [x0, y0];
-      for (let k = (tries % 4) * 0.12; k < 1; k += 0.12) { const x = x0 + (W / 2 - x0) * k, y = y0 + (H * 0.7 - y0) * k, hit = await b.top(x, y); if (!hit.dom && !hit.id) { at = [x, y]; break; } }
+      const gap = i.world ? Math.hypot(i.world[0] - s0.player.at[0], i.world[2] - s0.player.at[2]) : 0; if (gap < last - 0.4) { last = gap; if (s0.player.walking) { await step(0.8); tries--; continue; } } else if (gap) turnd++; last = Math.min(last, gap || last); /* she is on her way: let her walk */
+      for (let k = (turnd % 4) * 0.12; k < 1; k += 0.12) { const x = x0 + (W / 2 - x0) * k, y = y0 + (H * 0.7 - y0) * k, hit = await b.top(x, y); if (!hit.dom && !hit.id) { at = [x, y]; break; } }
       await b.tap(...at); await step(1.2);
     }
     throw new Stuck(`"${id}" never came into the picture`);
