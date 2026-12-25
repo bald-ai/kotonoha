@@ -226,7 +226,7 @@ export class Play {
   }
 
   // ═══════════════════════════════════════════════════════════════ 2: a cloud that carries one person, not gladly
-  private async tooHigh(): Promise<void> { const { ctx, g, her } = this; void her.play('lookup' as never); audio.sfx('creak', { gain: 0.5 }); fx?.dust([AT.foot[0], UP - 0.5, HOUSE.front + 0.3], 'ground', { size: 0.3, n: 4 }); void g.tell('d5.high'); await ctx.wait(1.2); her.settle('stand'); }
+  private async tooHigh(): Promise<void> { const { ctx, g, her } = this; her.settle('lookup'); audio.sfx('creak', { gain: 0.5 }); fx?.dust([AT.foot[0], UP - 0.5, HOUSE.front + 0.3], 'ground', { size: 0.3, n: 4 }); void g.tell('d5.high'); await ctx.wait(1.2); her.settle('stand'); }
   private async ride(): Promise<void> {
     const { ctx, g, her, w } = this; if (this.is('up')) { w.poke(); audio.sfx('pof', { gain: 0.3, pitch: 6 }); void her.play('pat'); await ctx.wait(0.5); return; } if (this.riding) return; this.riding = true; this.busy = true; this.hands = false;
     await ctx.cutscene(async () => {
@@ -261,7 +261,7 @@ export class Play {
       void ctx.cam.play('room', 1.8); w.floor = F[1] + 0.7; w.goto([F[0], F[1] + 1.75, F[2] - 0.35]); void her.turnTo([F[0], F[2]]); await w.arrives(2.5); audio.sfx('scorch'); audio.sfx('melt', { delay: 0.4 }); for (let i = 0; i < 6; i++) void ctx.wait(i * 0.22).then(() => { fx?.smoke([F[0] - 0.55 + i * 0.22, F[1] + 0.8, F[2] + 0.2], { size: 0.65, n: 1 }); }); await ctx.tween(2.4, (k) => { drum.heat = 1 - k; drum.snow = Math.max(0, k * 1.5 - 0.5); }); drum.snow = 1; audio.hush(0.25, 0.3); await ctx.wait(0.5); audio.sfx('right', { gain: 0.5 }); audio.cue('word'); g.confirm('雪', 'drum', { at: [F[0], F[1] + 1.5, F[2]] }); void ctx.name('雪', F, { seconds: 2.0, reach: 9 }); void ctx.tween(1.6, (k) => { this.candle.power = k; }); audio.sfx('light', { gain: 0.4, delay: 0.5 }); w.goto(null); await ctx.wait(1.0);
       // the blanket stops trembling. Somebody looks out
       void ctx.tween(1.2, (k) => { this.tremble = 1 - 0.95 * k; }); await ctx.wait(1.2); this.peek(true); audio.sfx('say', { who: 'child', pitch: 5, gain: 0.5 }); await ctx.wait(1.6); audio.hush(1, 1); g.mark('cool'); await this.roll(true);
-    }, { skip: true }); drum.heat = 0; drum.snow = 1; this.candle.power = 1; audio.hush(1, 0.3); this.tremble = 0.5; this.peek(false); g.mark('cool'); w.goto(null); void ctx.cam.play('house', 1.4); this.free();
+    }, { skip: true }); drum.heat = 0; drum.snow = 1; this.candle.power = 1; audio.hush(1, 0.3); this.tremble = 0.5; this.her.settle('stand'); this.peek(false); g.mark('cool'); w.goto(null); void ctx.cam.play('house', 1.4); this.free();
   }
   /** Out of the blanket, or back under it. */
   private peek(on: boolean): void { const G = this.goro; if (on === G.visible) return; G.visible = on; if (on) { G.place([...AT.sit], 0); G.settle('sit'); void G.play('peek'); this.lump.scale.set(1, 0.55, 1); this.lump.position.y = UP + 0.46; } else { this.lump.scale.set(1, 1, 1); this.lump.position.y = UP + 0.50; } fx?.puff([AT.bed[0], UP + 0.8, -1.2], { size: 0.4, quiet: true }); audio.sfx('flutter', { gain: 0.5 }); }
@@ -272,16 +272,16 @@ export class Play {
   /** He is out, working. */
   private async roll(big = false): Promise<void> {
     const { ctx, g } = this; audio.sfx('thunder', { gain: big ? 0.9 : 0.6, far: 0.7, pan: -0.15 }); this.sky.breath(1.2); void ctx.tween(0.5, (k) => { this.farK = k; }).then(async () => { await ctx.wait(2.6); await ctx.tween(1.2, (k) => { this.farK = 1 - k; }); }); g.saw('ごろごろ', 'window');
-    if (!big) return; void ctx.cam.play('bed', 1.0); void ctx.tween(0.9, (k) => { this.papK = k; }).then(async () => { await ctx.wait(3.2); await ctx.tween(1.0, (k) => { this.papK = 1 - k; }); }); this.peek(false); void this.jolt(); void this.frog.play('belly'); void this.her.play('shy' as never); void this.say('far', 'd5.goro', 2.2); await ctx.wait(1.5); audio.sfx('ribbit', { pitch: -3 }); await this.say('frog', 'd5.navel', 1.4); void g.fox.do('back'); void g.tell('d5.navel'); await ctx.wait(1.0);
+    if (!big) return; void ctx.cam.play('bed', 1.0); void ctx.tween(0.9, (k) => { this.papK = k; }).then(async () => { await ctx.wait(3.2); await ctx.tween(1.0, (k) => { this.papK = 1 - k; }); }); this.peek(false); void this.jolt(); void this.frog.play('belly'); if (!this.her.walking) this.her.settle('shy'); void this.say('far', 'd5.goro', 2.2); await ctx.wait(1.5); audio.sfx('ribbit', { pitch: -3 }); await this.say('frog', 'd5.navel', 1.4); void g.fox.do('back'); void g.tell('d5.navel'); await ctx.wait(1.0); this.her.settle('stand');
   }
   /** The clouds in the window say it, and her drawing says it, sign by sign and in the same breath. For that one goes near: from outside nobody can read it. */
   private async both(asked = false): Promise<void> {
     const { ctx } = this, near = this.step === 'cat' && this.her.pos.y > 1.5 && !this.her.walking && (asked || !ctx.app.using), still = (): boolean => this.hands && !this.busy && !this.her.walking && !ctx.app.input.locked; if (near) { await ctx.cam.play('bed', 1.2); if (!still()) { if (this.hands) void ctx.cam.play(this.home, 1.2); return; } }
     void this.roll(); if (this.step === 'cat') void ctx.tween(0.9, (k) => { this.papK = k; }).then(async () => { await ctx.wait(2.4); await ctx.tween(1.0, (k) => { this.papK = 1 - k; }); }); if (near) { const t = ctx.time; await ctx.until(() => !still() || ctx.time - t > 4.2); if (this.hands && !this.busy) void ctx.cam.play(this.home, 1.6); }
   }
-  private pulseAt = 0;
+  private pulseAt = 0; /** When she left the valley: a while later the picture opens again, up to the star. */ said = 1e9;
   /** Now and then the clouds say it again, as long as it is of use. */
-  private pulse(): void { if (!this.hands || this.busy || this.ctx.app.input.locked) return; const s = this.step; if (s === 'dolls') { this.pulseAt += 1; if (this.pulseAt > 11) { this.pulseAt = 0; this.sky.breath(0.8, -0.2 + 0.4 * Math.abs(Math.sin(this.t)), 0.13); audio.sfx('thunder', { gain: 0.35, far: 0.9 }); } } else if (s === 'cat' || (s === 'drum' && this.is('up'))) { this.pulseAt += 1; if (this.pulseAt > (s === 'cat' ? 13 : 16)) { this.pulseAt = 0; void this.both(); } } else if (s === 'drum') this.pulseAt = 0; else { this.pulseAt += 1; if (this.pulseAt > 21) { this.pulseAt = 0; this.sky.breath(0.6); if (this.is('on')) audio.sfx('thunder', { pitch: -3, gain: 0.18, far: 1 }); } } }
+  private pulse(): void { if (!this.hands || this.busy || this.ctx.app.input.locked) return; const s = this.step; if (s === 'dolls') { this.pulseAt += 1; if (this.pulseAt > 11) { this.pulseAt = 0; this.sky.breath(0.8, -0.2 + 0.4 * Math.abs(Math.sin(this.t)), 0.13); audio.sfx('thunder', { gain: 0.35, far: 0.9 }); } } else if (s === 'cat' || (s === 'drum' && this.is('up'))) { this.pulseAt += 1; if (this.pulseAt > (s === 'cat' ? 13 : 16)) { this.pulseAt = 0; void this.both(); } } else if (s === 'drum') this.pulseAt = 0; else { if (s === 'toy' && !this.valley.near && !this.her.walking && this.ctx.time - this.said > 14) { this.said = this.ctx.time + 1e6; void this.ctx.cam.play('line', 3.2); } this.pulseAt += 1; if (this.pulseAt > 21) { this.pulseAt = 0; this.sky.breath(0.6); if (this.is('on')) audio.sfx('thunder', { pitch: -3, gain: 0.18, far: 1 }); } } }
   /** 雷. Father, but small. */
   private async thunder(): Promise<void> {
     const { ctx, g, cat, goro } = this; if (this.is('cat')) { audio.sfx('thunder', { pitch: 24, gain: 0.7 }); cat.nap = 0; cat.poke(0.7); fx?.puff(AT.mouth, { size: 0.7 }); await ctx.wait(1.2); cat.nap = 1; return; }
@@ -320,7 +320,7 @@ export class Play {
   // ═══════════════════════════════════════════════════════════════ 6: two drops
   private foxX = AT.roofFox[0];
   /** It wanted to be somewhere dry. There is a hole in the gutter. */
-  private foxOnRoof(now: boolean): void { const f = this.g.fox; f.show([AT.roofFox[0], AT.roofFox[1] + 0.75, AT.roofFox[2]], 0.3); f.settle('sulk'); this.foxX = AT.roofFox[0]; if (!now) { audio.sfx('foxhop'); void f.do('shiver'); } }
+  private foxOnRoof(now: boolean): void { const f = this.g.fox; f.hide(); f.show([AT.roofFox[0], AT.roofFox[1] + 0.75, AT.roofFox[2]], 0.3); f.settle('sulk'); this.foxX = AT.roofFox[0]; if (!now) { audio.sfx('foxhop'); void f.do('shiver'); } }
   private async wet(i: number): Promise<void> {
     const { ctx, g } = this, s = this.step, S = AT.signSize, x = AT.sign[i] + 0.30 * S, y = AT.signY + 0.30 * S, z = AT.signZ + 0.14; this.roof.knock(i, i % 2 ? 0.6 : -0.6); audio.sfx('knock', { gain: 0.5, pan: g.pan([x, y, z]) }); g.saw('てんき', 'roof'); if (s !== 'sign') { // the wood is still wet from the storm: two drops come down by themselves
       await this.fall(x, y, z, y + 1.0); if (i === 1) { audio.sfx('plip', { pitch: 5 }); await ctx.wait(0.5); return; } this.roof.set(i, i ? 'ぎ' : 'で'); await ctx.wait(0.35); if (i === 0) { this.sky.cough.value = 0.4; this.roomLight = 0.25; audio.sfx('zap', { gain: 0.6 }); await ctx.wait(0.18); this.sky.cough.value = 0; this.roomLight = 0; if (this.is('up')) void g.tell('d5.early'); } else { audio.sfx('sneeze', { pitch: -6, gain: 0.6 }); fx?.puff(AT.mouth, { size: 0.8 }); } await ctx.wait(0.9); this.roof.set(i, i ? 'き' : 'て'); audio.sfx('plip', { gain: 0.4 }); return; }
