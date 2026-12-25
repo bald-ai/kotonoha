@@ -374,14 +374,14 @@ export class Play {
   private voice!: ReturnType<Stage['speaker']>;
   /** She looks up at it. What is missing: the line, then the fire (he shows her the torch), then the dot. */
   private async askHill(): Promise<void> {
-    const { ctx, her, small, is } = this, w: Loose = is.laid ? 'dot' : 'line'; await her.turnTo([...(is.lit ? this.hill.dot.at : this.hill.lie.at)]);
+    const { ctx, her, small, is } = this, w: Loose = is.laid ? 'dot' : 'line'; ctx.app.lens.wide(4); await her.turnTo([...(is.lit ? this.hill.dot.at : this.hill.lie.at)]);
     if (is.laid && !is.lit) { small.lookAt(her); void small.play('大'); await ctx.wait(1.1); const t: V3 = [AT.torch[0], AT.torch[1] + 1.5, AT.torch[2] + 0.2]; her.lookAt(t as never); fx.sparkle(t, { size: 1.2 }); audio.sfx('chime', { gain: 0.35 }); await ctx.wait(1.2); her.lookAt(null); }
     else if (this.L.where[w] !== 'hand') await this.mittens(w); else { void her.play('look'); audio.sfx('leaves', { gain: 0.4 }); await ctx.wait(1.4); }
   }
   /** He says it with both arms, and cuts it into the ledge. */
   private async big_(): Promise<void> { await this.voice.say('大', { now: true }); }
   private async talk(): Promise<void> { const s = this.small; s.lookAt(this.her); audio.sfx('say', { who: 'stone' }); await s.play(this.is.lit ? 'proud' : this.region() === 'west' ? '人' : '大', { seconds: 1.8 }); }
-  private async teaseCrow(): Promise<void> { audio.sfx('crow', { gain: 0.6 }); const c = this.crow; if (this.dot === 'crow') { c.hop(0.4); const s = c.pos.x > this.home_[0] ? -1.15 : 0.95; const x0 = c.pos.x; await this.ctx.tween(0.3, (k) => { c.pos.x = lerp(x0, this.home_[0] + s, k); }); } else await c.play('tilt'); }
+  private async teaseCrow(): Promise<void> { this.ctx.app.lens.wide(4); /* the eye that stares, the crow and she belong in one picture */ audio.sfx('crow', { gain: 0.6 }); const c = this.crow; if (this.dot === 'crow') { c.hop(0.4); const s = c.pos.x > this.home_[0] ? -1.15 : 0.95; const x0 = c.pos.x; await this.ctx.tween(0.3, (k) => { c.pos.x = lerp(x0, this.home_[0] + s, k); }); } else await c.play('tilt'); }
   /** One ear, or a sigh, or it dreams of running. */
   private async pet(): Promise<void> {
     const { ctx, hill } = this, n = this.petted++ % 3; if (n === 0) { audio.sfx('ear', { pitch: -9 }); await ctx.tween(1.0, (k) => { hill.ears = 0.45 + 0.4 * Math.sin(k * 12) * (1 - k); }); hill.ears = 0.45; } else if (n === 1) { audio.sfx('breathe', { pitch: -12 }); fx.leaves([6, 7, -12], { n: 40, size: 1.4 }); await ctx.tween(2.2, (k) => { hill.heave = Math.sin(k * Math.PI); }); hill.heave = 0; } else { audio.sfx('leaves'); await ctx.tween(1.8, (k) => { hill.wag = Math.sin(k * Math.PI) * 0.9; }); hill.wag = 0; }
