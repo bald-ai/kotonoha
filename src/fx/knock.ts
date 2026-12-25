@@ -6,7 +6,7 @@
  */
 import { audio, type Sfx } from '../audio/index.ts';
 import type { App } from '../core/app';
-import { strike } from '../core/sight';
+import { onFloor, strike } from '../core/sight';
 import { KIND, type V3 } from '../kit/geo';
 import type { Magic } from './magic';
 
@@ -38,6 +38,6 @@ export function installKnock(app: App, fx: Magic): void {
       case 'cloud': say('pof', 0.2, 5); fx.puff(p, { size: s * 2.4, n: 6, quiet: true }); break;
       default: if (kind !== 'ground' && kind !== 'sky') { say('tok', 0.2, 2); }
     }
-    return far || kind === 'ground' || kind === 'snow' || kind === 'water' || kind === 'waterfall' || kind === 'sky' || kind === 'cloud' ? null : [h.x, h.y, h.z];
+    return far || kind === 'ground' || kind === 'snow' || kind === 'water' || kind === 'waterfall' || kind === 'sky' || kind === 'cloud' || onFloor(c, h) ? null : [h.x, h.y, h.z];
   };
 }

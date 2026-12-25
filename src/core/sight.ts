@@ -224,6 +224,8 @@ function nearest(g: BufferGeometry, at: Matrix4, both: boolean): void {
     }
   }
 }
+/** Is this a place where she can stand? A courtyard of stone, a jetty of wood: whoever clicks there wants to go there. */
+export function onFloor(ctx: SceneCtx, h: P3): boolean { const n = ctx.nav; if (n.empty) return false; const y = n.height(h.x, h.z, h.y, 0.4); return !Number.isNaN(y) && Math.abs(y - h.y) < 0.14 && n.free(h.x, h.z, y); }
 /** What this line of sight meets first in the world, and what that is made of. d has length 1. null = only sky. */
 export function strike(ctx: SceneCtx, o: P3, d: P3): Hit | null {
   E.set(o.x, o.y, o.z); D.set(d.x, d.y, d.z); mid.copy(E).addScaledVector(D, 250); girth = 0.02; S.t = Infinity; S.kind = -1; S.of = null; struck(ctx.scene); const of = S.of; S.of = null; return S.kind < 0 ? null : { x: o.x + d.x * S.t, y: o.y + d.y * S.t, z: o.z + d.z * S.t, kind: S.kind, of };

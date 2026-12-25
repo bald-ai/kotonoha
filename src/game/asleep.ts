@@ -16,7 +16,7 @@ import type { App } from '../core/app';
 import { bus } from '../core/events';
 import type { Interactable, Not, Why } from '../core/interact';
 import { Path } from '../core/nav';
-import { beside, strike } from '../core/sight';
+import { beside, onFloor, strike } from '../core/sight';
 import { Performer } from '../chars';
 import { KIND } from '../kit/geo';
 import { Vector3 } from 'three';
@@ -53,7 +53,7 @@ export function installAsleep(app: App, game: Game): (x: number, y: number) => A
       return best && { i: best, not: own(best), at: best.pos };
     }
     const l = c.items.sleeping(x, y, app.cam, app.input.touch); if (!l.length) return null;
-    app.cam.ray(x, y, o, d); const h = strike(c, o, d), who = app.someone(x, y), hit = h ? new Vector3(h.x, h.y, h.z) : null, floor = !h || h.kind === KIND.ground || h.kind === KIND.sky || h.kind === KIND.snow || h.kind === KIND.cloud;
+    app.cam.ray(x, y, o, d); const h = strike(c, o, d), who = app.someone(x, y), hit = h ? new Vector3(h.x, h.y, h.z) : null, floor = !h || h.kind === KIND.ground || h.kind === KIND.sky || h.kind === KIND.snow || h.kind === KIND.cloud || onFloor(c, h);
     for (const i of l) {
       const r = i.def.r ?? 0.7, there = who ? Math.hypot(who.pos.x - i.pos.x, who.pos.z - i.pos.z) < 0.4 : !!hit && !floor && hit.distanceTo(i.pos) < Math.max(0.6, r * 1.25);
       if (who && !there) continue; const a = own(i); if (a === false) continue; if (a === undefined || a === null) { if (there && !who) first ??= i; continue; } // (who has nothing of his own to say is greeted: greet.ts)
