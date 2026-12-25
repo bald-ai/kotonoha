@@ -11,6 +11,8 @@ Newest entry at the bottom. Verdicts are APPROVED or REJECTED, always with sha25
 | Whole game, candidate 2 (rc2, sha256 984d4f59…, 6353998) | **APPROVED** 2026-12-24, entry 8 |
 | Stage 2, rc3 (0e88ee6a…, 65475287) and rc4 (6e0f1191…, 8d3eea87) | **REJECTED** 2026-12-25, entries 10 and 11 |
 | Stage 2, rc5 (sha256 f7347365…, 4ba9298a) | **APPROVED** 2026-12-25, entry 12 |
+| Stage 3, rc6 (9231e1e6…, 070ab381) | withdrawn for rc7 2026-12-25, entry 13 |
+| Stage 3, rc7 (sha256 73ae16b1…, d8229c11) | **APPROVED** 2026-12-25, entry 13 |
 | Final | none requested; impossible before Wed 2026-12-23 18:14 Prague |
 
 ---
@@ -460,3 +462,27 @@ It is also a **repair**. Both traps are in rc2, the file he has; I have seen bot
 ### The approved message
 
 `/home/claude/gate/gift/message4.approved.md`. It names the fault of the first file, because he may already have given it to her.
+
+## 2026-12-25 08:03 · Entry 13 · Stage 3, candidate 7 (rc7): **APPROVED**
+
+File `/home/claude/releases/kotonoha-gift-rc7.html`, 6,210,210 bytes, sha256 **73ae16b1d8c3b5a84327907dcd6c85370ebc0ec740dd6533b05a0e5eb081d658** (computed by me), commit d8229c11. It is rc6 (sha256 9231e1e6…, commit 070ab381) with two source files changed, `a1d.play.ts` and `ui/tell.ts`, read by me line by line. Most of my checks were made on rc6 and count for rc7.
+
+**What I found on rc6, cured in rc7, both tried again by me on rc7:** in I-D the hollow for 十 took clicks before it could be seen, over the golden line of 二 (twice by hand; the same click now gives 二) · two slips of paper at once lay over her and the small stone (now one at a time, and the hint of the fork did not come along into I-D).
+
+| Point | What, and by whom |
+|---|---|
+| The first minutes | Me, by hand, rc6: cover, prologue, I-1 to the first colour (after about 3 minutes of play) |
+| I-D | Me: by hand to the stairs, the rest by script in Chrome, 45 of 45 steps. Without a browser also with 十 instead of 二: she gets to the end |
+| Word in the hand, one flame, the ring in the grass, the train round the summit | Me, by hand: all four work |
+| The last picture | Me: with fourteen flames and, in the climb's picture, with none. He comes down the mountain in both |
+| The climb of rc6 in Chrome | Cover to window, three stops. I-D, II-D: a long film was running; both places alone 45 of 45 and 35 of 35 steps. III-3: by hand into the shed, then 19 of 19 steps. So the stops were the test's. It is still **not** one piece; that run on rc7 is going on |
+| Old climbs | Me: rc5 into rc6, 50 of 50 lines. rc2, the stuck one, by exactly the way of the message: free, and now she stands in the picture |
+| Closings, twin | Lead's runs on rc6: one line and five lines not ok. Read by me; the explanations are the lead's |
+| Speed | Me, processor time, II-3, rc2 beside rc7: 0.96 (medians), 1.04 (least). By the clock I had 1.45 with a load of 12: worthless. The other five places are the lead's numbers (0.81 to 1.02, on main before rc6) |
+| Pictures | About 590 of the climb and the 43 of the ending, as small sheets |
+
+**Is it still one game?** Yes. Everything new says the same thing in another way: a word changes the world. The flames, the ring and the train ask for nothing. What was too much was the paper, not the ideas.
+
+**Not proven, accepted:** as in entry 12, and: no real person has ever played it · what a beginner learns is shown by AIs in a blindfold only, for Act I up to the middle of I-4 · bytes per picture over B8 · nobody has heard anything.
+
+**Changed in the message:** "two players who cannot read Japanese" and "three test players" were AIs and are now called that · "every click" is "almost everywhere", because `silent.mjs` still counts silences · "every place" is "fourteen", because the prologue, the long ways round and Act IV have none.
