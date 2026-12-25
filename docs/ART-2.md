@@ -21,6 +21,7 @@ Asked for by the judge of 24 December ("she is tiny in a wide picture for many s
 - It moves only inside the picture the scene has composed: whatever comes into view lies in the authored shot.
 - Pointing at a side opens the picture to that side, from her to the rim. She is never lost, and nothing is out of reach.
 - It does not go so near that grass, a trunk or a roof hides her.
+- The interface tells it how much of the lower edge it covers (`lens.foot`: sentence strip, spelling board, fan): she and her thing stay above that.
 - Left alone: shots with a fixed eye, cutscenes, looking stones, shots with `near: false` (stages, faces of giants), the setting "less movement".
 - Scenes can ask: `ctx.app.lens.look(at, seconds)` = something happens there; `ctx.app.lens.wide(seconds)` = show everything.
 
@@ -95,3 +96,7 @@ Asked for by the judge of 24 December ("she is tiny in a wide picture for many s
 
 - The letters of シーン are sawn from ice, no two blocks alike. Before, they hung in the sky like torn paper (design, 03:37).
 - Clouds by night are a band of mist with a flake of silver here and there. Before, a pattern of tiles stood behind the willow at fork II.
+
+**The cover in her colours.** `SceneDef.early`: a place whose start() only dresses it until `await ctx.opened` is dressed behind the title already, in the colours she has given it and in the clothes she wears; story, words and silence wait for "Go on". The title keeps its music, also over a silent place.
+
+**II-2.** The spelling board and the near camera together cut her off at the basin (step 14). The three pictures of the pools no longer come nearer. In the rain on the far bank the pool has two pictures of its own, with her under the stone table and the whole moon.
