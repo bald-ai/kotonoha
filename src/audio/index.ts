@@ -37,10 +37,10 @@ export type { AudioSettings, Cue, Ground, Loop, SceneMusic, Sfx, SfxOpts, Voice 
 /** Under every piece of music hangs a net: it fades out in its last NET seconds, unless the next one arrives in time and takes that back. So a busy machine makes a pause, never a crack. */
 const NET = 0.05;
 const AHEAD = 5, DEEP = 12;  // pieces of music in the pipe: 1.7 seconds, so that a page that builds a place cannot starve it; on a machine that stalls the pipe grows to 4 seconds
-const STOCK_MB = 24, PIECES_MB = 40, LOOPS_KEPT = 6; // effect buffers and made-to-order pieces kept in memory; endless sounds that are not playing (2 to 4 MB each)
+const STOCK_MB = 32, PIECES_MB = 40, LOOPS_KEPT = 6; // effect buffers and made-to-order pieces kept in memory; endless sounds that are not playing (2 to 4 MB each)
 const loud = (v: number): number => Math.max(0, Math.min(1, v)) ** 1.6;
 /** The last fader. With the settings as they come, a full orchestra stands at about -18 LUFS, like other things she plays in the evening (measured: tools/audio-hear.mjs). */
-const BEND = 0.66, ROOM = 0.19;
+const BEND = 0.65, ROOM = 0.17;
 const WIDE = 4, MASTER = 1.84, EFFECTS = 0.8, WHITE = 0.8, AIR = 1.4; // things she does lie a little behind the music, and a little more in the white world, where the music is thin; rivers and wind (AIR, on top of EFFECTS) stay where they were measured
 
 /** How far the theme steps back for a cue, and for how long. */
@@ -275,7 +275,8 @@ class Engine {
   private tidy(): void {
     const cap = STOCK_MB * 1048576; if (this.bytes <= cap) return; const old = [...this.shelf].filter(([, s]) => s.bytes).sort((a, b) => a[1].used - b[1].used);
     for (const [, s] of old) { if (s.bytes < 250000) continue; const keep = s.a[s.last] ? s.last : s.a.findIndex(Boolean); for (let i = 0; i < s.a.length; i++) { const b = s.a[i]; if (this.bytes <= cap) return; if (!b || i === keep) continue; const n = b.length * b.numberOfChannels * 4; s.a[i] = undefined; s.asked.delete(i); s.bytes -= n; this.bytes -= n; } }
-    for (const [k, s] of old) { if (this.bytes <= cap) return; if (STOCK.includes(k)) continue; this.bytes -= s.bytes; this.shelf.delete(k); }
+    const here = new Set((NEEDS[this.want.scene ?? 'title'] ?? '').split(' ')); // what this place is about to need goes last: once it was thrown away for the third voice of a bird
+    for (const need of [false, true]) for (const [k, s] of old) { if (this.bytes <= cap) return; if (STOCK.includes(k) || here.has(k) !== need || !this.shelf.has(k)) continue; this.bytes -= s.bytes; this.shelf.delete(k); }
   }
   /**
    * What is heard again and again moves into the background by itself: a sound every two seconds loses 2 dB, two a second lose 10 within some seconds and 20 when it
