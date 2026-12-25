@@ -8,7 +8,7 @@
  * Everything that has happened is a flag (a4s3.fire ...). restore() builds the evening from the flags alone, so any reload fits.
  * Pieces are carried over the head: click a piece = up, click the stand = down. Nothing can be lost: what is put down elsewhere goes home.
  */
-import { Vector3, type Mesh } from 'three';
+import { Quaternion, Vector3, type Mesh } from 'three';
 import { audio } from '../audio/index.ts';
 import { LOOPS } from '../audio/names.ts';
 import { CH, type Courier } from '../chars';
@@ -89,13 +89,14 @@ export class Evening {
   /** The picture that belongs to where she stands and to what is going on. */
   private frame(): string {
     const p = this.her.pos;
-    if ((p.x > 5.0 && p.z < 0.2) || (p.x > 3.4 && p.z < -1.4)) return 'spring';
+    if ((p.x > 5.0 && p.z < 0.2) || (p.x > 4.4 && p.z < -1.4)) return 'spring';   // (3.4 lay on the left edge of that very picture: in a small window nobody got out of it by clicking to the left)
     if (this.part === 4 && this.is('cups') && !this.is('tea') && Math.hypot(p.x - TEA[0], p.z - TEA[2]) < 1.7) return 'tea';
     if (this.part === 3 && p.x > 1.9 && p.z > 1.7) return 'plank';
     if (this.bedding) return 'main';   // so that she sees both hollows, and that one of them is on the far bank
     if (p.x < -1.25 && p.z < 0.55 && this.part > 0 && this.part < 3) return 'signal';   // at the lamp post and at his tin the stand would hide her
     if (this.carrying && p.x > -1.2) return 'main';   // so that she sees the warm water from the fire
-    if (Math.hypot(p.x + 0.4, p.z - 1) < (this.ctx.app.width < this.ctx.app.height * 0.85 ? 4.2 : 5.4)) return 'ring';   // an upright picture is narrower, and she must not walk out of it
+    const tall = this.ctx.app.width < this.ctx.app.height * 0.85;   // an upright picture is narrower, and she must not walk out of it; and the nearer she comes, the narrower a picture is (on the plank she stood outside)
+    if (tall ? Math.hypot(p.x + 0.4, p.z - 1) < 4.2 : Math.hypot(p.x + 0.4, p.z - 1) < 5.4 && Math.abs(p.x + 0.35) < 4.5 - 0.41 * Math.max(0, p.z)) return 'ring';
     return 'main';
   }
   private quietCam = false;
@@ -113,12 +114,18 @@ export class Evening {
   private update(dt: number): void {
     this.drag(); this.holding(dt);
     if (this.free && this.part > 0) { const want = this.frame(); if (this.quietCam && want === 'ring') { /* the three have the picture for a moment */ } else if (want !== this.shot) { this.quietCam = false; void this.cam(want, 1.9); } }
-    { const { mesh: m, towel: T } = this.f.mum; if (T.visible) { T.position.copy(this.back.set(0, 0.866, 0.048).applyEuler(m.rotation)).add(m.position); T.rotation.copy(m.rotation); T.rotation.x += 0.14; } }   // whoever wants a bath has the cloth on her head already
     if (this.carrying) {
       const h = this.her, m = this.f.mum.mesh, s = Math.sin(h.yaw), c = Math.cos(h.yaw), bob = Math.abs(Math.sin((h.walked / h.stride) * Math.PI)) * 0.03 * h.gait;
       this.back.set(h.pos.x - s * 0.24, h.pos.y + h.air + 0.36 + bob, h.pos.z - c * 0.24); m.position.copy(this.back); m.rotation.set(0.20, h.yaw, Math.sin((h.walked / h.stride) * Math.PI) * 0.05 * h.gait);
+      const to = this.whereTo(); if (to) { const dx = to[0] - h.pos.x, dz = to[2] - h.pos.z, l = Math.hypot(dx, dz) || 1, k = (1 - h.gait) * (0.05 + 0.05 * Math.sin(this.ctx.time * 2.4)) + 0.34 * this.urge; m.quaternion.premultiply(this.tilt.setFromAxisAngle(this.back.set(dz / l, 0, -dx / l), k)); }
     }
+    { const { mesh: m, towel: T } = this.f.mum; if (T.visible) { T.position.copy(this.back.set(0, 0.866, 0.048).applyEuler(m.rotation)).add(m.position); T.rotation.copy(m.rotation); T.rotation.x += 0.14; } }   // whoever wants a bath has the cloth on her head already
   }
+  private readonly tilt = new Quaternion(); private urge = 0;
+  /** Where somebody on her back wants to go: into the warm water, and then to the man with the hammer. */
+  private whereTo(): V3 | null { const b = this.f.three.beru.pos; return !this.is('me') ? SPRING.at : !this.is('me2') ? [b.x, b.y, b.z] : null; }
+  /** She leans over to where she wants to go, and says so. */
+  private async lean(): Promise<void> { if (!this.whereTo()) return; audio.sfx('say', { who: 'stone', pitch: 4, gain: 0.6 }); await this.ctx.tween(1.5, (k) => { this.urge = Math.sin(k * Math.PI) * (1 + 0.25 * Math.sin(k * 16)); }, ease.linear); this.urge = 0; }
   /** She holds one of the two stones that the plank wants to lie on. */
   private get bedding(): boolean { return this.part === 3 && (this.held?.id === 'chop' || this.held?.id === 'bridge'); }
   /** Where what she holds is, and where it belongs: both can be clicked to put it down. */
@@ -147,20 +154,20 @@ export class Evening {
     ctx.interact({ id: 'rack', at: [RACK.at[0], 0.95, RACK.at[2]], r: 0.95, stand: [RACK_STAND[0], RACK_STAND[2]], when: () => this.free && !!this.held && this.fits(this.held), use: () => this.put() });
     // two halves of the hollow, when a word needs two stones
     for (const i of [0, 1] as const) { const at = fitting('stone', i, 2).at; ctx.interact({ id: `rack:${i ? 'right' : 'left'}`, at: [at[0], at[1] + 0.2, at[2]], r: 0.30, priority: 0.5, stand: [RACK_STAND[0], RACK_STAND[2]], when: () => this.free && !!this.held && this.two && this.fits(this.held), use: () => this.put(i) }); }
-    ctx.interact({ id: 'mother', at: f.mum.mesh, lift: 0.45, r: 0.46, near: 1.0, priority: 0.2, sign: '女', when: () => this.free && this.part === 2 && !this.held, use: () => (this.carrying ? this.setDown() : this.lift()) });
-    ctx.interact({ id: 'spring', at: [SPRING.at[0] - 0.3, 0.35, SPRING.at[2] + 0.2], r: 1.0, stand: STAND.spring, when: () => this.free && this.part >= 2 && this.part < 5 && (this.carrying || (this.held?.stuff === 'stone' && this.part > 2)), use: () => (this.carrying ? this.bathe() : this.toy('spring')) });
+    const self = this; ctx.interact({ get remote() { return self.carrying; } /* (who clicks the lady on her back does not make her look for the lady behind her) */, id: 'mother', at: f.mum.mesh, lift: 0.45, r: 0.46, near: 1.0, priority: 0.2, sign: '女', when: () => this.free && this.part === 2 && !this.held, use: () => (this.carrying ? this.lean() : this.lift()) }); // (a second click used to put her down, and Anna picked her up and put her down for two minutes)
+    ctx.interact({ id: 'spring', at: [SPRING.at[0] - 0.3, 0.35, SPRING.at[2] + 0.2], r: 1.0, stand: STAND.spring, when: () => this.free && this.part >= 2 && this.part < 5 && (this.carrying || (this.part === 2 && !this.is('me')) || (this.held?.stuff === 'stone' && this.part > 2)), use: () => (this.carrying ? this.bathe() : this.part === 2 ? this.dip() : this.toy('spring')) });
     for (const who of ['nagi', 'beru'] as const) {
       const t = f.tins[who], c = TIN[who]; ctx.interact({ id: `tin:${who}`, at: [t.at[0], t.at[1] + c.h * 0.6, t.at[2]], r: c.w * 0.55, stand: STAND[who], priority: 0.25, sign: who === 'nagi' ? 'あ' : 'リークリスマス', when: () => this.free && this.part === 2 && t.open === 0, use: () => this.tin(who) });
     }
-    for (const [who, e] of f.three.list) ctx.interact({ id: `elder:${who}`, at: e, lift: who === 'koishi' ? 0.35 : 0.95, r: who === 'koishi' ? 0.36 : 0.5, ...(who === 'beru' ? { stand: STAND.hammer } : { near: who === 'koishi' ? 2.1 : 1.6 }), priority: who === 'beru' ? 0.1 : 0, when: () => this.free && this.part > 0 && this.part < 6, use: () => (who === 'beru' && (this.carrying || (this.held?.stuff === 'stone' && this.part > 2 && this.part < 5)) ? (this.carrying ? this.hammer() : this.toy('hammer')) : this.poke(who, e)) });
+    for (const [who, e] of f.three.list) ctx.interact({ id: `elder:${who}`, at: e, lift: who === 'koishi' ? 0.35 : 0.95, r: who === 'koishi' ? 0.36 : 0.5, ...(who === 'beru' ? { stand: STAND.hammer } : { near: who === 'koishi' ? 2.1 : 1.6 }), priority: who === 'beru' ? 0.1 : 0, when: () => this.free && this.part > 0 && this.part < 6, use: () => (who === 'beru' && (this.carrying || this.beside() || (this.held?.stuff === 'stone' && this.part > 2 && this.part < 5)) ? (this.carrying || this.beside() ? this.hammer() : this.toy('hammer')) : this.poke(who, e)) });
     for (const k of ['a', 'b'] as const) { const h = hollow(k); ctx.interact({ id: `hollow:${k}`, at: [h.at[0], h.at[1] + 0.15, h.at[2]], r: 0.42, stand: STAND.a, priority: 0.2, when: () => this.free && this.part === 3 && !this.at(k) && (this.held?.id === 'chop' || this.held?.id === 'bridge'), use: () => this.bed(k) }); }
     ctx.interact({ id: 'plank', at: f.plank, lift: 0.1, r: 0.75, stand: STAND.a, priority: 0.1, sign: 'はし', when: () => this.free && this.part === 3, use: () => this.lay() });
     ctx.interact({ id: 'kettle', at: [KETTLE[0], KETTLE[1] - 0.40, KETTLE[2]], r: 0.42, stand: STAND.kettle, priority: 0.4, when: () => this.free && this.part === 4 && this.sung && !this.is('cups') && !this.is('tea'), use: () => this.tea() });
     for (const i of [0, 1, 2, 3] as const) ctx.interact({ id: `cup:${i}`, at: f.cups[i], lift: 0.12, r: 0.32, stand: [TEA[0], TEA[2]], priority: 0.5, when: () => this.free && this.part === 4 && this.is('cups') && !this.is('tea') && !this.is(`pour${i}`), use: () => (i === 3 ? this.mine() : this.pour(i)) });
-    for (const [k, r, text] of [['tent', 0.62, 'ント'], ['pole', 0.55, 'ぶくろ']] as const) { const l = f.labels[k]; ctx.interact({ id: `label:${k}`, at: [l.at[0] + 0.3, l.at[1], l.at[2]], r, near: 1.5, priority: 0.05, sign: text, when: () => this.free && this.part > 0 && this.part < 5 && !this.is(`mend.${k}`), use: () => this.mend(k) }); }
+    for (const [k, r, text] of [['tent', 0.62, 'ント'], ['pole', 0.55, 'ぶくろ']] as const) { const l = f.labels[k], fits = (): boolean => this.held?.glyph === (k === 'tent' ? 'テ' : 'て'); ctx.interact({ get quiet() { return !fits(); } /* no gold dust before she has the sign for it: it is a present, not a task */, id: `label:${k}`, at: [l.at[0] + 0.3, l.at[1], l.at[2]], r, near: 1.5, priority: 0.05, sign: text, when: () => this.free && this.part > 0 && this.part < 5 && !this.is(`mend.${k}`), use: () => this.mend(k) }); }
     ctx.interact({ id: 'sack', at: [SACK[0], 0.25, SACK[2]], r: 0.34, near: 1.0, priority: 0.15, when: () => this.free && this.part >= 3 && this.part < 5, use: () => this.dig() });
     // what lies about with a sign on it: his chopsticks snap when she tries them, the tea and the supper are only there to be read
-    const g = this.g, lies = (): boolean => this.part > 0 && this.part < 5; g.sign({ id: 'hashi', text: '箸', at: f.clues.hashi, size: 0.185, drawn: false, notice: 4.5, when: lies, use: () => this.clack() }); g.sign({ id: 'caddy', text: '葉', at: f.clues.caddy, size: 0.142, drawn: false, notice: 4, when: lies }); g.sign({ id: 'ekiben', text: '箸', at: f.clues.ekiben, size: 0.15, drawn: false, notice: 5, when: lies });
+    const g = this.g, lies = (): boolean => this.part > 0 && this.part < 5; g.sign({ id: 'hashi', text: '箸', at: f.clues.hashi, size: 0.185, drawn: false, quiet: true /* (gold dust on them said 'use me', and they are no tool) */, notice: 4.5, when: lies, use: () => this.clack() }); g.sign({ id: 'caddy', text: '葉', at: f.clues.caddy, size: 0.142, drawn: false, notice: 4, when: lies }); g.sign({ id: 'ekiben', text: '箸', at: f.clues.ekiben, size: 0.15, drawn: false, notice: 5, when: lies });
     ctx.interact({ id: 'icicle', at: f.icicle, lift: -0.12, r: 0.34, stand: [RACK_STAND[0], RACK_STAND[2]], priority: 0.6, when: () => this.free && this.is('words') && !this.is('kotoba'), use: () => this.drip() });
     ctx.interact({ id: 'drops', at: P.get('ga'), lift: 0.24, r: 0.24, stand: [RACK_STAND[0], RACK_STAND[2]], priority: 0.7, when: () => this.free && this.part === 5 && !this.is('drops') && !this.held, use: () => this.shake() });
     // whatever is not its turn says so (a4s3-mute.ts)
@@ -225,7 +232,7 @@ export class Evening {
 
   /** The best thing the small stone owns. They snap twice, like the beak of a heron, and he tells everybody what they are. */
   private async clack(): Promise<void> {
-    const { ctx, f, g, her } = this, t = f.three.koishi; if (!this.free || this.part < 2 || this.held || this.carrying) return;
+    const { ctx, f, g, her } = this, t = f.three.koishi; if (!this.free || this.part < 2) return; if (this.held || this.carrying) { t.lookAt(this.her); audio.sfx('say', { who: 'stone', pitch: -2 }); await t.play('shake'); t.lookAt(null); return; }
     await this.show(async () => {
       void g.fox.sit([1.95, 2.60], { speed: 4, look: f.clues.hashi }); void this.cam('table', 1.1); await her.walkTo([1.12, 2.24], { face: [0, 0, 1.95] }); void her.play('reach'); await ctx.wait(0.25); t.lookAt(her); audio.sfx('pop', { gain: 0.3 }); await ctx.tween(0.35, (k) => f.beak(0, k * 0.36), ease.back);
       for (let i = 0; i < 2; i++) { await ctx.tween(0.17, (k) => f.beak(k * 0.40, 0.36), ease.out); await ctx.tween(0.07, (k) => f.beak((1 - k) * 0.40, 0.36), ease.linear); audio.sfx('clap', { pitch: 9, gain: 0.6 }); }
@@ -404,7 +411,7 @@ export class Evening {
     const { ctx, her, f } = this, m = f.mum.mesh, a = m.position.clone(), y0 = m.rotation.y;
     void her.play('bow'); await ctx.wait(0.55); audio.sfx('thud', { gain: 0.4 }); this.shoulder(); this.carrying = false; const s = Math.sin(her.yaw), c = Math.cos(her.yaw), b: V3 = [her.pos.x - s * 0.24, her.pos.y + 0.36, her.pos.z - c * 0.24]; let d = (her.yaw - y0) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2;
     await ctx.tween(0.42, (k) => { m.position.set(lerp(a.x, b[0], k), lerp(a.y, b[1], k) + Math.sin(k * Math.PI) * 0.35, lerp(a.z, b[2], k)); m.rotation.set(0.2 * k, y0 + d * k, 0); });
-    this.carrying = true; this.keep();
+    this.carrying = true; this.keep(); void this.g.tell('s43.carry'); void her.turnTo(0.45); /* her face to us: from behind one saw an old lady and nobody under her */ void this.lean();
   }
   /** Down on the ground, next to her. */
   private async setDown(): Promise<void> { const h = this.her, a = h.yaw + 1.35, p = v.set(h.pos.x + Math.sin(a) * 0.75, h.pos.y, h.pos.z + Math.cos(a) * 0.75); this.ctx.nav.snap(p, h.pos); await this.set([p.x, land(p.x, p.z), p.z], -0.05, 0.38, 0.22); audio.sfx('thud', { gain: 0.45 }); this.mumAt(); }
@@ -423,7 +430,8 @@ export class Evening {
         const side = who === 'nagi' ? 1 : -1, a = m.position.clone(), to: V3 = who === 'nagi' ? [2.72, land(2.72, 1.05), 1.05] : [-2.72, land(-2.72, -0.9), -0.9];
         await ctx.tween(0.55, (k) => { const q = Math.sin(Math.min(1, k * 1.6) * Math.PI); t.box.rotation.z = t.lid.rotation.z = -side * q * 0.30; m.position.set(lerp(a.x, to[0], k), lerp(a.y, to[1], k * k), lerp(a.z, to[2], k)); m.rotation.z = -side * Math.sin(k * Math.PI) * 0.35; }, ease.in);
         audio.sfx('snowfall'); audio.sfx('thud', { gain: 0.5 }); void her.play('stumble'); m.rotation.z = 0; t.box.rotation.z = t.lid.rotation.z = 0; await ctx.wait(0.9);
-      }); this.keep(); return;
+        if (who === 'nagi' && !this.is('me')) { const n = f.three.nagi; n.lookAt([SPRING.at[0], 0.6, SPRING.at[2]]); void n.play('call'); audio.sfx('say', { who: 'river', pitch: 3 }); f.steam.on[1] = 0.8; void this.cam('main', 1.2); await ctx.wait(2.2); f.steam.on[1] = 0; n.lookAt(null); }   // not with that on it: go and have a bath
+      }); this.keep(); this.mumAt(); if (who === 'beru' && !this.is('me2')) await this.hammer(); return;   // she has come down right beside him, and he cannot help himself
     }
     if (p?.id === want) return this.fill(who, p);
     { audio.sfx('tok', { gain: 0.5 }); void this.nudge(t.box, t.lid); void e.play('over'); this.pulse(t.stain); if (p) await f.pieces.shiver([p], 0.4); else await ctx.wait(0.8); }
@@ -467,6 +475,13 @@ export class Evening {
     way.unshift([from.x, from.y, from.z]); void this.cam('main', 3.4); const n = way.length - 1;
     await ctx.tween(3.3, (k) => { const u = k * n, i = Math.min(n - 1, Math.floor(u)), t = u - i, a = way[i], b = way[i + 1]; p.pos.set(lerp(a[0], b[0], t), lerp(a[1], b[1], t) + Math.sin(k * 40) * 0.015, lerp(a[2], b[2], t)); p.lean = -1.15 * Math.min(1, k * 4); p.yaw = -0.1 + Math.sin(k * 9) * 0.5; p.size = 1; p.dirty = true; }, ease.linear);
     audio.sfx('plip'); await f.pieces.fly(p, p.home, 0.5, 0.7); p.where = 'home'; audio.sfx('clap', { gain: 0.4, pitch: -4 });
+  }
+  /** The old lady sits near the man with the hammer, and has not been tapped yet. */
+  private beside(): boolean { const m = this.f.mum.mesh.position, b = this.f.three.beru.pos; return this.part === 2 && !this.is('me2') && Math.hypot(m.x - b.x, m.z - b.z) < 2.8; }
+  /** Her fingers in the warm water. By the fire somebody has heard it. */
+  private async dip(): Promise<void> {
+    const { ctx, f, her } = this, m = f.mum.mesh, y = m.position.y; void her.play('reach'); await ctx.wait(0.35); audio.sfx('plip'); audio.sfx('bubble', { gain: 0.6 }); f.steam.on[1] = 0.8; ctx.after(3, () => { if (this.part === 2 && !this.is('me')) f.steam.on[1] = 0; });
+    void this.cam('main', 1.2); await ctx.wait(0.7); audio.sfx('say', { who: 'stone', pitch: 5, gain: 0.6 }); await ctx.tween(0.9, (k) => { if (!this.carrying) m.position.y = y + Math.abs(Math.sin(k * Math.PI * 2)) * 0.16; }, ease.linear); await ctx.wait(0.5);
   }
   /** Railway people tap things to hear whether they are sound. */
   private async hammer(): Promise<void> {
@@ -710,6 +725,7 @@ export class Evening {
   private async shake(): Promise<void> {
     const { ctx, f, g } = this, P = f.pieces, p = P.get('ga');
     await this.show(async () => { void this.her.play('reach'); await P.shiver([p], 0.35); audio.sfx('split'); audio.sfx('plip'); audio.sfx('plip', { delay: 0.14, pitch: 5 }); P.write(p, 'か'); void f.roll(ctx, p.pos); g.mark('drops'); await ctx.wait(0.5); audio.beat('か', 0.7); await ctx.tween(0.6, (k) => this.apart(k), ease.back); this.apart(1); void f.three.nagi.play('surprise'); await ctx.wait(0.8); });
+    if (this.at('rack:stone0') && this.at('rack:stone1')) await this.last();   // both stones stood there already: that was right, too
   }
   /** Which stones carry this name? */
   private async last(): Promise<void> {
@@ -728,8 +744,8 @@ export class Evening {
     };
     for (const p of [a, b]) if (p && p.glyph !== '手' && p.glyph !== '紙') { this.misses++; await this.show(async () => { await gag(p); await out(p); fox.settle('lie'); }); return; }
     if (!a || !b) { if (!this.is('drops') && (b?.glyph === '紙' || a?.glyph === '紙')) { await this.show(async () => { await P.shiver(slats, 0.6); audio.sfx('plip'); void f.fall2(ctx, P.get('ga').pos); await ctx.wait(0.8); }); } return; }
+    if (a.glyph !== '手') { this.misses++; await this.show(async () => { audio.sfx('clap', { pitch: -2, gain: 0.5 }); void ctx.tween(0.5, (k) => { for (const [i, p] of slats.entries()) { p.pos.y = fitting('slat', i, 3).at[1] + Math.abs(Math.sin(k * Math.PI * 2)) * 0.16 * (1 - k * 0.5); p.dirty = true; } }, ease.linear).then(() => this.apart(this.is('drops') ? 1 : 0)); await ctx.wait(0.6); this.slots.clear(); void P.back(a, 0.6); await P.back(b, 0.7); this.keep(); }); return; }
     if (!this.is('drops')) { await this.show(async () => { await P.shiver(slats, 0.7); void f.fall2(ctx, P.get('ga').pos); audio.sfx('plip'); await ctx.wait(0.6); }); return; }
-    if (a.glyph !== '手') { this.misses++; await this.show(async () => { audio.sfx('clap', { pitch: -2, gain: 0.5 }); void ctx.tween(0.5, (k) => { for (const [i, p] of slats.entries()) { p.pos.y = fitting('slat', i, 3).at[1] + Math.abs(Math.sin(k * Math.PI * 2)) * 0.16 * (1 - k * 0.5); p.dirty = true; } }, ease.linear).then(() => this.apart(1)); await ctx.wait(0.6); this.slots.clear(); void P.back(a, 0.6); await P.back(b, 0.7); this.keep(); }); return; }
     await this.leave();
   }
   /** The fox lies exactly where IV-4 finds him: he always stops a hand's breadth early, the rest he slides while the camera moves. */
@@ -765,13 +781,13 @@ export class Evening {
     const push = (id: string, half?: 0 | 1): Promise<void> => this.help(async () => { const p = up(id); if (this.held !== p) await this.shove(this.at3(p)); await this.put(half, p); });
     g.hint({ id: 'fire', open: () => this.part === 1, look: () => ({ at: { pos: t.koishi.pos, lift: 0.8 }, thing: 'three open mouths' }), think: () => ({ a: { pos: t.nagi.pos, lift: 1.2 }, aName: 'three open mouths', b: rack, bName: 'empty stand' }), sign: () => '火', about: { verb: 'put', needs: 'three people who say the same word at the same moment', kanji: 'the picture on the stone tells which hi it is', funny: 'the sun looks into the bowl' },
       show: async () => { for (const [id, s] of [['fire', 'stone'], ['hi', 'slat'], ['hi2', 'lamp']] as const) if (this.at(`rack:${s}0`)?.id !== id) { await push(id); break; } } });
-    g.hint({ id: 'labels', open: () => this.part === 2, look: () => (this.is('me') && !this.is('ame') ? { at: { pos: up('me').pos, lift: 0.2 }, thing: 'wet piece of wood in the snow' } : this.is('me2') && !this.is('merry') ? { at: { pos: up('me2').pos, lift: 0.2 }, thing: 'small lamp in the snow' } : { at: f.tins[this.is('me') ? 'beru' : 'nagi'].at, thing: 'pale mark on the label' }), think: () => ({ a: [...BESIDE[this.is('me') ? 'beru' : 'nagi']] as V3, aName: 'hole in the label', b: { pos: f.mum.mesh.position, lift: 0.4 }, bName: 'old lady' }), sign: () => (this.is('me') ? 'メ' : 'め'), about: { verb: 'change', needs: 'two labels with a hole, warm water, a hammer', kanji: '女 is the mother of め and メ', funny: 'an old lady sits on the sweets' },
+    g.hint({ id: 'labels', open: () => this.part === 2, look: () => (this.is('me') && !this.is('ame') ? { at: { pos: up('me').pos, lift: 0.2 }, thing: 'wet piece of wood in the snow' } : this.is('me2') && !this.is('merry') ? { at: { pos: up('me2').pos, lift: 0.2 }, thing: 'small lamp in the snow' } : { at: f.tins[this.is('me') ? 'beru' : 'nagi'].at, thing: 'pale mark on the label' }), think: () => ({ a: { pos: f.mum.mesh.position, lift: 0.4 }, aName: 'old lady', ...(this.is('me') ? { b: { pos: t.beru.pos, lift: 1.2 }, bName: 'man with the hammer' } : { b: [SPRING.at[0] - 0.3, 0.5, SPRING.at[2]] as V3, bName: 'warm water' }) }), sign: () => (this.is('me') ? 'メ' : 'め'), about: { verb: 'change', needs: 'two labels with a hole, warm water, a hammer', kanji: '女 is the mother of め and メ', funny: 'an old lady sits on the sweets' },
       show: () => this.help(async () => {
         for (const [id, done, who] of [['me', 'ame', 'nagi'], ['me2', 'merry', 'beru']] as const) if (this.is(id) && !this.is(done)) { const p = up(id); if (this.held !== p) await this.shove(this.at3(p)); await this.fill(who, p); return; }
         const m = f.mum.mesh.position; if (!this.carrying) await this.shove([m.x, m.y, m.z]); if (!this.is('me')) { await this.hops([6.45, 0, -2.6]); await this.bathe(); } else { await this.hops([LAP[0], 0, LAP[2]]); await this.hammer(); }
       }) });
     g.hint({ id: 'plank', open: () => this.part === 3, look: () => ({ at: this.at('a') || this.at('b') ? hollow(this.at('a') ? 'b' : 'a').at : f.plank.position.toArray() as V3, thing: this.at('a') || this.at('b') ? 'empty hole beside the water' : 'long board' }), think: () => ({ a: { pos: up('chop').pos, lift: 0.2 }, aName: 'his stone', b: { pos: up('bridge').pos, lift: 0.2 }, bName: 'hers', line: str('s43.plank') }), sign: () => '橋', about: { verb: 'put', needs: 'his stone and hers, one at each end', kanji: '橋 and 箸, one sound', funny: 'the fox flies' },
-      show: () => this.help(async () => { for (const k of ['a', 'b'] as const) if (!this.at(k)) { const p = [up('chop'), up('bridge')].find((x) => x.where === 'home' || x.where === 'held'); if (!p) return; if (this.held !== p) await this.shove(this.at3(p)); await this.bed(k, p); return; } await this.shove(f.plank.position.toArray() as V3); await this.lay(); }) });
+      show: () => this.help(async () => { for (const k of ['a', 'b'] as const) if (!this.at(k)) { const p = [this.held, up('chop'), up('bridge')].find((x) => x && (x.id === 'chop' || x.id === 'bridge') && (x.where === 'home' || x.where === 'held')); if (!p) return; if (this.held !== p) await this.shove(this.at3(p)); await this.bed(k, p); return; } await this.shove(f.plank.position.toArray() as V3); await this.lay(); }) });
     g.hint({ id: 'tea', open: () => this.part === 4 && this.sung && !this.is('tea'), look: () => { const i = [0, 1, 2].find((n) => !this.is(`pour${n}`)); return this.is('cups') && i !== undefined ? { at: f.cups[i].position.toArray() as V3, thing: 'empty cup' } : { at: [KETTLE[0], 1.4, KETTLE[2]], thing: 'singing kettle' }; }, show: () => this.help(async () => { const i = ([0, 1, 2] as const).find((n) => !this.is(`pour${n}`)); if (!this.is('cups')) await this.tea(); else if (i !== undefined) await this.pour(i); else await this.together(); }) });
     g.hint({ id: 'words', open: () => this.part === 4 && this.is('tea') && !this.is('words'), look: () => ({ at: f.cups[3].position.toArray() as V3, thing: 'leaf in your cup' }), think: () => ({ a: f.cups[3].position.toArray() as V3, aName: 'leaf', b: rack, bName: 'stone that stopped talking' }), sign: () => '葉', about: { verb: 'put', needs: 'the leaf on the right side of the stone', kanji: '言 + 葉', funny: 'three tilted heads' }, show: () => push('leaf', 1) });
     g.hint({ id: 'drops', open: () => this.part === 4 && this.is('words'), look: () => ({ at: { pos: f.icicle.position }, thing: 'icicle' }), think: () => ({ a: { pos: f.icicle.position }, aName: 'two drops', b: { pos: up('ha').pos, lift: 0.2 }, bName: 'last piece of wood' }), show: () => this.help(async () => { const at = up('ha').pos; await this.shove([at.x, 0, at.z + 0.2]); await this.drip(); }) });

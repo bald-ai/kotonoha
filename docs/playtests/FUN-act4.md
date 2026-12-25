@@ -1,7 +1,7 @@
 # Act IV: where is the fun, and where could there be more?
 
 Owner: a4s2 (all of Act IV since 24 December, 18:27). Same questions as FUN.md for the other acts: the best moment, the weakest one, what would make her laugh, cry or lean forward. **Spoilers for everything.**
-Sources: the four plays of the bot, step by step in pictures (IV-1 31, IV-2 43, IV-3 53, IV-4 140), the film of the ending, the code, `docs/design/ten-weakest.md`. **No stranger has played this act yet**: what is written here about being bored or stuck is my guess, not something I have seen.
+Sources: the four plays of the bot, step by step in pictures (IV-1 31, IV-2 43, IV-3 53, IV-4 140), the film of the ending, the code, `docs/design/ten-weakest.md`. Since 25 December also Anna's 59 minutes; the table below is older than her visit.
 
 | Place | Best moment | Weakest moment | What would make her laugh, cry or lean forward |
 |---|---|---|---|
@@ -24,4 +24,5 @@ Sources: the four plays of the bot, step by step in pictures (IV-1 31, IV-2 43, 
 | 8 | A reason to try the other leaves on the trees (pencil corners in finish1's album, when it is on main) | IV-1 | open |
 | 9 | **The old lady wants a bath**, and nobody has to say so: the fire has given everybody back their colours, only not her; she shivers, the cloth is on her head, her sandals and a pail stand at the warm water. She gets her colours there. And Beru taps the stone bench with his hammer, and a flake jumps off each time | IV-3 | built, played, looked at |
 | 10 | Small things from the design review of 20:42: a bright snow crystal, the broom in the first picture, the fox no longer on the writing, the sheet 言葉は 小さい 葉。 taken down before the letter, 石 低い 朝 雪 confirmed where they are proved | IV-1 to IV-4 | built, played, looked at |
-| 11 | A stranger plays the act, blindfold, and tells us where this page is wrong | all | open, needs the lead |
+| 11 | **What Anna told us** (docs/playtests/ACT4-anna.md): the aim of IV-2 is said once when somebody has not got on for 45 s; the bell there asks first; the old lady is carried with the courier's face to us, leans to where she wants to go and stays up when clicked again; on the box with the hole, or anywhere near him, the stationmaster taps her; the chopsticks have no gold dust; 手 紙 laid before the drops fall counts; a leaf dropped a few steps from the left tree of the garden hangs; the seed says why it goes home; the whole fox and the envelope can be pressed at the end; no slip gives away a word of the letter she has not read | IV-1 to IV-4 | built, played |
+| 12 | A stranger plays the act, blindfold, and tells us where this page is wrong | all | open, needs the lead |

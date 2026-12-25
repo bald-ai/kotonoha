@@ -324,7 +324,10 @@ export class Play {
     if (!YEAR.includes(w as Sign)) { await this.other(q, w, sheet); return; }
     if (this.s.t[q] === w) { await g.home(sheet); return; }
     // It answers the moment the leaf is there. Only a change that could take the ice from under her waits until she stands at the tree.
-    if (this.place() !== HOME[q] && !(await this.arrive(...STAND[q]))) { await g.home(sheet); return; }
+    if (this.place() !== HOME[q] && !(await this.arrive(...STAND[q]))) {
+      const p = this.ctx.player, [x, y, z] = STAND[q]; if (Math.hypot(p.pos.x - x, p.pos.z - z) < 5 && Math.abs(p.pos.y - y) < 1.2) await p.walkTo([x, z]);   // she had stopped a few steps short, on the ice: the leaf came back three times (Anna)
+      if (!(await this.arrive(x, y, z))) { await g.home(sheet); return; }
+    }
     const old = this.s.t[q]; sheet.free(); audio.sfx('hang'); g.saw(FUSED[w as Sign], `tree.${q}`);
     if (old) { game.bag.lay(old, null); void g.home(g.sheets.add({ at: [at[0] + 0.2, at[1] + 0.3, at[2] + 0.06], glyph: old, size: 0.5 })); }
     game.bag.lay(w, `ring:${q}`);
@@ -430,7 +433,7 @@ export class Play {
     if (E === 0) {
       audio.sfx('dig'); await c.tween(0.5, (k) => { s.position.y = by + 0.12 - k * 0.5; s.rotation.x = 5 * (1 - k); }); s.visible = false;
       this.move({ do: 'sow' }, hole); audio.sfx('pop', { pitch: 3 }); this.ears.sown?.(true, 0); void this.shut(); await c.wait(1.4);
-    } else { await this.bounce(E, hole); this.ears.sown?.(false, E); void this.shut(); }
+    } else { await this.bounce(E, hole); this.ears.sown?.(false, E); void this.shut(); void this.g.tell(E > 3 ? 's41.drawing' : 's41.seed'); }
     this.bedBusy = false;
   }
   /** The wrong time of year: every season has its own way of saying no. The lid says 春. */

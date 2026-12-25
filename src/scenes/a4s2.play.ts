@@ -84,7 +84,13 @@ export class Play {
   /** What she is after now, for the notebook. */
   private aimed = -1;
   private aim(): void {
-    const n = this.step(), k = this.s.at === 'top' && moonOnTop(this.s) && n ? 8 : n; if (n === 7 && this.s.at === 'top') void this.calls(); if (k === this.aimed) return; this.aimed = k; this.g.goal(AIM[k] ?? 'goal.4-2.i');
+    const n = this.step(), k = this.s.at === 'top' && moonOnTop(this.s) && n ? 8 : n; if (n === 7 && this.s.at === 'top') void this.calls(); if (k === this.aimed) return; this.aimed = k; this.since = this.ctx.time; this.g.goal(AIM[k] ?? 'goal.4-2.i');
+  }
+  private since = 0;
+  /** Whoever has not got on for a while hears once what is wanted here: the line of the pause page, which nobody opens. The last one, a river, comes soon: that picture looks finished. */
+  private remind(): void {
+    if (this.done || this.aimed < 1 || this.near || this.film || this.unlock || this.hopping || this.pending.length || this.ctx.time < this.calm || this.ctx.time - this.since < (this.aimed === 7 ? 9 : 45)) return;
+    this.since = Infinity; const line = AIM[this.aimed]; if (line) void this.g.tell(line as Parameters<Stage['tell']>[0]);
   }
   /** Nagi, very far below. He has a boat, and no river. */
   private nagi: ReturnType<Stage['speaker']> | null = null; private calling = false; private readonly nagiAt = new Vector3(11.3, LEDGE.y + 1.75, -2.4);
@@ -557,7 +563,7 @@ export class Play {
       const q = 1 - Math.exp(-dt * 4.5); if (this.s.at === 'top') { h[0] += (Math.min(LEDGE.x1 - 0.8, Math.max(LEDGE.x0 + 1.9, h[0])) - h[0]) * q; h[1] += (Math.min(LEDGE.z1 - 0.55, Math.max(-1.5, h[1])) - h[1]) * q; }
       const flat = S > 0.8 && S < 1.3, west = this.s.at === 'west' ? GROUP.west : GROUP.east, y = flat ? Math.max(0, w.groundOnHill(h[0], h[1])) : 0; if (this.fresh) { this.fresh = false; this.lag = p.pos.y - y * S; } this.lag *= Math.exp(-dt * 6); w.at(h[0], y, h[1], west, p.pos); p.pos.y += this.lag;
       const f = this.g.fox; if (f.here && !this.foxAt && flat) { const fx = h[0] - 0.95, fz = h[1] + 0.3; w.at(fx, Math.max(0, w.groundOnHill(fx, fz)), fz, west, f.body.pos); f.body.pos.y += this.lag; }
-    } else if (this.awake) { this.side(); this.keys(dt); }
+    } else if (this.awake) { this.side(); this.keys(dt); this.remind(); }
     if (this.foxAt) { const b = this.g.fox.body, a = this.foxAt; w.at(a[0], this.foxUp, a[1], a[0] < riverX(a[1]) ? GROUP.west : GROUP.east, b.pos); }
     this.g.fox.body.scale = Math.max(0.125, S);
     this.kid.live(dt); this.kid.update(dt);

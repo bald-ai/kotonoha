@@ -86,7 +86,7 @@ class Reading {
     const L = s.page.layout; this.over = new Overlay(ctx); this.r = new Reader(ctx, s.page, this.over);
     const inside = L.lines.filter((l) => l.fold).flatMap((l) => L.words.slice(l.first, l.first + l.count)), outside = L.words.filter((w) => !inside.includes(w));
     this.order = [...outside, ...inside];                                                  // first the friendly letter about the weather
-    this.outside = outside.length;
+    this.outside = outside.length; this.r.known = (w) => this.order.indexOf(w) < last.words;
     ctx.app.report('letter', () => ({ phase: last.phase, words: last.words, waiting: this.r.ready, next: this.r.next?.text ?? null, at: this.r.at(this.r.next), seam: this.r.at({ x0: L.at, x1: L.at, y0: L.h / 2, y1: L.h / 2 }), caption: this.over.captionText, gathered: this.over.gathered, leaves: s.night.count, open: Math.round(s.page.open * 100) / 100 }));
   }
   private readonly outside: number;

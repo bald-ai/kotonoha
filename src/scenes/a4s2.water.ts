@@ -65,5 +65,8 @@ export const waterMaterial = () => lampMaterial({
     vec3 body = mix(vCol.rgb * 1.22, vCol.rgb * vec3(.52, .62, .82), deep), paperC = mix(vec3(.985, .975, .93), vec3(1.5, 1.6, 1.7), uNight.x);
     C = body * (.90 + .20 * nz.r); C = mix(C, paperC, max(foam, ln * .85) * .9); C += vec3(1., .93, .72) * glint * 5. * (1. - lampS);
     tone = max(ln * .55, foam * .10) * (1. - k * .9) + (1. - max(ln, foam)) * (.03 + .10 * deep * nz.r + .10 * lampS); line = vAux.w * .8;
+  } else { // the dry bed lies level with the snow, so nothing draws its right edge: one broken stroke of ink
+    float e = ((1. - vUv.x) * (${(BED + 0.04).toFixed(3)} + uRiver.y) - .02) * uBeam.w, px = max(fwidth(e), 1e-5), a = step(-1., e / px) * smoothstep(2.8, 1.5, e / px) * smoothstep(.36, .46, texture(uNoise, vec2(W.z / uBeam.w * .21, .37)).g) * smoothstep(-.12, -.03, uRiver.z);
+    C = mix(C, vec3(.07, .07, .09), a * .9); tone = mix(tone, 1., a * .9);
   }`,
 });

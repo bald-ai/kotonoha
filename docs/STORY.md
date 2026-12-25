@@ -376,6 +376,8 @@ s34.box | The fox sits very straight. It knows who this one is for.   # hint whi
 s34.label | The fox has read the label twice. It has no questions.   # the same, step 2
 s34.almost | Everybody has a present now. Almost everybody.
 s41.arrive | Four kinds of weather. The fox has an opinion about each.
+s41.seed | The seed has looked at the weather and gone back into its box.   # sown in summer, autumn or winter
+s41.drawing | A bed that is only drawn. Nothing grows in a drawing.   # sown before the garden has a season
 s41.touch1 | It wants to be touched. It is afraid to be touched.
 s41.touch2 | You know the feeling.
 s42.arrive | The stone believes what is written on it. So does the world.
@@ -383,12 +385,14 @@ s42.you | The fox looks from the stone to you and back. For exercise.   # hint: 
 s42.lake | The lake is expensive now. You did write that.
 s42.hill | A full moon on a molehill. One of the two is wrong.   # when she first comes to the hill
 s42.moon | The moon came along. Now it sits on the last stone, like a cat.   # first time on top (one can read the stone perfectly well: the old line said one could not)
+s42.bell | This bell sends every word back home. Once more, if you mean it.   # the first stroke is only a question
 s42.dark | Too dark to read. Nobody has told the moon where to be.   # a click on the last stone while the moon's stone lacks a word: there is no moon in the sky
 s42.giant | The view is good up there. But nobody can reach him.
 s42.iru | One small word, and it is looking at you.
 s43.arrive | Once a year they climb up here to not speak to each other.
 s43.know | You know all three. None of them ever mentioned the others.
 s43.stones | All this time they were writing with the same stones.
+s43.carry | You are carrying an old lady now. She knows exactly where she wants to go.   # the first time she takes the small stone's mother on her back
 s43.one | One end lies on a stone, the other on air. Air is not good at this.   # the plank with only one stone under it
 s43.plank | The fox walks from his stone to hers and back. For exercise.   # hint: 箸 and 橋
 s43.tag | One tag left.

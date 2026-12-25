@@ -17,6 +17,8 @@ export class Reader {
   next: Word | null = null;
   /** Words that have been read show their card, others too: she may puzzle ahead. Set to false while nothing should answer. */
   cards = true;
+  /** Has she read this one? The slip of a word she has not come to yet only comes when she asks for it with a click: under a resting mouse it told her the meaning before she had it (Anna). */
+  known: (w: Word) => boolean = () => true;
   /** Any touch on the sheet or a key while no word is waiting. Return true when it did something. */
   onTouch: ((x: number | null, y: number | null) => boolean) | null = null;
   /** The pointer is drawn along: x in signs since it went down. */
@@ -33,7 +35,7 @@ export class Reader {
     this.free = () => { for (const f of offs) f(); unlock(); el.classList.remove('fin-touch'); };
     ctx.on('action', (e) => { if (e.name === 'use') this.go(null, null); });
     ctx.own({ dispose: () => this.free() });
-    ctx.onUpdate((dt) => { this.lastAt += dt; if (this.hot) { this.hotAt += dt; if (this.hotAt > 0.32 && this.cardOf !== this.hot && this.cards && !ctx.app.input.touch) this.show(this.hot, false); } });
+    ctx.onUpdate((dt) => { this.lastAt += dt; if (this.hot) { this.hotAt += dt; if (this.hotAt > 0.32 && this.cardOf !== this.hot && this.cards && !ctx.app.input.touch && this.known(this.hot)) this.show(this.hot, false); } });
   }
   /** Resolves when she touches the word that is waiting. */
   touched(): Promise<void> { return new Promise((r) => { this.waiting = r; }); }
