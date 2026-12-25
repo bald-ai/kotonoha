@@ -68,7 +68,7 @@ export class Book {
 
     const tabs = el('nav', 'nb-tabs');
     const has = new Set(this.list.map((x) => x.tab));
-    for (const t of TABS) { if (!has.has(t)) continue; const b = button(`nb-tab t-${t}`, str(`book.${t}`), () => { const i = this.tabAt(t); if (i >= 0) this.go(i); }, words(this.narrow ? str(`book.${t}`).replace(/^The (.)/, (_m, c: string) => c.toUpperCase()) : str(`book.${t}`))); b.dataset.k = `option:${t}`; tabs.append(b); }
+    for (const t of TABS) { if (!has.has(t)) continue; const b = button(`nb-tab t-${t}`, str(`book.${t}`), () => { const i = this.tabAt(t, true); if (i >= 0) this.go(i); }, words(this.narrow ? str(`book.${t}`).replace(/^The (.)/, (_m, c: string) => c.toUpperCase()) : str(`book.${t}`))); b.dataset.k = `option:${t}`; tabs.append(b); }
     const back = button('nb-turn prev', str('book.prev'), () => this.go(this.at - 1), svg('0 0 60 60', '<path class="corner" d="M4 60C6 34 16 16 40 4 34 24 26 44 4 60z"/><path class="corner-l" d="M4 60C6 34 16 16 40 4"/>')), next = button('nb-turn next', str('book.next'), () => this.go(this.at + 1), svg('0 0 60 60', '<path class="corner" d="M56 60C54 34 44 16 20 4 26 24 34 44 56 60z"/><path class="corner-l" d="M56 60C54 34 44 16 20 4"/>'));
     back.dataset.k = 'option:prev'; next.dataset.k = 'option:next';
     const close = button('nb-close', str('book.close'), () => this.close(), knows(this.game, '閉') ? inkGlyph('閉', rem() * 1.9, { color: '#fbf2df', weight: 1.1 }) : svg('0 0 40 40', '<path d="M10 9c7 6 13 13 20 22M30 9C23 16 17 23 10 31"/>')); close.dataset.k = 'close';
@@ -117,8 +117,13 @@ export class Book {
   }
   /** One page for every sheet she can read, and one for the next that is still at the printer's. */
   private printPages(): (() => HTMLElement)[] { const all = ready(this.game); if (!all.length) return []; return [...all.map((s) => () => printPage(this.desk, s, () => { if (this.root) { this.fill(); this.stage.querySelector<HTMLElement>(`[data-k="option:print.${s.id}"]`)?.focus({ preventScroll: true }); } })), ...(more(this.game) ? [() => nextPage()] : [])]; }
-  /** Where a tab opens. The pictures: at the page of the place she is in, unless a sheet of the printer's waits to be printed. */
-  private tabAt(t: Tab): number { const here = t === 'pictures' && !ready(this.game).some((x) => freshPrint(x.id)) ? this.list.findIndex((s) => s.key === `pictures.${this.game.album().find((p) => p.here)?.id}.0`) : -1; return here >= 0 ? here : this.list.findIndex((s) => s.tab === t); }
+  /** Where a tab opens. The pictures and the words: at the page of the place she is in (words: or of the last place that has any; from there the same tab leads to the first page), unless a sheet of the printer's waits to be printed. */
+  private tabAt(t: Tab, again = false): number {
+    const first = this.list.findIndex((s) => s.tab === t), here = this.game.album().find((p) => p.here)?.id; let to = -1;
+    if (t === 'pictures' && !ready(this.game).some((x) => freshPrint(x.id))) to = this.list.findIndex((s) => s.key === `pictures.${here}.0`);
+    if (t === 'words') { const book = this.game.book(), p = book.find((x) => x.place === here) ?? book[book.length - 1]; to = p ? this.list.findIndex((s) => s.key === `${p.place}.0`) : -1; if (again && to === this.at) to = first; }
+    return to >= 0 ? to : first;
+  }
   private news(): number { const done = new Set(memory().stamped), p = this.game.book().find((x) => x.words.some((w) => w.state === 'known' && !done.has(w.id))); if (!p) return -1; const w = p.words.find((x) => x.state === 'known' && !done.has(x.id))!; this.picked.set(p.place, w.id); return this.findWord(w.id); }
   private findWord(id: string): number { for (const p of this.game.book()) { const i = p.words.findIndex((w) => w.id === id); if (i >= 0) { this.picked.set(p.place, id); return this.list.findIndex((s) => s.key === `${p.place}.${Math.floor(i / PER_PAGE)}`); } } return -1; }
   private remember(): void { memory().at = this.list[this.at]?.key ?? ''; store.touch(); }
