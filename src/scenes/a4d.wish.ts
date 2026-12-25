@@ -45,9 +45,11 @@ export class Wishes {
   /** Which one is next, for the fox. */ get next(): Wish | null { return this.now; }
   /** She has cranked a sentence. true = that was it. */
   heard(who: string, verb: VerbId, tail: Tail): boolean {
-    const w = this.now; if (!w || !this.on) return false; if (w.verb !== verb || w.tail !== tail || (w.who !== who && tail !== 'ましょう')) { if (w.who === who) this.wob = 1; return false; }
+    const w = this.now ?? WISHES[this.done]; if (!w || !this.on) return false; // (nobody has to wait until it is written on paper)
+    if (w.verb !== verb || w.tail !== tail || (w.who !== who && tail !== 'ましょう')) { if (w.who === who) this.wob = 1; return false; }
     this.now = null; this.done++; this.v = 3.2; this.rest = 5.5; return true;
   }
+  /** The game has been opened again: the paper hangs there at once. */ soon(): void { this.rest = 0.8; }
   private raise(): void {
     const w = WISHES[this.done]; if (!w) return; const by = w.by ?? w.who, s = this.guests.list.find((x) => x.id === by), a = this.at; this.now = w; this.s = by === 'karel' ? 1.45 : 0.88;
     if (s) { a[0] = s.at[0] - 0.05; a[1] = s.at[1] + (TALL[by] ?? 1.2) + 0.52; a[2] = s.at[2]; if (by === 'karel') { a[1] += 0.9; a[2] += 0.6; } } else { a[0] = this.kettle.pos.x - 0.05; a[1] = this.kettle.pos.y + 1.55; a[2] = this.kettle.pos.z; }
