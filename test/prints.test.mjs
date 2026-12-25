@@ -22,7 +22,7 @@ test('signs made of two are read piece by piece', () => {
 test('every block has its name and its remark', () => { for (const s of SHEETS) for (const b of s.blocks) { const n = { 山: 'mountain', 川: 'river', 木: 'tree', 日: 'sun', 月: 'moon', 火: 'fire', 人: 'person', 石: 'stone', 花: 'flower', 雪: 'snow', 夜: 'night', 鳥: 'bird', 雨: 'rain', 紙: 'paper', 手: 'hand' }[b] ?? b; assert.ok(strings[`prt.b.${n}`] && strings[`prt.g.${n}`], b); } });
 test('only what she can read: every sign of a sheet is among its needs, or put together from them', () => { for (const s of SHEETS) { if (s.needs.includes('!done')) continue; for (const f of s.fields) assert.ok(s.needs.includes(f.sign) || [...f.sign].every((c) => s.needs.includes(c)), `${s.id}: ${f.sign}`); } });
 test('when a sheet comes, what a second pull writes, and what is remembered', async () => {
-  const { ready, more, written, other, press, seal, again, hung, fresh, see, table } = await load('src/ui/print/prints.ts');
+  const { ready, more, written, other, press, seal, again, hung, fresh, see, table, small, front } = await load('src/ui/print/prints.ts');
   const game = (known, climb = 'going') => ({ climb: () => climb, lookup: (t) => (known === '*' || known.includes(t) ? { state: 'known' } : null) }), ids = (g) => ready(g).map((s) => s.id);
   assert.deepEqual(ids(game([])), []); assert.equal(more(game([])), true);
   const needs = (id) => SHEETS.find((s) => s.id === id).needs;
@@ -37,5 +37,8 @@ test('when a sheet comes, what a second pull writes, and what is remembered', as
   assert.equal(hung('morning'), null); seal(written(early, s)); assert.deepEqual(hung('morning').林, ['木', '木']);
   assert.ok(other(early, s), 'かわ and き are still to be read'); again('morning'); assert.deepEqual(table('morning'), {}); assert.ok(hung('morning'), 'the sealed one keeps hanging');
   assert.equal(signs(early), '日 山 かわ 林 き 人', 'only what she can read is written another way');
-  seal(written(early, s)); assert.ok(!other(early, s), 'she has read everything there is'); assert.ok(other(game('*'), s), 'later there is more');
+  // the first one is sealed; the second is printed all wrong and sealed: both stay (somebody lost her own print once)
+  for (const f of written(early, s).fields) press('morning', f.id, '火'); seal(written(early, s)); assert.deepEqual(hung('morning').川, ['火']); assert.equal(small('morning').length, 1); assert.deepEqual(small('morning')[0].川, ['川']);
+  front('morning', 0); assert.deepEqual(hung('morning').川, ['川']); assert.deepEqual(small('morning')[0].川, ['火']); seal(written(early, s)); assert.equal(small('morning').length, 1, 'the same print twice hangs once');
+  assert.ok(!other(early, s), 'she has read everything there is'); assert.ok(other(game('*'), s), 'later there is more');
 });

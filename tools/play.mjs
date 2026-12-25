@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Play the real game one step at a time and see nothing but pictures. For playtesters: people (or agents) who judge what is on the screen.
 //
-//   node tools/play.mjs start --name anna [--blind] [--scene a1s1] [--size 1280x720] [--touch] [--file game.html] [--go-on]
+//   node tools/play.mjs start --name anna [--blind [--true-sounds]] [--scene a1s1] [--size 1280x720] [--touch] [--file game.html] [--go-on]
 //
 //   node tools/play.mjs click 640 400              press there. Then you watch until things are calm again (at most 8 seconds)
 //   node tools/play.mjs click 640 400 3            the same, but watch exactly 3 seconds
@@ -21,6 +21,9 @@
 // Every command prints the path of a picture (and of a film strip when more than a moment has passed): open it with the Read tool. The clock of the
 // game only runs while you do something, so take your time. With several sessions at once add --name to every command.
 //
+// --blind swaps the shapes of the signs AND every Japanese sound in Latin letters (te-ga-mi is three other syllables, always the same). --true-sounds leaves
+// the sounds alone: needed from Act III on, where coffee has to sound like coffee.
+//
 // For the test lead: the log is docs/playtests/<name>.log, pictures and the hidden trace (scene, puzzles, tries) are in /home/claude/playtests/<name>/.
 //   node tools/play.mjs report <name>              times per place and puzzle, from the trace
 import { spawn } from 'node:child_process';
@@ -29,6 +32,7 @@ import { createRequire } from 'node:module';
 import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { blindfold, forPage, sounds } from './blindsound.mjs';
 import { args, open } from './chrome.mjs';
 
 const me = fileURLToPath(import.meta.url), tree = path.resolve(path.dirname(me), '..');
@@ -45,7 +49,7 @@ else await client();
 
 async function client() {
   const flags = args(argv.filter((a) => !/^-\d/.test(a))), cmd = argv[0], rest = [];
-  for (let i = 1; i < argv.length; i++) { if (argv[i].startsWith('--')) { if (!['--blind', '--touch', '--go-on', '--sound'].includes(argv[i])) i++; continue; } rest.push(argv[i]); }
+  for (let i = 1; i < argv.length; i++) { if (argv[i].startsWith('--')) { if (!['--blind', '--touch', '--go-on', '--sound', '--true-sounds'].includes(argv[i])) i++; continue; } rest.push(argv[i]); }
   if (!cmd || cmd === 'help' || cmd === '--help') { console.log(fs.readFileSync(me, 'utf8').split('\n').slice(1, 24).map((l) => l.replace(/^\/\/ ?/, '')).join('\n')); return; }
   const alive = fs.readdirSync('/tmp').map((f) => /^kotonoha\.play\.(.+)\.sock$/.exec(f)?.[1]).filter(Boolean);
   if (cmd === 'report') { report(rest[0]); return; }
@@ -56,7 +60,7 @@ async function client() {
     const dir = path.join(HOME, name); fs.mkdirSync(dir, { recursive: true }); fs.mkdirSync(LOGS, { recursive: true });
     const file = path.resolve(String(flags.file ?? newest() ?? path.join(tree, 'dist/index.html')));
     if (!fs.existsSync(file)) fail(`${file} does not exist`);
-    const o = { name, dir, file, blind: !!flags.blind, scene: flags.scene ?? null, size: String(flags.size ?? '1280x720'), touch: !!flags.touch, goOn: !!flags['go-on'], sound: !!flags.sound };
+    const o = { name, dir, file, blind: !!flags.blind, deaf: !!flags.blind && !flags['true-sounds'], scene: flags.scene ?? null, size: String(flags.size ?? '1280x720'), touch: !!flags.touch, goOn: !!flags['go-on'], sound: !!flags.sound };
     const out = fs.openSync(path.join(dir, '.daemon.txt'), 'w');
     spawn('nice', ['-n', '4', process.execPath, me, '__daemon', JSON.stringify(o)], { detached: true, stdio: ['ignore', out, out] }).unref();
     for (let i = 0; i < 1500 && !fs.existsSync(sockOf(name)); i++) { await sleep(100); if (i % 10 === 9 && /Error|failed/.test(fs.readFileSync(path.join(dir, '.daemon.txt'), 'utf8'))) break; }
@@ -147,6 +151,8 @@ async function daemon(o) {
   const { page, ctx } = s;
   // Before anything of the game runs: the hand that turns the clock, and what was saved last time. (The first page is opened twice, that is cheap.)
   await page.addInitScript(inPage, o.sound);
+  // Blindfold, second half: every Japanese sound in Latin letters is another one (tools/blindsound.mjs). What the tester types goes the same way back.
+  if (o.deaf) await page.addInitScript(blindfold, await forPage(tree));
   const keep = async () => { try { fs.writeFileSync(saveFile, await page.evaluate(() => { globalThis.__k?.store.save(); return JSON.stringify({ ...localStorage }); })); } catch { /* no page */ } };
   await page.waitForFunction(() => window.__k, null, { timeout: 120000 }).catch(() => {}); // on a slow machine the game was not there yet, and its empty save won
   await page.evaluate((x) => { localStorage.clear(); if (x) for (const [k, v] of Object.entries(JSON.parse(x))) localStorage.setItem(k, v); globalThis.__k?.store.open(); }, o.goOn && fs.existsSync(saveFile) ? fs.readFileSync(saveFile, 'utf8') : null); // (this first page saves once more when it is left: it must know the climb, too, or it wipes it out)
@@ -189,7 +195,7 @@ async function daemon(o) {
 
   const act = {
     ping: async () => ({ said: 'here' }),
-    start: async () => { log(`\n# ${o.name} · ${day()} · ${path.basename(o.file)} · ${await page.evaluate(() => globalThis.__k.postcard().split(' |')[0])}${o.blind ? ' · blindfold' : ''}${o.touch ? ' · finger' : ''} · ${o.size}${o.scene ? ` · from ${o.scene}` : ''}${o.goOn ? ' · goes on' : ''}\n# step, minutes:seconds of play, what`); const r = await watch(2.5, 4); return r; },
+    start: async () => { log(`\n# ${o.name} · ${day()} · ${path.basename(o.file)} · ${await page.evaluate(() => globalThis.__k.postcard().split(' |')[0])}${o.blind ? ` · blindfold${o.deaf ? ' (signs and sounds)' : ' (signs)'}` : ''}${o.touch ? ' · finger' : ''} · ${o.size}${o.scene ? ` · from ${o.scene}` : ''}${o.goOn ? ' · goes on' : ''}\n# step, minutes:seconds of play, what`); const r = await watch(2.5, 4); return r; },
     click: async (a) => { const [x, y] = at(a[0], a[1]); await down(x, y); await up(); return a[2] ? watch(a[2], a[2], true) : watch(1.6, 8); },
     dblclick: async (a) => { const [x, y] = at(a[0], a[1]); await down(x, y); await up(); await down(x, y); await up(); return watch(1.6, 8); },
     hover: async (a) => { const [x, y] = at(a[0], a[1]); if (cdp) throw new Error('a finger cannot hover'); await page.mouse.move(x, y); return watch(0.7, 0.7, true); },
@@ -197,7 +203,7 @@ async function daemon(o) {
     draw: async (a) => { if (a.length < 4) throw new Error('draw x1 y1 x2 y2 …'); await path2(a); return watch(0.6, 0.6, true); },
     hold: async (a) => { const [x, y] = at(a[0], a[1]); await down(x, y); const r = await watch(a[2] ?? 1.5, a[2] ?? 1.5, true); await up(); return r; },
     key: async (a) => { const n = String(a[0] ?? ''), k = KEYS[n.toLowerCase()] ?? n; if (!k) throw new Error('which key?'); await page.keyboard.down(k); await run(a[1] ?? 0.08); if (a[1]) played += a[1]; await page.keyboard.up(k); return watch(1, 6); },
-    type: async (a, text) => { await page.keyboard.type(text); return watch(0.6, 0.6, true); },
+    type: async (a, text) => { const field = await page.evaluate(() => /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName ?? '')); await page.keyboard.type(o.deaf && !field ? sounds.decode(text) : text); return watch(0.6, 0.6, true); },
     wait: async (a) => { const t = Math.max(0.2, Math.min(60, Number(a[0]) || 2)); return watch(t, t, true); },
     shot: async () => ({ picture: await picture() }),
     zoom: async (a) => { const [x, y] = at(a[0], a[1]), w = Math.max(20, Math.min(W - x, a[2] ?? 320)), h = Math.max(20, Math.min(H - y, a[3] ?? 180)), f = path.join(o.dir, `${String(++shots).padStart(3, '0')}-zoom.png`), k = Math.min(4, 1280 / w, 900 / h); await page.evaluate(() => globalThis.__hand.draw(true)); await sharp(await page.screenshot()).extract({ left: Math.round(x), top: Math.round(y), width: Math.round(w), height: Math.round(h) }).resize(Math.round(w * k), null, { kernel: 'lanczos3' }).png().toFile(f); return { picture: f }; },
