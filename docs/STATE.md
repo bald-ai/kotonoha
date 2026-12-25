@@ -141,3 +141,25 @@ wave 3, launched 07:21 (scene builders; each owns src/scenes/<id>*.ts, worktree 
 - Players: bara (I-4, report bara.md; I-5 does not open WITH THE BLINDFOLD only: TypeError reading '0', the plain game opens: finish1 to cure), anna (Act IV, still playing, loves it), cyril (a2d, loves it), dora (a3d).
 - After the stage, wake: sound (tables, branch), feel (word in the hand: sweep, land), perf (branch perf: compressed later acts), a1d, a3c, a4d, design; core-turn.patch from a3s4 (/home/claude/mail/core-turn.patch) to land; word game of a3d should light windows in the house of sounds.
 - finish1 a63f6a409eac69c86 was stopped by the restart: wake with bara's list.
+
+## 25 Dec 01:35: rc3 WITHDRAWN, rc4 is being prepared
+- rc3 (sha 0e88ee6a…, commit 65475287) withdrawn by me: IV-1 garden stays black and white for whoever closes the game there and comes back (engine sets channel 0 to 0.001; the garden paints at that strength). In rc2 = in HIS copy, too. Cured on main (a4s1.ts start), proof /tmp/g.jpg. II-3 ribbon over the word plates cured, too. main c524c8cd.
+- Judge (a91a58010240c0483) wants three more small cures in rc4: IV-2 "too dark" line at the summit stone, IV-3 plank with a stone in hand (both a4s2 helper adafbde98b898912d), II-D exit at the right edge (a2d ab2947e1e22f6bc0b). Fresh branches, nothing else, judge reads the diff.
+- To repeat on rc4: release.mjs with ending; II-3 to its end; IV-1 and IV-2 closed and opened in the middle (pictures); IV-3 stone first; II-D right edge; oldclimb.mjs incl. IV-1 (rc2 -> rc4; play files /tmp/fork/rc2play); speed /tmp/perf/night.sh rc4 on the quiet machine. Then judge, about 03:00.
+- Anna (Act IV player): docs/playtests/anna.md in wt/release: bridge 7 min, summit stone 3.5 min, aim of "Careful What You Write" only in the pause menu, reset bell does not ask, two lost signs 6 min. For stage 3 (a4s2 helper).
+- Main stays closed for all others until rc4 is approved; then write "main is open".
+
+## 25 Dec 02:13: rc4 with the judge
+- rc4 = /home/claude/releases/kotonoha-gift-rc4.html, sha 6e0f119101668636364224244ada116d8582f64ff6b1dda17bb987bb7c4c6b3b, commit 8d3eea87, 5,932,709 bytes. Six cures. IV-2 trap (no way down after reopening on the summit) was in HIS copy (rc2), too: rc4 is a repair.
+- Proofs in Chrome: /home/claude/gift/proof4.sh -> proof4/sum.log. Speed beside rc2 measured: /tmp/perf/night (same speed).
+- New test tools/twin.mjs (closes before every step, compares the picture). tools/colour.py for climbs.
+- After APPROVED: deliver (Kotonoha-giver.html, message4.approved.md verbatim, artifact), then "main is open", wake helpers. Stage 3 begins with the judge's three points (GATE-LOG 10): every click gets an answer; colour earlier in Act III (III-3, III-4); a1d first, a reward at the end of II-D and III-D. And players who cannot read Japanese.
+
+## 25 Dec 02:47: rc5 with the judge
+- rc4 rejected (my cure for the dark stone kept the game from opening on the dark summit). rc5 = /home/claude/releases/kotonoha-gift-rc5.html, sha f7347365cabb89f8d7099387bd03375225afbc819f019563975c85b09ccda013, commit 4ba9298a, 5,932,775 bytes. Judge measures pixels on the quiet machine.
+- New: tools/states.mjs, tools/closings.mjs, release check "comes back" (test/saves-open).
+- Plan of stage 3 with the job of everybody: /home/claude/mail/stage3.md. After the delivery: SendMessage to each "main is open, read stage3.md, your line".
+
+## 25 Dec 02:55: STAGE 2 DELIVERED (rc5, approved 02:52, GATE-LOG 12)
+- Sent as Kotonoha-giver.html with the approved text (asks: what does the P key show). Artifact version 1798163610-6a89 (private, downloads). No push (night).
+- Main open. Stage 3 runs: /home/claude/mail/stage3.md; landings until 08:00, candidate rc6 08:15, judge a91a58010240c0483 expects a short report before that and one climb in one piece.
