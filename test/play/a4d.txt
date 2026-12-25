@@ -5,9 +5,7 @@ wait 9
 use till:tail              # ました
 use till:crank             # it has always been open
 expect open
-wait 3
-use till:stem              # おち
-use till:tail              # ます
+wait 4                     # something new comes up on the left wheel, and the wheel turns to it: おちます
 use till:crank             # they fall
 until fell
 wait 3
