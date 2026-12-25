@@ -16,7 +16,7 @@ export function flame(ctx: SceneCtx, v: Grove): void {
     act: async (f) => {
       f.ride(null); void hill.play('dream'); f.sfx('breathe', { pitch: -8, gain: 0.6 }); await f.tween(0.75, (k) => { f.pos.y -= 0.004 * k; f.tall = 1 - 0.25 * k; }, ease.in); // it breathes in, and in
       hill.crater(c); f.sfx('sneeze', { pitch: -9, gain: 0.8 }); fx.puff([c.x, c.y + 0.25, c.z], { size: 0.5, n: 7, quiet: true, up: 1.4 }); const ring = v.breath.ring; v.breath.ring = 1.2;
-      const x = f.pos.x, y = c.y + 0.2, z = c.z; await f.tween(1.35, (k) => { const s = Math.sin(k * 7.5) * 0.34 * (1 - k * 0.4); f.pos.set(x + s + 2.4 * k, y + 0.75 * Math.sin(k * Math.PI) + 0.2 * k, z + 1.2 * k); f.look(Math.sign(Math.cos(k * 7.5)) * 0.6, 0.2); f.tall = 1.1; }, ease.linear); v.breath.ring = ring; // (forward and over the wood, not up: the crater is close to the upper edge of the picture)
+      const x = f.pos.x, y = c.y + 0.2, z = c.z; await f.tween(1.35, (k) => { const s = Math.sin(k * 7.5) * 0.34 * (1 - k * 0.4); f.pos.set(x + s + 2.4 * k, y + 0.42 * Math.sin(k * Math.PI) + 0.2 * k, z + 1.2 * k); f.look(Math.sign(Math.cos(k * 7.5)) * 0.6, 0.2); f.tall = 1.1; }, ease.linear); v.breath.ring = ring; // (forward and over the wood, not up: the crater is close to the upper edge of the picture)
     },
   });
 }
