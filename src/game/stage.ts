@@ -505,6 +505,8 @@ export class Stage {
     if (!t.offered) { t.offered = true; return 'offer'; } return 3;
   }
   get fox(): FoxMind { return game.foxFor(this); }
+  /** Set by places in which she carries large things: are both of her arms full? For the answers of what is asleep because of that (answers.ts). */
+  full: (() => boolean) | null = null;
 
   private async help(rung: Step, asked = false): Promise<void> {
     const p = this.current(); if (!p) { this.ladder.progress(); return; }

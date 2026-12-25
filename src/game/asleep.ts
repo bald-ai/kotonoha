@@ -27,6 +27,8 @@ import { str, type StrId } from './strings';
 type Body = Performer<string, string>;
 /** What she does in front of something that says nothing: another thing every time. */
 const HERS = ['peek', 'reach', 'shake'], FOX = ['tilt', 'sniff', 'look'];
+/** Poses with something in both arms. */
+const LADEN = new Set(['carry', 'aloft', 'holdOut', 'show']);
 /** A line is heard again after so many seconds. */
 const AGAIN = 60;
 const o = new Vector3(), d = new Vector3(), way = new Path(), spot = { x: 0, y: 0 };
@@ -89,8 +91,8 @@ export function installAsleep(app: App, game: Game): (x: number, y: number) => A
         if (reach) { bus.emit('walk:click', { x: gx, y: g.length > 2 ? g[1] : p.pos.y, z: gz }); if (!(await p.walkTo(goal as [number, number, number], { near: def.stand || side ? 0.05 : near }))) return; }
         else if (x >= 0) { app.walkTowards(x, y, false); const t = c.time; await c.until(() => !p.walking || c.time - t > 12); if (p.walking) return; }
       } else if (p.walking) p.stop();
-      if (!live() || p.walking) return; await p.turnTo([to.pos.x, to.pos.z]); if (!live() || p.walking || p.act !== null || p.base !== 'stand' || app.input.locked) return;
-      const l = p.acts as string[], act = w?.her ?? HERS[times % HERS.length]; if (l.includes(act)) void p.play(act);
+      if (!live() || p.walking) return; await p.turnTo([to.pos.x, to.pos.z]); const free = p.base === 'stand'; if (!live() || p.walking || p.act !== null || !(free || LADEN.has(p.base)) || app.input.locked) return;
+      const l = p.acts as string[], act = free ? w?.her ?? HERS[times % HERS.length] : 'shake'; // (only her head: something lies in her arms) if (l.includes(act)) void p.play(act);
       if (fox?.here && fox.mode === 'follow' && !fox.body.walking && fox.body.act === null) void fox.do((w?.fox ?? FOX[times % FOX.length]) as 'tilt');
     })();
     return true;
