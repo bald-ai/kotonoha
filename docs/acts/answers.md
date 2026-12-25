@@ -73,7 +73,7 @@ not.3-3.karel | He looks down at you. From up there it takes a moment.
 not.3-4.dark1 | It is dark. Nobody sells anything in the dark.   # III-4, before the arch is lit
 not.3-4.dark2 | You feel your way along it. It is cold, and it is closed.
 not.3-4.fire | A fire in a basket. It is glad about everybody who stands next to it.
-not.3-4.tree1 | The tallest tree in town. It is waiting for its lamps.
+not.3-4.tree1 | The tallest tree in town. It is still dark.
 not.3-4.tree2 | Every lamp on it says something. Nobody has ever read all of them.
 not.3-4.table | They have what they wanted. They are busy now.
 not.3-4.moka | Everybody has something hot. Moka wipes the counter for the second time.
