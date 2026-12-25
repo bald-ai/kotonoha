@@ -139,6 +139,7 @@ export class Play {
     ctx.interact({ id: 'dome', at: [AT.dome[0], AT.dome[1] + 0.4, AT.dome[2]], r: 0.5, stand: [AT.domeHer[0], UP, AT.domeHer[2]], touch: 'glass', when: () => this.hands && this.is('up'), use: () => this.dome() });
     // the ways
     ctx.interact({ id: 'exit', at: AT.exit, r: 0.9, stand: AT.exitHer, label: 'The path goes on', when: () => this.hands && this.is('calm'), use: () => this.leave() });
+    ctx.zone([[9.7, 1.4], [10.8, 1.4], [10.8, 5.2], [9.7, 5.2]], { enter: () => { if (this.hands && this.is('on') && !this.valley.near && !ctx.app.using) void this.leave(); } });
     ctx.interact({ id: 'road', at: AT.road, r: 1.3, stand: AT.exitHer, quiet: true, pointer: true, priority: -0.3, label: 'The path goes on', when: () => this.hands && this.is('on'), use: () => this.leave() });
     ctx.interact({ id: 'back', at: [AT.back[0], 0.95, AT.back[2]], r: 0.42, stand: AT.backHer, label: 'The way back', when: () => this.hands && !this.is('on'), use: () => { void g.turnBack(); } });
   }
@@ -271,7 +272,7 @@ export class Play {
   // ═══════════════════════════════════════════════════════════════ 4: ごろごろ
   /** He is out, working. */
   private async roll(big = false): Promise<void> {
-    const { ctx, g } = this; audio.sfx('thunder', { gain: big ? 0.9 : 0.6, far: 0.7, pan: -0.15 }); this.sky.breath(1.2); void ctx.tween(0.5, (k) => { this.farK = k; }).then(async () => { await ctx.wait(2.6); await ctx.tween(1.2, (k) => { this.farK = 1 - k; }); }); g.saw('ごろごろ', 'window');
+    const { ctx, g } = this; audio.sfx('thunder', { gain: big ? 0.9 : 0.6, far: 0.7, pan: -0.15 }); this.sky.breath(1.2); void this.frog.play('belly'); if (!big && !this.is('cat')) void this.jolt(); void ctx.tween(0.5, (k) => { this.farK = k; }).then(async () => { await ctx.wait(2.6); await ctx.tween(1.2, (k) => { this.farK = 1 - k; }); }); g.saw('ごろごろ', 'window');
     if (!big) return; void ctx.cam.play('bed', 1.0); void ctx.tween(0.9, (k) => { this.papK = k; }).then(async () => { await ctx.wait(3.2); await ctx.tween(1.0, (k) => { this.papK = 1 - k; }); }); this.peek(false); void this.jolt(); void this.frog.play('belly'); if (!this.her.walking) this.her.settle('shy'); void this.say('far', 'd5.goro', 2.2); await ctx.wait(1.5); audio.sfx('ribbit', { pitch: -3 }); await this.say('frog', 'd5.navel', 1.4); void g.fox.do('back'); void g.tell('d5.navel'); await ctx.wait(1.0); this.her.settle('stand');
   }
   /** The clouds in the window say it, and her drawing says it, sign by sign and in the same breath. For that one goes near: from outside nobody can read it. */
@@ -279,9 +280,10 @@ export class Play {
     const { ctx } = this, near = this.step === 'cat' && this.her.pos.y > 1.5 && !this.her.walking && (asked || !ctx.app.using), still = (): boolean => this.hands && !this.busy && !this.her.walking && !ctx.app.input.locked; if (near) { await ctx.cam.play('bed', 1.2); if (!still()) { if (this.hands) void ctx.cam.play(this.home, 1.2); return; } }
     void this.roll(); if (this.step === 'cat') void ctx.tween(0.9, (k) => { this.papK = k; }).then(async () => { await ctx.wait(2.4); await ctx.tween(1.0, (k) => { this.papK = 1 - k; }); }); if (near) { const t = ctx.time; await ctx.until(() => !still() || ctx.time - t > 4.2); if (this.hands && !this.busy) void ctx.cam.play(this.home, 1.6); }
   }
+  private puffs = 0;
   private pulseAt = 0; /** When she left the valley: a while later the picture opens again, up to the star. */ said = 1e9;
   /** Now and then the clouds say it again, as long as it is of use. */
-  private pulse(): void { if (!this.hands || this.busy || this.ctx.app.input.locked) return; const s = this.step; if (s === 'dolls') { this.pulseAt += 1; if (this.pulseAt > 11) { this.pulseAt = 0; this.sky.breath(0.8, -0.2 + 0.4 * Math.abs(Math.sin(this.t)), 0.13); audio.sfx('thunder', { gain: 0.35, far: 0.9 }); } } else if (s === 'cat' || (s === 'drum' && this.is('up'))) { this.pulseAt += 1; if (this.pulseAt > (s === 'cat' ? 13 : 16)) { this.pulseAt = 0; void this.both(); } } else if (s === 'drum') this.pulseAt = 0; else { if (s === 'toy' && !this.valley.near && !this.her.walking && this.ctx.time - this.said > 14) { this.said = this.ctx.time + 1e6; void this.ctx.cam.play('line', 3.2); } this.pulseAt += 1; if (this.pulseAt > 21) { this.pulseAt = 0; this.sky.breath(0.6); if (this.is('on')) audio.sfx('thunder', { pitch: -3, gain: 0.18, far: 1 }); } } }
+  private pulse(): void { if (this.is('calm') && ++this.puffs % 4 === 0) fx?.smoke([AT.mouth[0] + 0.1, AT.mouth[1] - 0.2, AT.mouth[2]], { size: 0.75 + 0.25 * Math.sin(this.puffs), n: 1 }); if (!this.hands || this.busy || this.ctx.app.input.locked) return; const s = this.step; if (s === 'dolls') { this.pulseAt += 1; if (this.pulseAt > 11) { this.pulseAt = 0; this.sky.breath(0.8, -0.2 + 0.4 * Math.abs(Math.sin(this.t)), 0.13); audio.sfx('thunder', { gain: 0.35, far: 0.9 }); } } else if (s === 'cat' || (s === 'drum' && this.is('up'))) { this.pulseAt += 1; if (this.pulseAt > (s === 'cat' ? 13 : 16)) { this.pulseAt = 0; void this.both(); } } else if (s === 'drum') this.pulseAt = 0; else { if (s === 'toy' && !this.valley.near && !this.her.walking && this.ctx.time - this.said > 14) { this.said = this.ctx.time + 1e6; void this.ctx.cam.play('line', 3.2); } this.pulseAt += 1; if (this.pulseAt > 21) { this.pulseAt = 0; this.sky.breath(0.6); if (this.is('on')) audio.sfx('thunder', { pitch: -3, gain: 0.18, far: 1 }); } } }
   /** 雷. Father, but small. */
   private async thunder(): Promise<void> {
     const { ctx, g, cat, goro } = this; if (this.is('cat')) { audio.sfx('thunder', { pitch: 24, gain: 0.7 }); cat.nap = 0; cat.poke(0.7); fx?.puff(AT.mouth, { size: 0.7 }); await ctx.wait(1.2); cat.nap = 1; return; }
