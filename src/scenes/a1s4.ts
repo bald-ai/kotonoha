@@ -4,6 +4,7 @@
  * the great brush: a1s4.plough.ts · the water: a1s4.water.ts · what happens: a1s4.play.ts
  */
 import { defineScene } from '../core/scene';
+import { flame } from './a1s4.flame';
 import { AT, SHOTS } from './a1s4.plan';
 import { Play } from './a1s4.play';
 import { DAY, Terraces } from './a1s4.world';
@@ -17,6 +18,6 @@ export default defineScene({
   shots: SHOTS,
   spawns: { path: { at: [...AT.spawn], yaw: 120 } },
   next: ['a1s5'],
-  async build(ctx) { const v = await new Terraces(ctx).build(); await ctx.breathe(); const p = (play = new Play(ctx, v)); await p.build(); ctx.expose('__s', { v, play }); /* for the bot's pictures */ ctx.own({ dispose() { if (play === p) play = null; } }); },
+  async build(ctx) { const v = await new Terraces(ctx).build(); await ctx.breathe(); const p = (play = new Play(ctx, v)); await p.build(); flame(ctx); ctx.expose('__s', { v, play }); /* for the bot's pictures */ ctx.own({ dispose() { if (play === p) play = null; } }); },
   start() { play?.start(); },
 });

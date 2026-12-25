@@ -7,10 +7,11 @@ import type { SceneCtx } from '../core/scene';
 import { house, place } from '../kit/arch';
 import { TAU, fbm2, lerp, mix, rng, smoothstep, type Geo, type V2, type V3 } from '../kit/geo';
 import { Nature, PAL, birds, fireflies } from '../kit/nature';
+import { flame } from './a1s5.flame';
 import { crag, land, type Ledge, type Ledges } from './a1s5-land';
 
 /** Two straw sandals on a string: who arrived left his here, and stayed. */
-function sandals(g: Geo, at: V3, k: number, turn: number): void {
+export function sandals(g: Geo, at: V3, k: number, turn: number): void {
   g.group(() => {
     g.group(() => {
       for (const s of [-1, 1]) {
@@ -114,7 +115,8 @@ export async function dress(ctx: SceneCtx, l: Ledges): Promise<{ mouth: V3; ear:
   const p0: V3 = [17.0, 4.6, -5.7], p1: V3 = [24.4, 4.9, -3.6], sag = (t: number): V3 => [lerp(p0[0], p1[0], t), lerp(p0[1], p1[1], t) - 0.9 * Math.sin(t * Math.PI), lerp(p0[2], p1[2], t) + 0.2];
   for (const p of [p0, p1]) g.rod([p[0], -0.4, p[2]], [p[0] + 0.1, p[1] + 0.35, p[2]], 0.09, { sides: 6, color: '#6d5138', kind: 'wood', line: 'normal' });
   g.tube(Array.from({ length: 11 }, (_, i) => sag(i / 10)), 0.045, { sides: 4, color: '#cfb98a', kind: 'cloth', line: 'normal' });
-  for (const [t, k, y] of [[0.13, 3.4, 0.2], [0.34, 4.2, -0.4], [0.52, 2.4, 0.5], [0.69, 3.8, 0.1], [0.88, 2.9, -0.3]] as const) sandals(g, sag(t), k, y);
+  flame(ctx, sag(0.34), (q) => sandals(q, [0, 0, 0], 4.2, -0.4)); // the second pair hangs by itself: somebody is in it
+  for (const [t, k, y] of [[0.13, 3.4, 0.2], [0.52, 2.4, 0.5], [0.69, 3.8, 0.1], [0.88, 2.9, -0.3]] as const) sandals(g, sag(t), k, y);
   ctx.add(g);
   return { mouth: on(-1.28, Y + 0.3 * K, 0.4), ear: on(-1.3, Y + 2.3 * K, 0.4), hand: on(1.34, Y - 0.72 * K, 0.4) };
 }

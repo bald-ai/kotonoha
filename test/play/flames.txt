@@ -1,0 +1,21 @@
+# The fourteen lights, one after the other, from an old climb that is past all of them: by the mountain page to each place, touch it, and back.
+#   node tools/dry.mjs --steps flames            (from test/saves-whole-1/a4s1.json, or --load another save)
+#   node tools/dry.mjs --steps flames --reload   F5 after every light
+visit a3s2
+flame
+home
+flame a1s1
+flame a1s2
+flame a1s3
+flame a1s4
+flame a1s5
+flame a2s1
+flame a2s2
+flame a2s3
+flame a2s4
+flame a2f
+flame a3s1
+flame a3s3
+expect !told.lamp.last
+flame a3s4
+expect told.lamp.last

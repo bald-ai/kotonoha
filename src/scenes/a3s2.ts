@@ -9,6 +9,7 @@ import { envelope, marketSet } from '../lang';
 import { gift } from '../ui/gift';
 import { Town } from './a3s2.crew';
 import { markOf, Sheet } from './a3s2.cuts';
+import { flame } from './a3s2.flame';
 import { Gate, Urgent } from './a3s2.gate';
 import { Goods } from './a3s2.goods';
 import { Lower } from './a3s2.lower';
@@ -33,7 +34,7 @@ export default defineScene({
     t.goods = new Goods(ctx, sheet); t.windows = new Windows(ctx, sheet, 4 + n); t.windows.build(); t.letters = new LampLetters(ctx, 64); await ctx.breathe();
     await t.people(); const old = t.cast.keeper; ctx.dismiss(old); t.cast.keeper = ctx.actor(new Urgent(old.look, 'keeper'), P.keeper, -0.35); old.dispose(); await ctx.breathe();
     const own = LOWER.map((w, i) => ({ own: w as string, it: ['camera', 'piano', 'coffee', 'bed'][i] })), s = new Signs(t, own), low = new Lower(t, s); await low.build(); await ctx.breathe(); const up = new Upper(t, s, low); up.build(); for (const b of up.signs) s.add(b.word, words.find((w) => w.kata === b.word)!.id); await ctx.breathe();
-    const gate = new Gate(t, s, st, rest); await gate.build(); t.watch(t.cast.photo, t.cast.pianist, t.cast.host, t.cast.sleeper, t.cast.moka, gate.kame); s.remember(); s.changed = (i, text) => gate.shop(i, text); t.windows.key = (i, verb) => s.key(i, verb); await ctx.breathe();
+    const gate = new Gate(t, s, st, rest); await gate.build(); flame(ctx, gate.kame, () => t.is('kame') && !t.busy); t.watch(t.cast.photo, t.cast.pianist, t.cast.host, t.cast.sleeper, t.cast.moka, gate.kame); s.remember(); s.changed = (i, text) => gate.shop(i, text); t.windows.key = (i, verb) => s.key(i, verb); await ctx.breathe();
     for (let i = 0; i < 4 + n; i++) { const p = SHOPS[i]; ctx.light(onShop(i, p.win.x, 1.5, p.cart ? 0.5 : 1.05), { r: p.cart ? 1.5 : 2.3, color: '#ffb35a', word: C.lit + i }); }
     L.glow([P.moon[0], P.moon[1], P.moon[2] - 0.9], P.moonR * 3.6, '#b9c4dc', G.moon); L.glow([P.gate[0] - 0.9, UP + 0.5, P.gate[2] - 1.9], 1.3, '#ffdca0', G.yard); L.build();
     // where feet may go

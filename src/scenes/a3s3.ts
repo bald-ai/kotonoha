@@ -8,6 +8,7 @@ import { defineScene, type SceneCtx } from '../core/scene';
 import { stage } from '../game';
 import { Lights } from '../game/lamps';
 import type { V3 } from '../kit/geo';
+import { flame } from './a3s3.flame';
 import { Frost, G as FG, heap, silence, snowOnMachine } from './a3s3.frost';
 import { Machine } from './a3s3.machine';
 import { Mend } from './a3s3.mend';
@@ -36,7 +37,7 @@ export default defineScene({
     k.update(0.016); const m = new Machine(ctx, k, shed), so = new Sounds(ctx, letters, m); m.update(); await ctx.breathe();
     const F = new Frost(ctx), v = new Vector3(); silence(F); await ctx.breathe(); heap(F, land); await ctx.breathe(); snowOnMachine(F, (j, at) => { m.point(j as 'chest', at, v); return [v.x, v.y, v.z] as V3; }); F.build(); await ctx.breathe(); pr.build(); await ctx.breathe();
     F.how(FG.si, 1.5, 0.9, 3.2, 3.4); F.how(FG.bar, 1.3, 0.9, 3.2, 3.4); F.how(FG.n, 1.2, 0.9, 3.4, 3.2); for (const i of [FG.snowSi, FG.snowBar, FG.snowN]) F.how(i, 0.6, 0.6, 5.5, 2.2); F.how(FG.badge, 0.25, 0.5, 6, 1.2);
-    const p: Parts = { ctx, g, L, F, shed, m, so, src, k, chika, taro, pr }, play = new Play(p), mend = new Mend(p, play, yd); ctx.nav.area(YARD, land); play.build(); await ctx.breathe(); mend.build(); play.onBeat = () => mend.beats();
+    const p: Parts = { ctx, g, L, F, shed, m, so, src, k, chika, taro, pr }, play = new Play(p), mend = new Mend(p, play, yd); ctx.nav.area(YARD, land); play.build(); await ctx.breathe(); mend.build(); play.onBeat = () => mend.beats(); flame(ctx, k, () => g.is('see'));
     here.set(ctx, { p, play, mend }); Object.defineProperty(ctx, 'yard', { value: { ...p, play, mend, audio }, configurable: true }); // for tests and pictures
   },
   async start(ctx) {

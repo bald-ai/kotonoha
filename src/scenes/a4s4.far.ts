@@ -5,6 +5,7 @@
 import { lerp, noise2, rng, smoothstep, type V2, type V3 } from '../kit/geo';
 import { Nature } from '../kit/nature';
 import type { SceneCtx } from '../core/scene';
+import { flames } from '../game/flames';
 import { worldMaterial } from '../core/materials';
 import { mountainMaterial, skyMaterial, snowMaterial, snowyMaterial, PAINT } from './prologue.paint';
 import { ground, house, lampGeo, lampSpots, SUMMIT, type Ends } from './prologue.set';
@@ -16,7 +17,9 @@ const hill = (z: number): number => 3.6 * smoothstep(-46, -17, z);
 export const there = (x: number, y: number, z: number): V3 => [x + AWAY[0], y + AWAY[1] + hill(z), z + AWAY[2]];
 export const TOP: V3 = there(...SUMMIT);
 
-export interface Far { /** x, y, z of the light of every lantern, summit first */ readonly lamps: readonly V3[]; /** 0..1 each */ lamp(i: number, power: number): void; readonly windows: readonly V3[] }
+/** The fourteenth lantern, the one she stood under in the first minute: it belongs outside this very window, at the lower right, so it stands nearer than the others. Its foot is under the sill. */
+const LAST: V3 = [14.6, -5.5, -24.3], NEAR = 2.2;
+export interface Far { /** x, y, z of the light of every lantern, summit first */ readonly lamps: readonly V3[]; /** where they stand */ readonly feet: readonly V3[]; /** height of the mountain, in the metres of the window */ ground(x: number, z: number): number; /** 0..1 each */ lamp(i: number, power: number): void; readonly windows: readonly V3[] }
 const segDist = (l: readonly V2[], x: number, z: number): number => { let d = 1e9; for (let i = 1; i < l.length; i++) { const [ax, az] = l[i - 1], bx = l[i][0] - ax, bz = l[i][1] - az, t = Math.max(0, Math.min(1, ((x - ax) * bx + (z - az) * bz) / (bx * bx + bz * bz || 1))); d = Math.min(d, Math.hypot(ax + bx * t - x, az + bz * t - z)); } return d; };
 
 /** The houses at its foot: x, z in the prologue's own metres, turn, width, depth, wall, pitch. */
@@ -61,10 +64,12 @@ export async function farVillage(ctx: SceneCtx, light: (i: number) => number): P
 
   // the lanterns, larger than they are: from here they would be nothing but dots
   const lit = { value: new Float32Array(16).fill(1) }, lampMat = ctx.own(worldMaterial({ inst: true, uniforms: { uLit: lit }, head: 'uniform float uLit[16];', vert: 'if (abs(ax.z - 3.) < .5) col.a = uLit[gl_InstanceID];' }));
-  const size = (i: number): number => lerp(1.5, 1.15, i / 12), lamps: V3[] = spots.map((p, i) => there(p[0], p[1] + 1.32 * size(i), p[2]));
-  ctx.instances(lampGeo(), spots.map((p, i) => ({ at: there(p[0], p[1] - 0.05, p[2]), yaw: 0.2 * Math.sin(i * 2.3), scale: size(i) })), { material: lampMat, shadow: false });
-  lamps.forEach((p, i) => ctx.light(p, { r: lerp(4.4, 2.6, i / 12), color: '#ffb455', word: light(i) }));
+  // (one that has its flame back is larger and golden, and it breathes: src/game/flames.ts)
+  const n = spots.length + 1, back = Array.from({ length: n }, (_, i) => flames.burns(i)), size = (i: number): number => (i === n - 1 ? NEAR : lerp(1.5, 1.15, i / 12)) * (back[i] ? 1.33 : 1), feet: V3[] = [...spots.map((p) => there(p[0], p[1] - 0.05, p[2])), LAST], lamps: V3[] = feet.map((p, i) => [p[0], p[1] + 0.05 + 1.32 * size(i), p[2]]);
+  ctx.instances(lampGeo(), feet.map((p, i) => ({ at: p, yaw: 0.2 * Math.sin(i * 2.3), scale: size(i), bright: back[i] ? 1.18 : 1 })), { material: lampMat, shadow: false });
+  const halos = lamps.map((p, i) => ctx.light(p, { r: (i === n - 1 ? 4.2 : lerp(4.4, 2.6, i / 12)) * (back[i] ? 1.25 : 1), color: back[i] ? '#ffc85c' : '#ffb455', word: light(i) }));
+  if (back.includes(true)) ctx.onUpdate(() => { for (let i = 0; i < n; i++) if (back[i]) { const u = (ctx.time + i * 0.28) % 3.9; halos[i].power = 0.92 + 0.34 * (u < 1.8 ? 0.5 - 0.5 * Math.cos((u / 1.8) * Math.PI * 4) : 0); } });
   const lamp = (i: number, p: number): void => { lit.value[i] = p; const c = light(i), A = ctx.reveal.a, o = c * 4; if (p <= 0.01) { ctx.reveal.set(c, 0); return; } ctx.reveal.set(c, 1); if (p >= 0.99) return; A[o] = lamps[i][0]; A[o + 1] = lamps[i][1]; A[o + 2] = lamps[i][2]; A[o + 3] = 2 * p; };
   for (let i = 0; i < lamps.length; i++) lamp(i, 1);
-  return { lamps, lamp, windows };
+  return { lamps, feet, lamp, windows, ground: (x, z) => ground(x - AWAY[0], z - AWAY[2]) + AWAY[1] + hill(z - AWAY[2]) };
 }

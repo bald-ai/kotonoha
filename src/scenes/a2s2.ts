@@ -6,6 +6,7 @@ import { defineScene, type SceneCtx } from '../core/scene';
 import { PoolWater } from '../game/pool/water';
 import { stage } from '../game';
 import { dress } from './a2s2.dress';
+import { flame } from './a2s2.flame';
 import { NIGHT, Play } from './a2s2.play';
 import { buildPlace, CUP, POOL, WATER } from './a2s2.place';
 
@@ -34,7 +35,7 @@ export default defineScene({
     const g = stage(ctx, { fox: 'bag', warm: '雨紙花木喬橋手大あめてかみはしをくださいおり' });
     await ctx.breathe(); await buildPlace(ctx, W); const d = await dress(ctx, g, W); await ctx.breathe();
     const moon = new PoolWater(ctx, { at: [POOL.x, WATER, POOL.z], r: POOL.r * 1.02, word: W.te, moon: [0.40, -0.24, 0.17] }), cup = new PoolWater(ctx, { at: [CUP.x, CUP.y + 0.06, CUP.z], r: CUP.r, word: W.ame });
-    await ctx.breathe(); plays.set(ctx, await new Play(ctx, g, W, d, { cup, moon }).build());
+    await ctx.breathe(); const p = await new Play(ctx, g, W, d, { cup, moon }).build(); plays.set(ctx, p); flame(ctx, [p.cup, p.moon]);
   },
   start(ctx) { plays.get(ctx)!.start(); },
 });

@@ -31,6 +31,7 @@ import type { About } from './diary';
 import { pictureOf } from './doodles';
 import type { FoxMind } from './fox';
 import { game } from './game';
+import { Flame, type FlameDef } from './flame';
 import { GOALS, type Goal } from './goals';
 import { TagSet, type SetDef } from './hang';
 import { Ladder, type Step } from './ladder';
@@ -245,6 +246,10 @@ export class Stage {
   /** A word on a pin that turns over when she clicks it: ある / いる. Pointing at it shows the card like any other sign. */
   plate(d: PlateDef): Plate { return new Plate(this, d); }
 
+  /** One of the fourteen lights hides here (flame.ts, docs/design/fourteen-lights.md). Never needed for anything: no goal, no hint, and everything else wins the click. */
+  flame(d: FlameDef): Flame { return (this.light = new Flame(this, d)); }
+  light: Flame | null = null;
+
   /** Sentence stones: change a word and the world obeys. One tray for all stones of the place. */
   steles(d: StelesDef): Steles { const s = new Steles(this, d); this.stones.push(s); return s; }
   readonly stones: Steles[] = [];
@@ -291,6 +296,7 @@ export class Stage {
   /** App.onClick: first say in every click on the picture. */
   click(i: Interactable | null, x: number, y: number): boolean {
     const held = game.held(), t = i ? this.things.get(i.id) : undefined;
+    if (i && this.light?.there && !this.looking && (i.id === 'flame' || (!held && (this.light.claims(i.id) || this.light.under(x, y))))) { this.light.touched(); return true; }
     const asked = this.asking > 0;
     if (asked && !t) game.ui.dismiss();
     const view = this.looking?.tag;                       // the use key on a looking stone means the one tag in that view, whatever stands next to her
@@ -610,6 +616,6 @@ export class Stage {
   }
   report(): Record<string, unknown> {
     const p = this.current();
-    return { looking: this.looking?.def.id ?? null, flying: this.flying, sets: this.sets.map((s) => s.report()), rings: this.rings.map((r) => r.report()), ...(this.stones.length ? { stones: this.stones.map((s) => s.report()) } : {}), puzzle: p?.id ?? null, open: this.puzzles.filter((x) => x.open()).map((x) => x.id), idle: Math.round(this.ladder.idle), hintStep: this.ladder.step, fox: this.fox.report() };
+    return { looking: this.looking?.def.id ?? null, flying: this.flying, sets: this.sets.map((s) => s.report()), rings: this.rings.map((r) => r.report()), ...(this.stones.length ? { stones: this.stones.map((s) => s.report()) } : {}), ...(this.light ? { flame: this.light.report() } : {}), puzzle: p?.id ?? null, open: this.puzzles.filter((x) => x.open()).map((x) => x.id), idle: Math.round(this.ladder.idle), hintStep: this.ladder.step, fox: this.fox.report() };
   }
 }

@@ -3,7 +3,7 @@
  * tail once round everything, the chin on it, two ears that listen a little even now. Every facet carries a piece of the real page.
  *
  *   const s = new Sleeper(ctx, ink, frag); s.place([x, y, z], yaw, size);
- *   s.eye = 1                      it opens one eye      s.listen = 1   an ear turns      s.visible = false
+ *   s.eye = 1                      it opens one eye      s.ear = 1   one ear stands up      s.visible = false
  */
 import { Vector4, type Mesh } from 'three';
 import type { SceneCtx } from '../core/scene';
@@ -66,11 +66,18 @@ function eyes(g: Geo, open: boolean): void {
   }
 }
 
+/** One ear, the one that lies back: it turns about its root until it stands. Everything within a hand's breadth of the line from root to tip goes with it, the tip most of all. */
+const LISTEN = ((): string => {
+  const yaw = -0.74, c = Math.cos(yaw), s = Math.sin(yaw), tilt = 0.13, roll = -0.10, at: V3 = [-1.02, 0.80, 1.02], K = 1.12, P = (x: number, y: number, z: number): V3 => { let X = x * K, Y = y * K, Z = z * K; { const a = X * Math.cos(roll) - Y * Math.sin(roll), b = X * Math.sin(roll) + Y * Math.cos(roll); X = a; Y = b; } { const a = Y * Math.cos(tilt) - Z * Math.sin(tilt), b = Y * Math.sin(tilt) + Z * Math.cos(tilt); Y = a; Z = b; } return [at[0] + X * c + Z * s, at[1] + Y, at[2] - X * s + Z * c]; };
+  const root = P(0.30, 0.45, -0.16), tip = P(0.66, 1.10, -0.92), up = P(0.52, 1.36, -0.34), v = (p: V3): string => `vec3(${p.map((q) => q.toFixed(4)).join(', ')})`;
+  return `{ vec3 r = ${v(root)}, d = ${v(tip)} - r, u = ${v(up)} - r; float l = dot(d, d), k = clamp(dot(position - r, d) / l, 0., 1.), off = length(position - r - d * k); wp += uHow.y * smoothstep(.34, .20, off) * k * (u - d); }`;
+})();
+
 export class Sleeper {
   readonly body: Mesh; private readonly shut: Mesh; private readonly awake: Mesh; private readonly how = new Vector4(0, 0, 0, 0);
   /** Handwriting on it, 0..1. */ private readonly pg: { value: Vector4 };
   constructor(ctx: SceneCtx, ink: LetterInk, sign = 0.235) {
-    const L = ink.layout; this.pg = { value: new Vector4(L.w, L.h, sign, 1) }; const vert = '{ float up = smoothstep(.15, 1.5, position.y); wp.y += up * (.030 * sin(uTime * 1.15) + uHow.x); wp.x += up * .006 * sin(uTime * 1.15 + .8); }';
+    const L = ink.layout; this.pg = { value: new Vector4(L.w, L.h, sign, 1) }; const vert = '{ float up = smoothstep(.15, 1.5, position.y); wp.y += up * (.030 * sin(uTime * 1.15) + uHow.x); wp.x += up * .006 * sin(uTime * 1.15 + .8); }' + LISTEN;
     const mat = ctx.own(worldMaterial({ uniforms: { ...ink.uniforms, uPg2: this.pg, uHow: { value: this.how }, uCandle: candle }, head: ROOM_HEAD + PAGE_HEAD, vert, surface: PAGE_SURFACE, frag: ROOM })); mat.vertexShader = mat.vertexShader.replace('void main() {', 'uniform vec4 uHow;\nvoid main() {');
     const g = ctx.geo(131), a = ctx.geo(132), b = ctx.geo(133); model(g); eyes(a, false); eyes(b, true); this.body = ctx.prop(g, { material: mat }); this.shut = ctx.prop(a, { material: mat, shadow: false }); this.awake = ctx.prop(b, { material: mat, shadow: false }); this.awake.visible = false;
   }
@@ -85,6 +92,8 @@ export class Sleeper {
   squash(k: number): void { const n = this.size; for (const m of [this.body, this.shut, this.awake]) m.scale.set(n * (1 + (1 - k) * 0.16), n * k, n * (1 + (1 - k) * 0.16)); }
   /** It lifts itself a little: a sigh, a shrug. */
   set lift(k: number) { this.how.x = k; }
+  /** One ear, 0 as it sleeps .. 1 upright. The eyes stay shut. */
+  set ear(k: number) { this.how.y = k; }
   /** How dark the writing is. */
   set ink(k: number) { this.pg.value.w = k; }
 }

@@ -8,6 +8,7 @@ import { circle, type V2 } from '../kit/geo';
 import { Cabin } from './a3s1.cabin';
 import { Car } from './a3s1.car';
 import { Crew, NIGHT_AIR } from './a3s1.crew';
+import { flame } from './a3s1.flame';
 import * as land from './a3s1.land';
 import { Moon } from './a3s1.moon';
 import { C, DOCK, DOCK2, FLOOR, ORDER1, ORDER2, P, PLATFORM, shots, spawns, STATION, WORDS } from './a3s1.plan';
@@ -31,7 +32,7 @@ export default defineScene({
     for (const [x, , z] of [P.wheel1, [P.wheel2[0], 0, P.wheel2[2]] as const]) for (const s of [-1, 1]) for (const e of [-1, 1]) nav.block({ x: x + e * 1.05, z: z + s * 1.5, r: 0.13 });
     for (const [x, , z] of P.firs) nav.block({ x, z, r: 0.5 }); void circle;
     const cabin = new Cabin(m, out); cabin.build(); await ctx.breathe(); const moon = new Moon(m, out); moon.build(); await ctx.breathe(); cabin.arrived = () => { void moon.arrive(); };
-    signs(ctx, m, out as land.Land);
+    signs(ctx, m, out as land.Land); flame(ctx, moon.heap, m.beru, () => m.is('round2'));
     here.set(ctx, { m, cabin, moon, night }); Object.defineProperty(ctx, 'trip', { value: { m, cabin, moon, night }, configurable: true }); // for tests and pictures
     // stepping into the car is a picture of its own
     const d = DOCK.low, at = (): boolean => !m.is('go') && !ctx.app.input.locked; ctx.zone([[d[0] + FLOOR.x0 - 0.25, d[2] - 1], [d[0] + 2.4, d[2] - 1], [d[0] + 2.4, d[2] + 1.2], [d[0] + FLOOR.x0 - 0.25, d[2] + 1.2]], { enter: () => { if (at()) void ctx.cam.play('cabin', 1.7); }, leave: () => { if (at()) void ctx.cam.play('main', 1.7); } });

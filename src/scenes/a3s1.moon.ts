@@ -35,7 +35,7 @@ export class Moon {
   private lever!: Mesh; private frost!: Mesh; private icicle!: Mesh; private counter!: Mesh; private page!: Mesh; private tool!: Mesh; private mark!: Mesh; private moonlet!: Mesh; private date: number[] = []; private bird!: Mesh; private box!: Mesh;
   private glyphs!: InkGlyphs; private digits: number[] = []; private needle!: Mesh; private held2 = NaN; private seal: number[] = [];
   private ice!: InstancedMesh; private lumpsAt: ReturnType<typeof lumps>['at'] = []; private burst = -1;
-  private heap!: InstancedMesh; private heaped = 0; private tower!: InstancedMesh; private toasts = 0; private drops: V3 = [0, 0, 0];
+  /** The frozen soups beside the hut. */ heap!: InstancedMesh; private heaped = 0; private tower!: InstancedMesh; private toasts = 0; private drops: V3 = [0, 0, 0];
   private teeth = 3; private calling = 0; private rub = 0; private open2 = false; private lamp2 = false; private still = false; private steam = 0;
   private floor2!: NavPiece; private way2!: NavPiece; private iceBlock!: NavPiece; private litBeru; private litCar2; private tray!: V3;
 

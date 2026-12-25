@@ -964,4 +964,6 @@ export const STRINGS = {
   "map.new": "Some of these lamps were not here before.",
   "map.go": "Walk there",
   "map.back": "Back to where you were",
+  "lamp.first": "One of the lights from the path. It had only been hiding.",
+  "lamp.last": "It is not dark on the way any more. That helps.",
 } as const;

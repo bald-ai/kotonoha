@@ -7,6 +7,7 @@ import { Frog, Kachi, Nagi } from '../chars';
 import { worldMaterial } from '../core/materials';
 import { defineScene } from '../core/scene';
 import { stage } from '../game';
+import { flame } from './a2s3.flame';
 import { buildDeck, FRAME, houseLit, LAMPS, Theatre } from '../game/theatre';
 import { River } from '../game/theatre/river';
 import { Hand } from '../game/pool/hand';
@@ -68,6 +69,7 @@ export default defineScene({
     const story = (late.story = new Story(ctx, { t, crowd, heaven, river, glows, lantern: place.lantern, kachi, frogs, nagi, hand })); stories.set(ctx, story);
     story.road = (on) => { road.on = on; };
     story.ring = g.ring({ id: 'love', at: [FRAME.at[0], FRAME.at[1] - 0.02, FRAME.at[2] + 0.05], r: 0.60, drawn: false, keep: true, only: ['好'], thing: 'empty frame', yaw: FRAME.yaw, when: () => story.step === 6 && story.hands, signs: { 好: async (a) => { await story.love(a.live); } } });
+    flame(ctx, (i) => t.cards.char(i));
     story.hints(); story.restore(); { let first = true; ctx.onUpdate(() => { if (first) { first = false; story.daylight(); } }); }
     (ctx as unknown as { theatre: Theatre; story: Story }).theatre = t; (ctx as unknown as { story: Story }).story = story;
   },

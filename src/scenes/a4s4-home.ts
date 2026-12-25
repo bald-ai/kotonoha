@@ -22,6 +22,7 @@ import { defineScene, type SceneCtx } from '../core/scene';
 import { fx } from '../fx';
 import { game } from '../game';
 import { placeDef } from '../game/climb';
+import { flames, lampOf } from '../game/flames';
 import { hasStr, str, type StrId } from '../game/strings';
 import { CH_ALWAYS, clamp, lerp, smoothstep, type V3 } from '../kit/geo';
 import { WORDS } from '../lang/words';
@@ -34,6 +35,7 @@ import { inkWord } from '../ui/later';
 import { AnswerSheet } from './a4s4.answer';
 import { farVillage, TOP, type Far } from './a4s4.far';
 import { gift, toHer } from './a4s4.gift';
+import { Guest, knock } from './a4s4.guest';
 import { layoutLetter } from './a4s4.layout';
 import { Night, Snow } from './a4s4.night';
 import { LetterInk } from './a4s4.page';
@@ -54,7 +56,8 @@ const SHEET: V3 = [1.62, 0.035, 1.34], SHEET_W = 2.75;
 /** The credits. Each of them: whose name stands there in its own script, and the line. */
 const PEOPLE: readonly StrId[] = ['cred.guard', 'cred.keepers', 'cred.she', 'cred.he', 'cred.child', 'cred.gate', 'cred.nagi', 'cred.gama', 'cred.frogs', 'cred.kachi', 'cred.hens', 'cred.chika', 'cred.beru', 'cred.moka', 'cred.karel', 'cred.noel', 'cred.koishi', 'cred.her', 'cred.fox'];
 
-interface Parts { deep: Snow; far: Far; tree: Night; words: HerWord[]; sill: Sill; ink: LetterInk; sleeper: Sleeper; fox: Fox; sheet: Mesh }
+interface Parts { deep: Snow; far: Far; guest: Guest; tree: Night; words: HerWord[]; sill: Sill; ink: LetterInk; sleeper: Sleeper; fox: Fox; sheet: Mesh }
+const p14 = Array.from({ length: 14 }, (_, i) => i);
 interface Hot { id: string; at: () => V3 | { readonly x: number; readonly y: number; readonly z: number }; r: number; min?: number; when?: () => boolean; use: () => void | Promise<void>; near?: (on: boolean) => void }
 interface Key { t: number; eye: V3; look: V3; fov: number }
 
@@ -75,14 +78,22 @@ class Home {
     if (last.phase !== 'window') { this.settle(); return; }
     this.now = 'window'; this.p.sleeper.visible = false; this.p.fox.visible = false; ctx.cam.cut(this.frame(0));
     audio.scene('letter'); // it began on the summit and never stops: over the world with her, behind the window while the fox lies down, and then for all the names
-    await ctx.opened; await this.back(); await this.lies(); game.finished(); last.d.times = Math.max(1, last.d.times); last.phase = 'home'; await this.credits(); this.now = 'quiet'; audio.hush(1, 0.5); audio.scene('home', { fade: 4 } as never);
-    if (!last.d.answered) { await ctx.wait(5); if (!this.busy) await this.bring(); }
+    await ctx.opened; await this.back(); await this.lies(); game.finished(); last.d.times = Math.max(1, last.d.times); last.phase = 'home'; this.p.guest.come(); await this.credits(); this.now = 'quiet'; await this.visitor(); audio.hush(1, 0.5); audio.scene('home', { fade: 4 } as never);
+    if (!last.d.answered) { await ctx.wait(9); if (!this.busy) await this.bring(); }
   }
   /** The title picture: everything has long been in its place. */
   settle(): void {
     if (this.started) return; this.started = true; const { ctx, p } = this; ctx.player.visible = false; if (this.now === 'window') return;
     this.now = 'quiet'; p.fox.visible = false; p.sleeper.visible = true; ctx.cam.cut('main'); audio.hush(1, 0.2); audio.scene('home'); audio.loop('clock', 0.55); audio.loop('snow', 0.7);
+    if (store.num('home.came') <= this.burning) { p.guest.come(); void this.visitor().then(() => { audio.scene('home', { fade: 4 } as never); }); }
   }
+
+  /** He is down, and nothing else is going on: he comes to the house. (With more lights than last time he walks again, also on another evening: it is a better way now.) */
+  private async visitor(): Promise<void> {
+    const { ctx, p } = this, free = (): boolean => !this.busy && !this.zoomed && !ctx.app.input.holds('title'); await p.guest.there; await ctx.until(free); audio.scene(null, { fade: 2.6 } as never); await p.guest.home(); await ctx.wait(0.8); await ctx.until(free);
+    this.busy++; await knock(ctx, { ear: (k) => { p.sleeper.ear = k; }, steam: (k) => { p.sill.steam.value[1] = k; } }); store.set('home.came', 1 + this.burning); await ctx.wait(4.5); this.busy--; // only the clock, and snow at the window
+  }
+  private get burning(): number { return p14.filter((i) => flames.burns(i)).length; }
 
   /** From the tree on the summit back over every lamp, through the snow and through the glass. */
   private keys: Key[] = [
@@ -111,12 +122,12 @@ class Home {
 
   // ───────────────────────────────────────── the credits, written into the night
   private async credits(): Promise<void> {
-    const { ctx, p } = this, g = gift(), you = g.kana ?? g.name ?? 'アナタ', all: (readonly [string, string, number])[] = PEOPLE.map((id) => { const [n, ...t] = str(id, { name: you } as never).split(' — '); return [n, t.join(' — '), 3.0] as const; }); this.now = 'credits'; audio.scene('letter'); audio.hush(1, 3);
+    const { ctx, p } = this, g = gift(), you = g.kana ?? g.name ?? 'アナタ', all: (readonly [string, string, number])[] = PEOPLE.map((id) => { const [n, ...t] = str(id, { name: you } as never).split(' — '); return [n, t.join(' — '), 3.0] as const; }); this.now = 'credits'; audio.scene('letter'); if (flames.all) audio.mood('guest'); /* every lantern burns: he whistles it along, far away, and nearer */ audio.hush(1, 3);
    
     all.push(['', str('cred.told', { from: g.from ?? g.fromKana ?? str('cred.someone') } as never), 4.4], ['', str('cred.kanjivg'), 3.2], ['', str('cred.tech', { fonts: FONT_CREDIT } as never), 3.2], ['', str('cred.rest'), 3.6]);
     await ctx.wait(1.2); for (let i = 0; i < all.length; i++) {
       const [n, t, s] = all[i]; this.line = i; this.write_(n, t, i === PEOPLE.length); const j = p.far.lamps.length - 1 - Math.round((i / (all.length - 1)) * (p.far.lamps.length - 1)); void ctx.tween(1.8, (k) => p.far.lamp(j, 1 + 0.9 * Math.sin(k * Math.PI)));
-      await Promise.race([ctx.wait(s + 0.5), new Promise<void>((r) => { this.next = r; })]); this.next = null; this.write_(null); await ctx.wait(0.22);
+      await Promise.race([ctx.wait(s + 0.5), new Promise<void>((r) => { this.next = () => { p.guest.hurry(); r(); }; })]); this.next = null; this.write_(null); await ctx.wait(0.22);
     }
     this.line = null; await ctx.wait(1.5);
   }
@@ -136,11 +147,11 @@ class Home {
     add({ id: 'candle', at: () => [CANDLE[0], 1.25, CANDLE[2]], r: 0.85, use: () => this.flame() }); add({ id: 'orange', at: () => p.sill.orange.position, r: 0.55, use: () => this.orange() });
     add({ id: 'envelope', at: () => [ENV.at[0] - 0.3, 1.35, ENV.at[2]], r: 1.15, use: () => this.note('re.envelope') }); add({ id: 'scarf', at: () => [-2.1, 0.50, 1.35], r: 0.75, use: () => this.note('re.scarf') }); add({ id: 'scarf2', at: () => [6.75, -0.45, 2.4], r: 0.7, use: () => this.note('re.scarf') });
     add({ id: 'tree', at: () => [TOP[0], TOP[1] + 5.6, TOP[2]], r: 5.2, min: 34, use: () => this.toTree() });
-    const places = this.places(); places.forEach((q, i) => { const j = this.lampOf(i, places.length); add({ id: `lamp:${q.id}`, at: () => far.lamps[j], r: 2.2, min: 17, near: (on) => { far.lamp(j, on ? 1.9 : 1); this.lampName(on ? i : null); }, use: () => this.go(i) }); });
+    const places = this.places(), order = places.map((_, i) => i).sort((a, b) => Number(lampOf(places[b].id) >= 0) - Number(lampOf(places[a].id) >= 0)); order.forEach((i) => { const q = places[i], j = this.lampOf(i, places.length); add({ id: `lamp:${q.id}`, at: () => far.lamps[j], r: 2.2, min: 17, near: (on) => { far.lamp(j, on ? 1.9 : 1); this.lampName(on ? i : null); }, use: () => this.go(i) }); });
   }
   private places(): readonly { id: string; title: string }[] { try { return game.places().filter((q) => q.id !== 'prologue' && q.id !== 'a4s4'); } catch { return []; } }
-  /** Her way goes up: the first place is the lowest lamp. */
-  private lampOf(i: number, n: number): number { const m = this.p.far.lamps.length; return n <= 1 ? m - 1 : Math.round(m - 1 - (i / (n - 1)) * (m - 1)); }
+  /** Her way goes up: the first place is the lowest lamp. (Places without a lamp of their own share the nearest one.) */
+  private lampOf(i: number, n: number): number { const m = this.p.far.lamps.length, own = lampOf(this.places()[i]?.id ?? ''); if (own >= 0) return own; return n <= 1 ? m - 1 : Math.round(m - 1 - (i / (n - 1)) * (m - 1)); }
   private lampName(i: number | null): void { if (i === null) { if (!this.busy) this.write_(null); return; } const q = this.places()[i]; if (!q) return; const d = placeDef(q.id); this.line = i; this.write_(d?.sign ?? '', q.title); this.line = null; }
   private async go(i: number): Promise<void> {
     if (this.lampPicked !== i) { this.lampPicked = i; this.p.far.lamp(this.lampOf(i, this.places().length), 1.9); this.lampName(i); audio.sfx('light', { gain: 0.5 }); this.ctx.after(4, () => { if (this.lampPicked === i) { this.lampPicked = -1; if (this.hover?.id !== `lamp:${this.places()[i]?.id}`) { this.p.far.lamp(this.lampOf(i, this.places().length), 1); this.write_(null); } } }); return; }
@@ -248,7 +259,7 @@ export default defineScene({
     const g = gift(), room = await sill(ctx, toHer(g).glyphs.map((q) => q.char)); await ctx.breathe();
     const page = new LetterInk(layoutLetter(g)); await page.paint(() => ctx.breathe()); ctx.own(page);
     const sleeper = new Sleeper(ctx, page).place(BED, 0.06, 1.0), fox = ctx.actor(new Fox(), [BED[0], -40, 0], 0).letter(page.uniforms.tPage.value); underLamp(fox.body.mesh.material as RawShaderMaterial); fox.scale = BIG; fox.nav = null; fox.ink = 1; fox.visible = false;
-    live.set(ctx, new Home(ctx, { deep, far, tree, words, sill: room, ink: page, sleeper, fox, sheet: blank(ctx) }));
+    live.set(ctx, new Home(ctx, { deep, far, guest: new Guest(ctx, far), tree, words, sill: room, ink: page, sleeper, fox, sheet: blank(ctx) })); ctx.expose('__home', live.get(ctx));
   },
   async start(ctx) { await live.get(ctx)!.run(); },
 });

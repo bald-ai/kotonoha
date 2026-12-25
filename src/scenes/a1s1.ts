@@ -10,6 +10,7 @@ import type { Mesh } from 'three';
 import { audio } from '../audio/index.ts';
 import { stage, type Stage } from '../game';
 import type { V2, V3 } from '../kit/geo';
+import { flame } from './a1s1.flame';
 import { FALL, Trailhead } from './a1s1.flow';
 import { cliff, distance, falls, floor, foam, ground, holders, plants, river, terrain } from './a1s1.land';
 import { Beetle, blank, drops, eatenLeaf, Heron, hush, ring } from './a1s1.life';
@@ -82,6 +83,7 @@ export default defineScene({
     const t = here.get(ctx)!; ctx.expose('__trail', t);       // for film scripts
     ctx.on('scene:leave', () => { audio.loop('waterfall', 0, 1); audio.loop('river', 0, 1); });       // endless sounds would follow her up the whole mountain
 
+    flame(ctx, t.small);
     pineCone(ctx, g); koi(ctx, g, (at, o) => t.p.drops.at(at, o));
 
     // ── what happens where she walks

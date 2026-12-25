@@ -11,6 +11,7 @@ import { lanterns, strings } from './a3s4.lanterns';
 import { Fir } from './a3s4.tree';
 import { makeCast } from './a3s4.cast';
 import { CLOSE, CloseUp } from './a3s4.close';
+import { flame } from './a3s4.flame';
 import { Goods } from './a3s4.goods';
 import { gift } from './a3s4.gift';
 import { Market } from './a3s4.market';
@@ -54,6 +55,7 @@ export default defineScene({
     const close = new CloseUp(ctx, L), goods = new Goods(ctx); await ctx.breathe();
     const cast = await makeCast(ctx); await ctx.breathe();
     m.take({ L, letters, fir, close, cast }); const me = gift(); m.her.dress({ hair: me.hair, coat: me.coat }); m.her.badge = true; m.called.build(); if (m.full) m.beside = ctx.light([0, -50, 0], { r: 1.6, color: '#ffb455', word: C.chika });
+    flame(ctx, cast.snowman);
     // in the order of play: the fox helps with the first puzzle that is open
     const opening = new Opening(m, front); opening.build(); if (!m.full) opening.ring(); await ctx.breathe();
     const gate = new Gate(m, opening); gate.build(); const toy = new Toy(m, opening); toy.build();

@@ -24,7 +24,7 @@ const heavy = (f: Folk<never>): void => { f['spring'](11, 0.9, 'hips', 'chest', 
 
 // ───────────────────────────────────────────────────────────── the small stone
 const KOISHI: Build = { h: 0.42, hips: [0, 0.015, 0], chest: [0, 0.10, 0], head: [0, 0.19, 0], eye: [0.053, 0.176, 0.14], mouth: [0, 0.118, 0.15], hat: [0, 0.27, 0], arm: [[0.138, 0.158, 0.035], 0.070, 0.072], lap: [0, 0.10, 0.19], hang: 0.42, clear: [0.270, 0.345, 1.70], extra: [['hat', [0.01, 0.40, 0]]], walk: 'shuffle' };
-export type SmallStoneAct = '山' | '川' | '木' | '人' | '大' | '小' | 'search' | 'letter' | 'almost' | 'plug' | 'pop' | 'proud';
+export type SmallStoneAct = '山' | '川' | '木' | '人' | '大' | '小' | 'search' | 'letter' | 'almost' | 'plug' | 'pop' | 'proud' | 'moss';
 
 function koishi(rig: Rig<FJ>, w?: number, giant = false): Geo {
   const g = new Geo(21).paint({ line: 'bold' }), j = rig.id, id = g.newId();
@@ -76,6 +76,8 @@ const STONE_ACTS: Clips<never, SmallStoneAct> = {
   // a cork in a waterfall
   plug: { d: 0, f: (p: S, t) => { const k = p.strain, s = wave(t, 11 + 6 * k) * (0.008 + 0.03 * k); p.hang(0.5 + 0.6 * k); p.g.hips.sx = 1.02 + 0.20 * k; p.g.hips.sz = 1 + 0.16 * k; p.g.hips.sy = 0.98 - 0.08 * k; p.g.hips.rz = s; p.g.head.rz = -s; p.g.hat.y = 0.02 * k; p.wide(0.25 * k); p.lips(1 - k, k * 0.7); }, k: 1.8, eyes: false },
   pop: { d: 1.5, f: (p: S, t) => { const k = hold(t, 0, 0.06, 1.0, 1.4); p.hang(); p.stroke(0.42 + 2.1 * k, 0.2 * k, 1 + 0.6 * k); p.g.hips.sy = 1 + 0.26 * k; p.g.hips.sx = p.g.hips.sz = 1 - 0.10 * k; p.g.hat.y = 0.05 * k; p.g.hips.rz = wave(t, 1.8) * 0.25 * k; p.wide(0.35 * k); p.lips(0, 1.3); }, k: 2.6, eyes: false },
+  // lifts his moss with one arm, like a hat, and looks up at what is under it
+  moss: { d: 2.6, f: (p: S, t) => { const k = hold(t, 0.1, 0.42, 1.9, 2.3), up = hold(t, 0.55, 0.8, 1.7, 2.0); p.hang(); p.reach(1, 0.20, 0.44, 0.04, k); p.g.armL.sy = 1 + 0.45 * k; p.g.hat.y = 0.15 * k; p.g.hat.x = 0.075 * k; p.g.hat.rz = -0.50 * k; p.g.chest.rx = -0.06 * up; p.g.head.rx = -0.16 * up; p.wide(0.10 * up); p.lids(1); p.lips(1 + 0.4 * up); }, k: 1.8, eyes: false },
   proud: { d: 0, f: (p: S, t) => { p.breathe(wave(t, 0.25), 2); const h = 0.42; p.reach(1, h * 0.36, h * 0.30, 0.03); p.reach(-1, -h * 0.36, h * 0.30, 0.03); p.g.chest.rx = -0.14; p.g.head.rx = -0.08; p.lids(0.18); p.lips(1.3); p.g.x1.sy = 1.4; }, eyes: false },
 };
 

@@ -13,13 +13,14 @@
 //   spell かわ              put sounds in the water                         spell はし+橋     with a picture beside them
 //   slot 2  tile ある        the sentence strip                             hang 人 slip:answer  any target by its full id
 //   visit a1s2              from the mountain page to a place she knows     home              back to where she was
+//   flame a1s4              finds the light that hides there (docs/design/fourteen-lights.md): goes there from the mountain page, touches it, waits until it is gone, and comes back. `flame` alone: the one here
 //   wait 2                  seconds                                        until named       until the flag <scene>.named is set (or a full flag)
 //   help                    call the fox                                   press Enter       a key
 //   fox                     only the fox, until nothing is left to solve   rub words         move the flame over the paper until <scene>.words is set
 //   use lane:left &         belongs together with the next step: --reload does not press F5 in between
 //   tap 0.5,0.7             click there, in parts of the picture           ? use box:door    only when it is there (a place that begins differently after another one)
 //   if mix:0   else   end  the steps between them only when that thing is there and awake (else: only when it is not): the same, for more than one step
-//   expect set:valley | ring:rest=休 | flag | known:山 | left (she is in the next place, whichever is built) | scene:a1s2
+//   expect set:valley | ring:rest=休 | flag | !flag | known:山 | left (she is in the next place, whichever is built) | scene:a1s2
 //
 // --goals (both players, any place, --all too): what the pause page says after every step, next to the puzzle that is open then. Whoever is lost opens that page:
 // an open puzzle without a line is a fault, and so is a line that is another one after F5 (with --reload). docs/GOALS.md has the table.
@@ -34,6 +35,15 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export class Stuck extends Error {}
+/** The light of II-2 lies too deep to be reached: whoever spells its word, in any pool, has it. */
+const ASKED = { a2s2: { word: 'ひ', at: ['cup', 'moon', 'moon2'] } };
+/** --flames: she looks around. As soon as one of the fourteen lights is in the picture and free, she touches it. true = all of them, 'a1s1,a2s2' = only these. */
+const wants = (o, id) => !!o.flames && (o.flames === true || String(o.flames).split(',').includes(id));
+async function lookAround(b, id, o) {
+  if (!wants(o, id)) return; const s = await b.st(), f = s.game?.flame; if (s.scene !== id || f?.mode !== 'hides' || midway(s) || s.game.looking || s.game.hand || s.locked.length) return;
+  if (ASKED[id] && !ASKED[id].at.some((x) => s.items.some((k) => k.id === x && k.active))) return; // nobody to ask just now: later
+  const i = s.items.find((x) => x.id === 'flame'); if (!i?.active || !i.onScreen || (await b.top(i.x, i.y)).dom) return; await b.do('flame'); o.say?.(`     (the light of ${id})`);
+}
 export const playFile = (id) => path.join(root, 'test/play', `${id}.txt`);
 /** A fork: she reads both signs and goes one of two ways (src/scenes/fork.ts). No play file: the same steps everywhere, and `detours` decides which way. */
 export const isFork = (id) => /-fork$/.test(id ?? '');
@@ -70,7 +80,7 @@ export function steps(b, { film = false, touch = false } = {}) {
         let over = null, paper = null;
         for (const [dx, dy] of [[0, 0], [0, -9], [9, 0], [-9, 0], [0, 9], [15, -12], [-15, -12], [15, 12], [-15, 12], [22, 0], [-22, 0], [0, 22], [0, -22]]) {
           const x = Math.max(2, Math.min(W - 2, i.x + dx)), y = Math.max(2, Math.min(H - 2, i.y + dy)), hit = await b.top(x, y);
-          if (hit.id === id && !hit.dom) return { x, y };
+          if (!hit.dom && (hit.id === id || (id === 'flame' && !s0.game?.hand && (dx * dx + dy * dy < 200 || s0.game?.flame?.over?.includes(hit.id))))) return { x, y }; // (a click right on the light is always meant for it; if it sits in somebody, a click on him, too)
           over ??= hit.dom ?? hit.id; paper ??= hit.dom;
         }
         // Papers of the interface live on the real clock, not on ours. The card of an act goes away when she clicks it, like for everybody
@@ -121,6 +131,19 @@ export function steps(b, { film = false, touch = false } = {}) {
       case 'leave': if ((await st()).game?.looking) { if (b.finger) await b.dom('leave'); else await b.key('Escape'); } break; // after a reload she stands beside the stone already
       case 'walk': if (b.finger) await b.go(a[0].split(',').map(Number)); else await b.call('walk', a[0].split(',').map(Number)); break;
       case 'visit': case 'home': { const from = (await st()).scene; await b.call(verb, a[0]); for (let t = 0; (await st()).scene === from; t += 0.5) { if (t > 30) throw new Stuck(`still in ${from}`); await step(0.5); } break; }
+      case 'flame': {
+        const back = (await st()).scene, id = a[0] ?? back; if (id !== back) await b.do(`visit ${id}`);
+        const f = async () => (await st()).game?.flame; for (let t = 0; !(await f()); t += 0.5) { if (t > 30) throw new Stuck(`no light hides in ${id}`); await step(0.5); } // (a place that is still being built)
+        for (let t = 0; (await f()).mode === 'away'; t += 0.5) { if (t > 20) throw new Stuck(`the light of ${id} is not there`); await step(0.5); }
+        const asks = ASKED[id], shown = async () => (await st()).items.find((i) => i.id === 'flame')?.onScreen; if (!(await shown())) { const q = (await f()).at; for (const [x, z] of [[0, 2.4], [2.4, 1], [-2.4, 1], [3.4, 0], [0, 4]]) { await b.call('walk', [q[0] + x, q[2] + z]); await b.settle(); if (await shown()) break; } } // she goes there
+        if ((await f()).mode === 'hides') { // (one of them does not come for a click: it has to be asked for)
+          if (asks) { const l = (await st()).items, pool = asks.at.find((x) => l.some((i) => i.id === x && i.active)); if (!pool) throw new Stuck(`nobody to ask for the light of ${id}`); await b.do(`use ${pool}`); const p = (await st()).items.find((i) => i.id === 'flame'); if (p?.onScreen && (await b.top(p.x, p.y)).id === 'flame') { await b.tap(p.x, p.y); await step(1); if ((await f()).mode !== 'hides') throw new Stuck(`the light of ${id} came without being asked`); } await b.do(`spell ${asks.word}`); } else await b.click('flame');
+          for (let t = 0; (await f())?.mode !== 'gone'; t += 0.25) { if (t > 30) throw new Stuck(`the light of ${id} did not come home: ${JSON.stringify(await f())}`); await step(0.25); }
+          if (asks) { if (b.finger) await b.instead('Escape'); else await b.key('Escape'); await b.settle(); }
+        }
+        if (!(await st()).flags[`flame.${id}`]) throw new Stuck(`the light of ${id} is not kept`);
+        if (id !== back) await b.do('home'); break;
+      }
       case 'write': await step(1); break; // settle() writes
       case 'say': await b.dom('say'); break;
       case 'option': await b.dom(`option:${a[0]}`); break;
@@ -142,7 +165,7 @@ export function steps(b, { film = false, touch = false } = {}) {
       case 'until': { for (let t = 0; t < 60; t += 0.5) { const s0 = await st(); if (s0.flags[a[0]] || s0.flags[`${s0.scene}.${a[0]}`] || s0.flags[`${b.from}.${a[0]}`]) return s0; await step(0.5); } throw new Stuck(`"${a[0]}" never happened`); }
       case 'expect': {
         const s0 = await st(), [k, v] = a[0].split(/:(.*)/), g = s0.game ?? {};
-        const ok = k === 'set' ? g.sets?.find((x) => x.id === v)?.done : k === 'ring' ? (() => { const [id, val] = v.split('='), r = g.rings?.find((x) => x.id === id); return val ? r?.value === val || r?.made.includes(val) : r?.made.length > 0; })() : k === 'left' ? s0.scene !== b.from : k === 'scene' ? s0.scene === v : k === 'known' ? await b.call('knows', v) : s0.flags[a[0]] || s0.flags[`${s0.scene}.${a[0]}`];
+        const ok = k === 'set' ? g.sets?.find((x) => x.id === v)?.done : k === 'ring' ? (() => { const [id, val] = v.split('='), r = g.rings?.find((x) => x.id === id); return val ? r?.value === val || r?.made.includes(val) : r?.made.length > 0; })() : k === 'left' ? s0.scene !== b.from : k === 'scene' ? s0.scene === v : k === 'known' ? await b.call('knows', v) : a[0][0] === '!' ? !s0.flags[a[0].slice(1)] : s0.flags[a[0]] || s0.flags[`${s0.scene}.${a[0]}`];
         if (!ok) throw new Stuck(`expected ${a[0]}. ${JSON.stringify({ sets: g.sets, rings: g.rings })}`);
         return s0;
       }
@@ -233,6 +256,7 @@ export async function play(b, id, o = {}) {
     let two = b.doubles ? await b.doubles() : []; if (two.length) { await b.step(1.5); const still = await b.doubles(); two = two.filter((x) => still.includes(x)); } // (leaves that fly into the bag meet there)
     for (const x of two) { const key = `${id}: ${x.replace(/ at .*/, '')}`; if (!pairs.has(key)) pairs.set(key, `${id}, step ${n} "${line}": ${x}`); }
     await b.shot(`${id}-${line}`);
+    if (line === l) await lookAround(b, id, o);
     if (o.reload && (o.reload === true || n >= Number(o.reload)) && l === line && !/^(wait|expect|until|look|leave)/.test(line) && !midway(await b.st())) {
       try { await reload(b); } catch (e) { throw e instanceof Stuck ? new Stuck(`${id}, after step ${n} "${line}": ${e.message}`) : e; } }
   }
@@ -314,14 +338,23 @@ export async function ledger(b, guessTries, say) {
   return { signs: L, puzzles: P };
 }
 /** The whole climb: place after place as long as there are play files. */
+/** The fourteen places with a light, src/game/flames.ts. */
+const LIGHTS = ['a1s1', 'a1s2', 'a1s3', 'a1s4', 'a1s5', 'a2s1', 'a2s2', 'a2s3', 'a2s4', 'a2f', 'a3s1', 'a3s2', 'a3s3', 'a3s4'];
+/** The last window: she only looks, and somebody comes down the mountain, in any case (docs/design/fourteen-lights.md §6). */
+async function arrives(b, say) {
+  for (let t = 0; t < 320; t += 1) { const s = await b.st(); if (s.scene !== 'a4s4-home') return; const bad = errors(b); if (bad.length) throw new Stuck(`the last window: ${bad[0]}`); if (s.flags['home.came']) { say(`a4s4-home  he has come down after ${Math.round(s.sceneTime)} s, ${LIGHTS.filter((p) => s.flags[`flame.${p}`]).length} lights on his way`); return; } await b.step(1); }
+  throw new Stuck(`the last window: nobody came. ${JSON.stringify((await b.st()).guest)}`);
+}
 export async function climb(b, o, say) {
   let total = 0;
   for (let guard = 0; guard < Number(o.places ?? 60); guard++) {
     const s = await b.st(); if (!s.scene || !playable(s.scene)) { say(`${s.scene}: no play file, stop here`); break; }
     if (o.saves && b.saved) { fs.mkdirSync(String(o.saves), { recursive: true }); await b.call('save'); fs.writeFileSync(path.join(String(o.saves), `${s.scene}.json`), JSON.stringify(Object.fromEntries(await b.saved()))); }
+    if (o.flames && s.scene === 'a4s1') for (const p of LIGHTS) if (wants(o, p) && !s.flags[`flame.${p}`]) { await b.do(`flame ${p}`); say(`        the light of ${p}: found on a second visit`); }
     const t0 = Date.now(); total += await play(b, s.scene, o);
     for (let t = 0; (await b.st()).scene === s.scene && t < 20; t++) await b.step(0.5);
     say(`${s.scene}  done  ${((Date.now() - t0) / 1000).toFixed(0)} s${o.heap && b.heap ? `   ${await b.heap()}` : ''}`);
+    if ((await b.st()).scene === 'a4s4-home') { await arrives(b, say); break; }
     if ((await b.st()).scene === s.scene) break;
   }
   return total;
@@ -351,12 +384,15 @@ export async function command(o, { name, session: open, sets, say = (...a) => co
   try {
     if (o.all) {
       const b = await session(null, { fresh: false }); if (o.load) await b.load(Object.entries(JSON.parse(fs.readFileSync(String(o.load), 'utf8'))));
-      result.steps = await climb(b, { reload: o.reload, heap: o.heap, places: o.places, saves: o.saves, detours: o.detours, say: vsay }, say);
+      result.steps = await climb(b, { reload: o.reload, heap: o.heap, places: o.places, saves: o.saves, detours: o.detours, flames: o.flames, say: vsay }, say);
       if (o.leaks && b.leaks) { for (const l of await b.leaks()) say(l); await b.close(); return 0; }
       result.ledger = await ledger(b, (await sets()).guessTries, say); await b.close();
     } else if (o.visits) {
       const b = await session(null, { fresh: false }); await b.load(Object.entries(JSON.parse(fs.readFileSync(String(o.load ?? 'test/saves-whole/a4s3.json'), 'utf8'))));
       result.visits = await visits(b, [...(typeof o.visits === 'string' ? [o.visits] : []), ...o._], say); if (result.visits.length) code = 1; await b.close();
+    } else if (o.steps) { // a list of steps of its own, test/play/<name>.txt, from a save
+      const b = await session(null, { fresh: false }); await b.load(Object.entries(JSON.parse(fs.readFileSync(String(o.load ?? 'test/saves-whole-1/a4s1.json'), 'utf8')))); await b.settle();
+      const n = await play(b, (await b.st()).scene, { do: stepsOf(String(o.steps)).join('; '), reload: o.reload, say: vsay }); say(`${o.steps}: ${n} steps, ${b.clicks} clicks${o.reload ? ', reloaded after every step' : ''}. OK`); await b.close();
     } else {
       const id = o._[0]; if (!id) { console.error(`which scene? node tools/${name}.mjs a1s1`); return 2; }
       if (o.random) {
@@ -368,7 +404,7 @@ export async function command(o, { name, session: open, sets, say = (...a) => co
       } else if (o['help-only']) {
         const b = await session(id, { fresh: true }), r = await onlyFox(b, o.until ? Number(o.until) : undefined); say(`${id}: only the fox, ${r.calls} calls, left over: ${r.left ?? 'nothing'}`); if (r.left) code = 1; await b.close();
       } else {
-        const b = await session(id, {}), n = await play(b, id, { until: o.until, do: o.do, reload: o.reload, detours: o.detours, say: vsay }), s = await b.st(); say(`${id}: ${n} steps, ${b.clicks} clicks, ${s.sceneTime} s of play${o.reload ? ', reloaded after every step' : ''}. OK`);
+        const b = await session(id, {}), n = await play(b, id, { until: o.until, do: o.do, reload: o.reload, detours: o.detours, flames: o.flames, say: vsay }), s = await b.st(); say(`${id}: ${n} steps, ${b.clicks} clicks, ${s.sceneTime} s of play${o.reload ? ', reloaded after every step' : ''}. OK`);
         if (o.ledger) result.ledger = await ledger(b, (await sets()).guessTries, say); if (o.keep) say(JSON.stringify(s.game, null, 1)); await b.close();
       }
     }

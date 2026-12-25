@@ -6,6 +6,7 @@ import { defineScene, type SceneCtx } from '../core/scene';
 import { MOODS } from '../core/mood';
 import { stage } from '../game';
 import { AT, BACK, ENTRY, SAND, TERRACE, WALK } from './a1s2.data';
+import { flame } from './a1s2.flame';
 import { AIR, PORCH, Shrine } from './a1s2.flow';
 import { cast } from './a1s2.pair';
 import { buildPlace } from './a1s2.place';
@@ -67,6 +68,7 @@ export default defineScene({
     await ctx.breathe();
     const koi = new Koi(ctx); s.fish = (on) => koi.show(on);
     for (const id of ['ring:sky', 'ring:both/0', 'ring:both/1']) (ctx.items.get(id)!.def as { r?: number }).r = 1.55;       // the whole disc is the button
+    flame(ctx, () => s.real);
     ctx.expose('__shrine', s);       // for film scripts
   },
 
