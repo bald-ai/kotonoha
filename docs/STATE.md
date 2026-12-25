@@ -163,3 +163,8 @@ wave 3, launched 07:21 (scene builders; each owns src/scenes/<id>*.ts, worktree 
 ## 25 Dec 02:55: STAGE 2 DELIVERED (rc5, approved 02:52, GATE-LOG 12)
 - Sent as Kotonoha-giver.html with the approved text (asks: what does the P key show). Artifact version 1798163610-6a89 (private, downloads). No push (night).
 - Main open. Stage 3 runs: /home/claude/mail/stage3.md; landings until 08:00, candidate rc6 08:15, judge a91a58010240c0483 expects a short report before that and one climb in one piece.
+
+## 25 Dec 05:40: stage 3 almost complete on main (451e0d5a)
+- On main: fourteen lights + walker + knock (c37d3644), every click answers (9fadaa5f), colour in Act III (a62ada71), II-D reward (412c348e), III-D ring (65bd2b81), tea+bath (82e0e789), perf (fcc11b25), sound (3efed1a6), II-E greybox (not in the gift).
+- Not yet: feel (word in the hand), a1d (landing queued), a4d (landing queued), finish1 (she is in the picture on opening), art (cover in her colours).
+- Landings close 07:00, candidate rc6 07:05, judge a91a58010240c0483. Session restarted 05:35; helpers resumed. Players mia ac171724c6cccca5d, tom a15328c5b1287a398.
