@@ -4,18 +4,19 @@
 // Only for playtests: tools/play.mjs --blind puts blindfold() into the page BEFORE the game runs. The game itself knows nothing about it, so it works with every
 // file that has been given away already. (The SHAPES of the signs are swapped by the game: src/lang/blind.ts, #blind=7.)
 //
-// What a real player can hear stays: か が are still a pair (plu, blu), は ば ぱ three of a kind, the rows and columns of the table of sounds keep their order, a double
+// What a real player can hear stays: か が are still a pair (tre, dre), は ば ぱ three of a kind, the rows and columns of the table of sounds keep their order, a double
 // consonant stays double, a word keeps its number of beats. Loanwords can not be heard any more (coffee, piano): Act III needs `--true-sounds`.
 
 /** By family: what takes raindrops stays together. Every one of them ends in a sound that Japanese has not got at that place. */
-const ONSET = { '': 'l', k: 'pl', g: 'bl', s: 'tr', z: 'dr', t: 'kl', d: 'gl', n: 'sm', h: 'cr', b: 'gr', p: 'scr', m: 'sp', y: 'sl', r: 'st', w: 'sn', v: 'thr' };
-const VOWEL = { a: 'u', i: 'o', u: 'e', e: 'a', o: 'i' }, LONG = { ā: 'ū', ī: 'ō', ū: 'ē', ē: 'ā', ō: 'ī' };
+const ONSET = { '': 'l', k: 'tr', g: 'dr', s: 'pl', z: 'bl', t: 'cr', d: 'gr', n: 'sl', h: 'kl', b: 'gl', p: 'skl', m: 'st', y: 'sm', r: 'sn', w: 'sp', v: 'thr' };
+const VOWEL = { a: 'e', i: 'u', u: 'o', e: 'i', o: 'a' }, LONG = { ā: 'ē', ī: 'ū', ū: 'ō', ē: 'ī', ō: 'ā' };
 const FINAL = 'x';
 /**
  * Names that are Japanese words, in the English lines too: otherwise Gama's name would give away how がま sounds. The same for words that English has borrowed: who
  * reads "origami" under おりがみ knows four sounds at once. (A real beginner has this help; behind the blindfold it is gone.)
+ * The title stays as it is: every tester knows the name of the game, and swapped it would give four sounds away.
  */
-export const NAMES = ['tegami', 'kotonoha', 'koishi', 'nagi', 'gama', 'kachi', 'chika', 'beru', 'moka', 'taro', 'tanuki', 'kimono', 'origami', 'sushi', 'samurai', 'futon', 'haiku', 'soba', 'ninja', 'karate', 'miso', 'wasabi', 'tsunami', 'manga', 'emoji', 'bonsai', 'karaoke', 'mon', 'cha', 'hashi', 'kami'];
+export const NAMES = ['tegami', 'koishi', 'nagi', 'gama', 'kachi', 'chika', 'beru', 'moka', 'taro', 'tanuki', 'kimono', 'origami', 'sushi', 'samurai', 'futon', 'haiku', 'soba', 'ninja', 'karate', 'miso', 'wasabi', 'tsunami', 'manga', 'emoji', 'bonsai', 'karaoke', 'mon', 'cha', 'hashi', 'kami'];
 
 /** The whole blindfold as ONE function without anything around it, so that it can be sent into a page. Returns { encode, decode, prose, table }. */
 export function cipher(ONSET, VOWEL, LONG, FINAL, NAMES) {
@@ -60,19 +61,22 @@ export const ARGS = [ONSET, VOWEL, LONG, FINAL, NAMES];
 export const sounds = cipher(...ARGS);
 
 /** Which boxes of the page hold nothing but sounds (src/ui: say, tell, book, hand, letter, mountain). */
+/** … and which hold either a meaning or a sound, alone: under a leaf with か on it stands "ka". (Never look at single words of a line: "to" and "so" are English there. The
+ * first tester behind this blindfold learnt three sounds from the narrator.) */
+export const EITHER = '.leaf-gloss';
 export const SOUND_BOXES = '.say-sound,.gloss-sound,.nb-ro,.nb-sound,.read-sound,.spell-sound,.spell-key-sound,.sound-only,[data-sound]';
 /** `words`: every sound that can stand alone under a thing (a leaf with か on it says "ka"). Runs in the page, before the game. */
-export function blindfold([make, args, boxes, words]) {
+export function blindfold([make, args, boxes, words, either]) {
   const c = new Function(`return (${make})`)()(...args), known = new Set(words), mine = new WeakMap(), log = (globalThis.__heard = []);
-  const swap = (text, sound) => (sound || known.has(text.trim().toLowerCase()) ? c.encode(text) : c.prose(text));
-  const node = (n) => { const t = n.data; if (!/[A-Za-zāīūēō]/.test(t) || mine.get(n) === t) return; const p = n.parentElement; if (!p || /^(SCRIPT|STYLE|TITLE)$/.test(p.tagName)) return; const sound = !!p.closest(boxes), to = swap(t, sound); mine.set(n, to); if (globalThis.__listen) log.push([t, to, sound ? 1 : 0, p.className?.baseVal ?? p.className ?? '']); if (to !== t) n.data = to; };
+  const swap = (text, sound, alone) => (sound || (alone && known.has(text.trim().toLowerCase())) ? c.encode(text) : c.prose(text));
+  const node = (n) => { const t = n.data; if (!/[A-Za-zāīūēō]/.test(t) || mine.get(n) === t) return; const p = n.parentElement; if (!p || /^(SCRIPT|STYLE|TITLE)$/.test(p.tagName)) return; const sound = !!p.closest(boxes), to = swap(t, sound, !!p.closest(either)); mine.set(n, to); if (globalThis.__listen) log.push([t, to, sound ? 1 : 0, p.className?.baseVal ?? p.className ?? '']); if (to !== t) n.data = to; };
   const all = (e) => { if (e.nodeType === 3) node(e); else if (e.nodeType === 1) { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT); for (let n = w.nextNode(); n; n = w.nextNode()) node(n); } };
   // What hangs beside a word is put there before it is drawn: the watcher runs at the end of the same turn, so no picture ever shows the true sound.
   const watch = new MutationObserver((l) => { for (const m of l) if (m.type === 'characterData') node(m.target); else for (const e of m.addedNodes) all(e); });
   watch.observe(document, { subtree: true, childList: true, characterData: true });
   // Lamps and signs in the world: a syllable painted on a canvas.
   for (const C of [globalThis.CanvasRenderingContext2D, globalThis.OffscreenCanvasRenderingContext2D]) if (C) for (const f of ['fillText', 'strokeText', 'measureText']) {
-    const was = C.prototype[f]; C.prototype[f] = function (t, ...a) { const s = String(t), to = /[A-Za-z]/.test(s) ? swap(s, false) : s; if (globalThis.__listen && f === 'fillText' && /[A-Za-z]/.test(s)) log.push([s, to, 2, 'canvas']); return was.call(this, to, ...a); };
+    const was = C.prototype[f]; C.prototype[f] = function (t, ...a) { const s = String(t), to = /[A-Za-z]/.test(s) ? swap(s, false, true) : s; if (globalThis.__listen && f === 'fillText' && /[A-Za-z]/.test(s)) log.push([s, to, 2, 'canvas']); return was.call(this, to, ...a); };
   }
   globalThis.__blindsound = c;
 }
@@ -80,7 +84,7 @@ export function blindfold([make, args, boxes, words]) {
 export async function forPage(root) {
   const { WORDS, KANA } = await language(root), words = new Set();
   for (const w of WORDS) words.add(w.romaji.toLowerCase()); for (const k of KANA) if (k.romaji) words.add(k.romaji);
-  return [cipher.toString(), ARGS, SOUND_BOXES, [...words]];
+  return [cipher.toString(), ARGS, SOUND_BOXES, [...words], EITHER];
 }
 /** The dictionary of the game, bundled on the fly. */
 export async function language(root) {

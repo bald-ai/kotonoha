@@ -10,7 +10,7 @@
 // them is a word or a syllable of the game's dictionary and not on the list of English words below.
 import fs from 'node:fs';
 import path from 'node:path';
-import { blindfold, forPage, language, sounds } from './blindsound.mjs';
+import { blindfold, forPage, language, NAMES, sounds } from './blindsound.mjs';
 import { args, boot } from './chrome.mjs';
 import { root } from './build.mjs';
 import { climb } from './player.mjs';
@@ -22,10 +22,13 @@ const { WORDS, KANA } = await language(root), dict = new Set([...WORDS.map((w) =
 const left = new Map(), all = [...heard.values()]; let n = 0;
 for (const h of all) { if (h.kind === 1) n++; for (const w of h.to.toLowerCase().split(/[^a-zāīūēō']+/)) if (w && (dict.has(w) || (h.kind !== 0 && sounds.run(w)))) { const e = left.get(w) ?? { word: w, times: 0, where: h }; e.times++; left.set(w, e); } }
 const bad = [...left.values()].filter((e) => !ENGLISH.has(e.word) || e.where.kind !== 0);
+// The other way round: an English word that was swapped gives a sound away as well ("to" in a line of the narrator).
+const words = (t) => t.split(/[^A-Za-zāīūēō'’]+/).filter(Boolean), lost = new Map();
+for (const h of all) { if (h.kind !== 0 || h.from === h.to || /leaf-gloss/.test(h.box)) continue; const a = words(h.from), z = words(h.to); a.forEach((w, i) => { if (z[i] !== w && !NAMES.includes(w.toLowerCase()) && !new RegExp(`${w}-|-${w}`).test(h.from)) lost.set(w, h); }); }
 say(`${all.length} different texts, ${n} of them in boxes for sounds, ${all.filter((h) => h.from !== h.to).length} changed`);
 say(`left alone, English here: ${[...left.values()].filter((e) => !bad.includes(e)).map((e) => `${e.word} ${e.times}`).join(', ')}`);
 for (const e of bad) say(`TRUE SOUND  ${e.word}  in "${e.where.from.slice(0, 80)}" -> "${e.where.to.slice(0, 80)}"  (.${e.where.box}, ${e.where.where})`);
-
+for (const [w, h] of lost) { say(`ENGLISH SWAPPED  ${w}  in "${h.from.slice(0, 60)}" -> "${h.to.slice(0, 60)}"  (.${h.box}, ${h.where})`); bad.push(h); }
 // (A run that has heard nothing proves nothing.)
 const short = o.from ? n < 1 : been < want || !book || n < 100; say(short ? `NOT FINE: only ${been} of ${want} places, the notebook ${book ? 'read' : 'NOT read'}, ${n} sounds heard` : bad.length ? `NOT FINE: ${bad.length}` : `FINE: ${been} places, ${n} sounds, nobody can hear Japanese here`); process.exit(short || bad.length ? 1 : 0);
 

@@ -22,7 +22,7 @@ test('the swapped sign and the swapped sound never meet as a true pair', () => {
 });
 test('what one can hear stays: pairs with drops, rows, beats, doubles', () => {
   for (const [a, b, c] of [['ka', 'ga', 'l'], ['sa', 'za', 'r'], ['ta', 'da', 'l'], ['ha', 'ba', 'r']]) assert.equal(sounds.encode(a).slice(1), sounds.encode(b).slice(1), `${a} ${b} ${c}`);
-  assert.equal(sounds.encode('kaki')[0], sounds.encode('ku')[0]); assert.match(sounds.encode('kitte'), /kkl/);
+  assert.equal(sounds.encode('kaki')[0], sounds.encode('ku')[0]); assert.match(sounds.encode('kitte'), /ccr/);
   assert.equal(sounds.encode('Tegami ga iru!'), `${sounds.encode('Tegami')} ${sounds.encode('ga')} ${sounds.encode('iru')}!`);
 });
 test('English lines keep their words and lose the names', () => {
@@ -30,3 +30,11 @@ test('English lines keep their words and lose the names', () => {
   for (const n of NAMES) assert.notEqual(sounds.prose(n), n); assert.equal(sounds.prose('A well-known one, so-so.'), 'A well-known one, so-so.'.replace('so-so', sounds.encode('so') + '-' + sounds.encode('so')));
 });
 test('every line somebody says can be swapped as a whole', () => { for (const l of LINES) if (l.romaji) for (const w of l.romaji.split(/[^A-Za-zāīūēō'-]+/)) for (const p of w.split('-')) if (p && !/^[wh]$|^r+$|z+/i.test(p)) assert.ok(sounds.run(p) || TRUE.has(p), `${l.romaji}: ${p}`); });
+test('the blindfold in a page: sounds are swapped, English words that look like sounds are not', async () => {
+  // a page of a few boxes, without a browser: just enough of the DOM for blindfold()
+  const box = (cls, up) => ({ nodeType: 1, className: cls, tagName: 'SPAN', closest: (sel) => (sel.split(',').some((x) => cls.split(' ').includes(x.slice(1))) ? {} : up?.closest(sel) ?? null) });
+  const line = box('narr'), texts = [['to', box('w', line)], ['so', box('w', line)], ['Tegami', box('w', line)], ['me', box('w', line)], ['te', box('say-sound')], ['to', box('leaf-gloss')], ['mountain', box('leaf-gloss')], ['ga', box('nb-ro it')], ['Kotonoha', box('cover-latin it')]].map(([data, p]) => ({ nodeType: 3, data, parentElement: p }));
+  let hear; const was = {}; for (const [k, v] of Object.entries({ MutationObserver: class { constructor(f) { hear = f; } observe() {} }, document: {}, NodeFilter: { SHOW_TEXT: 4 } })) { was[k] = globalThis[k]; globalThis[k] = v; }
+  try { const { blindfold, forPage } = await import('../tools/blindsound.mjs'); blindfold(await forPage(root)); hear([{ type: 'childList', addedNodes: texts }]); } finally { for (const k in was) globalThis[k] = was[k]; }
+  assert.deepEqual(texts.map((t) => t.data), ['to', 'so', sounds.encode('Tegami'), 'me', sounds.encode('te'), sounds.encode('to'), 'mountain', sounds.encode('ga'), 'Kotonoha']);
+});
