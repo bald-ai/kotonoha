@@ -62,6 +62,20 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 |---|---|---|---|---|
 | fork | - | goal.fork | Two ways, and a sign on each. One of them is easy. | the whole time (docs/EXPANSION.md §1.2) |
 
+## I-d · One Line Short (a detour behind I-4)
+
+| place | puzzle | id | line | from when to when |
+|---|---|---|---|---|
+| a1d | `brook` | goal.1-d.a | Get across the brook. The sign knows how many stones there are. | from the first moment until she has crossed the brook (`over`) |
+| a1d | `stairs` | goal.1-d.b | The stairs are one step short. So is their sign. | `over`, until she is in the workshop (`up`) |
+| a1d | `crow` | goal.1-d.c | The crow has something round and black. Get it. | `up`, until she has the dot (`got`) |
+| a1d | `big` | goal.1-d.d | Find out what the big thing up here wants to be. | `got`, until the dot is an ear and the block a dog (`dog`) |
+| a1d | `throw` | goal.1-d.e | The word on the hill is one line short. Get it there. | `dog`, until it has brought the line back for the first time (`fetched`) |
+| a1d | `stay` | goal.1-d.f | It keeps coming back. Make it stay. | `fetched`, until it is a stone again over there and the line stays (`laid`) |
+| a1d | `ring:torch` | goal.1-d.g | The torch is cold. Light it. | `laid`, until the sign burns (`lit`) |
+| a1d | `ear` | goal.1-d.h | The path goes on over there. You still have a dot. | `lit`, until the hill has got up (`hill`) |
+| a1d | `way` | goal.1-d.i | The way is open. It is asleep. Walk softly. | `hill`, until she has walked over the paw |
+
 ## I-5 · The Gate Has a Question
 
 | place | puzzle | id | line | from when to when |

@@ -943,7 +943,7 @@ export const STRINGS = {
   "goal.1-d.b": "The stairs are one step short. So is their sign.",
   "goal.1-d.c": "The crow has something round and black. Get it.",
   "goal.1-d.d": "Find out what the big thing up here wants to be.",
-  "goal.1-d.e": "The word on the hill needs one more line. Get it over there.",
+  "goal.1-d.e": "The word on the hill is one line short. Get it there.",
   "goal.1-d.f": "It keeps coming back. Make it stay.",
   "goal.1-d.g": "The torch is cold. Light it.",
   "goal.1-d.h": "The path goes on over there. You still have a dot.",
