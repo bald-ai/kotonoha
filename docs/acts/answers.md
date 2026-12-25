@@ -79,4 +79,24 @@ not.4-1.board | The slate is empty. It is thinking.
 not.4-1.vines | Bare strings. In another season they might be more than that.
 not.4-1.bed | There is something in there already. It is thinking about the weather.
 not.4-2.on | The path goes on from here, as soon as there is one.   # IV-2, the edge of the summit
+not.4-3.back | Three backs. Nobody up here has noticed you yet.   # IV-3, before they turn round
+not.4-3.rack1 | The stand holds up whatever you put into it. So far that is air.   # the stand for words, with empty hands
+not.4-3.rack2 | Still air.
+not.4-3.fit | It does not fit in there. You have turned it round twice.
+not.4-3.burns | It burns. Better not take anything out of it now.
+not.4-3.say | This one stays where it is. It has something to say.   # the stone 言, which cannot be taken
+not.4-3.fixed | It has done its part. It stands well where it is.
+not.4-3.cup1 | Four cups. Nobody says for whom.
+not.4-3.cup2 | Empty. It was good tea.
+not.4-3.kettle1 | The kettle is cold. It has been cold for years.
+not.4-3.kettle2 | It takes its time. Everybody up here does.
+not.4-3.tin1 | Somebody else's tin. One does not simply open it.
+not.4-3.tin2 | The tin is open. What was in it is out.
+not.4-3.mum1 | An old lady. She sits very still, and very politely.
+not.4-3.mum2 | She has been carried enough for one evening.
+not.4-3.icicle1 | It hangs there like something that has not been said yet.
+not.4-3.icicle2 | It has given what it had.
+not.4-3.hollow | A hollow in the snow. Something heavy stood here once.
+not.4-3.spring | A hot spring. You have your coat on, and no towel.
+not.4-3.sack | A sack. It rustles when nobody looks.
 ```

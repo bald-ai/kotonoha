@@ -68,5 +68,4 @@ export const ANSWERS: Readonly<Record<string, Answers>> = {
   // ── Act IV
   a4s1: { persimmon: false, crystal: false, 'leaf:': false, 'far:': false, 'read:board': { say: 'not.4-1.board', stay: true }, screen: later('not.4-1.screen'), vines: later('not.4-1.vines') } /* (the bed: a4s1.play.ts) */,
   a4s2: { on: later('not.4-2.on') },
-  a4s3: { mother: full, 'tin:': full, 'label:': full, sack: full, 'cup:': full, kettle: full, 'elder:': full },
 };

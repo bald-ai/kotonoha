@@ -25,6 +25,7 @@ import { ONE_CHIP, ONE_STONE } from '../lang';
 import { lerp, type V3 } from '../kit/geo';
 import type { Elder } from './a4s3-cast';
 import { ditchAt, GATE, land, PLANK, POOL_Y, polar, RACK, RING, SEATS, SPRING, DITCH, type Who } from './a4s3-place';
+import { mute, type Now } from './a4s3-mute';
 import { teach, type Piece } from './a4s3-pieces';
 import { apart, BESIDE, CHAN, CUPS, hollow, KETTLE, PLANK_Y, POLE_AT, SACK, tagFull, TEA, TENT_AT, type Fireside } from './a4s3-set';
 import { Cuts, fitting, RACK_STAND, TIN, type TinName } from './a4s3-things';
@@ -162,6 +163,9 @@ export class Evening {
     const g = this.g, lies = (): boolean => this.part > 0 && this.part < 5; g.sign({ id: 'hashi', text: '箸', at: f.clues.hashi, size: 0.185, drawn: false, notice: 4.5, when: lies, use: () => this.clack() }); g.sign({ id: 'caddy', text: '葉', at: f.clues.caddy, size: 0.142, drawn: false, notice: 4, when: lies }); g.sign({ id: 'ekiben', text: '箸', at: f.clues.ekiben, size: 0.15, drawn: false, notice: 5, when: lies });
     ctx.interact({ id: 'icicle', at: f.icicle, lift: -0.12, r: 0.34, stand: [RACK_STAND[0], RACK_STAND[2]], priority: 0.6, when: () => this.free && this.is('words') && !this.is('kotoba'), use: () => this.drip() });
     ctx.interact({ id: 'drops', at: P.get('ga'), lift: 0.24, r: 0.24, stand: [RACK_STAND[0], RACK_STAND[2]], priority: 0.7, when: () => this.free && this.part === 5 && !this.is('drops') && !this.held, use: () => this.shake() });
+    // whatever is not its turn says so (a4s3-mute.ts)
+    const now: Now = { get part() { return me.part; }, get held() { return me.held; }, get carrying() { return me.carrying; }, is: (k) => me.is(k), fixed: (p) => me.fixed(p), at: (k) => me.at(k), piece: (id) => P.list.find((p) => p.id === id) }, me = this;
+    for (const i of ctx.items.list) if (i.def.not === undefined) i.def.not = () => (this.free ? mute(i.id, now) : null);
   }
   /** The hollow has room for two stones. */
   private get two(): boolean { return this.part === 5 || (this.part === 4 && this.is('tea')); }
