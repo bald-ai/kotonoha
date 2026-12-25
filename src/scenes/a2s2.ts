@@ -37,6 +37,7 @@ export default defineScene({
     const moon = new PoolWater(ctx, { at: [POOL.x, WATER, POOL.z], r: POOL.r * 1.02, word: W.te, moon: [0.40, -0.24, 0.17] }), cup = new PoolWater(ctx, { at: [CUP.x, CUP.y + 0.06, CUP.z], r: CUP.r, word: W.ame });
     await ctx.breathe(); const p = await new Play(ctx, g, W, d, { cup, moon }).build(); plays.set(ctx, p); flame(ctx, [p.cup, p.moon]);
   },
+  early: true,
   start(ctx) { plays.get(ctx)!.start(); },
 });
 const plays = new WeakMap<SceneCtx, Play>();

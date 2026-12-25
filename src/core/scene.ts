@@ -43,6 +43,11 @@ export interface SceneDef {
   build(ctx: SceneCtx): void | Promise<void>;
   /** Runs when the scene is on stage, while the ink opens (await ctx.opened to wait for a clear view). Cutscenes and set-up from saved flags go here. */
   start?(ctx: SceneCtx, spawn: string): void | Promise<void>;
+  /**
+   * start() does nothing but dress the place (from its flags) until `await ctx.opened`: no story, no words, no silence. Then it runs behind the title already, and
+   * the cover shows the place in the colours she has given it, not as white paper. `opened` comes when she goes on.
+   */
+  early?: boolean;
   /** Every frame, dt in seconds. Don't create objects here. */
   update?(dt: number, ctx: SceneCtx): void;
 }
@@ -108,6 +113,11 @@ export class SceneCtx {
   /** Resolves when the ink has opened and the picture is clear. */
   readonly opened: Promise<void>;
   openedNow!: () => void;
+  /** The picture is clear, even if it is only the one behind the title. */
+  readonly shown: Promise<void>;
+  shownNow!: () => void;
+  /** Dressed, but the title still lies over it (SceneDef.early). */
+  behind = false;
   /** Seconds since the scene opened. */
   time = 0;
   /** Set once the player has left. */
@@ -124,7 +134,7 @@ export class SceneCtx {
   private chans = new Map<string, number>();
 
   constructor(readonly app: App, readonly def: SceneDef) {
-    this.opened = new Promise((r) => { this.openedNow = r; });
+    this.opened = new Promise((r) => { this.openedNow = r; }); this.shown = new Promise((r) => { this.shownNow = r; });
     (def.words ?? []).forEach((w, i) => { this.chans.set(w, i + 1); if (store.is(`named.${def.id}.${w}`)) this.found.add(w); });
     this.on('flag', (e) => { const k = `named.${def.id}.`; if (e.key.startsWith(k)) { if (e.value) this.found.add(e.key.slice(k.length)); else this.found.delete(e.key.slice(k.length)); } });
     if ((def.words?.length ?? 0) > CH_ALWAYS - 1) throw new Error(`Scene ${def.id}: more than ${CH_ALWAYS - 1} words`);

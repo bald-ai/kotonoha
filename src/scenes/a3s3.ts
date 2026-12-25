@@ -40,9 +40,10 @@ export default defineScene({
     const p: Parts = { ctx, g, L, F, shed, m, so, src, k, chika, taro, pr }, play = new Play(p), mend = new Mend(p, play, yd); ctx.nav.area(YARD, land); play.build(); await ctx.breathe(); mend.build(); play.onBeat = () => mend.beats(); flame(ctx, k, () => g.is('see'));
     here.set(ctx, { p, play, mend }); Object.defineProperty(ctx, 'yard', { value: { ...p, play, mend, audio }, configurable: true }); // for tests and pictures
   },
+  early: true,
   async start(ctx) {
     const { p, play, mend } = here.get(ctx)!, { g, chika, k } = p; ctx.reveal.set(C.ground, 1); ctx.reveal.set(C.town, 1); play.restore(); mend.restore(); void k;
-    if (!play.is('beats')) { audio.hush(0, 0.6); ctx.cam.cut(play.is('hollow') ? 'hush' : play.is('card') ? 'walk' : 'main'); } else audio.hush(1, 0.5);
+    if (!play.is('beats')) ctx.cam.cut(play.is('hollow') ? 'hush' : play.is('card') ? 'walk' : 'main'); const quiet = (): void => audio.hush(play.is('beats') ? 1 : 0, 0.6); if (ctx.behind) void ctx.opened.then(quiet); else quiet(); // (the title has its music, also over the yard where nothing makes a sound)
     if (play.is('card')) chika.place([P.robot[0] - 3.4, 0, P.robot[2] + 2.9], 0.4);
     await ctx.opened;
     if (!play.is('card')) await arrive(ctx, p, play); else if (!play.is('beats')) chika.settle('stand');

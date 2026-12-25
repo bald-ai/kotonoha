@@ -282,7 +282,7 @@ export class Evening {
     void spawn; const { ctx } = this;
     this.dressed(); this.restore();
     const n = this.part; this.tunes(); ctx.after(0.3, () => this.tunes()); this.sounds();
-    if (n === 0) { ctx.cam.cut('vista'); this.shot = 'vista'; this.hangTwig(); await this.arrive(); } else { const cut = (): void => { this.shot = this.frame(); ctx.cam.cut(this.shot as never); }; cut(); ctx.after(0.06, cut); void this.g.card(); if (n === 6) void this.leave(); }
+    if (n === 0) { ctx.cam.cut('vista'); this.shot = 'vista'; this.hangTwig(); if (ctx.behind) await ctx.opened; await this.arrive(); } else { const cut = (): void => { this.shot = this.frame(); ctx.cam.cut(this.shot as never); }; cut(); ctx.after(0.06, cut); if (ctx.behind) await ctx.opened; void this.g.card(); if (n === 6) void this.leave(); }
     this.life();
   }
   /** Opened straight from the address she still has her face, her hair and her coat. */

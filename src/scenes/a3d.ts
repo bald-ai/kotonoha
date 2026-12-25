@@ -38,6 +38,7 @@ export default defineScene({
     ctx.zone([[TOP.x + 8.4, 1.6], [TOP.x + 12, 1.6], [TOP.x + 12, 5], [TOP.x + 8.4, 5]], { enter: () => { if (p.up && p.is('far')) void p.goodbye(); } });
     here.set(ctx, p); ctx.expose('__a3d', p);
   },
+  early: true,
   async start(ctx) {
     const p = here.get(ctx)!, g = p.g; p.restore((k) => store.get(`a3d.${k}`)); audio.loop('snow', 0.25); await ctx.opened;
     if (!g.is('card')) { g.mark('card'); await g.card(); void g.tell('d3.arrive'); } void p.resume();

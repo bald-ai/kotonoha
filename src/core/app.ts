@@ -528,11 +528,12 @@ export class App {
   /** The player pressed start: the scene behind the title becomes the game. Its start() runs now and 'scene:enter' is sent. */
   begin(): void {
     const w = this.waiting; if (!w) return;
-    this.waiting = null; w.unlock(); this.enter(w.c, w.spawn, w.from);
+    this.waiting = null; w.unlock(); if (!w.c.behind) { this.enter(w.c, w.spawn, w.from); return; }
+    w.c.behind = false; bus.emit('scene:enter', { id: w.c.id, from: w.from }); void w.c.shown.then(() => w.c.openedNow()); // it is dressed already: now the story
   }
+  private startOf(c: SceneCtx, spawn: string): void { const s = c.def.start?.(c, spawn); if (s) s.catch((err: unknown) => console.error(`start of "${c.id}"`, err)); }
   private enter(c: SceneCtx, spawn: string, from: string | null): void {
-    const s = c.def.start?.(c, spawn);
-    if (s) s.catch((err: unknown) => console.error(`start of "${c.id}"`, err));
+    this.startOf(c, spawn);
     bus.emit('scene:enter', { id: c.id, from });
   }
   /**
@@ -564,16 +565,17 @@ export class App {
       this.input.newPlace();
       if (this.skipping) { this.skipping = null; bus.emit('cutscene', { on: false }); } // it belonged to the place that is gone: "skip" must not run the new one
       this.adopt(next, spawn, !from || how.backdrop || how.back ? (this.where?.(id, spawn) ?? null) : null);
-      if (how.backdrop) { bus.emit('scene:backdrop', { id }); if (first) this.live(0); } // (now everybody knows whether he is in the picture)
-      await this.warm(next, first);
       const door = spawn && next.def.spawns[spawn] ? spawn : Object.keys(next.def.spawns)[0];
+      if (how.backdrop) { if (next.def.early) { next.behind = true; this.startOf(next, door); } bus.emit('scene:backdrop', { id }); if (first) this.live(0); } // (now everybody knows whether he is in the picture)
+      await this.warm(next, first);
       this.waiting?.unlock(); this.waiting = null;
       if (how.backdrop) { this.waiting = { c: next, from, spawn: door, unlock: this.input.lock('title') }; bus.emit('scene:ready', { id }); }
       else { store.setScene(id, spawn ?? ''); this.enter(next, door, from); }
-      if (cut) { w.x = 0; next.openedNow(); } else {
+      const clear = (): void => { next.shownNow(); if (!next.behind) next.openedNow(); };
+      if (cut) { w.x = 0; clear(); } else {
         void this.script.wait(0.45).then(() => unlock()); this.soak(soak);
         await this.script.tween(soak ? 1.25 : 1.05, (k) => { w.x = 1 - k; }, ease.soft);
-        w.x = 0; this.soak(false); next.openedNow();
+        w.x = 0; this.soak(false); clear();
       }
       this.mark(`${id} open`);
     } finally { unlock(); this.busy = false; }
@@ -654,7 +656,7 @@ export class App {
   }
   /** The cover is up: now, a little per frame, what is not in the first picture. */
   private async settle(c: SceneCtx, rest: Mesh[]): Promise<void> {
-    const lean = this.pipe.lean, pause = (): Promise<void> => (this.wanted ? macro() : this.nextFrame()); await c.opened;
+    const lean = this.pipe.lean, pause = (): Promise<void> => (this.wanted ? macro() : this.nextFrame()); await c.shown;
     // One program per picture: asked for all at once they would hold up the title, which is just being written.
     const mats = new Set<RawShaderMaterial>([...this.pipe.others, MAT.world, MAT.worldDepth, ...MAT.puppet]); this.common.traverse((o) => { if ((o as Mesh).isMesh) mats.add((o as Mesh).material as RawShaderMaterial); }); for (const m of rest) mats.add(m.material as RawShaderMaterial);
     for (const m of mats) if (lean.compileMaterial(m)) { await pause(); lean.compiled(); }

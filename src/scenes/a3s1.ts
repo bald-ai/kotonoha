@@ -38,6 +38,7 @@ export default defineScene({
     const d = DOCK.low, at = (): boolean => !m.is('go') && !ctx.app.input.locked; ctx.zone([[d[0] + FLOOR.x0 - 0.25, d[2] - 1], [d[0] + 2.4, d[2] - 1], [d[0] + 2.4, d[2] + 1.2], [d[0] + FLOOR.x0 - 0.25, d[2] + 1.2]], { enter: () => { if (at()) void ctx.cam.play('cabin', 1.7); }, leave: () => { if (at()) void ctx.cam.play('main', 1.7); } });
     const [gx, , gz] = P.sign1; ctx.zone([[gx - 1.9, gz], [gx + 1.8, gz], [gx + 1.8, gz + 2.05], [gx - 1.9, gz + 2.05]], { enter: () => { if (at()) void ctx.cam.play('sign', 1.6); }, leave: () => { if (at() && ctx.cam.shot === shots.sign) void ctx.cam.play('main', 1.6); } });
   },
+  early: true,
   async start(ctx) {
     const { m, cabin, moon } = here.get(ctx)!; if (m.is('night')) cabin.nightfall(); else cabin.dayless(); if (m.is('badge')) m.her.badge = true;
     for (const [w, c] of [['kawa', C.sign1], ['yama', C.sign2]] as const) if (m.is(w)) ctx.reveal.set(c, 1);

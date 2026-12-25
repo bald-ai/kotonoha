@@ -135,7 +135,7 @@ class Engine {
       const top = c.createWaveShaper(); top.curve = curve; this.master = gain(0); this.master.connect(top).connect(c.destination);
       this.roomIn = gain(); this.fx = gain(); this.fx.connect(this.master); this.fxRoom = gain(); this.fxRoom.connect(this.roomIn); this.loops = gain(); const air = gain(AIR); this.loops.connect(air).connect(this.fx);
       this.music = gain(); this.duck = gain(); this.still = gain(); this.duck.connect(this.still).connect(this.music).connect(this.master); // (its room is in it already: behind.ts)
-      c.onstatechange = () => { if (c.state !== 'running' && !this.hidden) this.relisten(); }; this.level(); this.enter(this.space()); this.play(); for (const [n, v] of this.loopWant) this.loop(n, v); this.watch();
+      c.onstatechange = () => { if (c.state !== 'running' && !this.hidden) this.relisten(); }; this.level(); this.quieten(0.01, this.guest === 'title'); this.enter(this.space()); this.play(); for (const [n, v] of this.loopWant) this.loop(n, v); this.watch();
     } catch { this.ctx = undefined; this.on = false; }
   }
   private to(p: AudioParam, v: number, sec: number): void { const t = this.ctx!.currentTime; p.cancelScheduledValues(t); p.setTargetAtTime(v, t, Math.max(0.004, sec / 4)); }
@@ -211,7 +211,7 @@ class Engine {
   private tell(q: { layers?: number; mood?: string; near?: string; folk?: number; heat?: number }): void { if (this.deck && !this.guest) this.post!({ t: 'set', id: this.deck.id, ...q }); }
   private between(s: SceneMusic | null): SceneMusic | null { return s && s !== 'tree' ? (({ stone: 'act1', river: 'act2', lantern: 'act3', summit: 'act4' } as Partial<Record<string, SceneMusic>>)[bandOf(s)] ?? null) : null; }
   /** Music that comes for a while over the music of the place, which waits meanwhile and remembers everything: the title on the cover, the tune between two acts. null = the place goes on. */
-  over(name: SceneMusic | null, fade = 2.2): void { if (name === this.guest) return; this.guest = name; clearTimeout(this.guestTimer); if (!this.on || !this.ctx) return; this.enter(this.space()); this.play(fade); }
+  over(name: SceneMusic | null, fade = 2.2): void { if (name === this.guest) return; if (name === 'title' || this.guest === 'title') this.quieten(1.2, name === 'title'); this.guest = name; clearTimeout(this.guestTimer); if (!this.on || !this.ctx) return; this.enter(this.space()); this.play(fade); }
   private guest: SceneMusic | null = null; private guestTimer = 0;
   layers(n: number, of?: number): void { this.count = n; if (of) this.of = of; if (n === 0) this.step = 0; if (this.on) this.words(); const v = share(n, of); if (v === this.want.layers) return; const white = v === 0 || this.want.layers === 0; this.want.layers = v; this.tell({ layers: v }); if (white) this.level(); }
   mood(m: string, near = ''): void { if (m !== this.want.mood || near !== this.want.near) { this.want.mood = m; this.want.near = near; this.tell({ mood: m, near }); } }
@@ -224,7 +224,9 @@ class Engine {
   /** The hiding lights: which burn (bit 0 = the first one), and which has just been lit (0..13; left out = none). A row of small notes, at most five seconds; the music steps back a little. */
   flames(mask: number, now = -1): void { if (mask || now >= 0) this.perform(`flames/${mask}/${now}`, { gain: 0.9, room: 0.36, patience: 2.5, music: true, then: (b, at) => { const p = this.duck.gain; p.cancelScheduledValues(at); p.setTargetAtTime(0.5, at, 0.12); p.setTargetAtTime(1, at + Math.max(0.6, b.duration - 1.8), 0.6); } }); }
   /** `air`: how much of the endless sounds is left, if that is not the same (the music goes behind a window, the clock in the room does not). */
-  hush(level: number, sec = 0.6, air = level): void { const v = clamp01(level); if (this.ctx) { this.to(this.still.gain, v, sec); this.to(this.loops.gain, clamp01(air), sec); } }
+  hush(level: number, sec = 0.6, air = level): void { this.calm[0] = clamp01(level); this.calm[1] = clamp01(air); if (this.guest !== 'title') this.quieten(sec); }
+  /** What the place has asked for. The title has its own music, also over a place that is silent: until she goes on, the wish waits. */ private readonly calm = [1, 1];
+  private quieten(sec: number, title = false): void { if (this.ctx) { this.to(this.still.gain, title ? 1 : this.calm[0], sec); this.to(this.loops.gain, title ? 1 : this.calm[1], sec); } }
 
   // ---- pieces made on demand: cues, kana notes, names, the words of the letter ----
   private prepare(k: string, soon = false): void { if (!this.post || this.pieces.has(k) || this.asked.has(k)) return; this.asked.add(k); this.post!({ t: 'piece', key: k }, soon); }
@@ -237,7 +239,7 @@ class Engine {
   private here(): string { return bandOf(this.want.scene ?? 'title'); }
   /** Plays a piece now, or as soon as it is ready if that is within `patience` seconds. */
   private perform(k: string, o: { gain?: number; pan?: number; room: number; delay?: number; patience: number; music: boolean; solo?: boolean; then?: (b: AudioBuffer, at: number) => void }): void {
-    const c = this.ctx; if (!c || this.hidden || this.deaf) return; const asked = c.currentTime;
+    const c = this.ctx; if (!c || this.hidden || (this.deaf && this.guest !== 'title')) return; const asked = c.currentTime;
     const go = (): void => {
       const b = this.pieces.get(k); if (!b || c.currentTime > asked + o.patience) return; this.played.add(k); this.pieces.delete(k); this.pieces.set(k, b); const s = c.createBufferSource(), g = c.createGain(), r = c.createGain(), at = Math.max(c.currentTime, asked + (o.delay ?? 0)); s.buffer = b; g.gain.value = (o.gain ?? 1) * (o.music ? loud(this.set.music) * 1.4 : 1); r.gain.value = o.room; s.connect(g); let out: AudioNode = g;
       if (b.numberOfChannels < 2) { const p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, o.pan ?? 0)) * 0.8; g.connect(p); out = p; } /* always through the panner: in the middle a single channel would be twice as strong without it */ out.connect(o.music ? this.master : this.fx); out.connect(r).connect(o.music ? this.roomIn : this.fxRoom); s.onended = () => { g.disconnect(); r.disconnect(); out.disconnect(); if (this.playing === g) this.playing = undefined; };
@@ -287,7 +289,7 @@ class Engine {
     s.often = s.often * Math.exp(-d / 9) + more; s.long = s.long * Math.exp(-d / 70) + more; s.pitch = pitch; return Math.max(0.16, 1 / (1 + 0.16 * Math.max(0, s.often - 3))) * Math.max(0.3, 1 / (1 + 0.02 * Math.max(0, s.long - 10)));
   }
   sfx(name: Sfx, o: SfxOpts = {}): void {
-    const c = this.ctx; if (!c || this.hidden || this.deaf || this.set.sfx <= 0) return; const k = name === 'step' || name === 'land' ? `${name}:${o.on ?? 'paper'}` : name === 'say' ? `say:${o.who ?? 'stone'}` : name === 'touch' ? `touch:${o.of ?? 'paper'}` : name === 'answer' ? `answer:${o.why ?? 'no'}` : name, m = SOUNDS[k]; if (!m) return;
+    const c = this.ctx; if (!c || this.hidden || (this.deaf && this.guest !== 'title') || this.set.sfx <= 0) return; const k = name === 'step' || name === 'land' ? `${name}:${o.on ?? 'paper'}` : name === 'say' ? `say:${o.who ?? 'stone'}` : name === 'touch' ? `touch:${o.of ?? 'paper'}` : name === 'answer' ? `answer:${o.why ?? 'no'}` : name, m = SOUNDS[k]; if (!m) return;
     const s = this.shelfOf(k), now = c.currentTime; if (now - s.at < m.gap / 1000 && !o.delay) return; const tired = o.band ? 1 : this.tired(k, s, now, o.pitch ?? 0); s.at = now; s.used = now;
     const go = (): void => {
       const at = now + (o.delay ?? 0); if (c.currentTime > at + 0.2) return; const have: number[] = []; s.a.forEach((b, i) => { if (b && i !== s.last) have.push(i); }); const i = o.take !== undefined && s.a[o.take] ? o.take : have.length ? have[Math.floor(Math.random() * have.length)] : s.last, b = s.a[i]; if (!b) return; s.last = i;
@@ -309,7 +311,7 @@ class Engine {
   private flocks = new Map<Loop, Flock[]>(); private alive = 0;
   private wake(): void {
     if (this.alive) return; const beat = (): void => {
-      this.alive = 0; let any = false; for (const [name, level] of this.loopWant) { const l = LIFE[name]; if (!l || level <= 0.02) { this.flocks.delete(name); continue; } any = true; let f = this.flocks.get(name); if (!f) this.flocks.set(name, (f = l.map((k) => new Flock(k, Math.random)))); if (this.hidden || this.deaf) continue; for (const x of f) { const q = x.step(0.25); if (q) this.call(q, level ** 0.7); } }
+      this.alive = 0; let any = false; for (const [name, level] of this.loopWant) { const l = LIFE[name]; if (!l || level <= 0.02) { this.flocks.delete(name); continue; } any = true; let f = this.flocks.get(name); if (!f) this.flocks.set(name, (f = l.map((k) => new Flock(k, Math.random)))); if (this.hidden || (this.deaf && this.guest !== 'title')) continue; for (const x of f) { const q = x.step(0.25); if (q) this.call(q, level ** 0.7); } }
       if (any) this.alive = window.setTimeout(beat, 250);
     }; this.alive = window.setTimeout(beat, 250);
   }

@@ -73,5 +73,6 @@ export default defineScene({
     story.hints(); story.restore(); { let first = true; ctx.onUpdate(() => { if (first) { first = false; story.daylight(); } }); }
     (ctx as unknown as { theatre: Theatre; story: Story }).theatre = t; (ctx as unknown as { story: Story }).story = story;
   },
+  early: true,
   async start(ctx) { await stories.get(ctx)?.run(); },
 });

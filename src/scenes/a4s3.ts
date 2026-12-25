@@ -62,5 +62,6 @@ export default defineScene({
     const T = params.get('turn'), act = params.get('act'), h = params.get('hour'), m = params.get('melt'); if (T !== null) f.three.turn = Number(T); if (m !== null) f.place.melt.value = Number(m);
     if (act) f.three.all((e) => { void e.settle(act as never); }); if (h !== null) f.place.sky.at(Number(h));
   },
+  early: true,
   async start(ctx, spawn) { await evenings.get(ctx)?.start(spawn); },
 });

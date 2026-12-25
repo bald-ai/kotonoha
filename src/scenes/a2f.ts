@@ -12,5 +12,6 @@ export default defineScene({
   spawns: { pier: { at: [-5.5, DECK, -0.6], yaw: 200 } },
   next: ['a3s1'],
   async build(ctx) { const p = new Play(ctx); plays.set(ctx, p); await p.build(); flame(ctx); ctx.expose('__a2f', p); },
+  early: true,
   async start(ctx) { await plays.get(ctx)!.start(); },
 });

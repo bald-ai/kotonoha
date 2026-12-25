@@ -86,6 +86,7 @@ export default defineScene({
     const row = (): boolean => !m.is('stalls') || (m.is('star') && !m.is('to')) || (m.is('to') && !m.is('tree')); zone([[-12.4, -6.2], [-1.6, -6.2], [-1.6, -4.85], [-12.4, -4.85]], 'left', row); zone([[1.6, -6.2], [12.4, -6.2], [12.4, -4.85], [1.6, -4.85]], 'right', row);
     zone([[12.3, -4.9], [16.8, -4.9], [16.8, -9], [12.3, -9]], 'stairs', () => m.is('stairs'));
   },
+  early: true,
   async start(ctx) {
     const h = here.get(ctx)!, { m } = h, night = m.full || m.is('night'); ctx.reveal.set(C.ground, night ? 1 : 0); if (!night) ctx.mood.set(WHITE_AIR); m.L.set(G.sky, 1); m.L.set(G.hut, 1); if (m.full) ctx.reveal.set(C.chika, 1); // (they have come a long way together, and she shines as she did in the yard)
     h.opening.restore(); h.gate.restore(); h.stalls.restore(); h.orders.restore(); h.words.restore(); h.hub.restore(); h.gifts.restore(); h.name.restore();

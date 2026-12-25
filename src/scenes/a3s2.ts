@@ -46,6 +46,7 @@ export default defineScene({
     ctx.app.report('street', () => (ctx.gone ? null : { busy: t.busy, hand: t.hand?.id ?? null, lost: s.lost, over: s.list.map((x) => [s.text(x), x.where]), boxes: up.boxes.map((b) => [b.word, b.where]) }));
     here.set(ctx, { t, s, low, up, gate, now: '', block1, block2 }); Object.defineProperty(ctx, 'street', { value: { t, s, low, up, gate }, configurable: true }); // for tests and pictures
   },
+  early: true,
   async start(ctx) {
     const h = here.get(ctx)!, { t, low, up, gate } = h; ctx.reveal.set(C.ground, 1); t.L.set(G.moon, 1); audio.loop('snow', 0.35); t.legs(); if (t.is('lower')) audio.loop('neon', 0.18); if (store0(ctx)) t.her.badge = true;
     t.cast.moka.place([-9, 0, -3], 0); t.cast.moka.visible = false; low.restore(); up.restore(); gate.restore(); low.done = () => { /* the parcels are up: her turn */ };

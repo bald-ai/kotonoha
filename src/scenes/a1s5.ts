@@ -97,5 +97,6 @@ export default defineScene({
     ctx.bounds.min.set(-34, -1.5, -17); ctx.bounds.max.set(34, 24, 16);
     ctx.expose('S5', { ...parts, flow: f }); ctx.own({ dispose() { if (flow === f) flow = null; } });
   },
+  early: true,
   start: () => flow?.start(),
 });

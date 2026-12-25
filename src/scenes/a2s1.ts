@@ -15,5 +15,6 @@ export default defineScene({
   spawns: { pier: { at: [-12.6, DECK, 8.9], yaw: 80 }, bank: { at: [-17, DECK, 7], yaw: 60 } },
   next: ['a2s2'],
   async build(ctx) { const f = new Flow(ctx); flows.set(ctx, f); await f.build(); flame(ctx); ctx.expose('__a2', f); },
+  early: true,
   async start(ctx) { await flows.get(ctx)!.start(); },
 });

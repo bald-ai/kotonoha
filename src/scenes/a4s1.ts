@@ -101,6 +101,7 @@ export default defineScene({
     ctx.app.report('garden', () => play.report());
   },
 
+  early: true,
   start(ctx) {
     ctx.reveal.set(0, 0); // as on the first visit: the seasons are painted at the strength of this channel, and the engine turns it down to nothing for whoever comes back with a word (the whole garden was paper until its end: 25 December)
     const k = casts.get(ctx)!; k.play.open();

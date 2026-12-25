@@ -254,7 +254,7 @@ export class Flow {
   }
   async start(): Promise<void> {
     const n = this.state; this.busy = true; this.place(n); this.her.nose = n >= 1 ? 0.6 : 1;
-    if (n > 0) await this.ctx.opened; await this.run(n);
+    if (n > 0 || this.ctx.behind) await this.ctx.opened; await this.run(n);
   }
 
   // ═══════════════════════════════════════════════════════════════ small helpers
