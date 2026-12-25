@@ -41,7 +41,7 @@ test('twenty-one bodies are a sign: everybody has a place in the square, no stro
   for (const c of 'みつけ') assert.equal(W.places(c, 20).length, 20);
 });
 test('the hole in た lies in the middle of a stroke, not at its end, and he fits into it', () => {
-  const p = W.places('た', 21), h = W.gapIn(p), near = (i) => p.map((q, j) => (j === i ? 9 : Math.hypot(q[0] - p[i][0], q[1] - p[i][1]))).sort((a, b) => a - b); assert.ok(near(h)[0] > 0.05 && near(h)[1] < 0.16, String(near(h).slice(0, 3)));
+  const p0 = W.places('た', 21), h = W.gapIn(p0), p = W.apart(p0, h), near = (i) => p.map((q, j) => (j === i ? 9 : Math.hypot(q[0] - p[i][0], q[1] - p[i][1]))).sort((a, b) => a - b); assert.ok(near(h)[0] > 0.11 && near(h)[1] < 0.24, String(near(h).slice(0, 3))); assert.equal(p.length, 21);
 });
 test('too many strokes, too few friends, or no sign at all: they know it before they try', () => {
   for (const c of '明森猫') { assert.equal(W.places(c, 21), null); assert.ok(W.places(c, 21, true).length > 0); } assert.equal(W.places('木', 5), null); assert.equal(W.places('竹', 11), null); assert.equal(W.places('\u2603', 21), null); assert.equal(W.places('\u2603', 21, true), null);

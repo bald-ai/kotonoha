@@ -34,8 +34,11 @@ export function places(char: string, n: number, rough = false): V2[] | null {
 /** The place in た that stays empty until he sees it: in the long stroke, below the crossing, where everybody misses it. */
 export function gapIn(p: readonly V2[]): number { let best = 0, d = 9; p.forEach(([x, y], i) => { const q = Math.hypot(x - 0.37, y - 0.60); if (q < d) { d = q; best = i; } }); return best; }
 
+/** The two beside the hole stand apart, and whoever is behind them makes room, too: a hole that nobody sees is no hole. */
+export function apart(p: readonly V2[], hole: number, by = 0.055): V2[] { const [hx, hy] = p[hole]; return p.map(([x, y], i) => { const d = Math.hypot(x - hx, y - hy); if (i === hole || d > 0.26 || Math.abs((x - hx) * 0.93 + (y - hy) * 0.36) > 0.07) return [x, y]; const k = (by * (1 - d / 0.30)) / (d || 1); return [x + (x - hx) * k, y + (y - hy) * k]; }); }
+
 /** Before the moon, a little in front of the back of the hill. Middle, how large, how deep; and how large one of them is up there. */
-const SKY = { x: 1.9, y: 5.25, z: -14.2, size: 5.0, body: 0.80 } as const, HIM = 10;
+const SKY = { x: 1.9, y: 5.45, z: -14.2, size: 5.7, body: 0.88 } as const, HIM = 10;
 const has = (n: string, l: readonly string[]): boolean => l.includes(n);
 
 export class Writers {
@@ -63,11 +66,12 @@ export class Writers {
     void ctx.tween(0.9, (k) => { this.ink(k); }); void her.play('lookup');
     for (const [n, c] of ['み', 'つ', 'け'].entries()) { await this.climb(places(c, 20)!, twenty, MOVE); if (!n && own) audio.cue('signs' as Cue); if (!own) { audio.sfx('drum', { gain: 0.9 }); audio.beat(c, 1, 0); } this.thump(); him.hop(0.22); await ctx.wait(BAR - MOVE); }
     // た: and there they are one too few
-    const all = places('た', 21)!, hole = gapIn(all), [hx, hy] = all[hole], spot: V3 = [SKY.x + (hx - 0.5) * SKY.size, SKY.y + (0.5 - hy) * SKY.size - 0.35, SKY.z]; await this.climb(all.filter((_, i) => i !== hole), twenty, MOVE); this.thump(0.5);
+    const all = places('た', 21)!, hole = gapIn(all), [hx, hy] = all[hole], spot: V3 = [SKY.x + (hx - 0.5) * SKY.size, SKY.y + (0.5 - hy) * SKY.size - 0.35, SKY.z]; await this.climb(apart(all, hole).filter((_, i) => i !== hole), twenty, MOVE); this.thump(0.5);
     await ctx.wait(0.53); if (!own) audio.sfx('tok', { gain: 0.5 }); him.lookAt(spot); void him.turnTo(Math.PI); await ctx.wait(1.08); if (!own) audio.sfx('tok', { gain: 0.5, pitch: 4 }); him.lookAt(her); void him.turnTo(0); void her.play('nod'); 
     // he hops in, and for once it is exactly where it belongs
     const [x, y, z] = [him.pos.x, him.pos.y, him.pos.z], s0 = him.scale; await ctx.tween(0.53, (k) => { this.put(HIM, x + (spot[0] - x) * k, y + (spot[1] - y) * k + Math.sin(k * Math.PI) * 1.3, z + (spot[2] + 0.02 - z) * k, s0 + (SKY.body * 1.04 - s0) * k); }, ease.linear); him.lookAt(null);
-    if (!own) { audio.cue('solved'); audio.beat('た', 1, 0); } audio.sfx('pon', { band: true, pitch: -6, gain: 1 }); this.thump(1.6); fx?.gold([SKY.x, SKY.y, SKY.z + 1], { n: 40, size: 4 }); void her.play('delight'); await ctx.wait(1.1);
+    void this.climb(all.filter((_, i) => i !== hole), twenty, 0.22); void ctx.tween(0.5, (k) => { him.ink.value = 1 - k; }); // the others close up. He is the only one who is not ink
+    if (!own) { audio.cue('solved'); audio.beat('た', 1, 0); } audio.sfx('pon', { band: true, pitch: -6, gain: 1 }); void ctx.wait(0.24).then(() => { this.thump(1.6); }); fx?.gold([SKY.x, SKY.y, SKY.z + 1], { n: 40, size: 4 }); void her.play('delight'); await ctx.wait(1.1);
   }
   private seatOf(i: number): P3 { const [x, , z] = SEATS[i]; return [x, land(x, z), z]; }
   /** Down again, everybody to his seat; and the bellies go on. */
