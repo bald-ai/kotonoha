@@ -65,7 +65,7 @@ export const SHOTS = {
   /** The hill has seen her. */
   nose: { eye: [1.6, 4.0, -6.0], look: [2.9, 7.75, -21], fov: 57, parallax: 0.3, tall: { look: [7.6, 7.75, -21], fov: 29 } },
   /** Over there it goes on: from above along the paw, and the face asleep behind it. */
-  paw: { eye: [9.4, 8.9, -3.2], look: [12.6, 3.0, -17], fov: 48, parallax: 0.3, tall: { fov: 28 } },
+  paw: { eye: [8.8, 11.4, -0.8], look: [11.0, 2.9, -17], fov: 48, parallax: 0.3, tall: { look: [12.4, 2.9, -17], fov: 28 } },
   /** Down to the river: a lamp. */
   river: { eye: [-44, 8, -34], look: [-92, -13, -96], fov: 32, parallax: 0.2, tall: { fov: 18 } },
   /** She stands on the paw, high above the gorge, and it looks at her with half an eye. */
