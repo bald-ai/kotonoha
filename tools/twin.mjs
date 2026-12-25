@@ -10,7 +10,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 const me = fileURLToPath(import.meta.url), here = path.dirname(me);
 if (!process.env.KOTONOHA_DRY && !process.env.KOTONOHA_NO_QUEUE) { const r = spawnSync(path.join(here, 'slot.sh'), [process.execPath, me, ...process.argv.slice(2)], { stdio: 'inherit', env: { ...process.env, KOTONOHA_DRY: '1', KOTONOHA_QUEUE: '/tmp/kotonoha.dry.queue', KOTONOHA_SLOTS: '/tmp/kotonoha.dry.slot' } }); process.exit(r.status ?? 1); }
-const { args } = await import('./chrome.mjs'), { player } = await import('./dry.mjs'), { stepsOf, reload } = await import('./player.mjs'), { climbTable } = await import('./climb.mjs');
+const { args } = await import('./chrome.mjs'), { player } = await import('./dry.mjs'), { stepsOf, reload, onlyFox } = await import('./player.mjs'), { climbTable } = await import('./climb.mjs');
 const o = args(), t = climbTable(), places = o.all ? t.with(t.detours.map((d) => d.id)) : o._, open = await player(); let bad = 0;
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), midway = (s) => !!s.heard?.held || Object.entries(s).some(([k, v]) => k.startsWith('pool ') && v?.open);
 const see = async (b) => { const s = await b.st(), e = await b.call('eye'); return { scene: s.scene, ...e }; };
@@ -32,7 +32,10 @@ for (const id of places) {
       if (i && !/&$/.test(steps[i - 1]) && !/^(wait|expect|until|look|leave|spell|option|write)/.test(line) && !midway(await B.st()) && n >= Number(o.from ?? 0)) { try { await reload(B); shut++; closed = true; } catch (e) { console.log(`  ${id} ${n} "${line}": ${e.message}`); } }
       const fresh = closed; closed = false; let stuck = null; for (const [k, b] of [['A', A], ['B', B]]) { b.onward = /^walk/.test(line) && /^walk/.test(steps[i + 1] ?? ''); try { if (k === 'B' && fresh && lastUse && /^(slot|tile)/.test(line)) await b.do(lastUse).catch(() => { /* it is open already */ }); /* the board was open: she goes there again */ await b.do(line); } catch (e) { stuck = `${k === 'A' ? 'straight through' : 'after closing'}: ${e.message.split('\n')[0]}`; if (k === 'B' || !B) break; } }
       if (/^use /.test(line)) lastUse = line;
-      if (stuck) { bad++; faults++; console.log(`FAULT  ${id} ${n} "${line}": ${stuck}`); break; }
+      if (stuck) { // is it only not yet? And if not: does the fox still lead her out of here?
+        bad++; faults++; const b = stuck.startsWith('after') ? B : A; let more = ''; await b.step(20); try { await b.do(line); more = 'twenty seconds later it works'; } catch { const e = await see(b); try { const r = await onlyFox(b); more = `${e.in ? 'she is in the picture' : `SHE IS NOT IN THE PICTURE (${e.x},${e.y})`}; with the fox: ${r.left ? `DEAD END at ${r.left}` : `out of it after ${r.calls} calls`}`; } catch (x) { more = `the fox: ${x.message.split('\n')[0]}`; } }
+        console.log(`FAULT  ${id} ${n} "${line}": ${stuck}. ${more}`); break;
+      }
       let a = await see(A), b = await see(B), d = differ(a, b); if (d.length && !last) { for (let t = 0; t < 10 && d.length; t += 2) { await A.step(2); await B.step(2); a = await see(A); b = await see(B); d = differ(a, b); } }
       if (o.say) console.log(`  ${id} ${n} ${line}   ${a.in ? 'in' : 'out'}/${b.in ? 'in' : 'out'} ${dist(a.her, b.her).toFixed(1)} m, ${a.tall}/${b.tall} px`);
       if (d.length && !last) { bad++; faults++; console.log(`FAULT  ${id} ${n} "${line}", closed before it: ${d.join('; ')}`); if (faults > 5) break; }
