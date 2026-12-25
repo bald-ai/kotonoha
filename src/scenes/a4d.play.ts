@@ -64,8 +64,12 @@ export class Play {
     if (stem === 'ki' && tail === 'ましょう' && s.how.ki === 'done') { this.guests.shuffle(); void g.tell('d4.round'); return; }
     this.verbs.set(stem, true); this.ways(); this.beast(stem); if (got.length) this.tune(); else this.quiet(); this.guests.glance(stem === 'ochi' ? [9, 2, 0] : stem === 'ki' ? [12, 2, -20] : stem === 'ake' ? [-5, 2, 1] : [-1, 1, 6]); for (const f of got) this.news(f);
     this.remark(stem, tail, s.how[stem]); if (stem === 'ochi' && s.how.ochi === 'held') void g.tell('d4.fall');
-    if (stem === 'ki' && s.how.ki === 'now') void g.tell('d4.far'); if (stem === 'ki' && (s.how.ki === 'held' || s.how.ki === 'not')) void g.tell('d4.not');
+    if (stem === 'ki' && s.how.ki === 'now') { if (g.is('far')) void g.tell('d4.far'); else void this.behold(); } if (stem === 'ki' && (s.how.ki === 'held' || s.how.ki === 'not')) void g.tell('d4.not');
     if (stem === 'nomi' && s.here && s.how.nomi === 'done' && !s.cheers) void g.tell('d4.gone'); if (stem === 'nomi' && s.here && s.how.nomi === 'both' && !s.cheers) void g.tell('d4.asleep');
+  }
+  /** The first time somebody comes: the picture goes out there for a moment. One has to see how small he is, and how far it is. A click brings it back. */
+  private async behold(): Promise<void> {
+    const { ctx, g } = this, n = ctx.app.input; this.busy = true; g.mark('far'); try { await ctx.wait(0.5); await this.view('way', 1.8); void g.tell('d4.far'); const p = n.presses, t = ctx.time; await ctx.until(() => n.presses !== p || ctx.time - t > 5.5); await this.view('path', 1.5); } finally { this.busy = false; }
   }
   private show(stem: StemId, h: How): void { if (stem === 'ake' && h === 'done') became.open(); else if (stem === 'ochi' && h === 'held') became.hung(); else if (stem === 'waki' && h === 'done') became.boiled(); else if (stem === 'waki' && (h === 'not' || h === 'held')) became.ice(); else if (stem === 'hakobi' && h === 'done') became.out(); }
   /** Whoever tries things that solve nothing gets an answer, too. Each of them once. */

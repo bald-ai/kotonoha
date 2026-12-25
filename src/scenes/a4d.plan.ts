@@ -64,7 +64,7 @@ export const SHOTS = {
   path: from(9, 5.2, 28, { tall: tall(7, 4, 24) }),
   table: from(-0.4, 5.4, 27.5, { tall: tall(-5, 4, 35) }),
   /** Out there. Nobody can see the table from here. */
-  way: from(15.2, -1.9, 11.5, { parallax: 0.5, tall: tall(14.5, -1, 10) }),
+  way: from(15.4, -0.55, 13, { parallax: 0.5, tall: tall(14.5, -1, 10) }),
   /** The picture for the wall: low, close, the sun behind the steam. */
   wall: { eye: [0.75, 1.72, 9.6], look: [0.42, 1.52, 0], fov: 32, parallax: 0.3, tall: { eye: [0.75, 1.9, 10.6], look: [0.5, 1.6, 0], fov: 26 } },
   vista: { eye: [5.5, 5.4, 31], look: [-0.6, 3.4, 0], fov: 27, parallax: 0.4, tall: { eye: [2, 5.6, 34], look: [-1.2, 3.6, 0], fov: 24 } },

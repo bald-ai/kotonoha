@@ -213,17 +213,17 @@ export class Verbs {
 
   // ─────────────────────────────────────────────────────────────── 来: somebody on the way up
 
-  /** Bends behind him. */ at = 0; private face = 1;
+  /** Bends behind him. The first two lie in the clouds. */ at = 2.3; private face = 1;
   private ki(was: How, now: How, live: boolean): void {
-    const W = this.p.walker; W.visible = now !== 'done' && now !== 'rest'; W.rotation.z = 0; this.guests.show(now === 'done', live); if (now === 'now' && (was === 'done' || was === 'rest')) this.at = 0.4; if ((now === 'not' || now === 'held') && was !== 'now' && was !== 'both') this.at = Math.max(1.6, this.at);
+    const W = this.p.walker; W.visible = now !== 'done' && now !== 'rest'; W.rotation.z = 0; this.guests.show(now === 'done', live); if (now === 'now' && (was === 'done' || was === 'rest')) this.at = 2.3; if ((now === 'not' || now === 'held') && was !== 'now' && was !== 'both') this.at = Math.max(3.2, this.at);
     if (live && now === 'now') this.sfx('step', 8, 0.2, 6); if (live && (now === 'not' || now === 'held')) this.kettle.settle('hats'); else if (live && this.kettle.base === 'hats') this.kettle.settle('stand'); if (live && now === 'both') { void this.her.play('wave' as never); void this.kettle.play('wave'); } this.walker(); this.cups();
   }
   private walker(): void { const a = clamp(this.at, 0, BENDS - 0.001), A = this.p.way(a / BENDS), B = this.p.way((a + 0.05) / BENDS), W = this.p.walker; W.position.set(A[0], A[1] + 0.02 + Math.abs(Math.sin(a * 21)) * 0.12, A[2] + 0.15); W.rotation.y = this.face * (B[0] > A[0] ? 1.2 : -1.2); }
   private tickKi(dt: number): void {
     const h = this.how.ki, t = (this.t.ki += dt); if (h !== 'now' && h !== 'not' && h !== 'held' && h !== 'both') return;
-    if (h === 'now') { const v0 = 0.36 * (1 - smoothstep(9.5, 11.6, this.at)); this.face = 1; if (v0 > 0.001) { this.at += v0 * dt; this.walker(); } } else if (h !== 'both' && t > 1.1 && t < 4.5) { this.face = -1; this.at = Math.max(0.2, this.at - dt * 0.30); this.walker(); } else if (h === 'both') { this.p.walker.rotation.z = Math.sin(t * 7) * 0.4; }
+    if (h === 'now') { const v0 = 0.36 * (1 - smoothstep(9.5, 11.6, this.at)); this.face = 1; if (v0 > 0.001) { this.at += v0 * dt; this.walker(); } } else if (h !== 'both' && t > 1.1 && t < 4.5) { this.face = -1; this.at = Math.max(2.3, this.at - dt * 0.30); this.walker(); } else if (h === 'both') { this.p.walker.rotation.z = Math.sin(t * 7) * 0.4; }
   }
-  /** How long he has been on his way, 0..1: the shadows turn with it. */ get journey(): number { return this.how.ki === 'now' ? clamp(this.at / 12, 0, 1) : 0; }
+  /** How long he has been on his way, 0..1: the shadows turn with it. */ get journey(): number { return this.how.ki === 'now' ? clamp((this.at - 2.3) / 9.7, 0, 1) : 0; }
 
   update(dt: number): void { if (dt <= 0) return; this.fidget(dt); if (this.p.bird.visible) { const t = this.ctx.time; this.p.bird.rotation.z = Math.sin(t * 0.7) * 0.05; } this.tickAke(dt); this.tickOchi(dt); this.tickWaki(dt); this.tickHakobi(dt); this.tickKi(dt); if (this.hop > 0) { this.hop = Math.max(0, this.hop - dt * 0.16); this.cups(); } else if (this.guests.lifting) this.cups(); if (this.slide > 0 && this.slide < 1) { this.slide = Math.min(1, this.slide + dt / 1.4); this.cup(4); } if (this.mine !== this.lips) { const d = this.lips - this.mine; this.mine = Math.abs(d) < 0.01 ? this.lips : this.mine + d * Math.min(1, dt * 4.5); this.cup(14); } }
 }
