@@ -2,7 +2,8 @@
 // Does the blindfold for sounds (tools/blindsound.mjs) hold? Plays the climb in Chrome with both blindfolds on, listens to every text that comes on the page and to
 // every word painted on a canvas, turns every page of the notebook, and looks for a true Japanese sound that still stands there.
 //
-//   tools/slot.sh node tools/blindcheck.mjs [--file dist/index.html] [--places 11] [--shots dir] [--json file]
+//   node tools/blindcheck.mjs --from /home/claude/playtests/mia/.heard.jsonl     only judges what a tester has really had on the screen (tools/play.mjs writes it)
+//   tools/slot.sh node tools/blindcheck.mjs [--file dist/index.html] [--places 11] [--load save.json] [--shots dir] [--json file]
 //
 // Prints the words that were left alone although they could be Japanese (to be read by a person: "to", "no" and "me" are English here). Exit code 1 when one of
 // them is a word or a syllable of the game's dictionary and not on the list of English words below.
@@ -14,19 +15,8 @@ import { root } from './build.mjs';
 import { climb } from './player.mjs';
 
 const o = args(), ENGLISH = new Set('a i me he she we be no so to go do on in an one ten here are more made take name same time home some gone done use sure men pen wine eye sea tea fire ripe side wide note page page game game came come late kimono tofu ramen tanuki'.split(' '));
-const bot = await import('./bot.mjs'), b = await bot.session(null, { hash: 'blind=7' }), { page } = b, say = (...a) => console.log(...a);
-await page.addInitScript(blindfold, await forPage(root)); await page.addInitScript(() => { globalThis.__listen = true; });
-await page.evaluate(() => localStorage.clear()); await page.reload(); await boot(page); await b.enter();
-const heard = new Map(), take = async (where) => { for (const [from, to, kind, box] of await page.evaluate(() => globalThis.__heard.splice(0))) { const k = `${kind}|${from}|${box}`; if (!heard.has(k)) heard.set(k, { from, to, kind, box, where }); } };
-const shot = async (n) => { if (o.shots) { fs.mkdirSync(o.shots, { recursive: true }); await page.evaluate(() => { window.__k.app.frame(0, true); }); await page.screenshot({ path: path.join(o.shots, `${n}.png`) }); } };
-const every = setInterval(() => { void take('?').catch(() => {}); }, 4000);
-let been = 0; const want = Number(o.places ?? 11);
-try { await climb(b, { places: want, say: undefined }, (l) => { say(l); if (/  done  /.test(l)) been++; }); } catch (e) { say(String(e.stack ?? e).slice(0, 400)); }
-clearInterval(every); await take('climb');
-// the notebook, every page
-await page.keyboard.press('KeyB').catch(() => {}); await b.step(1); await page.waitForTimeout(900);
-for (let i = 0; i < 60; i++) { await take('notebook'); if (i < 14) await shot(`book-${String(i).padStart(2, '0')}`); const next = page.locator('[data-k="option:next"]:not([disabled])'); for (const w of await page.locator('.nb-word').all()) { await w.click({ timeout: 2000 }).catch(() => {}); await b.step(0.1); } if (!(await next.count())) break; await next.click({ timeout: 5000 }).catch(() => {}); await b.step(0.9); await page.waitForTimeout(650); }
-await take('notebook'); await b.close();
+const say = (...a) => console.log(...a), heard = new Map(), want = Number(o.places ?? 11); let been = 0, book = false;
+if (o.from) { for (const l of fs.readFileSync(String(o.from), 'utf8').trim().split('\n')) { const h = JSON.parse(l); heard.set(`${h.kind}|${h.from}|${h.box}`, h); } } else await listen();
 const { WORDS, KANA } = await language(root), dict = new Set([...WORDS.map((w) => w.romaji.toLowerCase()), ...WORDS.flatMap((w) => w.romaji.toLowerCase().split(/[ -]/)), ...KANA.map((k) => k.romaji).filter(Boolean)]);
 const left = new Map(), all = [...heard.values()]; let n = 0;
 for (const h of all) { if (h.kind === 1) n++; for (const w of h.to.toLowerCase().split(/[^a-zāīūēō']+/)) if (w && (dict.has(w) || (h.kind !== 0 && sounds.run(w)))) { const e = left.get(w) ?? { word: w, times: 0, where: h }; e.times++; left.set(w, e); } }
@@ -34,6 +24,26 @@ const bad = [...left.values()].filter((e) => !ENGLISH.has(e.word) || e.where.kin
 say(`${all.length} different texts, ${n} of them in boxes for sounds, ${all.filter((h) => h.from !== h.to).length} changed`);
 say(`left alone, English here: ${[...left.values()].filter((e) => !bad.includes(e)).map((e) => `${e.word} ${e.times}`).join(', ')}`);
 for (const e of bad) say(`TRUE SOUND  ${e.word}  in "${e.where.from.slice(0, 80)}" -> "${e.where.to.slice(0, 80)}"  (.${e.where.box}, ${e.where.where})`);
-if (o.json) fs.writeFileSync(o.json, JSON.stringify(all, null, 1)); 
+
 // (A run that has heard nothing proves nothing.)
-const short = been < want || n < 100; say(short ? `NOT FINE: only ${been} of ${want} places, ${n} sounds heard` : bad.length ? `NOT FINE: ${bad.length}` : `FINE: ${been} places, ${n} sounds, nobody can hear Japanese here`); process.exit(short || bad.length ? 1 : 0);
+const short = o.from ? n < 1 : been < want || !book || n < 100; say(short ? `NOT FINE: only ${been} of ${want} places, the notebook ${book ? 'read' : 'NOT read'}, ${n} sounds heard` : bad.length ? `NOT FINE: ${bad.length}` : `FINE: ${been} places, ${n} sounds, nobody can hear Japanese here`); process.exit(short || bad.length ? 1 : 0);
+
+/** Plays, and writes down every text that comes on the screen. */
+async function listen() {
+  const bot = await import('./bot.mjs'), b = await bot.session(null, { hash: 'blind=7' }), { page } = b, shotDir = o.shots;
+  await page.addInitScript(blindfold, await forPage(root)); await page.addInitScript(() => { globalThis.__listen = true; });
+  const put = o.load ? JSON.parse(fs.readFileSync(String(o.load), 'utf8')) : {};
+  await page.evaluate((x) => { localStorage.clear(); for (const [k, v] of Object.entries(x)) localStorage.setItem(k, v); window.__k.store.open(); history.replaceState(null, '', location.pathname + '#manual&cut&cover&blind=7'); }, put); await page.reload(); await boot(page); await b.enter();
+  const take = async (where) => { for (const [from, to, kind, box] of await page.evaluate(() => globalThis.__heard.splice(0))) { const k = `${kind}|${from}|${box}`; if (!heard.has(k)) heard.set(k, { from, to, kind, box, where }); } if (o.json) fs.writeFileSync(String(o.json), [...heard.values()].map((h) => JSON.stringify(h)).join('\n')); };
+  const shot = async (n) => { if (shotDir) { fs.mkdirSync(o.shots, { recursive: true }); await page.evaluate(() => { window.__k.app.frame(0, true); }); await page.screenshot({ path: path.join(o.shots, `${n}.png`) }); } };
+  const every = setInterval(() => { void take('?').catch(() => {}); }, 4000);
+  try { await climb(b, { places: want, say: undefined }, (l) => { say(l); if (/  done  /.test(l)) been++; }); } catch (e) { say(String(e.stack ?? e).slice(0, 400)); }
+  clearInterval(every); await take('climb');
+  try {
+  // the notebook, every page
+  await page.keyboard.press('KeyB').catch(() => {}); await b.step(1); await page.waitForTimeout(900);
+  for (let i = 0; i < 60; i++) { await take('notebook'); if (i < 14) await shot(`book-${String(i).padStart(2, '0')}`); const next = page.locator('[data-k="option:next"]:not([disabled])'); for (const w of await page.locator('.nb-page.l .nb-word').all()) { await w.click({ timeout: 2000 }).catch(() => {}); await b.step(0.1); } if (!(await next.count())) break; await next.click({ timeout: 5000 }).catch(() => {}); await b.step(0.9); await page.waitForTimeout(650); }
+  await take('notebook'); book = true;
+  } catch (e) { say(`the notebook was not read to its end: ${e.message.split('\n')[0]}`); }
+  await b.close().catch(() => {});
+}

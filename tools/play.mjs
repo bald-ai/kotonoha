@@ -152,7 +152,9 @@ async function daemon(o) {
   // Before anything of the game runs: the hand that turns the clock, and what was saved last time. (The first page is opened twice, that is cheap.)
   await page.addInitScript(inPage, o.sound);
   // Blindfold, second half: every Japanese sound in Latin letters is another one (tools/blindsound.mjs). What the tester types goes the same way back.
-  if (o.deaf) await page.addInitScript(blindfold, await forPage(tree));
+  if (o.deaf) { await page.addInitScript(blindfold, await forPage(tree)); await page.addInitScript(() => { globalThis.__listen = true; }); if (!o.goOn) fs.rmSync(path.join(o.dir, '.heard.jsonl'), { force: true }); }
+  /** Every text she has had on the screen, as it was and as she saw it: the proof that the blindfold held (tools/blindcheck.mjs --from). */
+  const heard = async () => { if (!o.deaf) return; const l = await page.evaluate(() => globalThis.__heard?.splice(0) ?? []).catch(() => []); if (l.length) fs.appendFileSync(path.join(o.dir, '.heard.jsonl'), l.map(([from, to, kind, box]) => `${JSON.stringify({ from, to, kind, box, where: `step ${steps}` })}\n`).join('')); };
   const keep = async () => { try { fs.writeFileSync(saveFile, await page.evaluate(() => { globalThis.__k?.store.save(); return JSON.stringify({ ...localStorage }); })); } catch { /* no page */ } };
   await page.waitForFunction(() => window.__k, null, { timeout: 120000 }).catch(() => {}); // on a slow machine the game was not there yet, and its empty save won
   await page.evaluate((x) => { localStorage.clear(); if (x) for (const [k, v] of Object.entries(JSON.parse(x))) localStorage.setItem(k, v); globalThis.__k?.store.open(); }, o.goOn && fs.existsSync(saveFile) ? fs.readFileSync(saveFile, 'utf8') : null); // (this first page saves once more when it is left: it must know the climb, too, or it wipes it out)
@@ -224,7 +226,7 @@ async function daemon(o) {
         try { r = await f(m.a ?? [], m.text); } catch (e) { r = { error: e.message.split('\n')[0] }; } finally { free(); }
         const what = m.cmd === 'note' ? `note  ${m.text}` : [m.cmd, ...(m.a ?? [])].join(' ');
         if (m.cmd !== 'start' && !r.error) log(`${String(++steps).padStart(4)}  ${clock(t0)}  ${what}${r.picture ? `   -> ${path.basename(r.picture)}${r.film ? ' +film' : ''}` : ''}`);
-        let tr = null; try { tr = await page.evaluate(() => globalThis.__hand.trace()); } catch { /* page gone */ }
+        await heard(); let tr = null; try { tr = await page.evaluate(() => globalThis.__hand.trace()); } catch { /* page gone */ }
         for (; reported < page.problems.length; reported++) log(`      !! ${page.problems[reported].split('\n')[0].slice(0, 300)}`);
         fs.appendFileSync(traceFile, `${JSON.stringify({ n: steps, real: day(), ms: Date.now() - real, t: Math.round(played * 10) / 10, cmd: m.cmd, a: m.a, text: m.text || undefined, error: r.error, picture: r.picture && path.basename(r.picture), ...tr, problems: page.problems.length })}\n`);
         if (m.cmd !== 'note' && m.cmd !== 'stop') await keep();
