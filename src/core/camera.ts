@@ -112,9 +112,16 @@ export class CameraRig {
     n[1] = clamp(n[1], -n[0] * half * this.aspect, n[0] * half * this.aspect); n[2] = clamp(n[2], -n[0] * half, n[0] * half); // sideways is quicker than forwards: never out of the cone
     if (!calm) this.still = false;
   }
+  /** The eye of the whole picture, and half of what it sees at one metre. How far the lens will have gone in from there: forwards, right, up. */
+  base(out: Vector3): Vector3 { const n = this.in_; return out.copy(this.cam.position).addScaledVector(this.fwd, -n[0]).addScaledVector(this.right, -n[1]).addScaledVector(this.up, -n[2]); }
+  get half(): number { return Math.tan((this.cam.fov * D) / 2); }
+  get deep(): number { return this.distWide; }
+  get goal(): ArrayLike<number> { return this.to_; }
+  /** pixelsPerMetre() as it will be when the lens has arrived. */
+  pixelsThen(x: number, y: number, z: number): number { const k = this.pixelsPerMetre(x, y, z); return 1 / Math.max(1e-6, 1 / k + ((this.in_[0] - this.to_[0]) * 2 * this.half) / this.h); }
   /** Where the eye would be if it looked at that point from as near as `tall` metres: the same arithmetic as lean(), without the pointer. */
   eyeFor(x: number, y: number, z: number, tall: number, out: Vector3): Vector3 {
-    const n = this.in_, R = this.right, U = this.up, F = this.fwd, half = Math.tan((this.cam.fov * D) / 2); out.copy(this.cam.position).addScaledVector(F, -n[0]).addScaledVector(R, -n[1]).addScaledVector(U, -n[2]);
+    const R = this.right, U = this.up, F = this.fwd, half = this.half; this.base(out);
     const dx = x - out.x, dy = y - out.y, dz = z - out.z, d = dx * F.x + dy * F.y + dz * F.z, go = Math.min(d - tall / 2 / half, d - 2.2, this.distWide * 0.86); if (!(tall > 0) || go <= this.distWide * 0.06) return out;
     const sx = go * half * this.aspect, sy = go * half; return out.addScaledVector(F, go).addScaledVector(R, clamp(dx * R.x + dy * R.y + dz * R.z, -sx, sx)).addScaledVector(U, clamp(dx * U.x + dy * U.y + dz * U.z, -sy, sy));
   }

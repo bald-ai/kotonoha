@@ -60,6 +60,8 @@ export class Gags {
     return this.act.play(this.ready(d, this.act), k, on.ctx).then(() => { if (this.back === back) { this.back = null; back(); } });
   }
   private back: (() => void) | null = null;
+  /** The leaf is on its way: the camera makes room for what will happen there (core/lens.ts, joke). */
+  room(sign: string, on: On, seconds: number): void { const d = Gags.of(sign); if (!d || on.ctx.gone) return; const c = this.app.cam.right; this.act.tell(this.ready(d, this.act), probe(on.ctx, on.at, on.size, c.x, c.z), seconds); }
   /** Something happens beside her, wherever she is. */
   extra(sign: string, ctx: SceneCtx): Promise<void> {
     const d = EXTRAS.get(sign), p = this.app.player; if (ctx.gone) return Promise.resolve();
@@ -83,7 +85,7 @@ export class Gags {
     while (!lean.compiled()) yield 'wait';
     for (const x of [m.blobs.mesh, m.flakes.mesh, m.marks.mesh, m.winds.mesh, this.act.face.mesh, this.event.face.mesh]) lean.upload1(x); lean.upload1(signs.glyphs.mesh as never); yield;
     for (const c of '休？言') { signs.glyphs.atlas.slot(c); yield; }
-    for (const [set, a] of [[GAGS, this.act], [EXTRAS, this.event]] as const) for (const d of set.values()) { if (this.made.has(d)) continue; const r = this.ready(d, a); if (r.mesh) { lean.upload1(r.mesh); const s = r.mesh.userData.shadow; if (s) lean.upload1(s as never); } yield; }
+    for (const [set, a] of [[GAGS, this.act], [EXTRAS, this.event]] as const) for (const d of set.values()) { if (this.made.has(d)) continue; const r = this.ready(d, a); a.reach(r); if (r.mesh) { lean.upload1(r.mesh); const s = r.mesh.userData.shadow; if (s) lean.upload1(s as never); } yield; }
     for (let k = 0; k < 4; k++) for (const w of ['森', '川', '人', '雪', 'かに', '花', '口', '金']) { const d = GAGS.get(w); if (d) this.act.rehearse(d, 24); yield; }
   }
 }

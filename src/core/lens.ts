@@ -5,6 +5,8 @@
  *   she walks to a thing   the camera goes in with her: she and the thing, she about a fifth of the picture
  *   she uses it, it answers, somebody speaks, a thing acts out a word     closer, on both of them
  *   colour floods out      back to the whole picture, as fast as the wave
+ *   she plays with words   (a leaf thrown at anything at all, a wrong leaf that becomes a joke) in once at most, and then never nearer: only back, as far as it takes to have her,
+ *                          the thing and what will stand on its head in the picture, all of them together, throw after throw. Out again when she stops playing
  *   nobody does anything   half way out after a moment, all the way out after a while: thinking needs everything
  *
  * It works INSIDE the shot the scene has chosen (camera.ts, `ask`): same eye line, same lens, only nearer, and never past the edge of that picture. It slides
@@ -15,6 +17,7 @@
  *
  *   ctx.app.lens.look([4, 1, 0], 2)          // something happens there for two seconds: go and see it
  *   ctx.app.lens.wide(5)                     // show everything for a while
+ *   ctx.app.lens.joke(x, y, z, 2.4, 0.8, 3)  // for three seconds something is played there: its foot, how high it reaches with everything on it, half its width
  */
 import { Vector3 } from 'three';
 import type { V3 } from '../kit/geo';
@@ -36,7 +39,9 @@ export interface LensSees {
 /** How much farther away it tries to stand when something is in the way; the last one is the whole picture. */
 const STEPS = [1, 1.3, 1.7, 2.2, 3, 0];
 /** Metres that fit into the height of the picture. She is 1.04 m tall. */
-const WORK = 5.4, SPEAK = 5.0, ACT = 4.8, WALK = 8.4, REST = 9.6;
+const WORK = 5.4, SPEAK = 5.0, ACT = 4.8, WALK = 8.4, REST = 9.6, PLAY = 6.6;
+/** So many jokes are kept in the picture together. */
+const JOKES = 8;
 
 export class Lens {
   /** false = always the whole picture (setting "less movement"). */
@@ -50,11 +55,43 @@ export class Lens {
   get busy(): boolean { return this.hold > 0 || this.open > 0; }
   private readonly f = new Vector3(); private readonly e = new Vector3(); private readonly q = new Float64Array(5); private room = 0; private checkT = 0;
   /** A new place: the whole picture first. */
-  arrive(): void { this.room = this.checkT = 0; this.q.fill(0); this.since = this.quiet = this.open = this.hold = this.linger = 0; this.touched = this.had = this.far = false; }
+  arrive(): void { this.room = this.checkT = 0; this.q.fill(0); this.since = this.quiet = this.open = this.hold = this.linger = 0; this.touched = this.had = this.far = this.playing = false; }
   /** Look there for so long (and at her, when she is not far away). size: how big the thing is, metres. */
   look(at: V3 | Vector3, seconds: number, size = 0.8): void { if ('x' in at) this.at.copy(at); else this.at.set(at[0], at[1], at[2]); this.size = size; this.hold = Math.max(seconds, 0.1); }
   /** Everything, for so long. */
-  wide(seconds: number): void { this.open = Math.max(this.open, seconds); this.hold = 0; }
+  wide(seconds: number): void { this.open = Math.max(this.open, seconds); this.hold = 0; this.now.fill(0); }
+
+  // ── she plays with words: a row of throws is ONE picture
+  private readonly jokes = new Float64Array(JOKES * 5); private n = 0; private next = 0; private show = 0; private rim = 0; private stage: Shot | null = null;
+  private playing = false; private fresh = false;
+  /** How far the eye has gone in for this row, to the right and up. */
+  private readonly now = new Float64Array(3);
+  /** Something is about to be played for so many seconds, with its foot here, so high with everything that will stand on it, and half as wide as this. */
+  joke(x: number, y: number, z: number, high: number, side: number, seconds: number): void {
+    const j = this.jokes; let k = -1; if (!this.playing) { this.n = this.next = 0; this.playing = this.fresh = true; this.stage = null; this.rim = 0; }
+    for (let i = 0; i < this.n; i++) if (Math.hypot(j[i * 5] - x, j[i * 5 + 1] - y, j[i * 5 + 2] - z) < 0.6) { k = i; high = Math.max(high, j[i * 5 + 3]); side = Math.max(side, j[i * 5 + 4]); }
+    if (k < 0) { k = this.next; this.next = (k + 1) % JOKES; this.n = Math.max(this.n, k + 1); }
+    k *= 5; j[k] = x; j[k + 1] = y; j[k + 2] = z; j[k + 3] = high; j[k + 4] = side; this.last5 = k; this.show = Math.max(this.show, seconds); this.quiet = 0; if (this.since > 1) this.touched = true;
+  }
+  private last5 = 0;
+  /** The picture of the row: exactly as it is while everything fits in, otherwise as far back as it takes (camera.ts, lean: a cone from the eye of the whole picture). */
+  private play(s: LensSees): void {
+    const c = s.cam, a = c.ask, e = c.base(this.e), F = c.fwd, R = c.right, U = c.up, H = c.half, W = H * c.wide * 0.92, top = H * 0.9, low = H * (1 - 2 * Math.max(0.05, Math.min(this.foot, 0.4))), now = this.now, j = this.jokes, p = s.her.pos;
+    let t = Infinity, b = Infinity, l = Infinity, r = Infinity, near = Infinity, at = c.deep;
+    for (let i = -5; i < this.n * 5; i += 5) { // she is one of them
+      const x = (i < 0 ? p.x : j[i]) - e.x, y = (i < 0 ? p.y : j[i + 1]) - e.y, z = (i < 0 ? p.z : j[i + 2]) - e.z, h = i < 0 ? 1.25 : j[i + 3], w = i < 0 ? 0.45 : j[i + 4], d = x * F.x + y * F.y + z * F.z, d1 = d + h * F.y, u = x * U.x + y * U.y + z * U.z, q = x * R.x + y * R.y + z * R.z;
+      t = Math.min(t, top * d1 - u - h * U.y); b = Math.min(b, low * d + u); r = Math.min(r, W * d1 - q - w); l = Math.min(l, W * d1 + q - w); near = Math.min(near, d1); if (i === this.last5) at = d;
+    }
+    const fit = Math.max(0, Math.min((t + b) / (top + low), (l + r) / (2 * W), near - 2.2, c.deep * 0.86));
+    if (this.fresh) { // in once, and only when it is worth it. After that never nearer
+      this.fresh = false; const g = c.goal; for (let i = 0; i < 3; i++) now[i] = g[i]; const want = Math.min(fit, at - PLAY / 2 / H); if ((at - now[0]) > 1.5 * (at - want)) now[0] = want;
+    }
+    now[0] = Math.min(now[0], fit); if (now[0] < c.deep * 0.06) { now[0] = now[1] = now[2] = 0; a[3] = 0; } else {
+      const g = now[0], sx = g * H * c.wide, sy = g * H; now[1] = mid(mid(now[1], W * g - r, l - W * g), -sx, sx); now[2] = mid(mid(now[2], top * g - t, b - low * g), -sy, sy);
+      const D = Math.max(at, g + 2.3); a[0] = e.x + F.x * D + R.x * now[1] + U.x * now[2]; a[1] = e.y + F.y * D + R.y * now[1] + U.y * now[2]; a[2] = e.z + F.z * D + R.z * now[1] + U.z * now[2]; a[3] = 2 * H * (D - g);
+    }
+    a[4] = 1.45; a[5] = 0; // (pointing anywhere does not pull at this picture)
+  }
 
   update(dt: number, s: LensSees): void { this.aim(dt, s); this.clear(dt, s); }
   /** As near as asked, unless something would hide her (or what she uses): then as near as that allows. */
@@ -79,7 +116,14 @@ export class Lens {
     if (s.using || s.her.walking || s.act[3] > 0) { this.quiet = 0; if (this.since > 1 && !s.scripted) this.touched = true; } else this.quiet += dt;
     if (s.using) { this.far = !!s.using.def.remote; this.last.copy(s.using.pos); this.lastR = s.using.def.r ?? 0.7; this.had = true; this.linger = this.far ? 2.2 : 1.5; }
     a[3] = 0; a[4] = 1; a[5] = s.free && !s.using ? 1 : 0;
+    if (this.playing) { // until she does something else, or nothing for a while
+      this.show -= dt; if (this.show > 0) this.quiet = 0; this.stage ??= shot; if (s.flood) this.now.fill(0);
+      // Whoever points at the rim for a moment wants what is farther out: then everything, for the rest of the row.
+      this.rim = this.show <= 0 && s.free && !s.finger && Math.max(Math.abs(c.px), Math.abs(c.py)) > 0.84 ? this.rim + dt : 0; if (this.rim > 0.5) this.now.fill(0);
+      if (this.stage !== shot || (this.show <= 0 && (s.using || s.her.walking || s.scripted || this.hold > 0 || this.quiet > (s.finger ? 2.5 : 5)))) this.playing = false;
+    }
     if (!this.on || !this.touched || shot.eye || shot.near === false || !named(c, shot) || s.flood || this.open > 0) { a[4] = s.flood ? 1.25 : 0.8; return; }
+    if (this.playing) { this.play(s); return; }
     if (s.act[3] > 0 && s.act[4] > 0) { this.f.set(s.act[0], s.act[1] + s.act[4] * 0.5, s.act[2]); this.both(c, p, this.f, Math.max(s.act[4] * 0.6, s.act[3]), ACT, s.covered); a[4] = 1.3; return; }
     if (s.scripted) { a[4] = 0.9; return; }
     if (this.hold > 0) { this.there(c, p, this.at, this.size, s.covered); return; }
@@ -104,5 +148,6 @@ export class Lens {
     a[0] = p.x + dx * k; a[1] = p.y + 0.55 + dy * k + T * this.down(0.05, covered, -0.08) * c.up.y; a[2] = p.z + dz * k; a[3] = T;
   }
 }
+const mid = (v: number, lo: number, hi: number): number => (lo > hi ? (lo + hi) / 2 : v < lo ? lo : v > hi ? hi : v);
 const known = new WeakMap<Record<string, Shot>, Set<Shot>>();
 function named(c: CameraRig, s: Shot): boolean { let k = known.get(c.shots); if (!k) known.set(c.shots, (k = new Set(Object.values(c.shots)))); return k.has(s); }

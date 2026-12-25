@@ -13,7 +13,7 @@
  *
  * Nothing is kept from frame to frame, so a joke can be stopped, repeated and looked at in any moment. Units: S = the size of the joke.
  */
-import type { Mesh } from 'three';
+import { Vector3, type Mesh } from 'three';
 import type { Sfx, SfxOpts } from '../audio/index.ts';
 import type { App } from '../core/app';
 import type { SceneCtx } from '../core/scene';
@@ -39,7 +39,7 @@ export interface ActDef {
   /** Props cast a shadow. Default true. */
   shadow?: boolean;
 }
-interface Ready { def: ActDef; mesh: Mesh | null }
+interface Ready { def: ActDef; mesh: Mesh | null; /** How far everything that stands on the thing reaches above it, and to the side of its middle, in units of S. */ up?: number; side?: number }
 
 export class Act {
   readonly props = new Cast('props');
@@ -67,12 +67,34 @@ export class Act {
 
   bake(def: ActDef, seed: number): Ready { return { def, mesh: def.props?.length ? this.props.mesh(bakeProps(def.props, seed), def.shadow !== false) : null }; }
 
+  /** How big a joke is here: as big as the thing, but never too small to be seen, and never so big that it leaves the whole picture at the top. */
+  private grow(k: Thing, up: number): number {
+    const c = this.app.cam, px = c.pixelsThen(k.x, k.y + k.h * 0.5, k.z) * (900 / this.app.height), own = this.person ? k.h * 0.74 : Math.min(2.4, Math.max(0.4, (k.w + Math.min(k.h, k.w * 2.2)) * 0.5)), S = Math.max(own, 82 / Math.max(px, 1));
+    const e = c.base(E), x = k.x - e.x, y = k.y + k.h - e.y, z = k.z - e.z, d = x * c.fwd.x + y * c.fwd.y + z * c.fwd.z, room = (d * c.half * 0.94 - (x * c.up.x + y * c.up.y + z * c.up.z)) / Math.max(0.2, c.up.y); return Math.min(S, Math.max(S * 0.6, room / Math.max(0.4, up)));
+  }
+  /** What the joke needs of the picture: told to the camera before the leaf has arrived, and again when it begins. */
+  tell(r: Ready, k: Thing, seconds: number, size = 0): void {
+    if (!this.now) this.reach(r); const up = r.up ?? 1.2, was = this.person; this.person = k.who !== 'thing'; const S = size || this.grow(k, up); this.person = was;
+    this.app.lens.joke(k.x, k.y, k.z, k.h + up * S, Math.max(k.w * 0.5, Math.min(2.2, (r.side ?? 1) * S)), seconds);
+  }
+  /** Goes through the joke once, unseen, and measures it. What only flashes by up there (the last fifth) does not count. */
+  reach(r: Ready): void {
+    if (r.up !== undefined || this.now) return; const d = r.def, L = d.d ?? 2, n = d.props?.length ?? 0, P = r.mesh?.geometry.getAttribute('position'), B = r.mesh?.geometry.getAttribute('bone'), box = new Float32Array(n * 3), m = this.props.data, tops: number[] = [], sides: number[] = [];
+    if (P && B) for (let v = 0; v < P.count; v++) { const i = B.getX(v) * 3, y = P.getY(v); if (y < box[i]) box[i] = y; if (y > box[i + 1]) box[i + 1] = y; box[i + 2] = Math.max(box[i + 2], Math.abs(P.getX(v))); }
+    this.thing = NOBODY; this.S = this.H = this.W = 1; this.who = 'thing'; this.person = false; this.near = 1; this.faceX = this.tipX = this.tipZ = 0; this.faceY = 0.56; this.faceS = 1;
+    for (let i = 0; i < 24; i++) {
+      this.soft.rest(); this.face.calm(); this.props.begin(0, 0, 0, 1, 0); this.face.cast.begin(0, 0, 0, 1, 0); d.act(this, ((i + 0.5) / 24) * L); let top = this.soft.su + this.soft.y, side = 0.5 * this.soft.sr;
+      for (let k = 0; k < n; k++) { const q = k * 12; if (!m[q + 5] && !m[q + 4] && !m[q + 6]) continue; for (let e = 0; e < 4; e++) { const x = e & 1 ? box[k * 3 + 2] : -box[k * 3 + 2], y = box[k * 3 + (e >> 1)]; top = Math.max(top, m[q + 4] * x + m[q + 5] * y + m[q + 7]); side = Math.max(side, Math.abs(m[q] * x + m[q + 1] * y + m[q + 3])); } }
+      tops.push(top); sides.push(side);
+    }
+    tops.sort((a, b) => a - b); sides.sort((a, b) => a - b); r.up = Math.min(2.6, Math.max(0.35, tops[19] - 1)); r.side = Math.min(2.4, sides[19]); this.soft.rest(); this.props.data.fill(0); this.face.cast.data.fill(0); this.face.cast.group.visible = false;
+  }
+
   /** Plays it. Resolves when it is over; a new one cuts the old one short. */
   play(r: Ready, thing: Thing, ctx: SceneCtx, size = 0): Promise<void> {
-    this.stop();
+    this.stop(); this.reach(r); if (this.soften) this.tell(r, thing, r.def.d ?? 2, size);
     const c = this.app.cam, k = thing; this.thing = k; this.ctx = ctx; this.now = r; this.t = 0; this.cue = this.ev = 0; this.v.fill(0); this.who = k.who; this.person = k.who !== 'thing'; this.H = k.h; this.W = k.w;
-    const px = c.pixelsPerMetre(k.x, k.y + k.h * 0.5, k.z) * (900 / this.app.height), own = this.person ? k.h * 0.74 : Math.min(2.4, Math.max(0.4, (k.w + Math.min(k.h, k.w * 2.2)) * 0.5));
-    this.S = size || Math.max(own, 82 / Math.max(px, 1));
+    const px = c.pixelsThen(k.x, k.y + k.h * 0.5, k.z) * (900 / this.app.height); this.S = size || this.grow(k, r.up ?? 1.2);
     // The face: on the middle of a stone, in the crown of a tree, above the paper that hangs in front; none on a thin post.
     let s = Math.min(this.S * 0.95, k.w * 1.3), y = k.h > k.w * 1.5 ? k.h - k.w * 0.55 : k.h * 0.56; this.faceX = 0; this.tipX = k.tip?.x ?? 0; this.tipZ = k.tip?.z ?? 0; if (k.face) { y = k.face.y; this.faceX = k.face.x; s = Math.min(s, k.face.size * 1.45); } const thin = !this.person && ((k.w < 0.34 && k.h > k.w * 2.4) || (!!k.face && !k.part && k.face.size > 0.015 && k.face.size * 1.45 < this.S * 0.42 && k.h > 0.6)); if (thin) s = Math.max(s, Math.min(this.S * 0.62, k.h * 0.45, 0.8)); // a post, a stalk: eyes wider than itself, as when somebody hides behind a thin tree
     this.canFace = !this.person && (k.w > 0.24 || thin) && k.h > 0.2 && s * px > 26; this.canMask = this.person && this.soften && k.h * 0.42 * px > 20;
@@ -153,5 +175,5 @@ export class Act {
   /** A sign drifts off from above its head. */
   sign(char: string, x: number, y: number, o: FloatStyle = {}): void { const p = this.at(x * this.S, this.H + y * this.S, 0.1), k = Math.max(this.S, 0.62); this.m.signs.add(char, p[0], p[1], p[2], { ...o, color: o.color ?? this.m.ink(p), size: (o.size ?? 0.34) * k, up: (o.up ?? 0.5) * k, right: (o.right ?? 0) * k, sway: (o.sway ?? 0.05) * k }); }
 }
-const P: [number, number, number] = [0, 0, 0];
+const P: [number, number, number] = [0, 0, 0], E = new Vector3();
 const NOBODY: Thing = { who: 'thing', actor: null, x: 0, y: 0, z: 0, h: 1, w: 1, block: -1, front: 0.3, paper: NaN, part: false };
