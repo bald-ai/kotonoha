@@ -13,6 +13,8 @@ The measure: natural before textbook, and simple enough for a beginner.
 | ナラ | nara | an oak | a3d, two lamps round the neck of the deer at the top | ok, and a beautiful find. 楢, trees are written in katakana, so the rules of しりとり allow it; it sounds like 奈良, where the deer bow. Counted: ライト トイレ … ンジャメナ ナラ and again ライト is one ring of 26 signs without a gap. Its row in `words.ts` is by me: ok, second reader 03:33 |
 | any word of the game with ？ | | "…?" | a3d, a string that does not fit | ok, a real way of being puzzled |
 | 上 下 | ue, shita | up, down | a3d, post at the top | ok |
+| み つ け た, one sign after the other; after that whatever leaf she holds up, and the name in katakana | mitsuketa | Found! | a2d, the twenty write it on the hill with their bodies | ok. 人文字, "letters of people", really are made at school sports days. The hole in た is his: た-ぬき, "without た" |
+| もう いいかい？ (said by the twenty, when she hides) · かため はたこ かたさ ふたね たしろ (her own plate, one た too many) → みつけた！ | mou ii kai? · mitsuketa! | Ready or not? · Found you! | a2d, her turn | ok. The one who looks is the one who asks |
 | 太 | futo(i), tai | thick, fat | a1d, 大 with the dot between its legs | ok, story and note are true. Its stroke record was missing: added |
 | 十 | too, juu | ten | a1d, 一 with the line standing through it | ok, second reader 03:33. The row in `kanji.ts` was missing (she would have seen ten stones and no word), written by me |
 | 日→目 日→田 大→天 大→太 大→犬 木→本 水→氷 一→二→三 | not spoken | sun: eye, field · big: sky, fat, dog · tree: book · water: ice · one, two, three | a1d | ok. It never says that 目 "comes from" 日, and that is right |
