@@ -19,6 +19,8 @@ use hollow:up             # the sun is a field: the crow comes, and puts the dot
 wait 3
 use lose:dot
 expect got
+use word                  # empty mittens: the line lies over there
+use cold                  # no fire before the word is whole
 use hollow:fat            # rounder
 wait 2
 use lose:dot
@@ -34,6 +36,7 @@ use hollow:hill &
 use lose:dot              # while it stands there: a stone does not bring things back
 wait 4
 expect laid
+use word                  # he shows her the torch
 put 火 torch
 expect lit
 use hollow:dot            # the last dot

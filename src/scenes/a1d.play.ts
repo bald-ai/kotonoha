@@ -350,6 +350,9 @@ export class Play {
     const lose = (w: Loose, m: typeof line) => { ctx.interact({ id: `lose:${w}`, at: { position: m.position }, r: w === 'line' ? 0.55 : 0.42, get near(): number { return near(w); }, get stand(): V3 | undefined { return stand(w); }, priority: 0.3, label: w === 'line' ? 'A thick black line' : 'A black dot', when: () => !this.show && this.loose(w), use: () => this.take(w) }); }; lose('line', line); lose('dot', dot);
     ctx.interact({ id: 'me', at: { pos: ctx.player.pos }, lift: 0.75, r: 0.5, remote: true, pointer: true, priority: -0.1, label: 'You', when: () => !this.show && this.line === 'hand', use: () => this.bigger() });
     ctx.interact({ id: 'hollow:hill', at: this.hill.lie.at, r: 3.2, stand: [...AT.throw], priority: 0.25, label: 'A long hollow, far away', when: () => !this.show && this.line === 'hand' && this.region() === 'up' && !this.is.laid && this.mode === 'home', use: () => this.throw_() });
+    // the word on the hill and the cold torch always answer, also when nothing can be done there yet
+    ctx.interact({ id: 'word', at: this.hill.lie.at, r: 5, remote: true, quiet: true, priority: -0.5, label: 'A big word on the hill', when: () => !this.show && !this.is.hill && (this.mode === 'home' || this.mode === 'hill'), use: () => this.askHill() });
+    ctx.interact({ id: 'cold', at: [AT.torch[0], AT.torch[1] + 1.4, AT.torch[2]], r: 0.7, near: 1.6, priority: -0.2, label: 'A cold torch', when: () => !this.show && !this.is.laid && this.region() === 'up', use: async () => { audio.sfx('tok', { gain: 0.5, pitch: -4 }); this.small.lookAt(this.her); void this.small.play('人'); await this.askHill(); } });
     ctx.interact({ id: 'hollow:dot', at: this.hill.dot.at, r: 1.6, stand: [...AT.throw], priority: 0.3, label: 'A small dark place', when: () => !this.show && this.dot === 'hand' && this.is.lit && !this.is.hill && this.region() === 'up', use: () => this.ear() });
     ctx.interact({ id: 'small', at: this.small, lift: 0.3, r: 0.45, near: 1.6, label: 'A very small stone', when: () => !this.show, use: () => (this.line === 'stone' ? this.take('line') : this.talk()) });
     ctx.interact({ id: 'crow', at: this.crow, lift: 0.35, r: 0.5, remote: true, label: 'A crow', when: () => !this.show, use: () => this.teaseCrow() });
@@ -369,6 +372,12 @@ export class Play {
   /** It always sits on what one is trying to read. This time it helps. */
   private async sits(): Promise<void> { const { ctx, g } = this; await ctx.wait(1.6); if (this.is.dog || this.dot !== 'hand') return; const h = this.L.hollow('ear')!.lie.at; await g.fox.sit([h[0] + 0.05, h[1] - 0.30, h[2] + 0.12], { look: this.her }); void g.tell('d1.fox'); await ctx.until(() => this.dot !== 'hand'); g.fox.follow(); }
   private voice!: ReturnType<Stage['speaker']>;
+  /** She looks up at it. What is missing: the line, then the fire (he shows her the torch), then the dot. */
+  private async askHill(): Promise<void> {
+    const { ctx, her, small, is } = this, w: Loose = is.laid ? 'dot' : 'line'; await her.turnTo([...(is.lit ? this.hill.dot.at : this.hill.lie.at)]);
+    if (is.laid && !is.lit) { small.lookAt(her); void small.play('大'); await ctx.wait(1.1); const t: V3 = [AT.torch[0], AT.torch[1] + 1.5, AT.torch[2] + 0.2]; her.lookAt(t as never); fx.sparkle(t, { size: 1.2 }); audio.sfx('chime', { gain: 0.35 }); await ctx.wait(1.2); her.lookAt(null); }
+    else if (this.L.where[w] !== 'hand') await this.mittens(w); else { void her.play('look'); audio.sfx('leaves', { gain: 0.4 }); await ctx.wait(1.4); }
+  }
   /** He says it with both arms, and cuts it into the ledge. */
   private async big_(): Promise<void> { await this.voice.say('大', { now: true }); }
   private async talk(): Promise<void> { const s = this.small; s.lookAt(this.her); audio.sfx('say', { who: 'stone' }); await s.play(this.is.lit ? 'proud' : this.region() === 'west' ? '人' : '大', { seconds: 1.8 }); }
@@ -381,8 +390,10 @@ export class Play {
   private async touchDog(): Promise<void> { const d = this.dog; if (!this.is.dog) { audio.sfx('knock', { pitch: -5 }); await this.ctx.tween(0.5, (k) => { d.twitch = Math.sin(k * 25) * (1 - k); }); } else if (d.alive) { void d.play('sniff'); audio.sfx('sniff', { pitch: -7 }); await this.ctx.wait(1.4); } else audio.sfx('knock', { pitch: -8 }); }
   /** She stands in front of a hollow and has nothing to lay in it. Two empty mittens; and then: over there it lies. */
   private async nothing(id: string): Promise<void> {
-    const { ctx, her, L } = this, s = L.slab(id); if (this.show || L.taken(s.def)) return; const w = s.def.hollows.find((h) => this.L.where[h.takes] !== 'hand')?.takes; if (!w || s.def.hollows.some((h) => this.fits(h))) return; const free = this.loose(w); if (!free && this.L.where[w] !== 'crow') return;
-    void her.play('hands', { speed: 1.9 }); await ctx.wait(2.0); const m = w === 'line' ? L.line : L.dot; her.lookAt([m.position.x, m.position.y, m.position.z] as never); fx.sparkle([m.position.x, m.position.y + 0.1, m.position.z + 0.2], { size: 1.0 }); audio.sfx('chime', { gain: 0.35 }); this.L.glint(w); await ctx.wait(0.9); her.lookAt(null);
+    const { L } = this, s = L.slab(id); if (this.show || L.taken(s.def)) return; const w = s.def.hollows.find((h) => this.L.where[h.takes] !== 'hand')?.takes; if (!w || s.def.hollows.some((h) => this.fits(h))) return; await this.mittens(w);
+  }
+  private async mittens(w: Loose): Promise<void> {
+    const { ctx, her, L } = this; void her.play('hands', { speed: 1.9 }); await ctx.wait(2.0); if (!this.loose(w) && L.where[w] !== 'crow') return; const m = w === 'line' ? L.line : L.dot; her.lookAt([m.position.x, m.position.y, m.position.z] as never); fx.sparkle([m.position.x, m.position.y + 0.1, m.position.z + 0.2], { size: 1.0 }); audio.sfx('chime', { gain: 0.35 }); this.L.glint(w); await ctx.wait(0.9); her.lookAt(null);
   }
   private signs(): void { PRACTICE.forEach((p, i) => { this.g.sign({ id: `practice${i}`, text: '大', at: p.at, size: p.size, style: 'carved', color: '#7a6a54', where: 'practice', notice: 7 }); }); /* clues on slabs come with the lines */ for (const s of this.L.slabs) { const d = s.def; this.g.sign({ id: `slab.${d.id}`, text: d.base, at: d.at, size: d.size, drawn: false, notice: 9, when: () => s.sign === d.base, use: () => this.nothing(d.id) }); for (const h of d.hollows) this.g.sign({ id: `slab.${d.id}.${h.id}`, text: h.makes, at: d.at, size: d.size, drawn: false, notice: 9, when: () => s.sign === h.makes }); } }
 
