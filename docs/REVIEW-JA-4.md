@@ -13,6 +13,7 @@ The measure: natural before textbook, and simple enough for a beginner.
 | ナラ | nara | an oak | a3d, two lamps round the neck of the deer at the top | ok, and a beautiful find. 楢, trees are written in katakana, so the rules of しりとり allow it; it sounds like 奈良, where the deer bow. Counted: ライト トイレ … ンジャメナ ナラ and again ライト is one ring of 26 signs without a gap. Its row in `words.ts` is by me: ok, second reader 03:33 |
 | any word of the game with ？ | | "…?" | a3d, a string that does not fit | ok, a real way of being puzzled |
 | 上 下 | ue, shita | up, down | a3d, post at the top | ok |
+| 日, then 目, in lamps down in the valley | not spoken | sun, eye: "we have seen it" | a1d, the end | ok, looked at in a picture: a clean 目, and the lamps are lit in the order of writing. As a word it is no greeting; the voice says what they mean by it, and that is honest |
 | み つ け た, one sign after the other; after that whatever leaf she holds up, and the name in katakana | mitsuketa | Found! | a2d, the twenty write it on the hill with their bodies | ok. 人文字, "letters of people", really are made at school sports days. The hole in た is his: た-ぬき, "without た" |
 | もう いいかい？ (said by the twenty, when she hides) · かため はたこ かたさ ふたね たしろ (her own plate, one た too many) → みつけた！ | mou ii kai? · mitsuketa! | Ready or not? · Found you! | a2d, her turn | ok. The one who looks is the one who asks |
 | 太 | futo(i), tai | thick, fat | a1d, 大 with the dot between its legs | ok, story and note are true. Its stroke record was missing: added |
@@ -28,15 +29,15 @@ The measure: natural before textbook, and simple enough for a beginner.
 | あめ はれ ゆき つき かぜ, on small flags | ame hare yuki tsuki kaze | rain, clear sky, snow, moon, wind: what the people under the glass wish for | a2e, the valley | ok. はれ asks for 日: right, one wishes for a clear sky, not for "a sun" |
 | きつねの よめいり · おへそ！ · こわい… · かわいい！ · ねこ！ · ごろごろ · ごろ… ごろ… | kitsune no yomeiri · oheso! · kowai… · kawaii! · neko! · gorogoro | the fox's wedding · your belly button! · scary · so sweet! · a cat! · thunder, purring | a2e, spoken (`lines.ts`, by me) | read and signed by the second reader on 24 December; each stands where it belongs |
 | 朝 | not spoken | morning | IV-2, when it gets light | ok |
-| words as keys only (眠 魚 食 休日 and others) | | | feel, what a word does to a thing | ok, nothing of it is shown or spoken. The fox's cold: *told*, see below |
+| words as keys only (眠 魚 食 休日 and others) | | | feel, what a word does to a thing | ok, nothing of it is shown or spoken. The fox's cold: corrected, see below |
 
 ## Corrected or told
 1. **a4d, the till:** "somebody does not" now takes は, as everybody says it. With が it would answer the question who of them it is that says nothing. On the wheel が turns into は when she turns to ません, just as it turns into と at ましょう.
 2. **a1d:** 十 has a row (ten), a place in the blindfold's ring, and its strokes on record; 太 has its strokes on record, too.
-3. **feel, `obey.ts`:** the fox sneezes at every word that *contains* て, が or み, so at みず, too, although 水 is meant to frighten it. It should be the single signs and the whole word only. Told to the owner.
+3. **feel, `obey.ts`:** the fox sneezed at every word that *contains* て, が or み, so at みず, too, although 水 is meant to frighten it. Now only at the single signs and the whole words. Put right by the owner, checked on main (a4c752f8).
 
-4. **feel, `called.ts`** (the right word for somebody): 羽 is not a bird, and as a counter it would be said わ; 大人 is おとな, not おおきいひと; a rock is not 山. Told to the owner. That the fox answers to きつね and to nothing else is just right.
-5. **a2e, てんぎ:** "That is no word." There is a rare one (転義). Better "Nobody says that." Told to the owner.
+4. **feel, `called.ts`** (the right word for somebody): 羽 is not a bird, and as a counter it would be said わ; 大人 is おとな, not おおきいひと; a rock is not 山. Put right by the owner, checked on main (a4c752f8). That the fox answers to きつね and to nothing else is just right.
+5. **a2e, てんぎ:** "That is no word." There is a rare one (転義). Now "Nobody says that." Put right by the owner, on main (451e0d5a).
 
 ## On main and read there
 | Place | Commit | New Japanese beyond the table |
@@ -48,5 +49,9 @@ The measure: natural before textbook, and simple enough for a beginner.
 | answers for every click | 9fadaa5f | none; about 75 English lines, read for what they say about the signs |
 | the fourteen lights, the walker, the knock | c37d3644 | none: かわ and ひ are only waited for |
 | a2e Two Drops | 451e0d5a | none |
+| a1d One Line Short, with the answer from the valley | 997820a4 | in the table |
+| feel, the word in the hand and the right word | a4c752f8 | in the table |
+| the game remembers her letter (`post.ts`) | ea2fef2b | none |
 
-Not on main yet: a1d, a3c, a4d, feel (the word in the hand). Read in their trees, see the table.
+Not on main yet: a3c, a4d. Read in their trees, see the table.
+Read as a plan, nothing built: the twelve words of the months in `docs/design/tomorrow.md` and the calls in `karuta.md` (branch design): yes to all.
