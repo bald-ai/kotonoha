@@ -67,7 +67,9 @@ export class PrintTable {
     const say = (text: string | null, s0 = 0): void => { sayOff?.(); if (!text) { slip.classList.remove('on'); return; } slip.replaceChildren(sentences(text)); slip.classList.add('on'); sayOff = d.after(s0 || 1.8 + text.length * 0.06, () => slip.classList.remove('on')); };
 
     // ── blocks ──
-    const pick = (b: BlockId | 'cloth' | null, quiet = false): void => { if (b === hand && !quiet) b = null; hand = b; for (const x of row.children) x.classList.toggle('held', (x as HTMLElement).dataset.b === b); root.classList.toggle('holding', !!b); ghost.replaceChildren(...(b ? [b === 'cloth' ? cloth() : carved(b)] : [])); if (!quiet) d.sfx(b ? 'tok' : 'click', { gain: 0.6 }); if (b && !tries && !Object.keys(table(s.id)).length && b !== 'cloth') say(str('prt.how2')); };
+    /** The block in her hand has printed since she took it: a click on it means "once more", not "put it down" (one of the first players lost the second tree of 林 that way). */
+    let used = false;
+    const pick = (b: BlockId | 'cloth' | null, quiet = false): void => { if (b && b === hand && !quiet) { if (used) { used = false; d.sfx('tok', { gain: 0.6 }); return; } b = null; } used = false; hand = b; for (const x of row.children) x.classList.toggle('held', (x as HTMLElement).dataset.b === b); root.classList.toggle('holding', !!b); ghost.replaceChildren(...(b ? [b === 'cloth' ? cloth() : carved(b)] : [])); if (!quiet) d.sfx(b ? 'tok' : 'click', { gain: 0.6 }); if (b && !tries && !Object.keys(table(s.id)).length && b !== 'cloth') say(str('prt.how2')); };
     const at = (x: number, y: number): readonly [number, number] => { const r = c.getBoundingClientRect(); return [((x - r.left) / r.width) * 1200, ((y - r.top) / r.height) * 800]; };
     const put = (x: number, y: number, field = fieldAt(s, x, y)): boolean => {
       if (!hand) { if (field) { say(str('prt.how')); row.classList.remove('look'); void row.offsetWidth; row.classList.add('look'); } return false; } if (!field) { if (x > 30 && x < 1170 && y > 30 && y < 770) say(str('prt.none')); return false; }
@@ -75,9 +77,9 @@ export class PrintTable {
       if (hand === 'cloth') { if (!on.length) { say(str('prt.clean')); return false; } wipe(s.id, field); wet = wet.filter((w) => w.field !== field); d.sfx('sweep'); d.sfx('plip', { delay: 0.12, gain: 0.6 }); dirty = true; this.settle(); return true; }
       if (q.ok && f.want.includes(hand)) { d.sfx('thud', { gain: 0.4 }); say(str('prt.same')); return false; }
       if (on.length > 2) { d.sfx('thud', { gain: 0.4 }); say(str('prt.full')); return false; }
-      tries++; press(s.id, field, hand); const z = state(f, table(s.id)[field]); wet.push({ field, x, y, p: 0, t: 0, long: settings.calm ? 0.15 : 1.05 });
+      tries++; used = true; press(s.id, field, hand); const z = state(f, table(s.id)[field]); wet.push({ field, x, y, p: 0, t: 0, long: settings.calm ? 0.15 : 1.05 });
       ghost.classList.add('down'); d.after(0.16, () => ghost.classList.remove('down')); d.sfx('stamp'); d.sfx(z.ok ? 'flood' : 'brushdown', { delay: 0.08, gain: z.ok ? 0.55 : 0.7 }); if (z.ok) d.sfx('right', { delay: 0.5, gain: 0.5 }); else if (z.other) d.sfx(['pof', 'boing', 'pon'][tries % 3] as 'pof', { delay: 0.35, gain: 0.5 });
-      const line = z.other ? remark(f, table(s.id)[field]) : !z.ok && tries > 3 ? str('prt.half') : null; if (line) d.after(0.45, () => { if (this.root === root) say(line); }); else say(null);
+      const line = z.other ? remark(f, table(s.id)[field]) : !z.ok ? str('prt.half') : null; if (line) d.after(0.45, () => { if (this.root === root) say(line); }); else say(null);
       return true;
     };
     const cloth = (): SVGSVGElement => svg('0 0 100 100', '<path class="cl" d="M12 40C20 22 34 26 48 20 66 12 84 22 88 38 92 54 82 60 84 74 66 88 52 78 38 84 24 88 10 78 14 62 16 54 8 50 12 40z"/><path class="cl-l" d="M24 42c14 6 22-6 40 0M22 60c18-8 30 6 52-2M46 24c-2 14 6 20 0 34"/>');
@@ -90,7 +92,7 @@ export class PrintTable {
     const lift = (ev: PointerEvent): number => (ev.pointerType === 'mouse' ? 0 : 3.2 * parseFloat(getComputedStyle(document.documentElement).fontSize));
     const follow = (ev: PointerEvent): void => { ghost.style.transform = `translate(${ev.clientX}px,${ev.clientY - (drag ? lift(ev) : 0)}px)`; ghost.classList.toggle('on', !!hand && (ev.pointerType === 'mouse' || !!drag?.moved)); };
     root.addEventListener('pointermove', (ev) => { if (drag && Math.hypot(ev.clientX - drag.x, ev.clientY - drag.y) > 9) drag.moved = true; follow(ev); });
-    root.addEventListener('pointerup', (ev) => { if (!drag) return; const g = drag; drag = null; if (g.moved) { const [x, y] = at(ev.clientX, ev.clientY - lift(ev)); if (x > 0 && x < 1200 && y > 0 && y < 800) put(x, y); if (ev.pointerType !== 'mouse') ghost.classList.remove('on'); } else if (g.had) pick(null); });
+    root.addEventListener('pointerup', (ev) => { if (!drag) return; const g = drag; drag = null; if (g.moved) { const [x, y] = at(ev.clientX, ev.clientY - lift(ev)); if (x > 0 && x < 1200 && y > 0 && y < 800) put(x, y); if (ev.pointerType !== 'mouse') ghost.classList.remove('on'); } else if (g.had) pick(hand); });
     root.addEventListener('pointercancel', () => { drag = null; ghost.classList.remove('on'); }); root.addEventListener('pointerleave', () => { if (!drag) ghost.classList.remove('on'); });
     c.addEventListener('pointerdown', (ev) => { if (ev.button || drag) return; ev.preventDefault(); const [x, y] = at(ev.clientX, ev.clientY); put(x, y); follow(ev); if (touch) ghost.classList.remove('on'); });
     // the same with keys: every red sign is a button nobody sees

@@ -42,3 +42,4 @@ test('when a sheet comes, what a second pull writes, and what is remembered', as
   front('morning', 0); assert.deepEqual(hung('morning').川, ['川']); assert.deepEqual(small('morning')[0].川, ['火']); seal(written(early, s)); assert.equal(small('morning').length, 1, 'the same print twice hangs once');
   assert.ok(!other(early, s), 'she has read everything there is'); assert.ok(other(game('*'), s), 'later there is more');
 });
+test('the seal waits for a sign that has only half of its blocks', () => { const s = SHEETS[0], on = Object.fromEntries(s.fields.map((f) => [f.id, [...f.want]])); assert.ok(covered(s, on)); on.林 = ['木']; assert.ok(!covered(s, on)); on.林 = ['火']; assert.ok(covered(s, on)); });

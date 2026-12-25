@@ -40,7 +40,8 @@ export function state(f: Field, on: readonly BlockId[] | undefined): { k: number
 /** What is left to read when one of two blocks lies there already: 林 without a tree is 木, 明 without the sun is 月. */
 export const left = (f: Field, rest: readonly BlockId[]): string => (rest.length === f.want.length ? f.sign : rest.length === 2 && rest[0] === '木' && rest[1] === '木' ? '林' : rest.join(''));
 export const finished = (s: Sheet, on: Look['on']): boolean => s.fields.every((f) => state(f, on[f.id]).ok);
-export const covered = (s: Sheet, on: Look['on']): boolean => s.fields.every((f) => (on[f.id] ?? []).length > 0);
+/** Every field is as it is written, or as she wanted it otherwise. A sign with only half of its blocks is still open. */
+export const covered = (s: Sheet, on: Look['on']): boolean => s.fields.every((f) => { const q = state(f, on[f.id]); return q.ok || q.other; });
 
 const inside = (q: Poly, x: number, y: number): boolean => { let c = false; for (let i = 0, j = q.length - 1; i < q.length; j = i++) if (q[i][1] > y !== q[j][1] > y && x < ((q[j][0] - q[i][0]) * (y - q[i][1])) / (q[j][1] - q[i][1]) + q[i][0]) c = !c; return c; };
 /** Which field lies under this point? First whatever stands in front; a finger that misses a small thing by a little means its sign. */
