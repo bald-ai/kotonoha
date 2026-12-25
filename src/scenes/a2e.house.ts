@@ -6,7 +6,7 @@ import type { SceneCtx } from '../core/scene';
 import { CH_ALWAYS, circle, Geo, mix, noise2, rng, smoothstep, TAU, type Brush, type Col, type Part, type V2, type V3 } from '../kit/geo';
 import { Nature } from '../kit/nature';
 import { Stage as Ground } from '../kit/stage';
-import { AT, CEIL, ground, HOUSE, LEAN, LINE_AT, POLES, SHOTS, UP } from './a2e.plan';
+import { AT, CEIL, ground, HOUSE, LEAN, LINE_AT, POLES, SHOTS, UNDER, UP } from './a2e.plan';
 
 export interface Words { yard: number; cloud: number; snow: number; cat: number; light: number }
 /** It leans, but its floors are level: every metre of height moves things a little to the left. */
@@ -27,11 +27,11 @@ export async function buildRock(ctx: SceneCtx, W: Words): Promise<void> {
     tint: (x, z) => { const n = noise2(x * 0.32, z * 0.42, 5), d = near(x, z) + noise2(x * 0.9, z * 0.9, 3) * 0.55; if (d < 0.8) return n > 0 ? '#a7a99b' : '#979d95'; return mix('#557a78', '#7fa08a', smoothstep(-0.4, 0.5, n)); },
   });
   st.done(); await ctx.breathe();
-  // the slope behind the house: here the road begins
-  const g = ctx.geo(421); g.terrain(34, 44, 30, 36, (x, z) => { const X = x + 20, Z = z - 24; return ground(X, Z) - 0.12 - 3.2 * smoothstep(7.6, 5.0, X) - 2.0 * smoothstep(-8, -34, Z) * smoothstep(26, 12, X); }, { kind: 'ground', color: '#4d6a7c', word: W.yard, line: 'thin', tint: (x, z) => { const n = noise2((x + 20) * 0.2, (z - 24) * 0.2, 8); return mix('#3f5a74', '#6b8a92', smoothstep(-0.4, 0.5, n)); } }).move(20, 0, -24);
+  // the slope behind the house: a low dark back, on which the road begins
+  const g = ctx.geo(421); g.terrain(46, 64, 34, 44, (x, z) => { const X = x + 24, Z = z - 33; return ground(X, Z) - 0.10 - 5 * smoothstep(7.4, 4.6, X) - 7 * smoothstep(-3, -40, Z) * smoothstep(17 - Z * 0.28, 8 - Z * 0.10, X) - 5.5 * smoothstep(15 - Z * 0.20, 27 - Z * 0.42, X); }, { kind: 'ground', color: '#4d6a7c', word: W.yard, line: 'thin', tint: (x, z) => { const X = x + 24, Z = z - 33, n = noise2(X * 0.2, Z * 0.2, 8); return mix('#2c3e58', '#46617a', smoothstep(-0.4, 0.5, n) * 0.8 + 0.2 * smoothstep(-30, 0, Z)); } }).move(24, 0, -33);
   ctx.add(g, { shadow: false }); await ctx.breathe();
   const n = new Nature(ctx, { word: W.yard, season: 'summer', ground, seed: 6 });
-  n.pine([-12.2, 0.4], { h: 6.4, lean: 0.42, seed: 8 }); await ctx.breathe(); n.pine([13.4, -3.4], { h: 5.2, lean: 0.36, seed: 5 }); await ctx.breathe();
+  n.pine([13.0, 1.2], { h: 5.0, lean: 0.36, seed: 5 }); await ctx.breathe();
   for (const [x, z, r, s] of [[-9.6, 0.2, 0.55, 3], [-8.7, -0.4, 0.34, 4], [8.9, -1.0, 0.5, 11], [11.6, 3.6, 0.6, 7], [-11.9, 5.7, 0.7, 6], [6.4, -0.5, 0.42, 9]] as const) { n.rock([x, z], { r, seed: s, moss: 0.4 }); await ctx.breathe(); }
   n.meadow([[-11, 5.0], [11, 5.0], [11, 6.4], [-11, 6.4]], 46, { seed: 3, h: 0.34 }); n.meadow([[-11.5, -0.4], [-6.4, -0.4], [-6.4, 1.6], [-11.5, 1.6]], 26, { seed: 9, h: 0.36 }); n.done(); await ctx.breathe();
 }
@@ -46,6 +46,7 @@ export async function buildHouse(ctx: SceneCtx, W: Words): Promise<void> {
     // jars, a broken umbrella, a wheel: whatever weather leaves behind
     for (const [x, r, h, c] of [[1.35, 0.34, 0.86, '#6d5a78'], [1.98, 0.25, 0.60, '#7c5a4c'], [4.35, 0.38, 0.98, '#5a6a80']] as const) g.lathe([[0, 0], [r * 0.7, 0], [r, h * 0.35], [r * 0.95, h * 0.62], [r * 0.6, h * 0.86], [r * 0.72, h], [r * 0.6, h], [0, h * 0.86]], { sides: 14, kind: 'matte', word: W.yard, color: c }).move(x, 0, 0.35);
     g.tube(circle(0.52, 20).map(([a, b]): V3 => [3.05 + a, 0.55 + b, 0.05]), 0.045, { ...beam, closed: true, sides: 6 }); for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI + 0.3; g.rod([3.05 + Math.cos(a) * 0.5, 0.55 + Math.sin(a) * 0.5, 0.05], [3.05 - Math.cos(a) * 0.5, 0.55 - Math.sin(a) * 0.5, 0.05], 0.022, beam); }
+    for (const x of UNDER) { g.rod([x, 2.62, 1.3], [x, 3.0, 1.3], 0.010, { sides: 4, ...dark, line: 'thin' }); g.lathe([[0.07, 0.20], [0.15, 0.15], [0.19, 0], [0.15, -0.15], [0.07, -0.20]], { sides: 14, kind: 'emissive', word: W.light, color: '#ffd894', line: 'normal' }).move(x, 2.42, 1.3); for (const y of [-0.22, 0.19]) g.cyl(0.08, 0.08, 0.035, { sides: 10, ...dark }).move(x, 2.42 + y, 1.3); }
     // floor
     g.box(H.r - H.l + 0.5, 0.2, H.front - H.back, { ...w, color: '#7a543f', bevel: 0.02 }).move((H.l + H.r) / 2, UP - 0.2, (H.front + H.back) / 2);
     for (let i = 0; i < 15; i++) g.box(0.012, 0.21, 0.02, { ...dark, line: 'thin' }).move(H.l - 0.1 + i * 0.54, UP - 0.205, H.front + 0.005);
@@ -55,11 +56,9 @@ export async function buildHouse(ctx: SceneCtx, W: Words): Promise<void> {
   })); await ctx.breathe();
   // ── the shell of the room
   leaning(g.group(() => {
-    const wall: Brush = { kind: 'wood', word: W.snow, color: '#a47a58' }, z = H.back, win = { l: 1.18, r: 2.76, b: 4.12, t: 5.62 };
+    const wall: Brush = { kind: 'wood', word: W.snow, color: '#a47a58' }, z = H.back, win = { l: 1.18, r: 2.76, b: 4.0, t: 5.38 };
     boards(g, H.l, win.l, UP, CEIL, z, wall, 11); boards(g, win.r, H.r, UP, CEIL, z, wall, 12); boards(g, win.l, win.r, UP, win.b, z, wall, 13); boards(g, win.l, win.r, win.t, CEIL, z, wall, 14);
     for (const y of [win.b - 0.05, win.t - 0.02]) g.box(win.r - win.l + 0.34, 0.09, 0.20, { ...wall, color: BEAM, bevel: 0.015 }).move((win.l + win.r) / 2, y, z + 0.08); for (const x of [win.l - 0.05, win.r + 0.05]) g.box(0.10, win.t - win.b, 0.16, { ...wall, color: BEAM, bevel: 0.015 }).move(x, win.b, z + 0.08);
-    // the shutters stand open
-    for (const e of [-1, 1]) g.box(0.50, win.t - win.b - 0.1, 0.05, { ...wall, color: '#7f8fa6', bevel: 0.012 }).move(e * 0.25, 0, 0).rotY(e * -0.55).move(e < 0 ? win.l - 0.55 : win.r + 0.55, win.b + 0.05, z + 0.12);
     // side walls: thin, one sees them from their edge
     for (const [x, c] of [[H.l, '#8f6a50'], [H.r, '#96704f']] as const) { g.box(0.12, CEIL - UP, H.front - z - 0.5, { ...wall, color: c, bevel: 0.02 }).move(x, UP, (H.front + z) / 2 - 0.25); g.box(0.24, CEIL - UP + 0.1, 0.24, { ...beam, word: W.yard, bevel: 0.03 }).move(x, UP, H.front - 0.46); }
     // mats on the floor, with their dark hems
@@ -68,7 +67,7 @@ export async function buildHouse(ctx: SceneCtx, W: Words): Promise<void> {
   })); await ctx.breathe();
   // ── the roof: shingles in rows, the whole thing pulled down over the ears of the house
   leaning(g.group(() => {
-    const l = H.l - 0.72, r = H.r + 0.78, front = H.front + 0.55, ridgeZ = -1.35, y0 = CEIL - 0.18, y1 = 8.15, rows = 8, R = rng(21), at = (u: number, v: number): V3 => { const s = v * v * 0.35 + v * 0.65; return [l + (r - l) * u + (0.5 - u) * v * 0.55, y0 + (y1 - y0) * s + 0.10 * Math.sin(u * 5.2 + 0.6) * (0.3 + v) + 0.16 * (Math.abs(u - 0.5) * 2) ** 3, front + (ridgeZ - front) * v]; };
+    const l = H.l - 0.72, r = H.r + 0.78, front = H.front + 0.30, ridgeZ = -1.35, y0 = CEIL - 0.04, y1 = 8.15, rows = 8, R = rng(21), at = (u: number, v: number): V3 => { const s = v * v * 0.35 + v * 0.65; return [l + (r - l) * u + (0.5 - u) * v * 0.55, y0 + (y1 - y0) * s + 0.10 * Math.sin(u * 5.2 + 0.6) * (0.3 + v) + 0.16 * (Math.abs(u - 0.5) * 2) ** 3, front + (ridgeZ - front) * v]; };
     g.sheet(16, 6, (u, v) => { const p = at(u, v); return [p[0], p[1] - 0.05, p[2]]; }, { kind: 'roof', word: W.yard, color: '#33425e', double: true, line: 'normal' });
     for (let k = 0; k < rows; k++) { const v0 = k / rows, v1 = Math.min(1, (k + 1.28) / rows), n = 17 + (k % 2); for (let i = 0; i < n; i++) { const a = (i + (k % 2) * -0.5) / 17, u0 = Math.max(0, a), u1 = Math.min(1, a + 1 / 17 - 0.004); if (u1 - u0 < 0.012) continue; const lift = R.range(0.03, 0.09), p0 = at(u0, v0), p1 = at(u1, v0), p2 = at(u1, v1), p3 = at(u0, v1), sag = R.range(-0.03, 0.03);
       g.quad([p0[0], p0[1] + lift + sag, p0[2] + 0.05], [p1[0], p1[1] + lift - sag, p1[2] + 0.05], [p2[0], p2[1] + 0.02, p2[2]], [p3[0], p3[1] + 0.02, p3[2]], { kind: 'roof', word: W.yard, color: mix(ROOF, R.chance(0.45) ? '#2f3c58' : '#7e93ad', R.range(0, 0.4)), line: 'thin', double: true }); } }
@@ -118,6 +117,7 @@ async function buildRoom(ctx: SceneCtx, W: Words): Promise<void> {
     // small things: slippers, a cup, a night lamp, three paper clouds on threads
     for (const e of [0, 0.22]) g.sphere(1, { seg: 8, kind: 'cloth', word: W.cat, color: '#e0a24a' }).scale(0.075, 0.05, 0.13).move(2.62 + e, UP + 0.06, -1.05 - e * 0.3); g.box(0.5, 0.42, 0.42, { ...dark, bevel: 0.03 }).move(2.18, UP, -2.7); g.cyl(0.06, 0.08, 0.12, { sides: 10, kind: 'matte', word: W.cat, color: '#7f9fc0' }).move(2.08, UP + 0.42, -2.62);
     for (const [cx, cy, s] of [[3.0, 5.42, 0.9], [4.55, 5.52, 1.1], [5.1, 5.20, 0.7]] as const) { g.rod([cx, cy, -1.6], [cx, CEIL, -1.6], 0.006, { sides: 3, kind: 'cloth', word: W.cat, color: '#8a7a68', line: 'thin' }); g.group(() => { for (const [a, b, r] of [[0, 0, 0.12], [0.13, -0.02, 0.09], [-0.13, -0.02, 0.09]] as const) g.sphere(r * s, { seg: 8 }).scale(1, 0.85, 0.35).move(cx + a * s, cy + b, -1.6); }, { kind: 'paper', word: W.cat, color: '#fdf6e6', oneId: true, line: 'thin' }); }
+    { const [lx, ly, lz] = AT.lamp; g.rod([lx, ly + 0.2, lz], [lx, CEIL, lz], 0.010, { sides: 4, kind: 'cloth', word: W.snow, color: '#4c3432', line: 'thin' }); g.lathe([[0.09, 0.24], [0.17, 0.20], [0.27, 0.08], [0.29, -0.03], [0.24, -0.16], [0.13, -0.24], [0.08, -0.25]], { sides: 18, kind: 'emissive', word: W.light, color: '#ffe2a0', line: 'normal' }).move(lx, ly, lz); for (const y of [-0.27, 0.23]) g.cyl(0.10, 0.10, 0.04, { sides: 12, kind: 'wood', word: W.snow, color: '#3f2d30' }).move(lx, ly + y, lz); }
     // the low table for the thing she loves most
     const [dx, , dz] = AT.dome; g.cyl(0.42, 0.42, 0.06, { sides: 18, ...dark, color: '#8f6248', bevel: 0.015 }).move(dx, UP + 0.26, dz); for (let i = 0; i < 3; i++) { const a = i * 2.1 + 0.4; g.cyl(0.035, 0.045, 0.28, { sides: 7, ...dark }).move(dx + Math.cos(a) * 0.3, UP, dz + Math.sin(a) * 0.3); }
   })); ctx.add(g); await ctx.breathe();

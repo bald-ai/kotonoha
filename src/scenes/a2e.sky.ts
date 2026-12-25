@@ -38,7 +38,8 @@ float fbm(vec2 p) { return textureLod(uNoise, p, 0.).r * .55 + textureLod(uNoise
 float stars(vec2 p, float cell, float keep, float size) { vec2 q = p / cell, c = floor(q); vec2 h = vec2(h21(c), h21(c + 7.7)); vec2 d = (q - c - .5 - (vec2(h.y, h21(c + 3.1)) - .5) * .7) * cell; float r = length(d), tw = .7 + .3 * sin(uTime * (.8 + 2. * h.y) + h.x * 60.); return step(h.x, keep) * smoothstep(size, size * .3, r) * tw; }
 // how high the mountain is at this place: a long back, a broad shoulder, and the summit far up on the right
 float ridge(float x) { float n = texture(uNoise, vec2(x * 1.7, .37)).r - .5, m = texture(uNoise, vec2(x * 6.1, .81)).g - .5;
-  float top = .318 * exp(-pow((x - .300) / .118, 2.)) + .175 * exp(-pow((x - .150) / .150, 2.)) + .100 * exp(-pow((x + .30) / .32, 2.)); float peak = .330 - abs(x - .302) * 1.55; return max(top * .93, min(peak, .33)) + n * .030 + m * .012; }
+  float d = x - .302, side = d < 0. ? -d * 1.12 + d * d * 1.7 : d * 1.62 - d * d * .9, peak = .332 - side - .010 * sin(x * 95.) * smoothstep(.01, .06, abs(d));
+  float top = .150 * exp(-pow((x - .135) / .105, 2.)) + .050 * exp(-pow((x - .02) / .20, 2.)) + .060 * exp(-pow((x + .34) / .16, 2.)) + .030 * exp(-pow((x + .14) / .10, 2.)); return max(top, peak) + (n * .034 + m * .014) * smoothstep(.0, .05, abs(d)); }
 void main() {
   float l = length(vD.xz); vec2 p = vec2(atan(vD.x, -vD.z), vD.y / l); float px = fwidth(p.y) + 1e-5;
   vec4 nz = texture(uNoise, p * vec2(1.1, 1.6) + .13), nf = texture(uNoise, p * vec2(7.1, 9.6) + .5), pp = texture(uPaperT, p * vec2(1.9, 5.));
@@ -59,8 +60,8 @@ void main() {
   float flash = uSkyA.y * exp(-dot((p - uSkyA.zw) * vec2(1., 1.6), (p - uSkyA.zw) * vec2(1., 1.6)) * 42.); K += vec3(.55, .50, .62) * flash * (.45 + .8 * body);
   // holes: round, with a torn edge that shines where the light comes in
   float open = -1.; vec3 glint = vec3(0.); float rim = 0.;
-  for (int i = 0; i < ${DOLLS}; i++) { vec4 h = uHole[i]; if (h.z < .001) continue; vec2 d = (p - h.xy) * vec2(1., 1.06); float r = length(d) + (nf.g - .5) * .010 + (nz.b - .5) * .012, o = h.z * .0375 * (1. + .25 * h.w) - r; open = max(open, o); rim = max(rim, smoothstep(.0100, .0, abs(o + .002)) * min(1., h.z * 2.));
-    vec2 e = abs(p - h.xy - vec2(.004, .006) * (h.w * 4. - 2.)); float st = max(smoothstep(4. * px, 1. * px, length(e)), max(smoothstep(15. * px, 0., e.x + e.y * 8.), smoothstep(15. * px, 0., e.y + e.x * 8.))); glint += vec3(1., .95, .80) * st * smoothstep(.45, .9, h.z) * (.85 + .15 * sin(uTime * 2. + h.w * 40.)); }
+  for (int i = 0; i < ${DOLLS}; i++) { vec4 h = uHole[i]; if (h.z < .001) continue; vec2 d = (p - h.xy) * vec2(1., 1.06); float r = length(d) + (nf.g - .5) * .010 + (nz.b - .5) * .012, o = h.z * .0205 * (1. + .25 * h.w) - r; open = max(open, o); rim = max(rim, smoothstep(.0100, .0, abs(o + .002)) * min(1., h.z * 2.));
+    vec2 e = abs(p - h.xy - vec2(.004, .006) * (h.w * 4. - 2.)); float st = max(smoothstep(4.6 * px, 1.2 * px, length(e)), max(smoothstep(22. * px, 0., e.x + e.y * 7.), smoothstep(22. * px, 0., e.y + e.x * 7.))); glint += vec3(1., .95, .80) * st * smoothstep(.45, .9, h.z) * (.85 + .15 * sin(uTime * 2. + h.w * 40.)); }
   // when all of them are open the sky tears from there, and only his own cloud stays: a tower far away on the left, where he works
   vec2 tq = p - vec2(-.268, .085); float tower = .150 - length(tq * vec2(.92, 1.0 + .7 * step(tq.y, 0.))) + (body - .5) * .24 + (b - .5) * .10; float left = smoothstep(-.02, .03, tower) * smoothstep(-.10, .00, p.y + .06);
   float torn = calm * 1.9 - .45 - body * .9 - abs(p.x + .16) * .55; float hole = max(open, calm > .002 ? torn * .06 : -1.);
@@ -78,9 +79,9 @@ void main() {
   float mist = smoothstep(.055, -.045, p.y + (nz.g - .5) * .05); M = mix(M, vec3(.300, .325, .560), mist * .82); M += vec3(.52, .62, .90) * smoothstep(-3.2 * px, 0., up) * .30 * smoothstep(.06, .2, p.y);
   float mtone = .52 - .34 * snowy * smoothstep(.40, .56, gully) - .10 * smoothstep(.42, .60, fold); mtone = mix(mtone, .05, mist * .9) + smoothstep(-2.4 * px, 0., up) * .3;
   // the road, and what its lamps do to the snow beside it
-  float best = 9., share = 0.; for (int i = 1; i < ${N}; i++) { vec4 A = uRoad[i - 1], B = uRoad[i]; vec2 d = B.xy - A.xy, e = p - A.xy; float t = clamp(dot(e, d) / dot(d, d), 0., 1.), r = length((e - d * t) * vec2(1., 1.35)); if (r < best) { best = r; share = mix(A.z, B.z, t); } }
+  float best = 9., share = 0.; if (p.x > .20 && p.x < .38 && p.y > .05) for (int i = 1; i < ${N}; i++) { vec4 A = uRoad[i - 1], B = uRoad[i]; vec2 d = B.xy - A.xy, e = p - A.xy; float t = clamp(dot(e, d) / dot(d, d), 0., 1.), r = length((e - d * t) * vec2(1., 1.35)); if (r < best) { best = r; share = mix(A.z, B.z, t); } }
   float thin = mix(.0050, .0016, share), lit = smoothstep(.0, .012, run - share) * step(.0005, run); M = mix(M, vec3(.200, .225, .420), smoothstep(thin, thin * .5, best) * .75 * (1. - mist * .5)); mtone *= 1. - smoothstep(thin, thin * .5, best) * .6;
-  M += vec3(1., .60, .24) * lit * (exp(-best / (.0085 - .004 * share)) * .62 + exp(-best / .030) * .17) * (.7 + .6 * gully);
+  M += vec3(1., .58, .24) * lit * (exp(-best / (.0050 - .0026 * share)) * .20 + exp(-best / .022) * .10) * (.6 + .8 * gully);
   sky = mix(sky, M, mcov); tone = mix(tone, mtone, mcov);
   { vec2 e = abs(p - vec2(${STAR[0].toFixed(3)}, ${STAR[1].toFixed(3)})); float k = uSkyB.w, st = max(smoothstep(6. * px, 1.5 * px, length(e)), max(smoothstep(34. * px * k, 0., e.x + e.y * 9.), smoothstep(34. * px * k, 0., e.y + e.x * 9.))); sky += vec3(1., .90, .66) * k * (st + exp(-length(e) * 42.) * .38); }
   sky *= 1. + (pp.b - .5) * .10;
@@ -106,8 +107,8 @@ export class Sky {
     HOLES.forEach(([x, y], i) => { const p = behind(x, y); this.holes[i * 4] = p[0]; this.holes[i * 4 + 1] = p[1]; this.holes[i * 4 + 3] = ((i * 37) % 11) / 11; });
     // the way, measured: near poles first, then the road over there
     const pts: V3[] = [], size: number[] = []; for (const [x, z] of POLES) { pts.push([x - 0.32, ground(x, z) + 3.05, z + 0.1]); size.push(1.45); }
-    const len = ROAD.map(() => 0); for (let i = 1; i < N; i++) len[i] = len[i - 1] + Math.sqrt((ROAD[i][0] - ROAD[i - 1][0]) ** 2 + (ROAD[i][1] - ROAD[i - 1][1]) ** 2); const all = len[N - 1], count = 92;
-    for (let k = 0; k < count; k++) { const s = 1 - Math.pow(1 - (k + 0.4) / count, 1.18), d = s * all; let i = 1; while (i < N - 1 && len[i] < d) i++; const t = (d - len[i - 1]) / (len[i] - len[i - 1]), q: V2 = [ROAD[i - 1][0] + (ROAD[i][0] - ROAD[i - 1][0]) * t, ROAD[i - 1][1] + (ROAD[i][1] - ROAD[i - 1][1]) * t + 0.0024]; pts.push(far(q)); size.push(3.3 - 1.9 * s); }
+    const len = ROAD.map(() => 0); for (let i = 1; i < N; i++) len[i] = len[i - 1] + Math.sqrt((ROAD[i][0] - ROAD[i - 1][0]) ** 2 + (ROAD[i][1] - ROAD[i - 1][1]) ** 2); const all = len[N - 1], count = 58;
+    for (let k = 0; k < count; k++) { const s = 1 - Math.pow(1 - (k + 0.4) / count, 1.18), d = s * all; let i = 1; while (i < N - 1 && len[i] < d) i++; const t = (d - len[i - 1]) / (len[i] - len[i - 1]), q: V2 = [ROAD[i - 1][0] + (ROAD[i][0] - ROAD[i - 1][0]) * t, ROAD[i - 1][1] + (ROAD[i][1] - ROAD[i - 1][1]) * t + 0.0024]; pts.push(far(q)); size.push(2.35 - 1.0 * s); }
     this.n = pts.length; const share = (k: number): number => (k + 0.5) / pts.length, road = new Float32Array(N * 4); for (let i = 0; i < N; i++) { road[i * 4] = ROAD[i][0]; road[i * 4 + 1] = ROAD[i][1]; const s = len[i] / all; road[i * 4 + 2] = (POLES.length + (1 - Math.pow(1 - s, 1 / 1.18)) * count) / pts.length; }
     const uniforms = { ...U, uFrom: { value: new Vector3(...EYE) }, uHole: { value: this.holes }, uSkyA: { value: this.A }, uSkyB: { value: this.B }, uRoad: { value: road } };
     this.mesh = ctx.add(g, { shadow: false, material: ctx.own(new RawShaderMaterial({ glslVersion: GLSL3, vertexShader: VERT, fragmentShader: FRAG, uniforms, blending: NoBlending, side: 2 })) }); this.mesh.renderOrder = 99;
