@@ -2,6 +2,10 @@
 - Start 2026-12-23 06:14 Prague. No final handoff before 18:14. Goal keeper must approve every handoff (partial too).
 - See GOAL.md, VISION.md, TEAM.md. Main repo /home/claude/kotonoha (branch main). Worktrees /home/claude/wt/<name>.
 
+
+## 25 Dec 08:15: STAGE 3 DELIVERED = rc7
+sha 73ae16b1…, commit d8229c11, approved by the judge 08:03 (GATE-LOG 13), sent 08:12 as Kotonoha-giver.html, artifact version 1798182685-519d. Stage 4: /home/claude/mail/stage4.md (calmer, not fuller; learning proven to the end; riddles like I-D inside the old places; quiet pictures; SOMEBODY ANSWERS). Judge wants a report by noon. Session restarted at 08:11: wake helpers by SendMessage.
+
 ## Agents (SendMessage to agentId to resume)
 wave 1, launched ~06:28
 - keeper (goal keeper): a6519b4b5fa331012  -> docs/GATE.md, docs/GATE-LOG.md
@@ -168,3 +172,8 @@ wave 3, launched 07:21 (scene builders; each owns src/scenes/<id>*.ts, worktree 
 - On main: fourteen lights + walker + knock (c37d3644), every click answers (9fadaa5f), colour in Act III (a62ada71), II-D reward (412c348e), III-D ring (65bd2b81), tea+bath (82e0e789), perf (fcc11b25), sound (3efed1a6), II-E greybox (not in the gift).
 - Not yet: feel (word in the hand), a1d (landing queued), a4d (landing queued), finish1 (she is in the picture on opening), art (cover in her colours).
 - Landings close 07:00, candidate rc6 07:05, judge a91a58010240c0483. Session restarted 05:35; helpers resumed. Players mia ac171724c6cccca5d, tom a15328c5b1287a398.
+
+## 25 Dec 07:06: rc6 = STAGE 3 candidate
+- /home/claude/releases/kotonoha-gift-rc6.html, sha 9231e1e6698662ad1c5c35a9aab2883107f30be96d908dd51b12d893b20970bd, commit 070ab381, 6,209,900 bytes. Three detours a1d,a2d,a3d. Proofs: /home/claude/gift/proof6.sh -> proof6/sum.log (climb in Chrome in one piece, dry, twin --all, closings --all, old climbs rc5 -> rc6). Draft message /home/claude/gift/message6.md.
+- Main closed until the verdict. Then stage 4 (branches waiting): a3c, a4d, a2e (Two Drops, not proven), a1d (3 commits), a3d (3), answers (1), feel-next (two words make a third), perf-pack (packed acts), design (post.md, karuta.md, tomorrow.md: SOMEBODY ANSWERS HER LETTER, the fields are in since ea2fef2b), sound-IID-drums.patch. Players Mia ac171724c6cccca5d and Tom a15328c5b1287a398 paused in I-4 (go on with --go-on): after 20-25 min they KNOW 15 and 17 signs.
+- Browser crashes of the players = the machine's memory (oom killer 05:13:47, 05:38:09), not the game.
