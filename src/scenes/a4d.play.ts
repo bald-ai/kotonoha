@@ -130,8 +130,8 @@ export class Play {
     const l = stems(this.s), t = this.till, now = this.ctx.time; if (l.length !== t.stems.length) { t.stems = l; t.lay(t.verb); audio.sfx('screw', { gain: 0.5, pan: -0.1 }); }
     void this.ctx.wait(after).then(() => { if (!this.ctx.gone && !this.busy && !this.toy && t.last < now + 0.4 && l.includes(to)) void t.show(to, 'ます'); }); // (whoever turns the wheels herself in the meantime is not interrupted)
   }
-  /** A tail that had been rusted in springs loose. */
-  private spring(tail: Tail): void { const l = tails(this.s), t = this.till; if (l.length === t.tails.length || !l.includes(tail)) return; t.tails = l; t.lay(); audio.sfx('boing', { gain: 0.5, pan: 0.2 }); void this.ctx.wait(0.25).then(() => { if (!this.ctx.gone) void t.show(undefined, tail); }); }
+  /** A tail that had been rusted in springs loose: the wheel goes once round by itself, so that she sees it pass, and stops where it was. To choose it is her part. */
+  private spring(tail: Tail): void { const l = tails(this.s), t = this.till; if (l.length === t.tails.length || !l.includes(tail)) return; t.tails = l; t.lay(); audio.sfx('boing', { gain: 0.5, pan: 0.2 }); void this.ctx.wait(0.25).then(async () => { await this.ctx.until(() => t.still); if (!this.ctx.gone && !this.toy) t.round(); }); }
   private ways(): void { const on = bridge(this.s); if (!on) this.down(); if (this.way.on !== on) { this.way.on = on; if (!on && this.her.pos.x > GAP.from[0] + 0.4 && this.her.pos.x < GAP.to[0] - 0.3) this.slip(); } }
   /** The stones went on falling while she was on them: she sits down on the near side, wet, unhurt. */
   private slip(): void { const h = this.her; h.stop(); h.place([GAP.from[0] - 1.0, 0, GAP.from[2] + 0.8], -Math.PI / 2); audio.sfx('pof', { gain: 0.6, pan: 0.4 }); void h.play('boot'); }
@@ -180,9 +180,9 @@ export class Play {
   }
   /** Whatever she has done to them with the old words: when the table plays, they are here, and the table is outside. */
   private back(live: boolean): void { for (const v of ['hakobi', 'ki'] as const) if (this.s.how[v] !== 'done') { this.s.how[v] = 'done'; this.g.mark(`how.${v}`, 'done'); this.verbs.set(v, live); } }
-  /** A whole sentence from the till: from the next step on it is played. */
   /** The verbs of the table that she has seen somebody do. At first the three from the riddles; 見 聞き 言い she can guess from their signs, the others she has to try. */
   private readonly did = new Set<string>(['nomi', 'ake', 'yasumi']);
+  /** A whole sentence from the till: from the next step on it is played. */
   private sentence(who: string, verb: VerbId, tail: Tail): void { if (tail !== 'ません' && !this.did.has(verb)) { this.did.add(verb); store.set('a4d.did', [...this.did].join(' ')); void this.ctx.wait(1.1).then(async () => { const t = this.till; await this.ctx.until(() => t.still); if (this.ctx.gone || !this.toy) return; t.lay(); audio.sfx('page', { gain: 0.35, pan: -0.2 }); }); } const first = !this.band.playing; this.band.set(who, verb, tail); this.g.saw(this.till.flagged, 'till'); if (first) this.tune(); this.name(); this.g.mark('band', this.band.save()); if (this.band.rows.size >= 4) void this.g.tell('d4.score'); const w = WISHES[this.wishes.done]; if (w && this.wishes.heard(who, verb, tail)) this.granted(w); this.g.progress(); }
   /** One of them has what he wished for: a bell, one step higher each time. */
   private granted(w: Wish): void {

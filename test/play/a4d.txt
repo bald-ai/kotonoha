@@ -9,7 +9,9 @@ wait 4                     # something new comes up on the left wheel, and the w
 use till:crank             # they fall
 until fell
 wait 3
-use till:crank             # the third tail has sprung loose: ません. They hang in the air
+use till:tail              # a third tail has sprung loose: ません
+use till:tail
+use till:crank             # they hang in the air
 expect hung
 wait 2
 use water                  # over the stones, and back
@@ -30,6 +32,9 @@ wait 4.5
 use till:crank             # のみます
 until sip
 wait 12
+use till:tail              # the last tail has sprung loose, too: ましょう
+use till:tail
+use till:tail
 use till:crank             # のみましょう: a second cup
 expect two
 wait 5

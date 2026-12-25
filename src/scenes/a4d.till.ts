@@ -194,6 +194,7 @@ export class Till {
   private readonly mid = { x: 0, y: 0 };
   /** Turns a wheel by itself, for the fox and for something new. */
   async show(stem?: string, tail?: Tail): Promise<void> { const l = this.verbs.length ? this.verbs : this.stems; if (stem) { const i = l.indexOf(stem as StemId); if (i >= 0) this.stem.turnTo(i); } if (tail) { const i = this.tails.indexOf(tail); if (i >= 0) this.tail.turnTo(i); } this.particle(); this.tags(); this.picked(this.verb, this.tailNow); await this.ctx.wait(0.55); }
+  /** The right wheel goes once round and stops where it was. */ round(): void { this.tail.to += this.tail.n; }
   /** Turns the third wheel to somebody. */ pick(who: string, now = false): void { const i = this.guests.indexOf(who); if (i >= 0) this.who.turnTo(i); if (now) this.who.k = this.who.to; this.tags(); if (!now) this.picked(this.verb, this.tailNow); }
   /** Once round. The bell rings at the top, and then it is so. */
   async pull(): Promise<void> {
