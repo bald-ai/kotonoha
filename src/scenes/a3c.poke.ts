@@ -29,7 +29,7 @@ const FOUND: readonly (readonly [StrId, (at: V3) => void, Sfx])[] = [
 export function pokes(p: Parts, play: Play): void {
   const { ctx, g, hall, beru, rabbit } = p, calm = (): boolean => !play.busy, inside = (): boolean => play.inside && calm(), is = (f: string): boolean => play.is(f);
   const poke = (id: string, at: V3 | { readonly pos: Vector3 }, r: number, when: () => boolean, line: () => StrId | null, act: () => void, o: { lift?: number; touch?: 'wood' | 'metal' | 'glass' | 'paper' | 'cloth' | false } = {}): void => {
-    ctx.interact({ id: `p:${id}`, at, r, remote: true, pointer: true, quiet: true, priority: -0.4, when, ...o, use: () => { act(); const s = line(); if (s) void g.tell(s); } });
+    ctx.interact({ id: `p:${id}`, at, r, remote: true, pointer: true, quiet: true, priority: -0.4, not: false, when, ...o, use: () => { act(); const s = line(); if (s) void g.tell(s); } });
   };
   const nudge = (m: { rotation: { z: number } }, a: number, hz = 9, d = 0.7): void => { const z = m.rotation.z; void ctx.tween(d, (k) => { m.rotation.z = z + a * Math.sin(k * d * hz * 6.28) * (1 - k); }); };
 
@@ -73,7 +73,7 @@ export function pokes(p: Parts, play: Play): void {
     const i = Math.max(0, Math.min(c.n - 1, Math.floor((x - c.x0) / w))), j = Math.max(0, Math.min(c.m - 1, Math.floor((y - c.y0) / h))), [line, show, sound] = FOUND[(i * 3 + j * 5 + c.seed + n++) % FOUND.length], at = await slide(c, i, j); show(at); audio.sfx(sound, { gain: 0.6 }); if (seen++ < 24) void g.tell(line);
     await ctx.wait(1.5); await shut(c); going = false;
   };
-  CHESTS.forEach((c, q) => { const k = Math.max(1, Math.round((c.x1 - c.x0) / 1.25)), w = (c.x1 - c.x0) / k, r = Math.max(0.36, Math.min(0.72, (c.y1 - c.y0) * 0.62)); for (let i = 0; i < k; i++) { const mid: V2 = [c.x0 + (i + 0.5) * w, (c.y0 + c.y1) / 2]; ctx.interact({ id: `p:drawer${q}.${i}`, at: [mid[0], mid[1], c.z + 0.1], r, remote: true, pointer: true, quiet: true, priority: -0.6, touch: 'wood', when: inside, use: () => open(c, mid) }); } });
+  CHESTS.forEach((c, q) => { const k = Math.max(1, Math.round((c.x1 - c.x0) / 1.25)), w = (c.x1 - c.x0) / k, r = Math.max(0.36, Math.min(0.72, (c.y1 - c.y0) * 0.62)); for (let i = 0; i < k; i++) { const mid: V2 = [c.x0 + (i + 0.5) * w, (c.y0 + c.y1) / 2]; ctx.interact({ id: `p:drawer${q}.${i}`, at: [mid[0], mid[1], c.z + 0.1], r, remote: true, pointer: true, quiet: true, priority: -0.6, touch: 'wood', not: false, when: inside, use: () => open(c, mid) }); } });
 
   // ── and in one of them somebody is hiding: light in the crack of a drawer, where no lamp belongs (game/flame.ts: a light beside the path, it belongs to no lantern)
   { const c = CHESTS[0], i = 8, j = 1, w = (c.x1 - c.x0) / c.n, h = (c.y1 - c.y0) / c.m, X = c.x0 + (i + 0.5) * w, Y = c.y0 + (j + 0.5) * h, k = Math.round((c.x1 - c.x0) / 1.25);

@@ -86,11 +86,11 @@ export class Play {
     ctx.interact({ id: 'door', at: [P.door[0], 1.1, P.door[2] + 0.1], r: 0.9, stand: [P.door[0], -0.65], label: '', when: () => !this.inside && !this.busy, use: () => this.door() });
     ctx.interact({ id: 'back', at: [P.inDoor[0], 1.0, P.inDoor[2]], r: 0.7, stand: [-9.0, 0.7], when: () => this.inside && this.her.pos.y < 1 && !this.busy, use: () => this.goOut() });
     ctx.interact({ id: 'path', at: [-42.0, 0.6, 1.2], r: 0.9, stand: [-41.6, 1.2], when: () => !this.inside && !this.is('end') && !this.busy, use: () => { void g.turnBack(); } });
-    ctx.interact({ id: 'exit', at: [P.outDoor[0], 1.0, P.outDoor[2]], r: 0.8, stand: [9.0, 0.7], when: () => this.is('end') && (this.her.pos.y < 1 || !!this.mine.perch) && !this.busy, use: async () => { if (this.mine.perch) await this.mine.float('floor'); await this.leave(); } });
-    ctx.interact({ id: 'bunny', at: { pos: this.p.rabbit.pos }, lift: 0.5, r: 0.55, priority: 0.5, stand: [5.9, -1.75], when: () => this.inside && !this.busy && this.tagRabbit.stamp === '羽' && this.is('handle') && !this.is('up'), use: () => this.ride() });
-    const climb = (id: string, x: number, low: V3, high: V3, when: () => boolean): void => { ctx.interact({ id, at: [x, 2.7, -0.95], r: 0.62, remote: true, when: () => this.inside && !this.busy && this.her.pos.y < 5 && when(), use: async () => { await this.her.walkTo(this.her.pos.y < 2 ? high : low); } }); };
+    ctx.interact({ id: 'exit', at: [P.outDoor[0], 1.0, P.outDoor[2]], r: 0.8, stand: [9.0, 0.7], not: false, when: () => this.is('end') && (this.her.pos.y < 1 || !!this.mine.perch) && !this.busy, use: async () => { if (this.mine.perch) await this.mine.float('floor'); await this.leave(); } });
+    ctx.interact({ id: 'bunny', at: { pos: this.p.rabbit.pos }, lift: 0.5, r: 0.55, priority: 0.5, stand: [5.9, -1.75], not: false, when: () => this.inside && !this.busy && this.tagRabbit.stamp === '羽' && this.is('handle') && !this.is('up'), use: () => this.ride() });
+    const climb = (id: string, x: number, low: V3, high: V3, when: () => boolean): void => { ctx.interact({ id, at: [x, 2.7, -0.95], r: 0.62, remote: true, not: false, when: () => this.inside && !this.busy && this.her.pos.y < 5 && when(), use: async () => { await this.her.walkTo(this.her.pos.y < 2 ? high : low); } }); };
     climb('ladder', P.ladder[0], [P.ladder[0], 0, 0.2], [P.ladder[0] + 0.9, G1, -1.7], () => true); climb('rope', P.rope[0], [P.rope[0], 0, 0.2], [P.rope[0] - 1.2, G1, -1.7], () => this.is('over'));
-    ctx.interact({ id: 'catwalk', at: [0.2, G1 + 0.35, -1.7], r: 1.4, remote: true, priority: -0.1, when: () => this.bridge.on && !this.busy, use: async () => { await this.her.walkTo([3.6, G1, -1.72]); } });
+    ctx.interact({ id: 'catwalk', at: [0.2, G1 + 0.35, -1.7], r: 1.4, remote: true, priority: -0.1, not: () => (this.inside && this.is('page') && !this.is('over') ? { say: 'd3c.n.gap', stay: true } : false), when: () => this.bridge.on && !this.busy, use: async () => { await this.her.walkTo([3.6, G1, -1.72]); } });
     this.hints(); this.after();
   }
   private hints(): void {
