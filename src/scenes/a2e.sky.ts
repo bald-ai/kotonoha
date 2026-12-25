@@ -80,7 +80,7 @@ void main() {
   float mtone = .52 - .34 * snowy * smoothstep(.40, .56, gully) - .10 * smoothstep(.42, .60, fold); mtone = mix(mtone, .05, mist * .9) + smoothstep(-2.4 * px, 0., up) * .3;
   // the road, and what its lamps do to the snow beside it
   float best = 9., share = 0.; if (p.x > .20 && p.x < .38 && p.y > .05) for (int i = 1; i < ${N}; i++) { vec4 A = uRoad[i - 1], B = uRoad[i]; vec2 d = B.xy - A.xy, e = p - A.xy; float t = clamp(dot(e, d) / dot(d, d), 0., 1.), r = length((e - d * t) * vec2(1., 1.35)); if (r < best) { best = r; share = mix(A.z, B.z, t); } }
-  float thin = mix(.0050, .0016, share), lit = smoothstep(.0, .012, run - share) * step(.0005, run); M = mix(M, vec3(.200, .225, .420), smoothstep(thin, thin * .5, best) * .75 * (1. - mist * .5)); mtone *= 1. - smoothstep(thin, thin * .5, best) * .6;
+  float thin = mix(.0050, .0016, share), lit = smoothstep(.0, .012, run - share) * step(.0005, run); M = mix(M, vec3(.200, .225, .420), smoothstep(thin, thin * .5, best) * .75 * (1. - mist * .5) * calm); mtone *= 1. - smoothstep(thin, thin * .5, best) * .6 * calm;
   M += vec3(1., .58, .24) * lit * (exp(-best / (.0050 - .0026 * share)) * .20 + exp(-best / .022) * .10) * (.6 + .8 * gully);
   sky = mix(sky, M, mcov); tone = mix(tone, mtone, mcov);
   { vec2 e = abs(p - vec2(${STAR[0].toFixed(3)}, ${STAR[1].toFixed(3)})); float k = uSkyB.w, st = max(smoothstep(6. * px, 1.5 * px, length(e)), max(smoothstep(34. * px * k, 0., e.x + e.y * 9.), smoothstep(34. * px * k, 0., e.y + e.x * 9.))); sky += vec3(1., .90, .66) * k * (st + exp(-length(e) * 42.) * .38); }
