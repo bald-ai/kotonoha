@@ -141,6 +141,8 @@ export class Play {
     ctx.interact({ id: 'dome', at: [AT.dome[0], AT.dome[1] + 0.4, AT.dome[2]], r: 0.5, stand: [AT.domeHer[0], UP, AT.domeHer[2]], touch: 'glass', when: () => this.hands && this.is('up'), not: high, use: () => this.dome() });
     // the ways
     ctx.interact({ id: 'exit', at: AT.exit, r: 0.9, stand: AT.exitHer, label: 'The path goes on', when: () => this.hands && this.is('calm'), use: () => this.leave() });
+    // the picture of the house ends where the line of the dolls begins: whoever goes there takes the wide one along
+    ctx.zone([[-11.6, 1.5], [WEST, 1.5], [WEST, 5.6], [-11.6, 5.6]], { enter: () => { if (this.hands && this.home === 'house') void ctx.cam.play('main', 1.6); }, leave: () => { if (this.hands && this.home === 'house' && !this.valley.near) void ctx.cam.play('house', 1.6); } });
     ctx.zone([[9.7, 1.4], [10.8, 1.4], [10.8, 5.2], [9.7, 5.2]], { enter: () => { if (this.hands && this.is('on') && !this.valley.near && !ctx.app.using) void this.leave(); } });
     ctx.interact({ id: 'road', at: AT.road, r: 1.3, stand: AT.exitHer, quiet: true, pointer: true, priority: -0.3, label: 'The path goes on', when: () => this.hands && this.is('on'), not: none, use: () => this.leave() });
     ctx.interact({ id: 'back', at: [AT.back[0], 0.95, AT.back[2]], r: 0.42, stand: AT.backHer, label: 'The way back', when: () => this.hands && !this.is('on'), not: 'not.2-e.back', use: () => { void g.turnBack(); } });
@@ -149,7 +151,7 @@ export class Play {
 
   // ═══════════════════════════════════════════════════════════════ begin, or go on
   async start(): Promise<void> {
-    const { ctx } = this; ctx.own({ dispose: () => { for (const l of ['rain', 'wind', 'fire', 'crickets'] as const) audio.loop(l, 0); audio.hush(1, 0.2); } }); this.restore(); audio.layers(this.right, 8); audio.mood(this.is('on') ? 'clear' : 'storm'); ctx.on('word:named', () => { audio.layers(this.right, 8); }); /* the players are the dolls, not the words */ ctx.cam.cut(this.home); await ctx.opened; if (this.step === 'dolls' && !this.is('came')) await this.arrive(); this.free();
+    const { ctx } = this; ctx.own({ dispose: () => { for (const l of ['rain', 'wind', 'fire', 'crickets'] as const) audio.loop(l, 0); audio.hush(1, 0.2); } }); this.restore(); audio.layers(this.right, 8); audio.mood(this.is('on') ? 'clear' : 'storm'); ctx.on('word:named', () => { audio.layers(this.right, 8); }); /* the players are the dolls, not the words */ ctx.cam.cut(this.home === 'house' && this.her.pos.x < WEST ? 'main' : this.home); await ctx.opened; if (this.step === 'dolls' && !this.is('came')) await this.arrive(); this.free();
     ctx.every(1, () => this.pulse());
   }
   private free(): void { this.hands = true; this.busy = false; this.g.progress(); }
@@ -302,13 +304,13 @@ export class Play {
   private async greet(): Promise<void> { const { ctx, goro } = this; void this.her.play('bow'); void goro.play('nod'); audio.sfx('say', { who: 'child', pitch: 7, gain: 0.5 }); void ctx.tween(0.8, (k) => { goro.charge = 0.35 + 0.6 * Math.sin(k * Math.PI); }); await this.say('girl', this.is('tail') ? 'd5.sweet' : 'd5.cat', 1.6); }
 
   // ═══════════════════════════════════════════════════════════════ 5: a tail with a plug
-  private async takeHook(): Promise<void> { const { ctx, g } = this; void this.her.play('take'); await ctx.wait(0.9); audio.sfx('found' as never); audio.sfx('clank', { gain: 0.4, pitch: 7 }); this.hook.visible = false; g.take({ id: TAIL, glyph: TAIL, here: true }, [AT.hook[0], AT.hook[1] + 0.3, AT.hook[2]]); void g.tell('d5.hook'); await ctx.wait(0.3); }
+  private async takeHook(): Promise<void> { const { ctx, g } = this; void this.her.play('take'); await ctx.wait(0.9); audio.sfx('clank', { gain: 0.4, pitch: 7 }); this.hook.visible = false; g.take({ id: TAIL, glyph: TAIL, here: true }, [AT.hook[0], AT.hook[1] + 0.3, AT.hook[2]]); void g.tell('d5.hook'); await ctx.wait(0.3); }
   private async tie(): Promise<void> {
     const { ctx, g, cat } = this; if (this.is('tail')) return; this.busy = true; this.hands = false; await ctx.cutscene(async () => {
       void ctx.cam.play('bed', 1.0); const p = cat.pos, { at, k } = g.nearer([p.x, p.y + 0.35, p.z + 0.3]), size = 1.15 * k, q = ctx.cam.cam.quaternion.setFromRotationMatrix(ctx.cam.cam.matrixWorld), fade = g.patch(at, size, 2.2); audio.sfx('fuse'); fade(await ink.fuse(ctx, { parts: ['雷', TAIL], result: '電', place: { position: at, size, rotation: [q.x, q.y, q.z, q.w] }, seats: [{ x: 0.42, y: 0.45, size: 0.9 }, { x: 0.95, y: 0.85, size: 0.5 }] })); cat.nap = 0; cat.poke(1.2); audio.sfx('zap'); audio.sfx('thunder', { pitch: 24, gain: 0.6, delay: 0.2 }); g.confirm('電', 'cat', { at: [p.x, p.y + 1.1, p.z + 0.4] }); g.take('電', [p.x, p.y, p.z]); this.tail.plug.visible = true; void ctx.cam.play('room', 1.8); for (let i = 0; i < 4; i++) audio.sfx('zap', { gain: 0.3, pitch: 2 + i * 3, delay: 0.1 + i * 0.36 }); await ctx.tween(1.6, (e) => { this.grown = e; }, ease.back); audio.sfx('tok'); await ctx.wait(0.6);
     }, { skip: true }); this.grown = 1; this.tail.plug.visible = true; cat.nap = 1; game.bag.remove(TAIL); g.mark('tail'); void ctx.cam.play('house', 1.4); this.free();
   }
-  private async takePlug(): Promise<void> { const { ctx, her } = this; await her.walkTo([this.rest[0] - 0.55, UP, this.rest[2]], { face: this.rest }); void her.play('take'); await ctx.wait(0.75); this.carrying = true; audio.sfx('click'); this.g.progress(); }
+  private async takePlug(): Promise<void> { const { ctx, her } = this; if (!(await her.walkTo([this.rest[0] - 0.55, UP, this.rest[2]], { face: this.rest })) || this.step !== 'plug') return; void her.play('take'); await ctx.wait(0.75); this.carrying = true; audio.sfx('click'); this.g.progress(); }
   private async socket(): Promise<void> {
     const { ctx, g, her } = this; if (this.is('plug')) { audio.sfx('zap', { gain: 0.4 }); fx?.sparkle(this.sock, { n: 6, size: 0.4, quiet: true }); await ctx.wait(0.4); return; } if (!this.is('tail') || !this.carrying) { void her.play('peek'); audio.sfx('zap', { gain: 0.35, pitch: 7 }); await ctx.wait(0.5); if (this.is('tail')) { fx?.sparkle([this.plugAt.x, this.plugAt.y, this.plugAt.z + 0.1], { n: 10, size: 0.5 }); audio.sfx('sparkle', { gain: 0.5 }); } void g.tell('d5.socket'); await ctx.wait(0.8); return; }
     this.busy = true; this.hands = false; await ctx.cutscene(async () => {
@@ -341,7 +343,7 @@ export class Play {
   /** で. One second. Then the house takes a deep breath. */
   private async light(): Promise<void> {
     const { ctx, g, sky } = this; this.roof.set(0, 'で'); this.roof.knock(0, 0.8); g.mark('on'); await ctx.cutscene(async () => {
-      audio.hush(0, 0.25); g.confirm('でんき', 'roof', { at: [AT.sign[1], AT.signY + 1.3, AT.signZ] }); await ctx.wait(1.3); audio.sfx('breathe', { pitch: -7 }); this.cat.nap = 0; for (let i = 0; i < 3; i++) this.roof.knock(i, 0.7); await ctx.wait(0.9); audio.hush(1, 0.6);
+      audio.hush(0, 0.25); g.confirm('てんき', 'roof', { quiet: true }); g.confirm('でんき', 'roof', { at: [AT.sign[1], AT.signY + 1.3, AT.signZ] }); await ctx.wait(1.3); audio.sfx('breathe', { pitch: -7 }); this.cat.nap = 0; for (let i = 0; i < 3; i++) this.roof.knock(i, 0.7); await ctx.wait(0.9); audio.hush(1, 0.6);
       audio.sfx('light'); audio.sfx('flood', { delay: 0.1 }); void ctx.tween(0.5, (k) => { this.live = k; this.roomLight = k; }); void ctx.name('でんき', [2, UP + 1.5, 1], { seconds: 2.4, reach: 30 }); void ctx.mood.to(LIT, 3); void this.goro.play('joy'); void this.her.play('delight'); this.cat.nap = 1; await ctx.wait(0.8); audio.mood('clear');
       // lamp by lamp, round the first bend, faster, over the trees, until the last one is a star
       void ctx.cam.play('line', 4.2); await ctx.wait(0.5); audio.cue('lampline'); await ctx.tween(9.0, (k) => { sky.run = Math.max(0.001, Math.pow(k, 1.45)); }, ease.linear); audio.sfx('rin', { pitch: 12, far: 0.9, gain: 0.8 }); await ctx.tween(0.9, (k) => { sky.star = k; }, ease.back); g.keep('line', 'd5line'); await ctx.wait(1.8);
@@ -372,7 +374,7 @@ export class Play {
     const cat = g.receiver({ id: 'cat', at: { pos: this.cat.pos }, r: 0.52, stand: [AT.bedHer[0], AT.bedHer[2]], name: 'small thunder', when: () => this.hands && this.step === 'tail', take: async (item) => { if (item === TAIL) { await this.tie(); return true; } this.cat.poke(); audio.sfx('thunder', { pitch: 24, gain: 0.6 }); return false; } });
     g.hint({ id: 'tail', open: () => this.hands && this.step === 'tail' && g.has(TAIL), about: { verb: 'join', needs: '雷 + a hook', kanji: '電 is 雷 with a tail', funny: 'the tail has a plug' }, look: () => ({ at: { pos: this.cat.pos }, thing: 'small thunder' }), think: () => ({ a: [AT.picture[0], AT.picture[1] + 0.1, AT.picture[2]], aName: 'cat in her drawing', b: { pos: this.cat.pos }, bName: 'cat in her lap' }), sign: () => TAIL, show: async () => { await g.bring(cat, TAIL); } });
     g.hint({ id: 'plug', open: open('plug'), about: { verb: 'connect', needs: '電', kanji: 'the same sign on the post', funny: 'the tail gets longer and longer' }, look: () => (this.carrying ? { at: AT.socket, thing: 'two holes on the post' } : { at: { pos: this.plugAt }, thing: 'plug at the end of the tail' }), think: () => ({ a: { pos: this.plugAt }, aName: 'plug', b: AT.socket, bName: 'post with the blue plate' }), show: () => this.use(this.carrying ? 'socket' : 'plug') });
-    g.hint({ id: 'sign', open: open('sign'), about: { verb: 'compare', needs: 'てんき / でんき', kanji: '電 is read でん', funny: 'the house sneezes' }, look: () => ({ at: [AT.sign[0], AT.signY, AT.signZ], thing: 'first sign on the roof' }), think: () => ({ a: [AT.plate[0], AT.plate[1] - 0.4, AT.plate[2]], aName: 'small word on the blue plate', b: [AT.sign[0], AT.signY, AT.signZ], bName: 'big word on the roof' }), act: (n: 1 | 2) => { void g.fox.do(n === 1 ? 'point' as never : 'shake'); return true; }, show: () => this.use('roof:0') });
+    g.hint({ id: 'sign', open: open('sign'), about: { verb: 'compare', needs: 'てんき / でんき', kanji: '電 is read でん', funny: 'the house sneezes' }, look: () => ({ at: [AT.sign[0], AT.signY, AT.signZ], thing: 'first sign on the roof' }), think: () => ({ a: [AT.plate[0], AT.plate[1] - 0.4, AT.plate[2]], aName: 'small word on the blue plate', b: [AT.sign[0], AT.signY, AT.signZ], bName: 'big word on the roof' }), act: (n: 1 | 2) => { g.fox.look(n === 1 ? [AT.sign[0], AT.signY, AT.signZ] : [AT.plate[0], AT.plate[1], AT.plate[2]]); void g.fox.do(n === 1 ? 'nod' : 'shake'); return true; }, show: () => this.use('roof:0') });
     g.hint({ id: 'valley0', open: () => this.hands && this.step === 'toy' && !this.is('dome'), look: () => ({ at: [AT.dome[0], AT.dome[1] + 0.3, AT.dome[2]], thing: 'glass dome on the low table' }), show: () => this.use('dome') }); g.hint({ id: 'way', open: () => this.hands && this.step === 'toy' && !this.valley.near, look: () => ({ at: AT.exit, thing: 'road with the lamps' }), show: () => this.use('exit') });
   }
   private use(id: string): void { const i = this.ctx.items.get(id); if (i) void this.ctx.app.use(i); }
@@ -394,4 +396,6 @@ export class Play {
   }
   private readonly seen = new Float32Array(12); private dimmed = 0;
 }
+/** Left of this she is not in the picture `house`. */
+const WEST = -6.9;
 const TAU2 = Math.PI * 2, A3: [number, number, number] = [0, 0, 0], B3: [number, number, number] = [0, 0, 0];
