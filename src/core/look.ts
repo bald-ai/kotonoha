@@ -323,7 +323,7 @@ void main() {
   } else if (kind == 15) {                                                         // cloud bands: left as paper, gold leaf when named
     vec2 q = W.xy * vec2(1.55, 1.75) * 28. / dep, c = floor(q), f = fract(q); float r = fract(sin(dot(c, vec2(12.98, 78.2))) * 437.5), seam = 1. - smoothstep(.0, .07, min(min(f.x, 1. - f.x), min(f.y, 1. - f.y)));
     C = mix(vec3(.80, .58, .22), vec3(.99, .86, .50), .18 + .72 * r + .6 * (nf.r - .5)); C = mix(C, vec3(.66, .44, .18), seam * .55 * step(.25, r));
-    C = mix(vec3(1.), C, smoothstep(.2, .55, .6 + (nz.r - .5) * .45)); t = .2; ink = 0.; fog *= .35; C = mix(C, mix(vec3(.60, .63, .68) * (.78 + .36 * r), vec3(.40, .43, .50), seam * .6), uNight.x); line *= 1.15;
+    C = mix(vec3(1.), C, smoothstep(.2, .55, .6 + (nz.r - .5) * .45)); t = .2; ink = 0.; fog *= .35; C = mix(C, mix(uLowC, vec3(.74, .80, .92), .42) * (.90 + .34 * (nz.r - .5) + .10 * step(.86, r) * (1. - seam)), uNight.x); line *= mix(1.15, .7, uNight.x);      // by night no leaf (whole squares of silver looked like tiles), but a band of mist, and here and there a flake of silver in it
   } else if (kind == 3) { lum = (.92 + .3 * (nf.r - .5)) * ao; C = mix(vec3(.97, .90, .74), C, .5); t = .3; ink = .03; }     // lit paper
   else if (kind == 17) {                                                           // straw: coils and spokes
     float r = abs(fract(uv.y * 11.) - .5) * 2., s = abs(fract(uv.x * 46. + floor(uv.y * 11.) * .5) - .5) * 2.; extra = (smoothstep(.78, .95, r) * .18 + smoothstep(.80, .96, s) * .10) * smoothstep(8., 46., 900. / dep); C *= .95 + .12 * nf.g;
