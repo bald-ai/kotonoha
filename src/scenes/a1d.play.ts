@@ -94,7 +94,7 @@ export class Play {
     ];
   }
   /** Could what she holds go there? */
-  private fits(h: Hollow): boolean { return this.L.where[h.takes] === 'hand' && !this.show && !(h.id === 'sky' && this.dogUp()) && !(h.id !== 'ice' && h.takes === 'dot' && this.line === 'sky'); }
+  private fits(h: Hollow): boolean { return (!h.when || h.when()) /* a place that cannot be seen yet takes no clicks: 十 lay over the golden line of 二 */ && this.L.where[h.takes] === 'hand' && !this.show && !(h.id === 'sky' && this.dogUp()) && !(h.id !== 'ice' && h.takes === 'dot' && this.line === 'sky'); }
   private dogUp(): boolean { return this.dot === 'ear' || this.mode !== 'home'; }
 
   // ───────────────────────────────────────────────────────────── what the signs do
