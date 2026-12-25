@@ -352,7 +352,7 @@ export class Play {
     if (this.is('top') && !this.toyed) this.ride.arrive(false);
   }
   /** After a reload in the middle of something: go on where it stopped. */
-  async resume(): Promise<void> { if (this.toyed) { if (this.is('ring')) { this.ctx.cam.cut('crest'); await this.ctx.wait(1.6); await this.ctx.cam.play('main', 4.2); } void this.g.tell('d3.again'); return; } if (this.up) { if (this.is('far') && this.her.pos.x > TOP.x + 8.4) { await this.ctx.wait(3); await this.goodbye(); } return; } if (this.train.at(-1) === 'soup' && !this.is('alone')) await this.run(() => this.alone()); else if (whole(this.train) && !this.is('all')) await this.run(() => this.everybody()); else if (this.low && !this.is('all')) await this.run(() => this.after()); }
+  async resume(): Promise<void> { if (this.toyed) { if (this.is('ring')) { audio.mood('ring'); this.ctx.cam.cut('crest'); await this.ctx.wait(1.6); await this.ctx.cam.play('main', 4.2); } void this.g.tell('d3.again'); return; } if (this.up) { if (this.is('far') && this.her.pos.x > TOP.x + 8.4) { await this.ctx.wait(3); await this.goodbye(); } return; } if (this.train.at(-1) === 'soup' && !this.is('alone')) await this.run(() => this.alone()); else if (whole(this.train) && !this.is('all')) await this.run(() => this.everybody()); else if (this.low && !this.is('all')) await this.run(() => this.after()); }
 
   // ───────────────────────────────────────────────────────── the fox
 

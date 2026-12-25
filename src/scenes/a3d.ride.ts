@@ -93,7 +93,7 @@ export class Ride {
   // ───────────────────────────────────────────────────────── the top
 
   arrive(live: boolean): void {
-    const { p, ctx } = this, e = p.engine; audio.mood('wait'); p.up = true; p.mark('top'); p.shift = 0; p.track = UP; p.wire.hide(); this.brushed = p.g.num('brushed'); this.heap(); p.settle(); ctx.cam.floorY = 0; e.effort = 0; e.mood('hope'); e.face = 2.7; ctx.mood.set({ wind: 0.08, snowfall: 0.35 }); this.dawn(); this.beam(0); p.her.nav = ctx.nav; p.g.fox.body.nav = ctx.nav; p.her.settle('stand'); p.her.lookAt(null);
+    const { p, ctx } = this, e = p.engine; audio.mood(p.is('ring') ? 'ring' : 'wait'); p.up = true; p.mark('top'); p.shift = 0; p.track = UP; p.wire.hide(); this.brushed = p.g.num('brushed'); this.heap(); p.settle(); ctx.cam.floorY = 0; e.effort = 0; e.mood('hope'); e.face = 2.7; ctx.mood.set({ wind: 0.08, snowfall: 0.35 }); this.dawn(); this.beam(0); p.her.nav = ctx.nav; p.g.fox.body.nav = ctx.nav; p.her.settle('stand'); p.her.lookAt(null);
     if (live) { p.her.place([TOP.x + 1.0, 0, 3.0], 1); p.her.scarf.reset(); p.g.fox.show([TOP.x + 1.8, 0, 3.4]); p.g.fox.follow(); p.g.progress(); } p.beru.place([TOP.x - 5.5, 0, 2.7], 0.5); p.beru.settle('stand'); ctx.cam.target = p.her; ctx.cam.cut('top'); if (p.is('far')) this.restoreFar(); p.ring.settle();
   }
   /** The sky at the top: the last stars, and the first light behind the third mountain. */
