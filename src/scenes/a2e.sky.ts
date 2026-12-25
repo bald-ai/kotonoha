@@ -61,7 +61,7 @@ void main() {
   // holes: round, with a torn edge that shines where the light comes in
   float open = -1.; vec3 glint = vec3(0.); float rim = 0.;
   for (int i = 0; i < ${DOLLS}; i++) { vec4 h = uHole[i]; if (h.z < .001) continue; vec2 d = (p - h.xy) * vec2(1., 1.06); float r = length(d) + (nf.g - .5) * .010 + (nz.b - .5) * .012, o = h.z * .0205 * (1. + .25 * h.w) - r; open = max(open, o); rim = max(rim, smoothstep(.0100, .0, abs(o + .002)) * min(1., h.z * 2.));
-    vec2 e = abs(p - h.xy - vec2(.004, .006) * (h.w * 4. - 2.)); float st = max(smoothstep(4.6 * px, 1.2 * px, length(e)), max(smoothstep(22. * px, 0., e.x + e.y * 7.), smoothstep(22. * px, 0., e.y + e.x * 7.))); glint += vec3(1., .95, .80) * st * smoothstep(.45, .9, h.z) * (.85 + .15 * sin(uTime * 2. + h.w * 40.)); }
+    vec2 e = abs(p - h.xy - vec2(.004, .006) * (h.w * 4. - 2.)); float st = max(smoothstep(4.6 * px, 1.2 * px, length(e)), max(smoothstep(22. * px, 0., e.x + e.y * 7.), smoothstep(22. * px, 0., e.y + e.x * 7.))); glint += vec3(1., .95, .80) * (st * 1.35 + exp(-length(p - h.xy - vec2(.004, .006) * (h.w * 4. - 2.)) * 130.) * .28) * smoothstep(.45, .9, h.z) * (.85 + .15 * sin(uTime * 2. + h.w * 40.)); }
   // when all of them are open the sky tears from there, and only his own cloud stays: a tower far away on the left, where he works
   vec2 tq = p - vec2(-.268, .085); float tower = .150 - length(tq * vec2(.92, 1.0 + .7 * step(tq.y, 0.))) + (body - .5) * .24 + (b - .5) * .10; float left = smoothstep(-.02, .03, tower) * smoothstep(-.10, .00, p.y + .06);
   float torn = calm * 1.9 - .45 - body * .9 - abs(p.x + .16) * .55; float hole = max(open, calm > .002 ? torn * .06 : -1.);

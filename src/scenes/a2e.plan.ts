@@ -25,7 +25,7 @@ export const SHOTS = {
   plug: { look: [6.0, 2.35, 1.0], yaw: 0, pitch: 7, fov: 24, frame: [8.2, 4.6], parallax: 0.4, tall: { look: [6.0, 2.9, 1.0], frame: [5.4, 8.2] } },
   /** The picture for the wall: the house below, and the light that runs up the mountain until it is a star. */
   line: { look: [6.2, 9.0, -6], yaw: 0, pitch: -5, fov: 28, frame: [32, 18], parallax: 0.5, tall: { look: [6.4, 11.4, -6], frame: [17, 26] } },
-  dome: { look: [1.95, 3.655, -0.37], yaw: 0, pitch: 15, fov: 22, frame: [1.62, 0.911], parallax: 0.12, near: false, tall: { frame: [1.58, 2.4] } },
+  dome: { look: [1.95, 3.67, -0.37], yaw: 0, pitch: 14, fov: 22, frame: [1.58, 0.889], parallax: 0.12, near: false, tall: { frame: [1.58, 2.4] } },
 } satisfies Record<string, Shot> & { main: Shot };
 export type ShotName = keyof typeof SHOTS;
 
@@ -45,7 +45,7 @@ export const AT = {
   scroll: [-5.45, 0, 0.45] as V3, curl: [-6.55, 0.02, 2.45] as V3, broom: [-5.6, 0.02, 2.7] as V3, frog: [2.9, 0, 2.95] as V3,
   /** where the cloud lies down for her */ lies: [-0.7, 0, 2.95] as V3, land: [0.25, UP, 1.05] as V3, ladder: [0.35, 0, 1.72] as V3, foot: [0.35, 0, 2.35] as V3, top: [0.35, UP, 1.05] as V3,
   drum: [0.0, UP, -1.75] as V3, drumHer: [0.75, UP, -0.45] as V3, window: [1.95, 4.75, HOUSE.back] as V3, picture: [3.42, 4.92, HOUSE.back + 0.05] as V3,
-  bed: [3.72, UP, -1.75] as V3, lap: [4.20, UP + 0.60, -0.92] as V3, /** where she sits, and how high */ sit: [4.22, UP + 0.50, -1.42] as V3, /** the floor in front of the bed */ bedHer: [3.25, UP, -0.15] as V3, hook: [3.55, UP + 0.03, 0.72] as V3, lamp: [2.62, 5.36, -0.95] as V3,
+  bed: [3.72, UP, -1.75] as V3, lap: [4.20, UP + 0.60, -0.92] as V3, /** where she sits, and how high */ sit: [4.22, UP + 0.50, -1.42] as V3, /** the floor in front of the bed */ bedHer: [3.25, UP, -0.15] as V3, hook: [3.55, UP + 0.03, 0.72] as V3, lamp: [2.62, 5.36, -0.95] as V3, /** paper lamp on the chest beside the bed: it burns as soon as the room is quiet */ candle: [2.28, UP + 0.58, -2.66] as V3,
   dome: [1.95, UP + 0.34, -0.62] as V3, domeHer: [1.05, UP, 0.15] as V3,
   /** three boards on the roof, x of each */ sign: [0.42, 1.92, 3.42] as const, signY: 7.12, signZ: 1.0, signSize: 1.12, roofFox: [-1.05, 6.72, 0.85] as V3,
   socket: [7.25, 1.32, 1.35] as V3, socketHer: [6.65, 2.45] as V2, plate: [7.25, 2.62, 1.32] as V3, poles: [7.25, 0, 1.15] as V3,
