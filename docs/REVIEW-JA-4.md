@@ -10,19 +10,19 @@ The measure: natural before textbook, and simple enough for a beginner.
 |---|---|---|---|---|
 | オハヨウ！ | ohayou! | Morning! | a3d, the three who wait for the sun | ok. Short and friendly, as people say it who have sat up all night together |
 | アーア… | aaa… | Oh well… | a3d, the passenger who has ended on ン himself | ok. Exactly the sound one makes |
-| ナラ | nara | an oak | a3d, two lamps round the neck of the deer at the top | ok, and a beautiful find. 楢, trees are written in katakana, so the rules of しりとり allow it; it sounds like 奈良, where the deer bow. Counted: ライト トイレ … ンジャメナ ナラ and again ライト is one ring of 26 signs without a gap. Its row in `words.ts` is *mine* |
+| ナラ | nara | an oak | a3d, two lamps round the neck of the deer at the top | ok, and a beautiful find. 楢, trees are written in katakana, so the rules of しりとり allow it; it sounds like 奈良, where the deer bow. Counted: ライト トイレ … ンジャメナ ナラ and again ライト is one ring of 26 signs without a gap. Its row in `words.ts` is by me: ok, second reader 03:33 |
 | any word of the game with ？ | | "…?" | a3d, a string that does not fit | ok, a real way of being puzzled |
 | 上 下 | ue, shita | up, down | a3d, post at the top | ok |
 | 太 | futo(i), tai | thick, fat | a1d, 大 with the dot between its legs | ok, story and note are true. Its stroke record was missing: added |
-| 十 | too, juu | ten | a1d, 一 with the line standing through it | *mine*: the row in `kanji.ts` was missing, she would have seen ten stones and no word |
+| 十 | too, juu | ten | a1d, 一 with the line standing through it | ok, second reader 03:33. The row in `kanji.ts` was missing (she would have seen ten stones and no word), written by me |
 | 日→目 日→田 大→天 大→太 大→犬 木→本 水→氷 一→二→三 | not spoken | sun: eye, field · big: sky, fat, dog · tree: book · water: ice · one, two, three | a1d | ok. It never says that 目 "comes from" 日, and that is right |
 | 大 in fire, then 犬 (order 大 一 丿 乀, then the dot) | not spoken | big, dog | a1d, the hill | ok, the order of writing. Autumn is right for such fires by the old calendar |
 | 石が たたきます。 子が おどります。 モカが のみます。 ねこが 休みます。 がまが わらいます。 日が 見ます。 | ishi ga tatakimasu · ko ga odorimasu · moka ga nomimasu · neko ga yasumimasu · gama ga waraimasu · hi ga mimasu | the stone drums · the child dances · Moka drinks · the cat rests · Gama laughs · the day keeper looks | a4d, wishes at the table | ok. 石 子 日 are what these three have been called since Act I |
 | かちが たべました。 やかんが 開けました。 | kachi ga tabemashita · yakan ga akemashita | It was Kachi who ate it. It was the kettle who opened it. | a4d, wishes | ok, and が is just right here: it names the culprit |
-| チカは 言いません。 月は のみません。 | chika wa iimasen · tsuki wa nomimasen | Chika does not say it. The night keeper does not drink. | a4d, wishes | was チカが, 月が: stiff. All sentences with ません now have は. *mine* (`till.ts`) |
+| チカは 言いません。 月は のみません。 | chika wa iimasen · tsuki wa nomimasen | Chika does not say it. The night keeper does not drink. | a4d, wishes | was チカが, 月が: stiff. All sentences with ません now have は (`till.ts`, by me). ok, second reader 03:33 |
 | みんなで うたいましょう。 | minna de utaimashou | Let's all sing. | a4d, last wish | ok |
 | 枚 本 羽 杯 匹 人 台 冊 足 頭 | mai hon wa hai hiki nin dai satsu soku tou | flat · long · birds, rabbits · cups · small animals · people · machines · books · pairs of shoes · big animals | a3c, stamps | ok as used; the table `counting.ts` is signed by the second reader |
-| はれ (on every doll) · てんき → でんき, on the way てんぎ · ごろごろ · 雨 + 云 ヨ 下 田 = 雲 雪 雫 雷, with the hook 電 · ゆき | hare · tenki, denki, tengi · gorogoro · kumo yuki shizuku kaminari den · yuki | clear sky · weather, electricity, no word · thunder rolling, a cat purring · cloud, snow, drop, thunder, electricity · snow | a2e, being built | ok |
+| はれ (on every doll) · てんき → でんき, on the way てんぎ · ごろごろ · 雨 + 云 ヨ 下 田 = 雲 雪 雫 雷, with the hook 電 · ゆき | hare · tenki, denki, tengi · gorogoro · kumo yuki shizuku kaminari den · yuki | clear sky · weather, electricity, no word · thunder rolling, a cat purring · cloud, snow, drop, thunder, electricity · snow | a2e, being built | ok. 電 stands over でんき on the plate: both are right, 電 alone is でん |
 | words as keys only (眠 魚 食 休日 and others) | | | feel, what a word does to a thing | ok, nothing of it is shown or spoken. The fox's cold: *told*, see below |
 
 ## Corrected or told
