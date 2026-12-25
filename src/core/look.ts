@@ -540,8 +540,8 @@ void main() {
   // the sheet itself: paint and line stop short of the edge. This edge belongs to the screen, it does not move.
   if (uMargin > 0.) {
     vec2 ed = min(S0, vec2(uAspect, 1.) * 900. - S0); float e = min(ed.x, ed.y) - uMargin + (pap.g - .5) * uMargin * 1.5 + (nz.r - .5) * uMargin * .8;
-    float dim = 0.; if (e < 1.5 && uNight.x > 0.) { for (int i = 0; i < 6; i++) dim += dot(textureLod(tA, vec2(.18 + .32 * float(i % 3), .32 + .38 * float(i / 3)) * uUse, 5.).rgb, vec3(.05, .10, .0167)); dim = uNight.x * .55 * smoothstep(.72, .50, dim); }      // at night the bare rim is as dark as the picture is as a whole: one frame, not a patch of white beside everything that has no name yet
-    vec3 sheet = mix(uPaper, vec3(.50, .55, .66), dim) * (1. + gr * .06); col = mix(sheet, col * (1. - .22 * exp(-max(e, 0.) / 5.)), smoothstep(-.8, 1.4, e));
+    float dim = uAllNamed; if (e < 1.5 && uNight.x > 0. && dim < .5) { for (int i = 0; i < 24; i++) dim += smoothstep(.46, .54, textureLod(tE, vec2(.10 + .16 * float(i % 6), .14 + .24 * float(i / 6)) * uUse, 0.).a) / 24.; dim = smoothstep(.12, .50, dim); }      // at night the bare rim is as dark as the picture is as a whole (24 looks at what has a name already): one frame, no patch of white beside everything that has none yet
+    vec3 sheet = mix(uPaper, vec3(.50, .55, .66), uNight.x * .55 * dim) * (1. + gr * .06); col = mix(sheet, col * (1. - .22 * exp(-max(e, 0.) / 5.)), smoothstep(-.8, 1.4, e));
   }
   o = vec4(col, 1.);
 }`;
