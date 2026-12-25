@@ -37,7 +37,8 @@ const why = (n: Not): Why | null => (n === null || n === undefined || typeof n =
 /** What a click there would get: for tools/silent.mjs. */
 export interface Answer { id: string; kind: 'line' | 'own' | 'usual'; say?: StrId }
 
-export function installAsleep(app: App, game: Game): (x: number, y: number) => Answer | null {
+export interface Asleep { /** What a click there would get. */ answer(x: number, y: number): Answer | null; /** A remark beside the story, by the same rules: not while anybody else is telling something, and none twice. */ remark(say: StrId | readonly StrId[]): boolean }
+export function installAsleep(app: App, game: Game): Asleep {
   const heard = new Map<StrId, number>(); let last: StrId | null = null, n = 0, seen = '', times = 0, at = -99;
 
   /** What it says itself, or what answers.ts says for it. undefined = nothing special. */
@@ -70,6 +71,8 @@ export function installAsleep(app: App, game: Game): (x: number, y: number) => A
     return null;
   };
 
+  const remark = (w: Why | null): boolean => { const s = w && !game.telling && !app.ctx?.only && !app.input.holds('cutscene') ? line(w) : null; if (!s) return false; heard.set(s, app.time); last = s; game.aside(str(s)); return true; };
+
   app.onAsleep = (x, y) => {
     const f = find(x, y), c = app.ctx; if (!f || !c) return false; const { i, not } = f, w = why(not), p = app.player as unknown as Body, fox = game.stage?.fox, me = ++n, to = { pos: f.at.clone(), eyeLevel: 0 };
     app.using = null; times = i.id === seen && app.time - at < 14 ? times + 1 : 0; seen = i.id; at = app.time;
@@ -79,7 +82,7 @@ export function installAsleep(app: App, game: Game): (x: number, y: number) => A
     p.regard(to, 2.2); if (fox?.here && fox.mode !== 'sleep') fox.body.regard(to, 2.6);
     if (not === true) return true; // (it makes its own sound)
     audio.sfx('answer', { why: w?.why ?? 'no', pan: app.cam.project(to.pos.x, to.pos.y, to.pos.z, spot) ? Math.max(-1, Math.min(1, (spot.x / app.width) * 2 - 1)) * 0.7 : 0 });
-    const s = w && !game.telling && !c.only ? line(w) : null; if (s) { heard.set(s, app.time); last = s; game.aside(str(s)); }
+    remark(w);
     if (app.rooted || c.only) return true;
     void (async () => {
       const live = (): boolean => me === n && !c.gone && app.ctx === c && !app.using;
@@ -101,5 +104,5 @@ export function installAsleep(app: App, game: Game): (x: number, y: number) => A
   };
   // And the scenery: she turns to it by herself (App.walkTowards), the fox looks, too.
   bus.on('walk:click', (e) => { const f = game.stage?.fox, t = e.thing; if (t && f?.here && f.mode !== 'sleep') f.body.regard({ pos: new Vector3(t[0], t[1], t[2]), eyeLevel: 0 }, 1.6); });
-  return (x, y) => { const f = find(x, y); if (!f) return null; const w = why(f.not), say = w?.say ? (typeof w.say === 'string' ? w.say : w.say[0]) : undefined; return { id: f.i.id, kind: say ? 'line' : f.not === null || f.not === undefined ? 'usual' : 'own', ...(say ? { say } : {}) }; };
+  return { remark: (say) => remark({ say }), answer: (x, y) => { const f = find(x, y); if (!f) return null; const w = why(f.not), say = w?.say ? (typeof w.say === 'string' ? w.say : w.say[0]) : undefined; return { id: f.i.id, kind: say ? 'line' : f.not === null || f.not === undefined ? 'usual' : 'own', ...(say ? { say } : {}) }; } };
 }

@@ -50,6 +50,8 @@ not.2-4.way | There is no way across yet. He is still saying it.
 not.2-4.garden | First the sign. Then the gate. Then the garden.
 not.2-f.tube | The tube is empty. It would only cough.   # II-F, the big firework, before there is a word in it
 not.2-f.bucket | A bucket of water, next to the fireworks. Somebody has thought about this.
+not.3-1.dull | All of this works. The one it rings for is asleep.   # III-1, the switches, while the conductor sleeps
+not.3-1.smoke | There is a thin thread of smoke over her cap.
 not.3-2.switch | It has been pulled. It would like to stay that way.   # III-2, a big switch, when its street is lit
 not.3-2.switch2 | This one is for the upper street. Up there nobody is awake yet.
 not.3-2.parcel0 | These are for the upper street. The lower one comes first.

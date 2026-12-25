@@ -458,6 +458,8 @@ export class Stage {
   once(name: string, fn: () => void | Promise<void>): void { if (this.is(name)) return; this.mark(name); void fn(); }
   /** A line of the narrator (docs/STORY.md). Shown once, one after another, never in the way. */
   tell(id: StrId, o: { vars?: Record<string, string>; again?: boolean; hold?: number; high?: boolean } = {}): Promise<void> { return game.tell(id, o); }
+  /** A remark beside the story, said again after a while: several take turns. Silent while anybody else is telling something (asleep.ts). For the lines of docs/acts/answers.md. */
+  remark(...say: StrId[]): boolean { return game.asleep.remark(say); }
   private nudging = 0;
   /** First-time help with a small drawing; gone as soon as `until` is true. Not shown when it already is. */
   nudge(id: StrId, o: { draw?: 'walk' | 'keys' | 'click' | 'drag' | 'hold' | 'book' | 'hint'; at?: Where; until: () => boolean; after?: number; /** Once, and at most this long: for a remark that teaches nothing. Without it the help lies there for 20 s and comes back twice, 40 s later, while it is still needed. */ seconds?: number }): void {

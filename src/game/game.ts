@@ -20,7 +20,7 @@ import { Lexicon } from './lexicon';
 import { ALBUM } from './album';
 import { NullUi, type AlbumPage, type BookPlace, type GamePort, type JoinAnswer, type LeafView, type MapPlace, type MapView, type OldClimb, type SignView, type UiPort } from './ports';
 import { hasStr, str, strs, type StrId } from './strings';
-import { installAsleep } from './asleep';
+import { installAsleep, type Asleep } from './asleep';
 import { FoxMind } from './fox';
 import { installGreetings } from './greet';
 import { installSteps } from './steps';
@@ -61,11 +61,11 @@ export class Game implements GamePort {
   /** She was put back at her last checkpoint. */
   private returned = false;
 
-  /** What a click there would get from something that is asleep (tools/silent.mjs). */
-  readonly answerTo: ReturnType<typeof installAsleep>;
+  /** What is asleep answers (asleep.ts). For tools/silent.mjs, and for remarks of a place. */
+  readonly asleep: Asleep;
   constructor(readonly app: App) {
     app.addCompanion(this.foxMind.body);
-    installSteps(app, () => this.stage); installGreetings(app); installTouch(app); this.answerTo = installAsleep(app, this);
+    installSteps(app, () => this.stage); installGreetings(app); installTouch(app); this.asleep = installAsleep(app, this);
     app.onClick = (i, x, y) => this.stage?.click(i, x, y) ?? false;
     // After a reload, or behind the cover, she stands where she stood. Another entrance asked for by name wins.
     app.where = (id, spawn) => { const h = this.here; this.returned = h.at && h.scene === id && (!spawn || spawn === store.spawn); return this.returned ? h : null; };

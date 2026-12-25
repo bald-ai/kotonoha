@@ -90,7 +90,7 @@ async function page() {
     /** What looks as if one could click it and is asleep, and what a click there gets (tools/silent.mjs). wide: also the whole picture, point by point. */
     silence: (wide) => {
       const c = app.ctx, W = app.width, H = app.height, q = { x: 0, y: 0 }, o = app.player.pos.clone(), d = o.clone(), kinds = Object.fromEntries(Object.entries(m.KIND).map(([k, v]) => [v, k])), here = (i) => { if (i.on === undefined) return; i.on = i.active; };
-      const at = (x, y) => { const i = c.items.pick(x, y, app.cam, touch); if (i) return { how: 'awake', id: i.id }; const a = game.answerTo(x, y); if (a) return { how: a.kind, id: a.id, say: a.say }; const w = app.someone(x, y); if (w) return { how: 'somebody', id: w.name }; app.cam.ray(x, y, o, d); const h = m.strike(c, o, d); return h ? { how: 'knock', kind: kinds[h.kind], h } : { how: 'sky' }; };
+      const at = (x, y) => { const i = c.items.pick(x, y, app.cam, touch); if (i) return { how: 'awake', id: i.id }; const a = game.asleep.answer(x, y); if (a) return { how: a.kind, id: a.id, say: a.say }; const w = app.someone(x, y); if (w) return { how: 'somebody', id: w.name }; app.cam.ray(x, y, o, d); const h = m.strike(c, o, d); return h ? { how: 'knock', kind: kinds[h.kind], h } : { how: 'sky' }; };
       const items = [], locked = app.input.locked || !!c.only || app.rooted; for (const i of c.items.list) here(i);
       for (const i of c.items.list) {
         if (i.on || i.id === 'fox' || !app.cam.project(i.pos.x, i.pos.y, i.pos.z, q) || q.x < 0 || q.y < 0 || q.x > W || q.y > H) continue;

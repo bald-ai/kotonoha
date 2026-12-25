@@ -869,6 +869,8 @@ export const STRINGS = {
   "not.2-4.garden": "First the sign. Then the gate. Then the garden.",
   "not.2-f.tube": "The tube is empty. It would only cough.",
   "not.2-f.bucket": "A bucket of water, next to the fireworks. Somebody has thought about this.",
+  "not.3-1.dull": "All of this works. The one it rings for is asleep.",
+  "not.3-1.smoke": "There is a thin thread of smoke over her cap.",
   "not.3-2.switch": "It has been pulled. It would like to stay that way.",
   "not.3-2.switch2": "This one is for the upper street. Up there nobody is awake yet.",
   "not.3-2.parcel0": "These are for the upper street. The lower one comes first.",
