@@ -23,6 +23,9 @@ d1.big | He writes it every autumn, as big as he can. Nobody down there can read
 d1.lamp | On the river a small lamp stands still for a while. Then it goes on.
 d1.came | He only wanted somebody to look.
 d1.turn | It wants to turn round three times first. There is no room for that.
+d1.up | It is not quite asleep. There is something one can only see from up here.
+d1.row | Lamps. Down there somebody has found a very large field.
+d1.answer | An eye. It means: we have seen it.
 d1.book | It is full of very big things. The last page has been read most.
 goal.1-d.a | Get across the brook. The sign knows how many stones there are.
 goal.1-d.b | The stairs are one step short. So is their sign.
@@ -34,6 +37,7 @@ goal.1-d.g | The torch is cold. Light it.
 goal.1-d.h | The path goes on over there. You still have a dot.
 goal.1-d.i | The way is open. It is asleep. Walk softly.
 pic.d1hill.a | It was a hill all day.
+pic.d1eye.a | They had one line over.
 ```
 
 ## III-D · Nothing Begins with N (a3d)

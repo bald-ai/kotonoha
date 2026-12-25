@@ -41,7 +41,7 @@ export const AT = {
   /** From here she throws. */
   throw: [4.0, Y.ledge, -11.2],
   /** Over the paw and away. */
-  paw: [13.0, 3.0, -16.2], exit: [13.3, 3.2, -20.4],
+  paw: [13.0, 2.84, -16.2], exit: [13.3, 3.2, -20.4],
 } as const;
 
 /** The sign on the hill: 人, waiting for its line. A square of `size` metres in a plane that stands across the slope; the strokes are laid onto the hill from where one looks. */
@@ -68,6 +68,10 @@ export const SHOTS = {
   paw: { eye: [9.4, 8.9, -3.2], look: [12.6, 3.0, -17], fov: 48, parallax: 0.3, tall: { fov: 28 } },
   /** Down to the river: a lamp. */
   river: { eye: [-44, 8, -34], look: [-92, -13, -96], fov: 32, parallax: 0.2, tall: { fov: 18 } },
+  /** She stands on the paw, high above the gorge, and it looks at her with half an eye. */
+  lift: { eye: [-1.5, 10.4, -5.5], look: [11.2, 6.8, -20], fov: 50, parallax: 0.3, tall: { fov: 32 } },
+  /** From up there: a field by the river, and somebody has brought lamps. */
+  answer: { eye: [-44, 8, -34], look: [-97.6, -21.6, -87.2], fov: 22, parallax: 0.2, tall: { fov: 14 } },
   pine: { ...lens, fov: 26, look: [-12.4, 1.9, 0.6], pitch: 10, frame: [9.6, 5.4], parallax: 0.4, tall: { frame: [6, 10] } },
 } as const satisfies Record<string, Shot>;
 

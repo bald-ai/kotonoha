@@ -35,7 +35,7 @@ const LUMPS: readonly Lump[] = [
   BODY, { j: 'body', c: [-20.4, -0.6, -39.0], r: [8.8, 12.4, 8.6], wood: 0.34 }, { j: 'body', c: [9.0, -1.4, -40], r: [8.6, 11.0, 9.0], wood: 0.34 },
   { j: 'neck', c: [14.0, -0.8, -37.8], r: [7.4, 6.6, 6.8], yaw: YAW, wood: 0.38 }, { j: 'head', c: HEAD, r: [6.7, 6.2, 6.4], yaw: YAW, wood: 0.46 }, { j: 'head', c: on(6.4, -1.0, 0), r: [5.0, 2.45, 3.4], yaw: YAW, wood: 0.5, gold: true }, { j: 'head', c: on(2.6, -2.2, 3.6), r: [3.4, 3.0, 2.6], yaw: YAW, wood: 0.5, gold: true }, { j: 'head', c: on(2.6, -2.2, -3.6), r: [3.4, 3.0, 2.6], yaw: YAW, wood: 0.5, gold: true },
   { j: 'head', c: on(1.6, 3.2, 0), r: [4.3, 2.9, 4.6], yaw: YAW, wood: 0.5 }, { j: 'jaw', c: on(5.0, -4.2, 0), r: [4.1, 1.45, 2.8], yaw: YAW, wood: 0.4, gold: true },
-  { j: 'leg', c: [11.8, -2.2, -27], r: [3.1, 3.4, 8.2], wood: 0.4 }, { j: 'leg', c: [12.8, -0.2, -19.4], r: [2.7, 2.7, 6.2], wood: 0.34, gold: true }, { j: 'leg', c: [13.0, 0.35, -14.2], r: [2.9, 2.35, 3.0], wood: 0.42, gold: true },
+  { j: 'leg', c: [11.8, -2.2, -27], r: [3.1, 3.4, 8.2], wood: 0.4 }, { j: 'leg', c: [12.8, 0.22, -19.4], r: [2.7, 2.7, 6.2], wood: 0.34, gold: true }, { j: 'leg', c: [13.0, 0.62, -14.2], r: [2.9, 2.35, 3.0], wood: 0.42, gold: true },
   { j: 'body', c: [18.5, -7.0, -28.5], r: [8.0, 2.8, 3.0], yaw: YAW * 0.9, wood: 0.36 },
   { j: 'tail', c: [-28.0, -2.8, -37.5], r: [5.4, 3.5, 3.7], yaw: 0.5, wood: 0.4 }, { j: 'tail2', c: [-32.4, 1.0, -35.6], r: [3.9, 4.9, 3.8], yaw: 0.5, wood: 0.42 }, { j: 'tail2', c: [-31.0, 5.6, -35.0], r: [3.0, 3.4, 3.0], wood: 0.42, gold: true },
 ];
@@ -186,7 +186,7 @@ export class Fires {
 
 export class Hill {
   readonly body: Puppet<J>; readonly fires: Fires; readonly strokes: V2[][]; readonly dotAt: V2;
-  up = -0; turn = -0; ears = -0; yawn = -0; pant = -0; eyes = -0; wag = -0; bridge = -0; sniff = -0; tail = -0; heave = -0; awake = -0;
+  up = -0; turn = -0; ears = -0; yawn = -0; pant = -0; eyes = -0; wag = -0; bridge = -0; sniff = -0; lift = -0; tail = -0; heave = -0; awake = -0;
   /** The first stroke of 大, as a thing that lies on the slope. */
   readonly lie: Lie; readonly dot: Lie;
   /** How much the forest glows in the light of the fires. */
@@ -199,6 +199,8 @@ export class Hill {
     this.lie = { at: [m[0], (a[1] + b[1]) / 2, m[2]], quat: [0, 0, Math.sin(z), Math.cos(z)], len, wide: 1.15 }; this.dot = { at: d, quat: [0, 0, -0.38, 0.92], len: 1.5, wide: 1.0 };
     this.update(0);
   }
+  /** Where a point of the paw is now that it has been lifted. */
+  onPaw(at: V3, out: Vector3): Vector3 { return this.body.point('leg', at, out); }
   /** Counts its breaths. */
   get breaths(): number { return Math.floor(this.t / 6 + 0.25); }
   update(dt: number): void {
@@ -207,7 +209,7 @@ export class Hill {
     j.neck.rz = 0.62 * this.up + 0.006 * br; j.neck.ry = -0.95 * this.turn; j.neck.y = 5.4 * this.up;
     j.head.rz = -0.74 * this.up + 0.42 * this.yawn - 0.16 * this.sniff + 0.02 * Math.sin(t * 1.3) * this.up; j.head.ry = -0.32 * this.turn; j.head.rx = 0.05 * Math.sin(t * 0.9) * this.up;
     j.jaw.rz = -0.72 * this.yawn - (0.30 + 0.05 * Math.sin(t * 11)) * this.pant; const e = this.ears; j.earL.rx = -1.15 * (1 - e); j.earR.rx = 1.15 * (1 - e); j.earL.rz = 0.75 * (1 - e); j.earR.rz = 0.75 * (1 - e); j.earL.y = j.earR.y = -2.4 * (1 - e);
-    j.lids.y = 2.72 * this.eyes; j.lids.sy = 1 - 0.70 * this.eyes; j.lids.x = -2.1 * this.eyes; j.lids.z = -1.35 * this.eyes; j.leg.rx = 0.30 * (1 - this.bridge); j.leg.y = -0.8 * (1 - this.bridge);
+    j.lids.y = 2.72 * this.eyes; j.lids.sy = 1 - 0.70 * this.eyes; j.lids.x = -2.1 * this.eyes; j.lids.z = -1.35 * this.eyes; j.leg.rx = 0.30 * (1 - this.bridge) - 0.20 * this.lift; j.leg.y = -0.8 * (1 - this.bridge) + 0.5 * this.lift;
     const T = this.tail; j.tail.rz = -0.95 * T + 0.22 * Math.sin(t * 7) * this.wag; j.tail.ry = 0.15 * Math.sin(t * 7) * this.wag; j.tail.y = 7.5 * T; j.tail.x = 3.0 * T; j.tail.sx = 1 + 0.25 * T; j.tail2.rz = 0.55 * Math.sin(t * 7 - 0.7) * this.wag - 0.25 * (1 - this.awake); j.tail2.ry = 0.35 * Math.sin(t * 7 - 0.7) * this.wag;
     this.body.place(ZERO, 0, 1);
     // the fires sit on its flank and breathe with it

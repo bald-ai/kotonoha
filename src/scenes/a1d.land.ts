@@ -111,7 +111,7 @@ export async function buildLand(ctx: SceneCtx, w: Words): Promise<Things> {
   const way = {
     hop: nav.path([[HOPS.west[0], 0.03, HOPS.west[1]], [HOPS.a[0], HOPS.y, HOPS.a[1]], [HOPS.b[0], HOPS.y, HOPS.b[1]], [HOPS.east[0], 0.03, HOPS.east[1]]], 0.9),
     stairs: nav.path([[STAIRS.x, 0, STAIRS.z + 0.4], [STAIRS.x, STAIRS.rise, stepZ(0)], [STAIRS.x, STAIRS.rise * 2, stepZ(1)], [STAIRS.x, STAIRS.rise * 3, stepZ(2)], [STAIRS.x, Y.shop, -1.75]], 1.9),
-    paw: nav.path([[AT.paw[0], Y.ledge, -11.4], [AT.paw[0], Y.ledge + 0.1, -13.4], [AT.paw[0], 3.0, AT.paw[2]], [AT.exit[0], AT.exit[1], AT.exit[2]]], 1.7),
+    paw: nav.path([[AT.paw[0], Y.ledge, -11.4], [AT.paw[0], Y.ledge + 0.04, -13.4], [...AT.paw], [AT.exit[0], AT.exit[1], AT.exit[2]]], 1.7),
   };
   way.hop.on = way.stairs.on = way.paw.on = false;
   for (const [x, z, q] of [[AT.one[0], AT.one[2], 0.7], [AT.two[0], AT.two[2], 0.7], [AT.sun[0], AT.sun[2], 0.8], [AT.big[0], AT.big[2], 0.95], [AT.pine[0], AT.pine[2], 0.6], [AT.ice[0], AT.ice[2], 0.5], [AT.tree[0], AT.tree[2], 0.5], [AT.koishi[0][0], AT.koishi[0][2], 0.45], [AT.koishi[1][0], AT.koishi[1][2], 0.8]] as const) nav.block({ x, z, r: q });
