@@ -495,16 +495,25 @@ export class Trailhead {
       // beside him, not behind his stone
       const seat: [number, number] = [12.15, 4.9]; if (Math.hypot(her.pos.x - seat[0], her.pos.z - seat[1]) > 0.5) void her.walkTo(seat, { speed: 2.4 }).then(() => her.turnTo([AT.mile3[0], AT.mile3[2]]));
       her.lookAt(small); void ctx.cam.play('big', 1.7);
-      await ctx.wait(1.0);
+      await ctx.wait(1.0); await this.count();
       void small.play('大', { times: 3 }); audio.sfx('say', { who: 'stone', pitch: -4 });
       await ctx.wait(0.9);
       magic.dust([at[0], at[1] + 0.02, at[2]], 'ground', { n: 7, size: 0.24 }); await g.signs.stamp('大', at, { size: 1.0, where: 'small' });
       void her.turnTo([at[0], at[2]]);
       void g.tell('s11.big');
-      await ctx.wait(1.9);
+      await ctx.wait(0.9); g.confirm('大', 'small', { at: [at[0], at[1] + 0.55, at[2]] }); await ctx.wait(1.4); // both arms, and that is what it means
       her.lookAt(null); void ctx.cam.play('play', 1.8);
     });
+    for (const [i, c] of [...'一二三'].entries()) if (!g.knows(c)) { g.mark(`mile${i + 1}`); g.confirm(c, 'mile', { quiet: true }); } if (!g.knows('大')) g.confirm('大', 'small', { quiet: true }); // (skipped)
     g.take('大', at);
+  }
+  /** She has passed three stones with one, two and three pebbles, and knows what is on them. Nobody has told her that she is right: the last three pebbles do, one hop for each. */
+  private async count(): Promise<void> {
+    const { ctx, g } = this;
+    for (const [i, c] of [...'一二三'].entries()) {
+      if (g.knows(c)) continue; g.mark(`mile${i + 1}`); const m = this.p.three[i], y = m.position.y; audio.sfx('pebbles', { pitch: i * 4 }); void ctx.tween(0.34, (k) => { m.position.y = y + Math.sin(k * Math.PI) * 0.34; m.rotation.y = k * 3 + i; }, (k) => k).then(() => { m.position.y = y; });
+      g.confirm(c, 'mile', { at: [AT.mile3[0] + [-1.55, -0.05, 1.3][i], y + [1.35, -0.5, 1.35][i], AT.mile3[2] + 0.6] /* round him: he, his stone and the pebbles stay in view */ }); await ctx.wait(0.62);
+    }
   }
 }
 const v = new Vector3();
