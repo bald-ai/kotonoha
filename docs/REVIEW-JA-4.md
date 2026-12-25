@@ -10,6 +10,7 @@ The measure: natural before textbook, and simple enough for a beginner.
 |---|---|---|---|---|
 | オハヨウ！ | ohayou! | Morning! | a3d, the three who wait for the sun | ok. Short and friendly, as people say it who have sat up all night together |
 | アーア… | aaa… | Oh well… | a3d, the passenger who has ended on ン himself | ok. Exactly the sound one makes |
+| ナラ | nara | an oak | a3d, two lamps round the neck of the deer at the top | ok, and a beautiful find. 楢, trees are written in katakana, so the rules of しりとり allow it; it sounds like 奈良, where the deer bow. Counted: ライト トイレ … ンジャメナ ナラ and again ライト is one ring of 26 signs without a gap. Its row in `words.ts` is *mine* |
 | any word of the game with ？ | | "…?" | a3d, a string that does not fit | ok, a real way of being puzzled |
 | 上 下 | ue, shita | up, down | a3d, post at the top | ok |
 | 太 | futo(i), tai | thick, fat | a1d, 大 with the dot between its legs | ok, story and note are true. Its stroke record was missing: added |
@@ -21,12 +22,16 @@ The measure: natural before textbook, and simple enough for a beginner.
 | チカは 言いません。 月は のみません。 | chika wa iimasen · tsuki wa nomimasen | Chika does not say it. The night keeper does not drink. | a4d, wishes | was チカが, 月が: stiff. All sentences with ません now have は. *mine* (`till.ts`) |
 | みんなで うたいましょう。 | minna de utaimashou | Let's all sing. | a4d, last wish | ok |
 | 枚 本 羽 杯 匹 人 台 冊 足 頭 | mai hon wa hai hiki nin dai satsu soku tou | flat · long · birds, rabbits · cups · small animals · people · machines · books · pairs of shoes · big animals | a3c, stamps | ok as used; the table `counting.ts` is signed by the second reader |
+| はれ (on every doll) · てんき → でんき, on the way てんぎ · ごろごろ · 雨 + 云 ヨ 下 田 = 雲 雪 雫 雷, with the hook 電 · ゆき | hare · tenki, denki, tengi · gorogoro · kumo yuki shizuku kaminari den · yuki | clear sky · weather, electricity, no word · thunder rolling, a cat purring · cloud, snow, drop, thunder, electricity · snow | a2e, being built | ok |
 | words as keys only (眠 魚 食 休日 and others) | | | feel, what a word does to a thing | ok, nothing of it is shown or spoken. The fox's cold: *told*, see below |
 
 ## Corrected or told
 1. **a4d, the till:** "somebody does not" now takes は, as everybody says it. With が it would answer the question who of them it is that says nothing. On the wheel が turns into は when she turns to ません, just as it turns into と at ましょう.
 2. **a1d:** 十 has a row (ten), a place in the blindfold's ring, and its strokes on record; 太 has its strokes on record, too.
 3. **feel, `obey.ts`:** the fox sneezes at every word that *contains* て, が or み, so at みず, too, although 水 is meant to frighten it. It should be the single signs and the whole word only. Told to the owner.
+
+4. **feel, `called.ts`** (the right word for somebody): 羽 is not a bird, and as a counter it would be said わ; 大人 is おとな, not おおきいひと; a rock is not 山. Told to the owner. That the fox answers to きつね and to nothing else is just right.
+5. **a2e, てんぎ:** "That is no word." There is a rare one (転義). Better "Nobody says that." Told to the owner.
 
 ## Read, no new Japanese in it
 The fourteen lights with the walker and the knock · II-D after Cyril's list · IV-2: tea, bath, slates (branch a4s2 of 02:54) · the album captions without "I" (branch finish1). I look again when they land.

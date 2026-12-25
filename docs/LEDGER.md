@@ -4,7 +4,7 @@ Made by `node tools/lang-list.mjs` from src/lang. Do not edit. **Contains the en
 Strings that are not here do not belong on the screen: `node tools/lang-list.mjs --check` finds them.
 What the player really met, where and how often, is recorded while playing: `ledger()` in src/game/lexicon.ts.
 
-1713 entries.
+1714 entries.
 
 ## Signs she has to work out: met, confirmed, used again
 Gathered from the act designs. GATE B5: at least two situations before a sign is confirmed, and one place later where it comes back.
@@ -74,7 +74,7 @@ Gathered from the act designs. GATE B5: at least two situations before a sign is
 | The bamboo | 竹 | ぬ ご ぎ け ぼ | たぬき · ぬき · そば · たまご · ねぎ · たけ · たけのこ · け · つぼ · とうろう · ふくろう · ほたる · ほる · から · たから · みつけた |
 | The weather house | 電 | – | てんき · でんき · はれ · かみなり · ごろごろ · こわい · かわいい · おへそ · てるてるぼうず |
 | Lost property | 枚 杯 匹 傘 台 冊 頭 | ぽ ぱ ぴ | ひとり · ふたり · いちまい · いっぽん · いっぱい · いっぴき · いちだい · いっさつ · いっそく · いっとう |
-| The night train | 車 | – | – |
+| The night train | 車 | ナ ラ | ナラ |
 | The tea house | 茶 | ゃ | ちゃ · やかん · ゆのみ · おいしい · みんなで |
 
 ## The Letter: where every word was met
@@ -722,6 +722,7 @@ On the twelve-place spine; the last column is its home in the full game.
 | なまえ | namae | name | picture a3.market, sound a3.market |
 | コーヒー | koohii | coffee | sound a3.street |
 | のみましょう | nomimashou | let's drink | sound a3.street |
+| ナラ | nara | oak | sound a3.nighttrain |
 | メリー | merii | merry | sound a3.market |
 | クリスマス | kurisumasu | Christmas | sound a3.market |
 | 春 | はる · haru | spring | picture a4.seasons, sound a4.seasons |
