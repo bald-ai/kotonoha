@@ -30,7 +30,7 @@ say(`left alone, English here: ${[...left.values()].filter((e) => !bad.includes(
 for (const e of bad) say(`TRUE SOUND  ${e.word}  in "${e.where.from.slice(0, 80)}" -> "${e.where.to.slice(0, 80)}"  (.${e.where.box}, ${e.where.where})`);
 for (const [w, h] of lost) { say(`ENGLISH SWAPPED  ${w}  in "${h.from.slice(0, 60)}" -> "${h.to.slice(0, 60)}"  (.${h.box}, ${h.where})`); bad.push(h); }
 // (A run that has heard nothing proves nothing.)
-const short = o.from ? n < 1 : been < want || !book || n < 100; say(short ? `NOT FINE: only ${been} of ${want} places, the notebook ${book ? 'read' : 'NOT read'}, ${n} sounds heard` : bad.length ? `NOT FINE: ${bad.length}` : `FINE: ${been} places, ${n} sounds, nobody can hear Japanese here`); process.exit(short || bad.length ? 1 : 0);
+const short = o.from ? n < 1 : been < want || !book || n < 100; say(o.from && short && !bad.length ? 'no Japanese sound has been on this screen yet' : short ? `NOT FINE: only ${been} of ${want} places, the notebook ${book ? 'read' : 'NOT read'}, ${n} sounds heard` : bad.length ? `NOT FINE: ${bad.length}` : `FINE: ${been} places, ${n} sounds, nobody can hear Japanese here`); process.exit(short || bad.length ? 1 : 0);
 
 /** Plays, and writes down every text that comes on the screen. */
 async function listen() {

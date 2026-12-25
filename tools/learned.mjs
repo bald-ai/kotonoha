@@ -10,7 +10,7 @@ import { args } from './chrome.mjs';
 import { root } from './build.mjs';
 
 const o = args(), HOME = process.env.KOTONOHA_PLAYTESTS ?? '/home/claude/playtests', { KANA, KANJI, blindGlyph } = await language(root), back = new Map();
-for (const c of [...KANA.map((k) => k.char), ...KANJI.map((k) => k.char)]) back.set(blindGlyph(c), c);
+for (const c of [...KANA.map((k) => k.char), ...KANJI.map((k) => k.char)]) if (!back.has(blindGlyph(c))) back.set(blindGlyph(c), c); // (the sign that is met first wins)
 const real = (t) => [...t].map((c) => back.get(c) ?? c).join(''), JA = /[\u3040-\u30ff\u3400-\u9fff]+/;
 const WORD = /\b(KNOW|GUESS|NO|KEPT|LOST|READ AGAIN|SOLVED WITHOUT UNDERSTANDING)\b:?\s*/g;
 function notes(name) {
