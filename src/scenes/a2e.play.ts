@@ -149,7 +149,7 @@ export class Play {
 
   // ═══════════════════════════════════════════════════════════════ begin, or go on
   async start(): Promise<void> {
-    const { ctx } = this; ctx.own({ dispose: () => { for (const l of ['rain', 'wind', 'fire', 'crickets'] as const) audio.loop(l, 0); audio.hush(1, 0.2); } }); this.restore(); audio.layers(this.right, 8); ctx.cam.cut(this.home); await ctx.opened; if (this.step === 'dolls' && !this.is('came')) await this.arrive(); this.free();
+    const { ctx } = this; ctx.own({ dispose: () => { for (const l of ['rain', 'wind', 'fire', 'crickets'] as const) audio.loop(l, 0); audio.hush(1, 0.2); } }); this.restore(); audio.layers(this.right, 8); audio.mood(this.is('on') ? 'clear' : 'storm'); ctx.on('word:named', () => { audio.layers(this.right, 8); }); /* the players are the dolls, not the words */ ctx.cam.cut(this.home); await ctx.opened; if (this.step === 'dolls' && !this.is('came')) await this.arrive(); this.free();
     ctx.every(1, () => this.pulse());
   }
   private free(): void { this.hands = true; this.busy = false; this.g.progress(); }
@@ -342,7 +342,7 @@ export class Play {
   private async light(): Promise<void> {
     const { ctx, g, sky } = this; this.roof.set(0, 'で'); this.roof.knock(0, 0.8); g.mark('on'); await ctx.cutscene(async () => {
       audio.hush(0, 0.25); g.confirm('でんき', 'roof', { at: [AT.sign[1], AT.signY + 1.3, AT.signZ] }); await ctx.wait(1.3); audio.sfx('breathe', { pitch: -7 }); this.cat.nap = 0; for (let i = 0; i < 3; i++) this.roof.knock(i, 0.7); await ctx.wait(0.9); audio.hush(1, 0.6);
-      audio.sfx('light'); audio.sfx('flood', { delay: 0.1 }); void ctx.tween(0.5, (k) => { this.live = k; this.roomLight = k; }); void ctx.name('でんき', [2, UP + 1.5, 1], { seconds: 2.4, reach: 30 }); void ctx.mood.to(LIT, 3); void this.goro.play('joy'); void this.her.play('delight'); this.cat.nap = 1; await ctx.wait(0.8); audio.scene('weather', { mood: 'clear' });
+      audio.sfx('light'); audio.sfx('flood', { delay: 0.1 }); void ctx.tween(0.5, (k) => { this.live = k; this.roomLight = k; }); void ctx.name('でんき', [2, UP + 1.5, 1], { seconds: 2.4, reach: 30 }); void ctx.mood.to(LIT, 3); void this.goro.play('joy'); void this.her.play('delight'); this.cat.nap = 1; await ctx.wait(0.8); audio.mood('clear');
       // lamp by lamp, round the first bend, faster, over the trees, until the last one is a star
       void ctx.cam.play('line', 4.2); await ctx.wait(0.5); audio.cue('lampline'); await ctx.tween(9.0, (k) => { sky.run = Math.max(0.001, Math.pow(k, 1.45)); }, ease.linear); audio.sfx('rin', { pitch: 12, far: 0.9, gain: 0.8 }); await ctx.tween(0.9, (k) => { sky.star = k; }, ease.back); g.keep('line', 'd5line'); await ctx.wait(1.8);
       await this.dad();
