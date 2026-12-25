@@ -117,7 +117,7 @@ export class Theatre {
     g.lathe([[0.05, 0], [0.12, -0.08], [0.17, -0.45], [0.19, -0.62], [0.0, -0.60]], { sides: 12, color: '#d8432e' }).move(0, -L - 0.12, 0);
     const m = (this.rope = c.prop(g, { shadow: false })), at = new Vector3(top[0], top[1] - L - 0.35, top[2]); m.position.set(top[0], top[1], top[2]);
     c.onUpdate(() => { const w = this.rail.cord; m.position.y = top[1] + w.y; m.rotation.z = Math.sin(c.time * 1.3) * 0.012 + w.v * 0.02; at.y = top[1] - L - 0.35 + w.y; });
-    return c.interact({ id: 'cord', at: { position: at }, r: 0.62, remote: true, priority: 0.4, when: () => this.ropes && (this.rail.open || this.playing), use: () => { this.tug(); } });
+    return c.interact({ id: 'cord', at: { position: at }, r: 0.62, remote: true, priority: 0.4, when: () => this.ropes && (this.rail.open || this.playing), not: () => this.rail.hush?.() ?? null, use: () => { this.tug(); } });
   }
   /** May she touch the cord? */
   ropes = true;

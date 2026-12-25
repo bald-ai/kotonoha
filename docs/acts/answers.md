@@ -28,6 +28,7 @@ not.1-3.cedar | It stands behind the guard. He is not tired, and he is not movin
 not.1-3.hill | The small hill smokes. The guard says it always does that.
 not.1-3.up | Up there it goes on. Down here it does not.
 not.1-4.plough | It has done enough for one day. So have you.   # I-4, after the furrows
+not.1-4.look | You know what one sees from here.   # a looking stone whose view is no riddle any more
 not.1-5.bar | It holds the gate shut. Or the gate holds it up. Nobody remembers.   # I-5, before the gate is awake
 not.2-1.crank1 | It turns the anchor. The boat has not asked for it yet.   # II-1, the lever, before the river has its name
 not.2-1.crank2 | The anchor is up. It likes the view.
@@ -38,15 +39,44 @@ not.2-1.board1 | It says how it sounds. Somebody would have to say it first.   #
 not.2-1.board2 | Round signs. They look as if they had been left out in the rain.
 not.2-1.up | The river comes from up there. It cannot take you along yet.
 not.2-1.down | Everything goes down there sooner or later. You are going up.
+not.2-3.hook | An empty hook. It takes words, not fingers.   # II-3
+not.2-3.shape | This word has another shape. It would fall down at once.
+not.2-3.stays | This one belongs to the play. It stays.
+not.2-3.road | The road is on the right. The play is not over yet.
+not.2-4.gap1 | He says it all in one breath. There is no way in between yet.   # II-4, the ribbon, while they are still at the sign
+not.2-4.gap2 | There is air in it now. He would like to keep it.
+not.2-4.hen | Somebody lives in there. Nobody has called them by their name.   # the hen house
+not.2-4.way | There is no way across yet. He is still saying it.
+not.2-4.garden | First the sign. Then the gate. Then the garden.
+not.2-f.tube | The tube is empty. It would only cough.   # II-F, the big firework, before there is a word in it
+not.2-f.bucket | A bucket of water, next to the fireworks. Somebody has thought about this.
 not.3-2.switch | It has been pulled. It would like to stay that way.   # III-2, a big switch, when its street is lit
 not.3-2.switch2 | This one is for the upper street. Up there nobody is awake yet.
+not.3-2.parcel0 | These are for the upper street. The lower one comes first.
 not.3-2.parcel | It has arrived. That is all a parcel ever wanted.
 not.3-3.crank | A crank without a handle. It has seen better days.   # III-3
 not.3-3.lift | There is a heap of snow in front of it. It will not climb over that.
 not.3-3.foot | The foot is frozen to the ground. So is everything above it.
 not.3-3.sock | That is not where a heart goes.   # she carries the heart to a socket for noises
+not.3-3.tea1 | The tea was ready a hundred years ago.   # the kettle on the sledge
+not.3-3.tea2 | It burns. He took it for a lamp. It does not mind.
+not.3-3.drawers | Drawers, high up, in the dark. There is no ladder.   # seen from below
 not.3-3.karel | He looks down at you. From up there it takes a moment.
+not.3-4.dark1 | It is dark. Nobody sells anything in the dark.   # III-4, before the arch is lit
+not.3-4.dark2 | You feel your way along it. It is cold, and it is closed.
+not.3-4.fire | A fire in a basket. It is glad about everybody who stands next to it.
+not.3-4.tree1 | The tallest tree in town. It is waiting for its lamps.
+not.3-4.tree2 | Every lamp on it says something. Nobody has ever read all of them.
+not.3-4.table | They have what they wanted. They are busy now.
+not.3-4.moka | Everybody has something hot. Moka wipes the counter for the second time.
+not.3-4.socket | One lamp is missing here. The machine has been waiting for it all evening.
+not.3-4.lamp | It is screwed in tightly. It says one letter, and it is happy with that.
+not.3-4.slip | Somebody has hung up words to dry.
+not.3-4.stall | It says what it sells. That was all it needed.
+not.3-4.stones | The sign is whole. These are left over.
 not.4-1.screen | The screen stays shut. The garden is not finished.   # IV-1, the way out on the ledge
+not.4-1.board | The slate is empty. It is thinking.
 not.4-1.vines | Bare strings. In another season they might be more than that.
 not.4-1.bed | There is something in there already. It is thinking about the weather.
+not.4-2.on | The path goes on from here, as soon as there is one.   # IV-2, the edge of the summit
 ```

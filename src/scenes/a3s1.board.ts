@@ -9,6 +9,7 @@ import { ease } from '../core/ease';
 import { LampLetters, type Lamp } from '../game/lamps';
 import { ink } from '../ink/app';
 import type { InkGlyphs } from '../ink';
+import type { Not } from '../core/interact';
 import type { V2, V3 } from '../kit/geo';
 import type { Car } from './a3s1.car';
 import { C, CAR, LABEL, type Knob } from './a3s1.plan';
@@ -38,11 +39,11 @@ export class Board {
     words.forEach((t, i) => { const n = [...t].length, size = Math.min(0.155, (w - 0.24) / n), x = x0 + (i + 0.5) * w; M.text(t, { position: [x + 0.055, CAR.ads, CAR.back + 0.112], size, style: 'ink', color: [0.045, 0.055, 0.13], wet: 0 }); this.read(`${id}.ad${i}`, [x, CAR.ads, CAR.back + 0.12], w * 0.42, t, when); });
     if (id === 'car') this.read('car.poster', [1.9, 1.62, CAR.back + 0.1], 0.3, 'クリス', when);
 
-    const key = (k: Key, p: V3, r: number, sign: string | undefined, on: () => boolean, x = p[0]): void => {
-      const at = this.spot(p), car = this.car; ctx.interact({ id: `${id}:${k}`, at: { pos: at }, lift: 0, r, get stand(): V2 { return [car.pos.x + Math.max(-1.7, Math.min(0.62, x)), car.pos.z - 0.42]; } /* never behind the conductor: there nobody sees her */, ...(sign ? { sign } : {}), priority: 0.2, when: () => when() && on(), use: () => { void this.hand(k); } });
+    const key = (k: Key, p: V3, r: number, sign: string | undefined, on: () => boolean, x = p[0], not?: () => Not): void => {
+      const at = this.spot(p), car = this.car; ctx.interact({ id: `${id}:${k}`, at: { pos: at }, lift: 0, r, get stand(): V2 { return [car.pos.x + Math.max(-1.7, Math.min(0.62, x)), car.pos.z - 0.42]; } /* never behind the conductor: there nobody sees her */, ...(sign ? { sign } : {}), priority: 0.2, when: () => when() && on(), ...(not ? { not } : {}), use: () => { void this.hand(k); } });
     };
     const c = (k: Knob): number => car.x[k], peeled = (): boolean => !sticker || m.is('peel');
-    if (sticker) key('paper', [c('door'), 1.66, B.z + 0.2], 0.30, 'ドア', () => !peeled());
+    if (sticker) key('paper', [c('door'), 1.66, B.z + 0.2], 0.30, 'ドア', () => !peeled(), undefined, () => { if (!when()) return null; this.move('open'); void ctx.wait(0.16).then(() => { this.move('shut'); }); return true; }); /* (under the paper there are two buttons: beside them, both of them stir) */
     key('open', stone(-1), 0.115, '開', peeled, c('door') - 0.1); key('shut', stone(1), 0.115, '閉', peeled, c('door') + 0.1);
     key('light', [c('light'), Y - 0.03, B.z + 0.14], 0.24, 'ライト', () => true); key('bell', [c('bell'), B.ledge + 0.12, B.z + 0.16], 0.22, 'ベル', () => true);
     key('start', [c('start') - 0.06, Y, B.z + 0.14], 0.28, 'スタート', () => true); key('stop', [c('stop'), Y, B.z + 0.14], 0.24, 'ストップ', () => true);

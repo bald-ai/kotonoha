@@ -55,7 +55,7 @@ export function installAsleep(app: App, game: Game): (x: number, y: number) => A
     const l = c.items.sleeping(x, y, app.cam, app.input.touch); if (!l.length) return null;
     app.cam.ray(x, y, o, d); const h = strike(c, o, d), who = app.someone(x, y), hit = h ? new Vector3(h.x, h.y, h.z) : null, floor = !h || h.kind === KIND.ground || h.kind === KIND.sky || h.kind === KIND.snow || h.kind === KIND.cloud || onFloor(c, h);
     for (const i of l) {
-      const r = i.def.r ?? 0.7, there = who ? Math.hypot(who.pos.x - i.pos.x, who.pos.z - i.pos.z) < 0.4 : !!hit && !floor && hit.distanceTo(i.pos) < Math.max(0.6, r * 1.25);
+      const r = i.def.r ?? 0.7, there = who ? Math.hypot(who.pos.x - i.pos.x, who.pos.z - i.pos.z) < 0.4 : !!hit && !floor && hit.distanceTo(i.pos) < Math.max(0.5, Math.min(1.3, r));
       if (who && !there) continue; const a = own(i); if (a === false) continue; if (a === undefined || a === null) { if (there && !who) first ??= i; continue; } // (who has nothing of his own to say is greeted: greet.ts)
       const near = app.cam.project(i.pos.x, i.pos.y, i.pos.z, spot) ? Math.hypot(spot.x - x, spot.y - y) / Math.max(24, r * app.cam.pixelsPerMetre(i.pos.x, i.pos.y, i.pos.z)) : 9;
       if (!there && near > 0.6) continue; // beside a thin thing, or the ground in front of it: that is where she wants to go
@@ -84,7 +84,9 @@ export function installAsleep(app: App, game: Game): (x: number, y: number) => A
     void (async () => {
       const live = (): boolean => me === n && !c.gone && app.ctx === c && !app.using;
       const def = i.def, r = def.r ?? 0.7, near = def.near ?? r + 0.5, flat = Math.hypot(i.pos.x - p.pos.x, i.pos.z - p.pos.z);
-      if (!w?.stay && !def.remote && flat > near + 0.4) {
+      if (!w && x >= 0) { // nothing special: she goes where a click there has always sent her, and turns to it (a bamboo curtain that has opened is as wide as the wood: whoever clicks there wants to walk through)
+        app.walkTowards(x, y, true, [to.pos.x, to.pos.y, to.pos.z]); const t = c.time; await c.until(() => !p.walking || c.time - t > 12); if (p.walking) return;
+      } else if (!w?.stay && !def.remote && flat > near + 0.4) {
         // To where one stands when one uses it, if there is a short way; else as near as a click on the ground there would bring her.
         const side = def.stand ? null : beside(c, p, i.pos, near), goal = def.stand ?? side ?? [i.pos.x, p.pos.y, i.pos.z], g = goal as readonly number[], gx = g[0], gz = g[g.length - 1];
         const there = !c.nav.empty && c.nav.find(p.pos, { x: gx, y: p.pos.y, z: gz }, way), e = (way.n - 1) * 3, reach = there && Math.hypot(way.pts[e] - gx, way.pts[e + 2] - gz) < (def.stand || side ? 0.4 : near + 0.6) && way.length() < 16;

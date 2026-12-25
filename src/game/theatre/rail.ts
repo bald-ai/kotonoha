@@ -6,7 +6,7 @@
  *   rail.changed = (row) => …;  rail.pulled = () => …;
  */
 import { Quaternion, Vector3 } from 'three';
-import type { Interactable } from '../../core/interact';
+import type { Interactable, Not } from '../../core/interact';
 import type { WorldMaterialOptions } from '../../core/materials';
 import type { SceneCtx } from '../../core/scene';
 import { THEATRE_TILES } from '../../lang/theatre';
@@ -85,18 +85,20 @@ export class Rail {
     ctx.onUpdate((dt) => { this.update(dt); });
     this.listen();
   }
+  /** Somebody touches the words while the play is on: what the audience thinks of that. */
+  hush: (() => Not) | null = null;
   private make(id: string, sheet: Puppet): Plate {
     const shape = shapeOf(id), kana = kanaOf(id), n = [...kana].length, { w, h } = H[shape], room = shape === 'act' ? w - 0.40 : w - 0.24, size = shape === 'tag' ? 0.50 : Math.min(0.50, room / n), pos = new Vector3(0, -3, Z);
     const glyphs = [...kana].map((c, i) => this.ink.add(c, { position: [0, -9, 0], size, hand: [...kana].indexOf(c) === i ? 0 : 1 } as never));
     const pl: Plate = { id, shape, j: sheet.j[id], sheet, pos, to: new Vector3(), a: 0, va: 0, glyphs, kana, size, hook: -1, ledge: -1, shown: false, k: 0, item: null as never, locked: false, moved: true, lift: 0 };
     void h;
     const mid = new Vector3(); (pl as unknown as { mid: Vector3 }).mid = mid;
-    pl.item = this.ctx.interact({ id: `plate:${id}`, at: { position: mid }, lift: 0, r: shape === 'tag' ? 0.46 : shape === 'act' ? 1.0 : 0.88, remote: true, priority: 0.35, sign: kana, when: () => pl.shown && this.open && !pl.locked && !(this.held && this.held === pl), use: () => { this.tap(pl); } });
+    pl.item = this.ctx.interact({ id: `plate:${id}`, at: { position: mid }, lift: 0, r: shape === 'tag' ? 0.46 : shape === 'act' ? 1.0 : 0.88, remote: true, priority: 0.35, sign: kana, when: () => pl.shown && this.open && !pl.locked && !(this.held && this.held === pl), not: () => (!pl.shown ? false : !this.open ? this.hush?.() ?? null : pl.locked ? 'not.2-3.stays' : null), use: () => { this.tap(pl); } });
     return pl;
   }
   private hookAt(i: number): Hook {
     const h: Hook = { x: 0, shape: 'word', pos: new Vector3(0, HOOK_Y - 0.36, Z), item: null as never };
-    h.item = this.ctx.interact({ id: `hook:${i}`, at: { position: h.pos }, r: 0.7, remote: true, priority: 0.3, when: () => this.open && this.hooks[i] === h && this.held !== null && this.held.shape === h.shape && this.row[i] === null, use: () => { this.put(i); } });
+    h.item = this.ctx.interact({ id: `hook:${i}`, at: { position: h.pos }, r: 0.7, remote: true, priority: 0.3, when: () => this.open && this.hooks[i] === h && this.held !== null && this.held.shape === h.shape && this.row[i] === null, not: () => (this.hooks[i] !== h || this.row[i] !== null ? false : !this.open ? this.hush?.() ?? null : { say: this.held ? 'not.2-3.shape' : 'not.2-3.hook', stay: true }), use: () => { this.put(i); } });
     return h;
   }
   private layout(n: number): void { const L = n === 7 ? HOOKS7 : HOOKS5; this.hooks = L.map((l, i) => { const h = this.pool[i]; h.x = l.x; h.shape = l.shape; h.pos.x = l.x; return h; }); }
@@ -123,7 +125,7 @@ export class Rail {
 
   /** The rail is hers: with a word in her hand a touch below the rail lays it down on the ledge. (In the riddles it only goes back.) */
   loose = false; private low: Interactable | null = null;
-  private lay(): void { this.low ??= this.ctx.interact({ id: 'ledge', at: { position: new Vector3(6.6, LEDGE_Y, Z) }, lift: 0, r: 12, /* beside the last word: wherever nothing else is */ remote: true, quiet: true, priority: -0.4, when: () => this.loose && this.open && this.held !== null && this.held.hook >= 0, use: () => { this.down(); } }); }
+  private lay(): void { this.low ??= this.ctx.interact({ id: 'ledge', at: { position: new Vector3(6.6, LEDGE_Y, Z) }, lift: 0, r: 12, /* beside the last word: wherever nothing else is */ remote: true, quiet: true, priority: -0.4, not: false, when: () => this.loose && this.open && this.held !== null && this.held.hook >= 0, use: () => { this.down(); } }); }
   tap(p: Plate): void {
     const h = this.held;
     if (!h) { this.held = p; p.lift = 1; this.sfx('unhang', p.pos.x / 7); return; }
