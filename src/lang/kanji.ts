@@ -77,6 +77,11 @@ export const KANJI: readonly Kanji[] = [
     note: 'It stops there, sadly. Four is 四.',
   },
   {
+    char: '十', act: 1, scene: 'a1.quarry', tier: 'extra', meanings: ['ten'], readings: [kun('とお'), on('じゅう')], strokes: 2,
+    layout: 'single', parts: [], story: { truth: 'history', text: 'It was one upright line once. Then it got a knot in the middle, and the knot grew into the line across.' },
+    note: 'Ten lines would have been a lot of work.',
+  },
+  {
     char: '四', act: 1, scene: 'a1.trailhead', tier: 'extra', meanings: ['four'], readings: [kun('よっ', 'つ'), kun('よん')], strokes: 5,
     layout: 'single', parts: [], story: { truth: 'history', text: 'It was four lines once. Later it borrowed another sign.' },
   },

@@ -98,6 +98,7 @@ test('till: every flag that can come up is a sentence', () => {
   assert.equal(L.flag('nomi', 'ましょう').text, 'のみましょう');
   assert.deepEqual(L.flag('utai', 'ます', 'frog'), { text: 'かえるが うたいます。', kana: 'かえるが うたいます。', romaji: 'kaeru ga utaimasu.', english: 'The frog sings.' });
   assert.equal(L.flag('utai', 'ましょう', 'frog').text, 'かえると うたいましょう。');
+  assert.deepEqual(L.flag('ii', 'ません', 'chika'), { text: 'チカは 言いません。', kana: 'チカは いいません。', romaji: 'chika wa iimasen.', english: 'Chika does not say it.' });
   assert.equal(L.flag('nomi', 'ましょう', 'all').text, 'みんなで のみましょう。');
   assert.equal(L.flag('nomi', 'ましょう', 'you').text, 'いっしょに のみましょう。');
   assert.equal(L.flag('yasumi', 'ません', 'all').text, 'みんな 休みません。');

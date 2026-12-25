@@ -4,7 +4,7 @@ Made by `node tools/lang-list.mjs` from src/lang. Do not edit. **Contains the en
 Strings that are not here do not belong on the screen: `node tools/lang-list.mjs --check` finds them.
 What the player really met, where and how often, is recorded while playing: `ledger()` in src/game/lexicon.ts.
 
-1700 entries.
+1713 entries.
 
 ## Signs she has to work out: met, confirmed, used again
 Gathered from the act designs. GATE B5: at least two situations before a sign is confirmed, and one place later where it comes back.
@@ -70,7 +70,7 @@ Gathered from the act designs. GATE B5: at least two situations before a sign is
 | The Steles | 高 低 天 峠 旦 風 嵐 凩 凪 凧 | げ | あかるい · おとな · ひくい · とうげ |
 | The Three Elders | 箸 葉 | ほ | にほん · おんなで · いいます · ことば · は |
 | The Tree of Words | 思 | ろ | おもう · こころ |
-| The quarry | – | – | – |
+| The quarry | 十 | – | – |
 | The bamboo | 竹 | ぬ ご ぎ け ぼ | たぬき · ぬき · そば · たまご · ねぎ · たけ · たけのこ · け · つぼ · とうろう · ふくろう · ほたる · ほる · から · たから · みつけた |
 | The weather house | 電 | – | てんき · でんき · はれ · かみなり · ごろごろ · こわい · かわいい · おへそ · てるてるぼうず |
 | Lost property | 枚 杯 匹 傘 台 冊 頭 | ぽ ぱ ぴ | ひとり · ふたり · いちまい · いっぽん · いっぱい · いっぴき · いちだい · いっさつ · いっそく · いっとう |
@@ -208,8 +208,13 @@ On the twelve-place spine; the last column is its home in the full game.
 | やすみ… | yasumi… | closed today… | a2.theatre, the front row, half asleep, while 休 hangs on the beam |
 | なにを？ | nani o? | What? | a2.theatre, the audience |
 | どこに？ | doko ni? | Where to? | a2.theatre, the audience |
+| だれが？ | dare ga? | Who? | a2.theatre, the audience |
 | はな！ | hana! | Flowers! | a2.theatre, the audience |
+| もう いっかい！ | mou ikkai! | Once more! | a2.theatre, the front row |
 | いっしょに！ | issho ni! | Together! | a2.finale, the three frogs |
+| もっと！ | motto! | More! | a2.finale, the three frogs |
+| やった！ | yatta! | We did it! Hooray! | a2.finale, the three frogs |
+| まだ。 | mada. | Not yet. | a2.finale, Nagi |
 | ねこは さかなが すきです。だから、たべます。 | neko wa sakana ga suki desu. dakara, tabemasu. | The cat loves the fish. So it eats it. | a2.theatre, Kachi |
 | でも… | demo… | but… | a2.theatre, Kachi |
 | また… | mata… | again… | a2.theatre, Kachi |
@@ -426,6 +431,7 @@ On the twelve-place spine; the last column is its home in the full game.
 | 一 | ひと(つ), いち | one | a1.trailhead |
 | 二 | ふた(つ), に | two | a1.trailhead |
 | 三 | みっ(つ), さん | three | a1.trailhead |
+| 十 | とお, じゅう | ten | a1.quarry (extra) |
 | 四 | よっ(つ), よん | four | a1.trailhead (extra) |
 | 大 | おお(きい), だい | big | a1.trailhead |
 | 書 | か(く) | write | a1.trailhead |
@@ -1201,6 +1207,7 @@ On the twelve-place spine; the last column is its home in the full game.
 | ジャム | jamu | jam | food |
 | バター | bataa | butter | food |
 | チーズ | chiizu | cheese | food |
+| プリン | purin | pudding | food |
 | ハム | hamu | ham | food |
 | ソーセージ | sooseeji | sausage | food market |
 | ホットドッグ | hottodoggu | hot dog | food market |
@@ -1297,6 +1304,8 @@ On the twelve-place spine; the last column is its home in the full game.
 | カメラ | kamera | camera | machine |
 | スライド | suraido | slide | machine |
 | フィルム | firumu | film | machine |
+| レコード | rekoodo | record | music |
+| トレイン | torein | train | travel |
 | タイヤ | taiya | tyre | machine |
 | バス | basu | bus | travel |
 | タクシー | takushii | taxi | travel |
@@ -1315,6 +1324,7 @@ On the twelve-place spine; the last column is its home in the full game.
 | ゲート | geeto | gate | place travel |
 | リゾート | rizooto | resort | place |
 | テント | tento | tent | place travel |
+| ンジャメナ | njamena | N'Djamena, the capital of Chad | place |
 | フェンス | fensu | fence | place |
 | ボール | booru | ball | play |
 | テニス | tenisu | tennis | play |
@@ -1325,6 +1335,9 @@ On the twelve-place spine; the last column is its home in the full game.
 | ジョーカー | jookaa | joker | play |
 | ヨーヨー | yooyoo | yo-yo | play market |
 | ピクニック | pikunikku | picnic | play |
+| プリンス | purinsu | prince | play |
+| プリント | purinto | print | letter |
+| トップ | toppu | top | place |
 | パーティー | paatii | party | play market |
 | ミュージカル | myuujikaru | musical | play |
 | ペン | pen | pen | letter |
@@ -1538,8 +1551,8 @@ On the twelve-place spine; the last column is its home in the full game.
 | たまと | tamato | target, with one た too many | a2.bamboo |
 | まど | mado | target, with the wrong drops | a2.bamboo |
 | きもの | kimono | kimono | a2.bamboo |
-| きたもの | kitamono | kimono, with one た too many (the things one wore) | a2.bamboo |
-| たきもの | takimono | kimono, with one た too many | a2.bamboo |
+| きもたの | kimotano | kimono, with one た too many | a2.bamboo |
+| きものた | kimonota | kimono, with one た too many | a2.bamboo |
 | ぎもの | gimono | kimono, with the wrong drops | a2.bamboo |
 | きものの なか | kimono no naka | in the kimono | a2.bamboo, a note |
 | おちゃ | ocha | cup of tea | a2.bamboo |
@@ -1812,81 +1825,81 @@ On the twelve-place spine; the last column is its home in the full game.
 | たたきましょう | たたきましょう · tatakimashou | let's drum on the table | a4.teahouse |
 | おとします | おとします · otoshimasu | drops something | a4.teahouse |
 | おとしました | おとしました · otoshimashita | has dropped something | a4.teahouse |
-| おとしません | おとしません · otoshimasen | does not drop something | a4.teahouse |
+| おとしません | おとしません · otoshimasen | does not drop anything | a4.teahouse |
 | おとしましょう | おとしましょう · otoshimashou | let's drop something | a4.teahouse |
 | 言います | いいます · iimasu | says it | a4.teahouse |
 | 言いました | いいました · iimashita | has said it | a4.teahouse |
 | 言いません | いいません · iimasen | does not say it | a4.teahouse |
 | 言いましょう | いいましょう · iimashou | let's say it | a4.teahouse |
 | あなたが うたいます。 | anata ga utaimasu. | You sing. | a4.teahouse, one verb for all |
-| あなたが うたいません。 | anata ga utaimasen. | You do not sing. | a4.teahouse, one verb for all |
+| あなたは うたいません。 | anata wa utaimasen. | You do not sing. | a4.teahouse, one verb for all |
 | いっしょに うたいましょう。 | issho ni utaimashou. | Let's sing together. | a4.teahouse, one verb for all |
 | みんなで うたいます。 | minna de utaimasu. | Everybody sings. | a4.teahouse, one verb for all |
 | みんな うたいません。 | minna utaimasen. | Nobody sings. | a4.teahouse, one verb for all |
 | みんなで うたいましょう。 | minna de utaimashou. | Let's all sing. | a4.teahouse, one verb for all |
 | やかんが うたいます。 | yakan ga utaimasu. | The kettle sings. | a4.teahouse, one verb for all |
-| やかんが うたいません。 | yakan ga utaimasen. | The kettle does not sing. | a4.teahouse, one verb for all |
+| やかんは うたいません。 | yakan wa utaimasen. | The kettle does not sing. | a4.teahouse, one verb for all |
 | やかんと うたいましょう。 | yakan to utaimashou. | Let's sing with the kettle. | a4.teahouse, one verb for all |
 | 石が うたいます。 | ishi ga utaimasu. | The stone sings. | a4.teahouse, one verb for all |
-| 石が うたいません。 | ishi ga utaimasen. | The stone does not sing. | a4.teahouse, one verb for all |
+| 石は うたいません。 | ishi wa utaimasen. | The stone does not sing. | a4.teahouse, one verb for all |
 | 石と うたいましょう。 | ishi to utaimashou. | Let's sing with the stone. | a4.teahouse, one verb for all |
 | 子が うたいます。 | ko ga utaimasu. | The child sings. | a4.teahouse, one verb for all |
-| 子が うたいません。 | ko ga utaimasen. | The child does not sing. | a4.teahouse, one verb for all |
+| 子は うたいません。 | ko wa utaimasen. | The child does not sing. | a4.teahouse, one verb for all |
 | 子と うたいましょう。 | ko to utaimashou. | Let's sing with the child. | a4.teahouse, one verb for all |
 | 日が うたいます。 | hi ga utaimasu. | The day keeper sings. | a4.teahouse, one verb for all |
-| 日が うたいません。 | hi ga utaimasen. | The day keeper does not sing. | a4.teahouse, one verb for all |
+| 日は うたいません。 | hi wa utaimasen. | The day keeper does not sing. | a4.teahouse, one verb for all |
 | 日と うたいましょう。 | hi to utaimashou. | Let's sing with the day keeper. | a4.teahouse, one verb for all |
 | 月が うたいます。 | tsuki ga utaimasu. | The night keeper sings. | a4.teahouse, one verb for all |
-| 月が うたいません。 | tsuki ga utaimasen. | The night keeper does not sing. | a4.teahouse, one verb for all |
+| 月は うたいません。 | tsuki wa utaimasen. | The night keeper does not sing. | a4.teahouse, one verb for all |
 | 月と うたいましょう。 | tsuki to utaimashou. | Let's sing with the night keeper. | a4.teahouse, one verb for all |
 | 犬が うたいます。 | inu ga utaimasu. | The dog sings. | a4.teahouse, one verb for all |
-| 犬が うたいません。 | inu ga utaimasen. | The dog does not sing. | a4.teahouse, one verb for all |
+| 犬は うたいません。 | inu wa utaimasen. | The dog does not sing. | a4.teahouse, one verb for all |
 | 犬と うたいましょう。 | inu to utaimashou. | Let's sing with the dog. | a4.teahouse, one verb for all |
 | かえるが うたいます。 | kaeru ga utaimasu. | The frog sings. | a4.teahouse, one verb for all |
-| かえるが うたいません。 | kaeru ga utaimasen. | The frog does not sing. | a4.teahouse, one verb for all |
+| かえるは うたいません。 | kaeru wa utaimasen. | The frog does not sing. | a4.teahouse, one verb for all |
 | かえると うたいましょう。 | kaeru to utaimashou. | Let's sing with the frog. | a4.teahouse, one verb for all |
 | かちが うたいます。 | kachi ga utaimasu. | Kachi sings. | a4.teahouse, one verb for all |
-| かちが うたいません。 | kachi ga utaimasen. | Kachi does not sing. | a4.teahouse, one verb for all |
+| かちは うたいません。 | kachi wa utaimasen. | Kachi does not sing. | a4.teahouse, one verb for all |
 | かちと うたいましょう。 | kachi to utaimashou. | Let's sing with Kachi. | a4.teahouse, one verb for all |
 | がまが うたいます。 | gama ga utaimasu. | Gama sings. | a4.teahouse, one verb for all |
-| がまが うたいません。 | gama ga utaimasen. | Gama does not sing. | a4.teahouse, one verb for all |
+| がまは うたいません。 | gama wa utaimasen. | Gama does not sing. | a4.teahouse, one verb for all |
 | がまと うたいましょう。 | gama to utaimashou. | Let's sing with Gama. | a4.teahouse, one verb for all |
 | たぬきが うたいます。 | tanuki ga utaimasu. | The tanuki sings. | a4.teahouse, one verb for all |
-| たぬきが うたいません。 | tanuki ga utaimasen. | The tanuki does not sing. | a4.teahouse, one verb for all |
+| たぬきは うたいません。 | tanuki wa utaimasen. | The tanuki does not sing. | a4.teahouse, one verb for all |
 | たぬきと うたいましょう。 | tanuki to utaimashou. | Let's sing with the tanuki. | a4.teahouse, one verb for all |
 | かにが うたいます。 | kani ga utaimasu. | The crab sings. | a4.teahouse, one verb for all |
-| かにが うたいません。 | kani ga utaimasen. | The crab does not sing. | a4.teahouse, one verb for all |
+| かには うたいません。 | kani wa utaimasen. | The crab does not sing. | a4.teahouse, one verb for all |
 | かにと うたいましょう。 | kani to utaimashou. | Let's sing with the crab. | a4.teahouse, one verb for all |
 | ふくろうが うたいます。 | fukurou ga utaimasu. | The owl sings. | a4.teahouse, one verb for all |
-| ふくろうが うたいません。 | fukurou ga utaimasen. | The owl does not sing. | a4.teahouse, one verb for all |
+| ふくろうは うたいません。 | fukurou wa utaimasen. | The owl does not sing. | a4.teahouse, one verb for all |
 | ふくろうと うたいましょう。 | fukurou to utaimashou. | Let's sing with the owl. | a4.teahouse, one verb for all |
 | ごろが うたいます。 | goro ga utaimasu. | Goro sings. | a4.teahouse, one verb for all |
-| ごろが うたいません。 | goro ga utaimasen. | Goro does not sing. | a4.teahouse, one verb for all |
+| ごろは うたいません。 | goro wa utaimasen. | Goro does not sing. | a4.teahouse, one verb for all |
 | ごろと うたいましょう。 | goro to utaimashou. | Let's sing with Goro. | a4.teahouse, one verb for all |
 | ねこが うたいます。 | neko ga utaimasu. | The cat sings. | a4.teahouse, one verb for all |
-| ねこが うたいません。 | neko ga utaimasen. | The cat does not sing. | a4.teahouse, one verb for all |
+| ねこは うたいません。 | neko wa utaimasen. | The cat does not sing. | a4.teahouse, one verb for all |
 | ねこと うたいましょう。 | neko to utaimashou. | Let's sing with the cat. | a4.teahouse, one verb for all |
 | かめが うたいます。 | kame ga utaimasu. | The turtle sings. | a4.teahouse, one verb for all |
-| かめが うたいません。 | kame ga utaimasen. | The turtle does not sing. | a4.teahouse, one verb for all |
+| かめは うたいません。 | kame wa utaimasen. | The turtle does not sing. | a4.teahouse, one verb for all |
 | かめと うたいましょう。 | kame to utaimashou. | Let's sing with the turtle. | a4.teahouse, one verb for all |
 | チカが うたいます。 | chika ga utaimasu. | Chika sings. | a4.teahouse, one verb for all |
-| チカが うたいません。 | chika ga utaimasen. | Chika does not sing. | a4.teahouse, one verb for all |
+| チカは うたいません。 | chika wa utaimasen. | Chika does not sing. | a4.teahouse, one verb for all |
 | チカと うたいましょう。 | chika to utaimashou. | Let's sing with Chika. | a4.teahouse, one verb for all |
 | モカが うたいます。 | moka ga utaimasu. | Moka sings. | a4.teahouse, one verb for all |
-| モカが うたいません。 | moka ga utaimasen. | Moka does not sing. | a4.teahouse, one verb for all |
+| モカは うたいません。 | moka wa utaimasen. | Moka does not sing. | a4.teahouse, one verb for all |
 | モカと うたいましょう。 | moka to utaimashou. | Let's sing with Moka. | a4.teahouse, one verb for all |
 | カレルが うたいます。 | kareru ga utaimasu. | Karel sings. | a4.teahouse, one verb for all |
-| カレルが うたいません。 | kareru ga utaimasen. | Karel does not sing. | a4.teahouse, one verb for all |
+| カレルは うたいません。 | kareru wa utaimasen. | Karel does not sing. | a4.teahouse, one verb for all |
 | カレルと うたいましょう。 | kareru to utaimashou. | Let's sing with Karel. | a4.teahouse, one verb for all |
 | ノエルが うたいます。 | noeru ga utaimasu. | Noel sings. | a4.teahouse, one verb for all |
-| ノエルが うたいません。 | noeru ga utaimasen. | Noel does not sing. | a4.teahouse, one verb for all |
+| ノエルは うたいません。 | noeru wa utaimasen. | Noel does not sing. | a4.teahouse, one verb for all |
 | ノエルと うたいましょう。 | noeru to utaimashou. | Let's sing with Noel. | a4.teahouse, one verb for all |
 | タロが うたいます。 | taro ga utaimasu. | Taro sings. | a4.teahouse, one verb for all |
-| タロが うたいません。 | taro ga utaimasen. | Taro does not sing. | a4.teahouse, one verb for all |
+| タロは うたいません。 | taro wa utaimasen. | Taro does not sing. | a4.teahouse, one verb for all |
 | タロと うたいましょう。 | taro to utaimashou. | Let's sing with Taro. | a4.teahouse, one verb for all |
 | トレインが うたいます。 | torein ga utaimasu. | The little engine sings. | a4.teahouse, one verb for all |
-| トレインが うたいません。 | torein ga utaimasen. | The little engine does not sing. | a4.teahouse, one verb for all |
+| トレインは うたいません。 | torein wa utaimasen. | The little engine does not sing. | a4.teahouse, one verb for all |
 | トレインと うたいましょう。 | torein to utaimashou. | Let's sing with the little engine. | a4.teahouse, one verb for all |
 | ランプが うたいます。 | ranpu ga utaimasu. | The lamp from far away sings. | a4.teahouse, one verb for all |
-| ランプが うたいません。 | ranpu ga utaimasen. | The lamp from far away does not sing. | a4.teahouse, one verb for all |
+| ランプは うたいません。 | ranpu wa utaimasen. | The lamp from far away does not sing. | a4.teahouse, one verb for all |
 | ランプと うたいましょう。 | ranpu to utaimashou. | Let's sing with the lamp from far away. | a4.teahouse, one verb for all |

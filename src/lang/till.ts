@@ -6,6 +6,9 @@
  *   flag('utai', 'ます', 'frog')        → かえるが うたいます。    "The frog sings."
  *   flag('utai', 'ましょう', 'frog')    → かえると うたいましょう。 "Let's sing with the frog."
  *
+ *   flag('ii', 'ません', 'chika')     → チカは 言いません。     "Chika does not say it."
+ *
+ * Not doing something is said with は: チカは 言いません。 With が it would answer the question who of them it is that says nothing.
  * ましょう means "let us". Nobody outside "us" can do it with が, so the person moves to と, together with. That is not a trick of ours.
  */
 import { toRomaji } from './romaji';
@@ -73,10 +76,10 @@ export function flag(stem: string, tail: Tail, who?: string): Flag {
   const [base, does, done] = tail === 'ません' ? (v.en.map((x) => x.replace('something', 'anything')) as unknown as Stem['en']) : v.en, verb = v.text + tail, kana = v.kana + tail;
   if (!p) return { text: verb, kana, romaji: toRomaji(kana), english: { ます: does, ません: `does not ${base}`, ました: `has ${done}`, ましょう: `let's ${base}` }[tail] };
   const lets = tail === 'ましょう', you = p.id === 'you', all = p.id === 'all';
-  // with people: が · for "let us": と, and for the two who are already "us": together · everybody: みんなで, but みんな before ません
+  // with people: が · with ません: は, as everybody says it · for "let us": と, and for the two who are already "us": together · everybody: みんなで, but みんな before ません
   const head: [string, string, string] = all ? (tail === 'ません' ? [p.text, p.kana, 'minna'] : [`${p.text}で`, `${p.kana}で`, 'minna de'])
     : lets && you ? ['いっしょに', 'いっしょに', 'issho ni']
-      : lets ? [`${p.text}と`, `${p.kana}と`, `${toRomaji(p.kana)} to`] : [`${p.text}が`, `${p.kana}が`, `${toRomaji(p.kana)} ga`];
+      : tail === 'ません' ? [`${p.text}は`, `${p.kana}は`, `${toRomaji(p.kana)} wa`] : lets ? [`${p.text}と`, `${p.kana}と`, `${toRomaji(p.kana)} to`] : [`${p.text}が`, `${p.kana}が`, `${toRomaji(p.kana)} ga`];
   const english = lets ? (all ? `Let's all ${base}.` : you ? `Let's ${base} together.` : `Let's ${base} with ${p.en}.`)
     : all && tail === 'ません' ? `Nobody ${does}.`
       : tail === 'ます' ? `${cap(p.en)} ${you ? base : does}.` : tail === 'ました' ? `${cap(p.en)} ${you ? 'have' : 'has'} ${done}.` : `${cap(p.en)} ${you ? 'do' : 'does'} not ${base}.`;

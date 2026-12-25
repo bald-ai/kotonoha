@@ -77,7 +77,7 @@ const RINGS_KANJI: readonly string[] = [
   '山女木口川人田', // small pictures, all of them parts of other kanji
   '日手月心火子水',
   '石耳門足金', // bigger pictures
-  '一三二四',
+  '一三二十四',
   '上下土',
   '大小中',
   '雨鳥羽',
