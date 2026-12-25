@@ -7,7 +7,6 @@
  *   await writers.hold('山')                   whatever she holds up to them: one sign after the other, or they fall down the hill
  */
 import { audio } from '../audio/index.ts';
-import { CUES, SFX, type Cue, type Sfx } from '../audio/names.ts';
 import { ease } from '../core/ease';
 import { fx } from '../fx';
 import { glyph, hasGlyph } from '../ink/strokes';
@@ -38,8 +37,7 @@ export function gapIn(p: readonly V2[]): number { let best = 0, d = 9; p.forEach
 export function apart(p: readonly V2[], hole: number, by = 0.055): V2[] { const [hx, hy] = p[hole]; return p.map(([x, y], i) => { const d = Math.hypot(x - hx, y - hy); if (i === hole || d > 0.26 || Math.abs((x - hx) * 0.93 + (y - hy) * 0.36) > 0.07) return [x, y]; const k = (by * (1 - d / 0.30)) / (d || 1); return [x + (x - hx) * k, y + (y - hy) * k]; }); }
 
 /** Before the moon, a little in front of the back of the hill. Middle, how large, how deep; and how large one of them is up there. */
-const SKY = { x: 1.9, y: 5.45, z: -14.2, size: 5.7, body: 0.88 } as const, HIM = 10;
-const has = (n: string, l: readonly string[]): boolean => l.includes(n);
+const SKY = { x: 1.9, y: 5.45, z: -14.2, size: 5.4, body: 0.84 } as const, HIM = 10;
 
 export class Writers {
   /** Where everybody stands who is part of a sign. */
@@ -62,16 +60,17 @@ export class Writers {
 
   /** The word she has just made herself, as high as a house. The music counts: a sign on every first beat, 2.143 s apart. */
   async film(): Promise<void> {
-    const { p } = this, { ctx, band, him, her } = p, BAR = 60 / 112 * 4, MOVE = 0.85, twenty = this.friends, own = has('signs', CUES); this.busy = true; band.play = false; this.him0 = him.scale; him.settle('stand'); for (const i of twenty) this.at[i] = this.seatOf(i), this.big[i] = sizeOf(i);
+    const { p } = this, { ctx, band, him, her } = p, BAR = 60 / 112 * 4, MOVE = 0.85, twenty = this.friends; this.busy = true; band.play = false; this.him0 = him.scale; him.settle('stand'); for (const i of twenty) this.at[i] = this.seatOf(i), this.big[i] = sizeOf(i);
     void ctx.tween(0.9, (k) => { this.ink(k); }); void her.play('lookup');
-    for (const [n, c] of ['み', 'つ', 'け'].entries()) { await this.climb(places(c, 20)!, twenty, MOVE); if (!n && own) audio.cue('signs' as Cue); if (!own) { audio.sfx('drum', { gain: 0.9 }); audio.beat(c, 1, 0); } this.thump(); him.hop(0.22); await ctx.wait(BAR - MOVE); }
+    // the cue has all of it: a drum and the note of the sign on every first beat
+    for (const [n, c] of ['み', 'つ', 'け'].entries()) { await this.climb(places(c, 20)!, twenty, MOVE); if (!n) audio.cue('signs'); this.thump(); him.hop(0.22); await ctx.wait(BAR - MOVE); }
     // た: and there they are one too few
     const all = places('た', 21)!, hole = gapIn(all), [hx, hy] = all[hole], spot: V3 = [SKY.x + (hx - 0.5) * SKY.size, SKY.y + (0.5 - hy) * SKY.size - 0.35, SKY.z]; await this.climb(apart(all, hole).filter((_, i) => i !== hole), twenty, MOVE); this.thump(0.5);
-    await ctx.wait(0.53); if (!own) audio.sfx('tok', { gain: 0.5 }); him.lookAt(spot); void him.turnTo(Math.PI); await ctx.wait(1.08); if (!own) audio.sfx('tok', { gain: 0.5, pitch: 4 }); him.lookAt(her); void him.turnTo(0); void her.play('nod'); 
+    await ctx.wait(0.53); him.lookAt(spot); void him.turnTo(Math.PI); await ctx.wait(1.08); him.lookAt(her); void him.turnTo(0); void her.play('nod'); 
     // he hops in, and for once it is exactly where it belongs
     const [x, y, z] = [him.pos.x, him.pos.y, him.pos.z], s0 = him.scale; await ctx.tween(0.53, (k) => { this.put(HIM, x + (spot[0] - x) * k, y + (spot[1] - y) * k + Math.sin(k * Math.PI) * 1.3, z + (spot[2] + 0.02 - z) * k, s0 + (SKY.body * 1.04 - s0) * k); }, ease.linear); him.lookAt(null);
     void this.climb(all.filter((_, i) => i !== hole), twenty, 0.22); void ctx.tween(0.5, (k) => { him.ink.value = 1 - k; }); // the others close up. He is the only one who is not ink
-    if (!own) { audio.cue('solved'); audio.beat('た', 1, 0); } audio.sfx('pon', { band: true, pitch: -6, gain: 1 }); void ctx.wait(0.24).then(() => { this.thump(1.6); }); fx?.gold([SKY.x, SKY.y, SKY.z + 1], { n: 40, size: 4 }); void her.play('delight'); await ctx.wait(1.1);
+    void ctx.wait(0.24).then(() => { this.thump(1.6); }); fx?.gold([SKY.x, SKY.y, SKY.z + 1], { n: 40, size: 4 }); void her.play('delight'); await ctx.wait(1.1);
   }
   private seatOf(i: number): P3 { const [x, , z] = SEATS[i]; return [x, land(x, z), z]; }
   /** Down again, everybody to his seat; and the bellies go on. */
@@ -88,7 +87,7 @@ export class Writers {
     const { p } = this, { ctx, band, him, says } = p, signs = [...text].filter((c) => c.trim() && c !== '・').slice(0, 14); if (!signs.length) return; this.busy = true; band.play = false; this.him0 = him.scale; him.settle('stand'); for (const i of this.friends) { this.at[i] = this.seatOf(i); this.big[i] = sizeOf(i); } this.at[HIM] = [him.pos.x, him.pos.y, him.pos.z]; this.big[HIM] = him.scale;
     void ctx.tween(0.7, (k) => { this.ink(k); }); const who = [...this.friends, HIM], n = who.length;
     for (const [k, c] of signs.entries()) {
-      const at = places(c, n), stack = has('stack', SFX) ? ('stack' as Sfx) : null; if (stack) audio.sfx(stack); else for (let i = 0; i < 6; i++) audio.sfx('pon', { band: true, gain: 0.35, pitch: -6 + [0, 3, 5, 7, 10, 12][i], delay: i * 0.14 });
+      const at = places(c, n); audio.sfx('stack');
       if (!at) { await this.fall(places(c, n, true), who); await Promise.race([says.him.say('d2.win', { now: true, hold: 1.4 }), ctx.wait(2.2)]); break; }
       await this.climb(at, who, 1.05); audio.beat(c, 1, 0); this.thump(0.9); await ctx.wait(signs.length > 1 ? (k < signs.length - 1 ? o.slow ?? 1.0 : 2.8) : 3.4);
     }
@@ -97,7 +96,7 @@ export class Writers {
   /** Too many strokes. They try all the same, it wobbles, and then everybody rolls down the hill. */
   private async fall(at: V2[] | null, who: readonly number[]): Promise<void> {
     const { p } = this, { ctx } = p; if (at) await this.climb(at, who, 1.05); await ctx.tween(0.9, (k) => { for (const i of who) { const s = this.at[i], q = Math.sin(k * 26 + i) * 0.10 * k; if (i !== HIM) p.troop.put(i, s[0] + q, s[1], s[2], this.big[i], 0, 0, q * 1.6); } }, ease.linear);
-    audio.sfx((has('tumble', SFX) ? 'tumble' : 'thud') as Sfx); audio.sfx('laugh', { pitch: 4, delay: 0.5 }); ctx.cam.shake(0.06); const a = who.map((i) => [...this.at[i]] as P3); this.ink(0);
+    audio.sfx('tumble'); audio.sfx('laugh', { pitch: 4, delay: 0.5 }); ctx.cam.shake(0.06); const a = who.map((i) => [...this.at[i]] as P3); this.ink(0);
     await ctx.tween(1.5, (k) => { who.forEach((i, j) => { const u = Math.min(1, k * (1.1 + 0.5 * ((j * 7) % 5) / 5)), x = a[j][0] + Math.sin(j * 2.4) * 2.6 * u, z = a[j][2] + (2.0 + ((j * 3) % 5) * 0.55) * u, g = land(x, z), y = Math.max(g, a[j][1] + (g - a[j][1]) * Math.min(1, u * u * 1.5)); if (i === HIM) this.put(i, x, y, z, this.big[i]); else { this.at[i][0] = x; this.at[i][1] = y; this.at[i][2] = z; p.troop.put(i, x, y + 0.35 * Math.abs(Math.sin(u * 9)) * (1 - u), z, this.big[i], 0, 0, (j % 2 ? 1 : -1) * u * 6.283); } }); }, ease.linear); fx?.dust([HILL.x, 1, -12], 'grass', { size: 1.2, n: 14 });
   }
 }

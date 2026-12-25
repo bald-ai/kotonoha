@@ -72,7 +72,7 @@ export class Play {
     { const mark = g.mark.bind(g); g.mark = (k: string, v: boolean | number | string = true): void => { this.facts[k] = !!v; mark(k, v); }; }
     this.sky = new Sky(ctx); await ctx.breathe(); await buildGround(ctx, W); this.wood = new Wood(ctx, W.wood); await this.wood.build(); await ctx.breathe();
     this.stall = new Stall(ctx, W.soba); await ctx.breathe(); this.parasol = new Parasol(ctx, W.kasa, W.wood); this.lot = new Lot(ctx, W.wood); await ctx.breathe(); this.chest = new Chest(ctx, W.box); this.small = buildSmall(ctx, W); await ctx.breathe();
-    this.glows = new Glows(ctx, 16); for (let i = 0; i < 16; i++) this.flash.push(this.glows.add());
+    this.glows = new Glows(ctx, 17); for (let i = 0; i < 17; i++) this.flash.push(this.glows.add());
     // who is here
     const frog = (s: 'か' | 'え' | 'る', i: number): Frog => { const f = ctx.actor(new Frog(s, { word: W.soba, scale: 1.45 }), [AT.seats[i], STOOL[i], AT.seatZ], 0); f.nav = null; return f; };
     const ka = frog('か', 0); await ctx.breathe(); const e = frog('え', 1); await ctx.breathe(); this.frogs = [ka, e, frog('る', 2)]; await ctx.breathe();
@@ -116,7 +116,7 @@ export class Play {
   private stoneTo(k: number): void { const a = AT.stone, b = AT.stoneOff, m = this.small.stone, u = k * 5, h = Math.abs(Math.sin(u * Math.PI)); m.position.set((b[0] - a[0]) * k, h * 0.45, (b[2] - a[2]) * k); m.rotation.z = Math.sin(u * Math.PI) * 0.06; this.carved.opacity(k > 0 ? 0 : 1); }
 
   private floors(): void {
-    const n = this.ctx.nav; for (const [k, p] of Object.entries(WALK)) this.areas[k] = n.area(p, land, { on: k === 'front' });
+    const n = this.ctx.nav; for (const [k, p] of Object.entries(WALK)) this.areas[k] = n.area(p, land, { on: k === 'front' || k === 'yard' });
     const X = AT.stall[0]; n.block([[X - 2.7, 4.4], [X + 2.7, 4.4], [X + 2.7, 5.9], [X - 2.7, 5.9]]); n.block([[X - 3.3, 6.1], [X + 3.85, 6.1], [X + 3.85, 7.3], [X - 3.3, 7.3]]); n.block({ x: AT.count[0], z: AT.count[2], r: 0.3 }); n.block({ x: AT.umbrella[0], z: AT.umbrella[2], r: 0.4 });
     for (const t of THINGS) if (!t.on) n.block({ x: t.x, z: t.z, r: t.id === 'lantern' ? 0.45 : 0.55 }); { const [bx, , bz] = AT.bridge, l = BRIDGE.half + 0.15, w = BRIDGE.wide + 0.1; n.block([[bx - l, bz - w], [bx + l, bz - w], [bx + l, bz + w], [bx - l, bz + w]]); } for (const [x, z] of STEMS) n.block({ x, z, r: 0.2 }); n.block({ x: AT.moss[0], z: AT.moss[2], r: 0.85 });
   }
@@ -429,11 +429,11 @@ export class Play {
       // they sit down on the hill, and the moon comes to look at them
       await Promise.all(list.map((h, i) => this.climb(i < 10 ? i : i + 1, 0.10 * i))); void this.sits(); void g.tell('d2.hundred'); await ctx.wait(0.8); this.here(); void ctx.tween(5.5, (k) => { this.sky.back = 0.9 * k; this.troop.rim.value = this.him.rim.value = k; }); void ctx.mood.to(MOONLIT, 5); await ctx.wait(1.0); this.drums(); band.start(); void ctx.name('みつけた', [HILL.x, 1, HILL.z], { seconds: 4, reach: 40 }); audio.cue('solved'); await ctx.tween(5.2, (k) => { this.sky.moon = k; }, ease.out); await ctx.wait(1.2); void this.says.him.say('d2.drum', { now: true, hold: 2.4 }); await ctx.wait(4.6);
       // and now that there are twenty-one of them, they can write
-      await this.writers.film(); g.keep('moon', 'd2moon'); void g.tell('d2.write'); await ctx.wait(3.4); await this.writers.home(); band.start(); await ctx.wait(2.2);
+      void ctx.cam.play('write', 1.6); await this.writers.film(); g.keep('moon', 'd2moon'); void g.tell('d2.write'); await ctx.wait(3.4); void ctx.cam.play('moon', 1.8); await this.writers.home(); band.start(); await ctx.wait(2.2);
     }, { skip: true });
     this.settleAll(); this.free(); this.toy.begin();
   }
-  private pulse = 3; private tries = 0; private trying = false;
+  private ringLit = 0; private pulse = 3; private tries = 0; private trying = false;
   /** A leaf on one's head, eyes shut, a very big wish. If that fat one can do it … */
   async foxTries(): Promise<void> {
     if (this.trying || !this.looseFox()) return; const { ctx, g, leafOf: leaf } = this, f = g.fox, a = AT.audience, x = a[0] + 1.35, z = a[2] + 0.7, works = this.tries++ % 3 === 2, pot = this.stall.pot; this.trying = true; const on = (): boolean => !ctx.gone && this.trying && !this.toy.busy, over = (): void => { this.trying = false; leaf.visible = false; if (works) { pot.visible = false; pot.scale.setScalar(1); f.body.visible = true; } };
@@ -532,6 +532,8 @@ export class Play {
     // whoever walks to where the path goes on, goes on, however she got there
     if (this.hands && this.is('found') && !this.toy.busy && !this.toy.hiding && !this.ctx.app.input.locked && !h.walking && h.pos.x > 10.1 && h.pos.z > 2.2) { this.gate += dt; if (this.gate > 0.7) { this.gate = -9; void this.leave(); } } else this.gate = 0;
     for (let i = 0; i < 3; i++) { const a = this.spark[i] = Math.max(0, this.spark[i] - dt * 2.6), j = this.shot[i], q0 = SEATS[j]; this.glows.set(this.flash[13 + i], q0[0], land(q0[0], q0[2]) + 0.42 * sizeOf(j), q0[2] + 0.5, 0.95, 0.75 * a * a, 1, 0.86, 0.5); }
+    // the ring in the grass glimmers, brighter when she has something in her hand
+    { const on = this.toy.ringOn ? 1 : 0, l = AT.held; this.ringLit += (on - this.ringLit) * Math.min(1, dt * 3); this.glows.set(this.flash[16], l[0], l[1], l[2] - 0.12, 1.0 + 0.08 * Math.sin(t * 1.7), this.ringLit * ((game.held() ? 0.62 : 0.36) + 0.08 * Math.sin(t * 2.3)), 1, 0.86, 0.48); }
     // lights: the lantern of the stall, the chest, the moon behind the hill
     const G = this.glows, F = this.flash; G.set(F[0], AT.lantern[0], AT.lantern[1], AT.lantern[2] + 0.3, 1.5, 0.45 * night * this.lamp.power * (0.94 + 0.06 * Math.sin(t * 7)));
     const c = AT.chest, q = this.shine; G.set(F[1], c[0], 0.95, c[2] - 0.05, 1.9 + 0.15 * Math.sin(t * 2.1), 0.42 * q, 1, 0.80, 0.42); { const n = this.toy.lamps, off = this.toy.gone; for (let i = 0; i < 10; i++) { const a = 0.35 + i * 0.27, R = 0.95 + 0.10 * Math.sin(i * 2.3) + off * (3 + i % 4), b = t * 0.9 + i * 1.7, on = i < n ? 1 - off : 0; G.set(F[3 + i], AT.count[0] - 0.25 - Math.cos(a) * R + 0.05 * Math.sin(b), 0.95 + Math.sin(a) * R * 0.95 + 0.05 * Math.cos(b * 1.3) + off * 1.5, AT.count[2] + 0.9, 0.30, on * (0.62 + 0.18 * Math.sin(b * 2.1)), 0.78, 1, 0.42); } } const m = this.sky.moon; G.set(F[2], MOON.x, this.sky.disc.position.y, MOON.z - 0.6, MOON.r * 2.2, 0.36 * m, 1, 0.90, 0.62);

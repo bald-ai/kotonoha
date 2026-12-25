@@ -48,7 +48,7 @@ export class Toy {
     PLACES.forEach(([x, z], i) => { ctx.interact({ id: `hide:${i}`, at: [x, up(x, z) + 0.15, z], r: 0.7, stand: [x, z + 0.95], when: () => this.hiding, use: () => this.hideAt(i) }); });
     p.g.hint({ id: 'hide', open: () => this.hiding, look: () => ({ at: [PLACES[5][0], up(...PLACES[5]) + 0.2, PLACES[5][1]], thing: 'empty stump' }), show: () => this.hideAt(5) }); await ctx.breathe();
     const old = plates.taken; plates.taken = (r, i) => { const k = this.rows.indexOf(r); if (k >= 0) this.pluck(k, i); else old(r, i); };
-    p.g.ring({ id: 'held', at: AT.held, r: 0.40, stand: AT.heldHer, thing: 'ring in the grass before the hill', when: () => this.ready && !this.busy && !this.hiding && this.now === null && this.p.is('found'), soon: () => this.busy, about: { verb: 'show', needs: 'nothing: any leaf', funny: 'they are the sign; more than six strokes and they roll down the hill' }, signs: {}, other: async (sign) => { await this.held(sign); return true; } });
+    p.g.ring({ id: 'held', at: AT.held, r: 0.40, stand: AT.heldHer, thing: 'ring in the grass before the hill', when: () => this.ringOn, soon: () => this.busy, about: { verb: 'show', needs: 'nothing: any leaf', funny: 'they are the sign; more than six strokes and they roll down the hill' }, signs: {}, other: async (sign) => { await this.held(sign); return true; } });
     p.g.hint({ id: 'round', open: () => this.ready && this.now !== null && !this.busy, look: () => { const k = this.next(); return { at: { pos: this.at[k] }, thing: 'one that is not what it says' }; }, show: () => this.poke(this.next()) });
   }
   report(): unknown { return this.now ? { n: this.now.n, kind: this.now.kind, false: this.now.things.map((t, i) => (t.trick && !this.out[i] ? i : -1)).filter((i) => i >= 0), sat: this.sat.length } : { n: this.p.g.num('round'), sat: this.sat.length }; }
@@ -67,9 +67,10 @@ export class Toy {
     if (this.sat.length >= 20 && !g.is('hid') && g.num('round') > 0) void p.ctx.wait(2).then(() => { if (!p.ctx.gone && !this.busy) void this.yourTurn(); }); // she closed the book just before the best of it
   }
 
+  get ringOn(): boolean { return this.ready && !this.busy && !this.hiding && this.now === null && this.p.is('found'); }
   /** She holds a leaf up to them. Any leaf. */
   private async held(sign: string): Promise<void> {
-    const { p } = this, { ctx, g } = p; if (this.busy) return; this.busy = true; void ctx.cam.play('moon', 1.4); await ctx.wait(0.7); await p.writers.hold(sign); this.busy = false; void ctx.cam.play('play', 2.0); g.progress();
+    const { p } = this, { ctx, g } = p; if (this.busy) return; this.busy = true; void ctx.cam.play('write', 1.4); await ctx.wait(0.7); await p.writers.hold(sign); this.busy = false; void ctx.cam.play('play', 2.0); g.progress();
   }
   /** もう いいかい？ */
   async round(): Promise<void> {
