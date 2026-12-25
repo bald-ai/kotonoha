@@ -400,7 +400,7 @@ export class Play {
   private update(dt: number): void {
     if (dt > 0 && this.behind()) void this.pass();
     this.cast.dry[3].visible = !(this.her.pos.x > 9.5 && (this.ctx.cam.shot.frame?.[0] ?? 0) < 30);                  // he sits far left: out of every picture of the far bank, and people are never skipped by themselves
-    { const s = this.ctx.cam.shot, up = (s.pitch ?? 0) > 15.5 && (s.frame?.[0] ?? 0) < 25.5 ? 0 : 1; if (this.moonUp !== up || Math.abs(this.ctx.mood.num('disc') - up) > 0.01) { this.moonUp = Math.abs(up - this.moonUp) < 0.02 ? up : this.moonUp + (up - this.moonUp) * Math.min(1, dt * 5); this.ctx.mood.pin({ disc: this.moonUp }); } }
+    { const s = this.ctx.cam.shot, up = (s.pitch ?? 0) > 15.5 && (s.frame?.[0] ?? 0) < 25.5 ? 0 : 1; if (this.moonUp !== up || Math.abs(this.ctx.mood.real('disc') - up) > 0.01) { this.moonUp = Math.abs(up - this.moonUp) < 0.02 ? up : this.moonUp + (up - this.moonUp) * Math.min(1, dt * 5); this.ctx.mood.pin({ disc: this.moonUp }); } }
     const c = this.ctx, k = this.cast, her = this.her.pos; if (this.far !== this.moonFar && !this.show) { this.moonFar = this.far; void c.mood.to(this.air(), 1.8); }
     if (this.show || this.talking || this.cup.open || this.moon.open || c.app.input.locked || c.time < 2) return;
     const near = Math.hypot(her.x - CUP.x, her.z - CUP.z) < 9 && her.x < 0;

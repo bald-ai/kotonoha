@@ -169,7 +169,7 @@ export class Name {
   /** A blink of ink between the square and the picture from close by. */
   private async blink(mid: () => void, close = 0.7, open = 1.5): Promise<void> { const w = this.m.ctx.app.pipe.P.uWipe.value, { ctx } = this.m; w.y = 0.6; w.z = 1; await ctx.tween(close, (k) => { w.x = Math.min(0.999, k); }, ease.soft); mid(); await ctx.wait(0.12); await ctx.tween(open, (k) => { w.x = 1 - k; }, ease.soft); w.x = 0; }
   private toClose(what: 'name' | 'slip'): void {
-    const { ctx, L, close, cast, letters } = this.m, n = cast.noel; this.saved = { on: Float32Array.from(L.on), pos: [n.pos.x, n.pos.y, n.pos.z], yaw: n.yaw, scale: n.scale, disc: this.m.ctx.mood.num('disc') }; L.on.fill(0); L.on[G.cage] = 0.72; if (what === 'name') { close.arrange(ctx.app.width / ctx.app.height); letters.limit(); } close.show(what); close.pose(1); ctx.reveal.set(C.close, 1); ctx.mood.set({ disc: 0 });
+    const { ctx, L, close, cast, letters } = this.m, n = cast.noel; this.saved = { on: Float32Array.from(L.on), pos: [n.pos.x, n.pos.y, n.pos.z], yaw: n.yaw, scale: n.scale, disc: this.m.ctx.mood.real('disc') }; L.on.fill(0); L.on[G.cage] = 0.72; if (what === 'name') { close.arrange(ctx.app.width / ctx.app.height); letters.limit(); } close.show(what); close.pose(1); ctx.reveal.set(C.close, 1); ctx.mood.set({ disc: 0 });
     if (what === 'name') { n.nav = null; n.stop(); n.scale = CloseUp.NOEL; n.settle('stand'); n.place(close.noel(), 0); n.lookAt(null); n.flame = 0.85; } ctx.cam.cut('warm');
   }
   private toSquare(shot: Parameters<Market['ctx']['cam']['cut']>[0]): void {

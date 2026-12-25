@@ -18,12 +18,12 @@ import { ease } from '../core/ease';
 import { bus } from '../core/events';
 import type { InteractDef, Interactable } from '../core/interact';
 import type { SceneCtx } from '../core/scene';
-import { beside } from '../core/sight';
+import { beside, met, strike } from '../core/sight';
 import { store } from '../core/store';
 import { fx } from '../fx';
-import { meet, under } from '../fx/matter';
+import { under } from '../fx/matter';
 import { nodIf } from './greet';
-import type { V2, V3 } from '../kit/geo';
+import { KIND, type Kind, type V2, type V3 } from '../kit/geo';
 import { ink } from '../ink/app';
 import type { InkWrite } from '../ink/app';
 import type { Item } from './bag';
@@ -36,8 +36,10 @@ import { GOALS, type Goal } from './goals';
 import { TagSet, type SetDef } from './hang';
 import { Ladder, type Step } from './ladder';
 import { Look, type LookDef } from './look';
+import { obey, type Asked, type Stuff } from './obey';
 import type { Anchor, SayLine } from './ports';
 import { Ring, type RingDef } from './ring';
+import { safely } from './safely';
 import { Sheets, type Sheet } from './sheets';
 import { Signs, type SignDef, type WrittenSign } from './signs';
 import { Plate, Slip, type PlateDef, type SlipDef } from './slips';
@@ -150,6 +152,9 @@ const stages = new WeakMap<SceneCtx, Stage>();
 export function stage(ctx: SceneCtx, o: StageOptions = {}): Stage { let s = stages.get(ctx); if (!s) { s = new Stage(ctx, o); stages.set(ctx, s); } return s; }
 export const stageOf = (ctx: SceneCtx | null): Stage | null => (ctx ? (stages.get(ctx) ?? null) : null);
 
+/** What a surface is, for words (obey.ts). */
+const STUFF: Record<number, Stuff> = { [KIND.matte]: 'stone', [KIND.foliage]: 'tree', [KIND.water]: 'water', [KIND.waterfall]: 'water', [KIND.emissive]: 'lamp', [KIND.paper]: 'paper', [KIND.letter]: 'paper', [KIND.cloth]: 'cloth', [KIND.pattern]: 'cloth', [KIND.stone]: 'stone', [KIND.rock]: 'stone', [KIND.wood]: 'wood', [KIND.snow]: 'snow', [KIND.ground]: 'ground', [KIND.metal]: 'metal', [KIND.gold]: 'metal', [KIND.glass]: 'lamp', [KIND.sky]: 'sky', [KIND.cloud]: 'sky', [KIND.straw]: 'roof', [KIND.roof]: 'roof' };
+const KINDS = Object.fromEntries(Object.entries(KIND).map(([k, v]) => [v, k])) as Record<number, Kind>;
 const t1 = new Vector3(), t2 = new Vector3(), spot = { x: 0, y: 0 };
 
 export class Stage {
@@ -307,10 +312,11 @@ export class Stage {
       const only = this.looking?.tag;
       // In a view with one tag the thing she looks at means the tag, too: where the sign lies. Anywhere else nobody guesses for her: the leaf stays in her hand, the tag stirs.
       if (!i && only?.active()) { if (this.looking!.covers(x, y)) { game.hold(null); void this.bring(only, held); } else { only.flutter?.(); audio.sfx('leaf', { gain: 0.6 }); } return true; }
-      if (i) { game.hold(null); this.call(held, i, x, y); return true; }
-      game.hold(null);
-      if (!this.looking && this.call(held, null, x, y)) return true;
-      return !!this.looking;
+      if (this.looking || x < 0) { game.hold(null); if (i) this.joke(held, v3(i.pos), i.def.r ?? 0.7); return !!i || !!this.looking; }
+      // Anything else: the word works on it, whatever it is (obey.ts). On things that have a use of their own once, and the hand is free again; otherwise the leaf stays in her hand, for the next one.
+      const a = this.meant(held, i, x, y); if (i || !a || a.floor) game.hold(null);
+      if (a) void this.word(held, a);
+      return !!i || (!!a && !a.floor);                    // (on the ground it happens there, and she walks all the same)
     }
     // A close view, and a click on nothing in particular. There is one thing to do here: which leaf? When one hangs already, when it is done, or when there never was anything to do, she steps back (another leaf: a click on the tag).
     // The edges always lead out, like the mark. (Where her head follows the pointer, a click in the middle belongs to looking.)
@@ -321,11 +327,46 @@ export class Stage {
     }
     return false;
   }
-  /** She calls whatever is there by a word: a thing, somebody, or a rock, a roof, a pond, any word on any thing. false = only the ground, or something far away. */
-  call(item: string, i: Interactable | null, x: number, y: number): boolean {
-    const g = game.bag.glyph(item), it = this.looking ? null : under(this.ctx, x, y), who = i || this.looking ? null : this.ctx.app.someone(x, y), at: V3 | null = i ? v3(i.pos) : who ? [who.pos.x, who.pos.y + who.eyeLevel * who.scale * 0.6, who.pos.z] : it ? it.at : null; if (!at) return false;
-    const size = i ? (i.def.r ?? 0.7) : who ? 0.7 : it!.size; this.joke(item, at, size); if (it && !who && g && this.knows(g) && fx) meet(fx, g, { kind: it.kind, at, size: Math.min(1.6, size) }, this.ctx); return true;
+  /** What a word would be said to at this point of the picture: somebody, a thing and what it is made of, the ground, or the sky. */
+  private meant(item: string, i: Interactable | null, x: number, y: number): (Omit<Asked, 'sign'> & { floor: boolean }) | null {
+    const c = this.ctx, cam = c.cam, o = t1, d = t2, fox = this.fox; if (!game.bag.glyph(item)) return null; cam.ray(x, y, o, d);
+    if (i?.id === 'fox' && fox.here) { const p = fox.body.pos; return { ctx: c, stuff: 'fox', at: [p.x, p.y + 0.5, p.z], size: 0.6, who: fox.body, floor: false }; }
+    const own = i && 'pos' in i.def.at ? i.def.at : null, who = (own && c.actors.find((a) => a.greets && a.visible && a.pos === own.pos)) ?? c.app.someone(x, y) ?? (met(c.player, o, d, 0.03) < Infinity ? c.player : null);
+    if (who) return { ctx: c, stuff: /hen|sparrow|crow|heron|duck|cat|koi|crab|beetle|turtle|croc/.test(who.name) ? 'animal' : 'person', at: [who.pos.x, who.pos.y + who.eyeLevel * who.scale * 0.6, who.pos.z], size: 0.7, who, floor: false };
+    const h = strike(c, o, d), far = !!h && cam.pixelsPerMetre(h.x, h.y, h.z) < 11, kind = !h || far ? 'sky' : STUFF[h.kind] ?? 'stone', of = h ? KINDS[h.kind] : undefined; // (what is said to the far mountains is said to the whole place)
+    if (i) return { ctx: c, stuff: kind === 'sky' ? 'stone' : kind, of, at: v3(i.pos), size: i.def.r ?? 0.7, floor: false };
+    if (!h || kind === 'sky') { const k = cam.dist + 4; return { ctx: c, stuff: 'sky', at: [o.x + d.x * k, o.y + d.y * k, o.z + d.z * k], size: 2, floor: false }; }
+    const f = c.nav.height(h.x, h.z, h.y, 0.4), floor = !Number.isNaN(f) && Math.abs(f - h.y) < 0.25, s = Math.max(0.7, Math.min(2.4, 46 / cam.pixelsPerMetre(h.x, h.y, h.z)));
+    return { ctx: c, stuff: kind, of, at: [h.x - d.x * 0.1, h.y - d.y * 0.1 + (floor ? 0.25 : 0), h.z - d.z * 0.1], size: s, floor };
   }
+  /** The leaf flies there, and whatever it is does what it says, for three seconds. A sign she cannot read yet says nothing: the leaf trembles and comes home. */
+  private async word(item: string, a: Omit<Asked, 'sign'>): Promise<void> {
+    if (!store.is('word.played')) store.set('word.played');
+    const c = this.ctx, p = c.player as unknown as Actor & { act?: string | null; base?: string; play?(x: string): Promise<boolean> }, sign = game.bag.glyph(item), n = ++this.words, k = this.front(a.at);
+    this.ladder.busy(); game.bag.look(item);
+    if (!p.walking && a.who !== c.player) void p.turnTo([a.at[0], a.at[2]]); if (!p.walking && !p.act && p.base === 'stand') void p.play?.('reach');
+    const s = this.sheets.add({ at: this.hand(), glyph: sign, size: 0.16 }), far = Math.hypot(k[0] - s.pos.x, k[1] - s.pos.y, k[2] - s.pos.z), px = c.cam.pixelsPerMetre(k[0], k[1], k[2]); audio.sfx('flutter'); fx?.trail(s, { kind: 'gold', every: Math.max(0.2, far / 14) });
+    if (a.who && a.who !== c.player) a.who.regard(s, 1.6);
+    await s.fly(k, Math.min(0.75, 0.3 + far * 0.03), { size: Math.max(0.34, 30 / px) });
+    if (c.gone) return;
+    if (!this.knows(sign)) { // … and the blank tag beside it stirs: perhaps she meant that
+      let near: Target | null = null, d = 3.5; for (const t of this.targets) { const q = t.active() ? Math.hypot(t.pos.x - a.at[0], t.pos.y - a.at[1], t.pos.z - a.at[2]) : 9; if (q < d) { d = q; near = t; } } near?.flutter?.();
+      await s.shudder(0.35); await this.home(s); return; }
+    c.app.ripple(k[0], k[1], k[2], Math.max(0.5, 40 / px)); void s.growTo(0, 0.16).then(() => s.free());
+    if (n === this.words || a.stuff === 'sky') await safely('a word', () => obey({ ...a, sign }));
+  }
+  private words = 0;
+  private readonly pricked: { t: number; who: Actor | null; x: number; y: number; z: number } = { t: 0, who: null, x: 1e9, y: 0, z: 0 };
+  /** She comes past with a word in her hand (or drags it over the picture): whatever could answer to it pricks up its ears. Nobody has to be told that one may call everything. */
+  prick(x: number, y: number): void {
+    const c = this.ctx, a = c.app, p = this.pricked; if (this.looking || this.asking || a.input.locked || c.time - p.t < 0.24) return; p.t = c.time;
+    const who = a.someone(x, y), it = who ? null : under(c, x, y); if (!who && !it) { p.who = null; p.x = 1e9; return; }
+    if (who ? who === p.who : !p.who && Math.hypot(it!.at[0] - p.x, it!.at[1] - p.y, it!.at[2] - p.z) < Math.max(1.1, it!.size * 1.7)) return;
+    p.who = who; if (who) { who.regard(c.player, 1.6); p.x = 1e9; a.ripple(who.pos.x, who.pos.y + who.eyeLevel * who.scale * 0.8, who.pos.z, 0.22); } else { [p.x, p.y, p.z] = it!.at; a.ripple(p.x, p.y, p.z, Math.min(0.5, it!.size * 0.4)); }
+    audio.sfx('leaf', { gain: 0.16, pitch: 5 });
+  }
+  /** She calls whatever is there by a word she carries, by dropping the leaf on it: a thing, somebody, the ground, the sky. false = there is nothing to call. */
+  call(item: string, i: Interactable | null, x: number, y: number): boolean { if (this.looking || this.ctx.app.input.locked) return false; const a = this.meant(item, i, x, y); if (!a) return false; void this.word(item, a); return true; }
   /** She called something what it isn't. A known word makes it try for two seconds, an unknown one says nothing. */
   joke(item: string, at: V3, size: number): void {
     const g = game.bag.glyph(item);
@@ -593,9 +634,16 @@ export class Stage {
     if (game.stage !== this) return;
     this.fox.update(dt); this.ladder.level = game.prefs.help;
     if (!a.input.locked && !a.input.axis.x && !a.input.axis.y && c.time > 2) { const s = this.ladder.tick(dt); if (s) void this.help(s); }
-    if (this.looking) this.looking.update(dt);
+    if (this.looking) this.looking.update(dt); else if (a.input.over && !a.input.touch && game.held()) this.prick(a.input.x, a.input.y);
     this.seeT -= dt;
-    if (this.seeT <= 0) { this.note(0.4 - this.seeT); this.seeT = 0.4; this.written?.watch(); this.aim(); }
+    if (this.seeT <= 0) { this.note(0.4 - this.seeT); this.seeT = 0.4; this.written?.watch(); this.aim(); this.invite(); }
+  }
+  /** Nothing is asked of her here any more, and she has some words by now: a good moment to tell her, once in the whole climb, that they work on everything. */
+  private invited = false; private free_ = -0;
+  private invite(): void {
+    if (this.invited) return; const c = this.ctx, busy = c.app.input.locked || c.app.using !== null || this.asking > 0 || this.looking !== null || c.player.walking || this.current() !== null; this.free_ = busy ? 0 : this.free_ + 0.4; if (this.free_ < 5) return;
+    this.invited = true; if (store.is('word.played') || store.is('nud.nud.word')) return; let n = 0; for (const l of game.leaves()) if (l.glyph && this.knows(l.glyph)) n++;
+    if (n >= 4) this.nudge('nud.word', { draw: 'drag', after: 0.5, seconds: 9, until: () => store.is('word.played') });
   }
   /** Called once when the place opens. */
   open(): void {

@@ -206,7 +206,7 @@ export class Evening {
   /** They shiver, and a cold gust. From the third time on, the first wrong one rolls out. */
   private async nope(all: Piece[], wrong: Piece): Promise<void> {
     const { ctx, f } = this; this.misses++;
-    audio.sfx('windtest'); f.three.all((e) => { void e.play('shiver'); }); const w = ctx.mood.num('wind'); void ctx.mood.to({ wind: 0.9 }, 0.3).then(() => ctx.mood.to({ wind: w }, 1.4));
+    audio.sfx('windtest'); f.three.all((e) => { void e.play('shiver'); }); const w = ctx.mood.real('wind'); void ctx.mood.to({ wind: 0.9 }, 0.3).then(() => ctx.mood.to({ wind: w }, 1.4));
     await f.pieces.shiver(all, 0.7);
     if (this.misses >= 3) { this.free1(wrong); audio.sfx('roll'); void f.pieces.back(wrong, 0.8); }
     this.g.fox.shrug(); this.keep();

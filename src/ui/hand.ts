@@ -128,7 +128,7 @@ export class Hand {
     fan.onDrag = (_id, x, y) => g.aim?.(x, y) ?? g.over(x, y) !== null;
     fan.onDrop = (id, x, y, on) => {
       if (on && on !== id) { if (g.canJoin()) void this.join([id, on]); else { fan.lean(id, on); d.sfx('flutter', { gain: 0.5 }); } return true; }
-      if (g.drop(id, x, y)) { d.sfx('hang'); bag.close(); return true; }
+      if (g.drop(id, x, y)) { if (!g.played) { d.sfx('hang'); bag.close(); } return true; }
       return false;
     };
     const offKeys = onKeys((e) => { if (typing(e)) return false; if (e.code === 'Escape' && !g.held()) { bag.close(); return true; } return fan.key(e); });

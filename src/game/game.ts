@@ -248,17 +248,20 @@ export class Game implements GamePort {
   held(): string | null { return this.hand; }
   taker(x: number, y: number): unknown { return this.stage?.targetAt(x, y) ?? null; }
   over(x: number, y: number): string | null { const t = this.stage?.targetAt(x, y); return t ? (t.name ?? '') : null; }
+  /** The last leaf that was dropped was only played with: the bag stays open for the next one. */
+  played = false;
   private readonly aimAt = { x: 0, y: 0 };
   private aiming = false;
   aim(x: number, y: number): { readonly x: number; readonly y: number } | null {
     const a = this.app, s = this.stage, t = s && x >= 0 ? s.targetAt(x, y) : null, i = t ? s!.ctx.items.get(t.id) : undefined;
     if (i) { a.touch.hover(i, a.cam); this.aiming = true; } else if (this.aiming) { this.aiming = false; a.touch.hover(a.hover, a.cam); }
+    if (s && !t && x >= 0) s.prick(x, y);
     return t && a.cam.project(t.pos.x, t.pos.y, t.pos.z, this.aimAt) ? this.aimAt : null;
   }
   drop(id: string, x: number, y: number): boolean {
-    const s = this.stage, t = s?.targetAt(x, y);
+    const s = this.stage, t = s?.targetAt(x, y); this.played = false;
     if (s && !t && this.bag.has(id) && s.answers(id, x, y)) return true; // it has answered in its own way, and the leaf is back in the bag
-    if (s && !t && this.bag.has(id) && !s.looking) { const i = this.app.ctx?.items.pick(x, y, this.app.cam, this.app.input.touch) ?? null; if (s.call(id, i, x, y)) return true; } // any word on any thing: it tries, and the leaf is hers again
+    if (s && !t && this.bag.has(id) && s.call(id, this.app.ctx?.items.pick(x, y, this.app.cam, this.app.input.touch) ?? null, x, y)) { this.played = true; return true; } // no puzzle there: any word works on any thing all the same, for three seconds
     if (!s || !t || !this.bag.has(id)) return false;
     this.hold(null); void s.bring(t, id);
     return true;

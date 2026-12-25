@@ -591,6 +591,7 @@ nud.back | You can take it down again. Nobody saw.
 nud.wind | Every tag has a leaf. Here comes the wind.
 nud.write | Follow the light with your brush. Nobody checks.
 nud.fuse | Push two signs together. Some of them know each other.
+nud.word | Say a word to anything. It holds for three seconds.
 nud.light | Take the light to the board. One light for every sound.   # II-1, the very first word she hears
 nud.hear | One light for every sound.
 nud.spell | Put the sounds on the water, one by one.

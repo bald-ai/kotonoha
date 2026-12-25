@@ -143,7 +143,7 @@ class Flock {
   poke(x: number, z: number): void { if (this.uCalm) return; let k = 0; for (let i = 0; i < this.n; i++) if (this.ctx.time > this.down[i] && i !== this.hat && Math.hypot(this.to[i].x - x, this.to[i].z - z) < 0.9) this.startle(i, x, z, 0.04 + 0.07 * k++); }
   update(dt: number): void {
     const c = this.ctx, her = c.player, moves = her.gait > 0.12 || her.walking; this.still = moves || !her.visible ? 0 : this.still + dt;
-    if (this.uCalm) { const w = this.still > 2.5 ? 1 : 0; if (this.calm !== w) { this.calm = w ? Math.min(1, this.calm + dt / 7) : Math.max(0, this.calm - dt / 1.3); this.uCalm.value = this.calm; } return; }
+    if (this.uCalm) { if (this.called > 0) this.called -= dt; const w = this.still > 2.5 || this.called > 0 ? 1 : 0; if (this.calm !== w) { this.calm = w ? Math.min(1, this.calm + dt / (this.called > 0 ? 1.5 : 7)) : Math.max(0, this.calm - dt / 1.3); this.uCalm.value = this.calm; } return; }
     if ((this.next -= dt) > 0) return; this.next = 0.12; const now = c.time, p = her.pos; let near = 0, up = 0;
     let fox: Actor | null = null; for (let i = 0; i < c.actors.length; i++) { const x = c.actors[i]; if (x.name === 'fox' && x.visible) fox = x; }
     for (let i = 0; i < this.n; i++) {
@@ -162,6 +162,12 @@ class Flock {
   }
   /** The top of her hat (or of her head). */
   private top(her: Actor, out: Vector3): boolean { const b = her.puppets[0] as unknown as { point?(j: string, at: readonly [number, number, number], o: Vector3): Vector3 } | undefined; if (!b?.point) return false; b.point('head', HEAD_TOP, out); return true; }
+  /** Somebody has called them: up to five come down round this place, fireflies gather round her. */
+  come(at: readonly [number, number, number]): void {
+    if (this.uCalm) { this.called = 4; return; } let n = 0;
+    for (let i = 0; i < this.n && n < 5; i++) { if (this.ctx.time < this.down[i] || i === this.hat) continue; for (let t = 0; t < 8; t++) { const a = this.rnd() * 6.28, r = 0.6 + this.rnd() * 1.3, x = at[0] + Math.sin(a) * r, z = at[2] + Math.cos(a) * r, y = this.ctx.nav.height(x, z, this.ctx.player.pos.y, 6); if (Number.isNaN(y) || !this.ctx.nav.free(x, z, y)) continue; this.fly(i, x, y, z, 1.1, 0, 0.12 * n++); break; } }
+  }
+  private called = -0;
   near(x: number, z: number, r: number): Vector3 | null { if (this.uCalm) return null; let best: Vector3 | null = null; this.to.forEach((q, i) => { const d = Math.hypot(q.x - x, q.z - z); if (i !== this.hat && this.ctx.time > this.down[i] && d < r && Math.abs(q.y - this.ctx.player.pos.y) < 0.6) { r = d; best = q; } }); return best; }
   report(): unknown { return { kind: this.kind, still: Math.round(this.still), hat: this.hat, at: this.to.map((p, i) => [Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10, Math.round(p.z * 10) / 10, this.ctx.time > this.down[i] ? 1 : 0]) }; }
 }
@@ -179,6 +185,8 @@ function birdMaterial(kind: Kind): ReturnType<typeof worldMaterial> {
 let now: Flock | null = null;
 /** Where a bird sits on the ground near here, for a fox. */
 export const flockNear = (x: number, z: number, r: number): Vector3 | null => now?.near(x, z, r) ?? null;
+/** Birds, come here (src/game/obey.ts). */
+export const flockTo = (at: readonly [number, number, number]): void => { now?.come(at); };
 export function installLife(app: App): void {
   app.grown.push((ctx) => {
     const home = HOMES[ctx.id] ?? (/^a\d[a-eg-z]$/.test(ctx.id) ? DETOUR[Number(ctx.id[1]) - 1] : undefined); if (!home || ctx.quiet || ctx.nav.empty) return; const [kind, n] = home, flies = kind === 'firefly', cells = (): InstancedBufferAttribute => new InstancedBufferAttribute(new Float32Array(n * 4), 4);

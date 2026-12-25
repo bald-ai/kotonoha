@@ -110,10 +110,33 @@ export class Mood {
 
   constructor() { this.write(this.goal, BASE); this.cur.set(this.goal); }
 
-  num(k: NumKey): number { return this.cur[at[k]]; }
+  /** What is shown: the values themselves, or while the mood dreams a mixture. */
+  private shown: Float32Array = this.cur;
+  private readonly mix = new Float32Array(size); private readonly snap = new Float32Array(size); private readonly far = new Float32Array(size); private readonly part = new Uint8Array(size);
+  private seen = -0; private whole = -0; private fade = 0.5;
+  /**
+   * For a few seconds it is something else: night, rain, a sun as large as a house. The mood itself stays what it is and goes on changing underneath, whoever moves it; the dream only
+   * lies over it and fades away. A second dream takes the place of the first. (Leave the direction of the light alone: all still shadows would have to be drawn in every frame.)
+   */
+  dream(m: Partial<MoodSpec>, hold = 2.5, fade = 0.5): void {
+    this.snap.set(this.shown); this.part.fill(0); this.far.fill(NaN); this.write(this.far, m); for (let i = 0; i < size; i++) if (this.far[i] === this.far[i]) this.part[i] = 1;
+    this.shown = this.mix; this.seen = 0; this.whole = hold + fade * 2; this.fade = fade; this.lie(0);
+  }
+  /** It wakes up at once: for whoever is about to change the hour in earnest and begins with what one sees now. */
+  wake(): void { if (this.shown !== this.cur) { this.shown = this.cur; this.version++; } }
+  get dreaming(): boolean { return this.shown !== this.cur; }
+  private lie(dt: number): void {
+    this.seen += dt; this.version++; if (this.seen >= this.whole) { this.shown = this.cur; return; }
+    const a = ease.soft(Math.min(1, this.seen / this.fade)), b = ease.soft(Math.min(1, (this.whole - this.seen) / this.fade)), { cur, far, snap, mix, part } = this;
+    for (let i = 0; i < size; i++) { const g = part[i] ? cur[i] + (far[i] - cur[i]) * b : cur[i]; mix[i] = snap[i] + (g - snap[i]) * a; }
+  }
+  /** What the mood really is, whatever it dreams: for whoever decides something by it. */
+  real(k: NumKey): number { return this.cur[at[k]]; }
+
+  num(k: NumKey): number { return this.shown[at[k]]; }
   /** Copies a colour into out (any object with r,g,b or x,y,z). */
   col(k: ColKey | 'key' | 'ambient', out: { setRGB(r: number, g: number, b: number): unknown } | { set(x: number, y: number, z: number): unknown }): void {
-    const i = at[k], c = this.cur;
+    const i = at[k], c = this.shown;
     if ('setRGB' in out) out.setRGB(c[i], c[i + 1], c[i + 2]); else out.set(c[i], c[i + 1], c[i + 2]);
   }
   private write(a: Float32Array, m: Partial<MoodSpec>): void {
@@ -124,7 +147,7 @@ export class Mood {
     }
   }
   /** Change at once. */
-  set(m: Partial<MoodSpec>): void { this.finish(); this.write(this.cur, m); this.goal.set(this.cur); this.version++; }
+  set(m: Partial<MoodSpec>): void { this.shown = this.cur; this.finish(); this.write(this.cur, m); this.goal.set(this.cur); this.version++; }
   /** Change over time; resolves when done. Fields you leave out stay as they are. */
   to(m: Partial<MoodSpec>, seconds = 2): Promise<void> {
     this.finish();
@@ -138,11 +161,11 @@ export class Mood {
   private finish(): void { this.d = 0; const f = this.done; this.done = null; if (f) f(); }
 
   update(dt: number): void {
-    if (this.d <= 0) return;
+    if (this.d <= 0) { if (this.shown !== this.cur) this.lie(dt); return; }
     this.t += dt;
     const k = ease.soft(Math.min(1, this.t / this.d)), { cur, from, goal } = this;
     for (let i = 0; i < size; i++) cur[i] = from[i] + (goal[i] - from[i]) * k;
-    this.version++;
+    this.version++; if (this.shown !== this.cur) this.lie(dt);
     if (this.t >= this.d) this.finish();
   }
 }

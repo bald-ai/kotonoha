@@ -282,7 +282,7 @@ export class Shrine {
   /** The light: the old one sinks and drags its shadows out, dusk, then the new one rises and they race home. */
   private async swing(from: Real, to: Real, seconds: number, glow = 1): Promise<void> {
     const { mood } = this.ctx, id = ++this.light_, m = this.m, a = from === 'day' ? -1 : from === 'night' ? 1 : 0, b = to === 'day' ? -1 : to === 'night' ? 1 : 0, cut = a ? 0.42 : 0.06;
-    const p0 = mood.num('sunPitch'), y0 = mood.num('sunYaw'), n0 = mood.num('night'), n1 = to === 'night' ? 1 : 0, s1 = to === 'both' ? 1 : 0, s0 = mood.num('split'), goal = airOf(to);
+    mood.wake(); const p0 = mood.num('sunPitch'), y0 = mood.num('sunYaw'), n0 = mood.num('night'), n1 = to === 'night' ? 1 : 0, s1 = to === 'both' ? 1 : 0, s0 = mood.num('split'), goal = airOf(to);
     const read = (k: (typeof TINTS)[number]): RGB => { const o: RGB = [0, 0, 0]; mood.col(k, { set: (x, y, z) => { o[0] = x; o[1] = y; o[2] = z; } }); return o; };
     const old = { light: read('light'), shade: read('shade'), fog: read('fog'), ink: read('ink') };
     await this.ctx.tween(seconds, (k) => {

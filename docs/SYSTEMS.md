@@ -38,6 +38,7 @@ After a reload she already stands at her last checkpoint when `start()` runs. If
 **Every click gets an answer** (`game/asleep.ts`): a thing whose `when` says no, and that can be seen, is not silent. She goes there and leans over to it, the fox looks, there is a soft sound. When it could say why, give it a line or a gesture:
 `not: 'not.2-d.umbrella'` · `not: ['not.a', 'not.b']` (they take turns, then only the gesture) · `not: () => (tired ? { say: 'not.x', her: 'shake', why: 'asleep' } : null)` · `not: () => { wobble(); return true; }` · `not: false` = it is not there.
 Lines live in `docs/acts/answers.md`; what needs no secret of the scene can stand in `src/game/answers.ts` (place → id). Where it is still silent: `node tools/silent.mjs a2d`.
+**Any leaf works on anything** for three seconds (`game/obey.ts`): open tags and rings come first, nothing is solved or saved. `drop()` therefore answers true nearly everywhere: a play file that drops beside the tag is only noticed at its next `expect`. While a word is at work the mood dreams: whoever keeps a value of it to put it back later takes `mood.real()`, not `mood.num()`. All places: `node tools/sweep.mjs`.
 
 ## 2. The blocks
 
