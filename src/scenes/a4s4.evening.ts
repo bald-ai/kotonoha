@@ -223,7 +223,7 @@ export class LastEvening {
     // it turns round and shows her the blank tag
     this.look(fox, null); await fox.turnTo(EAST); fox.settle('sulk'); await ctx.wait(0.35); this.look(fox, her); this.now = 'ask'; f.three.all((e, _w, i) => { e.lookAt([e.pos.x + (i - 1) * 3, 6, -9]); });
     let t = 0, n = 0; const off = ctx.onUpdate((dt) => { t += dt; if (n === 0 && t > 8) { n = 1; this.look(fox, null); ctx.after(0.8, () => this.look(fox, her)); } if (n === 1 && t > 20) { n = 2; const x = fox.pos.x; void ctx.tween(1.1, (k) => { fox.pos.x = lerp(x, HER[0] + 0.52, k); }, ease.inOut); } if (n === 2 && t > 45) { n = 3; void f.three.koishi.play('nod' as never); } });
-    await touch.on(() => { const p = this.tag(); this.v.set(p.x, p.y - 0.07, p.z); return this.v; }, 0.20, { near: (on) => { fox.flat = 0; void ctx.tween(0.18, (k) => { fox.perk = on ? k : 1 - k; }); audio.sfx('ear', { gain: 0.35 }); }, also: () => this.w2.set(fox.pos.x, fox.pos.y + 0.26, fox.pos.z) /* it turns its back to her for that: whoever touches the fox means the tag */ }); off();
+    await touch.on(() => { const p = this.tag(); this.v.set(p.x, p.y - 0.07, p.z); return this.v; }, 0.20, { near: (on) => { fox.flat = 0; void ctx.tween(0.18, (k) => { fox.perk = on ? k : 1 - k; }); audio.sfx('ear', { gain: 0.35 }); } }); off();
     // it hangs. The wind comes back, tries it, and it holds
     this.now = 'hung'; const from = leaf.position.clone(), r = [leaf.rotation.x, leaf.rotation.y, leaf.rotation.z]; this.leafAt = 'air'; audio.sfx('hang');
     await ctx.tween(0.7, (k) => { const p = this.tag(); this.fox.body.point('tag', LOW, this.u); leaf.position.lerpVectors(from, p, k); leaf.position.y = lerp(from.y, Math.max(0.10, this.u.y), k) + Math.sin(k * Math.PI) * 0.14; leaf.position.z += 0.075 * k; leaf.scale.setScalar(lerp(1, SMALL, k)); leaf.rotation.set(lerp(r[0], -0.1, k), lerp(r[1], 0.14, k), r[2] * (1 - k)); }, ease.inOut); this.leafAt = 'tag';
@@ -278,10 +278,10 @@ export class LastEvening {
   private missed(x: number, y: number, n: number): void {
     const { ctx } = this; ctx.cam.ray(x, y, this.u, this.aimed); ctx.app.onKnock?.(this.u, this.aimed); const w = this.touch.wanted; if (w && n % 2 === 0) fx.sparkle('x' in w ? [w.x, w.y, w.z] : [w[0], w[1], w[2]], { size: 0.45 });
   }
-  private readonly aimed = new Vector3(); private readonly w2 = new Vector3();
-  private async wants(at: () => Vector3, r: number, after = 6, also?: () => Vector3): Promise<void> {
+  private readonly aimed = new Vector3();
+  private async wants(at: () => Vector3, r: number, after = 6): Promise<void> {
     const { ctx, f } = this; let t = 0, n = 0; const off = ctx.onUpdate((dt) => { t += dt; if (t < after + n * 5) return; n++; const p = xyz(at()); fx.sparkle(p, { size: 0.45, quiet: n > 1 }); if (n % 3 === 0) { this.point(p); ctx.after(3, () => f.three.all((e) => { e.settle('sit' as never); })); } });
-    await this.touch.on(at, r, also ? { also } : {}); off();
+    await this.touch.on(at, r); off();
   }
 
   // ───────────────────────────────────────── she delivers it to herself
@@ -294,7 +294,7 @@ export class LastEvening {
       env.getWorldPosition(this.v); const a = this.v.clone(), rx = env.rotation.x, ry = env.rotation.y; this.envAt = 'air'; await ctx.tween(0.55, (k) => { env.position.set(lerp(a.x, M[0], k), lerp(a.y, M[1] + 0.10, k * k), lerp(a.z, M[2], k)); env.rotation.set(lerp(rx, -0.12, k), lerp(ry, 0, k), 0); }, ease.linear); audio.sfx('snowfall', { gain: 0.4 }); her.settle('stand'); await ctx.wait(0.4); this.now = 'deliver2'; return 'deliver2';
     }
     if (n === 2) { // click the empty place: she walks round to the other side and bows back
-      await this.wants(() => this.v.set(R[0], 0.55, R[2]), 0.55, 6, () => env.position); /* (or the envelope: it is addressed to her who holds the mouse. Anna pressed it for a minute) */ await her.walkTo([M[0], 0, HER[2] + 0.72], { speed: 1.35 }); await her.walkTo(R, { speed: 1.35, face: WEST }); await ctx.wait(0.25); await her.play('bow'); this.now = 'deliver3'; return 'deliver3';
+      await this.wants(() => this.v.set(R[0], 0.55, R[2]), 0.55); await her.walkTo([M[0], 0, HER[2] + 0.72], { speed: 1.35 }); await her.walkTo(R, { speed: 1.35, face: WEST }); await ctx.wait(0.25); await her.play('bow'); this.now = 'deliver3'; return 'deliver3';
     }
     await this.wants(() => this.v.copy(env.position), 0.34); void her.play('take'); await ctx.wait(1.0); this.envAt = 'hands'; audio.cue('delivered'); audio.sfx('page', { gain: 0.5 }); await ctx.wait(0.9); her.settle('holdOut'); void this.over.narrate(str('del.1'), 2.4); f.three.all((e, _w, i) => { ctx.after(0.35 + i * 0.37, () => { void e.play('clap' as never); }); }); await ctx.wait(3.2);
     last.phase = 'envelope'; await ctx.app.go('a4s4-letter', 'envelope'); return null;

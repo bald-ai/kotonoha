@@ -11,7 +11,7 @@ import type { SceneCtx } from '../core/scene';
 import type { V3 } from '../kit/geo';
 
 type At = V3 | { readonly x: number; readonly y: number; readonly z: number };
-export interface Spot { at: () => At; /** metres */ r: number; near?: (on: boolean) => void; /** a second place that means the same */ also?: () => At; done: () => void }
+export interface Spot { at: () => At; /** metres */ r: number; near?: (on: boolean) => void; done: () => void }
 
 export class Touch {
   x = -1; y = -1; down = false; /** a key is held */ key = false; /** pixels per second, smoothed over 150 ms */ speed = 0; /** last thing she did, seconds of the scene */ last = 0;
@@ -31,7 +31,7 @@ export class Touch {
   /** Seconds since she did anything at all. */
   get idle(): number { return this.t - this.last; }
   /** Wait for this one. A second call takes the place of the first. */
-  on(at: () => At, r: number, o: { near?: (on: boolean) => void; also?: () => At } = {}): Promise<void> { return new Promise((done) => { this.spot = { at, r, near: o.near, also: o.also, done }; this.last = this.t; this.over = false; this.misses = 0; }); }
+  on(at: () => At, r: number, o: { near?: (on: boolean) => void } = {}): Promise<void> { return new Promise((done) => { this.spot = { at, r, near: o.near, done }; this.last = this.t; this.over = false; this.misses = 0; }); }
   /** She touched something else, for the n-th time since there is something to touch. */
   miss: ((x: number, y: number, n: number) => void) | null = null; private misses = 0;
   /** What could be touched now, in the world. null = nothing, or something without a place. */
@@ -40,8 +40,8 @@ export class Touch {
   off(): void { if (this.over) this.spot?.near?.(false); this.spot = null; this.any = null; this.over = false; }
   /** Where she can touch now, in CSS pixels: for the bot. */
   get where(): { x: number; y: number; r: number } | null { const s = this.spot; if (!s) return null; const r = this.pixels(s); return r < 0 ? null : { x: this.o.x, y: this.o.y, r }; }
-  private pixels(s: Spot, p: At = s.at()): number { const v = 'x' in p, X = v ? p.x : p[0], Y = v ? p.y : p[1], Z = v ? p.z : p[2], c = this.ctx.cam; if (!c.project(X, Y, Z, this.o)) return -1; const x = this.o.x, y = this.o.y; c.project(X + c.right.x * s.r, Y + c.right.y * s.r, Z + c.right.z * s.r, this.o); const r = Math.hypot(this.o.x - x, this.o.y - y); this.o.x = x; this.o.y = y; return Math.max(34, r); }
-  private inside(x: number, y: number): boolean { const s = this.spot; if (!s) return false; if (s.also) { const q = this.pixels(s, s.also()); if (q > 0 && Math.hypot(x - this.o.x, y - this.o.y) < q * 1.12) return true; } const r = this.pixels(s); return r > 0 && Math.hypot(x - this.o.x, y - this.o.y) < r * 1.12; }
+  private pixels(s: Spot): number { const p = s.at(), v = 'x' in p, X = v ? p.x : p[0], Y = v ? p.y : p[1], Z = v ? p.z : p[2], c = this.ctx.cam; if (!c.project(X, Y, Z, this.o)) return -1; const x = this.o.x, y = this.o.y; c.project(X + c.right.x * s.r, Y + c.right.y * s.r, Z + c.right.z * s.r, this.o); const r = Math.hypot(this.o.x - x, this.o.y - y); this.o.x = x; this.o.y = y; return Math.max(34, r); }
+  private inside(x: number, y: number): boolean { const s = this.spot; if (!s) return false; const r = this.pixels(s); return r > 0 && Math.hypot(x - this.o.x, y - this.o.y) < r * 1.12; }
   private take(): void { const s = this.spot; if (!s) return; if (this.over) s.near?.(false); this.spot = null; this.over = false; s.done(); }
   private hit(x: number, y: number): void { if (this.any) { const f = this.any; this.any = null; f(); return; } if (this.inside(x, y)) this.take(); else if (this.spot) this.miss?.(x, y, ++this.misses); }
   private press(): void { if (this.any) { const f = this.any; this.any = null; f(); return; } this.take(); }
