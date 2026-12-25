@@ -24,4 +24,5 @@ test('a2e valley: snow, moon and blossom together, two moons, and a house that s
   const v = V.fresh(); V.pour(v, '雪'); V.pour(v, '花'); assert.ok(V.pour(v, '月').includes('three'));
   const w = V.fresh(); assert.ok(V.pour(w, '雫').includes('float')); assert.ok(V.pour(w, '月').includes('twomoons'));
 });
+test('a2e valley: when she comes back it is winter, then spring, and they have built something', () => { const v = V.fresh(); const w = V.later(v, 3); assert.equal(w.snow, 2); assert.equal(V.built(w), 1); const s = V.later(w, 4); assert.equal(s.tree, 2); assert.equal(s.snow, 0); for (const x of [w, s]) { assert.ok(V.wishes(x, () => true).length >= 2); assert.deepEqual(V.load(V.save(x)), x); } });
 test('a2e valley: what is saved is what comes back', () => { const v = V.fresh(); for (const j of [...V.JARS, ...V.JARS]) { V.pour(v, j); assert.equal(every(v), JSON.stringify(v)); } assert.deepEqual(V.load(''), V.fresh()); assert.deepEqual(V.load('x,y'), V.fresh()); });

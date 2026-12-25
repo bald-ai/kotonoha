@@ -16,7 +16,7 @@ import type { StrId } from '../game/strings';
 import { CH_ALWAYS, circle, Geo, rng, TAU, type Brush, type V3 } from '../kit/geo';
 import { AT } from './a2e.plan';
 import type { Play } from './a2e.play';
-import { built, fresh, GRANTS, JARS, load, pour, save, wishes, type Seen, type Sky, type Valley, type Wish } from './a2e.valley';
+import { built, fresh, GRANTS, JARS, later, load, pour, save, wishes, type Seen, type Sky, type Valley, type Wish } from './a2e.valley';
 
 const R = 0.36, O = AT.dome;
 const J = ['land', 'pond', 'ice', 'seed', 'green', 'gold', 'hay', 'leaf', 'bloom', 'mush', 'house', 'second', 'bridge', 'lamp', 'wash', 'frog', 'kite', 'sledge', 'moon', 'sun', 'cloud', 'snow', 'day', 'night'] as const; type Jn = (typeof J)[number];
@@ -65,11 +65,11 @@ const FALL_F = `precision highp float;` + FX_HIDE + `in vec2 vP; in float vDep; 
 
 type Item = { mesh: Mesh; signs: WrittenSign };
 export class Dome {
-  readonly v: Valley; readonly puppet: Puppet<Jn>; private readonly glass: Mesh; private readonly fall: Mesh; private readonly board: Mesh; private readonly lids: Mesh[] = []; private readonly flags: Mesh[] = []; private readonly kana: number[] = [];
+  v: Valley; readonly puppet: Puppet<Jn>; private readonly glass: Mesh; private readonly fall: Mesh; private readonly board: Mesh; private readonly lids: Mesh[] = []; private readonly flags: Mesh[] = []; private readonly kana: number[] = [];
   private readonly goal = {} as Record<Jn, number>; private readonly now = {} as Record<Jn, number>; private readonly vel = {} as Record<Jn, number>; private readonly F = new Vector4(0.6, 0.004, 1, 1); private readonly C = new Vector4(1, 1, 1, 0); private readonly lit = { value: 0 }; private rain = 0; private t = 0; private wind = 0; private float = 0;
   near = false; busy = false; private over: (() => void) | null = null; private open: Wish[] = []; private readonly rise = [0, 0, 0]; private jarSigns: number[] = []; private was: (Wish | '')[] = ['', '', '']; private at3 = new Vector3(...O);
   constructor(readonly p: Play, word: number) {
-    const { ctx } = p; this.v = load(String(store.get('a2e.valley') ?? '')); const rig = new Rig<Jn>(J.map((n) => [n, null, A[n]] as const)); this.puppet = new Puppet<Jn>(rig, model(rig, word).bake()); ctx.scene.add(this.puppet.mesh); ctx.own({ dispose: () => { this.puppet.dispose(); this.over?.(); } });
+    const { ctx } = p; this.v = load(String(store.get('a2e.valley') ?? '')); { const been = store.section('here', () => ({ been: [] as string[] })).been ?? [], act = been.some((b) => b.startsWith('a4')) ? 4 : been.some((b) => /^a3(s[2-4]|d)/.test(b)) ? 3 : 2; if (p.is('dome') && act > Math.max(2, store.num('a2e.act'))) { this.v = later(this.v, act); store.set('a2e.act', act); store.set('a2e.valley', save(this.v)); } } const rig = new Rig<Jn>(J.map((n) => [n, null, A[n]] as const)); this.puppet = new Puppet<Jn>(rig, model(rig, word).bake()); ctx.scene.add(this.puppet.mesh); ctx.own({ dispose: () => { this.puppet.dispose(); this.over?.(); } });
     for (const n of J) { this.goal[n] = this.now[n] = n === 'land' ? 1 : 0; this.vel[n] = 0; }
     { const s: number[] = [], ix: number[] = [], W = 26, H = 9; for (let k = 0; k <= H; k++) for (let i = 0; i <= W; i++) { const a = (i / W) * TAU, e = (k / H) * Math.PI * 0.5; s.push(Math.cos(a) * Math.cos(e), Math.sin(e), Math.sin(a) * Math.cos(e)); } for (let k = 0; k < H; k++) for (let i = 0; i < W; i++) { const a = k * (W + 1) + i, b = a + W + 1; ix.push(a, b, a + 1, b, b + 1, a + 1); } const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array(s), 3)); g.setIndex(ix); this.glass = ctx.mesh(new Mesh(g, ctx.own(fxMaterial(GLASS_V, GLASS_F, { uAt: { value: this.at3 }, uEye: U.uEye, uLit: this.lit, ...ctx.app.pipe.fxUniforms }))), 'fx'); this.glass.frustumCulled = false; }
     { const n = 60, g = new InstancedBufferGeometry(), s = new Float32Array(n * 4), r = rng(3); for (let i = 0; i < s.length; i++) s[i] = r(); g.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('iS', new InstancedBufferAttribute(s, 4)); g.instanceCount = n; this.fall = ctx.mesh(new Mesh(g, ctx.own(fxMaterial(FALL_V, FALL_F, { uAt: { value: this.at3 }, uF: { value: this.F }, uC: { value: this.C }, uTime: U.uTime, ...ctx.app.pipe.fxUniforms }))), 'fx'); this.fall.frustumCulled = false; }

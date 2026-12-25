@@ -54,6 +54,10 @@ export function pour(v: Valley, w: Sky, has: (s: Sky) => boolean = () => true): 
   if (v.snow && v.night && v.tree === 2 && (w === '雪' || w === '月' || w === '花')) out.push('three');
   for (const x of open) if (GRANTS[x] === w) { v.given++; out.push(x); } if (built(v) > b0) out.push('built'); return out;
 }
+/** She has been away for a long while, up on the big mountain: down here it has become winter (act 3), then spring (act 4), and they have not been idle. */
+export function later(v: Valley, act: number): Valley {
+  const n = { ...v, sky: '' as const, before: '' as const, wash: 0, cloud: 0, lamp: 1, given: v.given + 3 }; if (act >= 4) return { ...n, snow: 0, ice: 0, tree: 2, field: 2, night: 0, pond: 2, mushroom: 0 }; return { ...n, snow: 2, ice: 1, tree: 0, field: 5, night: 1, pond: 2, mushroom: 0 };
+}
 const KEYS = ['field', 'pond', 'ice', 'snow', 'tree', 'mushroom', 'wash', 'night', 'lamp', 'cloud'] as const;
 export const save = (v: Valley): string => `${KEYS.map((k) => v[k]).join('')},${v.given},${v.sky},${v.before}`;
 export function load(s: string): Valley { const v = fresh(), [a, n, x, y] = s.split(','); if (!a || a.length !== KEYS.length) return v; KEYS.forEach((k, i) => { v[k] = Number(a[i]) || 0; }); v.given = Number(n) || 0; v.sky = JARS.find((j) => j === x) ?? ''; v.before = JARS.find((j) => j === y) ?? ''; return v; }
