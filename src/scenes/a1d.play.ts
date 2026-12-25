@@ -20,7 +20,7 @@ import { Below, PRACTICE, Stars } from './a1d.dress';
 import { Hill, onHill } from './a1d.hill';
 import { buildLand, type Things, type Words } from './a1d.land';
 import { Lines, type Hollow, type Lie, type Loose, type SlabDef } from './a1d.lines';
-import { AT, BROOK, CLEAR, DAY, DUSK, HOPS, NIGHT, STAIRS, Y, stepZ } from './a1d.plan';
+import { AT, BROOK, CLEAR, DAY, DUSK, HOPS, NIGHT, SHOTS, STAIRS, Y, stepZ } from './a1d.plan';
 
 const FACTS = ['over', 'up', 'got', 'dog', 'fetched', 'laid', 'lit', 'hill'] as const;
 type Fact = (typeof FACTS)[number];
@@ -359,9 +359,9 @@ export class Play {
   }
   /** From how far she takes it: off his knees and off the edge of the slab from close by, out of a sign also across the brook and from above. */
   private reach(w: Loose): number { const at = this.L.where[w]; return at === 'stone' ? 1.6 : at === 'slab' && this.region() === 'up' ? 2.4 : 9.5; }
-  /** She goes up to the sign it lies in, when that is on her side of the brook and on her floor, and not when she stands close enough already. */
+  /** She goes up to the sign it lies in, when that is on her side of the brook and on her floor, and not when she stands close enough already. (While the dog holds the line over there every second counts: then from where she is.) */
   private before(w: Loose): V3 | undefined {
-    const s = this.L.hollow(this.L.where[w])?.slab.def, p = this.her.pos, at = (w === 'line' ? this.L.line : this.L.dot).position; if (!s || len2(p.x - at.x, p.z - at.z) < 4.5) return undefined;
+    const s = this.L.hollow(this.L.where[w])?.slab.def, p = this.her.pos, at = (w === 'line' ? this.L.line : this.L.dot).position; if (!s || len2(p.x - at.x, p.z - at.z) < (this.mode === 'held' ? 9 : 2.6)) return undefined;
     const up = s.at[1] > Y.shop, r = this.region(); return up !== (r === 'up') || (!up && (s.id === 'two') !== (r === 'yard')) ? undefined : [s.stand[0], s.at[1] > Y.ledge ? Y.ledge : up ? Y.shop : 0, s.stand[1]];
   }
   /** Can she take it from where it is now? */
@@ -435,7 +435,17 @@ export class Play {
   /** He is always already there. */
   private moveSmall(i: number): void { this.koishiAt = i; const k = AT.koishi[i]; this.small.pos.set(k[0], k[1], k[2]); this.small.yaw = i === 2 ? 2.6 : 0.35; }
   private wx = -0; private wz = -0; private wait_ = -0;
-  private where(): string { if (this.near) return this.near.shot; if (this.mode !== 'home' && this.mode !== 'hill') return 'hill'; const p = this.her.pos, r = this.region(); if (this.is.hill && p.y > 2.2) return p.x > 6.6 || p.z < -12.3 ? 'paw' : 'end'; if (this.is.laid && p.y > 2.2) return p.x > 8.6 || p.z > -6.8 ? 'ledge' : 'hill'; if (this.wide > 0) return 'main'; return r === 'west' ? (p.z < 3 && p.x < -10.6 ? 'pine' : 'brook') : r === 'yard' || (this.line === 'two' && p.y < 2) ? 'yard' : p.y > 2.2 ? (p.z < -7.6 && p.x < 9.5 && this.line === 'hand' && this.dog.alive ? 'hill' : 'ledge') : 'shop'; }
+  /**
+   * Would she be in this picture, from her feet to her hat, and not behind the big slab? The great pictures stand still and do not follow her, so they are only taken when she is in
+   * them. A little more room for the one that is on already: it does not go to and fro at the edge.
+   */
+  private sees(name: 'hill' | 'end' | 'paw'): boolean {
+    const { width, height } = this.ctx.app, a = width / height, s = SHOTS[name], L = a < 0.85 ? s.tall.look : s.look, E = s.eye, t = Math.tan(((a < 0.85 ? s.tall.fov : s.fov) * Math.PI) / 360) * Math.max(1, 16 / 9 / a), p = this.her.pos, m = this.wantShot === name ? 0.96 : 0.88;
+    const fx = L[0] - E[0], fy = L[1] - E[1], fz = L[2] - E[2], h = Math.hypot(fx, fz), n = Math.hypot(h, fy), dx = p.x - E[0], dz = p.z - E[2], side = (fx * dz - fz * dx) / h, ahead = (fx * dx + fz * dz) / h, far = (ahead * h + (p.y - E[1]) * fy) / n; if (far < 1) return false;
+    const y = (q: number): number => ((q - E[1]) * h - ahead * fy) / n / ((ahead * h + (q - E[1]) * fy) / n) / t; if (Math.abs(side / far / t / a) > m || y(p.y) < -m - 0.02 || y(p.y + 1.7) > m) return false;
+    const k = dx / -dz, w = AT.big[2] - E[2]; return name === 'paw' || p.z > AT.big[2] || k < (AT.big[0] - 1.0 - E[0]) / -w || k > (AT.big[0] + 1.0 - E[0]) / -w;
+  }
+  private where(): string { if (this.near) return this.near.shot; if (this.mode !== 'home' && this.mode !== 'hill') return 'hill'; const p = this.her.pos, r = this.region(); if (this.is.hill && p.y > 2.2) return p.z >= -12.3 && p.x <= 6.6 && this.sees('end') ? 'end' : this.sees('paw') ? 'paw' : 'ledge'; if (this.is.laid && p.y > 2.2) return this.sees('hill') ? 'hill' : 'ledge'; if (this.wide > 0) return 'main'; return r === 'west' ? (p.z < 3 && p.x < -10.6 ? 'pine' : 'brook') : r === 'yard' || (this.line === 'two' && p.y < 2) ? 'yard' : p.y > 2.2 ? (this.line === 'hand' && this.dog.alive && this.sees('hill') ? 'hill' : 'ledge') : 'shop'; }
   home(s = 1.6): void { if (this.show) return; this.wantShot = this.where(); void this.ctx.cam.play(this.wantShot, s); }
   /** Puts the line and the dot where they are. */
   private place(): void {
