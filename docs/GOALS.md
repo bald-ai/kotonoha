@@ -133,6 +133,18 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a2d | `round` | goal.2-d.i | Play again, or show them a leaf. The path goes on by the lamp. | all of them are found (`found`): the game that never ends |
 | a2d | `hide` | goal.2-d.l | They are counting. This time you hide. Any stump will do. | all twenty sit on the hill again, until she stands on a stump |
 
+## II-E · Two Drops
+
+| place | puzzle | id | line | from when to when |
+|---|---|---|---|---|
+| a2e | `dolls` | goal.2-e.a | The wind does not let you in. Look at who hangs in it, and how. | from the first moment until all eight hang right (`calm`) |
+| a2e | `ring:pot`, `ride` | goal.2-e.b | The door is up there. The pot makes weather. Which one can carry you? | `calm`, until she stands in the room (`up`) |
+| a2e | `ring:pot`, `drum` | goal.2-e.c | The drum is much too hot. Cool it down. | `up`, until there is snow on the drum (`cool`) |
+| a2e | `ring:pot` | goal.2-e.d | She is afraid of thunder. She likes cats. Look at the two words. | `cool`, until 雷 lies in the lap of the girl (`cat`) |
+| a2e | `hook`, `tail`, `plug` | goal.2-e.e | Her cat has no tail. The mountain has no light. | `cat`, until the tail sits in the socket (`plug`) |
+| a2e | `sign` | goal.2-e.f | Everything is plugged in. But what does it say on the roof? | `plug`, until it says でんき (`on`) |
+| a2e | `valley0`, `way`, `valley` | goal.2-e.g | Her valley stands on the low table. You may. | from the light on (`on`) |
+
 ## II-4 · Where to Breathe
 
 | place | puzzle | id | line | from when to when |

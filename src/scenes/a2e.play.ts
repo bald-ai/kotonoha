@@ -1,0 +1,371 @@
+/**
+ * a2e: what happens (docs/EXPANSION.md §5.4). Every flag is a save point; start() puts the place as the flags say.
+ *
+ *   doll0..7 calm   eight on a line, and one of them has ears        up     a cloud carries her to the door, and a ladder falls down
+ *   cool            snow on father's drum                            cat    雷, as small as a cat: ごろごろ
+ *   tail plug       雷 with a tail is 電. The tail reaches the socket  on     て + two drops = で
+ *   dome            her valley on the table (a2e.dome.ts)            wedding  sun and rain at the same time
+ */
+import { Vector3, type Mesh } from 'three';
+import { audio } from '../audio/index.ts';
+import { Courier, Frog } from '../chars';
+import { ease } from '../core/ease';
+import { MOODS, type MoodSpec } from '../core/mood';
+import type { SceneCtx } from '../core/scene';
+import { fx } from '../fx';
+import { stage, type Stage } from '../game';
+import { game } from '../game/game';
+import type { Voice } from '../game/speech';
+import type { StrId } from '../game/strings';
+import { addDrawing, glyph, type InkGlyphs } from '../ink';
+import { ink } from '../ink/app';
+import type { V2, V3 } from '../kit/geo';
+import { TAIL } from '../lang/kanji';
+import { Father, Goro, lump } from './a2e.folk';
+import { buildHouse, buildRock, type Words } from './a2e.house';
+import { AT, DOLLS, FOX, ground, HOUSE, lean, LIMIT, RIGHT_WAY, UP, WALK, WORDS, type ShotName } from './a2e.plan';
+import { Sky } from './a2e.sky';
+import { Dolls, Drum, hookThing, ladder, Lid, Roof, Tail } from './a2e.things';
+import { Weather, type Kind } from './a2e.weather';
+import { Dome } from './a2e.dome';
+import { Glows } from './a2s3.crowd';
+import { easy } from './a2s4.things';
+
+/** The storm. Everything is paper and ink, and the rain draws lines across it. */
+export const STORM: MoodSpec = { ...MOODS.rainNight, disc: 0, melt: 0, light: '#8296c2', shade: '#2f3c68', fog: '#59658f', fogNear: 12, fogFar: 90, mist: 0.55, mistTop: 0.4, rain: 0.95, wind: 1, windYaw: -96, sunYaw: 150, sunPitch: 38, cast: 0.45, horizon: 0 };
+/** Washed clean. */
+const CLEAR: MoodSpec = { ...STORM, rain: 0, wind: 0.14, light: '#93a6d6', shade: '#2a3670', fog: '#48558c', cast: 0.8, wet: 0.75 };
+/** All windows are bright. */
+const LIT: MoodSpec = { ...CLEAR, light: '#a9b2dc', shade: '#33407c', fog: '#4c558e', glow: 1.1, wind: 0.08 };
+
+type Step = 'dolls' | 'cloud' | 'drum' | 'cat' | 'tail' | 'plug' | 'sign' | 'toy';
+const v = new Vector3(), w3 = new Vector3();
+/** What stands on its own under 雨. The lid is already there. */
+const COOK: Record<string, Kind> = { 云: '雲', ヨ: '雪', 下: '雫', 田: '雷' };
+
+export class Play {
+  g!: Stage; sky!: Sky; dolls!: Dolls; lid!: Lid; drum!: Drum; tail!: Tail; roof!: Roof; w!: Weather; cat!: Weather; valley!: Dome; goro!: Goro; lump!: Mesh; frog!: Frog; father!: Father; ladder!: Mesh; hook!: Mesh; ink!: InkGlyphs; glows!: Glows; says!: Record<'far' | 'girl' | 'frog' | 'cat' | 'dad' | 'folk', Voice>;
+  busy = true; hands = false; private t = 0; private readonly gl: number[] = []; private readonly areas: Record<string, { on: boolean }> = {}; private strips: { on: boolean }[] = []; private readonly cookAt: [number, number] = [AT.cook[0], AT.cook[1]]; private link!: { on: boolean };
+  private carrying = false; private grown = 0; private live = 0; private riding = false; private tremble = 1; private stormy = 1; private roomLight = 0; private wire = 0; private rung = 0; private readonly far4: number[] = []; private readonly near4: number[] = []; private readonly paper4: number[] = []; private farK = 0; private nearK = 0; private papK = 0; private fire = 0.6;
+  private readonly drops: { m: Mesh; v: number }[] = []; private readonly plugAt = new Vector3(AT.hook[0], AT.hook[1] + 0.1, AT.hook[2]); private readonly rest: V3 = [2.75, UP + 0.12, 0.35];
+  constructor(readonly ctx: SceneCtx) {}
+  get her(): Courier { return this.ctx.player as Courier; }
+  is(k: string): boolean { return this.g.is(k); }
+  get step(): Step { const i = (k: string) => this.is(k); return i('on') ? 'toy' : i('plug') ? 'sign' : i('tail') ? 'plug' : i('cat') ? 'tail' : i('cool') ? 'cat' : i('up') ? 'drum' : i('calm') ? 'cloud' : 'dolls'; }
+  get home(): ShotName { const s = this.step; return s === 'dolls' || s === 'toy' ? 'main' : 'house'; }
+  /** How many hang the right way round. */ get right(): number { let n = 0; for (let i = 0; i < DOLLS; i++) if (i === RIGHT_WAY || this.is(`doll${i}`)) n++; return n; }
+
+  // ═══════════════════════════════════════════════════════════════ building
+  async build(): Promise<void> {
+    const { ctx } = this, W: Words = { yard: ctx.ch('はれ'), cloud: ctx.ch('雲'), snow: ctx.ch('雪'), cat: ctx.ch('雷'), light: ctx.ch('でんき') }; addDrawing(TAIL, [glyph('電')!.strokes.at(-1)!]);
+    const g = (this.g = stage(ctx, { fox: 'later', warm: `雨云ヨ田下雲雪雫雷電${TAIL}てんきでぎごろ`, sheets: 12, signs: 40, ground: (x, z) => (this.her.pos.y > 1.5 ? 'wood' : z > 1.5 ? 'stone' : 'grass') }));
+    this.sky = new Sky(ctx); await ctx.breathe(); await buildRock(ctx, W); await buildHouse(ctx, W); this.ink = ink.signs(ctx, 90);
+    this.dolls = new Dolls(ctx, this.ink, W.yard); await ctx.breathe(); this.lid = new Lid(ctx, this.ink, W); this.drum = new Drum(ctx, this.ink, W); await ctx.breathe(); this.ladder = ladder(ctx, W); this.tail = new Tail(ctx, W.cat); this.hook = hookThing(ctx); this.roof = new Roof(ctx, this.ink, W); await ctx.breathe();
+    this.w = new Weather(ctx, W, ['雲', '雪', '雫']); await ctx.breathe(); this.cat = new Weather(ctx, W, ['雷']); await ctx.breathe(); this.goro = ctx.actor(new Goro({ word: W.cat, scale: 0.92 }), [AT.lap[0], UP + 0.44, -1.32], 0); this.goro.nav = null; this.goro.visible = false; this.lump = lump(ctx, W.cat); this.lump.position.set(AT.bed[0] - 0.18, UP + 0.50, AT.bed[2] + 0.10); await ctx.breathe(); this.father = new Father(ctx, W.light); await ctx.breathe();
+    this.frog = ctx.actor(new Frog('か', { word: W.yard, scale: 0.9 }), AT.frog, 0.5); this.frog.nav = null; await ctx.breathe();
+    this.glows = new Glows(ctx, 12); for (let i = 0; i < 12; i++) this.gl.push(this.glows.add());
+    { const d = ctx.geo(470); d.sphere(0.055, { seg: 9, kind: 'glass', word: 63, color: '#9fd6f4', line: 'normal' }).scale(0.85, 1.3, 0.85); const geo = d.bake(); for (let i = 0; i < 2; i++) { const m = ctx.prop(geo, { shadow: false }); m.visible = false; this.drops.push({ m, v: 0 }); } }
+    this.parts(W); await ctx.breathe(); this.writing(); this.floors(); this.touch(); this.pot(); this.help(); this.valley = new Dome(this, W.light); await ctx.breathe(); this.w.home = (o) => this.beside(o); this.cat.home = (o) => { o.set(AT.lap[0], AT.lap[1] - 0.24, AT.lap[2]); }; easy(ctx, [this.frog]); ctx.onUpdate((dt) => this.update(dt));
+    ctx.app.report('weather', () => (ctx.gone ? null : { busy: this.busy, step: this.step, right: this.right, weather: this.w.kind, cat: this.cat.kind, carrying: this.carrying, run: Math.round(this.sky.run * 100) }));
+  }
+  /** Two things beside the stove that count as halves of signs. */
+  private readonly half: Record<string, Mesh> = {};
+  private parts(W: Words): void {
+    const { ctx, g } = this, c = ctx.geo(471); c.group(() => { c.tube(Array.from({ length: 22 }, (_, i): V3 => { const a = i * 0.42, r = 0.06 + 0.011 * i; return [Math.cos(a) * r, 0.30 + Math.sin(a) * r, 0]; }), 0.030, { sides: 6, kind: 'metal', color: '#5b6072' }); c.rod([0.10, 0, 0], [0.12, 0.10, 0], 0.03, { kind: 'metal', color: '#5b6072' }); }, { word: W.yard, line: 'bold' }); this.half.云 = ctx.prop(c); this.half.云.position.set(AT.curl[0] - 0.42, 0, AT.curl[2] - 0.25);
+    const b = ctx.geo(472); b.group(() => { b.box(0.62, 0.10, 0.16, { kind: 'wood', color: '#a87246', bevel: 0.02 }).move(0, 0.36, 0); for (let i = 0; i < 13; i++) b.cyl(0.022, 0.010, 0.36, { sides: 5, kind: 'straw', color: '#e2b765', line: 'thin' }).rotZ((i - 6) * 0.03).move((i - 6) * 0.046, 0.0, ((i * 5) % 3 - 1) * 0.03); }, { word: W.yard, line: 'bold' }); this.half.ヨ = ctx.prop(b); this.half.ヨ.position.set(AT.broom[0] + 0.45, 0, AT.broom[2] - 0.25); this.half.ヨ.rotation.set(-0.12, 0.25, 0.10);
+    g.leaf({ sign: '云', at: [AT.curl[0], 0.18, AT.curl[2]], size: 0.5, lean: 0.35, thing: 'curl of iron beside the way', when: () => this.is('calm') });
+    // a cook book for weather: three pictures on a scroll. The fourth has been torn off
+    const s = ctx.geo(473), [x, , z] = AT.scroll; s.group(() => { s.cyl(0.05, 0.05, 2.62, { sides: 7, kind: 'wood', color: '#6d4a3a' }).move(-0.62, 0, 0); s.box(1.30, 0.07, 0.07, { kind: 'wood', color: '#6d4a3a' }).move(-0.02, 2.46, 0.02); s.poly([[-0.5, 2.44, 0.05], [0.5, 2.44, 0.05], [0.5, 0.74, 0.05], [0.28, 0.80, 0.05], [0.12, 0.70, 0.05], [-0.10, 0.82, 0.05], [-0.30, 0.71, 0.05], [-0.5, 0.78, 0.05]].reverse() as unknown as V3[], { kind: 'paper', color: '#f6ead0', double: true });
+      const line = (p: readonly V2[], r = 0.012, col = '#3a2f45'): void => { s.tube(p.map(([a, q]): V3 => [a, q, 0.075]), r, { sides: 4, kind: 'ink', color: col, line: 'thin', id: 0 }); }, puffs = (cx: number, cy: number, k: number): void => { for (const [a, q, r] of [[0, 0, 0.075], [0.09, -0.01, 0.055], [-0.09, -0.01, 0.058]] as const) s.sphere(r * k, { seg: 8, kind: 'paper', color: '#aebbd8', line: 'normal', id: 9 }).scale(1, 0.85, 0.12).move(cx + a * k, cy + q, 0.075); };
+      puffs(0.22, 2.02, 1.35); s.sphere(0.042, { seg: 7, kind: 'ink', color: '#3a2f45' }).scale(1, 1, 0.2).move(0.22, 2.25, 0.08); line([[0.22, 2.21], [0.22, 2.12]], 0.026); line([[0.14, 2.17], [0.22, 2.19], [0.31, 2.24]]); // somebody sits on it and waves
+      puffs(0.22, 1.66, 1.0); for (const [a, q] of [[0.12, 1.55], [0.22, 1.50], [0.32, 1.55], [0.17, 1.45], [0.28, 1.44]] as const) s.sphere(0.014, { seg: 5, kind: 'paper', color: '#ffffff', line: 'normal' }).scale(1, 1, 0.3).move(a, q, 0.075); line([[0.10, 1.38], [0.22, 1.42], [0.34, 1.38]], 0.016, '#7f93c0');
+      s.lathe([[0, -0.11], [0.085, -0.06], [0.075, 0.03], [0, 0.15]], { sides: 12, kind: 'paper', color: '#8fc4e2' }).scale(1, 1, 0.15).move(0.22, 1.08, 0.075); for (const e of [-0.03, 0.03]) s.sphere(0.012, { seg: 5, kind: 'ink', color: '#3a2f45' }).move(0.22 + e, 1.06, 0.095); }, { word: W.cloud }).move(x, 0, z).rotY(0); ctx.add(s);
+    for (const [ch, y] of [['雲', 2.10], ['雪', 1.58], ['雫', 1.06]] as const) g.sign({ id: `book.${ch}`, text: ch, at: [x - 0.24, y, z + 0.085], size: 0.42, style: 'ink', where: 'book of weather', notice: 9 });
+  }
+  /** What stands written about. */
+  private writing(): void {
+    const { g, ink: I } = this, far = (o: number[], ch: string, x: number, y: number, z: number, size: number, col: V3): void => { const n = I.add(ch, { position: [x, y, z], size, style: 'paint', color: col }); I.setOpacity(n, 0); o.push(n); };
+    // thunder rolls through the window, ring by ring; the small one says the same thing later, very quietly
+    for (const [i, c] of [...'ごろごろ'].entries()) { far(this.far4, c, 1.52 + (i % 2) * 0.74, 5.02 - Math.floor(i / 2) * 0.80, -9, 0.78, [1, 0.86, 0.52]); }
+    const [px, py, pz] = AT.picture, lx = lean(px, py - 0.45); g.sign({ id: 'drawing', text: 'ごろごろ', at: [lx, py - 0.44, pz + 0.075], size: 0.285, advance: 0.96, style: 'ink', where: 'her drawing', notice: 9, when: () => this.is('up') });
+    for (const [i, c] of [...'ごろごろ'].entries()) far(this.near4, c, AT.lap[0] - 0.62 + i * 0.32, AT.lap[1] + 0.60 + 0.06 * Math.sin(i * 2), AT.lap[2] + 0.45, 0.30, [1, 0.88, 0.56]);
+    for (const [i] of [...'ごろごろ'].entries()) this.paper4.push(i);
+    g.sign({ id: 'fathersdrum', text: '雷', at: this.drum.face, size: 0.98, drawn: false, where: 'big drum', notice: 14 }); g.sign({ id: 'lid', text: '雨', at: [AT.lid[0], AT.lid[1], AT.lid[2] + 0.05], size: 0.9, drawn: false, where: 'lid of the pot', notice: 9 });
+    const [x, y, z] = AT.plate; g.sign({ id: 'plate', text: '電', at: [lean(x, 0), y + 0.16, z + 0.02], size: 0.74, style: 'paint', color: '#f7f2e2', where: 'plate on the post', notice: 12 }); g.sign({ id: 'plate.kana', text: 'でんき', at: [x, y - 0.42, z + 0.02], size: 0.25, style: 'paint', color: '#f0c65c', where: 'plate on the post', notice: 12 });
+    this.signText = g.sign({ id: 'roof', text: 'てんき', at: [AT.sign[1], AT.signY, AT.signZ + 0.1], size: 1.0, advance: 1.5, drawn: false, touch: false, where: 'roof', notice: 0 });
+    const [bx, , bz] = AT.bed; g.sign({ id: 'bed', text: '子', at: [lean(bx - 1.12, UP + 0.4) - 0.0, UP + 0.45, bz + 0.62], size: 0.26, style: 'paint', color: '#f0c65c', where: 'post of the bed', notice: 6, when: () => this.is('up') });
+    const at = (a: { pos: Vector3 } | V3, lift = 0) => ('pos' in a ? { pos: a.pos, lift } : a), sp = (id: string, name: string, a: ReturnType<typeof at>, pitch: number) => g.speaker({ id, name, folk: 'river', at: a, pitch });
+    this.says = { far: sp('far', 'thunder, far away', [1.9, 5.9, -3], -12), girl: sp('girl', "the thunder's daughter", at(this.goro, 1.1), 7), frog: sp('frog', 'the frog', at(this.frog, 0.9), -2), cat: sp('cat', 'thunder, the size of a cat', at({ pos: this.cat.pos }, 0.45), 2), dad: sp('dad', 'her father', [6.4, 8.9, -3], -14), folk: sp('folk', 'what people say', [-7.5, 2.2, -1], 3) };
+  }
+  signText!: { set(t: string): void };
+
+  private floors(): void {
+    const n = this.ctx.nav, west: V2[] = [[-11.3, 2.2], [LIMIT(1), 2.2], [LIMIT(1), 5.3], [-11.3, 5.3]]; this.areas.west = n.area(west, 0); for (let k = 2; k < DOLLS; k++) this.strips.push(n.area([[LIMIT(k - 1) - 0.1, 2.2], [LIMIT(k), 2.2], [LIMIT(k), 5.3], [LIMIT(k - 1) - 0.1, 5.3]], 0, { on: false }));
+    this.areas.yard = n.area(WALK.yard, 0, { on: false }); this.areas.road = n.area(WALK.road, 0, { on: false }); this.areas.room = n.area(WALK.room, UP, { on: false }); this.link = n.link(AT.foot, AT.top, { kind: 'climb', seconds: 1.5, on: false });
+    const lo = { y: [-1, 1.5] as const }, hi = { y: [UP - 1, UP + 2] as const }; n.block({ x: AT.stove[0], z: AT.stove[2], r: 1.05 }, lo); n.block({ x: AT.scroll[0], z: AT.scroll[2], r: 0.6 }, lo); n.block({ x: AT.poles[0], z: AT.poles[2], r: 0.45 }, lo); n.block({ x: AT.back[0], z: AT.back[2], r: 0.2 }, lo); n.block({ x: AT.dome[0], z: AT.dome[2], r: 0.5 }, hi); n.block({ x: AT.drum[0], z: AT.drum[2], r: 0.9 }, hi);
+  }
+  private ways(): void { const a = this.areas, calm = this.is('calm'), n = this.right; this.strips.forEach((s, i) => { s.on = !calm && n >= i + 2; }); a.yard.on = calm; a.west.on = !calm; a.road.on = this.is('on'); a.room.on = this.is('up'); this.link.on = this.is('up'); this.ctx.nav.touch(); }
+  /** Where a weather that follows her wants to be. */
+  private beside(o: Vector3): void { const p = this.her.pos, k = this.w.kind; if (k === '雪') { o.set(p.x + 0.02, p.y + 1.55, p.z + 0.02); this.w.floor = p.y; return; } if (p.y > 1.5) { o.set(Math.min(4.6, p.x - 0.4), UP + 0.1, HOUSE.front + 0.75); return; } o.set(p.x + (p.x < -1 ? 1.25 : -1.25), 0, p.z - 0.2); }
+
+  // ═══════════════════════════════════════════════════════════════ what can be touched
+  private touch(): void {
+    const { ctx, g } = this, h = () => this.hands, at = (s: Step) => () => this.hands && this.step === s, sfx = audio.sfx.bind(audio);
+    for (let i = 0; i < DOLLS; i++) ctx.interact({ id: `doll:${i}`, at: { pos: this.dolls.mid[i] }, lift: 0, r: 0.42, remote: true, touch: 'cloth', when: () => this.hands && (i !== FOX || this.dolls.foxHere), use: () => this.pull(i) });
+    ctx.interact({ id: 'gust', at: [-3.6, 1.0, 3.2], r: 2.2, remote: true, quiet: true, priority: -0.6, when: at('dolls'), use: () => this.gust() }); ctx.interact({ id: 'gust2', at: [1.8, 4.4, 0], r: 3.0, remote: true, quiet: true, priority: -0.7, when: at('dolls'), use: () => this.gust() });
+    // the yard
+    ctx.interact({ id: 'cloud', at: { pos: this.w.pos }, lift: 0, r: 0.62, remote: true, priority: 0.25, when: () => this.hands && this.w.kind === '雲', use: () => this.ride() });
+    ctx.interact({ id: 'other', at: { pos: this.w.pos }, lift: 0, r: 0.55, remote: true, when: () => this.hands && this.w.here && this.w.kind !== '雲', use: async () => { this.w.poke(); sfx(this.w.kind === '雫' ? 'bubble' : 'snowfall'); await ctx.wait(0.4); } });
+    ctx.interact({ id: 'door', at: [1.1, UP + 0.25, HOUSE.front + 0.2], r: 0.95, stand: [AT.foot[0] + 0.5, AT.foot[2] + 0.35], when: () => this.hands && this.is('calm') && !this.is('up'), use: () => this.tooHigh() });
+    ctx.interact({ id: 'frog', at: this.frog, lift: 0.4, r: 0.5, remote: true, sign: 'か', when: h, use: async () => { sfx('ribbit', { pan: g.pan(this.frog) }); if (this.step === 'dolls') void this.frog.play('gasp'); else if (this.is('cool')) { void this.frog.play('belly'); await this.say('frog', 'd5.navel'); } else void this.frog.play('belly'); await ctx.wait(0.5); } });
+    // the room
+    ctx.interact({ id: 'drum', at: [this.drum.face[0], this.drum.face[1], this.drum.face[2]], r: 0.85, stand: [AT.drumHer[0], UP, AT.drumHer[2]], touch: false, when: () => this.hands && this.is('up'), use: () => this.beat() });
+    ctx.interact({ id: 'lump', at: [AT.bed[0] - 0.2, UP + 0.8, AT.bed[2] + 0.4], r: 0.7, stand: [AT.bedHer[0], UP, AT.bedHer[2]], touch: 'cloth', when: () => this.hands && this.is('up') && !this.is('cat'), use: () => this.knock() });
+    ctx.interact({ id: 'goro', at: this.goro, lift: 0.75, r: 0.42, stand: [AT.bedHer[0], UP, AT.bedHer[2]], when: () => this.hands && this.is('cat') && this.goro.visible, use: () => this.greet() });
+    ctx.interact({ id: 'hookthing', at: [AT.hook[0], AT.hook[1] + 0.1, AT.hook[2]], r: 0.4, stand: [AT.hook[0] - 0.7, UP, AT.hook[2] + 0.1], when: () => this.hands && this.is('up') && !g.has(TAIL) && !this.is('tail'), use: () => this.takeHook() });
+    ctx.interact({ id: 'plug', at: { pos: this.plugAt }, lift: 0, r: 0.42, remote: true, priority: 0.3, touch: false, when: () => this.hands && this.step === 'plug' && !this.carrying, use: () => this.takePlug() });
+    ctx.interact({ id: 'socket', at: AT.socket, r: 0.55, stand: AT.socketHer, touch: 'metal', when: () => this.hands && this.is('calm') && !this.is('plug'), use: () => this.socket() });
+    for (let i = 0; i < 3; i++) ctx.interact({ id: `roof:${i}`, at: [AT.sign[i], AT.signY, AT.signZ + 0.1], r: 0.66, remote: true, touch: 'wood', sign: 'てんき', when: () => this.hands && this.is('calm') && !this.is('on'), use: () => this.wet(i) });
+    ctx.interact({ id: 'dome', at: [AT.dome[0], AT.dome[1] + 0.4, AT.dome[2]], r: 0.5, stand: [AT.domeHer[0], UP, AT.domeHer[2]], touch: 'glass', when: () => this.hands && this.is('up'), use: () => this.dome() });
+    // the ways
+    ctx.interact({ id: 'exit', at: AT.exit, r: 0.9, stand: AT.exitHer, label: 'The path goes on', when: () => this.hands && this.is('calm'), use: () => this.leave() });
+    ctx.interact({ id: 'back', at: [AT.back[0], 0.95, AT.back[2]], r: 0.42, stand: AT.backHer, label: 'The way back', when: () => this.hands && !this.is('on'), use: () => { void g.turnBack(); } });
+  }
+  private say(who: keyof Play['says'], line: string, hold = 1.9): Promise<void> { return Promise.race([this.says[who].say(line, { now: true }), this.ctx.wait(hold)]); }
+
+  // ═══════════════════════════════════════════════════════════════ begin, or go on
+  async start(): Promise<void> {
+    const { ctx } = this; ctx.own({ dispose: () => { for (const l of ['rain', 'wind', 'fire', 'crickets'] as const) audio.loop(l, 0); audio.hush(1, 0.2); } }); this.restore(); audio.layers(this.right, 8); ctx.cam.cut(this.home); await ctx.opened; if (this.step === 'dolls' && !this.is('came')) await this.arrive(); this.free();
+    ctx.every(1, () => this.pulse());
+  }
+  private free(): void { this.hands = true; this.busy = false; this.g.progress(); }
+  private air(): void { const c = this.is('calm'); audio.loop('rain', c ? 0 : 0.55, 1); audio.loop('wind', c ? 0.10 : 0.5, 1); audio.loop('crickets', c ? 0.16 : 0, 3); audio.loop('fire', c ? 0.10 : 0, 2); }
+  /** Puts everything where the flags say. */
+  private restore(): void {
+    const { ctx, g } = this, i = (k: string) => this.is(k), r = ctx.reveal, set = (w: string) => r.set(ctx.ch(w), 1); for (let n = 0; n < DOLLS; n++) { const on = n === RIGHT_WAY || i(`doll${n}`); this.dolls.up[n] = on ? 1 : 0; this.sky.hole(n, on ? 1 : 0); }
+    const calm = i('calm'); this.stormy = calm ? 0 : 1 - (this.right - 1) / 8; this.gale(); if (calm) { this.dolls.foxHere = false; this.sky.calm = 1; r.set(0, 1); set('はれ'); ctx.mood.set(i('on') ? LIT : CLEAR); g.fox.show([-7.0, 0, 3.6]); g.fox.follow(); } else { ctx.mood.set({ ...STORM, rain: 0.45 + 0.5 * this.stormy, wind: 0.25 + 0.75 * this.stormy }); }
+    this.half.云.visible = !g.has('云'); this.half.ヨ.visible = !g.has('ヨ'); this.ladder.scale.y = i('up') ? 1 : 0.07; if (i('up')) set('雲'); if (i('cool')) { set('雪'); this.drum.heat = 0; this.drum.snow = 1; }
+    this.goro.visible = i('cat'); this.lump.visible = !i('cat'); this.tremble = i('cool') ? 0.5 : 1; if (i('cat')) { set('雷'); this.goro.settle('sit'); this.cat.set('雷', [...AT.lap]); this.cat.nap = 1; } this.hook.visible = !g.has(TAIL) && !i('tail'); if (i('tail')) { this.grown = 1; this.tail.plug.visible = true; } if (i('plug')) { this.live = i('on') ? 1 : 0; if (!i('on')) this.foxOnRoof(true); }
+    if (i('on')) { set('でんき'); this.sky.run = 1; this.sky.star = 1; this.roof.set(0, 'で'); this.signText.set('でんき'); this.roomLight = 1; }
+    const k = g.is('now') ? String(ctx.flags.get('a2e.now')) : ''; if (calm && (k === '雲' || k === '雪' || k === '雫')) this.w.set(k, k === '雲' && !i('up') ? [AT.lies[0], AT.lies[1] + 0.42, AT.lies[2]] : k === '雫' ? this.onFrog() : undefined); this.ways(); this.air(); void ground;
+  }
+  /** How hard it blows, everywhere at once. */
+  private gale(): void { const k = this.stormy; this.dolls.wind = k; this.sky.blow = k; this.roof.wind = k; }
+  private async arrive(): Promise<void> {
+    const { ctx, g } = this; await ctx.cutscene(async () => { this.sky.breath(0.9, -0.10, 0.12); audio.sfx('drum', { pitch: -14, gain: 0.5, far: 0.8 }); void this.her.walkTo([-8.9, 0, 3.9], { free: true }); await ctx.wait(1.5); void this.her.play('stumble'); await this.blowBack(0.6); void g.tell('d5.arrive'); await ctx.wait(1.6); }, { skip: true }); g.mark('came');
+  }
+
+  // ═══════════════════════════════════════════════════════════════ 1: eight on a line
+  /** Rubber soles on wet rock. */
+  private async blowBack(by: number): Promise<void> { const p = this.her.pos, x = p.x, to = Math.max(-10.7, x - by); audio.sfx('whoosh', { gain: 0.5 }); audio.sfx('scrape', { gain: 0.35, pitch: 6 }); this.her.stop(); await this.ctx.tween(0.55, (k) => { this.her.place([x + (to - x) * k, p.y, p.z], Math.PI / 2); }, ease.out); }
+  private async gust(): Promise<void> { const { ctx } = this, x = LIMIT(this.right) - 0.25; await this.her.walkTo([x, 0, 3.6]); await this.her.turnTo(Math.PI / 2); void this.her.play('stumble'); this.dolls.tug((Math.floor(this.t) * 3) % DOLLS, 0.8); await this.blowBack(0.8); await ctx.wait(0.2); }
+  private async pull(i: number): Promise<void> {
+    const { ctx, g } = this, m = this.dolls.mid[i], pan = g.pan([m.x, m.y, m.z]); if (this.step !== 'dolls') { this.dolls.tug(i, 0.6); audio.sfx('laugh', { gain: 0.3, pitch: 8 + i, pan }); await ctx.wait(0.4); return; }
+    if (i === FOX) { await this.foxDoll(); return; } if (this.dolls.up[i] > 0.5) { this.dolls.tug(i, 0.8); audio.sfx('laugh', { gain: 0.35, pitch: 9, pan }); await ctx.wait(0.5); return; }
+    if (this.is(`doll${i}`)) return; g.mark(`doll${i}`); void this.her.play('reach'); void this.her.turnTo([m.x, m.z]); g.saw('はれ', 'dolls'); await ctx.wait(0.12); audio.sfx('flutter', { pan }); void this.dolls.turn(i); await ctx.wait(0.42); const n = this.right; audio.sfx('rin', { pitch: [-5, -3, 0, 2, 4, 7, 9, 12][n - 1], gain: 0.6, pan }); audio.sfx('right', { gain: 0.35 }); audio.layers(n, 8); fx?.water([m.x, m.y - 0.3, m.z + 0.2], { n: 6, size: 0.4, quiet: true });
+    const s0 = this.stormy, s1 = 1 - (n - 1) / 8; void ctx.tween(1.1, (k) => { this.sky.hole(i, k); this.stormy = s0 + (s1 - s0) * k; this.gale(); }, ease.back); void ctx.mood.to({ rain: 0.45 + 0.5 * s1, wind: 0.25 + 0.75 * s1 }, 1.0); audio.loop('rain', 0.25 + 0.3 * s1, 1); audio.loop('wind', 0.15 + 0.35 * s1, 1); this.ways(); g.progress();
+    if (!this.her.walking && this.her.pos.x < LIMIT(n) - 0.5) void this.her.walkTo([LIMIT(n) - 0.3, 0, 3.6], { speed: 1.5 }); if (n === DOLLS - 1) { await ctx.wait(1.0); if (!this.is('doll4')) void g.tell('d5.fox'); }
+  }
+  /** That one is no doll. */
+  private async foxDoll(): Promise<void> {
+    const { ctx, g } = this, m = this.dolls.mid[FOX]; this.dolls.tug(FOX, 0.5); if (this.right < DOLLS - 1) { audio.sfx('sniff', { gain: 0.6, pan: g.pan([m.x, m.y, m.z]) }); fx?.water([m.x, m.y - 0.2, m.z + 0.2], { n: 3, size: 0.25, quiet: true }); void g.tell('d5.fox'); await ctx.wait(0.7); return; }
+    this.busy = true; this.hands = false; const f = g.fox, x = m.x, z = 2.7, y0 = m.y - 0.35;
+    await ctx.cutscene(async () => {
+      audio.sfx('snip'); await ctx.wait(0.25); this.dolls.foxHere = false; f.show([x, y0, m.z], 0.2); void f.do('leap'); audio.sfx('fox'); await ctx.tween(0.55, (k) => { f.body.place([x, y0 * (1 - k * k), m.z + (z - m.z) * k], 0.2); }, ease.linear); audio.sfx('foxhop'); fx?.water([x, 0.1, z], { n: 8, size: 0.4, quiet: true }); void f.do('shake'); g.mark('doll4'); audio.layers(8, 8);
+      // the last string is in tune, and there is no storm any more
+      void this.her.play('delight'); audio.cue('colour'); audio.sfx('flood', { delay: 0.5 }); audio.loop('rain', 0, 4); audio.loop('wind', 0.1, 4); void ctx.tween(1.0, (k) => { this.sky.hole(FOX, k); }, ease.back); await ctx.wait(0.7); g.confirm('はれ', 'dolls', { at: [m.x, m.y + 1.0, m.z] }); const s0 = this.stormy; void ctx.mood.to(CLEAR, 5); ctx.reveal.tint(0, 1); void ctx.name('はれ', [m.x, 3, 0], { seconds: 4.6, reach: 34 }); void ctx.tween(3.5, (k) => { this.stormy = s0 * (1 - k); this.gale(); }); void f.do('offended'); await ctx.tween(5.2, (k) => { this.sky.calm = Math.max(0.0001, k); }, ease.inOut); await ctx.wait(0.4);
+    }, { skip: true });
+    this.dolls.foxHere = false; this.dolls.up[FOX] = 1; this.stormy = 0; this.gale(); this.sky.calm = 1; g.mark('doll4'); g.mark('calm'); this.ways(); this.air(); f.follow(); void ctx.cam.play('house', 2.4); this.free(); void g.tell('d5.clear'); this.sayBook();
+  }
+  private sayBook(): void { for (const s of ['雲', '雫'] as const) this.g.saw(s, 'book of weather'); }
+
+  // ═══════════════════════════════════════════════════════════════ the pot
+  private pot(): void {
+    const { ctx, g } = this, make = (k: Kind) => async (): Promise<void> => { await this.cook(k); }; ctx.onUpdate(() => { const p = this.her.pos; if (p.y > 1.5) { this.cookAt[0] = p.x; this.cookAt[1] = p.z; } else { this.cookAt[0] = AT.cook[0]; this.cookAt[1] = AT.cook[1]; } });
+    const need = (): string | null => { const s = this.step, k = this.w.kind; return s === 'cloud' ? (k === '雲' ? null : '云') : s === 'drum' ? (k === '雪' ? null : 'ヨ') : s === 'cat' ? '田' : null; };
+    g.ring({ id: 'pot', at: AT.hollow, fixed: ['雨'], layout: 'tb', drawn: false, r: 0.40, stand: this.cookAt as unknown as V2, foot: { at: AT.pot, r: 0.75 }, thing: 'pot with the lid', wants: () => { const n = need(); return n && g.has(n) ? [n] : null; }, when: () => this.hands && this.is('calm'), label: [AT.hollow[0] + 0.2, AT.hollow[1] + 2.0, AT.hollow[2]], clue: { at: [AT.scroll[0], 1.7, AT.scroll[2]], name: 'scroll beside the stove' },
+      about: { verb: 'cook', needs: '云 · ヨ · 田 under 雨', kanji: 'whatever stands under 雨 becomes weather', funny: 'it snows on her, only on her; a drop as large as a cow for the frog; a flower comes out as petals' },
+      makes: { 雲: make('雲'), 雪: make('雪'), 雫: make('雫'), 雷: make('雷') }, other: (sign: string) => this.taste(sign) });
+    g.leaf({ sign: 'ヨ', at: [AT.broom[0], 0.18, AT.broom[2]], size: 0.5, lean: 0.35, thing: 'broom without a handle', when: () => this.is('calm') });
+  }
+  /** The two halves melt over the pot, large enough to be read. */
+  private async melt(part: string, char: string): Promise<void> {
+    const { ctx, g } = this, mid: V3 = [(AT.lid[0] + AT.hollow[0]) / 2, (AT.lid[1] + AT.hollow[1]) / 2 + 0.1, AT.lid[2] + 0.35], { at, k } = g.nearer(mid), size = 1.55 * k, q = ctx.cam.cam.quaternion.setFromRotationMatrix(ctx.cam.cam.matrixWorld), fade = g.patch(at, size, 2.0);
+    fade(await ink.fuse(ctx, { parts: ['雨', part], result: char, place: { position: at, size, rotation: [q.x, q.y, q.z, q.w] } }));
+  }
+  private async cook(k: Kind): Promise<void> {
+    const { ctx, g } = this, part = Object.keys(COOK).find((p) => COOK[p] === k)!; this.lid.clap(); for (let i = 0; i < 4; i++) audio.sfx('bubble', { gain: 0.35, pitch: i * 2, delay: i * 0.1, pan: g.pan(AT.pot) }); this.fire = 1.6; fx?.smoke([AT.pot[0], AT.pot[1] + 0.8, AT.pot[2]], { size: 0.5, n: 2 }); await this.melt(part, k); this.lid.clap(1.4); audio.sfx('rise', { gain: 0.5 }); await ctx.wait(0.25);
+    if (k === '雷') { await this.thunder(); return; }
+    g.mark('now', k); const first = !ctx.named('雲'); if (first && k === '雲') { audio.cue('word'); void ctx.name('雲', AT.mouth, { seconds: 1.8, reach: 12 }); }
+    await this.w.come(k); if (k === '雲') { this.w.goto(this.is('up') ? null : [AT.lies[0], AT.lies[1] + 0.42, AT.lies[2]]); await this.w.arrives(3.5); this.w.poke(0.6); audio.sfx('pof', { gain: 0.3, pitch: -6 }); }
+    else if (k === '雪') { this.w.goto(null); await ctx.wait(1.4); void this.her.play('shiver'); void g.tell('d5.snow'); audio.sfx('snowfall', { gain: 0.5 }); }
+    else { const [x, , z] = this.onFrog(); this.w.goto([x, 3.4, z]); await ctx.wait(1.2); void this.frog.play('gasp'); this.w.goto(this.onFrog()); await this.w.arrives(2); this.w.poke(1.6); audio.sfx('splash'); audio.sfx('ribbit', { pitch: 5, delay: 0.5 }); fx?.water([x, 0.3, z + 0.3], { n: 14, size: 0.8, quiet: true }); void this.frog.play('belly'); }
+    g.progress();
+  }
+  private onFrog(): V3 { return [AT.frog[0], 0.62, AT.frog[2]]; }
+  /** Anything else under the lid. It has its own opinion about each. */
+  private async taste(sign: string): Promise<boolean> {
+    const { ctx, g } = this, [x, y, z] = AT.mouth, up: V3 = [x, y + 0.4, z + 0.6]; this.lid.clap(1.2); audio.sfx('bubble', { gain: 0.4 }); await ctx.wait(0.45);
+    if (sign === TAIL) { audio.sfx('buzz', { gain: 0.4 }); fx?.sparkle([AT.hollow[0], AT.hollow[1], AT.hollow[2] + 0.3], { n: 9, size: 0.6 }); await ctx.wait(0.6); return true; }
+    if (sign === '日') { await this.wedding(); return true; }
+    if ('雨雲雪雫雷電'.includes(sign)) { audio.sfx('tok'); this.lid.clap(2); void g.tell('d5.lids'); await ctx.wait(0.8); return true; }
+    if ('花桜春'.includes(sign)) { audio.sfx('pof'); fx?.petals(up, { n: 26, size: 2.2 }); } else if ('木林森竹葉椛'.includes(sign)) { audio.sfx('pof'); fx?.leaves(up, { n: 20, size: 1.8, green: sign !== '椛' }); } else if ('火炎'.includes(sign)) { audio.sfx('fire'); fx?.gold(up, { n: 22, size: 1.6 }); fx?.smoke(up, { size: 1.1, n: 3 }); } else if ('水川'.includes(sign)) { audio.sfx('splash'); fx?.water(up, { n: 20, size: 1.4 }); } else if ('月星'.includes(sign)) { audio.sfx('sparkle'); fx?.sparkle(up, { n: 16, size: 1.8 }); } else if ('鳥羽'.includes(sign)) { audio.sfx('wings'); fx?.feathers(up, { n: 14, size: 1.4 }); } else if ('紙手'.includes(sign)) { audio.sfx('page'); fx?.scraps(up, { n: 16, size: 1.4 }); } else { audio.sfx('pof', { pitch: -4 }); fx?.puff(up, { size: 0.9 }); }
+    this.lid.clap(0.6); await ctx.wait(1.0); return true;
+  }
+
+  // ═══════════════════════════════════════════════════════════════ 2: a cloud that carries one person, not gladly
+  private async tooHigh(): Promise<void> { const { ctx, g, her } = this; void her.play('lookup' as never); audio.sfx('creak', { gain: 0.5 }); fx?.dust([AT.foot[0], UP - 0.5, HOUSE.front + 0.3], 'ground', { size: 0.3, n: 4 }); void g.tell('d5.high'); await ctx.wait(1.2); her.settle('stand'); }
+  private async ride(): Promise<void> {
+    const { ctx, g, her, w } = this; if (this.is('up')) { w.poke(); audio.sfx('pof', { gain: 0.3, pitch: 6 }); void her.play('pat'); await ctx.wait(0.5); return; } if (this.riding) return; this.riding = true; this.busy = true; this.hands = false;
+    await ctx.cutscene(async () => {
+      w.goto([AT.lies[0], 0.42, AT.lies[2]]); await her.walkTo([AT.lies[0] - 0.85, 0, AT.lies[2] + 0.15], { face: AT.lies }); her.hop(0.55); const x0 = her.pos.x, z0 = her.pos.z; void ctx.wait(0.18).then(() => { audio.sfx('pof', { pitch: -3 }); w.poke(1.4); }); await ctx.tween(0.34, (k) => { her.place([x0 + (AT.lies[0] - x0) * k, 0.62 * k, z0 + (AT.lies[2] - z0) * k], 0.4); }); w.load = 1; w.still = true; w.floor = 0; void g.fox.sit([AT.lies[0] + 0.1, 0, AT.lies[2] + 0.5], { pose: 'stand', look: her }); await ctx.wait(0.7); audio.sfx('creak', { pitch: 7, gain: 0.4 });
+      // up it goes, and complains
+      const a: V3 = [AT.lies[0], 0.42, AT.lies[2]], b: V3 = [AT.land[0] - 0.1, UP + 0.20, HOUSE.front + 0.55], q: V3 = [0, 0, 0]; audio.sfx('rise', { gain: 0.6 }); await ctx.tween(3.4, (k) => { const s = Math.sin(k * 9) * 0.05 * (1 - k); (q as [number, number, number])[0] = a[0] + (b[0] - a[0]) * k * k + s; (q as [number, number, number])[1] = a[1] + (b[1] - a[1]) * k - 0.12 * Math.sin(k * Math.PI * 3) * (1 - k); (q as [number, number, number])[2] = a[2] + (b[2] - a[2]) * k; w.goto([q[0], q[1], q[2]]); her.place([w.pos.x, w.pos.y + 0.16, w.pos.z], 0.5 + k * 1.2); }, ease.inOut);
+      her.hop(0.35); audio.sfx('step', { on: 'wood' }); const h0 = her.pos.clone(); await ctx.tween(0.36, (k) => { her.place([h0.x + (AT.land[0] - h0.x) * k, h0.y + (UP - h0.y) * k, h0.z + (AT.land[2] - h0.z) * k], 2.6); }); w.load = 0; w.poke(1.6); w.still = false; audio.sfx('pof', { pitch: 8, gain: 0.5 });
+      await this.drop(); g.confirm('雲', 'ride', { at: [AT.lies[0], 2.0, AT.lies[2]] });
+    }, { skip: true });
+    this.riding = false; w.load = 0; w.still = false; w.goto(null); this.ladder.scale.y = 1; g.mark('up'); this.ways(); if (her.pos.y < UP - 0.2) her.place(AT.top, 2.6); g.fox.follow(); this.free(); void ctx.cam.play('house', 1.2); this.pulseAt = 0;
+  }
+  /** Somebody has rolled it up, so that nobody comes. */
+  private async drop(): Promise<void> { const { ctx } = this; void this.her.play('look'); await ctx.wait(0.4); audio.sfx('pebbles', { gain: 0.5 }); for (let i = 0; i < 6; i++) audio.sfx('tok', { delay: i * 0.07, pitch: 8 - i, gain: 0.5 }); await ctx.tween(0.7, (k) => { this.ladder.scale.y = 0.07 + 0.93 * k; }, ease.back); this.ladder.scale.y = 1; }
+
+  // ═══════════════════════════════════════════════════════════════ 3: the drum
+  private async beat(): Promise<void> {
+    const { ctx, g, her, w, drum } = this, k = w.kind, F = drum.face, top: V3 = [F[0], F[1] + 1.65, F[2] - 0.2]; if (this.is('cool')) { drum.roll(); audio.sfx('drum', { gain: 0.6 }); drum.snow = Math.max(0.55, drum.snow - 0.15); fx?.scraps([F[0], F[1] + 0.9, F[2]], { n: 8, size: 0.6, color: '#ffffff', quiet: true }); if (!this.is('cat')) void this.jolt(); await ctx.wait(0.6); return; }
+    if (k === '雪') { await this.cool(); return; }
+    if (k === '雫') { // the whole room is a bathtub, and a drum can swim
+      this.busy = true; this.hands = false; await ctx.cutscene(async () => { w.goto(top); await w.arrives(2.5); w.goto([F[0], F[1] + 0.4, F[2] + 0.3]); await ctx.wait(0.5); audio.sfx('splash'); w.rainOff(); g.mark('now', ''); for (let i = 0; i < 5; i++) fx?.water([F[0] - 0.8 + i * 1.1, UP + 0.5, 0.3], { n: 12, size: 1.1, quiet: true }); await this.flood(); }, { skip: true }); this.water(0); void g.tell('d5.wet'); this.free(); return;
+    }
+    if (k === '雲') { w.goto([F[0], F[1] + 1.05, F[2] - 0.1]); await w.arrives(2.5); audio.sfx('scorch', { gain: 0.7 }); for (let i = 0; i < 5; i++) fx?.smoke([F[0] - 0.5 + i * 0.25, F[1] + 1.1, F[2] + 0.1], { size: 0.8, n: 1 }); await ctx.wait(0.5); w.rainOff(); g.mark('now', ''); void g.tell('d5.steam'); await ctx.wait(0.6); return; }
+    // with bare hands
+    void her.play('reach'); await ctx.wait(0.45); audio.sfx('scorch', { gain: 0.6 }); fx?.smoke([F[0] + 0.5, F[1], F[2] + 0.3], { size: 0.3, n: 1 }); void her.play('breath'); void g.tell('d5.hot'); await ctx.wait(1.4);
+  }
+  private tub: Mesh | null = null; private wet3 = 0;
+  /** Water in the room, k metres high. Everything that can swim, swims. */
+  private water(k: number): void { this.wet3 = k; const y = UP + k; this.drum.mesh.position.y = UP + 1.02 + k * 0.6; this.lump.position.y = UP + 0.50 + k * 0.55; if (this.tub) { this.tub.visible = k > 0.01; this.tub.position.y = y; } }
+  private async flood(): Promise<void> { const { ctx, her } = this, y0 = her.pos.y, x = her.pos.x, z = her.pos.z, on = y0 > 1.5; audio.sfx('pool'); await ctx.tween(1.0, (k) => { this.water(0.95 * k); if (on) her.place([x, y0 + 0.75 * k, z]); }); void this.her.play('surprise'); await ctx.tween(2.8, (k) => { const s = Math.sin(k * TAU2); this.water(0.95 + 0.05 * Math.sin(k * 19)); this.lump.position.x = AT.bed[0] - 0.18 + 0.35 * s; this.lump.rotation.y = s * 0.6; if (on) her.place([x - 0.3 * s, y0 + 0.75 + 0.04 * Math.sin(k * 17), z], 0.4 + s); }, ease.linear); audio.sfx('sink'); for (let i = 0; i < 4; i++) fx?.water([0.2 + i * 0.4, UP - 0.3, HOUSE.front + 0.5], { n: 14, size: 1, quiet: true }); await ctx.tween(1.0, (k) => { this.water(0.95 * (1 - k)); if (on) her.place([x, y0 + 0.75 * (1 - k), z]); }); this.lump.position.x = AT.bed[0] - 0.18; this.lump.rotation.y = 0; }
+  private async cool(): Promise<void> {
+    const { ctx, g, w, drum, her } = this, F = drum.face; this.busy = true; this.hands = false; await ctx.cutscene(async () => {
+      void ctx.cam.play('room', 1.8); w.floor = F[1] + 0.7; w.goto([F[0], F[1] + 1.75, F[2] - 0.35]); void her.turnTo([F[0], F[2]]); await w.arrives(2.5); audio.sfx('scorch'); audio.sfx('melt', { delay: 0.4 }); for (let i = 0; i < 6; i++) void ctx.wait(i * 0.22).then(() => { fx?.smoke([F[0] - 0.55 + i * 0.22, F[1] + 0.8, F[2] + 0.2], { size: 0.65, n: 1 }); }); await ctx.tween(2.4, (k) => { drum.heat = 1 - k; drum.snow = Math.max(0, k * 1.5 - 0.5); }); drum.snow = 1; audio.hush(0.25, 0.3); await ctx.wait(0.5); audio.sfx('right', { gain: 0.5 }); audio.cue('word'); g.confirm('雪', 'drum', { at: [F[0], F[1] + 1.5, F[2]] }); void ctx.name('雪', F, { seconds: 2.0, reach: 9 }); w.goto(null); await ctx.wait(1.0);
+      // the blanket stops trembling. Somebody looks out
+      void ctx.tween(1.2, (k) => { this.tremble = 1 - 0.95 * k; }); await ctx.wait(1.2); this.peek(true); audio.sfx('say', { who: 'child', pitch: 5, gain: 0.5 }); await ctx.wait(1.6); audio.hush(1, 1); g.mark('cool'); await this.roll(true);
+    }, { skip: true }); drum.heat = 0; drum.snow = 1; audio.hush(1, 0.3); this.tremble = 0.5; this.peek(false); g.mark('cool'); w.goto(null); void ctx.cam.play('house', 1.4); this.free();
+  }
+  /** Out of the blanket, or back under it. */
+  private peek(on: boolean): void { const G = this.goro; if (on === G.visible) return; G.visible = on; if (on) { G.place([AT.lap[0], UP + 0.44, -1.32], 0); G.settle('sit'); void G.play('peek'); this.lump.scale.set(1, 0.55, 1); this.lump.position.y = UP + 0.46; } else { this.lump.scale.set(1, 1, 1); this.lump.position.y = UP + 0.50; } fx?.puff([AT.bed[0], UP + 0.8, -1.2], { size: 0.4, quiet: true }); audio.sfx('flutter', { gain: 0.5 }); }
+  private async jolt(): Promise<void> { this.tremble = 2; await this.ctx.tween(1.6, (k) => { this.tremble = 2 - 1.5 * k; }); }
+  private async knock(): Promise<void> { const { ctx } = this; void this.jolt(); audio.sfx('say', { who: 'child', pitch: 6, gain: 0.45 }); await this.say('girl', 'd5.scary'); await ctx.wait(0.2); }
+
+  // ═══════════════════════════════════════════════════════════════ 4: ごろごろ
+  /** He is out, working. */
+  private async roll(big = false): Promise<void> {
+    const { ctx, g } = this; for (let i = 0; i < 3; i++) audio.sfx('drum', { pitch: -13 - i, gain: 0.5 - 0.1 * i, delay: i * 0.34, far: 0.8, pan: -0.2 + i * 0.1 }); this.sky.breath(1.2); void ctx.tween(0.5, (k) => { this.farK = k; }).then(async () => { await ctx.wait(2.6); await ctx.tween(1.2, (k) => { this.farK = 1 - k; }); }); g.saw('ごろごろ', 'window');
+    if (!big) return; this.peek(false); void this.jolt(); void this.frog.play('belly'); void this.her.play('shy' as never); void this.say('far', 'd5.goro', 2.2); await ctx.wait(1.5); audio.sfx('ribbit', { pitch: -3 }); await this.say('frog', 'd5.navel', 1.4); void g.fox.do('back'); void g.tell('d5.navel'); await ctx.wait(1.0);
+  }
+  private pulseAt = 0;
+  /** Now and then the clouds say it again, as long as it is of use. */
+  private pulse(): void { if (!this.hands || this.busy || this.ctx.app.input.locked) return; const s = this.step; if (s === 'dolls') { this.pulseAt += 1; if (this.pulseAt > 11) { this.pulseAt = 0; this.sky.breath(0.8, -0.2 + 0.4 * Math.abs(Math.sin(this.t)), 0.13); audio.sfx('drum', { pitch: -15, gain: 0.3, far: 0.9 }); } } else if (s === 'cat' || (s === 'drum' && this.is('up'))) { this.pulseAt += 1; if (this.pulseAt > (s === 'cat' ? 8 : 16)) { this.pulseAt = 0; void this.roll(); } } else if (s === 'drum') this.pulseAt = 0; else { this.pulseAt += 1; if (this.pulseAt > 21) { this.pulseAt = 0; this.sky.breath(0.6); if (this.is('on')) audio.sfx('drum', { pitch: -17, gain: 0.12, far: 1 }); } } }
+  /** 雷. Father, but small. */
+  private async thunder(): Promise<void> {
+    const { ctx, g, cat, goro } = this; if (this.is('cat')) { audio.sfx('purr', { gain: 0.6 }); cat.nap = 0; cat.poke(0.7); fx?.puff(AT.mouth, { size: 0.7 }); await ctx.wait(1.2); cat.nap = 1; return; }
+    if (!this.is('cool')) { // two thunders in one room
+      await cat.come('雷'); const F = this.drum.face; cat.goto([-0.3, UP + 0.6, HOUSE.front + 0.6]); await cat.arrives(3); this.drum.roll(1.4); audio.sfx('drum', { gain: 0.7, pitch: -8 }); void this.jolt(); await ctx.wait(0.35); cat.poke(2); audio.sfx('fox', { pitch: 6 }); cat.goto([-3.2, 6.6, 2.0]); await ctx.wait(0.5); cat.rainOff(); void F; void g.tell('d5.shy'); return; }
+    this.busy = true; this.hands = false; await ctx.cutscene(async () => {
+      if (this.w.here) { this.w.rainOff(); g.mark('now', ''); } audio.hush(0.3, 0.5); void ctx.cam.play('house', 1.0); await cat.come('雷'); audio.sfx('drum', { pitch: -4, gain: 0.35 }); for (const p of [[-1.6, 8.6, 2.6], [0.9, 6.1, 2.7], [2.1, UP + 0.9, 1.5]] as V3[]) { cat.goto(p); await cat.arrives(1.5); } void ctx.cam.play('bed', 2.0); audio.sfx('purr', { gain: 0.4, pitch: 3 }); await ctx.wait(0.7);
+      this.peek(true); void goro.play('shiver'); goro.lookAt({ pos: cat.pos } as never); await this.say('girl', 'd5.scary', 1.8); cat.goto([AT.lap[0] - 0.55, UP + 0.62, -0.35]); await ctx.wait(0.8); this.lump.visible = false; goro.settle('sit'); void goro.play('surprise');
+      // it turns three times, and lies down
+      for (let i = 0; i < 3; i++) { cat.goto([AT.lap[0] + 0.24 * Math.cos(i * 2.1), AT.lap[1] + 0.20, AT.lap[2] + 0.14 * Math.sin(i * 2.1)]); cat.poke(0.4); audio.sfx('foxstep', { gain: 0.4 }); await ctx.wait(0.42); } cat.goto([...AT.lap]); await ctx.wait(0.5); void ctx.tween(0.8, (k) => { cat.nap = k; }); audio.hush(0.1, 0.4); await ctx.wait(0.9); audio.sfx('purr'); void ctx.tween(0.9, (k) => { this.nearK = k; }); void this.say('cat', 'd5.purr', 2.4); await ctx.wait(1.9);
+      goro.settle('hug'); void ctx.tween(0.7, (k) => { goro.charge = k; }, ease.back); audio.sfx('buzz', { gain: 0.25, pitch: 9 }); fx?.sparkle([AT.lap[0], AT.lap[1] + 0.8, AT.lap[2] + 0.3], { n: 14, size: 0.9 }); await ctx.wait(0.6); audio.hush(1, 1.5); audio.cue('colour'); g.confirm('ごろごろ', 'cat', { at: [AT.lap[0], AT.lap[1] + 1.25, AT.lap[2] + 0.4] }); void ctx.name('雷', AT.lap, { seconds: 2.2, reach: 9 }); goro.settle('sit'); void goro.play('laugh'); audio.sfx('laugh', { pitch: 9 }); await this.say('girl', 'd5.sweet', 2.2); void this.her.play('delight'); void g.tell('d5.goro'); await ctx.wait(1.2); g.keep('cloud', 'd5cloud', { at: [AT.lap[0], AT.lap[1] + 0.2, AT.lap[2]], r: 1.0 }); await this.say('girl', 'd5.cat', 1.8);
+    }, { skip: true }); audio.hush(1, 0.3); this.goro.visible = true; this.goro.settle('sit'); this.lump.visible = false; cat.set('雷', [...AT.lap]); cat.nap = 1; this.goro.charge = 0.35; g.mark('cat'); void ctx.tween(1.5, (k) => { this.nearK = Math.min(this.nearK, 1 - k); }); void ctx.cam.play('house', 1.8); this.free();
+  }
+  private async greet(): Promise<void> { const { ctx, goro } = this; void this.her.play('bow'); void goro.play('nod'); audio.sfx('say', { who: 'child', pitch: 7, gain: 0.5 }); void ctx.tween(0.8, (k) => { goro.charge = 0.35 + 0.6 * Math.sin(k * Math.PI); }); await this.say('girl', this.is('tail') ? 'd5.sweet' : 'd5.cat', 1.6); }
+
+  // ═══════════════════════════════════════════════════════════════ 5: a tail with a plug
+  private async takeHook(): Promise<void> { const { ctx, g } = this; void this.her.play('take'); await ctx.wait(0.9); audio.sfx('found' as never); audio.sfx('clank', { gain: 0.4, pitch: 7 }); this.hook.visible = false; g.take({ id: TAIL, glyph: TAIL, here: true }, [AT.hook[0], AT.hook[1] + 0.3, AT.hook[2]]); void g.tell('d5.hook'); await ctx.wait(0.3); }
+  private async tie(): Promise<void> {
+    const { ctx, g, cat } = this; if (this.is('tail')) return; this.busy = true; this.hands = false; await ctx.cutscene(async () => {
+      void ctx.cam.play('bed', 1.0); const p = cat.pos, { at, k } = g.nearer([p.x, p.y + 0.35, p.z + 0.3]), size = 1.15 * k, q = ctx.cam.cam.quaternion.setFromRotationMatrix(ctx.cam.cam.matrixWorld), fade = g.patch(at, size, 2.2); audio.sfx('fuse'); fade(await ink.fuse(ctx, { parts: ['雷', TAIL], result: '電', place: { position: at, size, rotation: [q.x, q.y, q.z, q.w] }, seats: [{ x: 0.42, y: 0.45, size: 0.9 }, { x: 0.95, y: 0.85, size: 0.5 }] })); cat.nap = 0; cat.poke(1.2); audio.sfx('purr', { pitch: 5 }); g.confirm('電', 'cat', { at: [p.x, p.y + 1.1, p.z + 0.4] }); g.take('電', [p.x, p.y, p.z]); this.tail.plug.visible = true; void ctx.cam.play('room', 1.8); for (let i = 0; i < 6; i++) audio.sfx('buzz', { gain: 0.16, pitch: 4 + i * 2, delay: i * 0.18 }); await ctx.tween(1.6, (e) => { this.grown = e; }, ease.back); audio.sfx('tok'); await ctx.wait(0.6);
+    }, { skip: true }); this.grown = 1; this.tail.plug.visible = true; cat.nap = 1; game.bag.remove(TAIL); g.mark('tail'); void ctx.cam.play('house', 1.4); this.free();
+  }
+  private async takePlug(): Promise<void> { const { ctx, her } = this; await her.walkTo([this.rest[0] - 0.55, UP, this.rest[2]], { face: this.rest }); void her.play('take'); await ctx.wait(0.75); this.carrying = true; audio.sfx('click'); this.g.progress(); }
+  private async socket(): Promise<void> {
+    const { ctx, g, her } = this; if (!this.is('tail') || !this.carrying) { void her.play('peek'); audio.sfx('buzz', { gain: 0.2, pitch: 12 }); await ctx.wait(0.5); if (this.is('tail')) { fx?.sparkle([this.plugAt.x, this.plugAt.y, this.plugAt.z + 0.1], { n: 10, size: 0.5 }); audio.sfx('sparkle', { gain: 0.5 }); } void g.tell('d5.socket'); await ctx.wait(0.8); return; }
+    this.busy = true; this.hands = false; await ctx.cutscene(async () => {
+      void ctx.cam.play('plug', 1.4); await her.turnTo([AT.socket[0], AT.socket[2]]); void her.play('reach'); await ctx.wait(0.35); const a = this.plugAt.clone(); this.inHand = 0; await ctx.tween(0.45, (k) => { this.plugAt.lerpVectors(a, v.set(...this.sock), k); }, ease.in); this.carrying = false; this.wire = 1; audio.sfx('screw', { gain: 0.6 }); audio.sfx('switch'); fx?.sparkle(this.sock, { n: 12, size: 0.6 }); await ctx.wait(1.3);
+      // nothing. One lamp coughs
+      void ctx.cam.play('house', 1.5); await ctx.wait(0.7); for (const k of [0.8, 0.35]) { audio.sfx('cough', { gain: 0.6, pitch: 4 }); this.sky.cough.value = k; await ctx.wait(0.14); this.sky.cough.value = 0; await ctx.wait(0.35); } await ctx.wait(0.6);
+    }, { skip: true }); this.carrying = false; this.wire = 1; this.sky.cough.value = 0; g.mark('plug'); this.foxOnRoof(false); void ctx.cam.play('house', 1.0); this.free(); void g.tell('d5.house');
+  }
+  private inHand = 1; private readonly sock: V3 = [AT.socket[0], AT.socket[1], AT.socket[2] + 0.22];
+
+  // ═══════════════════════════════════════════════════════════════ 6: two drops
+  private foxX = AT.roofFox[0];
+  /** It wanted to be somewhere dry. There is a hole in the gutter. */
+  private foxOnRoof(now: boolean): void { const f = this.g.fox; f.show([AT.roofFox[0], AT.roofFox[1] + 0.75, AT.roofFox[2]], 0.3); f.settle('sulk'); this.foxX = AT.roofFox[0]; if (!now) { audio.sfx('foxhop'); void f.do('shiver'); } }
+  private async wet(i: number): Promise<void> {
+    const { ctx, g } = this, s = this.step, S = AT.signSize, x = AT.sign[i] + 0.30 * S, y = AT.signY + 0.30 * S, z = AT.signZ + 0.14; this.roof.knock(i, i % 2 ? 0.6 : -0.6); audio.sfx('knock', { gain: 0.5, pan: g.pan([x, y, z]) }); g.saw('てんき', 'roof'); if (s !== 'sign') { // the wood is still wet from the storm: two drops come down by themselves
+      await this.fall(x, y, z, y + 1.0); if (i === 1) { audio.sfx('plip', { pitch: 5 }); await ctx.wait(0.5); return; } this.roof.set(i, i ? 'ぎ' : 'で'); await ctx.wait(0.35); if (i === 0) { this.sky.cough.value = 0.4; this.roomLight = 0.25; audio.sfx('buzz', { gain: 0.3, pitch: 5 }); await ctx.wait(0.18); this.sky.cough.value = 0; this.roomLight = 0; if (this.is('up')) void g.tell('d5.early'); } else { audio.sfx('sneeze', { pitch: -6, gain: 0.6 }); fx?.puff(AT.mouth, { size: 0.8 }); } await ctx.wait(0.9); this.roof.set(i, i ? 'き' : 'て'); audio.sfx('plip', { gain: 0.4 }); return; }
+    this.busy = true; this.hands = false; const f = g.fox, x0 = this.foxX, x1 = AT.sign[i] + 0.1, y0 = AT.roofFox[1] + 0.75, top = AT.signY + 0.62 * S; let won = false;
+    await ctx.cutscene(async () => {
+      void f.do('leap'); audio.sfx('foxhop'); await ctx.tween(0.55, (k) => { f.body.place([x0 + (x1 - x0) * k, y0 + (top - y0) * k + Math.sin(k * Math.PI) * 0.5, AT.roofFox[2]], x1 > x0 ? 1.2 : -1.2); }, ease.linear); this.roof.knock(i, 0.5); void f.body.turnTo(0.2); f.settle('stand'); await ctx.wait(0.35); void f.do('shake'); audio.sfx('leaves', { gain: 0.5 }); await ctx.wait(0.55); await this.fall(x, y, z, top + 0.2);
+      if (i === 0) { won = true; return; } if (i === 1) { audio.sfx('plip', { pitch: 7 }); void g.tell('d5.rolls'); await ctx.wait(0.9); } else { this.roof.set(2, 'ぎ'); audio.sfx('inkdrop'); await ctx.wait(0.6); audio.sfx('sneeze', { pitch: -7 }); ctx.cam.shake(0.06); fx?.puff(AT.mouth, { size: 1.3 }); for (let n = 0; n < DOLLS; n++) this.dolls.tug(n, 0.6); void g.tell('d5.sneeze'); await ctx.wait(1.1); this.roof.set(2, 'き'); audio.sfx('plip'); await ctx.wait(0.3); }
+      const x2 = f.at.x; audio.sfx('foxhop'); await ctx.tween(0.5, (k) => { f.body.place([x2 + (AT.roofFox[0] - x2) * k, top + (y0 - top) * k + Math.sin(k * Math.PI) * 0.4, AT.roofFox[2]], -1.2); }, ease.linear); f.settle('sulk');
+    }, { skip: true });
+    if (won) await this.light(); else { for (const d of this.drops) d.m.visible = false; this.roof.set(2, 'き'); f.show([AT.roofFox[0], y0, AT.roofFox[2]], 0.3); f.settle('sulk'); this.free(); }
+  }
+  /** Two drops, one after the other. */
+  private async fall(x: number, y: number, z: number, from: number): Promise<void> { const { ctx } = this; for (const [i, d] of this.drops.entries()) void ctx.wait(i * 0.22).then(async () => { d.m.visible = true; const X = x + (i ? 0.10 : -0.06), Y = y + (i ? 0.02 : -0.05); await ctx.tween(0.42, (k) => { d.m.position.set(X, from + (Y - from) * k * k, z + 0.03); }, ease.linear); d.m.visible = false; audio.sfx('inkdrop', { pitch: i * 3 }); fx?.water([X, Y, z + 0.05], { n: 4, size: 0.25, quiet: true }); }); await ctx.wait(0.70); }
+  /** で. One second. Then the house takes a deep breath. */
+  private async light(): Promise<void> {
+    const { ctx, g, sky } = this; this.roof.set(0, 'で'); this.roof.knock(0, 0.8); g.mark('on'); await ctx.cutscene(async () => {
+      audio.hush(0, 0.25); g.confirm('でんき', 'roof', { at: [AT.sign[1], AT.signY + 1.3, AT.signZ] }); await ctx.wait(1.3); audio.sfx('breathe', { pitch: -7 }); this.cat.nap = 0; for (let i = 0; i < 3; i++) this.roof.knock(i, 0.7); await ctx.wait(0.9); audio.hush(1, 0.6);
+      audio.sfx('light'); audio.sfx('flood', { delay: 0.1 }); audio.cue('colour'); void ctx.tween(0.5, (k) => { this.live = k; this.roomLight = k; }); void ctx.name('でんき', [2, UP + 1.5, 1], { seconds: 2.4, reach: 30 }); void ctx.mood.to(LIT, 3); void this.goro.play('joy'); void this.her.play('delight'); this.cat.nap = 1; await ctx.wait(0.8); audio.scene('weather', { mood: 'clear' });
+      // lamp by lamp, round the first bend, faster, over the trees, until the last one is a star
+      void ctx.cam.play('line', 4.2); let last = -1; const n = sky.n, scale = [0, 2, 4, 7, 9]; await ctx.wait(0.5); await ctx.tween(9.2, (k) => { const s = Math.pow(k, 1.45); sky.run = Math.max(0.001, s); const q = Math.floor(s * 34); if (q > last) { last = q; audio.sfx('xylo', { gain: 0.55 - 0.25 * k, pitch: scale[q % 5] + 12 * Math.floor(q / 5) * 0.42 - 9, pan: 0.1 + 0.5 * k, far: 0.7 * k }); } }, ease.linear); void n; await ctx.wait(0.35); audio.sfx('rin', { pitch: 12, far: 0.9, gain: 0.8 }); await ctx.tween(0.9, (k) => { sky.star = k; }, ease.back); g.keep('line', 'd5line'); await ctx.wait(1.8);
+      await this.dad();
+    }, { skip: true });
+    this.lit(); void ctx.cam.play('main', 2.4); this.free();
+  }
+  private lit(): void { this.sky.run = 1; this.sky.star = 1; this.live = 1; this.roomLight = 1; this.father.gone(); audio.hush(1, 0.3); this.cat.nap = 1; this.signText.set('でんき'); const f = this.g.fox; f.show([1.2, 0, 3.4], 0); f.follow(); this.ways(); }
+  /** Father comes home. One sees his feet. */
+  private async dad(): Promise<void> { const { ctx, g, father } = this; void ctx.cam.play('main', 2.2); await ctx.wait(1.6); audio.sfx('giantstep', { pitch: -4 }); await father.step(0, -7.2, -6.5); this.goro.lookAt({ pos: father.feet[0].position } as never); await ctx.wait(0.5); audio.sfx('giantstep', { pitch: -6 }); await father.step(1, 10.2, -7.5); await ctx.wait(1.4); void this.say('dad', 'd5.father', 3); audio.sfx('purr', { pitch: -14, gain: 0.4 }); void g.tell('d5.father'); await ctx.wait(1.6); void this.goro.play('wave'); await father.lift(0, 1.6, -3); await ctx.wait(0.2); await father.lift(1, 1.6, 3); await ctx.wait(0.4); }
+
+  // ═══════════════════════════════════════════════════════════════ the rest
+  /** Sun under the rain. Somebody is getting married. */
+  private async wedding(): Promise<void> { const { ctx, g } = this; audio.cue('secret'); fx?.gold(AT.mouth, { n: 16, size: 1.6 }); void ctx.mood.to({ rain: 0.45, light: '#ffdf9e' }, 1.2); audio.loop('rain', 0.25, 1); await ctx.wait(1.2); void this.says.folk.say('d5.wedding'); void g.fox.do('look'); g.mark('wedding'); this.parade = 0.0001; void g.tell('d5.wedding'); await ctx.wait(7); void ctx.mood.to(this.is('on') ? LIT : CLEAR, 2.5); audio.loop('rain', 0, 2); await ctx.wait(1); this.parade = 0; }
+  parade = 0;
+  private async dome(): Promise<void> { const { ctx } = this; if (!this.is('on')) { audio.sfx('glass', { gain: 0.4 }); void this.g.tell('d5.sleeps'); await ctx.wait(0.6); return; } await this.valley.enter(); }
+  private async leave(): Promise<void> { const { ctx, g } = this; if (!this.is('on')) { void this.her.play('look'); void g.tell('d5.dark'); await ctx.wait(1.0); return; } this.hands = false; void this.her.play('bow'); await ctx.wait(0.8); g.mark('gone'); await g.next(); }
+
+  // ═══════════════════════════════════════════════════════════════ the fox helps
+  private help(): void {
+    const { g } = this, open = (s: Step) => () => this.hands && this.step === s, next = (): number => { for (let i = 0; i < DOLLS; i++) if (i !== FOX && !this.is(`doll${i}`) && i !== RIGHT_WAY) return i; return FOX; };
+    g.hint({ id: 'dolls', open: open('dolls'), about: { verb: 'turn', needs: 'はれ', funny: 'one of them has ears' }, look: () => ({ at: { pos: this.dolls.mid[next()] }, thing: next() === FOX ? 'white one with the ears' : 'white doll' }), think: () => ({ a: { pos: this.dolls.mid[RIGHT_WAY] }, aName: 'doll that hangs the right way round', b: { pos: this.dolls.mid[next()] }, bName: next() === FOX ? 'one with the ears' : 'one with its head down' }), show: () => this.pull(next()), act: () => true });
+    g.hint({ id: 'ride', open: () => this.hands && this.step === 'cloud' && this.w.kind === '雲', about: { verb: 'ride', needs: '雲', funny: 'it sags, and complains' }, look: () => ({ at: { pos: this.w.pos }, thing: 'cloud that has lain down' }), think: () => ({ a: [AT.scroll[0] + 0.2, 2.1, AT.scroll[2]], aName: 'first picture on the scroll', b: { pos: this.w.pos }, bName: 'cloud' }), show: () => this.ride() });
+    g.hint({ id: 'drum', open: open('drum'), about: { verb: 'cool', needs: '雪', kanji: 'ヨ under 雨 is snow', funny: 'a drop turns the room into a bathtub' }, look: () => ({ at: this.drum.face, thing: 'big drum' }), think: () => ({ a: [AT.scroll[0] + 0.2, 1.6, AT.scroll[2]], aName: 'second picture on the scroll', b: this.drum.face, bName: 'hot drum' }), show: () => this.use('drum') });
+    g.hint({ id: 'hook', open: () => this.hands && this.step === 'tail' && !g.has(TAIL), look: () => ({ at: [AT.hook[0], AT.hook[1] + 0.1, AT.hook[2]], thing: 'hook on the floor' }), show: () => this.use('hookthing') });
+    const cat = g.receiver({ id: 'cat', at: { pos: this.cat.pos }, r: 0.52, stand: [AT.bedHer[0], AT.bedHer[2]], name: 'small thunder', when: () => this.hands && this.step === 'tail', take: async (item) => { if (item === TAIL) { await this.tie(); return true; } this.cat.poke(); audio.sfx('purr', { gain: 0.5 }); return false; } });
+    g.hint({ id: 'tail', open: () => this.hands && this.step === 'tail' && g.has(TAIL), about: { verb: 'join', needs: '雷 + a hook', kanji: '電 is 雷 with a tail', funny: 'the tail has a plug' }, look: () => ({ at: { pos: this.cat.pos }, thing: 'small thunder' }), think: () => ({ a: [AT.picture[0], AT.picture[1] + 0.1, AT.picture[2]], aName: 'cat in her drawing', b: { pos: this.cat.pos }, bName: 'cat in her lap' }), sign: () => TAIL, show: async () => { await g.bring(cat, TAIL); } });
+    g.hint({ id: 'plug', open: open('plug'), about: { verb: 'connect', needs: '電', kanji: 'the same sign on the post', funny: 'the tail gets longer and longer' }, look: () => (this.carrying ? { at: AT.socket, thing: 'two holes on the post' } : { at: { pos: this.plugAt }, thing: 'plug at the end of the tail' }), think: () => ({ a: { pos: this.plugAt }, aName: 'plug', b: AT.socket, bName: 'post with the blue plate' }), show: () => this.use(this.carrying ? 'socket' : 'plug') });
+    g.hint({ id: 'sign', open: open('sign'), about: { verb: 'compare', needs: 'てんき / でんき', kanji: '電 is read でん', funny: 'the house sneezes' }, look: () => ({ at: [AT.sign[0], AT.signY, AT.signZ], thing: 'first sign on the roof' }), think: () => ({ a: [AT.plate[0], AT.plate[1] - 0.4, AT.plate[2]], aName: 'small word on the blue plate', b: [AT.sign[0], AT.signY, AT.signZ], bName: 'big word on the roof' }), act: (n: 1 | 2) => { void g.fox.do(n === 1 ? 'point' as never : 'shake'); return true; }, show: () => this.use('roof:0') });
+    g.hint({ id: 'valley0', open: () => this.hands && this.step === 'toy' && !this.is('dome'), look: () => ({ at: [AT.dome[0], AT.dome[1] + 0.3, AT.dome[2]], thing: 'glass dome on the low table' }), show: () => this.use('dome') }); g.hint({ id: 'way', open: () => this.hands && this.step === 'toy' && !this.valley.near, look: () => ({ at: AT.exit, thing: 'road with the lamps' }), show: () => this.use('exit') }); void ({} as StrId);
+  }
+  private use(id: string): void { const i = this.ctx.items.get(id); if (i) void this.ctx.app.use(i); }
+
+  // ═══════════════════════════════════════════════════════════════ every frame
+  private update(dt: number): void {
+    const t = (this.t += dt), G = this.glows, F = this.gl, D = this.drum.face, lit = this.roomLight, pick = this.g; if (this.half.云.visible !== !pick.has('云')) this.half.云.visible = !pick.has('云'); if (this.half.ヨ.visible !== !pick.has('ヨ')) this.half.ヨ.visible = !pick.has('ヨ');
+    // the blanket trembles, the drum rumbles
+    if (this.lump.visible) { const k = this.tremble; this.lump.rotation.z = Math.sin(t * 31) * 0.010 * k; this.lump.scale.x = 1 + Math.sin(t * 27) * 0.008 * k; } if (this.drum.heat > 0.05) { this.rung += dt; if (this.rung > 2.7) { this.rung = 0; this.drum.roll(1.2 * this.drum.heat); if (this.is('calm')) audio.sfx('drum', { gain: this.is('up') ? 0.28 : 0.14, pitch: -7 }); } }
+    // the tail: from the cat to where its end lies, hangs from her hand, or sits in the wall
+    if (this.grown > 0) { const c = this.cat.pos, p = this.plugAt; if (this.wire || this.is('plug')) p.set(this.sock[0], this.sock[1], this.sock[2]); else if (this.carrying) { if (this.inHand) { const h = this.her; p.set(h.pos.x + Math.sin(h.yaw) * 0.30, h.pos.y + 0.42, h.pos.z + Math.cos(h.yaw) * 0.30); } } else p.set(this.rest[0], this.rest[1], this.rest[2]); A3[0] = c.x + 0.42; A3[1] = c.y; A3[2] = c.z + 0.02; B3[0] = p.x; B3[1] = p.y; B3[2] = p.z; const far = p.y < UP - 0.3; this.tail.lay(A3, B3, this.grown, this.live, far ? 0.1 : 0.35, far ? 3.4 : 1.2); const e = this.tail.end, q = this.tail.plug; q.position.set(e.x, e.y, e.z); if (this.is('plug') || this.wire) q.rotation.set(0, Math.PI, 0); else if (this.carrying) q.rotation.set(0, this.her.yaw, 0); else q.rotation.set(0, -1.9, 0); }
+    // writing in the air
+    for (let i = 0; i < 4; i++) { const a = Math.max(0, Math.min(1, this.farK * 2.2 - i * 0.4)), b = Math.max(0, Math.min(1, this.nearK * 2.2 - i * 0.4)); if (this.seen[i] !== a) { this.seen[i] = a; this.ink.setOpacity(this.far4[i], a); } if (this.seen[i + 4] !== b) { this.seen[i + 4] = b; this.ink.setOpacity(this.near4[i], b); } }
+    // lights
+    this.fire += (0.55 - this.fire) * Math.min(1, dt * 0.8); const fl = 0.9 + 0.1 * Math.sin(t * 9) * Math.sin(t * 5.3), calm = this.is('calm') ? 1 : 0.35; G.set(F[0], AT.stove[0], 0.36, AT.stove[2] + 1.0, 1.25, 0.55 * this.fire * fl * calm); G.set(F[1], D[0], D[1], D[2] + 0.15, 1.7, 0.60 * this.drum.heat * fl * (this.is('up') ? 1 : 0.5), 1, 0.36, 0.14); const c = this.cat; G.set(F[2], c.pos.x, c.pos.y + 0.1, c.pos.z + 0.2, 0.95, c.kind ? 0.22 + 0.10 * Math.sin(t * 2.2) + 0.2 * this.live : 0, 0.72, 0.60, 1);
+    G.set(F[3], 1.9, UP + 1.9, -0.6, 4.2, 0.34 * lit * fl, 1, 0.74, 0.36); G.set(F[4], 4.4, UP + 1.6, -0.6, 3.0, 0.26 * lit, 1, 0.70, 0.36); for (let i = 0; i < 3; i++) G.set(F[5 + i], AT.sign[i], AT.signY, AT.signZ + 0.3, 1.45, 0.30 * lit * (0.93 + 0.07 * Math.sin(t * 3 + i * 2)), 1, 0.80, 0.42); G.set(F[8], this.plugAt.x, this.plugAt.y, this.plugAt.z + 0.1, 0.7, this.grown > 0.5 ? 0.20 + 0.25 * this.live + 0.08 * Math.sin(t * 5) : 0, 0.9, 0.80, 0.5); G.set(F[9], 1.9, 1.2, 1.9, 3.6, 0.16 * lit, 1, 0.72, 0.38);
+    this.goro.visible && this.goro.charge > 0.3 && !this.busy ? (this.goro.charge = 0.22 + 0.10 * Math.sin(t * 1.7)) : 0; void w3;
+  }
+  private readonly seen = new Float32Array(8);
+}
+const TAU2 = Math.PI * 2, A3: [number, number, number] = [0, 0, 0], B3: [number, number, number] = [0, 0, 0];

@@ -73,6 +73,15 @@ export const GOALS: Readonly<Record<string, readonly Goal[]>> = {
     ['goal.2-d.i', ['round'], 'found'],
     ['goal.2-d.l', ['hide'], 'turn'],
   ],
+  a2e: [
+    ['goal.2-e.a', ['dolls']],
+    ['goal.2-e.b', ['ring:pot', 'ride'], 'calm'],
+    ['goal.2-e.c', ['ring:pot', 'drum'], 'up'],
+    ['goal.2-e.d', ['ring:pot'], 'cool'],
+    ['goal.2-e.e', ['hook', 'tail', 'plug'], 'cat'],
+    ['goal.2-e.f', ['sign'], 'plug'],
+    ['goal.2-e.g', ['valley0', 'way', 'valley'], 'on'],
+  ],
   a2s4: [
     ['goal.2-4.a', ['gate']],
     ['goal.2-4.b', ['ribbon'], 'gate'],
