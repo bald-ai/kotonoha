@@ -59,6 +59,7 @@ export class Teller {
 
   /** One line at a time. A new one takes the place of the old one. high: at the upper edge, because something happens below. */
   narrate(text: string, o: { hold?: number; draw?: NonNullable<Nudge['draw']>; cls?: string; high?: boolean; /** a small line above it: what it is all about */ aim?: string } = {}): Promise<void> {
+    if (this.shown && !this.shown.at && this.nudged) { const n = this.shown; this.nudge(null); this.waiting = n; } // one slip at a time: the hint steps aside while somebody tells something
     const after = !!this.stop; this.stop?.(); if (after) for (const l of [this.line, this.high]) for (const old of l.children) old.classList.add('quick');      // two sheets on top of each other are read by nobody
     const d = this.desk, strip = el('div', `narr-strip paper s ${o.cls ?? ''}${after ? ' next' : ''}`, el('i', 'shade')), t = el('span', 'narr-text');
     if (o.draw) strip.append(picture(o.draw));
@@ -75,7 +76,7 @@ export class Teller {
     strip.append(t); (o.high ? this.high : this.line).append(strip); snug(strip, t); d.show(strip); const side = o.high ? 'high' : 'line'; d.reserve(side, Math.max(3.4, strip.offsetHeight / rem()));
     return new Promise((done) => {
       let over = false;
-      const end = () => { if (over) return; over = true; cancel(); if (this.stop === end) { this.stop = null; if (side === 'high' || !this.held) d.reserve(side, 0); } strip.classList.remove('on'); leave(strip, 'out', 700); done(); };
+      const end = () => { if (over) return; over = true; cancel(); if (this.stop === end) { this.stop = null; if (side === 'high' || !this.held) d.reserve(side, 0); if (this.waiting) d.after(0.6, () => { if (this.waiting && !this.stop) this.nudge(this.waiting); }); } strip.classList.remove('on'); leave(strip, 'out', 700); done(); };
       const cancel = d.after(o.hold ?? readingTime(text), end);
       this.stop = end;
     });
@@ -85,9 +86,10 @@ export class Teller {
   // ───────────────────────── nudges
   private nudged: HTMLElement | null = null;
   private nudgePin: Pin | null = null;
+  /** What the hint says, and one that waits until the narrator has finished. */ private shown: Nudge | null = null; private waiting: Nudge | null = null;
   nudge(n: Nudge | null): void {
     if (this.nudged) { this.nudged.classList.remove('on'); leave(this.nudged, 'out', 500); if (this.nudgePin) this.desk.pins.free(this.nudgePin); this.nudged = this.nudgePin = null; }
-    if (!n) return;
+    this.waiting = null; this.shown = n; if (!n) return; if (!n.at && this.stop) { this.shown = null; this.waiting = n; return; }
     // With a finger nobody clicks, and there are no keys. The story has words for that.
     const finger = this.desk.stage.input.touch || (typeof matchMedia !== 'undefined' && matchMedia('(hover: none)').matches); if (finger && n.draw === 'keys') return;
     const text = finger && n.text === str('nud.walk') ? str('nud.walk.touch') : n.text, draw = finger && n.draw === 'click' ? 'hold' : n.draw;
