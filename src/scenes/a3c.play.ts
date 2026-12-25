@@ -91,7 +91,7 @@ export class Play {
     const climb = (id: string, x: number, low: V3, high: V3, when: () => boolean): void => { ctx.interact({ id, at: [x, 2.7, -0.95], r: 0.62, remote: true, when: () => this.inside && !this.busy && this.her.pos.y < 5 && when(), use: async () => { await this.her.walkTo(this.her.pos.y < 2 ? high : low); } }); };
     climb('ladder', P.ladder[0], [P.ladder[0], 0, 0.2], [P.ladder[0] + 0.9, G1, -1.7], () => true); climb('rope', P.rope[0], [P.rope[0], 0, 0.2], [P.rope[0] - 1.2, G1, -1.7], () => this.is('over'));
     ctx.interact({ id: 'catwalk', at: [0.2, G1 + 0.35, -1.7], r: 1.4, remote: true, priority: -0.1, when: () => this.bridge.on && !this.busy, use: async () => { await this.her.walkTo([3.6, G1, -1.72]); } });
-    this.hints();
+    this.hints(); this.after();
   }
   private hints(): void {
     const { g, T } = this.p, put = (t: Tag, s: string) => async (): Promise<void> => { await this.until(() => !this.busy); if (g.has(s)) await g.bring(t, s); }, add = (id: Need, o: Omit<Puzzle, 'id' | 'open'>): void => g.hint({ id, open: () => this.need() === id, ...o }), at = (t: Tag) => ({ pos: t.pos });
@@ -105,6 +105,11 @@ export class Play {
     add('one', { look: () => ({ at: at(this.tagBeru), thing: 'tag on the back of a coat' }), sign: () => '人', show: put(this.tagBeru, '人'), about: { verb: 'count', needs: 'a tag on a back', kanji: '人: one person, alone', funny: 'a flat stationmaster' } });
     add('two', { look: () => ({ at: at(this.tagBeru), thing: 'tag on the back of a coat' }), sign: () => '二', show: async () => { if (!g.has('二')) g.take('二'); await put(this.tagBeru, '二')(); }, about: { verb: 'change', needs: 'the same tag, a calendar', kanji: '二人: another word', funny: 'two of what? he looks round for the other one' } });
     add('cat', { look: () => ({ at: at(this.tagCat), thing: 'cat on the desk' }), sign: () => '匹', show: put(this.tagCat, '匹'), about: { verb: 'count', needs: 'the only stamp that has done nothing yet', kanji: '匹', funny: 'a cat is a cat' } });
+  }
+  /** After the end: the one umbrella that has stayed, and then the door. The toy itself needs no help. */
+  private after(): void {
+    const { g, ctx } = this.p; g.hint({ id: 'mine', open: () => this.is('end') && !this.is('mine') && this.inside, look: () => ({ at: [P.counter[0] - 0.75, P.counterH + 0.62, P.counter[2] + 0.12], thing: 'board on the counter' }), sign: () => '本', show: async () => { await this.until(() => !this.busy && !!ctx.items.get('stamp:本')?.active); await ctx.items.get('stamp:本')!.def.use(); }, about: { verb: 'count', needs: 'an umbrella on the counter; the one beside the front door says 一本', kanji: '本, once more', funny: 'the last umbrella is hers' } });
+    g.hint({ id: 'on', open: () => this.is('mine') && this.inside, look: () => ({ at: P.outDoor, thing: 'open door on the right' }), show: async () => { if (this.mine.perch) await this.mine.float('floor'); await this.leave(); }, about: { verb: 'walk', needs: 'an open door' } });
   }
   private until(f: () => boolean): Promise<void> { return this.p.ctx.until(f); }
 
