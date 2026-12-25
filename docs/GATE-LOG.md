@@ -8,6 +8,9 @@ Newest entry at the bottom. Verdicts are APPROVED or REJECTED, always with sha25
 | PARTIAL 1, candidate 5 (sha256 bd194aa6…, 0998e6d) | **REJECTED** 2026-12-23, entry 5 |
 | PARTIAL 1, candidate 6 (sha256 da693431…, 6134fbf) | **REJECTED** 2026-12-23, entry 6 |
 | PARTIAL 1, candidate 7 (sha256 c07f5c64…, f198924) | **APPROVED** 2026-12-23, entry 6 |
+| Whole game, candidate 2 (rc2, sha256 984d4f59…, 6353998) | **APPROVED** 2026-12-24, entry 8 |
+| Stage 2, rc3 (0e88ee6a…, 65475287) and rc4 (6e0f1191…, 8d3eea87) | **REJECTED** 2026-12-25, entries 10 and 11 |
+| Stage 2, rc5 (sha256 f7347365…, 4ba9298a) | **APPROVED** 2026-12-25, entry 12 |
 | Final | none requested; impossible before Wed 2026-12-23 18:14 Prague |
 
 ---
@@ -430,3 +433,30 @@ File `/home/claude/releases/kotonoha-gift-rc4.html`, 5,932,709 bytes, sha256 **6
 2. Every climb in which a tester was ever stuck is kept as a save, and every release opens it. Five are in `/home/claude/gate/saves/` (iv1-, iv2-, iv3-).
 
 **My slip again:** a message said "02:18 (`date`)", the clock had said 02:17:43.
+
+## 2026-12-25 02:52 · Entry 12 · Stage 2, candidate 5 (rc5): **APPROVED**
+
+File `/home/claude/releases/kotonoha-gift-rc5.html`, 5,932,775 bytes, sha256 **f7347365cabb89f8d7099387bd03375225afbc819f019563975c85b09ccda013** (computed by me), commit 4ba9298a. Against rc4 two source files differ (`a4s2.stones.ts`, `a4s3-set.ts`), read by me line by line. So my checks on rc4 (entry 11) and those on rc3 outside the six places (entry 10) count.
+
+It is also a **repair**. Both traps are in rc2, the file he has; I have seen both there with my own eyes: the grey garden (02:51) and the summit without a way down (01:34).
+
+| Point | What, and by whom |
+|---|---|
+| The climb that rc4 killed | Me: normal page, real clock, first picture after 5.0 s. Then 高い out: she stands below |
+| All 440 states of the summit | Lead's run: opened, 高い out, 0 faults. **The 889 below the summit were not run** |
+| Every place closed at random | Lead's run: 22 places, 110 closings. I read the lines that are not ok; the missing `hush` I checked: the real interface has it. The other explanations are the lead's |
+| **The way of the message** | Me, real clock, in one browser: `giver`, "Come in", her name, "Yes, in an older copy", "Make the gift", her new copy, "Go on from …", and the climb that was stuck in rc2 is free. 0 errors |
+| IV-1 | Me: the same save in rc2 grey, in rc5 in colour |
+| Release checks, ending | Lead's log, all ok; the 43 pictures of the ending looked at by me as small sheets |
+| Map, prints | Me: opened in rc5 |
+| **Pixels beside rc2** | Me, quiet machine, 1920x1080, software drawing, twelve pictures each: I-4 1.14 · II-1 1.09 · II-3 1.19 · III-4 1.18 · IV-1 1.13 times the clock time of rc2. II-3 again with the files in reversed order: 1.23. Limit 1.25. Calls, triangles and script: lead's `night.sh` on rc4, inside the limits |
+
+**Changed in §8, line 5:** texture reads per pixel were not counted. The clock time of a finished picture contains them.
+
+**Not proven, and accepted for this stage:** no climb in one piece on one file · bytes per frame are over the limit of B8 in both files (20 to 39 KB) and I-4 keeps 341 KB per visit · no real person, no real graphics card, nobody who hears · whether a beginner learns the words: every tester reads Japanese.
+
+**Small, seen by me, for stage 3:** the freed climb opens with her outside the picture, the first click brings her · II-3 is the dearest place, no room left there for more look · the cover shows a place in black and white even when she has coloured it (Anna feared she had lost it).
+
+### The approved message
+
+`/home/claude/gate/gift/message4.approved.md`. It names the fault of the first file, because he may already have given it to her.
