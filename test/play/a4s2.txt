@@ -36,9 +36,10 @@ use stone:T                # P6: 山の 下に 日が ある. So that is why
 slot 2
 tile ue                    # the sunrise
 wait 14
-use river                  # P7: the valley is dry. She writes on it from up here
+use river &                # P7: the valley is dry. She writes on it from up here. (Whoever closes the game now has to click the river again: her words would go into the stone beside her)
 tile hikui                 # not that one. Somebody down there wonders
 wait 5
+? use river &              # (after a reload the sentence is closed)
 tile ookii                 # it sails down, smaller and smaller, and the river comes back
 wait 16                    # both sentences are true, and the way on comes up out of the clouds
 use on

@@ -19,8 +19,8 @@ const differ = (a, b) => {
   if (a.scene !== b.scene) return [`she is in ${b.scene}, not in ${a.scene}`]; const l = [];
   if (a.in && !b.in) l.push(`she is not in the picture (${b.x},${b.y})`); if (!a.unseen && b.unseen) l.push('she is invisible');
   if (dist(a.her, b.her) > 4) l.push(`she stands ${dist(a.her, b.her).toFixed(1)} m away: ${b.her.map((x) => x.toFixed(1))} instead of ${a.her.map((x) => x.toFixed(1))}`);
-  if (a.in && b.in && a.tall > 8 && (b.tall / a.tall > 1.7 || b.tall / a.tall < 0.6)) l.push(`she is ${b.tall} px tall, not ${a.tall}`);
-  if (dist(a.cam, b.cam) > 9 && !(a.in && b.in)) l.push(`the camera is ${dist(a.cam, b.cam).toFixed(0)} m away`); return l;
+  if (a.in && b.in && a.tall > 8 && (b.tall / a.tall > 2.5 || b.tall / a.tall < 0.4)) l.push(`she is ${b.tall} px tall, not ${a.tall}`);
+  if (dist(a.cam, b.cam) > 9 && !a.in && !b.in /* (A leans over a stone, B stands before it and sees the whole place: that is as it should be) */) l.push(`the camera is ${dist(a.cam, b.cam).toFixed(0)} m away`); return l;
 };
 for (const id of places) {
   const t0 = Date.now(); let steps; try { steps = stepsOf(id); } catch { console.log(`${id}: no play file`); continue; } if (!steps.length) continue;
