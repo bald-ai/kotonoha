@@ -4,7 +4,7 @@
 //
 //   node tools/oldclimb.mjs old.html new.html --out dir [--saves dir] [--only a1s3] [--play dir: the play files of the old release, git show <commit>:test/play/a2s2.txt]
 //
-// Three climbs: in the middle of I-3, at the end of II-2, before the last evening. For each: the old copy plays on from a save and writes its own; then the new copy
+// Four climbs: in the middle of I-3, at the end of II-2, in the garden IV-1 (it lost its colours that way until 25 December: look at the pictures), before the last evening. For each: the old copy plays on from a save and writes its own; then the new copy
 // asks on its cover, she clicks "Go on from …", and place, spot, bag, signs, words, colours, sets and every flag must be the same. The old drawer must not change.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -34,7 +34,7 @@ const drawn = async (page, name) => { await page.evaluate(() => { window.__k.app
 const sorted = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.keys(x).sort().map((k) => [k, sorted(x[k])])) : x), same = (a, b) => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
 /** Everything of a is in b. New fields may come (the new copy knows more), and the clock of the diary goes on. */
 const within = (a, b, path = '') => (/^diary(\.p\.[^.]*)?\.s$/.test(path) ? b >= a - 1e-6 : a && typeof a === 'object' && !Array.isArray(a) ? !!b && typeof b === 'object' && Object.keys(a).every((k) => within(a[k], b[k], path ? `${path}.${k}` : k)) : same(a, b));
-const CLIMBS = [['a1s3', 'in I-3', 16], ['a2s2', 'at the end of II-2', -3], ['a4s4', 'before IV-4', 0]].filter(([p]) => !o.only || o.only === p);
+const CLIMBS = [['a1s3', 'in I-3', 16], ['a2s2', 'at the end of II-2', -3], ['a4s1', 'in IV-1, two seasons hung', 11], ['a4s4', 'before IV-4', 0]].filter(([p]) => !o.only || o.only === p);
 for (const [place, what, until] of CLIMBS) for (let turn = 1; turn <= 3; turn++) {
   const was_ = bad;
   const profile = fs.mkdtempSync(path.join(out, `profile-${place}-`)); let s = null; // the cupboard of her browser

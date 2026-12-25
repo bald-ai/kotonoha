@@ -21,6 +21,7 @@ use socket
 use car:pudding
 use car:start
 until all
+wait 6                     # the station master calls it out; a click on the lever while the film runs does nothing
 use go
 until top
 use heap
