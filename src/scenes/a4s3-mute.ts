@@ -15,7 +15,7 @@ export function mute(id: string, n: Now): Not {
   }
   if (n.part === 0) return later('not.4-3.back'); if (n.part === 6) return null; // (nobody talks while the fox is about to say what he is)
   switch (kind) {
-    case 'rack': return n.held ? 'not.4-3.fit' : n.carrying ? FULL : n.part === 2 || n.part === 3 ? 'not.4-3.burns' : ['not.4-3.rack1', 'not.4-3.rack2'];
+    case 'rack': return n.held ? 'not.4-3.fit' : n.carrying ? FULL : n.part === 2 || n.part === 3 ? 'not.4-3.rests' : ['not.4-3.rack1', 'not.4-3.rack2'];
     case 'hollow': return n.part !== 3 || n.at(who) ? false : 'not.4-3.hollow';
     case 'cup': return n.is('tea') ? 'not.4-3.cup2' : arms ? FULL : 'not.4-3.cup1';
     case 'kettle': return n.is('cups') ? null : arms ? FULL : n.part < 2 ? 'not.4-3.kettle1' : later('not.4-3.kettle2');

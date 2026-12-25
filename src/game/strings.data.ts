@@ -910,7 +910,7 @@ export const STRINGS = {
   "not.4-3.rack1": "The stand holds up whatever you put into it. So far that is air.",
   "not.4-3.rack2": "Still air.",
   "not.4-3.fit": "It does not fit in there. You have turned it round twice.",
-  "not.4-3.burns": "It burns. Better not take anything out of it now.",
+  "not.4-3.rests": "The stand has said its word. It is resting now.",
   "not.4-3.say": "This one stays where it is. It has something to say.",
   "not.4-3.fixed": "It has done its part. It stands well where it is.",
   "not.4-3.cup1": "Four cups. Nobody says for whom.",

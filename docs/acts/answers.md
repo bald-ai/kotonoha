@@ -91,7 +91,7 @@ not.4-3.back | Three backs. Nobody up here has noticed you yet.   # IV-3, before
 not.4-3.rack1 | The stand holds up whatever you put into it. So far that is air.   # the stand for words, with empty hands
 not.4-3.rack2 | Still air.
 not.4-3.fit | It does not fit in there. You have turned it round twice.
-not.4-3.burns | It burns. Better not take anything out of it now.
+not.4-3.rests | The stand has said its word. It is resting now.   # between the first word and the last ones
 not.4-3.say | This one stays where it is. It has something to say.   # the stone 言, which cannot be taken
 not.4-3.fixed | It has done its part. It stands well where it is.
 not.4-3.cup1 | Four cups. Nobody says for whom.
