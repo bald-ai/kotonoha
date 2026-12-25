@@ -87,7 +87,7 @@ export class Story {
   /** The light over everything, and what falls through it. Always changed together: a half finished change would stop the other one. */
   private light: MoodSpec = DAY; private readonly air = { snowfall: 0, rain: 0, petals: 0 };
   private mood(m: MoodSpec | null, seconds = 1.2): Promise<void> { if (m) this.light = m; return this.ctx.mood.to({ ...this.light, ...this.air }, seconds); }
-  private readonly ka: Voice; /** The same Kachi, for his two long lines: beside his head they would lie across the cat. */ private readonly kaLong: Voice; private readonly row: Voice; private readonly na: Voice;
+  private readonly ka: Voice; /** The same Kachi, for his two long lines: beside his head they would lie across the cat. */ private readonly kaLong: Voice; private readonly row: Voice; /** The front row again, for a wish that hangs for nine seconds: beside the frogs, not over the words she needs for it. */ private readonly asks: Voice; private readonly na: Voice;
   private readonly fr: readonly Voice[];
   private readonly bellies: ReturnType<typeof ink.signs>;
   /** Which frog hangs on which of the three hooks. */
@@ -106,7 +106,7 @@ export class Story {
     this.ka = g.speaker({ id: 'kachi', name: 'Kachi', folk: 'river', at: { pos: kachi.pos, lift: 1.75 } });
     this.kaLong = g.speaker({ id: 'kachi.reads', name: 'Kachi', folk: 'river', at: [-4.7, -0.15, 2.4] });
     this.na = g.speaker({ id: 'nagi', name: 'Nagi', folk: 'river', at: { pos: nagi.pos, lift: 1.9 } });
-    this.row = g.speaker({ id: 'crowd', name: 'the front row', folk: 'river', at: [0.15, 1.0, 5.75] });
+    this.row = g.speaker({ id: 'crowd', name: 'the front row', folk: 'river', at: [0.15, 1.0, 5.75] }); this.asks = g.speaker({ id: 'crowd', name: 'the front row', folk: 'river', at: [5.4, -0.6, 5.75] });
     this.fr = frogs.map((f, i) => g.speaker({ id: `frog${i}`, name: 'one of the frogs', folk: 'river', at: { pos: f.pos, lift: 1.15 }, pitch: (i - 1) * 3 }));
     this.bellies = ink.signs(ctx, 3); frogs.forEach((f) => { this.bellies.add(f.sign, { position: [0, -9, 0], size: f.signSize, wet: 1 } as never); });
     ctx.onUpdate((dt) => { this.makeRoom(dt); this.lead(dt); this.peep(dt); if (this.g.is('moon')) c.heaven.mirror(c.t.playing || c.t.stale ? c.t.show : null, dt); for (let i = 0; i < 3; i++) { frogs[i].signAt(v, qt); v.toArray(AT3); qt.toArray(AT4); this.bellies.place(i, AT3, AT4, BELLY[i]); } });
@@ -574,7 +574,7 @@ private async foxWedding(): Promise<void> { if (this.c.t.playing) return; this.g
   private shout(): void {
     const e = this.encore, { frogs, kachi } = this.c; if (!e) return;
     if (e.shy) { void kachi.play('scratch'); void this.ka.say({ text: `${e.text}。`, romaji: `${e.romaji}.` }, { now: true, hold: 8 }); return; }
-    audio.sfx('clap', { gain: 0.5 }); frogs.forEach((f, i) => { this.ctx.after(i * 0.16, () => { void f.play('gasp'); audio.sfx('ribbit', { gain: 0.4, pitch: i * 4 }); }); }); void this.row.say({ text: `${e.text}！`, romaji: `${e.romaji}!` }, { now: true, hold: 9 });
+    audio.sfx('clap', { gain: 0.5 }); frogs.forEach((f, i) => { this.ctx.after(i * 0.16, () => { void f.play('gasp'); audio.sfx('ribbit', { gain: 0.4, pitch: i * 4 }); }); }); void this.asks.say({ text: `${e.text}！`, romaji: `${e.romaji}!` }, { now: true, hold: 9 });
   }
   /** They got what they wanted, and now they want more. */
   private async granted(): Promise<void> {
