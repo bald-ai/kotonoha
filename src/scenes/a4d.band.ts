@@ -44,7 +44,7 @@ export interface Player { readonly who: string; readonly ids: readonly string[];
 export const PLAYERS: readonly Player[] = [
   { who: 'frog', ids: ['ka', 'e', 'ru'], low: 3, sings: 'かえる' }, { who: 'guard', ids: ['guard'], low: -8, sings: 'いし' }, { who: 'cat', ids: ['cat'], low: 6, sings: 'ねこ' },
   { who: 'moka', ids: ['moka'], low: -4, sings: 'モカ' }, { who: 'kachi', ids: ['kachi'], low: 0, sings: 'かち' }, { who: 'child', ids: ['child'], low: 7, sings: 'こ' }, { who: 'chika', ids: ['chika'], low: 5, sings: 'チカ' },
-  { who: 'night', ids: ['night'], low: -5, sings: 'つき' }, { who: 'day', ids: ['day'], low: -2, sings: 'ひ' }, { who: 'gama', ids: ['gama'], low: -6, sings: 'がま' }, { who: 'karel', ids: ['karel'], low: -10, sings: 'カレル' }, { who: 'tanuki', ids: ['tanuki'], low: 1, sings: 'たぬき' }, { who: 'kettle', ids: ['kettle'], low: 4, sings: 'やかん' }, { who: 'you', ids: ['you'], low: 2, sings: 'あなた' }, { who: 'all', ids: [], low: 0, sings: 'みんな' },
+  { who: 'night', ids: ['night'], low: -5, sings: 'つき' }, { who: 'day', ids: ['day'], low: -2, sings: 'ひ' }, { who: 'gama', ids: ['gama'], low: -6, sings: 'がま' }, { who: 'karel', ids: ['karel'], low: -10, sings: 'カレル' }, { who: 'tanuki', ids: ['tanuki'], low: 1, sings: 'たぬき' }, { who: 'dog', ids: ['dog'], low: -7, sings: 'いぬ' }, { who: 'kettle', ids: ['kettle'], low: 4, sings: 'やかん' }, { who: 'you', ids: ['you'], low: 2, sings: 'あなた' }, { who: 'all', ids: [], low: 0, sings: 'みんな' },
 ];
 /** Short names leave room in every other bar. */ const sings = (p: Player, k: number, bar: number): boolean => k < Math.max(2, p.sings.length) || bar % 2 === 1;
 /** His own word, when 言い is set: lines they have said before (src/lang/lines.ts), or the sign that a stone cuts. */
@@ -55,7 +55,7 @@ export class Band {
   /** Called on every beat (0..3): cups hop, flags swing. */ beat: (n: number, loud: number) => void = () => { /* nobody listens */ }; say: (who: string, text: string) => void = () => { /* nobody speaks */ };
   /** Called for every sound, a sixteenth before one hears it. */ seen: (p: Player, verb: VerbId, v: number, k: number, delay: number) => void = () => { /* nobody looks */ };
   /** Whoever is at the table today. */ readonly players: readonly Player[];
-  constructor(readonly guests: Guests, readonly kettle: Kettle, readonly her: () => Courier) { this.players = PLAYERS.filter((p) => p.who !== 'tanuki' || guests.list.some((s) => s.id === 'tanuki')); }
+  constructor(readonly guests: Guests, readonly kettle: Kettle, readonly her: () => Courier) { this.players = PLAYERS.filter((p) => (p.who !== 'tanuki' && p.who !== 'dog') || guests.list.some((s) => s.id === p.who)); }
   /** A sentence from the till. */
   set(who: string, verb: VerbId, tail: Tail): void {
     if (tail === 'ましょう') { this.tutti = verb; this.tuttiAt = this.bar + 1; this.start(); return; }

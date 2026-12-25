@@ -10,7 +10,7 @@ import type { Guests } from './a4d.guests';
 import { DECK, KETTLE, PARASOL, TABLE, type StemId } from './a4d.plan';
 
 /** How tall they are where they sit. */
-export const TALL: Readonly<Record<string, number>> = { guard: 2.05, child: 0.95, moka: 1.75, cat: 0.75, gama: 1.1, kachi: 1.3, chika: 1.7, day: 1.3, night: 2.3, karel: 8.7, tanuki: 1.15, ka: 0.9, e: 0.9, ru: 0.95 };
+export const TALL: Readonly<Record<string, number>> = { guard: 2.05, child: 0.95, moka: 1.75, cat: 0.75, gama: 1.1, kachi: 1.3, chika: 1.7, day: 1.3, night: 2.3, karel: 8.7, tanuki: 1.15, dog: 0.85, ka: 0.9, e: 0.9, ru: 0.95 };
 const SUMI = '#1b191d', GOLD = '#d79b2c';
 const S = {
   note: { size: 0.21, life: 1.25, color: SUMI, from: 0.4, turn: 0.12 }, wave: { size: 0.42, life: 0.55, color: SUMI, from: 0.2, alpha: 0.65, lie: 'ground' }, left: { size: 0.20, life: 0.42, color: SUMI, from: 0.7, turn: 1.5, alpha: 0.8 }, right: { size: 0.20, life: 0.42, color: SUMI, from: 0.7, turn: -1.5, alpha: 0.8 },
