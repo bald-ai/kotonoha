@@ -26,9 +26,13 @@ for (const x of [-8.9, -7.2]) slot(x, LEDGE + 0.75, SHELF_Z); for (const x of [7
 
 /** A few fronts were painted once, each by somebody else. */
 const PAINTED = ['#6f9a86', '#7f9fb5', '#b4664a', '#d0a04a', '#94708c', '#5f8f9a'];
+/** All chests of the hall, for whoever wants to pull one out (a3c.poke.ts). */
+export const CHESTS: { x0: number; x1: number; y0: number; y1: number; z: number; n: number; m: number; seed: number }[] = [];
+/** One drawer of its own, one metre wide and high: a front with a label and a knob, and behind it the dark box. Scale it. */
+export function drawerFront(ctx: SceneCtx): Mesh { const g = ctx.geo(228); g.paint({ word: C.mid }); g.box(1, 1, 0.07, { ...wood(OAK_L, 'bold'), bevel: 0.01 }).move(0, -0.5, 0); g.box(0.92, 0.86, 0.46, { color: '#4a332a', kind: 'wood', line: 'thin' }).move(0, -0.46, -0.27); g.quad([-0.25, 0.02, 0.045], [0.25, 0.02, 0.045], [0.25, 0.30, 0.045], [-0.25, 0.30, 0.045], { color: LABEL, kind: 'matte', line: 'thin' }); g.box(0.07, 0.14, 0.05, { ...BRASS, line: 'thin' }).move(0, -0.28, 0.05); return ctx.prop(g, { shadow: false }); }
 /** A chest of drawers in the wall: a label on every one, a knob under it. Some stand open, some are gone. */
 function drawers(g: Geo, x0: number, x1: number, y0: number, y1: number, z: number, n: number, m: number, word: number, seed: number, under = 0): void {
-  const r = rng(seed), dx = (x1 - x0) / n, dy = (y1 - y0) / m; g.box(x1 - x0 + 0.12, y1 - y0 + 0.12, 0.10, { ...wood(OAK_D), word }).move((x0 + x1) / 2, y0 - 0.06, z - 0.05);
+  CHESTS.push({ x0, x1, y0, y1, z, n, m, seed }); const r = rng(seed), dx = (x1 - x0) / n, dy = (y1 - y0) / m; g.box(x1 - x0 + 0.12, y1 - y0 + 0.12, 0.10, { ...wood(OAK_D), word }).move((x0 + x1) / 2, y0 - 0.06, z - 0.05);
   for (let i = 0; i < n; i++) for (let k = 0; k < m; k++) {
     const x = x0 + (i + 0.5) * dx, y = y0 + k * dy, a = r(), dim = (c: string): string => (under ? mix(c, '#3f2a2c', under * Math.pow((k + 1) / m, 1.6)) as unknown as string : c); // dark under a floor
     if (a < 0.035) { g.box(dx * 0.86, dy * 0.80, 0.02, { color: '#2a2027', word, line: 'thin' }).move(x, y + dy * 0.1, z + 0.055); continue; }
@@ -49,7 +53,7 @@ export const LG = { out: 0, low: 1, mid: 2, high: 3, top: 4, stove: 5, desk: 6, 
 export interface Hall { door: Mesh; exit: Mesh; stoveDoor: Mesh; handle: Mesh; cup: Mesh[]; hatch: Mesh[]; flap: Mesh; rope: Mesh; fire: Mesh; /** the two needles in the dials of the stove: its pupils */ needles: Mesh[] }
 
 export async function hall(ctx: SceneCtx, L: Lights): Promise<Hall> {
-  const g = ctx.geo(201), r = rng(77), low = C.low, mid = C.mid, high = C.high;
+  CHESTS.length = 0; const g = ctx.geo(201), r = rng(77), low = C.low, mid = C.mid, high = C.high;
   // ── the back wall, plaster between posts
   { const V = P.view; g.plate([[-10, 0], [10, 0], [10, G1], [-10, G1]], 0.1, { color: WALL, kind: 'matte', word: low, line: 'thin', holes: [[[V.x0, V.y0], [V.x1, V.y0], [V.x1, V.y1], [V.x0, V.y1]]] }).move(0, 0, -5.05).shade(0.86, 0.55); } { const [cx, cy] = P.round, R = P.roundR; g.plate([[-10, G1], [10, G1], [10, LEDGE], [-10, LEDGE]], 0.1, { color: WALL, kind: 'matte', word: mid, line: 'thin', holes: [circle(R, 40).map(([x, y]) => [cx + x, cy + y] as V2)] }).move(0, 0, -5.05).shade(1, 0.72); }
   g.plate([[-10, LEDGE], [10, LEDGE], [10, 10.3], [1.6, 12.1], [-1.6, 12.1], [-10, 10.3]], 0.1, { color: '#cf9f66', kind: 'matte', word: high, line: 'thin' }).move(0, 0, -5.05).shade(1, 0.62);

@@ -178,7 +178,7 @@ export class Play {
     audio.sfx('flutter'); this.ropeLink.on = true; await ctx.tween(0.7, (k) => { hall.rope.scale.y = 0.04 + 0.96 * k; }, ease.back); audio.sfx('thud', { gain: 0.5 }); this.busy = false; this.viewT = 0; g.progress(); void this.rattle();
   }
   /** Something rattles in the pipe. */
-  private async rattle(): Promise<void> { const { ctx } = this.p; for (let i = 0; i < 3; i++) { audio.sfx('clank', { gain: 0.5, pitch: 3 - i }); await ctx.wait(0.35); } }
+  async rattle(): Promise<void> { const { ctx } = this.p; for (let i = 0; i < 3; i++) { audio.sfx('clank', { gain: 0.5, pitch: 3 - i }); await ctx.wait(0.35); } }
 
   /** P3. The mouth of the pipe. */
   private async atPipe(s: CatShape): Promise<void> {
@@ -192,7 +192,7 @@ export class Play {
   /** She takes the cup, and pours. */
   private async pour(): Promise<void> {
     const { cats, ctx, g, L } = this.p, cup = cats.cup, m = P.mouth, her = this.her; this.herself(); cup.yaw = 0; await her.walkTo([m[0] + 0.95, G1, -1.75], { face: [m[0], m[2]] }); void her.play('take'); await this.glide(cup, [her.pos.x - 0.42, G1 + 0.72, her.pos.z - 0.1], 0.6, 0.15); her.settle('holdOut'); await ctx.wait(0.4);
-    await this.glide(cup, [m[0] + 0.30, m[1] + 0.42, m[2] + 0.12], 0.6, 0.1); audio.sfx('purr'); audio.sfx('pool', { gain: 0.6 }); void ctx.tween(2.6, (k) => { cup.tip = Math.min(1, k * 2.2) * (k < 0.86 ? 1 : (1 - k) / 0.14); cup.full = 1 - Math.max(0, Math.min(1, (k - 0.2) / 0.55)); }, ease.linear); await ctx.wait(1.1); void g.tell('d3c.pour'); await this.show('glass', 1.0); audio.sfx('purr'); await this.gulp(); her.settle('stand');
+    await this.glide(cup, [m[0] + 0.30, m[1] + 0.42, m[2] + 0.12], 0.6, 0.1); audio.sfx('catpour'); void ctx.tween(2.6, (k) => { cup.tip = Math.min(1, k * 2.2) * (k < 0.86 ? 1 : (1 - k) / 0.14); cup.full = 1 - Math.max(0, Math.min(1, (k - 0.2) / 0.55)); }, ease.linear); await ctx.wait(1.1); void g.tell('d3c.pour'); await this.show('glass', 1.0); audio.sfx('purr', { gain: 0.7 }); await this.gulp(); her.settle('stand');
     // below it runs out, and is a cat again, with the handle in its mouth
     void this.show('fire', 1.4); await ctx.wait(1.0); cats.shape = null; cats.show(); cats.place([P.out[0] - 0.15, 0.0, P.out[2] + 0.45], 0.5); const c = cats.cat; c.pose('loaf'); audio.sfx('splash', { gain: 0.35 }); audio.sfx('pof'); await ctx.tween(0.7, (k) => { c.scale = 1.3 * (0.35 + 0.65 * k); }, ease.back); this.tagCat.set(null); this.inHand = true; this.p.hall.handle.visible = true; c.pose('sit'); await c.do('shakeoff'); this.mark('handle');
     await this.light(true); void L;
@@ -264,12 +264,12 @@ export class Play {
   }
   /** One opens. Then the next. A sound like a wood in the wind. */
   private async home(): Promise<void> {
-    const { ctx, g, umb, hall, beru, goods, cats, rabbit } = this.p, her = this.her; this.herself(); this.tagKasa.show(false); umb.mode(0, 0); audio.hush(0.25, 0.8); this.flight = 0; umb.fly(0.001, false); audio.sfx('wings', { gain: 0.7 }); await ctx.wait(0.9); void her.play('surprise'); audio.sfx('flutter'); await ctx.wait(0.9); void this.show('fly', 3.0); audio.cue('solved'); beru.lookAt([0, 9, -3]); void this.beru.say('d3c.fly', { now: true, hold: 2.5 }).then(() => beru.play('tip')); audio.hush(1, 1.5); her.settle('lookup'); her.scarf.mood = 'flag'; if (cats.shape === '人') void cats.cat.do('glasses'); // one, two, three. Then he takes off his cap and stops counting
+    const { ctx, g, umb, hall, beru, goods, cats, rabbit } = this.p, her = this.her; this.herself(); this.tagKasa.show(false); umb.mode(0, 0); audio.cue('umbrellas'); this.flight = 0; umb.fly(0.001, false); audio.sfx('brolly', { gain: 0.8 }); await ctx.wait(0.9); void her.play('surprise'); audio.sfx('flutter'); audio.sfx('brolly', { gain: 0.6, pitch: 3 }); await ctx.wait(0.9); void this.show('fly', 3.0); beru.lookAt([0, 9, -3]); void this.beru.say('d3c.fly', { now: true, hold: 2.5 }).then(() => beru.play('tip')); her.settle('lookup'); her.scarf.mood = 'flag'; if (cats.shape === '人') void cats.cat.do('glasses'); // one, two, three. Then he takes off his cap and stops counting
     await ctx.wait(1.6); audio.sfx('whoosh'); audio.sfx('creak'); void ctx.tween(1.2, (k) => { hall.hatch[0].rotation.z = 1.9 * k; hall.hatch[1].rotation.z = -1.9 * k; }, ease.out); void ctx.mood.to({ snowfall: 0.35 }, 2); for (const t of this.p.T.list) if (t.def.id !== 'cat' && t.def.id !== 'beru') t.show(false); if (this.p.T.paper) this.p.T.paper.visible = false;
     // whatever stands on the shelves hangs itself to an umbrella
     goods.list.forEach((l, i) => { goods.count(i, null, true); l.free = true; void ctx.wait(0.2 + (i * 0.37) % 4).then(() => this.lift(i)); }); for (let i = 0; i < 5; i++) { audio.sfx('wings', { gain: 0.8 }); await ctx.wait(1.0); }
     await ctx.wait(2.0); // over the roof ten and a half seconds after the first pair of wings: there the waltz begins
-    this.moonT = 0; umb.fly(0.001, true); this.flight = -1; cats.hidden = true; cats.show(); her.nav = null; her.place([P.hatch[0] - 0.45, P.hatch[1] + 0.25, P.hatch[2] + 0.35], 0.6); beru.nav = null; beru.place([P.hatch[0] + 0.6, P.hatch[1] + 0.12, P.hatch[2] + 0.3], 0.5); her.settle('lookup'); her.scarf.mood = 'flag'; if (game.foxMind.here) { g.fox.show([P.hatch[0] - 1.75, P.hatch[1] + 0.02, P.hatch[2] + 0.55], 0.9); void g.fox.sit([P.hatch[0] - 1.75, P.hatch[1] + 0.02, P.hatch[2] + 0.55], { look: [6, 26, -40] }); } rabbit.visible = false; rabbit.settle('fly'); goods.list.forEach((l, i) => { goods.count(i, null, false); l.free = true; l.scale = 1.25; }); this.p.sky.moonAt('sky'); ctx.cam.cut('moon'); this.view = 'moon'; audio.cue('moon'); await ctx.wait(1.5); void her.play('wave'); void beru.play('wave'); await g.tell('d3c.home'); await ctx.until(() => this.moonT > 9.5); g.keep('d3cmoon'); void beru.play('salute'); await ctx.until(() => this.moonT > 17.5);
+    this.moonT = 0; umb.fly(0.001, true); this.flight = -1; cats.hidden = true; cats.show(); her.nav = null; her.place([P.hatch[0] - 0.45, P.hatch[1] + 0.25, P.hatch[2] + 0.35], 0.6); beru.nav = null; beru.place([P.hatch[0] + 0.6, P.hatch[1] + 0.12, P.hatch[2] + 0.3], 0.5); her.settle('lookup'); her.scarf.mood = 'flag'; if (game.foxMind.here) { g.fox.show([P.hatch[0] - 1.75, P.hatch[1] + 0.02, P.hatch[2] + 0.55], 0.9); void g.fox.sit([P.hatch[0] - 1.75, P.hatch[1] + 0.02, P.hatch[2] + 0.55], { look: [6, 26, -40] }); } rabbit.visible = false; rabbit.settle('fly'); goods.list.forEach((l, i) => { goods.count(i, null, false); l.free = true; l.scale = 1.25; }); this.p.sky.moonAt('sky'); ctx.cam.cut('moon'); this.view = 'moon'; await ctx.wait(1.5); void her.play('wave'); void beru.play('wave'); await g.tell('d3c.home'); await ctx.until(() => this.moonT > 9.5); g.keep('d3cmoon'); void beru.play('salute'); await ctx.until(() => this.moonT > 17.5);
     this.mark('flown'); this.empty(); her.nav = ctx.nav; beru.nav = ctx.nav; her.settle('stand'); her.scarf.mood = 'free'; her.place([2.6, 0, 0.9], -1.2); beru.place([0, 0, 0.35], Math.PI); beru.lookAt(null); beru.settle('stand'); if (game.foxMind.here) { g.fox.show([1.9, 0, 1.2], -1.2); g.fox.follow(); } cats.hidden = false; this.catBack(false); void ctx.mood.to({ wind: 0, snowfall: 0.12 }, 1); this.moonT = -1; this.p.sky.moonAt('hall'); ctx.cam.cut('main'); this.view = 'main'; audio.hush(0.15, 0.2); await ctx.wait(2.0); await g.tell('d3c.empty'); void this.show('one', 4.5); await ctx.wait(3.5); this.tagBeru.show(true); audio.hush(1, 5);
   }
   /** Over the roof: everything from the shelves hangs under an umbrella of its own, and one goes to the moon by ear. */
@@ -297,7 +297,7 @@ export class Play {
   private async supper(): Promise<void> {
     const { beru, ctx, g, sm } = this.p, her = this.her, [a, b] = sm.bowls; beru.lookAt(null); her.lookAt(null); await beru.turnTo(Math.PI); beru.settle('holdOut'); await ctx.wait(0.7); audio.sfx('clank', { gain: 0.35 }); audio.sfx('bubble', { gain: 0.5 }); await ctx.wait(0.4);
     this.at(beru, 0.02, 0.80, 0.46, v); a.position.copy(v); b.position.set(v.x, v.y + 0.09, v.z); a.visible = b.visible = true; this.bowl = 1; await beru.turnTo(0.75); await ctx.wait(0.3); her.settle('warm'); void her.turnTo(-0.35); this.bowl = 2; audio.sfx('pof', { gain: 0.4 }); await ctx.wait(0.9); await beru.turnTo(0.2); void her.turnTo(0);
-    void g.tell('d3c.soup'); await ctx.wait(0.9); this.sipT = 0; await beru.play('sip'); this.sipT = -1; void her.play('breath'); await ctx.wait(1.1); beru.settle('stand'); her.settle('stand'); this.bowl = 0; audio.sfx('pof', { gain: 0.3 }); this.setBowls();
+    void g.tell('d3c.soup'); await ctx.wait(0.9); this.sipT = 0; void ctx.wait(1.0).then(() => audio.sfx('slurp', { gain: 0.7 })); await beru.play('sip'); this.sipT = -1; void her.play('breath'); await ctx.wait(1.1); beru.settle('stand'); her.settle('stand'); this.bowl = 0; audio.sfx('pof', { gain: 0.3 }); this.setBowls();
   }
   /** Where the bowls stand afterwards: beside the ledger, one in the other's light. */
   private setBowls(): void { const [a, b] = this.p.sm.bowls; a.visible = b.visible = true; a.position.set(P.desk[0] - 0.72, 0.99, P.desk[2] + 0.14); b.position.set(P.desk[0] + 0.74, 0.99, P.desk[2] + 0.16); }
@@ -385,6 +385,10 @@ export class Play {
     for (let i = 0; i < 2; i++) { const q = i ? 1 : -1, sleep = Math.PI - q * 0.5, to = !lit ? sleep : p ? Math.atan2(P.stove[0] + q * 0.34 - p.x, p.y + 0.6 - 1.78) : 0.5 * Math.sin(T * 5 + i); const now = N[i].rotation.z; let d = (to - now) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; this.spin[i] = (this.spin[i] + d * 60 * dt) * Math.exp(-dt * 9); N[i].rotation.z = now + this.spin[i] * dt + (lit ? 0.0025 * Math.sin(T * 37 + i) : 0); }
   }
   private readonly spin = [0, 0];
+  /** Both needles go round once: that is how it laughs. */
+  blink(): void { this.spin[0] += 26; this.spin[1] -= 26; }
+  /** She looks up at the round window for a moment. */
+  gaze(): void { const h = this.her; if (h.act === null && !h.walking) void h.play('look'); }
   /** What goes on while nobody does anything. */
   private live(dt: number): void {
     const { beru, cats, g } = this.p, still = !this.busy && beru.act === null && !beru.walking; this.still += dt; if (this.toy > 0) { this.toy -= dt; if (this.her.walking && this.her.pos.x < 2.5) this.toy = 0; } if (this.inside && !this.is('flown')) beru.lookAt(this.her);
