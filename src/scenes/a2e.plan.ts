@@ -20,7 +20,7 @@ export const SHOTS = {
   house: { look: [0.7, 3.55, 0], yaw: 0, pitch: 4.5, fov: 24, frame: [17, 9.56], parallax: 0.45, tall: { look: [0.85, 6.4, 0], frame: [14.9, 22.6] } },
   yard: { look: [-4.4, 2.05, 1.5], yaw: 0, pitch: 8, fov: 24, frame: [9.4, 5.3], parallax: 0.4, tall: { look: [-3.8, 3.0, 1.5], frame: [6.6, 10] } },
   room: { look: [2.05, 4.55, -0.8], yaw: 0, pitch: 5, fov: 24, frame: [8.7, 4.9], parallax: 0.4, tall: { look: [2.6, 4.9, -0.8], frame: [6.2, 9.4] } },
-  bed: { look: [3.65, 4.25, -0.8], yaw: 0, pitch: 5, fov: 24, frame: [5.2, 2.93], parallax: 0.3, tall: { look: [3.5, 4.4, -0.8], frame: [3.8, 5.6] } },
+  bed: { look: [3.6, 4.38, -0.8], yaw: 0, pitch: 5, fov: 24, frame: [5.4, 3.04], parallax: 0.3, tall: { look: [3.5, 4.4, -0.8], frame: [3.8, 5.6] } },
   roof: { look: [1.9, 6.9, 0.6], yaw: 0, pitch: 3, fov: 24, frame: [9.6, 5.4], parallax: 0.4, tall: { look: [1.9, 7.2, 0.6], frame: [6.6, 10] } },
   plug: { look: [6.0, 2.35, 1.0], yaw: 0, pitch: 7, fov: 24, frame: [8.2, 4.6], parallax: 0.4, tall: { look: [6.0, 2.9, 1.0], frame: [5.4, 8.2] } },
   /** The picture for the wall: the house below, and the light that runs up the mountain until it is a star. */
