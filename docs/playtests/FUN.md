@@ -30,7 +30,7 @@ So: **show that there is more, never say what. Let her say it first. Give the to
 
 ## What I build, in this order
 
-| | What | Where | State on 24 December |
+| | What | Where | State on 25 December, 06:35 |
 |---|---|---|---|
 | 1 | **Her own fireworks.** After the great evening the frogs have powder left and no words: any leaf into the tube, and the sky writes the picture, the sign and how it is said. Two that belong together join up there (日 月 → 明, 花 火 → はなび). About thirty signs do what they say (大, 雨, 岩, 橋, 夜 …). The boats call for something she has: a word to hear, a leaf to find | II-F | built, played, filmed. Whoever does nothing goes on to the moon after 17 s |
 | 2 | **An album with empty corners.** One page for every place in the notebook, 47 pictures; what she has not found is a pencil corner with half a sentence. A new print lies there for a moment and goes into the book. Walking up again keeps the album | everywhere, tables for the prologue to II-F, III-2 and IV-1 | built, played, looked at in the lab; in a real browser a new print is stored and lies there (24 December, 23:19); its flight into the book was not seen there, the page crashed (memory) |
@@ -38,13 +38,15 @@ So: **show that there is more, never say what. Let her say it first. Give the to
 | 4 | **The frogs' wishes** at the small bowl | II-2 | built; the first two played |
 | 5 | **The first two words together**: both lights are in the air before anything hangs, one light for every sound. **Four logs without eyes**; she touches them, and then it is she who gets the fright. **The bowing contest**, four rounds. The boards keep their reading to themselves. The island knocks back | II-1 | built, played, filmed |
 | 6 | **She counts** the pebbles, one touch each | I-1 | built, played |
-| 7 | **The lanterns are bells** | Prologue | built, played, not looked at |
+| 7 | **The lanterns are bells.** A lantern that is touched ducks, throws notes and sparks; after five of them they pass it on, one after the other, up to the star | Prologue | on main, played, filmed |
 | 8 | **The second and the third tree are written** beside the word over the first one: 木, 林, 森 (docs/design/ten-weakest.md, 8) | I-3 | built, played, filmed |
 | 9 | **"Come" is not enough at night: who?** She calls the moon by its name (ten-weakest, 5) | II-3 | built |
 | 10 | **The mirror stays a toy** when the door is open | I-2 | built, played |
 | 11 | **Any word on any thing.** A leaf she holds or drags works on whatever is in the picture: a tree gets eyes and a sprout, fire on it smokes, water on a lamp hisses, a stone in a pond splashes. Far mountains and the ground stay out of it. It solves nothing and saves nothing | everywhere (`src/fx/matter.ts`) | on main since 24 December, 23:26; filmed in I-3 with three of five words, the other two were too far away |
-| 12 | **The right word.** Everybody and everything has one: 父 for the father, 鳥 for a crow, 石 for a rock. Then nobody has to try anything: the word comes down as a seal, is said aloud, and who can, is glad (`src/game/called.ts`) | everywhere | written, types clean, NOT looked at yet |
-| 13 | **Time for the family.** After the hug mother and child have three answers each; the kite hangs over the way out | I-4 | built, played, filmed, not landed |
+| 12 | **The right word.** Everybody and everything has one: 父 for the father, 鳥 for a crow, 石 for a rock. The word comes down as a seal, is said aloud, and who can, is glad | everywhere | handed to feel, who has joined it with the word in the hand; on main in his landing |
+| 13 | **Time for the family.** After the hug mother and child have three answers each; the kite hangs over the way out | I-4 | on main, played, filmed |
+| 14 | **The stone says yes.** 一 二 三: she has worked them out from three milestones, and at the last one the three pebbles hop, one word for each. 大: he shows it with both arms and gets his word (Mia and Tom: "the game never said so") | I-1 | on main, played; the labels looked at in a browser. Not yet: 石 is only a stamp to who never clicks the heap of stones |
+| 15 | **The night of II-2 grows deeper** with every word she gives back, not only at the end | II-2 | on main, photographed step by step |
 
 Rule for all of it: whoever only wants to go on never meets a new gate, a new text to read or a longer way.
 
