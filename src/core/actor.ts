@@ -136,7 +136,7 @@ export class Actor {
   /** Put it somewhere at once. */
   place(at: Spot, yaw = this.yaw): this {
     this.stop();
-    spotOf(at, this.pos.y, this.pos); this.yaw = yaw; this.mo.turn = NaN;
+    spotOf(at, this.pos.y, this.pos); this.yaw = yaw; this.unturn();
     if (this.nav && !this.nav.empty) { const h = this.nav.height(this.pos.x, this.pos.z, this.pos.y, 1.2); if (!Number.isNaN(h)) this.pos.y = h; }
     this.sync();
     return this;
@@ -156,7 +156,7 @@ export class Actor {
     this.free = !!o.free || !this.nav || this.nav.empty;
     if (!this.free && Array.isArray(to) && to.length === 2) { const h = this.nav!.level(goal.x, goal.z, goal.y); if (!Number.isNaN(h)) goal.y = h; } // [x, z] means the floor that is there, also when it is one storey up
     if (this.free) { p.n = 0; p.add(this.pos.x, this.pos.y, this.pos.z); p.add(goal.x, goal.y, goal.z); } else if (!this.nav!.find(this.pos, goal, p)) return Promise.resolve(false);
-    const m = this.mo; this.at = 1; m.walkSpeed = o.speed ?? this.speed; m.stopNear = o.near ?? 0; m.stuck = 0; this.retried = false; m.turn = NaN;
+    const m = this.mo; this.at = 1; m.walkSpeed = o.speed ?? this.speed; m.stopNear = o.near ?? 0; m.stuck = 0; this.retried = false; this.unturn();
     this.faceAfter = o.face === undefined ? null : typeof o.face === 'number' ? o.face : this.yawTo(o.face);
     return new Promise((r) => { this.arrive = r; });
   }
@@ -171,6 +171,8 @@ export class Actor {
     this.mo.turn = typeof to === 'number' ? to : this.yawTo(to);
     return new Promise((r) => { this.turned = r; });
   }
+  /** It goes somewhere else before it has turned: whoever waits for the turn goes on. (He used to wait for ever, and a cutscene with him.) */
+  private unturn(): void { this.mo.turn = NaN; const f = this.turned; this.turned = null; f?.(); }
   /** Follow someone or something with the eyes; null = look ahead again. */
   lookAt(s: Spot | null): void {
     this.lookTo = null; this.lookFix = null;
