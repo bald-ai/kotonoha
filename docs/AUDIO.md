@@ -1228,6 +1228,8 @@ Measured on 25 December 2026, commit 3efed1a6, with `tools/audio-hear.mjs`: the 
 | IV-3 | 12.1 | -19.4 | -15.2 | -1.6 | 0 | 0 |  |
 | IV-4 | 6.4 | -19.5 | -15.6 | -3.2 | 0 | 1 | between the scenes of the last evening; before 大好き |
 
+The 20 late sounds of III-4 were the notes of signs at their first use. Cured after the table was made (phrases of words that are back leave the memory first now): the same diary loses one, the two-sign note シャ.
+
 **The same in real Chrome** (`tools/audio-chrome.mjs --log`, 48 kHz, with the sound of commit cc46ee55, on a machine with twenty other jobs; its clock of the sound ran slower than the wall there, so a second of these is not quite a second):
 
 | place | Chrome, LUFS / loudest 3 s / peak | without a browser |

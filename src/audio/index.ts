@@ -112,13 +112,13 @@ class Engine {
     const l = this.late.get(key); if (l) { this.late.delete(key); l(); }
   }
   /**
-   * Too much in memory, the one that was not used for longest goes first: what has been played and will hardly come again (the cue of one moment, a tune, a word of the
+   * Too much in memory, the one that was not used for longest goes first: what has been played and will hardly come again (the cue of one moment, the phrase of a word that is back, a tune, a word of the
    * letter) and what belongs to another act; then the notes of signs that nobody says here; then cues of another act that nobody has heard yet; the notes that are said here go last of all.
    */
   private trim(key: string): void {
     const goes = (k: string, pass: number): boolean => {
       const [kind, name, act, , place] = k.split('/'), own = kind === 'cue' && name !== 'word' && !BASIC.includes(name as Cue), said = kind === 'beat' && act === this.act && (KANA[this.want.scene ?? 'title'] ?? '').includes(name), away = kind !== 'read' && (act !== this.act || (!!place && !!this.want.scene && place !== this.want.scene));
-      return pass === 0 ? (own || kind === 'tune' || kind === 'read' ? this.played.has(k) : away) : pass === 1 ? kind !== 'cue' && !said : pass === 2 ? own && away : said;
+      return pass === 0 ? (own || kind === 'tune' || kind === 'read' ? this.played.has(k) : away || (name === 'word' && this.played.has(k))) : pass === 1 ? kind !== 'cue' && !said : pass === 2 ? own && away : said;
     };
     for (const pass of [0, 1, 2, 3]) for (const [k, x] of this.pieces) { if (this.heap < PIECES_MB * 1048576) return; if (k === key || !goes(k, pass)) continue; this.pieces.delete(k); this.asked.delete(k); this.played.delete(k); this.heap -= x.length * x.numberOfChannels * 4; }
   }
