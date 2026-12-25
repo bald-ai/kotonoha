@@ -293,7 +293,7 @@ export function bathing(g: Geo, land: (x: number, z: number) => number): void {
       g.extrude(Array.from({ length: 14 }, (_, i): V2 => { const a = (i / 14) * TAU; return [e * 0.10 + Math.sin(a) * 0.066, Math.cos(a) * 0.14 * (1 + 0.06 * Math.cos(a))]; }), 0.036, { color: '#dcb468', kind: 'straw', bevel: 0.008 });
       for (const q of [-1, 1]) g.tube([[e * 0.10, 0.045, 0.08], [e * 0.10 + q * 0.034, 0.080, 0.02], [e * 0.10 + q * 0.050, 0.040, -0.05]], 0.014, { sides: 5, color: P.indigo, kind: 'cloth' });
     }
-  }, w).scale(1.25).rotY(121 * Math.PI / 180).move(6.20, land(6.20, -2.58) + 0.01, -2.58);
+  }, w).scale(1.25).rotY(108 * Math.PI / 180).move(5.98, land(5.98, -2.90) + 0.01, -2.90);
   g.group(() => {
     g.lathe([[0, 0.02], [0.150, 0.02], [0.150, 0], [0.165, 0], [0.190, 0.200], [0.172, 0.200], [0.152, 0.050], [0, 0.050]], { sides: 18, crease: 30, color: '#d9b27a', kind: 'wood' });
     for (const [y, r] of [[0.045, 0.173], [0.150, 0.187]] as const) g.lathe([[r, y - 0.012], [r + 0.010, y - 0.008], [r + 0.010, y + 0.008], [r, y + 0.012]], { sides: 18, crease: 30, color: P.woodDeep, kind: 'metal' });
