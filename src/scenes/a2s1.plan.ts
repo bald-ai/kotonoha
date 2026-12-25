@@ -30,7 +30,7 @@ export const SHOTS = {
   kame: { look: [3.0, 1.8, -1.5], yaw: -17, pitch: 13, fov: 40, frame: [16.8, 9.45], parallax: 0.5 },
   /** On the way from the garden to the moon the eye rises over the island, or a board would fly into its face. */
   over: { look: [5.0, 2.4, -11.4], yaw: 3, pitch: 27, fov: 38, frame: [24, 13.5], parallax: 0.3 },
-  eye: { look: [-1.42, 1.22, -0.7], yaw: -12, pitch: 7, fov: 52, frame: [7.6, 4.28], parallax: 0.4 },
+  eye: { look: [-1.05, 1.22, -0.7], yaw: 12, pitch: 7, fov: 52, frame: [7.6, 4.28], parallax: 0.4 },
   rise: { look: [3.0, 3.4, -4.4], yaw: 6, pitch: 10, fov: 40, frame: [24, 13.5], parallax: 0.4 },
   leave: { look: [3.0, 4.6, -10], yaw: 0, pitch: 9, fov: 30, frame: [31, 17.4], parallax: 0.4 },
 } satisfies Record<string, Shot> & { main: Shot };
