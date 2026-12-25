@@ -27,7 +27,7 @@ export const SHOTS = {
   stems: { look: [1.6, 2.35, -8.6], yaw: 0, pitch: 7, fov: 24, frame: [17.6, 9.9], parallax: 0.4, tall: { look: [1.6, 3.4, -8.6], frame: [16.6, 23] } },
   chest: { look: [-2.2, 1.35, 0.1], yaw: 0, pitch: 11, fov: 24, frame: [8.8, 4.95], parallax: 0.4, tall: { look: [-2.3, 1.9, 0.1], frame: [7.4, 10.4] } },
   /** What they write: nearer than `moon`, so that a sign is half as high as the picture; she stands below it. */
-  write: { look: [1.9, 4.75, -13], yaw: 0, pitch: 2, fov: 26, frame: [17.4, 9.79], parallax: 0.4, near: false, tall: { look: [1.9, 9.4, -13], frame: [15, 24] } },
+  write: { look: [1.9, 4.2, -13], yaw: 0, pitch: 2, fov: 26, frame: [17.4, 9.79], parallax: 0.4, near: false, tall: { look: [1.9, 9.4, -13], frame: [15, 24] } },
   /** He is on the bridge, and he has been found. */
   caught: { look: [3.0, 1.35, -3.6], yaw: 0, pitch: 8, fov: 24, frame: [7.6, 4.28], parallax: 0.3, tall: { look: [2.9, 1.8, -3.6], frame: [5.6, 8] } },
   /** Two of her, side by side, and the fox between them. */
@@ -101,7 +101,7 @@ export const WALK = {
   /** two floors that overlap: round the corner of the bench she used to stop */ front: [[-11.4, 7.6], [6.6, 7.6], [6.6, 8.7], [-11.4, 8.7]] as V2[], yard: [[-3.75, 5.2], [6.6, 5.2], [6.6, 8.6], [-3.75, 8.6]] as V2[],
   gap: [[GAP_X - 1.1, 5.6], [GAP_X + 1.1, 5.6], [GAP_X + 1.1, 1.0], [GAP_X - 1.1, 1.0]] as V2[],
   /** not behind the stems on the right: nobody would see her there */ glade: [[-7.2, -7.6], [9.7, -7.6], [10.2, -3.0], [10.3, 2.0], [-5.6, 2.0], [-7.6, -1.6]] as V2[],
-  /** open when the stems have gone */ back: [[-6.0, -7.4], [9.6, -7.4], [8.2, -11.2], [-4.6, -11.2]] as V2[],
+  /** open when the stems have gone */ back: [[-6.0, -7.4], [9.6, -7.4], [8.2, -12.2], [-4.6, -12.2]] as V2[],
   exit: [[9.2, 1.9], [10.5, 0.6], [10.75, 1.9], [10.75, 3.5], [9.6, 3.3]] as V2[],
 } as const;
 
