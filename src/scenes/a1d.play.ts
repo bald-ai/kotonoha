@@ -310,7 +310,7 @@ export class Play {
       void ctx.tween(6.5, (k) => { below.go(0.36 + 0.125 * k); }); await ctx.tween(6.0, (k) => { l.lit(0.92 * k); const m = Math.floor(k * 26); if (m > n) { n = m; audio.sfx('light', { gain: 0.22, pitch: 4 + (m % 5) * 2 }); } }, ease.linear); audio.sfx('rin', { gain: 0.6 } as never); void g.tell('d1.row'); await ctx.wait(2.2);
       await ctx.tween(0.6, (k) => { l.lit(0.92 + 0.08 * k); }); audio.sfx('tok', { gain: 0.5 }); await ctx.tween(4.2, (k) => { l.v.y = k; }, ease.linear); audio.hush(1, 0.3); audio.cue('solved'); g.confirm('目', 'valley', { quiet: true }); await ctx.wait(0.7); g.keep('d1eye'); void g.tell('d1.answer'); await ctx.wait(4.4);
       // he has seen it, too
-      this.dark(); ctx.cam.cut('hill'); void small.play('proud'); small.hop(0.35); audio.sfx('say', { who: 'stone' }); await ctx.wait(1.9);
+      this.dark(); ctx.cam.cut('hill'); void small.play('proud', { seconds: 4 }); small.hop(0.35); audio.sfx('say', { who: 'stone' }); await ctx.wait(1.9);
       void ctx.cam.play('paw', 1.6); await ctx.tween(2.2, (k) => { hill.lift = 1 - k; hill.up = 0.62 * (1 - k); hill.turn = 0.9 * (1 - k); }, ease.soft); audio.sfx('giantstep', { pitch: -4, gain: 0.7 }); ctx.cam.shake(0.3, 0.4); void ctx.tween(1.2, (k) => { hill.eyes = 0.62 * (1 - k); hill.ears = 1 - 0.55 * k; }); await ctx.wait(0.8);
     }, { skip: true });
     this.dark(); g.mark('seen'); this.aloft = false; her.pos.set(...PAW); this.asleep(); her.rescue(); audio.hush(1, 0.3); g.fox.show([PAW[0] + 0.5, Y.ledge + 0.2, PAW[2] - 1.2], Math.PI); g.fox.follow(); this.show--; this.home(1.2);
@@ -346,7 +346,8 @@ export class Play {
   private uses(): void {
     const { ctx, g, L } = this, line = L.line, dot = L.dot;
     for (const s of L.slabs) for (const [i, h] of s.def.hollows.entries()) { const l = s.lies[i]; ctx.interact({ id: `hollow:${h.id}`, at: l.at, r: h.takes === 'dot' ? 0.36 : Math.min(0.5, l.len * 0.45), near: 5.2, priority: 0.35, label: h.takes === 'dot' ? 'A small round hollow' : 'A long hollow', when: () => this.fits(h) && !L.taken(s.def), use: () => this.lay(h.id) }); }
-    const lose = (w: Loose, m: typeof line) => { ctx.interact({ id: `lose:${w}`, at: { position: m.position }, r: w === 'line' ? 0.55 : 0.42, near: 9.5, priority: 0.3, label: w === 'line' ? 'A thick black line' : 'A black dot', when: () => !this.show && this.loose(w), use: () => this.take(w) }); }; lose('line', line); lose('dot', dot);
+    const near = (w: Loose): number => this.reach(w), stand = (w: Loose): V3 | undefined => this.before(w);
+    const lose = (w: Loose, m: typeof line) => { ctx.interact({ id: `lose:${w}`, at: { position: m.position }, r: w === 'line' ? 0.55 : 0.42, get near(): number { return near(w); }, get stand(): V3 | undefined { return stand(w); }, priority: 0.3, label: w === 'line' ? 'A thick black line' : 'A black dot', when: () => !this.show && this.loose(w), use: () => this.take(w) }); }; lose('line', line); lose('dot', dot);
     ctx.interact({ id: 'me', at: { pos: ctx.player.pos }, lift: 0.75, r: 0.5, remote: true, pointer: true, priority: -0.1, label: 'You', when: () => !this.show && this.line === 'hand', use: () => this.bigger() });
     ctx.interact({ id: 'hollow:hill', at: this.hill.lie.at, r: 3.2, stand: [...AT.throw], priority: 0.25, label: 'A long hollow, far away', when: () => !this.show && this.line === 'hand' && this.region() === 'up' && !this.is.laid && this.mode === 'home', use: () => this.throw_() });
     ctx.interact({ id: 'hollow:dot', at: this.hill.dot.at, r: 1.6, stand: [...AT.throw], priority: 0.3, label: 'A small dark place', when: () => !this.show && this.dot === 'hand' && this.is.lit && !this.is.hill && this.region() === 'up', use: () => this.ear() });
@@ -356,6 +357,13 @@ export class Play {
     ctx.interact({ id: 'dog', at: this.dog, lift: 2.2, r: 1.5, near: 3, priority: -0.2, label: 'Something big', when: () => !this.show && this.mode === 'home', use: () => this.touchDog() });
     g.ring({ id: 'torch', at: [AT.torch[0], AT.torch[1] + 1.75, AT.torch[2] + 0.1], r: 0.5, stand: [AT.torch[0] + 0.4, AT.torch[2] + 1.0], thing: 'cold torch', wants: ['火'], when: () => this.is.laid && !this.is.lit && !this.show, about: { verb: 'light', needs: '火', kanji: '火 is fire', funny: '水 drips, 木 grows leaves' }, signs: { 火: async (a) => { await this.burn(); a.ring.solved(); }, 水: async () => { audio.sfx('plip'); fx.drip([AT.torch[0], AT.torch[1] + 1.2, AT.torch[2]]); await ctx.wait(0.8); } } });
   }
+  /** From how far she takes it: off his knees and off the edge of the slab from close by, out of a sign also across the brook and from above. */
+  private reach(w: Loose): number { const at = this.L.where[w]; return at === 'stone' ? 1.6 : at === 'slab' && this.region() === 'up' ? 2.4 : 9.5; }
+  /** She goes up to the sign it lies in, when that is on her side of the brook and on her floor, and not when she stands close enough already. */
+  private before(w: Loose): V3 | undefined {
+    const s = this.L.hollow(this.L.where[w])?.slab.def, p = this.her.pos, at = (w === 'line' ? this.L.line : this.L.dot).position; if (!s || len2(p.x - at.x, p.z - at.z) < 4.5) return undefined;
+    const up = s.at[1] > Y.shop, r = this.region(); return up !== (r === 'up') || (!up && (s.id === 'two') !== (r === 'yard')) ? undefined : [s.stand[0], s.at[1] > Y.ledge ? Y.ledge : up ? Y.shop : 0, s.stand[1]];
+  }
   /** Can she take it from where it is now? */
   private loose(w: Loose): boolean { const at = this.L.where[w]; if (at === 'hand' || at === 'air' || at === 'mouth' || at === 'me' || at === 'crow' || at === 'hill') return false; return true; }
   /** It always sits on what one is trying to read. This time it helps. */
@@ -363,7 +371,7 @@ export class Play {
   private voice!: ReturnType<Stage['speaker']>;
   /** He says it with both arms, and cuts it into the ledge. */
   private async big_(): Promise<void> { await this.voice.say('大', { now: true }); }
-  private async talk(): Promise<void> { const s = this.small; s.lookAt(this.her); audio.sfx('say', { who: 'stone' }); await s.play(this.is.lit ? 'proud' : this.region() === 'west' ? '人' : '大'); }
+  private async talk(): Promise<void> { const s = this.small; s.lookAt(this.her); audio.sfx('say', { who: 'stone' }); await s.play(this.is.lit ? 'proud' : this.region() === 'west' ? '人' : '大', { seconds: 1.8 }); }
   private async teaseCrow(): Promise<void> { audio.sfx('crow', { gain: 0.6 }); const c = this.crow; if (this.dot === 'crow') { c.hop(0.4); const s = c.pos.x > this.home_[0] ? -1.15 : 0.95; const x0 = c.pos.x; await this.ctx.tween(0.3, (k) => { c.pos.x = lerp(x0, this.home_[0] + s, k); }); } else await c.play('tilt'); }
   /** One ear, or a sigh, or it dreams of running. */
   private async pet(): Promise<void> {
