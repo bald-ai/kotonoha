@@ -20,7 +20,7 @@ export class Giant {
   /** null when he is still asleep in his yard, or she has not been there. */
   static here(m: Market): Giant | null { return store.is('a3s3.out') ? new Giant(m) : null; }
   private constructor(readonly m: Market) {
-    const { ctx, g, L } = m, k = (this.k = ctx.actor(new Karel({ word: C.town, scale: KAREL.size }), KAREL.at, KAREL.yaw)); k.nav = null; k.heart = 1; k.pole = false; k.settle('stand');
+    const { ctx, g, L } = m, k = (this.k = ctx.actor(new Karel({ word: C.giant, scale: KAREL.size }), KAREL.at, KAREL.yaw)); k.nav = null; k.heart = 1; k.pole = false; k.settle('stand'); ctx.reveal.set(C.giant, 1); // she has given him his colours, and he keeps them
     this.voice = g.speaker({ id: 'karel', name: 'Karel', folk: 'lantern', at: { pos: k.pos, lift: 8.6 * KAREL.size }, pitch: -17 });
     L.glow(on([0, 6.92, 1.25]), 1.35, '#ffcf7a', G.sky); L.glow(on([0, 4.66, 1.45]), 0.85, '#ff4a30', G.sky);
   }

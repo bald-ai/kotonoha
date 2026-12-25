@@ -17,11 +17,12 @@ interface Slot { s: number; i: number; at: V3; yaw: number; size: number }
 export class Mixed {
   private readonly slots: Slot[] = []; private held: Slot | null = null; private busy = false; private readonly save: number[]; private readonly all: Lamp[];
   onDone: (() => Promise<void>) | null = null;
-  constructor(readonly m: Market, readonly signs: readonly Sign[]) {
+  constructor(readonly m: Market, readonly signs: readonly Sign[], private readonly shine: (sign: number, ok: boolean, now: boolean) => void) {
     this.all = signs.flatMap((s) => s.lamps); const words = signs.map((s) => s.word), saves = store.section('mixed', () => ({}) as Record<string, number[]>), key = words.join(); let q = saves[key];
     if (!q || q.length !== this.all.length) saves[key] = q = arrange(words, m.env.name); // lamp q[k] sits in place k
     this.save = q; let k = 0; signs.forEach((s, j) => { s.lamps.forEach((l, i) => { this.slots.push({ s: j, i, at: [l.pos.x, l.pos.y, l.pos.z], yaw: l.yaw, size: l.size }); }); });
     signs.forEach((s) => { for (let i = 0; i < s.lamps.length; i++) s.lamps[i] = this.all[q[k++]]; }); this.slots.forEach((t) => this.seat(t));
+    signs.forEach((x, j) => { if (this.right(j)) { this.shine(j, true, true); for (const l of x.lamps) { l.lit = 0.8; l.touch(); } } });
     this.build();
   }
   private lamp(t: Slot): Lamp { return this.signs[t.s].lamps[t.i]; }
@@ -63,7 +64,8 @@ export class Mixed {
   /** A changed sign says itself. In order: it stays lit a little, the picture is glad. Not in order: whoever hung it reads it out, not at all ashamed. */
   private async read(s: number): Promise<void> {
     const { m } = this, { lamps } = this.signs[s], ok = this.right(s), text = lamps.map((l) => l.char).join(''), at = lamps[Math.floor(lamps.length / 2)].pos; m.g.saw(text, 'mixed'); await m.spell(lamps, { step: 0.13, stay: false, gain: 0.7 });
-    if (ok) { audio.sfx('chime', { gain: 0.6 }); fx.gold([at.x, at.y + 0.25, at.z + 0.1], { n: 14, quiet: true }); for (const l of lamps) void m.glow(l, 0.55, 0.4); return; }
+    if (ok) { audio.sfx('chime', { gain: 0.6 }); fx.gold([at.x, at.y + 0.25, at.z + 0.1], { n: 14, quiet: true }); for (const l of lamps) void m.glow(l, 0.8, 0.4); this.shine(s, true, false); return; }
+    this.shine(s, false, false);
     if (m.giant && decent(text) && this.reads++ < 3) { m.giant.k.lookAt([at.x, at.y, at.z]); m.giant.say(`${text}…`); }
   }
 }

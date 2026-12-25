@@ -27,10 +27,10 @@ export function lanterns(g: Geo, L: Lights, n: number, rank: readonly number[]):
   for (const s of [-1, 1]) for (let i = 0; i < 4; i++) L.bulb(onArch(s * (3.45 + i * 0.95), 1.2 - 0.1 * (i % 2), 0.02), G.arch, { t: 0.1 + i * 0.2, size: 0.085, color: i % 2 ? '#ffd98c' : '#ff9ec2', word: C.arch, glow: 0.4 });
   // ── the little stalls
   const hues = ['#ffb45c', '#ffd28a', '#ff9a6a', '#ffc46a', '#ffd9a0', '#ff9f8a'];
-  for (let i = 0; i < n; i++) for (const s of [-1, 1]) lantern(g, L, onStall(i, [s * 1.12, 1.98, 1.22]), 0.125, 0.30, hues[(i + (s > 0 ? 3 : 0)) % 6], G.stalls, rank[i] / Math.max(1, n), C.stalls);
+  for (let i = 0; i < n; i++) for (const s of [-1, 1]) lantern(g, L, onStall(i, [s * 1.12, 1.98, 1.22]), 0.125, 0.30, hues[(i + (s > 0 ? 3 : 0)) % 6], G.stall0 + rank[i], 0, C.stall0 + i);
   // ── Moka: four under the eaves, one in the kitchen
-  for (const [i, x] of [-2.98, 2.98].entries()) lantern(g, L, onMoka([x, 2.52, 1.70]), 0.15, 0.36, i % 2 ? '#ffd28a' : '#ff9e5c', G.moka, i / 2, C.moka);
-  for (const [i, x] of [1.75, 2.4].entries()) lantern(g, L, onMoka([x, 2.36, 0.2]), 0.14, 0.34, i ? '#ff9e5c' : '#ffd28a', G.moka, 0.5 + i / 4, C.moka);
+  for (const [i, x] of [-2.98, 2.98].entries()) lantern(g, L, onMoka([x, 2.52, 1.70]), 0.15, 0.36, i % 2 ? '#ffd28a' : '#ff9e5c', G.moka, i / 2, C.stand);
+  for (const [i, x] of [1.75, 2.4].entries()) lantern(g, L, onMoka([x, 2.36, 0.2]), 0.14, 0.34, i ? '#ff9e5c' : '#ffd28a', G.moka, 0.5 + i / 4, C.stand);
   // ── the word stall: long narrow ones, like scrolls
   for (const [i, x] of [-1.98, 1.98].entries()) lantern(g, L, onWords([x, 2.62, 1.46]), 0.105, 0.62, i ? '#ffd9a0' : '#ffb870', G.words, i / 2, C.words, { box: true });
   // ── a candle in a glass on every table
@@ -66,7 +66,7 @@ export function strings(g: Geo, L: Lights): void {
     for (let i = 0; i < n; i++) { const d = ((i + 0.5) / n) * total; let j = 1; while (at[j] < d) j++; const u = (d - at[j - 1]) / (at[j] - at[j - 1]), p: V3 = [lerp(line[j - 1][0], line[j][0], u), lerp(line[j - 1][1], line[j][1], u) - 0.115, lerp(line[j - 1][2], line[j][2], u)]; L.bulb(p, group, { t: t0 + ((i + 0.5) / n) * (1 - t0), size: 0.105, color: hues[i % 4], word, glow: 0.62 }); }
   };
   for (const s of [-1, 1]) hang([[s * 10.3, P.terrace + 3.45, -7.2], [s * 7.25, P.terrace + 3.62, -7.35], [s * 4.9, P.terrace + 3.62, -7.4], foot(s * 1.35, 4.75)], 0.55, 14, G.strStalls, C.stalls);
-  hang([onMoka([-3.0, 4.02, 1.74]), onMoka([3.0, 4.02, 1.74]), foot(-0.78, 3.15)], 0.62, 18, G.strMoka, C.moka);
+  hang([onMoka([-3.0, 4.02, 1.74]), onMoka([3.0, 4.02, 1.74]), foot(-0.78, 3.15)], 0.62, 18, G.strMoka, C.stand);
   hang([onWords([2.05, 3.66, 1.5]), onWords([-2.0, 3.66, 1.5]), foot(0.78, 3.15)], 0.55, 14, G.strWords, C.words);
 }
 void curve; void TAU; void byArch; void stallYaw;

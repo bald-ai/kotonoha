@@ -12,10 +12,13 @@ import type { V2, V3 } from '../kit/geo';
 export const WORDS = ['光', 'クリスマス', 'トマト', '三', '読', 'スタート', 'ノエル', '名'] as const;
 export const C = {
   ground: 0, chika: 1, arch: 2, stalls: 3, moka: 4, words: 5, tree: 6, noel: 7, town: 9,
-  tabA: 10, tabB: 11, tabC: 12, tabD: 13, box: 14, ride: 15, post: 16, seller: 17, kids: 18, hut: 19, taro: 20, gifts: 21, stairs: 22, close: 23, switch: 24,
+  tabA: 10, tabB: 11, tabC: 12, tabD: 13, box: 14, ride: 15, post: 16, seller: 17, kids: 18, hut: 19, taro: 20, gifts: 21, stairs: 22, close: 23, switch: 24, stand: 25, giant: 26,
+  /** The little stalls one by one, and the light in front of each: stall0 + i, litStall0 + i. (3 is only the word トマト and its letters.) */ stall0: 30, litStall0: 56,
   // lamps without a surface of their own: light that can be switched off (ctx.light with this channel)
   litArch: 40, litStalls: 41, litMoka: 42, litWords: 43, litA: 44, litB: 45, litC: 46, litD: 47, litTree: 48, litChika: 49, litNoel: 50, litHut: 51, litBox: 52, litFire: 53, litStairs: 54, litHer: 55,
 } as const;
+const SIX = [0, 1, 2, 3, 4, 5] as const;
+export const STALL_WORDS = SIX.map((i) => C.stall0 + i), STALL_LIGHTS = SIX.map((i) => C.litStall0 + i);
 
 /** The arch stands across the line from her first step to the tree. r = to the right along the arch, d = towards the viewer. */
 export const ARCH: V3 = [-15.4, 0, 6.9];

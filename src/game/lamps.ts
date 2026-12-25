@@ -1,6 +1,6 @@
 /**
  * Act III: everything that shines. Lamps belong to groups; a group is one number (0 = off, 1 = on) in a uniform, so a whole string of lights,
- * or the whole town, goes on and off without touching a single vertex. Each scene has its own list of groups, 0..23 (a3s4.lamps.ts: G).
+ * or the whole town, goes on and off without touching a single vertex. Each scene has its own list of groups, 0..29 (a3s4.lamps.ts: G).
  *
  *   const L = new Lights(ctx);                         // in build(), before anything that glows
  *   L.bulb([x, y, z], G.strMoka, { t: 0.4 });          // small round bulbs: strings, tree
@@ -23,7 +23,7 @@ import { verticalForm } from '../lang';
 import { perStage } from '../kit/shine';
 export { perStage, SHINE } from '../kit/shine';
 
-const N = 24;
+const N = 30;
 
 export class Lights {
   /** Brightness of every group. */

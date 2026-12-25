@@ -49,14 +49,14 @@ export class Stalls {
     const cv = document.createElement('canvas'), T = 256, TW = Math.round((T * STALL.screenW) / STALL.screenH); cv.width = TW * 3; cv.height = T * 2; const c2 = cv.getContext('2d', { willReadFrequently: true })!;
     const rank = this.rank; this.ids.forEach((id, j) => { const i = rank[j]; drawCut(c2, id, (i % 3) * TW + TW / 2 - 104, Math.floor(i / 3) * T + 24, 208); });
     keep(cv); const tex = ctx.own(new CanvasTexture(cv)); tex.flipY = false; tex.needsUpdate = true;
-    const g = ctx.geo(24); g.paint({ kind: 'paper', word: C.stalls, color: '#ffd796', line: 'normal' });
+    const g = ctx.geo(24); g.paint({ kind: 'paper', color: '#ffd796', line: 'normal' });
     for (let j = 0; j < n; j++) {
       const i = rank[j], [x, y, z] = STALL.screen, w = STALL.screenW / 2, h = STALL.screenH / 2, u0 = ((i % 3) + 0.004) / 3, u1 = ((i % 3) + 0.996) / 3, v0 = (Math.floor(i / 3) + 0.004) / 2, v1 = (Math.floor(i / 3) + 0.996) / 2, q = (a: number, b: number): V3 => onStall(j, [x + a, y + b, z]);
-      const s = g.begin(), a = g.v(...q(-w, -h), u0, v1), b = g.v(...q(w, -h), u1, v1), c = g.v(...q(w, h), u1, v0), d = g.v(...q(-w, h), u0, v0); g.q(a, b, c, d); g.end(s);
+      g.paint({ word: C.stall0 + j }); const s = g.begin(), a = g.v(...q(-w, -h), u0, v1), b = g.v(...q(w, -h), u1, v1), c = g.v(...q(w, h), u1, v0), d = g.v(...q(-w, h), u0, v0); g.q(a, b, c, d); g.end(s);
     }
-    const mat = perStage(worldMaterial({ head: '//SCREEN', uniforms: { ...this.m.L.u, tCut: { value: tex }, uTiles: { value: n } }, vert: 'vT = uv; vI = floor(uv.x * 3.) + floor(uv.y * 2.) * 3.;', frag: SCREEN }), '//SCREEN', 'out vec2 vT; flat out float vI;', 'in vec2 vT; flat in float vI; uniform sampler2D tCut; uniform float uOn[24]; uniform float uRun[24]; uniform float uTiles;');
+    const mat = perStage(worldMaterial({ head: '//SCREEN', uniforms: { ...this.m.L.u, tCut: { value: tex }, uTiles: { value: n } }, vert: 'vT = uv; vI = floor(uv.x * 3.) + floor(uv.y * 2.) * 3.;', frag: SCREEN }), '//SCREEN', 'out vec2 vT; flat out float vI;', 'in vec2 vT; flat in float vI; uniform sampler2D tCut; uniform float uOn[30]; uniform float uTiles;');
     ctx.add(g, { material: ctx.own(mat), shadow: false });
-    for (let i = 0; i < n; i++) ctx.light(onStall(i, [0, 1.6, 0.9]), { r: 1.0, color: '#ffbf66', word: C.litStalls });
+    for (let i = 0; i < n; i++) ctx.light(onStall(i, [0, 1.6, 0.9]), { r: 1.0, color: '#ffbf66', word: C.litStall0 + i });
     this.sale();
 
     // ── the boards
@@ -68,7 +68,7 @@ export class Stalls {
       ctx.interact({ id: `board:${w.kata}`, at: { pos: b.pos }, lift: 0, r: Math.max(0.42, k * size * 0.42), near: 1.0, sign: w.kata, priority: 0.2, when: () => this.m.is('arch') && b.at === 'heap' && !this.done && !this.busy, use: () => this.lift(b) });
     });
     if (this.m.full) { // the signs hang, but not every letter is where it belongs
-      const order = this.wares.map((_, i) => i).sort((a, b) => P.stalls[a][0] - P.stalls[b][0]); if (!this.done) { this.mixed = new Mixed(this.m, order.map((i) => { const b = this.boards.find((x) => x.at === i)!; return { word: b.word, lamps: b.lamps }; })); this.mixed.onDone = async () => { await ctx.cutscene(async () => { void ctx.cam.play('main', 1.8); const c = this.m.chika; void c.walkTo([-2.6, 0, -1.2], { speed: 3.2 }); await ctx.wait(1.1); await c.turnTo([0, -8]); audio.sfx('switch'); await this.right(); }); }; } return;
+      const order = this.wares.map((_, i) => i).sort((a, b) => P.stalls[a][0] - P.stalls[b][0]); if (!this.done) { this.mixed = new Mixed(this.m, order.map((i) => { const b = this.boards.find((x) => x.at === i)!; return { word: b.word, lamps: b.lamps }; }), (s, ok, now) => this.shine(order[s], ok, now)); this.mixed.onDone = async () => { await ctx.cutscene(async () => { void ctx.cam.play('main', 1.8); const c = this.m.chika; void c.walkTo([-2.6, 0, -1.2], { speed: 3.2 }); await ctx.wait(1.1); await c.turnTo([0, -8]); audio.sfx('switch'); await this.right(); }); }; } return;
     }
     for (let i = 0; i < n; i++) { const s = onStall(i, [0, 1.75, 0.4]); ctx.interact({ id: `stall:${i}`, at: s, r: 1.0, stand: this.stand(i), sign: undefined, when: () => this.m.is('arch') && !this.busy && !this.done, use: () => this.at(i) }); }
     ctx.onUpdate(() => { for (const b of this.boards) if (b.at === 'hand' && this.m.carries('board', b.word)) this.m.place(); });
@@ -84,7 +84,7 @@ export class Stalls {
   private show(b: Board): void { // plank and lamps where the board is
     const k = b.lamps.length, st = b.size * 1.08, c = Math.cos(b.yaw), s = Math.sin(b.yaw), cl = Math.cos(b.lean), sl = Math.sin(b.lean);
     b.lamps.forEach((l, i) => { const d = (i - (k - 1) / 2) * st; l.pos.set(b.pos.x + c * d + s * 0.04, b.pos.y + sl * 0.03, b.pos.z - s * d + c * 0.04); l.yaw = b.yaw; l.lean = b.lean; l.size = b.size; l.touch(); });
-    b.plank.pos.copy(b.pos); b.plank.pos.y += 0.02 * cl; b.plank.yaw = b.yaw; b.plank.lean = b.lean; b.plank.word = C.stalls; b.plank.size = k * st * 1.04; b.plank.touch();
+    b.plank.pos.copy(b.pos); b.plank.pos.y += 0.02 * cl; b.plank.yaw = b.yaw; b.plank.lean = b.lean; b.plank.word = typeof b.at === 'number' ? C.stall0 + b.at : C.stalls; b.plank.size = k * st * 1.04; b.plank.touch();
   }
   private async move(b: Board, to: V3, yaw: number, lean: number, s = 0.7, up = 0.8): Promise<void> { const a = b.pos.clone(), y0 = b.yaw, l0 = b.lean; await this.m.ctx.tween(s, (k) => { b.pos.set(a.x + (to[0] - a.x) * k, a.y + (to[1] - a.y) * k + Math.sin(k * Math.PI) * up, a.z + (to[2] - a.z) * k); b.yaw = y0 + (yaw - y0) * k + Math.sin(k * Math.PI) * 0.25; b.lean = l0 + (lean - l0) * k; this.show(b); }); }
   private hangNow(b: Board, i: number): void { b.at = i; b.pos.set(...this.spot(i)); b.yaw = stallYaw(i); b.lean = 0; this.show(b); }
@@ -123,7 +123,7 @@ export class Stalls {
       await c.turnTo([0, -8]); audio.sfx('switch'); const v = this.set.judge(); store.save();
       if (v.right) { await this.right(); return; }
       // the lamps flicker once, then everything is dark again. Nobody says why
-      for (const k of [0.7, 0.1, 0.5, 0]) { for (const b of this.boards) m.lit(b.lamps, k); m.L.on[G.stalls] = k * 0.8; await ctx.wait(0.09); } audio.sfx('buzz');
+      for (const k of [0.7, 0.1, 0.5, 0]) { for (const b of this.boards) m.lit(b.lamps, k); for (let i = 0; i < this.n; i++) m.L.on[G.stall0 + i] = k * 0.8; await ctx.wait(0.09); } audio.sfx('buzz');
       void m.say('chika', 'アレ？', { act: 'huh' }); await ctx.wait(1.3);
       if (v.drop !== null) { const b = this.boards.find((x) => x.at === Number(v.drop)); this.set.take(v.drop); if (b) { audio.sfx('clank'); b.at = 'heap'; await this.move(b, [b.pos.x, 0.4, -5.2], 0.4, 0.9, 0.55, 0.05); audio.sfx('pof'); await ctx.wait(0.4); await this.move(b, b.home, 0.05, 0.30, 0.9, 1.2); } }
       await ctx.cam.play('walk', 1.6);
@@ -132,9 +132,9 @@ export class Stalls {
   }
   private async right(): Promise<void> {
     const m = this.m, { ctx } = m, order = this.wares.map((_, i) => i).sort((a, b) => P.stalls[a][0] - P.stalls[b][0]);
-    m.mark('stalls'); m.lamp(C.litStalls, true, onStall(order[0], [0, 1.6, 1])); void m.give('トマト', onStall(order[0], [0, 1.5, 0]), { seconds: 5.2, reach: 34 }); m.L.set(G.stalls, 1); m.L.run[G.stalls] = 0;
+    m.mark('stalls'); void m.give('トマト', onStall(order[0], [0, 1.5, 0]), { seconds: 5.2, reach: 34 });
     for (const i of order) {
-      const b = this.boards.find((x) => x.at === i)!, s = onStall(i, [0, 2, 0]); void m.spell(b.lamps); void ctx.tween(0.5, (k) => { this.lit[i] = k; this.sync(); });
+      const b = this.boards.find((x) => x.at === i)!, s = onStall(i, [0, 2, 0]); void m.spell(b.lamps); this.shine(i, true);
       await m.call(s, b.word, { yoshi: true, quick: true }); audio.cue('word');
     }
     m.g.confirm(this.wares, 'stalls', { quiet: true });
@@ -142,17 +142,22 @@ export class Stalls {
   }
   /** A string of lights has something to shine for: 0 stalls, 1 Moka, 2 words. */
   strung: ((n: 0 | 1 | 2) => void) | null = null;
-  private readonly lit = new Float32Array(6);
-  private sync(): void { let sum = 0; for (let i = 0; i < this.n; i++) sum += this.lit[i]; this.m.L.run[G.stalls] = this.lit.every((x, i) => i >= this.n || x >= 1) ? 1 : sum / this.n; }
+  /** A sign that is right again lights its stall at once: the window, two lanterns, the snow in front. If she takes a letter away, the lamps go out; the colour stays. */
+  shine(i: number, on: boolean, now = false): void {
+    const { ctx, L } = this.m, r = ctx.reveal, w = C.stall0 + i, l = C.litStall0 + i, g = G.stall0 + this.rank[i], at = onStall(i, [0, 1.6, 0.6]);
+    if (now) { if (on) { r.set(w, 1); r.set(l, 1); L.set(g, 1); } return; }
+    if (on) { if (!r.isOpen(w)) void r.flood(w, at, { seconds: 1.5, reach: 7 }); if (!r.isOpen(l)) void r.flood(l, at, { seconds: 0.9, reach: 7 }); } else r.set(l, 0);
+    if ((L.on[g] > 0.5) !== on) void L.fade(g, on ? 1 : 0, 0.5);
+  }
 
   private sale(): void { // 売 on every counter: a small gold sign. For sale
     for (let i = 0; i < this.n; i++) { const p = onStall(i, STALL.sale); this.m.g.sign({ id: `sale.${i}`, where: i < 2 ? `sale.${i}` : 'sale', text: '売', at: p, size: 0.2, yaw: stallYaw(i), lean: 0.3, style: 'paint', notice: 5 }); }
   }
-  restore(): void { if (!this.done) return; this.m.ctx.reveal.set(C.stalls, 1); this.m.lamp(C.litStalls, true); this.m.L.set(G.stalls, 1); this.lit.fill(1); this.boards.forEach((b, j) => { const i = this.wares.indexOf(b.word); void j; this.hangNow(b, i); this.m.lit(b.lamps, 1); }); }
+  restore(): void { if (!this.done) return; this.m.ctx.reveal.set(C.stalls, 1); for (let i = 0; i < this.n; i++) this.shine(i, true, true); this.boards.forEach((b, j) => { const i = this.wares.indexOf(b.word); void j; this.hangNow(b, i); this.m.lit(b.lamps, 1); }); }
 }
 /** Dark paper in front of warm paper. */
 const SCREEN = /* glsl */ `
-{ float cut = texture(tCut, vT).a, i = vI / max(uTiles, 1.), a = uOn[${G.stalls}] * smoothstep(-.02, .05, uRun[${G.stalls}] - i) * (.96 + .04 * sin(uTime * 5. + vI * 2.));
+{ float cut = texture(tCut, vT).a, a = uOn[${G.stall0} + int(vI + .5)] * (.96 + .04 * sin(uTime * 5. + vI * 2.));
   vec2 q = fract(vec2(vT.x * 3., vT.y * 2.)) - .5; vec3 paper = vec3(.96, .92, .82) * (.95 + .08 * nf.g), glow = mix(vec3(1., .70, .34), vec3(1., .90, .66), exp(-dot(q, q) * 5.));
   vec3 off = mix(vec3(.36, .42, .55), vec3(.07, .08, .13), cut), on2 = mix(glow * 1.06, vec3(.20, .085, .05), cut);
   C = uNight.x > .02 ? mix(shine(off, N, W), shine(on2 * mix(vec3(.60, .38, .24), vec3(1.), min(a, 1.)), N, W), smoothstep(0., .3, a)) : mix(paper, vec3(.2, .16, .16), cut); tone = max(tone * .4, cut * .86) * (1. - a * .8); lum = 0.; }`;

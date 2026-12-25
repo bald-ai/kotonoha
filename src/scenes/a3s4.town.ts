@@ -128,8 +128,7 @@ export const stallYaw = (i: number): number => -P.stalls[i][0] * 0.03;
 export const stallY = (_i: number): number => P.terrace;
 export async function stalls(ctx: SceneCtx, n: number): Promise<void> {
   const g = ctx.geo(21);
-  g.paint({ word: C.stalls });
-  for (let i = 0; i < n; i++) { g.group(() => smallStall(g, STALL_LOOKS[i], i + 1)).rotY(stallYaw(i)).move(P.stalls[i][0], stallY(i), P.stalls[i][1]); await ctx.breathe(); }
+  for (let i = 0; i < n; i++) { g.paint({ word: C.stall0 + i }); g.group(() => smallStall(g, STALL_LOOKS[i], i + 1)).rotY(stallYaw(i)).move(P.stalls[i][0], stallY(i), P.stalls[i][1]); await ctx.breathe(); }
   ctx.add(g);
 }
 
@@ -145,7 +144,7 @@ export const onMoka = (p: V3): V3 => toWorld(P.moka, P.mokaYaw, p);
 
 export function moka(ctx: SceneCtx): void {
   const g = ctx.geo(31), W = MOKA.w, up = MOKA.up;
-  g.paint({ word: C.moka });
+  g.paint({ word: C.stand });
   g.group(() => {
     g.box(W + 0.3, 0.1, 2.5, { color: WOOD_D, kind: 'wood', bevel: 0.03 });
     planks(g, W, 0.86, 13, 0.1, WOOD).move(0, 0.1, 0.84);
@@ -297,7 +296,7 @@ export function square(ctx: SceneCtx): void {
     g.lathe([[0.16, 0.46], [0.3, 0.52], [0.4, 0.8], [0.43, 0.82], [0.41, 0.85], [0.3, 0.62], [0, 0.58]], { sides: 14, color: IRON, kind: 'metal', word, line: 'normal' });
     for (let i = 0; i < 6; i++) { const a = i * 1.1; g.rod([Math.cos(a) * 0.22, 0.62, Math.sin(a) * 0.22], [Math.cos(a + 2.4) * 0.16, 0.82, Math.sin(a + 2.4) * 0.16], 0.04, { color: Q.barkDeep, kind: 'wood', word }); }
   }).at([P.fire[0], land(P.fire[0], P.fire[2]), P.fire[2]]);
-  board(g.paint({ word: C.moka }));
+  board(g.paint({ word: C.stand }));
   ctx.add(g);
 }
 

@@ -122,7 +122,7 @@ export class Gifts {
     const m = this.m, { ctx } = m, c = m.hand; if (c?.kind !== 'gift' || this.busy) return; const t = this.gifts.find((x) => x.d.who === c.id)!; this.busy = true;
     try {
       if (id !== t.d.who) { await this.wrong(id, t); return; }
-      if (id !== 'noel') { this.release(t); m.called.yes(id as 'chika' | 'taro' | 'tegami'); if (id !== 'tegami') { const q = this.to(t.d.who); void m.flood(id === 'taro' ? C.taro : C.chika, [q[0], q[1] + 0.4, q[2]], { seconds: 1.5, reach: 4 }); } }
+      if (id !== 'noel') { this.release(t); m.called.yes(id as 'chika' | 'taro' | 'tegami'); if (id !== 'tegami') { const q = this.to(t.d.who); const w = id === 'taro' ? C.taro : C.chika; if (!m.ctx.reveal.isOpen(w)) void m.flood(w, [q[0], q[1] + 0.4, q[2]], { seconds: 1.5, reach: 4 }); } }
       m.mark(`gift.${id}`); await ctx.cutscene(async () => { if (id === 'chika') await this.forChika(t); else if (id === 'taro') await this.forTaro(t); else if (id === 'tegami') await this.forFox(t); else await this.forNoel(t); });
       m.g.confirm(t.d.tag.slice(0, -1), `gift.${id}`, { quiet: id === 'tegami' }); if (id !== 'tegami') m.g.confirm('へ', 'tags', { quiet: true });
     } finally { this.busy = false; }

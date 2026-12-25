@@ -53,7 +53,7 @@ export default defineScene({
     const fir = new Fir(ctx); await fir.build(L, letters, m.small); await ctx.breathe();
     const close = new CloseUp(ctx, L), goods = new Goods(ctx); await ctx.breathe();
     const cast = await makeCast(ctx); await ctx.breathe();
-    m.take({ L, letters, fir, close, cast }); const me = gift(); m.her.dress({ hair: me.hair, coat: me.coat }); m.her.badge = true; m.called.build();
+    m.take({ L, letters, fir, close, cast }); const me = gift(); m.her.dress({ hair: me.hair, coat: me.coat }); m.her.badge = true; m.called.build(); if (m.full) m.beside = ctx.light([0, -50, 0], { r: 1.6, color: '#ffb455', word: C.chika });
     // in the order of play: the fox helps with the first puzzle that is open
     const opening = new Opening(m, front); opening.build(); if (!m.full) opening.ring(); await ctx.breathe();
     const gate = new Gate(m, opening); gate.build(); const toy = new Toy(m, opening); toy.build();
@@ -85,7 +85,7 @@ export default defineScene({
     zone([[12.3, -4.9], [16.8, -4.9], [16.8, -9], [12.3, -9]], 'stairs', () => m.is('stairs'));
   },
   async start(ctx) {
-    const h = here.get(ctx)!, { m } = h, night = m.full || m.is('night'); ctx.reveal.set(C.ground, night ? 1 : 0); if (!night) ctx.mood.set(WHITE_AIR); m.L.set(G.sky, 1); m.L.set(G.hut, 1);
+    const h = here.get(ctx)!, { m } = h, night = m.full || m.is('night'); ctx.reveal.set(C.ground, night ? 1 : 0); if (!night) ctx.mood.set(WHITE_AIR); m.L.set(G.sky, 1); m.L.set(G.hut, 1); if (m.full) ctx.reveal.set(C.chika, 1); // (they have come a long way together, and she shines as she did in the yard)
     h.opening.restore(); h.gate.restore(); h.stalls.restore(); h.orders.restore(); h.words.restore(); h.hub.restore(); h.gifts.restore(); h.name.restore();
     if (!m.is('arch')) ctx.cam.cut('arch'); else ctx.cam.cut(m.view);
     const again = m.is('tree') && !m.is('bells'); audio.loop('snow', 0.35); if (m.is('arch')) audio.loop('crowd', m.is('tree') ? 0.55 : 0.3);

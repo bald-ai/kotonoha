@@ -75,7 +75,9 @@ export class Market implements Pack {
   }
   /** Over whom Chika's words stand. At the fuse box they move over the blank screens of the arch: the letters she calls out must stay free. */
   private readonly mouth = new Vector3();
-  update(): void { const c = this.cast.chika.pos, k = this.full || this.is('arch') ? 0 : 1; this.mouth.set(c.x + ASIDE[0] * k, c.y, c.z + ASIDE[1] * k); this.cull(); }
+  /** The light that goes with Chika. */ beside: { move(x: number, y: number, z: number): unknown; power: number } | null = null; private bx = 0; private bz = 0;
+  update(): void { const c = this.cast.chika.pos, b = this.beside; if (b && Math.abs(c.x - this.bx) + Math.abs(c.z - this.bz) > 0.12) { this.bx = c.x; this.bz = c.z; b.move(c.x, c.y + 0.85, c.z + 0.3); }
+    const k = this.full || this.is('arch') ? 0 : 1; this.mouth.set(c.x + ASIDE[0] * k, c.y, c.z + ASIDE[1] * k); this.cull(); }
   /**
    * Whoever is not in the picture is not drawn (the renderer cannot know: their bodies move in the shader), and whoever sits behind the closed arch
    * sleeps. Looked at again when the view moves, when the arch opens, and four times a second.

@@ -10,8 +10,8 @@ import { store } from '../core/store';
 import { fx } from '../fx';
 import type { WrittenSign } from '../game/signs';
 import { Geo, type V3 } from '../kit/geo';
-import { byArch, C, P } from './a3s4.plan';
-import { G, type Lamp } from './a3s4.lamps';
+import { byArch, C, P, STALL_LIGHTS, STALL_WORDS } from './a3s4.plan';
+import { G, STALL_LAMPS, type Lamp } from './a3s4.lamps';
 import type { FolkId } from './a3s4.folk';
 import type { Market } from './a3s4.market';
 import { ROLL } from './a3s4.called';
@@ -227,7 +227,7 @@ export class Hub {
     const m = this.m, { ctx, L } = m; audio.cue('treelight'); audio.sfx('flood'); audio.hush(1, 0.8); audio.layers(6, 6); audio.loop('crowd', 0.6); audio.loop('fire', 0.4);
     for (const c of PLACES) if (!ctx.reveal.isOpen(c)) void ctx.reveal.flood(c, FOOT, { seconds: 3.0, reach: 30 }); void ctx.reveal.flood(C.town, FOOT, { seconds: 5.0, reach: 125 }); void ctx.mood.to({ paper: MOODS.snowNight.paper }, 1.6); void ctx.wait(0.5).then(() => this.fire?.(0.8, 0.7));
     for (const c of LIT) void ctx.reveal.flood(c, FOOT, { seconds: 2.6, reach: 30 }); void ctx.tween(1.6, (k) => { L.on[G.star] = 1.55 - 0.45 * k; L.on[G.tree] = 1.4 - 0.4 * k; L.on[G.ember] = 1.5 - 0.5 * k; });
-    const at: readonly (readonly [number, number])[] = [[G.strStalls, 0.1], [G.strMoka, 0.1], [G.strWords, 0.1], [G.tabA, 0.35], [G.tabC, 0.4], [G.tabB, 0.45], [G.words, 0.5], [G.moka, 0.55], [G.stalls, 0.6], [G.tabD, 0.65], [G.hut, 0.8], [G.box, 1.1], [G.ride, 1.1], [G.arch, 1.0], [G.fire, 0.5]];
+    const at: readonly (readonly [number, number])[] = [[G.strStalls, 0.1], [G.strMoka, 0.1], [G.strWords, 0.1], [G.tabA, 0.35], [G.tabC, 0.4], [G.tabB, 0.45], [G.words, 0.5], [G.moka, 0.55], ...STALL_LAMPS.map((g) => [g, 0.6] as const), [G.tabD, 0.65], [G.hut, 0.8], [G.box, 1.1], [G.ride, 1.1], [G.arch, 1.0], [G.fire, 0.5]];
     for (const [g, t] of at) void ctx.wait(t).then(() => L.fade(g, 1, 0.35)); void ctx.wait(1.0).then(() => L.fade(G.town, 1, 3.6, 'climb'));
     void ctx.wait(0.3).then(() => { for (const l of m.letters.list) if (l.visible && l.ink > 0 && l.word !== 63) void m.glow(l, 1, 0.5); }); L.run[G.ember] = 1;
     CROWD.forEach((id, i) => { const w = m.cast[id]; void ctx.wait(0.25 + (i % 5) * 0.09).then(() => { const a = w.flame; void ctx.tween(0.5, (k) => { w.flame = a + (1.35 - a) * k; }); w.lookAt(null); }); });
@@ -248,12 +248,12 @@ export class Hub {
     if (m.is('to')) { this.sockets[3].ink = 1; this.sockets[3].touch(); }
     if (!m.is('tree')) { if (this.ready) void this.hum(false); return; }
     if (this.kame) { this.kame.visible = true; this.kame.place([KAME[0], 0, KAME[1]], 0.3); this.kame.settle('sit'); }
-    for (const c of [...PLACES, ...LIT, C.town, C.tree]) ctx.reveal.set(c, 1); for (const g of [G.arch, G.stalls, G.moka, G.words, G.tree, G.star, G.hut, G.fire, G.town, G.tabA, G.tabB, G.tabC, G.tabD, G.box, G.ride, G.ember]) L.set(g, 1); m.fir.warm(1, 1); m.lit(m.fir.garland, 1); m.lit(this.sockets, 1);
+    for (const c of [...PLACES, ...LIT, C.town, C.tree]) ctx.reveal.set(c, 1); for (const g of [G.arch, ...STALL_LAMPS, G.moka, G.words, G.tree, G.star, G.hut, G.fire, G.town, G.tabA, G.tabB, G.tabC, G.tabD, G.box, G.ride, G.ember]) L.set(g, 1); m.fir.warm(1, 1); m.lit(m.fir.garland, 1); m.lit(this.sockets, 1);
   }
 }
 /** Where the old camera sits down. */
 const KAME: readonly [number, number] = [0.9, 4.9];
 /** Places that get their colour with the great ring, and lamps that only give light. Chika, the dog and Noel are not among them: they stay white until they have their present. */
-const PLACES = [C.ground, C.arch, C.stalls, C.moka, C.words, C.tabA, C.tabB, C.tabC, C.tabD, C.box, C.ride, C.post, C.seller, C.kids, C.hut, C.gifts, C.stairs, C.switch];
-const LIT = [C.litArch, C.litStalls, C.litMoka, C.litWords, C.litA, C.litB, C.litC, C.litD, C.litTree, C.litChika, C.litHut, C.litBox, C.litFire];
+const PLACES = [C.ground, C.arch, C.stalls, ...STALL_WORDS, C.moka, C.stand, C.giant, C.chika, C.words, C.tabA, C.tabB, C.tabC, C.tabD, C.box, C.ride, C.post, C.seller, C.kids, C.hut, C.gifts, C.stairs, C.switch];
+const LIT = [C.litArch, ...STALL_LIGHTS, C.litMoka, C.litWords, C.litA, C.litB, C.litC, C.litD, C.litTree, C.litChika, C.litHut, C.litBox, C.litFire];
 void byArch;

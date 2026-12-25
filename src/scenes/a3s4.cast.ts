@@ -7,7 +7,7 @@ import { LanternOne, LOOKS, type FolkId, type LanternLook } from './a3s4.folk';
 import { MOKA, onMoka, onWords, WORDSTALL } from './a3s4.town';
 
 export type Cast = Record<FolkId, LanternOne>;
-const WORD: Record<FolkId, number> = { chika: C.chika, noel: C.noel, moka: C.moka, seller: C.seller, kidA: C.kids, kidB: C.kids, kidC: C.kids, she: C.tabA, he: C.tabA, big: C.tabC, girl: C.words, boy: C.words, taro: C.taro, snowman: C.tabD };
+const WORD: Record<FolkId, number> = { chika: C.chika, noel: C.noel, moka: C.stand, seller: C.seller, kidA: C.kids, kidB: C.kids, kidC: C.kids, she: C.tabA, he: C.tabA, big: C.tabC, girl: C.words, boy: C.words, taro: C.taro, snowman: C.tabD };
 export const on = (x: number, z: number): V3 => [x, land(x, z), z];
 /** Where people belong: position and the way they look. */
 export const HOME: Record<FolkId, { at: V3; yaw: number; pose: Parameters<LanternOne['settle']>[0] }> = {

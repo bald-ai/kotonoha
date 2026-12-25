@@ -15,8 +15,8 @@ import { ink } from '../ink/app';
 import type { InkGlyphs } from '../ink';
 import { circle, Geo, rect, type V2, type V3 } from '../kit/geo';
 import { toRomaji, verticalForm } from '../lang';
-import { C, P } from './a3s4.plan';
-import { G, type Lamp } from './a3s4.lamps';
+import { C, P, STALL_LIGHTS } from './a3s4.plan';
+import { G, STALL_LAMPS, type Lamp } from './a3s4.lamps';
 import type { Goods, Item } from './a3s4.goods';
 import type { FolkId } from './a3s4.folk';
 import type { Gifts } from './a3s4.gifts';
@@ -330,6 +330,6 @@ const OWNER: Partial<Record<string, FolkId>> = { ノエル: 'noel', モカ: 'mok
 /** Signs that share a beat with the one before them. */
 const SMALL = 'ァィゥェォャュョヮ';
 /** Groups that sink low when it gets quiet, and pools of light that go out with them. */
-const SHINING = [G.strStalls, G.strMoka, G.strWords, G.arch, G.stalls, G.moka, G.words, G.tree, G.hut, G.fire, G.town, G.tabA, G.tabB, G.tabC, G.tabD, G.box, G.ride, G.ember];
-const POOLS = [C.litArch, C.litStalls, C.litMoka, C.litWords, C.litA, C.litB, C.litC, C.litD, C.litTree, C.litHut, C.litBox, C.litFire];
+const SHINING = [G.strStalls, G.strMoka, G.strWords, G.arch, ...STALL_LAMPS, G.moka, G.words, G.tree, G.hut, G.fire, G.town, G.tabA, G.tabB, G.tabC, G.tabD, G.box, G.ride, G.ember];
+const POOLS = [C.litArch, ...STALL_LIGHTS, C.litMoka, C.litWords, C.litA, C.litB, C.litC, C.litD, C.litTree, C.litHut, C.litBox, C.litFire];
 void CH; type _Unused = Item; void (0 as unknown as _Unused);

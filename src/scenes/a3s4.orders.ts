@@ -49,9 +49,9 @@ export class Orders {
     // ── the shelf: three rows, three sizes. What stands there never runs out
     const kinds: Good[] = ['coffee', 'cocoa', 'soup'], sizes: Size[] = ['大', '中', '小'];
     const near = (): boolean => m.is('arch') && !this.busy && this.close;
-    kinds.forEach((kind, r) => sizes.forEach((size, c) => { const at = onMoka([MOKA.shelfX[c], MOKA.shelfY[r], MOKA.shelfZ + 0.02]); this.goods.add(kind, at, { size: SCALE[size], word: C.moka, yaw: P.mokaYaw + 0.4 }); this.pick(`${kind}${'LMS'[c]}`, { kind, size }, [at[0], at[1] + 0.16, at[2]], 0.24, near); }));
+    kinds.forEach((kind, r) => sizes.forEach((size, c) => { const at = onMoka([MOKA.shelfX[c], MOKA.shelfY[r], MOKA.shelfZ + 0.02]); this.goods.add(kind, at, { size: SCALE[size], word: C.stand, yaw: P.mokaYaw + 0.4 }); this.pick(`${kind}${'LMS'[c]}`, { kind, size }, [at[0], at[1] + 0.16, at[2]], 0.24, near); }));
     for (const [kind, p, n] of [['cake', MOKA.cake, 1], ['toast', MOKA.toast, 3], ['ice', MOKA.ice, 1]] as const) {
-      for (let i = 0; i < n; i++) { const q = onMoka([p[0] + (n > 1 ? (i - 1) * 0.16 : 0), p[1] + (kind === 'ice' ? 0.53 : kind === 'cake' ? 0.06 : 0.10) + i * 0.02, p[2]]); this.goods.add(kind, q, { size: kind === 'ice' ? 0.9 : 1, word: C.moka, yaw: P.mokaYaw + i * 0.5, lean: kind === 'ice' ? -0.2 : 0 }); }
+      for (let i = 0; i < n; i++) { const q = onMoka([p[0] + (n > 1 ? (i - 1) * 0.16 : 0), p[1] + (kind === 'ice' ? 0.53 : kind === 'cake' ? 0.06 : 0.10) + i * 0.02, p[2]]); this.goods.add(kind, q, { size: kind === 'ice' ? 0.9 : 1, word: C.stand, yaw: P.mokaYaw + i * 0.5, lean: kind === 'ice' ? -0.2 : 0 }); }
       const at = onMoka([p[0], p[1] + 0.25, p[2]]); this.pick(kind, { kind }, at, 0.32, near);
     }
     // the marks above the columns, in gold
@@ -66,7 +66,7 @@ export class Orders {
     });
     // banner, and the flag that is written downwards: here the long mark stands upright
     g.sign({ id: 'banner', text: 'サムイ？ コーヒー、ノム？', at: onMoka([MOKA.banner[0], MOKA.banner[1], MOKA.banner[2]]), size: 0.29, yaw: P.mokaYaw, style: 'paint', color: '#fff6e0', notice: 8 });
-    const flag = m.small, F: V3 = [-3.72, 0, 1.25]; flag.paint({ word: C.moka }); flag.group(() => { flag.rod([0, 0, 0], [0, 3.1, 0], 0.03, { color: '#5c3b2a', kind: 'wood' }); flag.rod([0, 3.0, 0], [0.56, 3.0, 0], 0.02, { color: '#5c3b2a', kind: 'wood' }); flag.sheet(4, 12, (u, v) => [0.04 + u * 0.48, 2.96 - v * 1.9, Math.sin(v * 5 + u) * 0.02], { color: '#43150f', kind: 'matte', double: true, line: 'bold' }); }).rotY(P.mokaYaw).at(onMoka(F));
+    const flag = m.small, F: V3 = [-3.72, 0, 1.25]; flag.paint({ word: C.stand }); flag.group(() => { flag.rod([0, 0, 0], [0, 3.1, 0], 0.03, { color: '#5c3b2a', kind: 'wood' }); flag.rod([0, 3.0, 0], [0.56, 3.0, 0], 0.02, { color: '#5c3b2a', kind: 'wood' }); flag.sheet(4, 12, (u, v) => [0.04 + u * 0.48, 2.96 - v * 1.9, Math.sin(v * 5 + u) * 0.02], { color: '#43150f', kind: 'matte', double: true, line: 'bold' }); }).rotY(P.mokaYaw).at(onMoka(F));
     g.sign({ id: 'flag', text: 'コーヒー', at: onMoka([F[0] + 0.28, 2.05, F[2] + 0.05]), size: 0.4, yaw: P.mokaYaw, vertical: true, advance: 1.08, style: 'paint', color: '#fff6e0', notice: 8 });
 
     // ── wrong things on the tables, and the tables themselves
@@ -123,7 +123,7 @@ export class Orders {
   // ───────────────────────────────────────── Moka
 
   private async arrive(): Promise<void> {
-    const m = this.m, { ctx } = m; if (m.is('moka.met')) return; m.mark('moka.met');
+    const m = this.m, { ctx } = m; if (m.is('moka.met')) return; m.mark('moka.met'); void m.flood(C.stand, onMoka([1, 1.6, 0.3]), { seconds: 2.0, reach: 9 }); m.lamp(C.litMoka, true, onMoka([0, 1.8, 0.5])); this.lanterns(); // he wakes, and his kitchen with him
     if (m.street) { await ctx.cutscene(async () => { const mo = m.cast.moka; await ctx.wait(0.6); mo.lookAt(m.her); mo.settle('peer'); mo.shut = 0; await ctx.wait(0.7); void mo.play('laugh'); audio.sfx('fire', { gain: 0.3 }); await m.say('moka', 'コーヒー！', { act: 'wave', hold: 1.0 }); m.g.saw('コーヒー', 'mokasays'); void m.her.play('bow'); await ctx.wait(1.2); mo.lookAt(null); mo.settle('lean'); }); this.met = true; m.g.progress(); return; } // they know each other from the lamp street: his last cup was there
     await ctx.cutscene(async () => { // he sees her shiver and gives her his last cup; then he tries to read the envelope, and falls asleep over it
       const mo = m.cast.moka, h = HOME.moka; await ctx.wait(0.7); void m.her.play('shiver'); audio.sfx('snore'); await ctx.wait(1.3); mo.settle('peer'); mo.shut = 0; await m.say('moka', 'サムイ？ コーヒー、ノム？', { hold: 1.0 }); m.g.saw('コーヒー', 'mokasays');
@@ -167,7 +167,7 @@ export class Orders {
     const m = this.m, { ctx } = m, i = ROWS.findIndex((r) => r.table === t), at: V3 = [P[t][0], 1, P[t][2]], who = WHO[t].map((w) => m.cast[w]);
     for (const it of items) { this.moving.delete(it); it.word = TAB[t].word; it.touch(); } for (const o of this.onTable[t]) this.goods.free(o); this.onTable[t] = items; this.tray.length = 0; this.clear();
     who.forEach((w, k) => { void ctx.wait(k * 0.12).then(() => w.play(t === 'C' ? 'eat' : t === 'D' ? 'jump' : 'drink')); }); await ctx.wait(0.9);
-    m.mark(`order.${t}`); m.g.confirm([...ROWS[i].words], `table.${t}`, { at });
+    m.mark(`order.${t}`); this.lanterns(); m.g.confirm([...ROWS[i].words], `table.${t}`, { at });
     m.lamp(TAB[t].lit, true, at); audio.sfx('fire', { gain: 0.6 }); void m.flood(TAB[t].word, at, { seconds: 2.2, reach: 6 }); if (t === 'B') void m.flood(C.kids, at, { seconds: 1.8, reach: 6 }); audio.cue('word');
     for (const w of who) { w.flame = 1.15; } if (t === 'D') { const hat = items[0]; void hat.hop([at[0] + 0.1, 1.42 + land(at[0], at[2]), at[2] - 0.78], 0.7, 0.4); void who[0].play('jump'); }
     await ctx.wait(0.6); void ctx.tween(0.7, (k) => this.rowOn[i].opacity(1 - 0.72 * k));
@@ -207,7 +207,9 @@ export class Orders {
   private lean(): void { const b = this.m.cast.big, p = this.m.her.pos, near = p.z < P.C[2] - 0.6 && p.z > P.C[2] - 6.5 && Math.abs(p.x - P.C[0]) < 1.5; b.g.hips.rz = 0; const t = near ? (p.x < P.C[0] ? -0.42 : 0.42) : 0; this.tilt += (t - this.tilt) * 0.08; b.body.j.hips.rz = this.tilt; }
   private tilt = 0;
 
-  private finish(): void { const m = this.m; if (m.is('orders')) return; m.mark('orders'); void (async () => { m.lamp(C.litMoka, true, onMoka([0, 1.8, 0.5])); m.L.set(G.moka, 1); void m.flood(C.moka, onMoka([0, 1, 0]), { seconds: 2.6, reach: 9 }); void m.give('三', onMoka([0, 1, 0]), { seconds: 2.4, reach: 8 }); void m.say('moka', 'コーヒー、ヨシ…', { act: 'yawn', hold: 0.8 }); this.strung?.(1); })(); }
+  /** One lantern under his eaves for waking him, and one more for every table that has what it wanted. */
+  private lanterns(): void { const { L } = this.m, k = (['A', 'B', 'C'] as const).filter((t) => this.ok(t)).length; L.on[G.moka] = 1; L.run[G.moka] = [0.3, 0.6, 0.8, 1][k]; }
+  private finish(): void { const m = this.m; if (m.is('orders')) return; m.mark('orders'); void (async () => { if (!m.ctx.reveal.isOpen(C.stand)) { m.lamp(C.litMoka, true, onMoka([0, 1.8, 0.5])); void m.flood(C.stand, onMoka([0, 1, 0]), { seconds: 2.6, reach: 9 }); } m.L.set(G.moka, 1); void m.give('三', onMoka([0, 1, 0]), { seconds: 2.4, reach: 8 }); void m.say('moka', 'コーヒー、ヨシ…', { act: 'yawn', hold: 0.8 }); this.strung?.(1); })(); }
   strung: ((n: 0 | 1 | 2) => void) | null = null;
   /** The third help: the shelf hands out what the next open row asks for. */
   private async helpOut(): Promise<void> { const t = this.next(), m = this.m; if (!t) return; const want = ROWS.find((r) => r.table === t)!.want, have = this.count();
@@ -215,13 +217,13 @@ export class Orders {
     if (this.tray.length) this.empty(); await m.goTo(this.stand); for (const [k, n] of Object.entries(want)) for (let i = 0; i < n; i++) { const size = /[大中小]/.exec(k)?.[0] as Size | undefined, kind = k.replace(/[大中小]/, '') as Good; this.take({ kind, ...(size ? { size } : {}) }, onMoka([-0.7, 1.7, -0.5])); await m.ctx.wait(0.35); } }
 
   restore(): void {
-    const m = this.m; this.met = m.is('moka.met');
+    const m = this.m; this.met = m.is('moka.met'); if (this.met) { m.ctx.reveal.set(C.stand, 1); m.lamp(C.litMoka, true); this.lanterns(); }
     for (const t of ['A', 'B', 'C', 'D'] as Table[]) if (this.ok(t)) {
       const i = ROWS.findIndex((r) => r.table === t); this.rowOn[i].opacity(0.28); m.ctx.reveal.set(TAB[t].word, 1); if (t === 'B') m.ctx.reveal.set(C.kids, 1); m.lamp(TAB[t].lit, true);
       for (const o of this.onTable[t]) this.goods.free(o); const l: Item[] = []; const w = ROWS[i].want, n = Object.values(w).reduce((a, b) => a + b, 0); let j = 0;
       for (const [k, c] of Object.entries(w)) for (let q = 0; q < c; q++) { const size = /[大中小]/.exec(k)?.[0] as Size | undefined; l.push(this.goods.add(k.replace(/[大中小]/, '') as Good, t === 'D' ? [P.D[0] + 0.1, 1.42 + land(P.D[0], P.D[2]), P.D[2] - 0.78] : this.spot(t, j, n), { size: size ? SCALE[size] : 1, word: TAB[t].word })); j++; } this.onTable[t] = l;
     }
-    if (this.done) { m.ctx.reveal.set(C.moka, 1); m.lamp(C.litMoka, true); m.L.set(G.moka, 1); }
+    if (this.done) { m.ctx.reveal.set(C.moka, 1); m.ctx.reveal.set(C.stand, 1); m.lamp(C.litMoka, true); m.L.set(G.moka, 1); }
   }
 }
 const good3 = (o: Orders): boolean => (['A', 'B', 'C'] as const).every((t) => o.m.is(`order.${t}`));
