@@ -56,8 +56,8 @@ export const RING = { x: 41, y: 10.6, z: -103.4, rx: 6.3, rz: 4.52 } as const;
 export const TOP = { x: -1500, y: 0, z: 0 } as const;
 
 export const shots: { main: Shot } & Record<string, Shot> = {
-  main: { look: [1.4, 0.94, 0], yaw: 0, pitch: 14, fov: 24, frame: [21.4, 12.04], tall: { look: [2.6, 1.5, 0], frame: [12, 18] } },
-  joint: { look: [2.0, 0.4, 5], yaw: 0, pitch: 12, fov: 24, frame: [9.6, 5.4], tall: { frame: [6.4, 9] } },
+  main: { look: [1.4, 0.94, 0], yaw: 0, pitch: 14, fov: 24, frame: [21.4, 12.04], /* upright: from the engine to the lever car, the platform below, and the rest is stars */ tall: { look: [3.3, 17.4, 0], frame: [21, 30] } },
+  joint: { look: [2.0, 0.4, 5], yaw: 0, pitch: 12, fov: 24, frame: [9.6, 5.4], tall: { look: [2.0, 3.7, 5], frame: [6.4, 9] } },
   shed: { look: [-5.7, 2.62, -2.6], yaw: 0, pitch: 10, fov: 24, frame: [10.4, 5.85], tall: { frame: [6.6, 10] } },
   signal: { look: [-2.1, 3.0, -5.6], yaw: 0, pitch: 11, fov: 24, frame: [8.4, 4.72], tall: { frame: [5.6, 8.4] } },
   head: { look: [-21, 0.6, 5], yaw: -8, pitch: 7, fov: 24, frame: [16, 9], tall: { frame: [10, 15] } },
@@ -70,8 +70,8 @@ export const shots: { main: Shot } & Record<string, Shot> = {
   word: { look: [2.0, 0.6, 5], yaw: 0, pitch: 9, fov: 24, frame: [10.6, 6], tall: { frame: [7, 10] } },
   ring: { look: [41, 13.1, -100], yaw: 0, pitch: 5, fov: 24, frame: [21.4, 12.04], tall: { frame: [13, 20] } },
   crest: { look: [36.5, 8.6, -103], yaw: 0, pitch: 3, fov: 24, frame: [42, 23.6], tall: { frame: [26, 40] } },
-  words: { look: [2.3, 5.05, -8], yaw: 0, pitch: 1, fov: 24, frame: [15.6, 8.8], tall: { frame: [13.5, 21] } },
-  top: { look: [-1498.6, 2.7, 0], yaw: 0, pitch: 8, fov: 24, frame: [18.5, 10.4], follow: 1, dead: [0.5, 9], limit: [-1507, -9, -1498.6, 9], tall: { frame: [11, 17] } },
+  words: { look: [2.3, 5.05, -8], yaw: 0, pitch: 1, fov: 24, frame: [15.6, 8.8], tall: { look: [2.3, 9.2, -8], frame: [13.5, 21] } },
+  top: { look: [-1498.6, 2.7, 0], yaw: 0, pitch: 8, fov: 24, frame: [18.5, 10.4], follow: 1, dead: [0.5, 9], limit: [-1507, -9, -1498.6, 9], tall: { look: [-1498.6, 7.6, 0], frame: [11, 17] } },
   end: { look: [-1498.0, 1.5, 0], yaw: 0, pitch: 9, fov: 24, frame: [12, 6.75], tall: { frame: [8, 12] } },
 };
 export const spawns = { start: { at: [6.75, P.platform.y, 7.3] as V3, yaw: 180 } };

@@ -29,6 +29,9 @@ use heap
 use heap
 use heap
 until far
+wait 14
+use deer
+until ring
 walk -1490.9,3.2
 wait 8
 expect left
