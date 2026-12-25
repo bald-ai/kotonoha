@@ -612,5 +612,5 @@ export class Play {
   /** The land has its colour since she grew. The engine sets the ground back to nearly blank after build() (restoreWords), so whoever comes back gets it here. */
   ground(): void { if (this.seen('night')) this.ctx.reveal.set(0, 1); }
   /** Is she where the state says she is? (A save from another moment, an entrance that belongs to another size.) */
-  lost(): boolean { const s = this.s, y = this.ctx.player.pos.y; if ((s.at === 'top') !== y > 15) return true; if (s.at === 'top') return false; const l = this.local(); return (l[0] < riverX(l[1]) ? 'west' : 'east') !== s.at || (small(s) && (Math.abs(l[0] + 9.8) > 3.4 || Math.abs(l[1] - 2.6) > 1.9)); }
+  lost(): boolean { const s = this.s, y = this.ctx.player.pos.y; if ((s.at === 'top') !== y > 15) return true; if (s.at === 'top') return false; const l = this.local(); return (l[0] < riverX(l[1]) ? 'west' : 'east') !== s.at || (!small(s) && s.at === 'west' && l[0] < -13.3) /* closed while she was growing: the word is saved, and her place is still the one of the big world, out of the picture (tools/states.mjs) */ || (small(s) && (Math.abs(l[0] + 9.8) > 3.4 || Math.abs(l[1] - 2.6) > 1.9)); }
 }
