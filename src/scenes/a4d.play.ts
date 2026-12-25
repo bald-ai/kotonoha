@@ -14,7 +14,7 @@ import { Band, BAR, VERBS, type VerbId } from './a4d.band';
 import type { Guests } from './a4d.guests';
 import type { Kettle } from './a4d.kettle';
 import type { Place } from './a4d.place';
-import { BACK, C, DECK, EXIT, GAP, GUIDE, HER, HOUSE, KETTLE, LEDGE, PARASOL, SHOTS, SPRING, stair, STEM_SHOT, TABLE, TILL, type ShotId, type StemId } from './a4d.plan';
+import { BACK, C, DECK, EXIT, GAP, GUIDE, HER, HOUSE, KETTLE, LEDGE, PARASOL, SECOND, SHOTS, SPRING, stair, STEM_SHOT, TABLE, TILL, type ShotId, type StemId } from './a4d.plan';
 import { advice, begin, bridge, FACTS, stems, tails, turn, type Fact, type How, type State } from './a4d.rules';
 import type { Sky } from './a4d.sky';
 import type { Steam } from './a4d.steam';
@@ -70,7 +70,7 @@ export class Play {
     if ((this.lost += dt) < 0.7) return; this.lost = 0; const x = h.pos.x; void this.view(x > 3 ? (this.shot === 'gap' ? 'main' : 'gap') : x < -2 ? (this.shot === 'house' ? 'main' : 'house') : 'main', 1.2);
   }
   /** She comes to the till by herself: nobody waits for her. */
-  private come(): void { const h = this.her; if (this.s.here || this.far || this.sitting || h.walking || Math.hypot(h.pos.x - HER[0], h.pos.z - HER[2]) < 1.0) return; void h.walkTo(HER, { face: [TILL.at[0] + 1.6, TILL.at[2] - 0.9] }); }
+  private come(): void { const h = this.her; if (this.s.here || this.till.near || this.far || this.sitting || h.walking || Math.hypot(h.pos.x - HER[0], h.pos.z - HER[2]) < 1.0) return; void h.walkTo(HER, { face: [TILL.at[0] + 1.6, TILL.at[2] - 0.9] }); }
 
   /** The bell has rung. */
   private ring(stem: StemId, tail: Tail): void {
@@ -172,7 +172,7 @@ export class Play {
   private sitting = false; /** The shadows turn while somebody is on his way. */ private turned = 0;
   private shade(): void { const j = this.verbs.journey; if (Math.abs(j - this.turned) < 0.018) return; this.turned = j; this.mix.sunYaw = 175.8 - 34 * this.turned; this.ctx.mood.set(this.mix); }
   /** Her place is the one with the red cushion. */
-  sit(on: boolean): void { this.sitting = on; if (store.get('a4d.sit') !== on) store.set('a4d.sit', on); if (!on) return; const h = this.her; h.stop(); h.place([TABLE.out[0], DECK.y + 0.11, TABLE.out[2] + 0.98], Math.PI); h.settle('sit'); }
+  sit(on: boolean): void { this.sitting = on; if (store.get('a4d.sit') !== on) store.set('a4d.sit', on); if (!on) return; const h = this.her; h.stop(); h.place([TABLE.out[0], DECK.y + 0.11, TABLE.out[2] + 0.98], 2.62); h.settle('sit'); }
   /** The third wheel swings out, and the wheels carry other words: the table is an instrument now. */
   async play(on: boolean, live = true): Promise<void> {
     const t = this.till; if (on === this.toy && live) return; this.toy = on; t.toy = true; t.lower(); if (on) { this.back(live); this.guests.jam(); t.guests = this.band.players.map((p) => p.who); t.verbs = [...VERBS]; t.tails = [...tails(this.s)]; t.lay('utai', 'ます'); } else { t.verbs = []; t.guests = []; t.stems = stems(this.s); t.lay('nomi', 'ましょう'); }
@@ -228,7 +228,7 @@ export class Play {
   }
   /** Which cups steam. 0..14 the table, 15 the kettle, 16 the smoke hole. */
   private smoke(dt: number): void {
-    const { s, steam } = this, h = s.how, hot = h.waki !== 'not' && h.waki !== 'held', out = h.hakobi === 'done' || h.hakobi === 'both', full = this.guests.shown && hot && h.nomi !== 'done'; for (let i = 0; i < 15; i++) steam.set(i, out && hot && (full || (!this.guests.shown && (i === 14 ? h.nomi === 'now' || h.nomi === 'both' : i === 4 && h.nomi === 'both'))) ? 1 : 0);
+    const { s, steam } = this, h = s.how, hot = h.waki !== 'not' && h.waki !== 'held', out = h.hakobi === 'done' || h.hakobi === 'both', full = this.guests.shown && hot && h.nomi !== 'done'; for (let i = 0; i < 15; i++) steam.set(i, out && hot && (full || (!this.guests.shown && (i === 14 ? h.nomi === 'now' || h.nomi === 'both' : i === SECOND && h.nomi === 'both'))) ? 1 : 0);
     steam.set(15, h.waki === 'done' ? 1 : h.waki === 'now' && this.kettle.boil > 0.1 ? 0.35 : 0); steam.set(16, h.waki === 'done' ? 0.8 : h.waki === 'now' ? 0.3 : 0); for (let i = 0; i < 15; i++) steam.up[i] = this.verbs.lifted[i]; steam.sun.w = 0.35 + 0.65 * this.hour; steam.update(dt);
   }
   /** For pictures and films: as if she had done all this. pose('open,hung,over', { ake: 'done' }) */
@@ -237,7 +237,7 @@ export class Play {
   first(): void { this.ctx.cam.cut(this.g.is('card') ? this.shot : 'vista'); if (store.get('a4d.sit') === true || (this.shot === 'wall' && this.her.pos.z > 3)) this.sit(true); }
   async arriveHere(): Promise<void> { const { ctx, g } = this; if (g.is('card')) return; g.mark('card'); void this.her.walkTo([3.9, 0, 7.2], { face: [0, 0, -1] }); await g.card(); void g.tell('d4.arrive'); await ctx.cam.play('main', 4.2, ease.inOut); this.shot = 'main'; g.nudge('nud.till', { draw: 'click', at: [TILL.at[0] + TILL.tail, TILL.cy + 0.3, TILL.at[2] + 0.6], until: () => this.till.touched, after: 2 }); }
 }
-/** Where one sees what a verb does. When everybody is here, tea and rest are seen from near. */
-const shotOf = (s: State, stem: StemId): ShotId => (s.here && (stem === 'nomi' || stem === 'yasumi') ? 'wall' : STEM_SHOT[stem]);
+/** Where one sees what a verb does. Tea and rest are seen from near: the same picture, first with her alone at a table for fifteen, and then with everybody. */
+const shotOf = (s: State, stem: StemId): ShotId => (s.out && (stem === 'nomi' || stem === 'yasumi') ? 'wall' : STEM_SHOT[stem]);
 const LIGHT = [[0.96, 0.84, 0.82], [1.0, 0.955, 0.87]], SHADE = [[0.64, 0.65, 0.85], [0.79, 0.765, 0.93]], FOG = [[0.93, 0.82, 0.82], [1.0, 0.92, 0.80]];
 export { SHOTS };

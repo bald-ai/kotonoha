@@ -13,7 +13,7 @@ import { became } from './a4d.air';
 import type { Kettle } from './a4d.kettle';
 import type { Guests } from './a4d.guests';
 import type { Place } from './a4d.place';
-import { BENDS, CUPS, DECK, HOUSE, KETTLE, stair, STONES, TABLE, type StemId } from './a4d.plan';
+import { BENDS, CUPS, DECK, HOUSE, KETTLE, SECOND, stair, STONES, TABLE, type StemId } from './a4d.plan';
 import type { How, State } from './a4d.rules';
 
 const m4 = new Matrix4(), q = new Quaternion(), e = new Euler(0, 0, 0, 'YXZ'), v = new Vector3(), sc = new Vector3(), o3: [number, number, number] = [0, 0, 0];
@@ -47,7 +47,7 @@ export class Verbs {
   // ─────────────────────────────────────────────────────────────── the kettle
 
   /** Where it is when nobody needs it. */
-  spot(): V3 { const s = this.s; return s.here ? KETTLE.seat : s.out ? KETTLE.table : s.over && s.open ? KETTLE.fire : KETTLE.start; }
+  spot(): V3 { const s = this.s; return s.here || s.out ? KETTLE.seat : s.over && s.open ? KETTLE.fire : KETTLE.start; }
   /** Sends it somewhere. false = something else came between. */
   private async send(to: V3, yaw: number, live = true): Promise<boolean> {
     const mine = ++this.errand, k = this.kettle; k.low = to === KETTLE.fire ? 0 : 1; if (!live) { k.nav = null; k.place(to, yaw); return true; }
@@ -164,8 +164,8 @@ export class Verbs {
   cup(i: number): void {
     this.cupAt(i, o3); const G = this.guests, up = G?.turned(i) ?? true, l = G?.raised(i) ?? 0, h = this.her.pos;
     if (i === 14) { const k = Math.max(this.mine, l); if (k > 0 && Math.abs(h.x - TABLE.out[0]) < 1.2 && Math.abs(h.z - TABLE.out[2] - 1) < 0.9) { // (when she is not at the table it stays where it is)
-        o3[0] = lerp(o3[0], h.x, k); o3[1] = lerp(o3[1], h.y + (l > this.mine ? 0.86 : 0.47), k) + Math.sin(k * Math.PI) * 0.06; o3[2] = lerp(o3[2], h.z - 0.27, k); } }
-    else { if (i === 4 && this.slide > 0 && this.slide < 1) { const k = 1 - ease.out(this.slide); o3[0] += (this.seatOf(14) - o3[0]) * k; o3[2] += 0.42 * k; } o3[1] += l * 0.52; o3[2] -= l * (G?.seatZ(i) ?? 0) * 0.35; }
+        o3[0] = lerp(o3[0], h.x + Math.sin(this.her.yaw) * 0.27, k); o3[1] = lerp(o3[1], h.y + (l > this.mine ? 0.86 : 0.47), k) + Math.sin(k * Math.PI) * 0.06; o3[2] = lerp(o3[2], h.z + Math.cos(this.her.yaw) * 0.27, k); } }
+    else { if (i === SECOND && this.slide > 0 && this.slide < 1) { const k = 1 - ease.out(this.slide); o3[0] += (this.seatOf(14) - o3[0]) * k; o3[2] += 0.42 * k; } o3[1] += l * 0.52; o3[2] -= l * (G?.seatZ(i) ?? 0) * 0.35; }
     if (i < 15) this.lifted[i] = o3[1] - TABLE.out[1] - TABLE.h; o3[1] += this.hop * (0.5 + 0.5 * ((i * 7) % 5) / 4); put(this.p.cups, i, o3[0], o3[1] + (up ? 0.125 * CUP : 0), o3[2], up ? Math.PI : 0, i, 0, CUP);
   }
   /** How high every cup is over the table, for its steam. */ readonly lifted = new Float32Array(15);
@@ -205,7 +205,7 @@ export class Verbs {
     kettle.settle(now === 'not' || now === 'held' ? 'sad' : 'hope'); if (!(await this.seat()) || !on()) return;
     if (now === 'now' && (this.how.waki === 'not' || this.how.waki === 'held')) { // the flag at the door has been right all the time
       act('warm'); this.lips = 1; await ctx.wait(1.5); if (!on()) return; this.sfx('knock', 0, 0.6, 5); await ctx.wait(0.9); if (!on()) return; this.lips = 0; act('shake'); audio.cue('secret'); this.g.confirm('氷', 'cup', { quiet: true }); void this.g.tell('d4.ice'); return; }
-    if (now === 'now') while (on()) { act('warm'); this.lips = 1; await ctx.wait(0.7); if (!on()) return; this.sfx('bubble', 0, 0.4, 4); await ctx.wait(2.0); if (!on()) return; this.lips = 0; her.relax(); act('delight'); await ctx.wait(0.6); if (!on()) return; void kettle.play('yes'); await ctx.wait(7.5); }
+    if (now === 'now') while (on()) { act('warm'); this.lips = 1; await ctx.wait(0.7); if (!on()) return; this.sfx('bubble', 0, 0.4, 4); await ctx.wait(2.0); if (!on()) return; this.lips = 0; her.relax(); her.lookAt(kettle); act('delight'); await ctx.wait(0.6); if (!on()) return; void kettle.play('yes'); await ctx.wait(2.6); her.lookAt(null); await ctx.wait(4.9); }
     else if (now === 'done') { this.sfx('tok', 0, 0.4, 4); act('nod'); } else if (now === 'not') act('shake'); else if (now === 'both') { her.lookAt([TABLE.out[0], 0.9, TABLE.out[2] - 0.8]); await ctx.wait(3); her.lookAt(null); }
   }
   /** The second cup, on its way to the other side of the table. */ slide = 0;
@@ -225,5 +225,5 @@ export class Verbs {
   }
   /** How long he has been on his way, 0..1: the shadows turn with it. */ get journey(): number { return this.how.ki === 'now' ? clamp((this.at - 2.3) / 9.7, 0, 1) : 0; }
 
-  update(dt: number): void { if (dt <= 0) return; this.fidget(dt); if (this.p.bird.visible) { const t = this.ctx.time; this.p.bird.rotation.z = Math.sin(t * 0.7) * 0.05; } this.tickAke(dt); this.tickOchi(dt); this.tickWaki(dt); this.tickHakobi(dt); this.tickKi(dt); if (this.hop > 0) { this.hop = Math.max(0, this.hop - dt * 0.16); this.cups(); } else if (this.guests.lifting) this.cups(); if (this.slide > 0 && this.slide < 1) { this.slide = Math.min(1, this.slide + dt / 1.4); this.cup(4); } if (this.mine !== this.lips) { const d = this.lips - this.mine; this.mine = Math.abs(d) < 0.01 ? this.lips : this.mine + d * Math.min(1, dt * 4.5); this.cup(14); } }
+  update(dt: number): void { if (dt <= 0) return; this.fidget(dt); if (this.p.bird.visible) { const t = this.ctx.time; this.p.bird.rotation.z = Math.sin(t * 0.7) * 0.05; } this.tickAke(dt); this.tickOchi(dt); this.tickWaki(dt); this.tickHakobi(dt); this.tickKi(dt); if (this.hop > 0) { this.hop = Math.max(0, this.hop - dt * 0.16); this.cups(); } else if (this.guests.lifting) this.cups(); if (this.slide > 0 && this.slide < 1) { this.slide = Math.min(1, this.slide + dt / 1.4); this.cup(SECOND); } if (this.mine !== this.lips) { const d = this.lips - this.mine; this.mine = Math.abs(d) < 0.01 ? this.lips : this.mine + d * Math.min(1, dt * 4.5); this.cup(14); } }
 }

@@ -11,7 +11,7 @@ import type { V3 } from '../kit/geo';
 import { Guard } from './a1s3.guard';
 import { Tanuki } from './a2d.tanuki';
 import type { Kettle } from './a4d.kettle';
-import { C, CUPS, DECK, TABLE } from './a4d.plan';
+import { C, CUPS, DECK, SECOND, TABLE } from './a4d.plan';
 import type { How } from './a4d.rules';
 
 /** What everybody can do at a table, whatever kind of body they have. */
@@ -56,7 +56,7 @@ export class Guests {
   seatZ(i: number): number { return i < 9 ? -0.27 : i === 9 ? -0.12 : i === 11 ? 0.17 : i === 10 || i === 12 ? 0.22 : 0.27; }
   turned(i: number): boolean { return !this.up[i]; }
   /** Nobody is here yet: her cup, and perhaps a second one. */
-  alone(how: How): void { if (this.shown) return; this.up.fill(false); this.up[14] = how !== 'rest'; this.up[4] = how === 'both'; }
+  alone(how: How): void { if (this.shown) return; this.up.fill(false); this.up[14] = how !== 'rest'; this.up[SECOND] = how === 'both'; }
   deed(s: Seated, d: Deed, forGood = false): void { const a = s.acts[d]; if (!a) return; if (forGood) { s.body.relax(); s.body.settle(a); } else void s.body.play(a); }
   perform(s: Seated, d: Deed, speed: number, times = 1): void { const a = s.acts[d]; if (a) void s.body.play(a, { speed, times }); }
   /** In the toy nobody falls asleep by himself. */ jam(): void { this.mood = 'awake'; this.tea = 'rest'; this.all('sit'); }

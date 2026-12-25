@@ -52,6 +52,8 @@ export const RIDGE: V3 = [16.6, -9, -45];
 export const BENDS = 14;
 /** Fifteen cups. */
 export const CUPS = 15;
+/** The second cup slides to this seat: beside her in the picture, not behind her. */
+export const SECOND = 5;
 
 const eye: V3 = [0.5, 3.65, 18.6];
 const from = (yaw: number, pitch: number, fov: number, o: Partial<Shot> = {}, at: V3 = eye): Shot => {
