@@ -12,10 +12,14 @@ not.box2 | Still shut.
 not.full1 | You have two hands. Both of them are busy.   # something she would need a hand for, with something large in her arms
 not.full2 | One thing at a time.
 not.full3 | You try it with your elbow. It is not the same.
-not.1-1.gate1 | The gate is open. The river in front of it is not.   # I-1, the red gate, before there is a way across
+not.p.window | Somebody is in there. They have lost their words, too.   # prologue, after the storm
+not.p.door | A door. It has forgotten its name. It still knows how to be shut.
+not.1-1.gate1 | The gate is open. What lies in front of it is not.   # I-1, the red gate, before there is a way across
 not.1-1.gate2 | It has stood there for a thousand years. It is not going anywhere.
+not.1-1.river | Cold, wet, and exactly where the path should be.   # I-1, the river, before it has its name
 not.1-1.mile | It knows exactly one thing. It is not telling strangers.   # I-1, a milestone, before she has met the small stone
 not.1-1.pine | An old pine. It lets the stones speak first.
+not.1-2.door | Two doors, two rings. It is too heavy for one.   # I-2, the wall around the door, until it is open
 not.1-2.basin | The basin is full. The sky has moved in.   # I-2, when the two have met
 not.1-2.lamp | It is lit. It has no further wishes.
 not.1-2.cup | Somebody left this for somebody. Not for you.
@@ -30,6 +34,8 @@ not.2-1.crank2 | The anchor is up. It likes the view.
 not.2-1.posts | Two posts in the water. She would rather you did not ask.   # the bridge that is not there
 not.2-1.isle | An island. It is very quiet, even for an island.
 not.2-1.logs | Four logs, side by side. They are in no hurry.   # they are crocodiles; she does not know yet
+not.2-1.board1 | It says how it sounds. Somebody would have to say it first.   # a board with a word nobody has said yet
+not.2-1.board2 | Round signs. They look as if they had been left out in the rain.
 not.2-1.up | The river comes from up there. It cannot take you along yet.
 not.2-1.down | Everything goes down there sooner or later. You are going up.
 not.3-2.switch | It has been pulled. It would like to stay that way.   # III-2, a big switch, when its street is lit

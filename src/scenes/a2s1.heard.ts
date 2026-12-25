@@ -28,6 +28,7 @@ import { damp, ease } from '../core/ease';
 import { bus } from '../core/events';
 import { FX_HIDE } from '../core/look';
 import { fxMaterial, live, U, worldMaterial } from '../core/materials';
+import type { Not } from '../core/interact';
 import type { SceneCtx } from '../core/scene';
 import { store } from '../core/store';
 import { game } from '../game/game';
@@ -242,7 +243,7 @@ export class Heard {
     for (let i = 0; i < n; i++) { this.signs.add(cs[i], { position: d.at, size: d.size, style: d.pale ? 'paint' : 'ink', ...(d.pale ? { color: [0.95, 0.92, 0.84] as [number, number, number] } : {}), hand: cs.indexOf(cs[i]) < i ? 1 : 0, wet: 0.2 }); b.slots.push({ sign: cs[i], a: this.light(), b: this.light(), hx: 0, hy: 0, hz: 0 }); }
     this.place(b, d.at, d.yaw ?? 0);
     this.g.sign({ id: `board.${d.id}`, text: d.text, at: d.at, size: d.size, drawn: false, touch: false, notice: 90, when: () => b.shown > 0.5 });     // what stands on it counts as seen as soon as it is in the picture
-    this.ctx.interact({ id: `board:${d.id}`, at: { pos: b.mid }, lift: 0, r: d.r ?? d.size * (0.62 + 0.45 * n), remote: true, priority: 0.1, sign: d.text, mum: true, when: () => this.live(b), use: () => this.tapBoard(b) });
+    this.ctx.interact({ id: `board:${d.id}`, at: { pos: b.mid }, lift: 0, r: d.r ?? d.size * (0.62 + 0.45 * n), remote: true, priority: 0.1, sign: d.text, mum: true, when: () => this.live(b), not: () => this.mute(b), use: () => this.tapBoard(b) });
     return b;
   }
   /** Boards on something that moves: call it when it has moved. `quat` turns the board as a whole. */
@@ -271,6 +272,12 @@ export class Heard {
   private here(w: Word): boolean { return w.def.when?.() ?? true; }
   private openSet(b: Board): HeardSet | null { for (let i = 0; i < this.sets.length; i++) { const s = this.sets[i]; if (s.def.boards.includes(b.def.id) && s.open) return s; } return null; }
   private live(b: Board): boolean { return b.shown > 0.5 && (b.def.when?.() ?? true) && (!!this.openSet(b) || !!b.def.tap); }
+  /** Clicked while nothing can hang on it: it says itself, if she has heard what it says. */
+  private mute(b: Board): Not {
+    if (b.shown <= 0.5) return false; if (b.word) { this.speak(b.word); return true; }
+    if (this.g.knows(b.def.text)) { [...b.def.text].forEach((c, i) => { this.ctx.after(i * 0.24, () => { audio.beat(c, 0.7, this.pan(b.pos.x, b.pos.y, b.pos.z)); }); }); return true; }
+    return { say: ['not.2-1.board1', 'not.2-1.board2'], why: 'later' };
+  }
   sound(sign: string): string { return toBeatRomaji(sign); }
 
   // ---------------------------------------------------------------- her hands

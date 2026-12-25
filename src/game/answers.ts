@@ -17,13 +17,15 @@ const later = (say: Why['say']): Why => ({ say, why: 'later' } as Why);
 export const ANSWERS: Readonly<Record<string, Answers>> = {
   systems: { box: ['not.box1', 'not.box2'] },
 
+  prologue: { window: 'not.p.window', door: 'not.p.door' },
+
   // ── Act I
   a1s1: {
-    exit: later(['not.1-1.gate1', 'not.1-1.gate2']),
+    exit: later(['not.1-1.gate1', 'not.1-1.gate2']), koi: (g) => (g.ctx.named('川') ? null : 'not.1-1.river'), water: (g) => (g.ctx.named('川') ? null : 'not.1-1.river'),
     mile: (g) => (g.is('met') ? null : 'not.1-1.mile'),
     pine: 'not.1-1.pine',
   },
-  a1s2: { 'old.basin': 'not.1-2.basin', 'old.lamp': 'not.1-2.lamp', 'old.cup': 'not.1-2.cup', 'old.bowl': 'not.1-2.fire' }, // (they only sleep when the two have met)
+  a1s2: { exit: later('not.1-2.door'), 'old.basin': 'not.1-2.basin', 'old.lamp': 'not.1-2.lamp', 'old.cup': 'not.1-2.cup', 'old.bowl': 'not.1-2.fire' }, // (they only sleep when the two have met)
   a1s3: {
     cedar: (g) => (g.is('rest') ? null : later('not.1-3.cedar')), hill: (g) => (g.is('rest') ? null : later('not.1-3.hill')), exit: later('not.1-3.up'),
   },
