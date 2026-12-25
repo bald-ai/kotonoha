@@ -132,7 +132,7 @@ export class Fireside {
     this.billSigns = 'ハシ'.split('').map((x, i) => this.writing.add(this.bill, x, [-0.105 + i * 0.21, 0.205, 0.012], 0.20, { color: [0.14, 0.10, 0.10] }));
     await rest();
     const pg = c.geo(87); plank(pg, c.ch('橋')); this.plank = c.prop(pg); this.plank.visible = false;
-    'はし'.split('').forEach((x, i) => this.writing.add(this.plank, x, [-0.26 + i * 0.52, 0.004, 0], 0.40, { lean: Math.PI / 2 }));
+    'はし'.split('').forEach((x, i) => this.writing.add(this.plank, x, [-0.26 + i * 0.52, 0.022, 0], 0.40, { lean: Math.PI / 2 }));
     for (const [i, k] of (['a', 'b'] as const).entries()) { const dg = c.geo(107 + i); dent(dg, PLANK[k][0], PLANK[k][2], plain); this.dents[k] = c.prop(dg, { shadow: false }); this.dents[k].visible = false; }
     const wg = c.geo(88); wg.box(1.52, 0.44, 0.045, { bevel: 0.012, color: '#efd6a2', kind: 'letter', word: c.ch('葉') }); for (const x of [-0.62, 0.62]) wg.box(0.05, 0.50, 0.05, { bevel: 0.01, color: P.woodDeep, kind: 'wood', word: c.ch('葉') }).move(x, -0.01, -0.045); this.board = c.prop(wg); this.board.visible = false; this.board.position.set(-0.30, 0.0, 2.66); this.board.rotation.set(-0.20, -0.06, 0);
     let x = -0.655; for (const ch of '言葉は 小さい 葉。') { if (ch !== ' ') this.boardSigns.push(this.writing.add(this.board, ch, [x, 0.225, 0.030], ch === '。' ? 0.16 : 0.165, { color: [0.10, 0.08, 0.09], hand: ch === '葉' && x > 0 ? 1 : 0 })); x += ch === ' ' ? 0.085 : 0.158; }
