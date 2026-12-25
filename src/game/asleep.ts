@@ -11,7 +11,7 @@
  * Left out, and something can be seen there: the usual. Nothing to be seen: a click on the ground, as ever. No line comes while anybody else is telling something, or
  * during a film, and none twice in a row. Nothing here runs per frame, and the next click takes her on at once.
  */
-import { audio, type Sfx } from '../audio/index.ts';
+import { audio } from '../audio/index.ts';
 import type { App } from '../core/app';
 import { bus } from '../core/events';
 import type { Interactable, Not, Why } from '../core/interact';
@@ -27,8 +27,6 @@ import { str, type StrId } from './strings';
 type Body = Performer<string, string>;
 /** What she does in front of something that says nothing: another thing every time. */
 const HERS = ['peek', 'reach', 'shake'], FOX = ['tilt', 'sniff', 'look'];
-/** Until audio.sfx('answer', { why }) is there (sound, 25 December). */
-const SOUND: Record<NonNullable<Why['why']>, readonly [Sfx, number, number]> = { no: ['tick', 0.4, -5], later: ['leaf', 0.35, -5], full: ['fold', 0.3, -3], dark: ['page', 0.25, -7], asleep: ['ear', 0.4, -4] };
 /** A line is heard again after so many seconds. */
 const AGAIN = 60;
 const o = new Vector3(), d = new Vector3(), way = new Path(), spot = { x: 0, y: 0 };
@@ -78,7 +76,7 @@ export function installAsleep(app: App, game: Game): (x: number, y: number) => A
     if (x >= 0 && app.onKnock) { app.cam.ray(x, y, o, d); app.onKnock(o, d, true); }
     p.regard(to, 2.2); if (fox?.here && fox.mode !== 'sleep') fox.body.regard(to, 2.6);
     if (not === true) return true; // (it makes its own sound)
-    const [name, gain, pitch] = SOUND[w?.why ?? 'no']; audio.sfx(name, { gain, pitch: pitch + (times % 3), pan: app.cam.project(to.pos.x, to.pos.y, to.pos.z, spot) ? Math.max(-1, Math.min(1, (spot.x / app.width) * 2 - 1)) * 0.7 : 0 });
+    audio.sfx('answer', { why: w?.why ?? 'no', pan: app.cam.project(to.pos.x, to.pos.y, to.pos.z, spot) ? Math.max(-1, Math.min(1, (spot.x / app.width) * 2 - 1)) * 0.7 : 0 });
     const s = w && !game.telling && !c.only ? line(w) : null; if (s) { heard.set(s, app.time); last = s; game.aside(str(s)); }
     if (app.rooted || c.only) return true;
     void (async () => {
