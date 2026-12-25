@@ -16,6 +16,9 @@ node tools/play.mjs help
 Always with `--name <you>`. The clock of the game only runs while you do something. If the game falls asleep or the machine restarts: the same line with `--go-on`.
 Do not read the source, `docs/` (except README.md and this page), or the logs of others.
 
+One thing the blindfold takes away that a real player has: some signs visibly contain others (two of the same tree in one sign). Under the blindfold they do not look like it. When the game
+puts two leaves together and a new sign comes out, believe what happens, not what it looks like.
+
 ## What you write down
 1. **While you play**, with `note`, in your own words, when it happens: what a sign or a sound might mean and what made you think so. One sentence.
 2. **After every place** (a new title comes up), one note for each sign and each sound you have met there, before you go on. Three words are allowed, choose honestly:
