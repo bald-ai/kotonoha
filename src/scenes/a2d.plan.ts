@@ -64,6 +64,7 @@ export const AT = {
   /** the way she came: an arrow on a post beside the stall */ back: [-2.36, 0, 6.35] as V3, backHer: [-2.3, 7.1] as V2,
   /** on the hill: he sits in the middle of them */ top: [1.6, HILL.h, -15.2] as V3,
   /** where she looks at it all */ audience: [3.0, 0, -10.3] as V3,
+  /** the ring in the grass beside her: whatever she holds up to them, they write */ held: [1.75, 0.52, -10.0] as V3, heldHer: [2.9, -10.1] as V2,
 } as const;
 
 /** The bridge: half its length, half its width, and how high its planks are at x. */

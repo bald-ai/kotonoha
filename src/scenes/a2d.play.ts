@@ -33,6 +33,7 @@ import { looseLeaf, strayTail, Tanuki, Troop } from './a2d.tanuki';
 import { BOWL, buildGround, buildSmall, Chest, Lot, Parasol, Stall, STOOL, type Top } from './a2d.things';
 import { Toy } from './a2d.toy';
 import { Wood } from './a2d.wood';
+import { Writers } from './a2d.write';
 
 export const WORDS = ['そば', '竹', 'かさ', 'たから', 'みつけた'] as const;
 /** Outside, before the wood has its colour. */
@@ -50,7 +51,7 @@ const HEARS = ['d2.noegg', 'd2.soba', 'd2.noleek'] as const;
 type Step = 'bowls' | 'chase' | 'ring' | 'count' | 'note1' | 'umbrella' | 'names' | 'stems' | 'dig' | 'lid' | 'board' | 'toy';
 
 export class Play {
-  g!: Stage; wood!: Wood; sky!: Sky; stall!: Stall; parasol!: Parasol; lot!: Lot; chest!: Chest; plates!: Plates; him!: Tanuki; crab!: Crab; frogs!: readonly [Frog, Frog, Frog]; troop!: Troop; band!: Band; glows!: Glows; toy!: Toy;
+  g!: Stage; wood!: Wood; sky!: Sky; stall!: Stall; parasol!: Parasol; lot!: Lot; chest!: Chest; plates!: Plates; him!: Tanuki; crab!: Crab; frogs!: readonly [Frog, Frog, Frog]; troop!: Troop; band!: Band; glows!: Glows; toy!: Toy; writers!: Writers;
   /** She, once more; what gives him away; the leaf of the fox; the towel of the cook. */ twin!: Courier; private tail!: Mesh; private leafOf!: Mesh; private towel!: Mesh;
   small!: ReturnType<typeof buildSmall>; rows!: Record<string, Row>; says!: Record<'crab' | 'ka' | 'e' | 'ru' | 'wood' | 'him' | 'all', Voice>;
   busy = true; private hands = false; private t = 0; private readonly tas: number[] = []; private readonly bowls: { x: number; y: number; z: number; tilt: number; egg: number; leek: number }[] = []; private lamp!: Light; private walked = 0;
@@ -83,7 +84,7 @@ export class Play {
     this.troop = new Troop(ctx, { word: W.wood, count: 21 }); await ctx.breathe(); this.band = new Band(this.troop, () => (this.him.base === 'drum' ? this.him : null), this.wood, this.sky, (i) => Math.max(-0.7, Math.min(0.7, (SEATS[i][0] - HILL.x) / 14)));
     this.writing(W); await ctx.breathe(); this.floors(); this.touch(); this.ring(); this.help();
     this.lamp = ctx.light(AT.lantern, { r: 3.4, word: W.soba }); g.sign({ id: 'lantern', text: 'そば', at: [AT.lantern[0], AT.lantern[1] - 0.02, AT.lantern[2] + 0.375], size: 0.27, vertical: true, style: 'ink', where: 'red lantern' }); fireflies(ctx, { at: [AT.moss[0], 0.9, AT.moss[2]], size: [2.6, 1.2, 1.8], count: 22, word: W.wood }); fireflies(ctx, { at: [2, 1.8, -5], size: [18, 2.4, 9], count: 24, word: W.wood });
-    this.toy = new Toy(this); await this.toy.build(); easy(ctx, [ka, e, this.frogs[2], this.crab]); ctx.onUpdate((dt) => this.update(dt));
+    this.writers = new Writers(this); this.toy = new Toy(this); await this.toy.build(); easy(ctx, [ka, e, this.frogs[2], this.crab]); ctx.onUpdate((dt) => this.update(dt));
     ctx.app.report('wood', () => (ctx.gone ? null : { busy: this.busy || this.toy.busy, step: this.step, ta: this.tas.length, rows: Object.fromEntries(Object.entries(this.rows).filter(([, r]) => r.show > 0).map(([k, r]) => [k, r.text])), toy: this.toy.report() }));
   }
 
@@ -426,7 +427,9 @@ export class Play {
       for (const [i, h] of list.entries()) { const seat = i < 10 ? i : i + 1; h.gone(); this.pon([h.at[0], 0.7, h.at[2]], 1.0, [0, 3, 5, 7, 10][i % 5] - 6 + 12 * Math.floor(i / 10)); this.appear(seat, h.at, h.size); await ctx.wait(i === 0 ? 1.1 : i === 1 ? 0.7 : i < 6 ? 0.42 : 0.17); if (i === 2) void him.play('surprise'); if (i === 5) void ctx.cam.play('stems', 1.4); }
       await ctx.wait(0.5); await this.says.all.say('d2.us', { now: true, hold: 1.4 }); await ctx.wait(0.3); void ctx.cam.play('moon', 3.2);
       // they sit down on the hill, and the moon comes to look at them
-      await Promise.all(list.map((h, i) => this.climb(i < 10 ? i : i + 1, 0.10 * i))); void this.sits(); void g.tell('d2.hundred'); await ctx.wait(0.8); this.here(); void ctx.tween(5.5, (k) => { this.sky.back = 0.9 * k; this.troop.rim.value = this.him.rim.value = k; }); void ctx.mood.to(MOONLIT, 5); await ctx.wait(1.0); this.drums(); band.start(); void ctx.name('みつけた', [HILL.x, 1, HILL.z], { seconds: 4, reach: 40 }); audio.cue('solved'); await ctx.tween(5.2, (k) => { this.sky.moon = k; }, ease.out); g.keep('moon', 'd2moon'); await ctx.wait(1.2); void this.says.him.say('d2.drum', { now: true, hold: 2.4 }); await ctx.wait(6);
+      await Promise.all(list.map((h, i) => this.climb(i < 10 ? i : i + 1, 0.10 * i))); void this.sits(); void g.tell('d2.hundred'); await ctx.wait(0.8); this.here(); void ctx.tween(5.5, (k) => { this.sky.back = 0.9 * k; this.troop.rim.value = this.him.rim.value = k; }); void ctx.mood.to(MOONLIT, 5); await ctx.wait(1.0); this.drums(); band.start(); void ctx.name('みつけた', [HILL.x, 1, HILL.z], { seconds: 4, reach: 40 }); audio.cue('solved'); await ctx.tween(5.2, (k) => { this.sky.moon = k; }, ease.out); await ctx.wait(1.2); void this.says.him.say('d2.drum', { now: true, hold: 2.4 }); await ctx.wait(4.6);
+      // and now that there are twenty-one of them, they can write
+      await this.writers.film(); g.keep('moon', 'd2moon'); void g.tell('d2.write'); await ctx.wait(3.4); await this.writers.home(); band.start(); await ctx.wait(2.2);
     }, { skip: true });
     this.settleAll(); this.free(); this.toy.begin();
   }
@@ -474,7 +477,7 @@ export class Play {
   }
   /** Everything as it is when it is over. */
   after(): void {
-    const { ctx } = this; ctx.reveal.set(0, 1); for (const w of WORDS) ctx.reveal.set(ctx.ch(w), 1); ctx.mood.set(MOONLIT); this.sky.night = 1; this.sky.back = 0.9; this.sky.moon = 1; this.troop.rim.value = this.him.rim.value = 1; this.wood.part = 1; this.parasol.open = 1; STEMS.forEach((_, i) => { this.wood.here(i, 0); });
+    const { ctx } = this; this.writers.reset(); ctx.reveal.set(0, 1); for (const w of WORDS) ctx.reveal.set(ctx.ch(w), 1); ctx.mood.set(MOONLIT); this.sky.night = 1; this.sky.back = 0.9; this.sky.moon = 1; this.troop.rim.value = this.him.rim.value = 1; this.wood.part = 1; this.parasol.open = 1; STEMS.forEach((_, i) => { this.wood.here(i, 0); });
     for (const r of Object.values(this.rows)) { r.show = 0; } for (const id of ['stone1', 'stone2', 'false', 'jar', 'lantern', 'post1', 'post2'] as const) this.lot.hide(id); this.small.stone.visible = false; this.rows.board.show = 1; this.plates.fill(this.rows.board, 3, TA); this.boardUpNow(); this.chest.up = 1; this.chest.lid = 1; this.chest.glow.visible = true; this.shine = 1;
     for (let i = 0; i < 21; i++) if (i !== 10) { this.seat(i); this.band.here[i] = true; } this.band.here[10] = true; const [x, , z] = SEATS[10]; this.him.visible = true; this.him.place([x, land(x, z), z], 0); this.him.settle('drum'); this.ways();
   }

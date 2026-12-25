@@ -43,10 +43,11 @@ goal.2-d.e | He is one of the stems. He has made one mistake.
 goal.2-d.f | He owes you a treasure. Read what stands in front of the fireflies.
 goal.2-d.g | The chest is empty. It says so. Do something about that.
 goal.2-d.h | One word on the old board is not finished.
-goal.2-d.i | The old stem is for one more round. The path goes on by the lamp.
+goal.2-d.i | Play again, or show them a leaf. The path goes on by the lamp.
 goal.2-d.l | They are counting. This time you hide. Any stump will do.
 pic.d2moon | Found.
 pic.d2you | Found, too.
 d2.hide | Now you.
+d2.write | They have never written anything together before.
 d2.you | Somebody came looking.
 ```

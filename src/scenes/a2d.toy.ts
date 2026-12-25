@@ -47,6 +47,7 @@ export class Toy {
     PLACES.forEach(([x, z], i) => { ctx.interact({ id: `hide:${i}`, at: [x, up(x, z) + 0.15, z], r: 0.7, stand: [x, z + 0.95], when: () => this.hiding, use: () => this.hideAt(i) }); });
     p.g.hint({ id: 'hide', open: () => this.hiding, look: () => ({ at: [PLACES[5][0], up(...PLACES[5]) + 0.2, PLACES[5][1]], thing: 'empty stump' }), show: () => this.hideAt(5) }); await ctx.breathe();
     const old = plates.taken; plates.taken = (r, i) => { const k = this.rows.indexOf(r); if (k >= 0) this.pluck(k, i); else old(r, i); };
+    p.g.ring({ id: 'held', at: AT.held, r: 0.40, stand: AT.heldHer, thing: 'ring in the grass before the hill', when: () => this.ready && !this.busy && !this.hiding && this.now === null && this.p.is('found'), soon: () => this.busy, about: { verb: 'show', needs: 'nothing: any leaf', funny: 'they are the sign; more than six strokes and they roll down the hill' }, signs: {}, other: async (sign) => { await this.held(sign); return true; } });
     p.g.hint({ id: 'round', open: () => this.ready && this.now !== null && !this.busy, look: () => { const k = this.next(); return { at: { pos: this.at[k] }, thing: 'one that is not what it says' }; }, show: () => this.poke(this.next()) });
   }
   report(): unknown { return this.now ? { n: this.now.n, kind: this.now.kind, false: this.now.things.map((t, i) => (t.trick && !this.out[i] ? i : -1)).filter((i) => i >= 0), sat: this.sat.length } : { n: this.p.g.num('round'), sat: this.sat.length }; }
@@ -63,6 +64,10 @@ export class Toy {
     if (this.sat.length >= 20 && !g.is('hid') && g.num('round') > 0) void p.ctx.wait(2).then(() => { if (!p.ctx.gone && !this.busy) void this.yourTurn(); }); // she closed the book just before the best of it
   }
 
+  /** She holds a leaf up to them. Any leaf. */
+  private async held(sign: string): Promise<void> {
+    const { p } = this, { ctx, g } = p; if (this.busy) return; this.busy = true; void ctx.cam.play('moon', 1.4); await ctx.wait(0.7); await p.writers.hold(sign); this.busy = false; void ctx.cam.play('play', 2.0); g.progress();
+  }
   /** もう いいかい？ */
   async round(): Promise<void> {
     const { p } = this, { ctx, g, her } = p; if (this.busy) return; this.busy = true; const n = g.num('round') + 1, first = !g.is('toy'); this.clear(); this.hiding = false; g.mark('toy'); this.lamps = this.gone = 0; this.plan(n);
@@ -148,7 +153,7 @@ export class Toy {
       for (let j = 0; j < 21; j++) if (j !== 10) void p.search(j, at(j), 0.06 * j); void him.walkTo([x - 3.4, 0, z + 1.3], { free: true, speed: 3.6 }); await ctx.wait(3.4); for (let j = 0; j < 21; j += 3) if (j !== 10) { void p.search(j, at(j + 7), 0.1 * (j % 5)); audio.sfx('sniff', { gain: 0.2, delay: j * 0.09, pan: Math.sin(j) * 0.6 }); } t.poke(0.2); await ctx.wait(2.6);
       // he only has to read
       void ctx.cam.play(near(7.2, 1.25), 2.2); await him.walkTo([x - 1.45, 0, z + 0.75], { free: true, speed: 2.4 }); await him.turnTo([x, z]); await ctx.wait(0.5); const s = row.index('た'); if (s >= 0) { const n = plates.free(row, s); audio.sfx('pon', { pitch: 4 }); plates.fly(n, him.pos.x, 1.25, him.pos.z + 0.2, { seconds: 0.5, size: 0.24, high: 0.4, then: () => { void him.play('tease'); } }); await ctx.wait(1.3); plates.gone(n); }
-      this.back(show); void p.says.him.say('d2.found', { now: true, hold: 1.6 }); void her.play('delight'); him.hop(0.6); void him.play('caught'); for (let j = 0; j < 21; j++) if (j !== 10) p.jump(j, 0.03 * j); for (let k = 0; k < 3; k++) { audio.sfx('pon', { band: true, pitch: -6 + k * 5, gain: 0.9, delay: 0.05 + k * 0.17 }); band.hit(k * 9, k, 1); } fx?.gold([x, 1.6, z], { n: 26, size: 2 }); await ctx.wait(1.5); g.keep('you', 'pic.d2you'); void g.tell('d2.you'); await ctx.wait(3.2);
+      this.back(show); void p.says.him.say('d2.found', { now: true, hold: 1.6 }); void her.play('delight'); him.hop(0.6); void him.play('caught'); for (let j = 0; j < 21; j++) if (j !== 10) p.jump(j, 0.03 * j); for (let k = 0; k < 3; k++) { audio.sfx('pon', { band: true, pitch: -6 + k * 5, gain: 0.9, delay: 0.05 + k * 0.17 }); band.hit(k * 9, k, 1); } fx?.gold([x, 1.6, z], { n: 26, size: 2 }); await ctx.wait(1.5); g.keep('you', 'd2you'); void g.tell('d2.you'); await ctx.wait(3.2);
     }, { skip: true });
     this.back(show); g.mark('hid'); troop.cover.value = 0; row.show = 0; t.poke(0); ctx.dismiss(t); t.dispose(); this.me = null; this.spot = -1; her.place([x, 0, z + 1.0], 0); g.fox.follow();
     // home again, and on with the music

@@ -35,6 +35,17 @@ test('she reads whole notes in the fourth round, and after the sixth all twenty 
 test('no heap of eggs, no loose horn, and nobody stares in the first four rounds', () => {
   for (const r of deals) for (const t of r.things) { assert.ok(!['cloud', 'cow'].includes(t.id)); if (r.n < 5) assert.ok(!['moon', 'chair', 'mushroom'].includes(t.id)); }
 });
+const W = await load('src/scenes/a2d.write.ts');
+test('twenty-one bodies are a sign: everybody has a place in the square, no stroke is left out, nobody stands on another one\'s head', () => {
+  for (const c of 'みつけた山木人犬月火川水日口大中竹カテジナアン') { const p = W.places(c, 21); assert.ok(p, c); assert.equal(p.length, 21, c); for (const [x, y] of p) assert.ok(x > 0 && x < 1 && y > 0 && y < 1, `${c} ${x} ${y}`); }
+  for (const c of 'みつけ') assert.equal(W.places(c, 20).length, 20);
+});
+test('the hole in た lies in the middle of a stroke, not at its end, and he fits into it', () => {
+  const p = W.places('た', 21), h = W.gapIn(p), near = (i) => p.map((q, j) => (j === i ? 9 : Math.hypot(q[0] - p[i][0], q[1] - p[i][1]))).sort((a, b) => a - b); assert.ok(near(h)[0] > 0.05 && near(h)[1] < 0.16, String(near(h).slice(0, 3)));
+});
+test('too many strokes, too few friends, or no sign at all: they know it before they try', () => {
+  for (const c of '明森猫') { assert.equal(W.places(c, 21), null); assert.ok(W.places(c, 21, true).length > 0); } assert.equal(W.places('木', 5), null); assert.equal(W.places('竹', 11), null); assert.equal(W.places('\u2603', 21), null); assert.equal(W.places('\u2603', 21, true), null);
+});
 test('twenty-one seats: he is the small one in the middle, and nobody sits on anybody', () => {
   assert.equal(P.SEATS.length, 21); P.SEATS.forEach((a, i) => P.SEATS.forEach((b, j) => { if (i < j) assert.ok(Math.hypot(a[0] - b[0], a[2] - b[2]) > 0.8, `${i} and ${j}`); }));
 });

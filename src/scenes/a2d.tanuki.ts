@@ -77,17 +77,17 @@ export function strayTail(g: Geo, word: number): Geo {
 /** The leaf one needs for it. */
 export function looseLeaf(g: Geo, word: number): Geo { const n = 7, wide = [0.002, 0.040, 0.062, 0.068, 0.058, 0.034, 0.002], at = (i: number, e: number): V3 => { const t = i / (n - 1); return [e * wide[i], 0.010 + 0.10 * t - 0.03 * t * t - 0.012 * e * e, 0.06 - 0.17 * t]; }; g.sheet(2, n - 1, (u, v) => at(Math.round(v * (n - 1)), (u - 0.5) * 2), { color: LEAF, kind: 'cloth', word, double: true, line: 'bold' }); return g; }
 
-/** The moon stands behind them: a warm edge, and a little of it everywhere. */
-const MOONLIGHT = 'C *= 1. + uRim * (vec3(.34, .26, .10) + vec3(2.5, 1.9, .9) * pow(1. - max(dot(N, normalize(uEye - W)), 0.), 2.2) * smoothstep(-.3, .5, N.y));';
+/** The moon stands behind them: a warm edge, and a little of it everywhere. uInk: before the moon they are black, like something that has been written. */
+const MOONLIGHT = 'C = mix(C, vec3(.020, .030, .055), uInk * .93); C *= 1. + (1. - uInk) * uRim * (vec3(.34, .26, .10) + vec3(2.5, 1.9, .9) * pow(1. - max(dot(N, normalize(uEye - W)), 0.), 2.2) * smoothstep(-.3, .5, N.y));';
 
 export type TanukiAct = 'drum' | 'pant' | 'hide' | 'dig' | 'roll' | 'pon' | 'tease' | 'caught' | 'proud' | 'sheepish';
 export class Tanuki extends Folk<TanukiAct> {
-  /** Light of the moon, 0..1, as on his friends (Troop.rim). */ readonly rim = { value: 0 };
+  /** Light of the moon, 0..1, as on his friends (Troop.rim). */ readonly rim = { value: 0 }; readonly ink = { value: 0 };
   /** How hard each paw is on the belly right now. */
   readonly paws = new Float32Array(2);
   constructor(o: FolkOptions = {}) {
     super('tanuki', B, (r) => { const g = new Geo(171); body(g, r, o.word ?? 0, 1); return g.bake(); }, ACTS as unknown as Clips<never, TanukiAct>);
-    this.body.reskin({ head: 'uniform float uRim;', uniforms: { uRim: this.rim }, surface: MOONLIGHT });
+    this.body.reskin({ head: 'uniform float uRim; uniform float uInk;', uniforms: { uRim: this.rim, uInk: this.ink }, surface: MOONLIGHT });
     this.scale = o.scale ?? 1; this.speed = 1.7; this.stride = 0.42; this.spring(11, 0.30, 'x3'); this.spring(8, 0.34, 'x1', 'x2'); this.spring(10, 0.28, 'hat'); this.spring(9, 0.4, 'x4'); this.spring(15, 0.6, 'hips');
   }
   /** One beat: 0 his left paw, 1 his right one. */
@@ -140,9 +140,10 @@ const POSE = /* glsl */ `
 export class Troop {
   /** Light of the moon behind them, 0..1. */ readonly rim = { value: 0 };
   /** 1 = both paws before the eyes, all of them: they are counting. */ readonly cover = { value: 0 };
+  /** 1 = they are ink. */ readonly ink = { value: 0 };
   readonly mesh: InstancedMesh; readonly pose: Float32Array; private readonly m: Float32Array; private readonly paw: Float32Array;
   constructor(ctx: SceneCtx, o: { word: number; count: number }) {
-    const g = ctx.geo(173); body(g, rig, o.word, 0.62); const n = o.count, own: WorldMaterialOptions = { inst: true, head: 'uniform float uRim; uniform float uCover;\n#ifdef TROOP_V\nin vec4 bone; in vec4 iPose;\n#endif', vert: POSE, uniforms: { uRim: this.rim, uCover: this.cover }, surface: MOONLIGHT }, m = worldMaterial(own), d = depthMaterial(own);
+    const g = ctx.geo(173); body(g, rig, o.word, 0.62); const n = o.count, own: WorldMaterialOptions = { inst: true, head: 'uniform float uRim; uniform float uInk; uniform float uCover;\n#ifdef TROOP_V\nin vec4 bone; in vec4 iPose;\n#endif', vert: POSE, uniforms: { uRim: this.rim, uInk: this.ink, uCover: this.cover }, surface: MOONLIGHT }, m = worldMaterial(own), d = depthMaterial(own);
     for (const x of [m, d]) x.vertexShader = x.vertexShader.replace('#ifdef TROOP_V', '#if 1'); m.fragmentShader = m.fragmentShader.replace('#ifdef TROOP_V', '#if 0'); d.fragmentShader = d.fragmentShader.replace('#ifdef TROOP_V', '#if 0');
     const geo = g.bake(), p = new InstancedBufferAttribute(new Float32Array(n * 4), 4); geo.setAttribute('iPose', p);
     this.mesh = ctx.instances(geo, Array.from({ length: n }, (_, i) => ({ at: [0, -3, 0] as V3, scale: 0.01, bright: [1, 0.84, 1.14, 0.93, 1.06][i % 5] })), { material: ctx.own(live(m, ['instanceMatrix', 'iPose'])), depth: ctx.own(live(d, ['instanceMatrix', 'iPose'])) }); this.mesh.frustumCulled = false; this.mesh.name = 'troop';
