@@ -280,6 +280,11 @@ export function mother(g: Geo, word: number): { part: Part; sign: V3; size: numb
 /** A folded cloth for the head: nobody goes into a hot spring without one. */
 export const towel = (g: Geo): Part => g.group(() => { g.box(0.21, 0.040, 0.13, { bevel: 0.012, color: P.gofun, kind: 'cloth' }); g.box(0.215, 0.012, 0.135, { bevel: 0.004, color: P.azuritePale, kind: 'cloth' }).move(0, 0.014, 0); }, { word: CH_ALWAYS });
 
+/** A hollow in the snow, just right for the foot of a stone: dark in the middle, with a rim. */
+export function dent(g: Geo, x0: number, z0: number, snow: (x: number, z: number) => number): void {
+  const r = (x: number, z: number): number => Math.hypot((x - x0) / 0.42, (z - z0) / 0.28);
+  g.sheet(28, 4, (u, v) => { const x = x0 + Math.cos(u * TAU) * 0.42 * v, z = z0 + Math.sin(u * TAU) * 0.28 * v; return [x, snow(x, z) + 0.056 + 0.03 * v ** 6, z]; }, { double: true, closedU: true, kind: 'emissive', color: '#2a2f78', word: CH_ALWAYS }).tint((x, _y, z) => mix('#1d2168', '#8f96d8', Math.min(1, r(x, z)) ** 3));   // ('emissive': the look lays snow on everything else that faces up)
+}
 /** The small stone's sack. Nobody knows how much is in it, he least of all. */
 export function sack(g: Geo, word: number): Part {
   return g.group(() => {

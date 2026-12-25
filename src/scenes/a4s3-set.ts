@@ -14,8 +14,8 @@ import { ease } from '../core/ease';
 import type { Actor } from '../core/actor';
 import { lerp, type V3 } from '../kit/geo';
 import { Elders } from './a4s3-cast';
-import { bill, chopstick, cup, EKIBEN, ekiben, Fire, HASHI, mittens, pole, POLE, tent, TENT, track, fitting, kettle, lid, mother, onSignal, plank, rack, Rider, sack, signal, Steam, sweets, table, TIN, tin, towel, type TinName } from './a4s3-things';
-import { HEARTH, land, PLANK, polar, POST, RACK, RING, SPRING, summitPlace, type Place } from './a4s3-place';
+import { bill, chopstick, cup, dent, EKIBEN, ekiben, Fire, HASHI, mittens, pole, POLE, tent, TENT, track, fitting, kettle, lid, mother, onSignal, plank, rack, Rider, sack, signal, Steam, sweets, table, TIN, tin, towel, type TinName } from './a4s3-things';
+import { HEARTH, land, plain, PLANK, polar, POST, RACK, RING, SPRING, summitPlace, type Place } from './a4s3-place';
 import { Pieces, type PieceDef, type Pose, type Stuff } from './a4s3-pieces';
 
 const D = Math.PI / 180;
@@ -71,6 +71,8 @@ export class Fireside {
   mum!: { mesh: Mesh; sign: number; towel: Mesh; /** where the sign on her front is right now */ face(): { at: V3; rot: [number, number, number, number]; yaw: number } };
   readonly beam: { value: number };
   private billSigns!: number[]; private readonly boardSigns: number[] = []; private steamSign!: number; private readonly dropsOf: Mesh[] = []; private envelope!: Mesh;
+  /** The two hollows for the ends of the plank, one on each bank. Only to be seen while they are wanted. */
+  readonly dents = {} as Record<'a' | 'b', Mesh>;
   bill!: Mesh; plank!: Mesh; board!: Mesh; icicle!: Mesh; mitts!: Mesh;
   /** Labels of the tent and of the mittens: the stain, and the sign that comes back. */
   labels!: Record<'tent' | 'pole', { stain: number; gap: number; at: V3; yaw: number }>;
@@ -131,6 +133,7 @@ export class Fireside {
     await rest();
     const pg = c.geo(87); plank(pg, c.ch('橋')); this.plank = c.prop(pg); this.plank.visible = false;
     'はし'.split('').forEach((x, i) => this.writing.add(this.plank, x, [-0.26 + i * 0.52, 0.004, 0], 0.40, { lean: Math.PI / 2 }));
+    for (const [i, k] of (['a', 'b'] as const).entries()) { const dg = c.geo(107 + i); dent(dg, PLANK[k][0], PLANK[k][2], plain); this.dents[k] = c.prop(dg, { shadow: false }); this.dents[k].visible = false; }
     const wg = c.geo(88); wg.box(1.52, 0.44, 0.045, { bevel: 0.012, color: '#efd6a2', kind: 'letter', word: c.ch('葉') }); for (const x of [-0.62, 0.62]) wg.box(0.05, 0.50, 0.05, { bevel: 0.01, color: P.woodDeep, kind: 'wood', word: c.ch('葉') }).move(x, -0.01, -0.045); this.board = c.prop(wg); this.board.visible = false; this.board.position.set(-0.30, 0.0, 2.66); this.board.rotation.set(-0.20, -0.06, 0);
     let x = -0.655; for (const ch of '言葉は 小さい 葉。') { if (ch !== ' ') this.boardSigns.push(this.writing.add(this.board, ch, [x, 0.225, 0.030], ch === '。' ? 0.16 : 0.165, { color: [0.10, 0.08, 0.09], hand: ch === '葉' && x > 0 ? 1 : 0 })); x += ch === ' ' ? 0.085 : 0.158; }
     const ig = c.geo(89); ig.lathe([[0, 0], [0.030, 0.0], [0.034, 0.05], [0.024, 0.16], [0.014, 0.28], [0.006, 0.38], [0, 0.40]], { sides: 7, crease: 30, color: '#cfe4f2', kind: 'metal', word: 63 }).scale(1, -1, 1); for (const q of [-0.075, 0.08]) ig.lathe([[0, 0], [0.018, 0.0], [0.014, 0.08], [0.005, 0.17], [0, 0.18]], { sides: 6, crease: 30, color: '#dcecf6', kind: 'metal', word: 63 }).scale(1, -1, 1).move(q, 0, 0.01); this.icicle = c.prop(ig); this.icicle.visible = false;

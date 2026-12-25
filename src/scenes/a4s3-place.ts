@@ -41,7 +41,7 @@ export const ditchAt = (x: number, z: number): number => { if (x < -2.6 || x > 9
 /** The brink behind the bench: beyond it there is only cloud. */
 export const brink = (x: number): number => { if (x === bx1) return bv; bx1 = x; return bv = -5.35 - 0.55 * Math.sin(x * 0.42 + 0.8) - 0.35 * noise2(x * 0.8, 3) - smoothstep(5, 9, x) * 1.6 + smoothstep(-7, -13, x) * 5; };
 /** Height of the ground without the ditch. */
-function plain(x: number, z: number): number {
+export function plain(x: number, z: number): number {
   const r = Math.hypot(x, z), flat = smoothstep(6.4, 9.6, r);
   let y = -0.0068 * (x * x * 0.55 + z * z) * flat + flat * 0.10 * fbm2(x * 0.32, z * 0.32, 3, 7);
   y += smoothstep(7.5, 19, x) * 2.1 * smoothstep(12, 2, z);                                  // the empty path climbs to the right

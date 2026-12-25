@@ -23,6 +23,13 @@ until ame
 use piece:me2
 use tin:beru
 until kin
+# a stone FIRST, then the plank: it goes back to its place, and the plank answers (Anna, 24 December: 6¾ minutes with a stone over her head)
+use piece:chop
+use plank
+use piece:bridge
+use piece:held             # a click on what she holds puts it down
+use piece:chop
+use place                  # and so does a click on the place where it stood
 # one end is not enough
 use piece:bridge
 use hollow:a

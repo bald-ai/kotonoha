@@ -388,6 +388,7 @@ s42.iru | One small word, and it is looking at you.
 s43.arrive | Once a year they climb up here to not speak to each other.
 s43.know | You know all three. None of them ever mentioned the others.
 s43.stones | All this time they were writing with the same stones.
+s43.one | One end lies on a stone, the other on air. Air is not good at this.   # the plank with only one stone under it
 s43.plank | The fox walks from his stone to hers and back. For exercise.   # hint: 箸 and 橋
 s43.tag | One tag left.
 s43.drops1 | The woman from the boat points at the two drops. The fox hides behind your legs.   # the last word: the fox does not help with this one
