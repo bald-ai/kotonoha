@@ -30,12 +30,12 @@ const VERT = /* glsl */ `
     }
     wp = c + r * k;
   }
-  vK = T < 0. ? 0. : 1.; }`;
+  vK = vec2(smoothstep(0., .7, T), fract(s * 23.7)); }`;
 const FRAG = /* glsl */ `
-if (kind == 13) { // frost: light caught inside, pale edges, a breath of blue
+if (kind == 13) { // frost: light caught inside, pale edges, a breath of blue; no two blocks alike, and what has come loose is snow again
   float V = abs(dot(N, normalize(uEye - W))), rim = pow(1. - V, 1.6), vein = smoothstep(.05, .0, abs(texture(uNoise, W.xy * .34 + W.z * .2).g - .5)), top = smoothstep(-.3, .9, N.y);
   vec3 ice = mix(vec3(.40, .50, .70), vec3(.86, .93, 1.), clamp(.30 + .55 * rim + .42 * top + .30 * vein + .35 * (nz.r - .5), 0., 1.));
-  C = uNight.x < .02 ? mix(vec3(.93, .95, .97), ice, .5) : shine(ice * .92, N, W); tone = .05 + .16 * (1. - rim) * nz.g + .22 * vein; shadeOf = 0.; lum = 0.;
+  C = uNight.x < .02 ? mix(vec3(.93, .95, .97), ice, .5) : shine(ice * mix(vec3(.92), vec3(.34, .46, .74), max(vK.x, vK.y * .75)), N, W); tone = .05 + .16 * (1. - rim) * nz.g + .22 * vein + .25 * vK.y; shadeOf = 0.; lum = 0.;
 }`;
 
 export class Frost {
@@ -53,7 +53,7 @@ export class Frost {
   build(): void {
     const { ctx } = this, geo = this.g.bake(), a = new Float32Array(geo.getAttribute('position').count * 4); for (const p of this.parts) for (let v = p.v0; v < p.v1; v++) { a[v * 4] = p.c[0]; a[v * 4 + 1] = p.c[1]; a[v * 4 + 2] = p.c[2]; a[v * 4 + 3] = p.w; }
     geo.setAttribute('aC', new BufferAttribute(a, 4)); const uniforms = { uGo: { value: this.go }, uOff: { value: this.off }, uWay: { value: this.way }, uTo: this.to };
-    const mat = ctx.own(perStage(worldMaterial({ head: '//FROST', vert: VERT, frag: FRAG, uniforms }), '//FROST', `in vec4 aC; out float vK; ${HEAD}`, 'in float vK;')), depth = ctx.own(depthMaterial({ head: `in vec4 aC; ${HEAD}`, vert: VERT.replace('vK = T < 0. ? 0. : 1.;', ''), uniforms }));
+    const mat = ctx.own(perStage(worldMaterial({ head: '//FROST', vert: VERT, frag: FRAG, uniforms }), '//FROST', `in vec4 aC; out vec2 vK; ${HEAD}`, 'in vec2 vK;')), depth = ctx.own(depthMaterial({ head: `in vec4 aC; ${HEAD}`, vert: VERT.replace('vK = vec2(smoothstep(0., .7, T), fract(s * 23.7));', ''), uniforms }));
     this.mesh = ctx.add(geo, { material: mat, depth }); this.mesh.frustumCulled = false;
   }
   /** Seconds go by for whatever has started. */
