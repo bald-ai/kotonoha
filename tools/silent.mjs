@@ -24,9 +24,10 @@ const together = (l) => { const g = {}; for (const z of l) { const k = z.id.repl
 
 for (const id of places) {
   let steps; try { steps = stepsOf(id); } catch { console.log(`${id}: no play file`); continue; } if (!steps.length) continue;
-  const b = await open(id, {}); b.from = id; const by = {}, props = {}; let n = 0, bad = '';
+  const b = await open(id, {}); b.from = id; const by = {}, props = {}, nobody = []; let n = 0, bad = '';
   const look = async (step, wide) => {
-    const s = await b.st(); if (s.scene !== id) return; const { items, props: ps, locked } = await b.silence(wide); if (locked) return; const puzzle = s.game?.puzzle ?? null, touched = (clicks[id] ?? []).filter((k) => k.puzzle === puzzle);
+    const s = await b.st(); if (s.scene !== id) return; const puzzle = s.game?.puzzle ?? null, touched = (clicks[id] ?? []).filter((k) => k.puzzle === puzzle), fresh = touched.filter((k) => !k.seen); const { items, props: ps, locked, hits } = await b.silence(wide, fresh.map((k) => [k.x, k.y])); if (locked) return;
+    fresh.forEach((k, i) => { k.seen = true; const h = hits[i]; if (h.how !== 'knock' || h.floor || /ground|water|sky|cloud/.test(h.kind)) return; const q = (nobody.find((z) => z.kind === h.kind && Math.hypot(z.at[0] - h.at[0], z.at[1] - h.at[1], z.at[2] - h.at[2]) < 1.4) ?? (nobody.push({ kind: h.kind, at: h.at, n: 0, who: new Set(), step, x: h.x, y: h.y }), nobody.at(-1))); q.n++; q.who.add(k.who); });
     for (const i of items) { if (!i.how) continue; const z = (by[i.id] ??= { id: i.id, usual: 0, own: 0, px: 0, first: step, steps: [], hit: new Set(), say: new Set(), kind: i.kind, at: null }); if (i.how === 'usual' && (!z.at || i.px > z.px)) z.at = [step, i.x, i.y]; if (i.how === 'usual') { z.usual++; z.steps.push(step); } else { z.own++; if (i.say) z.say.add(i.say); } z.px = Math.max(z.px, i.px); for (const k of touched) if (i.how === 'usual' && Math.hypot(k.x - i.x, k.y - i.y) < Math.max(24, i.px)) z.hit.add(`${k.who}:${k.x},${k.y}`); }
     for (const [k, p] of Object.entries(ps)) { const z = (props[k] ??= { n: 0, seen: 0, ...p, first: step }); z.n = Math.max(z.n, p.n); z.seen++; }
   };
@@ -35,11 +36,12 @@ for (const id of places) {
     for (const [k, l] of steps.entries()) { const line = l.replace(/\s*&$/, ''); n = k + 1; b.onward = /^walk/.test(line) && /^walk/.test(steps[k + 1] ?? ''); await b.do(line); if (errors(b).length) throw new Stuck(errors(b)[0]); if ((await b.st()).scene !== id) break; await look(n, n % 6 === 0); }
   } catch (e) { bad = `${n} "${steps[n - 1]}": ${e.message.split('\n')[0]}`; }
   const score = (z) => z.usual * Math.sqrt(Math.max(8, z.px)) * (1 + 1.5 * z.hit.size), rows = together(Object.values(by)).sort((a, c) => score(c) - score(a)), silent = rows.filter((z) => z.usual);
-  out[id] = { steps: n, bad, rows: rows.map((z) => ({ ...z, hit: [...z.hit], say: [...z.say], score: Math.round(score(z)) })), props };
+  out[id] = { steps: n, bad, nobody: nobody.map((z) => ({ ...z, who: [...z.who] })), rows: rows.map((z) => ({ ...z, hit: [...z.hit], say: [...z.say], score: Math.round(score(z)) })), props };
   console.log(`\n${id}: ${n} steps, ${silent.length} things asleep with only the usual answer, ${rows.filter((z) => z.own && !z.usual).length} with one of their own${bad ? `\n  STUCK at ${bad}` : ''}`);
   for (const z of silent.slice(0, o.say ? 99 : 14)) console.log(`  ${String(Math.round(score(z))).padStart(5)}  ${z.id.padEnd(20)} ${String(z.usual).padStart(3)} steps${z.own ? ` (+${z.own} own)` : ''}, from ${z.first}, ${z.px} px, ${z.kind ?? '-'}, step ${z.at?.[0]} at ${z.at?.[1]},${z.at?.[2]}${z.hit.size ? `   CLICKED by ${[...new Set([...z.hit].map((x) => x.split(':')[0]))].join(' ')} (${z.hit.size})` : ''}${o.steps ? `   [${z.steps.join(' ')}]` : ''}`);
   if (o.say) for (const z of rows.filter((x) => x.own)) console.log(`     ok  ${z.id.padEnd(20)} ${[...z.say].join(' ') || 'a gesture'}`);
   if (!o.say && silent.length > 14) { const rest = {}; for (const z of silent.slice(14)) { const k = z.id.split(/[:/]/)[0]; (rest[k] ??= []).push(z); } console.log(`  … and ${Object.entries(rest).map(([k, l]) => `${k} (${l.length})`).join(', ')}`); }
+  const want = nobody.sort((a, c) => c.n - a.n).slice(0, o.say ? 12 : 5); if (want.length) console.log(`  strangers clicked what is nobody's: ${want.map((z) => `${z.kind} at ${z.at.join(',')} ${z.n} times by ${[...z.who].join(' ')} (step ${z.step}, ${z.x},${z.y})`).join(' · ')}`);
   const big = Object.values(props).filter((p) => p.n >= 3).sort((a, c) => c.n * c.seen - a.n * a.seen).slice(0, o.say ? 20 : 6); if (big.length) console.log(`  props of nobody: ${big.map((p) => `${p.kind} ${p.n} squares at ${p.at.join(',')} (${p.x},${p.y})`).join(' · ')}`);
   if (o.words) { // with every word in her hand
     const c = await open(id, {}); c.from = id; const s = await c.st(), first = (await c.silence(false)).items.find((i) => i.how), mute = [], all = s.game?.bag ?? [];

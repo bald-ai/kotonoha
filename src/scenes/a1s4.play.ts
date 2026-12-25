@@ -464,6 +464,8 @@ export class Play {
     // it does not like to be reached for
     ctx.interact({ id: 'kite', at: v.kite, lift: 0, r: 1.35, remote: true, sign: '男', priority: -0.2, when: () => !this.show && !v.kite.hidden, use: () => { v.kite.dodge(); audio.sfx('flutter'); this.g.saw('男', 'kite'); void this.her.play('reach'); } });
     ctx.interact({ id: 'tub', at: th.tub, lift: 0.3, r: 0.8, remote: true, priority: -0.3, when: () => !this.show && !v.aboard, use: () => { audio.sfx('tub'); v.rock = 0.9; } });
+    // the doors under the curtains with the signs (Bára clicked the wood)
+    for (const n of [0, 1] as const) ctx.interact({ id: `bath:${n}`, at: [AT.bath[0] + (n ? 0.85 : -0.85), 0.95, AT.bath[2] + 0.9], r: 0.8, remote: true, quiet: true, priority: -0.6, when: () => !this.show, use: () => this.door(n) });
     ctx.interact({ id: 'child', at: v.child, lift: 0.5, r: 0.55, near: 1.2, get stand() { return is.hugs ? bank : (undefined as unknown as V2); }, when: () => !this.show && (!is.water || is.hugs), use: () => (is.hugs ? this.cast.callOn('child') : this.cast.meetChild()) });
     ctx.interact({ id: 'boot', at: { position: v.boot.position }, lift: 0.15, r: 0.4, remote: true, priority: -0.3, when: () => is.ploughed && !this.show, use: () => { audio.sfx('honk', { gain: 0.35, pitch: 5 }); void ctx.tween(0.3, (k) => { v.boot.scale.setScalar(1 + 0.15 * Math.sin(k * Math.PI)); }); } });
   }

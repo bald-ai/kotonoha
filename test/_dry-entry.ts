@@ -14,7 +14,7 @@ import { Hands } from './_hands';
 export { guessTries } from '../src/game/sets';
 export { audio } from '../src/audio/index.ts'; // tools/audio-hear.mjs writes down what it is asked for
 export { store };
-export { strike } from '../src/core/sight'; // tools/silent.mjs: what is there to be seen?
+export { onFloor, strike } from '../src/core/sight'; // tools/silent.mjs: what is there to be seen?
 export { KIND } from '../src/kit/geo';
 /** Opens the game. `ready` waits for the first scene, or for the cover. */
 export function begin(canvas: HTMLCanvasElement, ui: HTMLElement) {
