@@ -14,16 +14,17 @@ import type { Magic } from '../fx/magic';
 import type { Thing } from '../fx/matter';
 import type { Kind, V3 } from '../kit/geo';
 import { kanji } from '../lang/kanji';
+import { WORDS } from '../lang/words';
 
-const STONE = ['人', '石', 'ひと', 'いし'], LAMP = ['人', '灯', '明', 'ひと'], BIRD = ['鳥', '羽', 'とり'], FROG = ['かえる'];
+const STONE = ['人', '石', 'ひと', 'いし'], LAMP = ['人', '灯', '明', 'ひと'], BIRD = ['鳥', 'とり'], FROG = ['かえる'];
 const WHO: Readonly<Record<string, readonly string[]>> = {
   father: ['父', '男', '人', '大人', 'ひと'], mother: ['母', '女', '人', '大人', 'ひと'], child: ['子', '人', 'こ', 'ひと'], koishi: ['石', '小', '人', 'いし'], guard: STONE, hill: ['山', '石', '人', 'やま'], gardener: ['人', 'はにわ', '土'], haniwa: ['はにわ', '土'],
   day: ['日', '人', '明', 'ひ'], night: ['月', '人', '夜', 'つき'], nagi: ['人', '女', 'ひと'], kachi: ['人', 'ひと'], gama: ['かえる', '水'], tanuki: ['たぬき'], karel: ['ロボット'], beru: LAMP, bear: ['くま'], turtle: ['かめ', 'カメ'], snowman: ['雪', 'ゆき'],
-  crow: BIRD, hen: BIRD, duck: BIRD, sparrow: BIRD, heron: BIRD, cat: ['ねこ', '猫'], koi: ['さかな', '魚'], crab: ['かに'], crabs: ['かに'], crocs: ['わに'], beetle: ['むし', '虫'], fox: ['きつね'],
+  crow: BIRD, hen: [...BIRD, 'にわとり'], duck: BIRD, sparrow: BIRD, heron: BIRD, cat: ['ねこ', '猫'], koi: ['さかな', '魚'], crab: ['かに'], crabs: ['かに'], crocs: ['わに'], beetle: ['むし', '虫'], fox: ['きつね'],
 };
 /** What a material is called. Glass and cloth have no word that she learns. */
 const MADE: Partial<Record<Kind, readonly string[]>> = {
-  stone: ['石', 'いし'], rock: ['石', '岩', '山', 'いし'], wood: ['木', 'き'], foliage: ['木', '林', '森', '葉', 'き'], water: ['水', '川', 'みず', 'かわ'], waterfall: ['水', '川', 'みず'], snow: ['雪', 'ゆき'], paper: ['紙', 'かみ'], emissive: ['火', '明', '灯', '光', 'ひ'], gold: ['金'],
+  stone: ['石', 'いし'], rock: ['石', '岩', 'いし'], wood: ['木', 'き'], foliage: ['木', '林', '森', '葉', 'き'], water: ['水', '川', 'みず', 'かわ'], waterfall: ['水', '川', 'みず'], snow: ['雪', 'ゆき'], paper: ['紙', 'かみ'], emissive: ['火', '明', '灯', '光', 'ひ'], gold: ['金'],
 };
 const GLAD = ['yoshi', 'joy', 'proud', 'proudly', 'happy', 'cheer', 'clap', 'laugh', 'wave', 'dance', 'flap', 'bow', 'blink', 'nod'], REST = ['sleep', 'doze', 'doorsleep', 'nap', 'snooze', 'asleep', 'off', 'down', 'faint', 'hide', 'iced', 'blue', 'cold'];
 
@@ -31,8 +32,8 @@ const GLAD = ['yoshi', 'joy', 'proud', 'proudly', 'happy', 'cheer', 'clap', 'lau
 export const isCalled = (who: Actor, word: string): boolean => { const k = who.name.toLowerCase(), l = WHO[k] ?? (/^frog/.test(k) ? FROG : who instanceof LanternOne ? LAMP : []); return l.includes(word); };
 export const isMadeOf = (it: Thing, word: string): boolean => !!MADE[it.kind]?.includes(word);
 
-/** The word as it is said: the way the river people say it. */
-const spoken = (w: string): string => [...w].map((c) => { const r = kanji(c)?.readings[0]; return r ? r.kana + (r.tail ?? '') : c; }).join('');
+/** The word as it is said: the way the river people say it. First as a whole (大人 is おとな), only then sign by sign. */
+export const spoken = (w: string): string => WORDS.find((x) => x.kanji === w)?.kana ?? [...w].map((c) => { const r = kanji(c)?.readings[0]; return r ? r.kana + (r.tail ?? '') : c; }).join('');
 
 /** Yes. `top` = where the word comes down. Seals side by side, one for every sign, and the notes of the word. */
 function seal(fx: Magic, word: string, top: V3, size: number, ctx: SceneCtx): void {

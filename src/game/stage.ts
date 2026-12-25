@@ -354,12 +354,15 @@ export class Stage {
       await s.shudder(0.35); await this.home(s); return; }
     c.app.ripple(k[0], k[1], k[2], Math.max(0.5, 40 / px)); void s.growTo(0, 0.16).then(() => s.free());
     if (n === this.words || a.stuff === 'sky') await safely('a word', () => obey({ ...a, sign }));
+    // Every word ends alike, whatever it did: the same soft sound, and the leaf flutters back into her hand. That was play, and not "nearly right" (in I-5, II-1, IV-2 the hour and the water are the puzzle).
+    if (!c.gone && n === this.words && !c.app.input.locked) await this.home(this.sheets.add({ at: k, glyph: sign, size: Math.max(0.3, 26 / px) }));
   }
   private words = 0;
   private readonly pricked: { t: number; who: Actor | null; x: number; y: number; z: number } = { t: 0, who: null, x: 1e9, y: 0, z: 0 };
   /** She comes past with a word in her hand (or drags it over the picture): whatever could answer to it pricks up its ears. Nobody has to be told that one may call everything. */
   prick(x: number, y: number): void {
     const c = this.ctx, a = c.app, p = this.pricked; if (this.looking || this.asking || a.input.locked || c.time - p.t < 0.24) return; p.t = c.time;
+    for (const t of this.targets) if (t.active() && !t.current()) { p.who = null; p.x = 1e9; return; } // a tag is waiting for a leaf: then only the tag stirs, nothing on the way there leads the eye away
     const who = a.someone(x, y), it = who ? null : under(c, x, y); if (!who && !it) { p.who = null; p.x = 1e9; return; }
     if (who ? who === p.who : !p.who && Math.hypot(it!.at[0] - p.x, it!.at[1] - p.y, it!.at[2] - p.z) < Math.max(1.1, it!.size * 1.7)) return;
     p.who = who; if (who) { who.regard(c.player, 1.6); p.x = 1e9; a.ripple(who.pos.x, who.pos.y + who.eyeLevel * who.scale * 0.8, who.pos.z, 0.22); } else { [p.x, p.y, p.z] = it!.at; a.ripple(p.x, p.y, p.z, Math.min(0.5, it!.size * 0.4)); }

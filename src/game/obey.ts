@@ -140,8 +140,8 @@ function own4(a: Asked, sign: string): Promise<unknown> | null {
   x.regard(a.ctx.player, 2); return p.play(act, { seconds: 2.8 });
 }
 
-/** て, が, み, 紙, and the word they make: it only has a cold (docs/STORY.md §1.4). */
-const COLD = /[てがみ紙]/;
+/** て, が, み, 紙, and the word they make: it only has a cold (docs/STORY.md §1.4). Whole words only: みず has a み in it, and water does frighten the fox. */
+const COLD = /^(?:[てがみ紙]|かみ|てがみ|手紙)$/;
 
 /** Three seconds. Resolves when the thing has given up. */
 export async function obey(a: Asked): Promise<void> {
@@ -161,5 +161,5 @@ export async function obey(a: Asked): Promise<void> {
   const thing = !a.who && a.of && a.stuff !== 'sky' ? { at: a.at, size: a.size, kind: a.of } : null; if (thing && (isMadeOf(thing, a.sign) || isMadeOf(thing, sign))) { right(fx, thing, a.sign, c); own?.(a); await c.wait(2.4); return; }
   const his = own4(a, sign); if (his) { own?.(a); await Promise.race([his, c.wait(4)]); return; }
   if (own) own(a); else if (a.stuff === 'sky') sky({ light: '#ffffff' }, undefined, 1)(a); else { row?.['+']?.(a); if (a.of) meet(fx, sign, { at: a.at, size: Math.min(1.6, a.size), kind: a.of }, c); } // (matter.ts: what else this very surface has to say to that word)
-  if (joke && (!own || WITH.has(`${sign}:${a.stuff}`))) await gags.play(sign, { at: a.at, size: a.size, ctx: c }); else await c.wait(1.6);
+  if (joke && (!own || WITH.has(`${sign}:${a.stuff}`))) await gags.play(sign, { at: a.at, size: a.size, ctx: c }); else await c.wait(2.6); // (as long as the hour dreams: the leaf comes home when the world wakes up)
 }
