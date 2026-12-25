@@ -24,8 +24,8 @@ export const SHOTS = {
   roof: { look: [1.9, 6.9, 0.6], yaw: 0, pitch: 3, fov: 24, frame: [9.6, 5.4], parallax: 0.4, tall: { look: [1.9, 7.2, 0.6], frame: [6.6, 10] } },
   plug: { look: [6.0, 2.35, 1.0], yaw: 0, pitch: 7, fov: 24, frame: [8.2, 4.6], parallax: 0.4, tall: { look: [6.0, 2.9, 1.0], frame: [5.4, 8.2] } },
   /** The picture for the wall: the house below, and the light that runs up the mountain until it is a star. */
-  line: { look: [6.2, 9.0, -6], yaw: 0, pitch: -5, fov: 28, frame: [32, 18], parallax: 0.5, tall: { look: [6.4, 11.4, -6], frame: [17, 26] } },
-  dome: { look: [1.95, 3.67, -0.37], yaw: 0, pitch: 14, fov: 22, frame: [1.58, 0.889], parallax: 0.12, near: false, tall: { frame: [1.58, 2.4] } },
+  line: { look: [6.0, 7.3, -6], yaw: 0, pitch: -6.5, fov: 31, frame: [33.4, 18.8], parallax: 0.5, tall: { look: [6.4, 11.4, -6], frame: [17, 26] } },
+  dome: { look: [1.95, 3.635, -0.42], yaw: 0, pitch: 17, fov: 22, frame: [1.45, 0.8156], parallax: 0.12, near: false, tall: { frame: [1.58, 2.4] } },
 } satisfies Record<string, Shot> & { main: Shot };
 export type ShotName = keyof typeof SHOTS;
 
@@ -38,7 +38,7 @@ export const LEAN = -0.045;
 export const lean = (x: number, y: number): number => x + LEAN * Math.max(0, y);
 
 export const AT = {
-  her: [-9.8, 0, 4.1] as V3, back: [-10.55, 0, 2.6] as V3, backHer: [-10.1, 3.6] as V2,
+  her: [-9.8, 0, 4.1] as V3, back: [-10.75, 0, 2.7] as V3, backHer: [-10.3, 3.6] as V2,
   /** the line: from its post to the chimney */ post: [-11.45, 0, 0.7] as V3, lineA: [-11.4, 5.55, 0.7] as V3, lineB: [-2.75, 6.35, 0.35] as V3,
   stove: [-3.75, 0, 1.0] as V3, /** the iron pot, the hollow under the lid, the lid */ pot: [-3.75, 1.02, 1.15] as V3, hollow: [-3.75, 1.98, 1.42] as V3, lid: [-3.75, 2.72, 1.28] as V3, cook: [-2.55, 2.75] as V2,
   chimney: [-2.6, 0, -0.75] as V3, /** where weather comes out */ mouth: [-3.05, 9.75, -0.75] as V3,

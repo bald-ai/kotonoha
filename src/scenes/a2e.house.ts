@@ -96,6 +96,8 @@ export async function buildHouse(ctx: SceneCtx, W: Words): Promise<void> {
   }).move(0, 0, 0)); await ctx.breathe();
   // ── the big iron pot (open: something goes in there)
   g.lathe([[0, 0], [0.34, 0.03], [0.58, 0.20], [0.66, 0.44], [0.60, 0.54], [0.68, 0.60], [0.70, 0.66], [0.60, 0.66], [0.54, 0.52], [0.40, 0.30], [0, 0.24]], { sides: 22, kind: 'metal', word: W.cloud, color: '#4a4a5c', line: 'bold', crease: 50 }).move(AT.pot[0], AT.pot[1] - 0.12, AT.pot[2]); g.lathe([[0, 0], [0.50, 0.02]], { sides: 20, kind: 'cloud', word: W.cloud, color: '#cfd6ea', line: 'thin' }).move(AT.pot[0], AT.pot[1] + 0.34, AT.pot[2]);
+  // the way back: a board with a point, as at the fork
+  { const [bx, , bz] = AT.back; g.box(0.11, 1.12, 0.11, { ...beam, bevel: 0.015 }).move(bx, 0, bz); g.plate([[-0.42, 0], [-0.24, -0.15], [0.30, -0.13], [0.30, 0.13], [-0.24, 0.15]], 0.06, { ...w, color: PALE, line: 'use', bevel: 0.01 }).rotZ(0.04).move(bx + 0.02, 0.92, bz + 0.09); }
   // the post of the line, the rope, and the scroll with the pictures
   g.cyl(0.13, 0.10, 5.4, { sides: 9, rings: 5, ...beam }).bend(-0.05).move(AT.post[0], 0, AT.post[2]); g.beam([AT.post[0] - 0.4, 5.2, AT.post[2]], [AT.post[0] + 0.45, 5.05, AT.post[2]], 0.09, 0.09, beam); stakeAt(g, W.yard);
   g.tube(Array.from({ length: 22 }, (_, i) => LINE_AT(i / 21)), 0.028, { sides: 5, kind: 'cloth', word: W.yard, color: '#8a7a68', line: 'thin' }); ctx.add(g); await ctx.breathe();

@@ -48,13 +48,13 @@ export function lump(ctx: SceneCtx, word: number): Mesh {
 export class Father {
   readonly feet: Mesh[] = [];
   constructor(readonly ctx: SceneCtx, word: number) {
-    const g = ctx.geo(432), R = rng(17), dark = '#4b4376', mid = '#6a609c', pale = '#a79fd0';
+    const g = ctx.geo(432), R = rng(17), dark = '#5c586c', mid = '#7e798c', pale = '#b9b2c4';
     // a foot: a heel, an arch, three toes that are clouds of their own
     g.group(() => { for (const [x, y, z, r] of [[0, 0.95, 0.1, 1.40], [0.45, 0.80, 0.9, 1.05], [-0.45, 0.80, 0.9, 1.05], [0, 0.75, -0.75, 1.10]] as const) g.sphere(r, { seg: 14 }).noise(0.05, 1.2).move(x, y, z); for (const [x, y, z, r] of [[-0.86, 0.52, 1.75, 0.62], [0.02, 0.56, 2.05, 0.70], [0.88, 0.50, 1.72, 0.60]] as const) g.sphere(r, { seg: 13 }).move(x, y, z); }, { kind: 'cloth', word, color: mid, oneId: true, line: 'bold' }).warp((p) => { if (p[1] < 0) p[1] = 0; }).gradient(pale, mid, 'y', 0, 0.8);
     // the leg: storm, piled up
     g.group(() => { for (let i = 0; i < 6; i++) { const y = 2.35 + i * 0.95, r = 1.22 + 0.05 * i; g.sphere(r, { seg: 13 }).move(R.range(-0.18, 0.18), y, 0); for (const e of [-1, 1]) g.sphere(r * 0.62, { seg: 10 }).move(e * (r * 0.72 + R.range(-0.1, 0.1)), y + R.range(-0.3, 0.3), 0.35); } }, { kind: 'cloth', word, color: mid, oneId: true, line: 'bold' }).gradient(mid, dark, 'y', 0, 1);
     // the hem of his trousers. She has a skirt of the same stuff
-    g.lathe([[1.75, 7.05], [2.02, 7.0], [2.12, 7.35], [2.25, 9.4], [2.5, 13.5]], { sides: 22, kind: 'cloth', word, color: '#f2b63c', line: 'bold' }).warp((p) => { if (p[1] < 7.2) p[1] += 0.12 * Math.sin(Math.atan2(p[0], p[2]) * 7); }).tint((x, y, z) => (y > 7.3 && Math.sin(Math.atan2(x, z) * 5 + y * 2.6) > 0.35 ? '#3b2b33' : undefined));
+    g.lathe([[1.75, 7.05], [2.02, 7.0], [2.12, 7.35], [2.25, 9.4], [2.5, 13.5]], { sides: 22, kind: 'cloth', word, color: '#ffc94a', line: 'bold' }).warp((p) => { if (p[1] < 7.2) p[1] += 0.12 * Math.sin(Math.atan2(p[0], p[2]) * 7); }).tint((x, y, z) => (y > 7.3 && Math.sin(Math.atan2(x, z) * 5 + y * 2.6) > 0.35 ? '#3b2b33' : undefined));
     // a ring round the ankle, with little drums
     g.tube(Array.from({ length: 25 }, (_, i): V3 => { const a = (i / 24) * TAU; return [Math.cos(a) * 1.42, 2.15 + 0.06 * Math.sin(a * 3), Math.sin(a) * 1.36]; }), 0.10, { sides: 7, kind: 'gold', word: CH_ALWAYS, color: '#e9b64e' }); for (const a of [-0.9, 0, 0.9]) g.cyl(0.24, 0.24, 0.20, { sides: 14, kind: 'paper', word, color: '#f4e6c6', bevel: 0.03 }).rotX(Math.PI / 2).rotY(a).move(Math.sin(a) * 1.44, 1.86, Math.cos(a) * 1.40);
     const geo = g.bake(); for (let i = 0; i < 2; i++) { const m = ctx.prop(geo, { shadow: false }); m.visible = false; m.scale.setScalar(1.25); this.feet.push(m); }

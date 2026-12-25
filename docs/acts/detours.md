@@ -59,7 +59,7 @@ d5.socket | Two small holes. Something belongs in there.
 d5.early | For a moment it was about to happen. But nothing is plugged in.
 d5.house | It is still a weather house. It says so on the roof.
 d5.rolls | On that one every drop rolls off.
-d5.sneeze | That is no word. The house has sneezed.
+d5.sneeze | Nobody says that. The house has sneezed.
 d5.father | He has seen it. He goes to work on tiptoe.
 d5.wedding | Sun and rain at the same time. People here say: a fox is getting married.
 d5.sleeps | A valley under glass. In there it is still asleep.
