@@ -52,6 +52,25 @@ Every line of every row is 4 or more.
 - **The three most beautiful pictures.** The Letter with the tree in blossom (IV-4) · the sun behind the highest mountain (IV-2, 036) · one sky, half day, half night (I-2, 024).
 - **The three weakest today.** The boards on the river (II-1, 011: six boards must be read at once) · the wide white picture of the rice terraces (I-4, 001: many small things of one size) · the wide white picture of the four seasons (IV-1, 000). All three were lifted this evening; they are busy, not ugly.
 
+## Ten pictures of what came in the night to 25 December
+
+Taken 05:47 to 06:08 on main 451e0d5a (and my branch), without the interface, 640x360 to 1280x720. Pictures: `/home/claude/art-review/ten/`.
+
+| Place | What | Verdict |
+|---|---|---|
+| II-E | the house below, a hundred lamps up the mountain to the star | one of the best of the whole game |
+| IV-3 | the tea: three people, the fire, she with the fox; then the cup and 言 | beautiful |
+| IV-4 | somebody comes down from lamp to lamp in the last window | beautiful; one has to look for him, as it should be |
+| II-D | みつけた, written by the tanuki before the moon | beautiful; she and the fox stand very close to the lower edge |
+| III-3 | the light behind the dial of the clock | beautiful, a small moon |
+| II-2 | the light under the water of the big pool | beautiful |
+| II-4 | the egg that glows | good |
+| I-4 | the persimmon | not seen: in the shot `walk` after step 24 the tree is cut by the right edge |
+| III-D | the train round the summit | near: a toy one wants to have. Wide: **not yet**, see below |
+| II-E | the girl's room | **not yet**, see below |
+
+**The three that are not yet beautiful.** (1) III-D, the wide picture of the ring: the rock under it falls into wedges with black slits between them, a tent and no mountain, and the lamps that look sideways are grey. (2) IV-3, step 16: she stands behind the empty rack, only a speck of orange is left of her, and eight things are of one size. (3) II-E, step 30: the ごろごろ of the cat hangs behind her hat, and that is the clue. The builders have it by mail, with pictures.
+
 ## I-4, Somebody Has to Hold the Wall
 - **Found.** No sky in the wide picture, so no depth and no light (001, 024). Every stone of three walls had its own black joint: a net, and the mother hung in it like a fly (013). Rice was one flat orange carpet, five drying racks of one size stood in a row. The water was pink stripes instead of sky (032). 力 on orange stone: 3.2:1; 男 and 子 on the measuring post 1.8:1 before it has a name, the curtains of the bath 1.7 and 2.7. The child's slip and the courier stood in front of the child, the slip of the mother and a leaf lay on her face and on the courier (013, 026). The first picture cut the kite.
 - **Done.** Camera lower (15°), mountain, haze and evening sky behind the hill; `calm: true` for walls (new in the stage kit: joints are washed in, not drawn); light goes by place over the hill, one bright slope over the field; straw people in ones, twos and threes, two racks; the field mirrors one long wipe of evening sky, apricot to pale green; dark brown strokes on pale stone (6.5); slate behind the signs of the post (7.8 to 12.8), curtains dark enough in both states (4.6 to 18); slips beside faces, the fallen leaf lies free.
