@@ -52,6 +52,8 @@ The measure: natural before textbook, and simple enough for a beginner.
 | a1d One Line Short, with the answer from the valley | 997820a4 | in the table |
 | feel, the word in the hand and the right word | a4c752f8 | in the table |
 | the game remembers her letter (`post.ts`) | ea2fef2b | none |
+| I-1 pebbles count 一 二 三, second round of answers, Act IV after Anna (テント and てぶくろ in IV-3: right) | b6774fa1, 73996f56, 615b379e | none |
+| everything after that until main closed: **last look 07:12, main at 070ab381** | 070ab381 | none. `needs.ts` lists single signs whose sound is made ready; nobody sees them |
 
 Not on main yet: a3c, a4d. Read in their trees, see the table.
 Read as a plan, nothing built: the twelve words of the months in `docs/design/tomorrow.md` and the calls in `karuta.md` (branch design): yes to all.
