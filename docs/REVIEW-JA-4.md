@@ -24,7 +24,10 @@ The measure: natural before textbook, and simple enough for a beginner.
 | チカは 言いません。 月は のみません。 | chika wa iimasen · tsuki wa nomimasen | Chika does not say it. The night keeper does not drink. | a4d, wishes | was チカが, 月が: stiff. All sentences with ません now have は (`till.ts`, by me). ok, second reader 03:33 |
 | みんなで うたいましょう。 | minna de utaimashou | Let's all sing. | a4d, last wish | ok |
 | 枚 本 羽 杯 匹 人 台 冊 足 頭 | mai hon wa hai hiki nin dai satsu soku tou | flat · long · birds, rabbits · cups · small animals · people · machines · books · pairs of shoes · big animals | a3c, stamps | ok as used; the table `counting.ts` is signed by the second reader |
-| はれ (on every doll) · てんき → でんき, on the way てんぎ · ごろごろ · 雨 + 云 ヨ 下 田 = 雲 雪 雫 雷, with the hook 電 · ゆき | hare · tenki, denki, tengi · gorogoro · kumo yuki shizuku kaminari den · yuki | clear sky · weather, electricity, no word · thunder rolling, a cat purring · cloud, snow, drop, thunder, electricity · snow | a2e, being built | ok. 電 stands over でんき on the plate: both are right, 電 alone is でん |
+| はれ (on every doll) · てんき → でんき, on the way てんぎ · ごろごろ · 雨 + 云 ヨ 下 田 = 雲 雪 雫 雷, with the hook 電 · ゆき | hare · tenki, denki, tengi · gorogoro · kumo yuki shizuku kaminari den · yuki | clear sky · weather, electricity, no word · thunder rolling, a cat purring · cloud, snow, drop, thunder, electricity · snow | a2e | ok. 電 stands over でんき on the plate: both are right, 電 alone is でん |
+| あめ はれ ゆき つき かぜ, on small flags | ame hare yuki tsuki kaze | rain, clear sky, snow, moon, wind: what the people under the glass wish for | a2e, the valley | ok. はれ asks for 日: right, one wishes for a clear sky, not for "a sun" |
+| きつねの よめいり · おへそ！ · こわい… · かわいい！ · ねこ！ · ごろごろ · ごろ… ごろ… | kitsune no yomeiri · oheso! · kowai… · kawaii! · neko! · gorogoro | the fox's wedding · your belly button! · scary · so sweet! · a cat! · thunder, purring | a2e, spoken (`lines.ts`, by me) | read and signed by the second reader on 24 December; each stands where it belongs |
+| 朝 | not spoken | morning | IV-2, when it gets light | ok |
 | words as keys only (眠 魚 食 休日 and others) | | | feel, what a word does to a thing | ok, nothing of it is shown or spoken. The fox's cold: *told*, see below |
 
 ## Corrected or told
@@ -35,5 +38,15 @@ The measure: natural before textbook, and simple enough for a beginner.
 4. **feel, `called.ts`** (the right word for somebody): 羽 is not a bird, and as a counter it would be said わ; 大人 is おとな, not おおきいひと; a rock is not 山. Told to the owner. That the fox answers to きつね and to nothing else is just right.
 5. **a2e, てんぎ:** "That is no word." There is a rare one (転義). Better "Nobody says that." Told to the owner.
 
-## Read, no new Japanese in it
-The fourteen lights with the walker and the knock · II-D after Cyril's list · IV-2: tea, bath, slates (branch a4s2 of 02:54) · the album captions without "I" (branch finish1). I look again when they land.
+## On main and read there
+| Place | Commit | New Japanese beyond the table |
+|---|---|---|
+| I-4, album captions without "I" | 64b5ba62 | none |
+| a2d with the writing on the hill | 412c348e | none |
+| IV-2, tea, bath, slates | 82e0e789 | none |
+| a3d with the ring | 65bd2b81 | none |
+| answers for every click | 9fadaa5f | none; about 75 English lines, read for what they say about the signs |
+| the fourteen lights, the walker, the knock | c37d3644 | none: かわ and ひ are only waited for |
+| a2e Two Drops | 451e0d5a | none |
+
+Not on main yet: a1d, a3c, a4d, feel (the word in the hand). Read in their trees, see the table.
