@@ -14,6 +14,7 @@
 import { Vector3 } from 'three';
 import { CH, type Courier } from '../chars';
 import { audio } from '../audio/index.ts';
+import { fx } from '../fx';
 import { ink } from '../ink/app';
 import type { MoodSpec } from '../core/mood';
 import type { Shot } from '../core/camera';
@@ -309,9 +310,11 @@ class Prologue {
     ctx.interact({ id: 'path', at: [1.7, 1.5, -5.2], r: 1.6, stand: [1.05, 2.1], when: busy, use: async () => { await this.her.play('look'); await this.her.play('shake'); this.calls(); await ctx.wait(0.9); } });
     // The lanterns on the way up are bells for whoever touches them: the higher, the higher. When five of them have rung, the star up there has heard it.
     const rung = new Set<number>(), TUNE = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28, 31];
+    /** One lantern answers: it flares up, and light flies off it. s = metres, larger the farther away it stands. */
+    const flare = (n: number, i: number, loud: number): void => { const l = st.lights[n], far = Math.hypot(l[0] - HER[0], l[2] - HER[2]), s = (1.5 + far * 0.055) * (0.6 + 0.4 * loud), at: V3 = [l[0], l[1], l[2]]; audio.sfx('chime', { pitch: TUNE[i] - 7, gain: 0.55 * loud, pan: this.g.pan(at) }); if (fx) { fx.rays(at, { size: s, n: 11, color: '#ffe2a0', quiet: true }); fx.sparkle(at, { size: s * 1.3, n: 9, quiet: true }); fx.note([l[0] + s * 0.5, l[1] + s * 0.4, l[2]], i, { size: s * 0.42, color: '#fff0c4', quiet: true }); } void ctx.tween(0.75, (k) => st.lamp(n, k < 0.2 ? 1 - 4.2 * k : Math.min(1.5, 0.16 + (k - 0.2) * 3.6) - 0.5 * smoothstep(0.6, 1, k)), ease.linear) /* (it cannot be brighter than bright: it ducks, like a bell that swings back, and is there again) */.then(() => { if (this.now === 'window') st.lamp(n, 1); }); };
     for (let i = 0; i < LAMPS - 1; i++) { const l = st.lights[LAMPS - 2 - i], far = Math.hypot(l[0] - HER[0], l[2] - HER[2]), n = LAMPS - 2 - i; ctx.interact({ id: `bell${n}`, at: [l[0], l[1], l[2]], r: 0.9 + far * 0.022, remote: true, quiet: true, priority: 0.1, when: busy, use: async () => {
-      audio.sfx('chime', { pitch: TUNE[i] - 7, gain: 0.55, pan: this.g.pan([l[0], l[1], l[2]]) }); void ctx.tween(0.9, (k) => st.lamp(n, 1 + 0.9 * Math.sin(Math.PI * Math.min(1, k * 1.15)) * (1 - k)), ease.linear).then(() => { if (this.now === 'window') st.lamp(n, 1); }); rung.add(n);
-      if (rung.size === 5) { rung.clear(); await ctx.wait(0.7); if (this.now !== 'window') return; audio.sfx('rin', { pitch: 12, gain: 0.5 }); audio.sfx('sparkle', { gain: 0.4, delay: 0.1 }); void ctx.tween(1.6, (k) => { if (this.now === 'window') this.shine(1 + 1.4 * Math.sin(k * Math.PI)); }, ease.linear); void this.her.play('look'); }
+      flare(n, i, 1); rung.add(n);
+      if (rung.size === 5) { rung.clear(); await ctx.wait(0.7); /* they pass it on, one after the other, all the way up */ for (let j = 0; j < LAMPS - 1; j++) { if (this.now !== 'window') return; flare(LAMPS - 2 - j, j, 0.5); await ctx.wait(0.11); } if (this.now !== 'window') return; audio.sfx('rin', { pitch: 12, gain: 0.5 }); audio.sfx('sparkle', { gain: 0.4, delay: 0.1 }); void ctx.tween(1.6, (k) => { if (this.now === 'window') this.shine(1 + 1.4 * Math.sin(k * Math.PI)); }, ease.linear); void this.her.play('look'); }
     } }); }
     ctx.interact({ id: 'up', at: [1.4, 1.2, -4.6], r: 1.9, stand: [0.95, -4.9], when: () => this.now === 'leave', use: () => this.leave() });
     // Whoever points at the mountain or at one of its lanterns means "up there".
