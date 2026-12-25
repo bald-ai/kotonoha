@@ -19,6 +19,9 @@ const o = args(), t = climbTable(), places = o.all ? t.with(t.detours.map((d) =>
 const clicks = {}; const HOME = '/home/claude/playtests';
 if (fs.existsSync(HOME)) for (const who of fs.readdirSync(HOME)) { const f = path.join(HOME, who, '.trace.jsonl'); if (!fs.existsSync(f) || /^(keeper|chk|cp|cb|j\d|t1|tool)/.test(who)) continue; let last = null; for (const l of fs.readFileSync(f, 'utf8').split('\n')) { if (!l) continue; let r; try { r = JSON.parse(l); } catch { continue; } if (r.cmd === 'click' && last?.scene) (clicks[last.scene] ??= []).push({ x: r.a[0], y: r.a[1], puzzle: last.puzzle, who }); last = r; } }
 
+/** Five plates of one word, eleven stems: one row. */
+const together = (l) => { const g = {}; for (const z of l) { const k = z.id.replace(/(\/|:)?\d+$/, '*').replace(/\*$/, (m, at, all) => (all === z.id ? '' : m)), q = g[k]; if (!q) { g[k] = { ...z, id: k, hit: new Set(z.hit), say: new Set(z.say), steps: [...z.steps] }; continue; } q.usual = Math.max(q.usual, z.usual); q.own = Math.max(q.own, z.own); q.px = Math.max(q.px, z.px); q.first = Math.min(q.first, z.first); for (const h of z.hit) q.hit.add(h); for (const h of z.say) q.say.add(h); q.steps = [...new Set([...q.steps, ...z.steps])].sort((a, b) => a - b); } return Object.values(g); };
+
 for (const id of places) {
   let steps; try { steps = stepsOf(id); } catch { console.log(`${id}: no play file`); continue; } if (!steps.length) continue;
   const b = await open(id, {}); b.from = id; const by = {}, props = {}; let n = 0, bad = '';
@@ -31,17 +34,17 @@ for (const id of places) {
     await b.settle(); await look(0, true);
     for (const [k, l] of steps.entries()) { const line = l.replace(/\s*&$/, ''); n = k + 1; b.onward = /^walk/.test(line) && /^walk/.test(steps[k + 1] ?? ''); await b.do(line); if (errors(b).length) throw new Stuck(errors(b)[0]); if ((await b.st()).scene !== id) break; await look(n, n % 6 === 0); }
   } catch (e) { bad = `${n} "${steps[n - 1]}": ${e.message.split('\n')[0]}`; }
-  const score = (z) => z.usual * Math.sqrt(Math.max(8, z.px)) * (1 + 1.5 * z.hit.size), rows = Object.values(by).sort((a, c) => score(c) - score(a)), silent = rows.filter((z) => z.usual);
+  const score = (z) => z.usual * Math.sqrt(Math.max(8, z.px)) * (1 + 1.5 * z.hit.size), rows = together(Object.values(by)).sort((a, c) => score(c) - score(a)), silent = rows.filter((z) => z.usual);
   out[id] = { steps: n, bad, rows: rows.map((z) => ({ ...z, hit: [...z.hit], say: [...z.say], score: Math.round(score(z)) })), props };
   console.log(`\n${id}: ${n} steps, ${silent.length} things asleep with only the usual answer, ${rows.filter((z) => z.own && !z.usual).length} with one of their own${bad ? `\n  STUCK at ${bad}` : ''}`);
   for (const z of silent.slice(0, o.say ? 99 : 14)) console.log(`  ${String(Math.round(score(z))).padStart(5)}  ${z.id.padEnd(20)} ${String(z.usual).padStart(3)} steps${z.own ? ` (+${z.own} own)` : ''}, from ${z.first}, ${z.px} px, ${z.kind ?? '-'}${z.hit.size ? `   CLICKED by ${[...new Set([...z.hit].map((x) => x.split(':')[0]))].join(' ')} (${z.hit.size})` : ''}${o.steps ? `   [${z.steps.join(' ')}]` : ''}`);
   if (o.say) for (const z of rows.filter((x) => x.own)) console.log(`     ok  ${z.id.padEnd(20)} ${[...z.say].join(' ') || 'a gesture'}`);
+  if (!o.say && silent.length > 14) { const rest = {}; for (const z of silent.slice(14)) { const k = z.id.split(/[:/]/)[0]; (rest[k] ??= []).push(z); } console.log(`  … and ${Object.entries(rest).map(([k, l]) => `${k} (${l.length})`).join(', ')}`); }
   const big = Object.values(props).filter((p) => p.n >= 3).sort((a, c) => c.n * c.seen - a.n * a.seen).slice(0, o.say ? 20 : 6); if (big.length) console.log(`  props of nobody: ${big.map((p) => `${p.kind} ${p.n} squares at ${p.at.join(',')} (${p.x},${p.y})`).join(' · ')}`);
   if (o.words) { // with every word in her hand
     const c = await open(id, {}); c.from = id; const s = await c.st(), first = (await c.silence(false)).items.find((i) => i.how), mute = [], all = s.game?.bag ?? [];
     if (first) for (const w of all) { const was = (await c.sounds())?.length; void was; await c.call('hold', w); await c.tap(first.x, first.y); await c.step(0.5); const z = await c.st(); if (z.game.hand === w) mute.push(w); await c.settle(); }
     console.log(`  words held out to "${first?.id ?? '-'}": ${all.length}${mute.length ? `, still in her hand and nothing said: ${mute.join('')}` : ', all of them answered'}`); await c.close();
   }
-  await b.close();
+  await b.close(); if (o.json) fs.writeFileSync(o.json, JSON.stringify(out, null, 1));
 }
-if (o.json) fs.writeFileSync(o.json, JSON.stringify(out, null, 1));
