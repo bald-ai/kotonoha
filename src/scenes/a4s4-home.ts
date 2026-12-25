@@ -90,8 +90,8 @@ class Home {
 
   /** He is down, and nothing else is going on: he comes to the house. (With more lights than last time he walks again, also on another evening: it is a better way now.) */
   private async visitor(): Promise<void> {
-    const { ctx, p } = this, free = (): boolean => !this.busy && !this.zoomed && !ctx.app.input.holds('title'); await p.guest.there; await ctx.until(free); audio.scene(null, { fade: 2.6 } as never); await p.guest.home(); await ctx.wait(0.8); await ctx.until(free);
-    this.busy++; await knock(ctx, { ear: (k) => { p.sleeper.ear = k; }, steam: (k) => { p.sill.steam.value[1] = k; } }); store.set('home.came', 1 + this.burning); await ctx.wait(4.5); this.busy--; // only the clock, and snow at the window
+    const { ctx, p } = this, free = (): boolean => !this.busy && !this.zoomed && !ctx.app.input.holds('title'); await p.guest.there; await ctx.until(free); audio.scene(null, { fade: 2.6 } as never); audio.alone(); /* no branch lets go of its snow now */ audio.loop('snow', 0.4, 2.5); audio.loop('clock', 0.3, 2.5); await p.guest.home(); await ctx.wait(0.8); await ctx.until(free);
+    this.busy++; await knock(ctx, { ear: (k) => { p.sleeper.ear = k; }, steam: (k) => { p.sill.steam.value[1] = k; } }); store.set('home.came', 1 + this.burning); await ctx.wait(4.5); audio.loop('snow', 0.7, 3); audio.loop('clock', 0.55, 3); this.busy--; // only the clock, and snow at the window
   }
   private get burning(): number { return p14.filter((i) => flames.burns(i)).length; }
 

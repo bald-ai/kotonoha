@@ -23,6 +23,8 @@ export const NEEDS: Partial<Record<SceneMusic, string>> = {
   steles: 'pop tok pool sink creak whoosh land:snow foxhop grow gong giantstep thud flutter leaves snowfall sparkle pof boing ding land:paper hush chime pole splash row rin pon snore bell fire wings snuff quack',
   elders: 'hush clap sparkle ornament roll light fire boing scrape tok thud splash bubble melt pof knock chip ding pop pole foxhop creak snowfall laugh breathe whistle glass freeze bark split flutter heart pen cough chime',
   tree: 'cough clap melt unfoldstep flutter snowfall tok sneeze',
+  letter: 'knock snowfall breathe light',
+  home: 'knock snowfall breathe light snuff roll',
 };
 /** … and the signs of the kana whose note is heard there (audio.beat). */
 export const KANA: Partial<Record<SceneMusic, string>> = {

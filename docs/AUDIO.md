@@ -27,6 +27,7 @@ audio.intensity(0.3);                  // 0 calm (writing, reading) … 0.5 norm
 audio.hush(0, 0.4);                    // "the wind stops": music and loops go silent in 0.4 s, effects stay. hush(1) brings them back; hush(0.4, 2, 1) turns only the music down. First number = loudness 0..1, never more; fx.hush(2) = silence for two seconds
 audio.flames(mask, now);               // the fourteen hiding lights: bit 0 = the first; those that burn play one note each (together the first two lines of the letter), `now` = the one just lit, a little louder. At most 5 s
 audio.hold(true);                      // the music stops in the middle of a bar; hold(false): it goes on from exactly there (somebody hides, and the tune hides with him). Everything else sounds on
+audio.alone();                         // nobody but her: no bird, no ember, no branch that lets go of its snow, until the next scene(name). For a moment in which one small sound has to be heard (the knock at the very end)
 audio.deaf = true;                       // nothing new is heard at all, not even a step or a button (III-3, between two heartbeats). Take it back: ctx.own({ dispose: () => { audio.deaf = false; } })
 audio.learn('アナタ', 'all');            // make a tune ahead of time, a few seconds before tune()
 audio.over('title');                   // a guest: this music instead of the music of the place, over(null) lets the place come back. cue('act') does it by itself between the acts

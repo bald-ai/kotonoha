@@ -158,7 +158,7 @@ class Engine {
 
   // ---- music ----
   scene(name: SceneMusic | null, o: { layers?: number; of?: number; mood?: string; fade?: number } = {}): void {
-    this.hold(false); if (name === this.want.scene && this.deck) { if (o.layers !== undefined) this.layers(o.layers, o.of); if (o.mood !== undefined) this.mood(o.mood); return; }
+    this.hold(false); if (name) { this.quiet = false; this.lastPlace = name; } if (name === this.want.scene && this.deck) { if (o.layers !== undefined) this.layers(o.layers, o.of); if (o.mood !== undefined) this.mood(o.mood); return; }
     this.want.scene = name; this.want.layers = o.layers === undefined ? 99 : share(o.layers, o.of); if (o.mood !== undefined || !knows(name, this.want.mood)) { this.want.mood = o.mood ?? (name ? THEMES[name].mood : '') ?? ''; this.want.near = ''; } this.step = this.count = o.layers ?? 0; this.of = o.of ?? 0; if (!this.on) return;
     if (!name && this.guest?.startsWith('act')) this.over(null); // (whoever asks for silence gets it)
     if (this.ctx) { this.enter(this.space()); if (!this.guest) this.play(o.fade); this.level(); } else if (name) this.room(this.space());
@@ -275,7 +275,7 @@ class Engine {
   private tidy(): void {
     const cap = STOCK_MB * 1048576; if (this.bytes <= cap) return; const old = [...this.shelf].filter(([, s]) => s.bytes).sort((a, b) => a[1].used - b[1].used);
     for (const [, s] of old) { if (s.bytes < 250000) continue; const keep = s.a[s.last] ? s.last : s.a.findIndex(Boolean); for (let i = 0; i < s.a.length; i++) { const b = s.a[i]; if (this.bytes <= cap) return; if (!b || i === keep) continue; const n = b.length * b.numberOfChannels * 4; s.a[i] = undefined; s.asked.delete(i); s.bytes -= n; this.bytes -= n; } }
-    const here = new Set((NEEDS[this.want.scene ?? 'title'] ?? '').split(' ')); // what this place is about to need goes last: once it was thrown away for the third voice of a bird
+    const here = new Set((NEEDS[this.lastPlace] ?? '').split(' ')); // what this place is about to need goes last: once it was thrown away for the third voice of a bird
     for (const need of [false, true]) for (const [k, s] of old) { if (this.bytes <= cap) return; if (STOCK.includes(k) || here.has(k) !== need || !this.shelf.has(k)) continue; this.bytes -= s.bytes; this.shelf.delete(k); }
   }
   /**
@@ -314,7 +314,11 @@ class Engine {
     }; this.alive = window.setTimeout(beat, 250);
   }
   /** One of them makes itself heard. The ear that is turned away hears it later and duller; what is far away is soft, has lost its brilliance and lies in the room. */
+  /** Nobody but her: birds, embers and branches keep still until the next music begins (scene). For a moment in which one small sound has to be heard. */
+  alone(on = true): void { this.quiet = on; }
+  private quiet = false; private lastPlace: SceneMusic = 'title';
   private call(q: Call, level: number): void {
+    if (this.quiet) return;
     const c = this.ctx, k = `life:${q.what}`, s = this.shelfOf(k); if (!c) return; const have = s.a.flatMap((b, i) => (b && i !== s.last ? [i] : [])), i = have.length ? have[Math.floor(Math.random() * have.length)] : s.last, b = s.a[i]; s.used = c.currentTime; this.fetch(k); if (!b) return; s.last = i;
     const src = c.createBufferSource(), air = c.createBiquadFilter(), g = c.createGain(), r = c.createGain(), nodes: AudioNode[] = [air, g, r], t = c.currentTime + 0.01; src.buffer = b; src.playbackRate.value = 2 ** (((Math.random() * 2 - 1) * 0.5) / 12); air.type = 'lowpass'; air.Q.value = 0.3; air.frequency.value = 1500 + 13500 * (1 - q.far) ** 1.8; g.gain.value = 1.55 * level * q.gain; r.gain.value = 0.25 + 0.9 * q.far; src.connect(air).connect(g); const near = 1 - 0.6 * q.far;
     if (q.to !== undefined) { const p = c.createStereoPanner(), d = c.createGain(); d.gain.value = near; p.pan.setValueAtTime(q.pan, t); p.pan.linearRampToValueAtTime(q.to, t + b.duration); g.connect(p).connect(d).connect(this.loops); p.connect(r); nodes.push(p, d); }
