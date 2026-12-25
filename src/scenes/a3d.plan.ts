@@ -50,6 +50,8 @@ export const BAY = { w: 6.8, n: 18, deep: 34 } as const;
 /** Lamps on the post of the signal, from top to bottom. */
 export const SIGNAL = { size: 0.46, y0: 2.45, step: 0.49, z: 0.13, arm: 3.02 } as const;
 
+/** The ring round the summit: as long as the train with the yellow car, to the centimetre. */
+export const RING = { x: 41, y: 10.6, z: -103.4, rx: 6.3, rz: 4.52 } as const;
 /** The place at the top. */
 export const TOP = { x: -1500, y: 0, z: 0 } as const;
 
@@ -66,6 +68,8 @@ export const shots: { main: Shot } & Record<string, Shot> = {
   stars: { look: [0, 6.2, 5], yaw: -3, pitch: 1.5, fov: 26, frame: [42, 23.6], tall: { frame: [28, 44] } },
   sit: { look: [0, 2.7, 5], yaw: -6, pitch: 2, fov: 24, frame: [13, 7.3], tall: { frame: [8, 12] } },
   word: { look: [2.0, 0.6, 5], yaw: 0, pitch: 9, fov: 24, frame: [10.6, 6], tall: { frame: [7, 10] } },
+  ring: { look: [41, 13.1, -100], yaw: 0, pitch: 5, fov: 24, frame: [21.4, 12.04], tall: { frame: [13, 20] } },
+  crest: { look: [36.5, 8.6, -103], yaw: 0, pitch: 3, fov: 24, frame: [42, 23.6], tall: { frame: [26, 40] } },
   words: { look: [2.3, 5.05, -8], yaw: 0, pitch: 1, fov: 24, frame: [15.6, 8.8], tall: { frame: [13.5, 21] } },
   top: { look: [-1498.6, 2.7, 0], yaw: 0, pitch: 8, fov: 24, frame: [18.5, 10.4], follow: 1, dead: [0.5, 9], limit: [-1507, -9, -1498.6, 9], tall: { frame: [11, 17] } },
   end: { look: [-1498.0, 1.5, 0], yaw: 0, pitch: 9, fov: 24, frame: [12, 6.75], tall: { frame: [8, 12] } },

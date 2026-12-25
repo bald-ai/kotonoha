@@ -24,6 +24,7 @@ d3.game | Children in Japan play this on long journeys. The next word begins whe
 d3.again | The train is back, and Beru has time until it leaves. The passengers have taught him a game.
 d3.toy | Beru has learned a game from the passengers. He has time for it, down in the yard.
 d3.lose | It ends on ン, so the game is over. They were all hoping for it.
+d3.ring | It has no last car any more.
 goal.3-d.a | The first car has a light. Find out who can hold on to it.
 goal.3-d.b | Make the train longer. Look at the end of each word.
 goal.3-d.c | Nobody can hold on to the engine. Find out why.
@@ -33,5 +34,6 @@ goal.3-d.f | One car is left, and one engine. Say it.
 goal.3-d.g | The engine still looks behind itself. Look there, too.
 goal.3-d.h | One word begins with ン after all. The post says where to go now.
 pic.train.a | One very long word.
+pic.ring.a | Nobody has lost.
 pic.d2moon.a | Found.
 ```

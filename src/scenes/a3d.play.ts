@@ -23,6 +23,7 @@ import { endOf, first, fits, READS, reads, STAGES, wanted, whole, word, type Car
 import type { Sky } from './a3d.sky';
 import type { Steam } from './a3d.steam';
 import type { Wire } from './a3d.wire';
+import { Ring } from './a3d.ring';
 import { Toy } from './a3d.toy';
 import { Wrong } from './a3d.wrong';
 import { G, type Yard } from './a3d.yard';
@@ -35,7 +36,7 @@ export const FAR_AT = TOP.x + 6.2;
 const ROLLS = ['toilet', 'record', 'door', 'ice', 'soup', 'pudding', 'start'] as const;
 
 export class Play {
-  readonly cars = {} as Record<RollId, Car>; engine!: Engine; beru!: Beru; yard!: Yard; sky!: Sky; L!: Lights; wire!: Wire; steam!: Steam; ride!: Ride; private wrongs!: Wrong; /** Only for somebody who comes back. */ private words: Toy | null = null; private voice!: Voice; private loco!: Voice; private inside!: Voice; private readonly spoke = new Vector3();
+  readonly cars = {} as Record<RollId, Car>; engine!: Engine; beru!: Beru; yard!: Yard; sky!: Sky; L!: Lights; wire!: Wire; steam!: Steam; ride!: Ride; ring!: Ring; private wrongs!: Wrong; /** Only for somebody who comes back. */ private words: Toy | null = null; private voice!: Voice; private loco!: Voice; private inside!: Voice; private readonly spoke = new Vector3();
   train: CarId[] = ['light']; plug: Loose | '' = ''; hand: Loose | '' = '';
   /** Metres by which the whole train stands to the right of its place. */ shift = 0; private was = 0;
   track: Track = YARD;
@@ -132,7 +133,7 @@ export class Play {
   private place(d: number): void { const t = this.train; for (let i = 0; i < t.length; i++) { const c = this.carOf(t[i]); c.pos.set(this.at(i), this.track.y, this.track.z); c.rolled += d; } }
   /** Every frame: the train is where it is. */
   update(dt: number): void {
-    const x = this.at(0), d = x - this.was; this.was = x; this.place(Math.abs(d) < 2 ? d : 0);
+    const x = this.at(0), d = x - this.was; this.was = x; if (!this.ring.on) this.place(Math.abs(d) < 2 ? d : 0); this.ring.update(dt);
     if (this.hand) { const l = this.loose[this.hand], h = this.her; const q = 0.5 - 0.5 * Math.cos((this.beat += dt) * 4.2), s = this.cars.pudding.lamps[3]; l.pos.set(h.pos.x + Math.sin(h.yaw) * 0.36, h.pos.y + 0.98, h.pos.z + Math.cos(h.yaw) * 0.36); l.size = SIGNAL.size * (1.15 + 0.2 * q); l.touch(); if (this.cars.pudding.hood === 0) { s.size = 0.56 * (1 + 0.22 * q); s.lit = 0.5 * q; s.touch(); this.breathes = true; } } else if (this.breathes) { this.breathes = false; const s = this.cars.pudding.lamps[3]; s.size = 0.56; if (!s.ink) s.lit = 0; s.touch(); }
     if (this.point) { this.beat += dt; const u = (this.beat * 1.55) % 1; this.swell(u < 0.16 ? u / 0.16 : u < 0.30 ? 1 - (u - 0.16) / 0.14 * 0.7 : u < 0.42 ? 0.3 + ((u - 0.30) / 0.12) * 0.55 : Math.max(0, 0.85 * (1 - (u - 0.42) / 0.36))); }
     if (this.busy && !this.ride.on && !this.up && (this.calm += dt) > 4) { this.calm = 0; this.g.progress(); }
@@ -229,7 +230,7 @@ export class Play {
     await ctx.reveal.flood(C.ground, [l.pos.x - 1.5, 2.5, -8], { seconds: 3.4, reach: 62 }); this.dress(); await this.sweepAll();
   }
   /** How the place looks at this moment of the story. */
-  private dress(): void { if (!this.up) this.sky.at(-20, 1, 0.42); const r = this.ctx.reveal, on = this.is('night') ? 1 : 0; if (on) { r.set(C.ground, 1); r.set(C.shed, 1); r.set(C.beru, 1); r.set(C.engine, 1); } if (this.plug === 'ス') r.set(C.signal, 1); for (const k of Object.values(G)) this.L.set(k, on); if (on) this.ride.beam(1); }
+  private dress(): void { if (!this.up) this.sky.at(-20, 1, 0.42); const r = this.ctx.reveal, on = this.is('night') ? 1 : 0; if (on) { r.set(C.ground, 1); r.set(C.shed, 1); r.set(C.beru, 1); r.set(C.engine, 1); } if (this.plug === 'ス') r.set(C.signal, 1); for (const k of Object.values(G)) this.L.set(k, k === G.ring || k === G.star ? (this.is('ring') ? on : 0) : on); if (on) this.ride.beam(1); }
   private async sweepAll(): Promise<void> { for (const id of STAGES[this.stage - 1]) { const c = this.cars[id as RollId]; if (c.hood === 0) continue; audio.sfx('snowfall', { gain: 0.5, pan: this.pan(c.pos.x) }); fx.puff([c.pos.x, c.pos.y + 1, c.pos.z + 1], { size: 1.6, quiet: true }); void c.sweep(); await this.ctx.wait(0.35); } await this.ctx.wait(0.5); }
 
   /** Everybody thinks that it belongs in front. */
@@ -351,7 +352,7 @@ export class Play {
     if (this.is('top') && !this.toyed) this.ride.arrive(false);
   }
   /** After a reload in the middle of something: go on where it stopped. */
-  async resume(): Promise<void> { if (this.toyed) { void this.g.tell('d3.again'); return; } if (this.up) { if (this.is('far') && this.her.pos.x > TOP.x + 8.4) { await this.ctx.wait(3); await this.goodbye(); } return; } if (this.train.at(-1) === 'soup' && !this.is('alone')) await this.run(() => this.alone()); else if (whole(this.train) && !this.is('all')) await this.run(() => this.everybody()); else if (this.low && !this.is('all')) await this.run(() => this.after()); }
+  async resume(): Promise<void> { if (this.toyed) { if (this.is('ring')) { this.ctx.cam.cut('crest'); await this.ctx.wait(1.6); await this.ctx.cam.play('main', 4.2); } void this.g.tell('d3.again'); return; } if (this.up) { if (this.is('far') && this.her.pos.x > TOP.x + 8.4) { await this.ctx.wait(3); await this.goodbye(); } return; } if (this.train.at(-1) === 'soup' && !this.is('alone')) await this.run(() => this.alone()); else if (whole(this.train) && !this.is('all')) await this.run(() => this.everybody()); else if (this.low && !this.is('all')) await this.run(() => this.after()); }
 
   // ───────────────────────────────────────────────────────── the fox
 

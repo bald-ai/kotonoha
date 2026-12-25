@@ -30,6 +30,7 @@ export class Car extends Actor {
   /** Everything that wobbles in this car. */ private wob = 0; private wobV = 0;
   /** What the special parts do: 0..1 each, moved by the play. */ readonly k = { a: 0.5, b: 0.5, c: 0.5, d: 0.5, e: 0.5 };
   /** Runs while it is awake. */ private life = 0.5;
+  /** It stands across, and its lamps are larger: only on the ring. */ turn = 0; swell = 1;
   light: Light | null = null; private readonly go = new Vector4(); private dirty = true; private readonly last = new Vector4(1e9, 0, 0, 0);
 
   constructor(readonly id: RollId, readonly ctx: SceneCtx, letters: LampLetters, readonly text: string, readonly home: V3) {
@@ -52,7 +53,7 @@ export class Car extends Actor {
   lay(): void {
     const p = this.pos, w = this.last, y = this.body.j.body.y; if (!this.dirty && w.x === p.x && w.y === p.y && w.z === p.z && Math.abs(w.w - y) < 0.002) return; this.light?.move(p.x, p.y + this.top * 0.62, p.z + 0.5); if (this.still) return; this.dirty = false; w.set(p.x, p.y, p.z, y); const n = this.lamps.length, hid = this.hood > 0.55 || !this.visible;
     for (let i = 0; i < n; i++) {
-      const l = this.lamps[i], s = i === 0 ? this.joinL : 0; l.pos.set(p.x + this.slot(i), p.y + ROW + y, p.z + 0.905 + 0.02 * s); l.size = LAMP + (BIG - LAMP) * s; l.grow = hid || (i === n - 1 && this.given) ? 0 : 1; l.touch();
+      const l = this.lamps[i], s = i === 0 ? this.joinL : 0, a = this.slot(i), b = 0.905 + 0.02 * s, co = Math.cos(this.turn), si = Math.sin(this.turn); l.pos.set(p.x + a * co + b * si, p.y + ROW + y, p.z - a * si + b * co); l.yaw = this.turn; l.size = (LAMP + (BIG - LAMP) * s) * this.swell; l.grow = hid || (i === n - 1 && this.given) ? 0 : 1; l.touch();
     }
   }
   /** Colour of one of its lamps: its own, or gold when it is a joint. */
@@ -69,7 +70,7 @@ export class Car extends Actor {
     const o = w > 0.5 ? 1 : 0, blink = o && t % 4.3 < 0.13 ? 0 : o; q.open.sx = q.open.sy = q.open.sz = blink ? 1 : 0.001; q.shut.sx = q.shut.sy = q.shut.sz = blink ? 0.001 : 1; const o2 = o && (t + 1.7) % 5.1 < 0.13 ? 0 : o; q.open2.sx = q.open2.sy = q.open2.sz = o2 ? 1 : 0.001; q.shut2.sx = q.shut2.sy = q.shut2.sz = o2 ? 0.001 : 1;
     const s = Math.sin(t * 1.5), nod = (1 - w) * (0.10 + 0.05 * s); q.p.rx = nod; q.p.rz = this.wob * 0.12 - (1 - w) * 0.10; q.q.rx = nod * 0.8; q.q.rz = this.wob * 0.14 + (1 - w) * 0.12; q.p.sy = q.q.sy = 1 + 0.012 * Math.sin(t * (1.5 + w)) - this.wob * 0.05;
     const h = this.hood; q.hood.sx = 1 + (1 - h) * 0.12; q.hood.sy = Math.max(0.001, h > 0 ? h * (h < 1 ? 1 : 1) : 0.001); q.hood.sz = h > 0 ? 1 + (1 - h) * 0.25 : 0.001; if (h <= 0) q.hood.sx = 0.001;
-    this.special(dt, q, w, k); this.go.x = this.pos.x - this.home[0]; this.go.y = this.pos.y - this.home[1]; this.go.z = this.pos.z - this.home[2]; this.body.place(this.pos, 0, 1); this.lay();
+    this.special(dt, q, w, k); this.go.x = this.pos.x - this.home[0]; this.go.y = this.pos.y - this.home[1]; this.go.z = this.pos.z - this.home[2]; this.body.place(this.pos, this.turn, 1); this.lay();
   }
   /** What makes it this car and no other. */
   private special(dt: number, q: Puppet<J>['j'], w: number, k: { a: number; b: number; c: number; d: number; e: number }): void {

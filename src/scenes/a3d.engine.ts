@@ -96,9 +96,10 @@ export class Engine extends Actor {
   private slot(i: number): number { const e = 1.28, j = PITCH / 2, l = -e + (-j + e) * this.joinL, r = e + 0.06 + (j - e - 0.06) * this.joinR; return i === 0 ? l : i === 3 ? r : l + ((r - l) * i) / 3; }
   end(right: boolean, out: Vector3): Vector3 { return out.set(this.pos.x + this.slot(right ? 3 : 0), this.pos.y + ROW, this.pos.z + 0.9); }
   gild(k: number): void { const l = this.lamps[0], c = mix(HUE.engine, GOLD, k); l.color(c); l.touch(); }
+  turn = 0; swell = 1;
   lay(): void {
     const p = this.pos, w = this.last, y = this.body.j.body.y; if ((!this.dirty && w.x === p.x && w.y === p.y && w.z === p.z && Math.abs(w.w - y) < 0.002) || this.still) return; this.dirty = false; w.set(p.x, p.y, p.z, y);
-    for (let i = 0; i < 4; i++) { const l = this.lamps[i], s = i === 0 ? this.joinL : 0; l.pos.set(p.x + this.slot(i), p.y + ROW + y, p.z + 0.905 + 0.02 * s); l.size = LAMP + (BIG - LAMP) * s; l.grow = !this.visible || (i === 3 && this.given) ? 0 : 1; l.touch(); }
+    for (let i = 0; i < 4; i++) { const l = this.lamps[i], s = i === 0 ? this.joinL : 0, a = this.slot(i), b = 0.905 + 0.02 * s, co = Math.cos(this.turn), si = Math.sin(this.turn); l.pos.set(p.x + a * co + b * si, p.y + ROW + y, p.z - a * si + b * co); l.yaw = this.turn; l.size = (LAMP + (BIG - LAMP) * s) * this.swell; l.grow = !this.visible || (i === 3 && this.given) ? 0 : 1; l.touch(); }
   }
   /** Middle of its lamp, for light and steam. */ mouth(out: Vector3): Vector3 { return this.body.point('head', [FACE - 0.3, 1.16, 0], out); }
   chimney(out: Vector3): Vector3 { return this.body.point('stack', [-0.28, 2.22, 0], out); }
@@ -113,7 +114,7 @@ export class Engine extends Actor {
     const blink = t % 3.9 < 0.12 ? 0.08 : 1; q.eyes.sy = Math.max(0.06, n.eye * blink); q.eyes.sz = 1 + Math.max(0, n.eye - 1) * 0.5; q.eyes.y = 0.012 * Math.sin(t * 0.7); const m = w.mouth; q.smile.sx = q.smile.sy = q.smile.sz = m === 'smile' ? 1 : 0.001; q.frown.sx = q.frown.sy = q.frown.sz = m === 'frown' ? 1 : 0.001; q.oh.sx = q.oh.sy = q.oh.sz = m === 'oh' ? 1 : 0.001;
     q.stack.rz = n.stack + this.wob * 0.12; q.stack.sy = 1 + 0.05 * Math.max(0, Math.sin(t * 5)) * (0.3 + e) - Math.abs(n.stack) * 0.2; q.whistle.y = 0;
     const a = -this.rolled / R1; q.w1.rz = a; q.w2.rz = q.w3.rz = -this.rolled / R2; q.rod.x = (Math.cos(a) - 1) * R1 * 0.52; q.rod.y = Math.sin(a) * R1 * 0.52;
-    this.go.set(this.pos.x - this.home[0], this.pos.y - this.home[1], this.pos.z - this.home[2], this.flameNow * (0.96 + 0.04 * Math.sin(t * 7))); this.body.place(this.pos, 0, 1); this.lay(); if (this.light) { this.mouth(MO); this.light.move(MO.x, MO.y, MO.z); this.light.power = Math.max(0.15, Math.min(1.3, this.flameNow)); }
+    this.go.set(this.pos.x - this.home[0], this.pos.y - this.home[1], this.pos.z - this.home[2], this.flameNow * (0.96 + 0.04 * Math.sin(t * 7))); this.body.place(this.pos, this.turn, 1); this.lay(); if (this.light) { this.mouth(MO); this.light.move(MO.x, MO.y, MO.z); this.light.power = Math.max(0.15, Math.min(1.3, this.flameNow)); }
   }
 }
 const MO = new Vector3();

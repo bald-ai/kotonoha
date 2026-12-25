@@ -93,15 +93,17 @@ export class Ride {
   // ───────────────────────────────────────────────────────── the top
 
   arrive(live: boolean): void {
-    const { p, ctx } = this, e = p.engine; audio.mood('wait'); p.up = true; p.mark('top'); p.shift = 0; p.track = UP; p.wire.hide(); this.brushed = p.g.num('brushed'); this.heap(); p.settle(); ctx.cam.floorY = 0; e.effort = 0; e.mood('hope'); e.face = 2.7; ctx.mood.set({ wind: 0.08, snowfall: 0.35 }); p.sky.at(TOP.x - 26, 23, 0.72, 0.9, -7, 40, TOP.x + 34); this.beam(0); p.her.nav = ctx.nav; p.g.fox.body.nav = ctx.nav; p.her.settle('stand'); p.her.lookAt(null);
-    if (live) { p.her.place([TOP.x + 1.0, 0, 3.0], 1); p.her.scarf.reset(); p.g.fox.show([TOP.x + 1.8, 0, 3.4]); p.g.fox.follow(); p.g.progress(); } p.beru.place([TOP.x - 5.5, 0, 2.7], 0.5); p.beru.settle('stand'); ctx.cam.target = p.her; ctx.cam.cut('top'); if (p.is('far')) this.restoreFar();
+    const { p, ctx } = this, e = p.engine; audio.mood('wait'); p.up = true; p.mark('top'); p.shift = 0; p.track = UP; p.wire.hide(); this.brushed = p.g.num('brushed'); this.heap(); p.settle(); ctx.cam.floorY = 0; e.effort = 0; e.mood('hope'); e.face = 2.7; ctx.mood.set({ wind: 0.08, snowfall: 0.35 }); this.dawn(); this.beam(0); p.her.nav = ctx.nav; p.g.fox.body.nav = ctx.nav; p.her.settle('stand'); p.her.lookAt(null);
+    if (live) { p.her.place([TOP.x + 1.0, 0, 3.0], 1); p.her.scarf.reset(); p.g.fox.show([TOP.x + 1.8, 0, 3.4]); p.g.fox.follow(); p.g.progress(); } p.beru.place([TOP.x - 5.5, 0, 2.7], 0.5); p.beru.settle('stand'); ctx.cam.target = p.her; ctx.cam.cut('top'); if (p.is('far')) this.restoreFar(); p.ring.settle();
   }
+  /** The sky at the top: the last stars, and the first light behind the third mountain. */
+  dawn(): void { this.p.sky.at(TOP.x - 26, 23, 0.72, 0.9, -7, 40, TOP.x + 34); }
   /** Three strokes with the mitten, from the wrong end; then she leans on it with both hands. */
   private async brush(): Promise<void> {
     const { ctx, p } = this, f = p.cars.far, e = p.engine; if (this.brushed < 3) { void p.her.play('reach'); this.brushed++; p.mark('brushed', this.brushed); audio.sfx('sweep'); fx.puff([f.pos.x + 1.2 - this.brushed * 0.7, 0.9, 1.1], { size: 1.3 }); await ctx.wait(0.4); const h0 = f.hood; this.heap(); const h1 = f.hood; if (h1 > 0) { f.hood = h0; void ctx.tween(0.35, (k) => { f.hood = h0 + (h1 - h0) * k; f.touch(); }); e.mood(this.brushed === 1 ? 'hope' : 'wide'); e.look(f.lamps[f.lamps.length - 1].pos); e.jolt(0.5); } if (this.brushed === 3) { audio.beat('ン'); p.g.saw('ンジャメナ', 'far'); e.mood('wide'); e.look(f.lamps[0].pos); } return; }
     await ctx.cutscene(async () => {
       const x1 = UP.open + PITCH / 2, h = p.her; await h.walkTo([f.pos.x + 2.05, 0, 0.35], { free: true, speed: 1.6 }); await h.turnTo(-Math.PI / 2); h.settle('holdOut'); void ctx.cam.play('end', 2.2); audio.sfx('creak'); audio.hush(0.2, 1); const x0 = f.pos.x, r = f.rolled; await ctx.tween(3.2, (k) => { f.pos.x = x0 + (x1 - x0) * k; f.rolled = r + (x1 - x0) * k; h.pos.x = f.pos.x + 2.05; h.walked += 0.012; h.gait = 0.6; }, ease.inOut); await p.bump(f, 1.2); await this.hold(); h.settle('stand'); await ctx.wait(4.6); void p.snow(); await ctx.wait(1.6); audio.hush(1, 2); void p.g.tell('d3.far'); await h.walkTo([h.pos.x + 0.5, 0, 2.5], { free: true, speed: 1.8 });
-    }, { skip: true }); if (ctx.gone) return; p.her.settle('stand'); if (p.her.pos.z < 1.7) p.her.place([p.her.pos.x + 0.5, 0, 2.5], 0); p.mark('far'); this.restoreFar(); void ctx.cam.play('top', 2.0); void ctx.wait(4.5).then(() => { if (!ctx.gone && p.up && !p.leaving && !p.busy) void p.invite(); });
+    }, { skip: true }); if (ctx.gone) return; p.her.settle('stand'); if (p.her.pos.z < 1.7) p.her.place([p.her.pos.x + 0.5, 0, 2.5], 0); p.mark('far'); this.restoreFar(); void ctx.cam.play('top', 2.0); void ctx.wait(4.5).then(() => { if (!ctx.gone && p.up && !p.leaving && !p.busy) void p.invite(); }); void ctx.wait(9).then(() => { if (!ctx.gone && p.up && !p.leaving) void p.ring.come(); });
   }
   /** ン and ン. */
   private async hold(): Promise<void> {
