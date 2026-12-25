@@ -3,6 +3,11 @@
 - See GOAL.md, VISION.md, TEAM.md. Main repo /home/claude/kotonoha (branch main). Worktrees /home/claude/wt/<name>.
 
 
+
+## 25 Dec: WRAPPED UP on the user's word (08:18: "Change of plans, start wrapping. Max 30m")
+FINAL = rc7, sha 73ae16b1..., commit d8229c11, the file he has as Kotonoha-giver.html and as his private page. Nothing newer was built. All helpers were stopped by him: do not start them again unless he asks. The 10:05 check-in is switched off.
+Not in the gift, unfinished: One Cat, Flat (branch a3c), Already Here (a4d), Two Drops (a2e, dead end after closing at step 37), "somebody answers her letter" (lights), the half page for I-5 (/home/claude/mail/idea-second-ID.md). Uncommitted work of every tree was committed on its own branch as "Saved at the wrap-up", untested. If he ever goes on: /home/claude/mail/stage4.md is the plan, his own words about the game come first.
+
 ## 25 Dec 08:15: STAGE 3 DELIVERED = rc7
 sha 73ae16b1…, commit d8229c11, approved by the judge 08:03 (GATE-LOG 13), sent 08:12 as Kotonoha-giver.html, artifact version 1798182685-519d. Stage 4: /home/claude/mail/stage4.md (calmer, not fuller; learning proven to the end; riddles like I-D inside the old places; quiet pictures; SOMEBODY ANSWERS). Judge wants a report by noon. Session restarted at 08:11: wake helpers by SendMessage.
 
