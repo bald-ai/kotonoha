@@ -63,13 +63,15 @@ export const shots: { main: Shot } & Record<string, Shot> = {
   staff: { look: [3.0, 8.55, -3.2], yaw: 0, pitch: 4, fov: 18, frame: [6.8, 3.83], tall: T([4.8, 7.2]) },
   /** All of it, for the flight. */
   fly: { look: [0, 6.6, -1.4], yaw: 0, pitch: 1, fov: 18, frame: [24.5, 13.8], tall: T([14, 22]) },
+  /** Out of the hatch, close: from whose eyes one sees what comes now. */
+  hatch: { look: [-5.7, 16.9, -8.5], yaw: 0, pitch: -3, fov: 20, frame: [12.4, 6.98], parallax: 0.4, tall: T([7.6, 11.4]) },
   moon: { look: [0, 22.6, -10], yaw: 0, pitch: -3, fov: 20, frame: [34, 19.1], parallax: 0.5, tall: T([20, 32]) },
   one: { look: [0, 1.35, 0.6], yaw: 0, pitch: 6, fov: 18, frame: [6.4, 3.6], tall: T([4.4, 6.6]) },
   end: { look: [-2.5, 1.95, 0], yaw: 0, pitch: 6, fov: 18, frame: [12, 6.75], tall: T([6.8, 10.2]) },
   /** She sits in the round window, and the moon has somebody in it again. */
   sill: { look: [0, 5.35, -3.4], yaw: 0, pitch: 3, fov: 18, frame: [10.4, 5.85], parallax: 0.7, tall: T([6.4, 9.6]) },
   /** Under the roof, in a boat. */
-  boat: { look: [-5.3, 10.15, -1.2], yaw: 0, pitch: 3, fov: 18, frame: [9.8, 5.5], tall: T([5.8, 8.7]) },
+  boat: { look: [-6.0, 9.75, -1.2], yaw: 0, pitch: 3, fov: 18, frame: [7.4, 4.16], tall: T([4.8, 7.2]) },
   /** The counter, the chute, the big window with the valley in it. */
   counter: { look: [5.35, 2.3, -1.6], yaw: 0, pitch: 4, fov: 18, frame: [10.6, 5.96], parallax: 0.6, tall: T([6, 9]) },
 };

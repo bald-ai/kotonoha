@@ -17,7 +17,7 @@ import type { Parts, Play } from './a3c.play';
 export type Perch = 'sill' | 'boat' | 'ledge';
 /** Where she sits, where the fox does, and which way she comes in. */
 const SEAT: Readonly<Record<Perch | 'floor', { at: V3; fox: V3; yaw: number; sit: boolean; /** the closed umbrella: its tip, and how it leans */ lean: V3; tilt: number }>> = {
-  sill: { at: [-0.28, 3.80, -4.58], fox: [0.62, 3.80, -4.55], yaw: 0.25, sit: true, lean: [-0.92, 4.66, -4.52], tilt: 0.10 }, boat: { at: [-6.45, 10.24, -0.86], fox: [-5.55, 10.36, -0.86], yaw: 0.2, sit: true, lean: [-7.28, 11.05, -0.74], tilt: 0.22 },
+  sill: { at: [-0.28, 3.80, -4.58], fox: [0.62, 3.80, -4.55], yaw: 0.25, sit: true, lean: [-0.92, 4.66, -4.52], tilt: 0.10 }, boat: { at: [-6.45, 9.82, -0.86], fox: [-5.55, 9.90, -0.86], yaw: 0.2, sit: true, lean: [-7.28, 10.60, -0.74], tilt: 0.22 },
   ledge: { at: [0.5, LEDGE, P.ledgeZ], fox: [1.5, LEDGE, P.ledgeZ - 0.1], yaw: 0, sit: false, lean: [-0.35, LEDGE + 0.86, -4.1], tilt: 0.12 }, floor: { at: [1.9, 0, 0.95], fox: [2.8, 0, 1.15], yaw: 0, sit: false, lean: [3.28, 0.86, -0.60], tilt: -0.16 },
 };
 const v = new Vector3();
@@ -33,7 +33,7 @@ export class Mine {
     // two more places where one can be: a strip on the frame of the window, a bench in the boat
     const n = ctx.nav, strip = (s: V3, w: number): V2[] => [[s[0] - w, s[2] + 0.12], [s[0] + w, s[2] + 0.12], [s[0] + w, s[2] - 0.12], [s[0] - w, s[2] - 0.12]]; n.area(strip(SEAT.sill.at, 0.35), SEAT.sill.at[1]); n.area(strip(SEAT.boat.at, 0.3), SEAT.boat.at[1]);
     const mine = (): boolean => play.is('mine') && play.inside && !play.busy, to = (id: string, at: V3, r: number, where: Perch | 'floor', when: () => boolean, priority: number): void => { ctx.interact({ id: `f:${id}`, at, r, remote: true, priority, touch: 'cloth', when: () => mine() && when(), use: () => this.float(where) }); };
-    to('window', P.round, 1.5, 'sill', () => this.perch !== 'sill', -0.2); to('boat', [-6.35, 10.3, -0.9], 1.0, 'boat', () => this.perch !== 'boat', -0.2); to('hooks', [0, LEDGE + 1.3, P.cupboard.z + 0.3], 1.5, 'ledge', () => this.perch !== 'ledge', -0.2);
+    to('window', P.round, 1.5, 'sill', () => this.perch !== 'sill', -0.2); to('boat', [-6.35, 9.7, -0.9], 1.0, 'boat', () => this.perch !== 'boat', -0.2); to('hooks', [0, LEDGE + 1.3, P.cupboard.z + 0.3], 1.5, 'ledge', () => this.perch !== 'ledge', -0.2);
     to('down', [0, 0.7, 0.7], 1.9, 'floor', () => this.perch !== null, -0.1); to('down2', [-4.4, 0.7, 0.7], 1.9, 'floor', () => this.perch !== null, -0.1); ctx.interact({ id: 'f:mine', at: this.shut, lift: -0.4, r: 0.5, remote: true, priority: 0.15, touch: 'cloth', when: mine, use: () => this.float(this.perch ? 'floor' : 'sill') }); // the umbrella itself: up, and from anywhere down again
   }
   private lean(where: Perch | 'floor'): void { const S = SEAT[where]; this.shut.position.set(...S.lean); this.shut.rotation.z = S.tilt; }
@@ -57,13 +57,13 @@ export class Mine {
   async float(where: Perch | 'floor'): Promise<void> {
     const { ctx, g } = this.p, { play } = this, her = play.her, S = SEAT[where]; if (play.busy) return;
     await play.act(async () => {
-      play.self(); this.shut.visible = false; this.open.visible = true; this.open.scale.setScalar(1); this.held = true; her.settle('aloft'); audio.sfx('brolly'); her.nav = null; await ctx.wait(0.25); void play.view2('main', 1.8);
-      const a = her.pos.clone(), d = Math.hypot(S.at[0] - a.x, S.at[1] - a.y, S.at[2] - a.z), T = Math.min(4.6, 1.6 + d * 0.28), front = 0.9; audio.sfx('whoosh', { gain: 0.35, pitch: -4 });
+      play.self(); this.shut.visible = false; this.open.visible = true; this.open.scale.setScalar(1); this.held = true; her.settle('aloft'); audio.sfx('brolly'); her.nav = null; await ctx.wait(0.25);
+      const a = her.pos.clone(), d = Math.hypot(S.at[0] - a.x, S.at[1] - a.y, S.at[2] - a.z), T = Math.min(4.6, 1.6 + d * 0.28), front = 0.9; audio.sfx('whoosh', { gain: 0.35, pitch: -4 }); void play.view2(where === 'floor' ? 'main' : where === 'ledge' ? 'roof' : where, T); // the picture flies with her
       await ctx.tween(T, (k) => { const q = k * k * (3 - 2 * k), w = Math.sin(k * Math.PI); her.pos.set(a.x + (S.at[0] - a.x) * q + 0.35 * w * Math.sin(k * 7), a.y + (S.at[1] - a.y) * q + 0.7 * w + 0.05 * Math.sin(k * 30) * w, a.z + (S.at[2] - a.z) * q + (front - Math.max(a.z, S.at[2])) * w * 0.8); her.yaw = 0.5 * Math.sin(k * 6) * w; this.sway = 0.22 * Math.cos(k * 7) * w; if (k * T > this.flap + 0.9) { this.flap = k * T; audio.sfx('flutter', { gain: 0.2 }); } }, ease.linear); this.flap = 0; this.sway = 0;
       her.nav = ctx.nav; her.place(S.at, S.yaw); this.perch = where === 'floor' ? null : where; this.upT = 0; store.set('a3c.mine.perch', where); this.p.g.progress(); audio.sfx('pof', { gain: 0.4, pitch: 3 }); if (S.sit) { this.held = false; this.open.visible = false; her.settle('sit'); } else if (where === 'floor') this.letGo(); else { this.held = false; this.open.visible = false; her.settle('stand'); }
       if (where !== 'floor') { this.lean(where); this.shut.visible = true; }
       if (game.foxMind.here) { g.fox.show(S.fox, where === 'floor' ? -0.6 : -0.5); if (where === 'floor') g.fox.follow(); else void g.fox.sit(S.fox); } if (where === 'floor') return;
-      void play.view2(where === 'ledge' ? 'roof' : where, 2.2); if (where !== 'ledge') { await ctx.wait(1.4); await g.tell(where === 'sill' ? 'd3c.sill' : 'd3c.boat'); }
+      if (where !== 'ledge') { await ctx.wait(0.8); await g.tell(where === 'sill' ? 'd3c.sill' : 'd3c.boat'); }
     });
   }
   update(dt: number): void { if (this.perch) this.upT += dt; if (!this.held) return; this.hand(v); this.open.position.copy(v); this.open.rotation.z = this.sway; }
