@@ -13,6 +13,7 @@
  */
 import { audio, type Sfx } from '../audio/index.ts';
 import type { App } from '../core/app';
+import { bus } from '../core/events';
 import type { Interactable, Not, Why } from '../core/interact';
 import { Path } from '../core/nav';
 import { beside, strike } from '../core/sight';
@@ -87,7 +88,7 @@ export function installAsleep(app: App, game: Game): (x: number, y: number) => A
         // To where one stands when one uses it, if there is a short way; else as near as a click on the ground there would bring her.
         const side = def.stand ? null : beside(c, p, i.pos, near), goal = def.stand ?? side ?? [i.pos.x, p.pos.y, i.pos.z], g = goal as readonly number[], gx = g[0], gz = g[g.length - 1];
         const there = !c.nav.empty && c.nav.find(p.pos, { x: gx, y: p.pos.y, z: gz }, way), e = (way.n - 1) * 3, reach = there && Math.hypot(way.pts[e] - gx, way.pts[e + 2] - gz) < (def.stand || side ? 0.4 : near + 0.6) && way.length() < 16;
-        if (reach) { if (!(await p.walkTo(goal as [number, number, number], { near: def.stand || side ? 0.05 : near }))) return; }
+        if (reach) { bus.emit('walk:click', { x: gx, y: g.length > 2 ? g[1] : p.pos.y, z: gz }); if (!(await p.walkTo(goal as [number, number, number], { near: def.stand || side ? 0.05 : near }))) return; }
         else if (x >= 0) { app.walkTowards(x, y, false); const t = c.time; await c.until(() => !p.walking || c.time - t > 12); if (p.walking) return; }
       } else if (p.walking) p.stop();
       if (!live() || p.walking) return; await p.turnTo([to.pos.x, to.pos.z]); if (!live() || p.walking || p.act !== null || p.base !== 'stand' || app.input.locked) return;
@@ -96,5 +97,7 @@ export function installAsleep(app: App, game: Game): (x: number, y: number) => A
     })();
     return true;
   };
+  // And the scenery: she turns to it by herself (App.walkTowards), the fox looks, too.
+  bus.on('walk:click', (e) => { const f = game.stage?.fox, t = e.thing; if (t && f?.here && f.mode !== 'sleep') f.body.regard({ pos: new Vector3(t[0], t[1], t[2]), eyeLevel: 0 }, 1.6); });
   return (x, y) => { const f = find(x, y); if (!f) return null; const w = why(f.not), say = w?.say ? (typeof w.say === 'string' ? w.say : w.say[0]) : undefined; return { id: f.i.id, kind: say ? 'line' : f.not === null || f.not === undefined ? 'usual' : 'own', ...(say ? { say } : {}) }; };
 }

@@ -16,8 +16,8 @@ const PAPER = '#fbf7ee';
 export function installKnock(app: App, fx: Magic): void {
   let n = 0, last = -9;
   app.onKnock = (o, d, mute) => {
-    const c = app.ctx; if (!c || c.only) return;
-    const h = strike(c, o, d); if (!h) return;
+    const c = app.ctx; if (!c || c.only) return null;
+    const h = strike(c, o, d); if (!h) return null;
     const px = c.cam.pixelsPerMetre(h.x, h.y, h.z), far = px < 26, s = Math.min(1.2, Math.max(0.22, 26 / px)), kind = NAME[h.kind] ?? 'matte', named = c.reveal.strength(0) > 0.3, winter = c.mood.num('snow') > 0.4;
     const p: V3 = [h.x - d.x * 0.12, h.y - d.y * 0.12, h.z - d.z * 0.12];
     const say = (name: Sfx, gain: number, pitch = 0): void => { if (mute || app.time - last < 0.09) return; last = app.time; audio.sfx(name, { gain: gain * (far ? 0.45 : 1), pitch: pitch + ((n * 5) % 7) - 3, pan: fx.pan(p) * 0.7 }); }; n++;
@@ -38,5 +38,6 @@ export function installKnock(app: App, fx: Magic): void {
       case 'cloud': say('pof', 0.2, 5); fx.puff(p, { size: s * 2.4, n: 6, quiet: true }); break;
       default: if (kind !== 'ground' && kind !== 'sky') { say('tok', 0.2, 2); }
     }
+    return far || kind === 'ground' || kind === 'snow' || kind === 'water' || kind === 'waterfall' || kind === 'sky' || kind === 'cloud' ? null : [h.x, h.y, h.z];
   };
 }

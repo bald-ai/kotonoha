@@ -352,8 +352,8 @@ export class App {
   onSomeone: ((a: Actor) => boolean) | null = null;
   /** Something that cannot be used now was clicked, or (x, y < 0) she pressed the use key and nothing near her can be used (src/game/asleep.ts). Return true when it is taken care of. */
   onAsleep: ((x: number, y: number) => boolean) | null = null;
-  /** A click on nothing in particular: what is there answers with what it is made of (src/fx/knock.ts). She walks all the same. */
-  onKnock: ((o: Vector3, d: Vector3, /** the dust, but no sound */ mute?: boolean) => void) | null = null;
+  /** A click on nothing in particular: what is there answers with what it is made of (src/fx/knock.ts). She walks all the same, and turns to it when she is there. Returns where that thing is; null = ground, water, sky, or far away. */
+  onKnock: ((o: Vector3, d: Vector3, /** the dust, but no sound */ mute?: boolean) => readonly [number, number, number] | null) | null = null;
   /** The pointer has come to somebody. */
   onNotice: ((a: Actor) => void) | null = null;
   /** She stands still and looks (looking stones): clicks on things work, clicks on the ground don't make her walk. */
@@ -373,8 +373,8 @@ export class App {
     if (this.onAsleep?.(x, y)) return;
     const who = this.onSomeone ? this.someone(x, y) : null;
     if (who && this.onSomeone!(who)) { this.using = null; return; }
-    if (this.onKnock) { this.cam.ray(x, y, o, d); this.onKnock(o, d); }
-    this.walkTowards(x, y, true);
+    let thing: readonly [number, number, number] | null = null; if (this.onKnock) { this.cam.ray(x, y, o, d); thing = this.onKnock(o, d); }
+    this.walkTowards(x, y, true, thing);
   }
   /** A ring of ink in the air (or on the ground), as at every click. */
   ripple(x: number, y: number, z: number, size: number, air = true): void { this.drops.add(x, y, z, size, air); }
@@ -403,7 +403,7 @@ export class App {
     if (w.i) { if (w.i.active && !this.onClick?.(w.i, w.x, w.y)) void this.useIt(w.i); } else if (w.to && !this.rooted) void this.player.walkTo(w.to);
   }
   /** Where a click on the ground there would send her. */
-  walkTowards(x: number, y: number, tell: boolean): void {
+  walkTowards(x: number, y: number, tell: boolean, thing: readonly [number, number, number] | null = null): void {
     const c = this.ctx; if (!c || this.rooted) return;
     this.cam.ray(x, y, o, d);
     if (!c.nav.pick(o, d, this.player.pos, hit)) return;
@@ -411,9 +411,10 @@ export class App {
     if (tell) {
       // No way there, and she is as near as she can get: she looks over to it, so that one knows she has understood.
       if (len2(hit.x - p.pos.x, hit.z - p.pos.z) < 0.35) { const f = this.cam.fwd, k = ((p.pos.x - o.x) * f.x + (p.pos.y - o.y) * f.y + (p.pos.z - o.z) * f.z) / Math.max(0.2, d.dot(f)), at = o.clone().addScaledVector(d, k); if (len2(at.x - p.pos.x, at.z - p.pos.z) > 1.4) { p.stop(); void p.turnTo([at.x, at.z]); p.regard({ pos: at, eyeLevel: 0 }, 1.4); bus.emit('walk:click', { x: hit.x, y: hit.y, z: hit.z }); return; } }
-      this.drops.add(hit.x, hit.y + 0.02, hit.z, 0.42, false); p.regard({ pos: hit.clone(), eyeLevel: 0 }, 0.7); bus.emit('walk:click', { x: hit.x, y: hit.y, z: hit.z });
+      if (thing && len2(thing[0] - hit.x, thing[2] - hit.z) > 4) thing = null; // (a roof behind the hill: she only goes that way)
+      this.drops.add(hit.x, hit.y + 0.02, hit.z, 0.42, false); p.regard({ pos: thing ? new Vector3(thing[0], thing[1], thing[2]) : hit.clone(), eyeLevel: 0 }, thing ? 1.4 : 0.7); bus.emit('walk:click', thing ? { x: hit.x, y: hit.y, z: hit.z, thing } : { x: hit.x, y: hit.y, z: hit.z });
     }
-    void p.walkTo(hit);
+    void p.walkTo(hit, thing ? { face: thing } : {});
   }
   private useNearest(): void {
     if (this.input.locked || !this.ctx || this.held.size) return;

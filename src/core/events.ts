@@ -31,7 +31,8 @@ export interface Events {
   /** The player clicked an interactable (acknowledged at once, before walking there). */
   'use:start': { id: string };
   /** The player clicked the ground. */
-  'walk:click': { x: number; y: number; z: number };
+  /** thing: something of the scenery was clicked there; she turns to it when she has arrived. */
+  'walk:click': { x: number; y: number; z: number; thing?: readonly [number, number, number] };
   /** A cutscene that may be skipped starts / ends: show a small "skip". app.skip() runs it to its end at once. */
   cutscene: { on: boolean };
   /** An action key: 'menu' (Esc), 'book' (B/J), 'hint' (H), 'use' (Enter/Space/E). */
