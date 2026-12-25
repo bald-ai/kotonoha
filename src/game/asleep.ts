@@ -33,7 +33,7 @@ const PATIENCE: Why = { say: ['not.again1', 'not.again2', 'not.again3'] };
 const LADEN = new Set(['carry', 'aloft', 'holdOut', 'show']);
 /** A line is heard again after so many seconds. */
 const AGAIN = 60;
-const o = new Vector3(), d = new Vector3(), way = new Path(), spot = { x: 0, y: 0 };
+const o = new Vector3(), d = new Vector3(), u = new Vector3(), w = new Vector3(), way = new Path(), spot = { x: 0, y: 0 };
 const why = (n: Not): Why | null => (n === null || n === undefined || typeof n === 'boolean' ? null : typeof n === 'string' || Array.isArray(n) ? { say: n as StrId | readonly StrId[] } : (n as Why));
 
 /** What a click there would get: for tools/silent.mjs. */
@@ -47,6 +47,12 @@ export function installAsleep(app: App, game: Game): Asleep {
   const own = (i: Interactable): Not => {
     const n = i.def.not; if (n !== undefined) return typeof n === 'function' ? n() : n; const t = ANSWERS[app.ctx!.id], g = game.stage; if (!t || !g) return undefined;
     const e = t[i.id] ?? t[i.id.slice(0, i.id.indexOf(':') + 1)] ?? t[i.id.replace(/\d+$/, '')]; return typeof e === 'function' ? e(g, i) : e;
+  };
+  /** Is anything of it to be seen? Its middle and four places around it. */
+  const visible = (i: Interactable): boolean => {
+    const c = app.ctx!, r = i.def.r ?? 0.7, m = app.cam; if (!m.project(i.pos.x, i.pos.y, i.pos.z, spot)) return false; const x = spot.x, y = spot.y, px = Math.min(90, r * 0.5 * m.pixelsPerMetre(i.pos.x, i.pos.y, i.pos.z));
+    for (let k = 0; k < 5; k++) { m.ray(x + (k === 1 ? px : k === 2 ? -px : 0), y + (k === 3 ? px : k === 4 ? -px : 0), u, w); const h = strike(c, u, w); if (h && h.kind !== KIND.ground && h.kind !== KIND.sky && h.kind !== KIND.snow && h.kind !== KIND.cloud && !onFloor(c, h) && Math.hypot(h.x - i.pos.x, h.y - i.pos.y, h.z - i.pos.z) < Math.max(0.6, r * 1.25)) return true; }
+    return false;
   };
   /** The first one under the pointer that has something to say, and what. */
   const find = (x: number, y: number): { i: Interactable; not: Not; at: Vector3 } | null => {
@@ -62,7 +68,7 @@ export function installAsleep(app: App, game: Game): Asleep {
       const r = i.def.r ?? 0.7, there = who ? Math.hypot(who.pos.x - i.pos.x, who.pos.z - i.pos.z) < 0.4 : !!hit && !floor && hit.distanceTo(i.pos) < Math.max(0.5, Math.min(1.3, r));
       if (who && !there) continue; const a = own(i); if (a === false) continue; if (a === undefined || a === null) { if (there && !who) first ??= i; continue; } // (who has nothing of his own to say is greeted: greet.ts)
       const near = app.cam.project(i.pos.x, i.pos.y, i.pos.z, spot) ? Math.hypot(spot.x - x, spot.y - y) / Math.max(24, r * app.cam.pixelsPerMetre(i.pos.x, i.pos.y, i.pos.z)) : 9;
-      if (!there && near > 0.6) continue; // beside a thin thing, or the ground in front of it: that is where she wants to go
+      if (!there && (near > 0.6 || !visible(i))) continue; // beside a thin thing, or the ground in front of it: that is where she wants to go; and nobody talks about cups that are not on the table yet
       return { i, not: a, at: there && hit && !who ? hit : i.pos };
     }
     return first ? { i: first, not: null, at: hit! } : null;
