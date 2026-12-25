@@ -110,3 +110,6 @@ pic.d3cmoon.a | One, one, one, one, one.
 | At six things counted on the shelves he turns to page two, at twenty it is full | counting for fun has an answer |
 | The stove's dials look at whoever is there | |
 | The flight over the roof: three curves, wedges of eight, large in front, small across the moon (`LEGS` in `a3c.umbrellas.ts`) | one swarm was a cloud of flies |
+| The reward: one umbrella has not flown (`a3c.mine.ts`) | it is the first thing down the chute; the rain has washed the name off its tag; counted as 本 it is hers, and it carries her into the round window, the boat, up to the hooks and down. Her own name is not on it: that belongs to III-4 |
+| Every click has an answer (`a3c.poke.ts`) | stove, pipe, keys, boat, bicycle, ledger, calendar, piano, horse; and each of the 132 drawers can be pulled out, with one of eight things in it |
+| No live birds (`ctx.quiet`) | four that do not move are the clue for the rabbit |
