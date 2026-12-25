@@ -64,11 +64,18 @@ export function pokes(p: Parts, play: Play): void {
 
   // ── the wall of drawers. One drawer of flesh and blood (that is: of wood) goes wherever she points
   const box: Mesh = drawerFront(ctx); box.visible = false; let n = 0, going = false, seen = 0;
-  const open = async (c: (typeof CHESTS)[number], mid: V2): Promise<void> => {
+  type Chest = (typeof CHESTS)[number];
+  /** One drawer comes out by half a metre. Where its middle is then. */
+  const slide = async (c: Chest, i: number, j: number): Promise<V3> => { const w = (c.x1 - c.x0) / c.n, h = (c.y1 - c.y0) / c.m, X = c.x0 + (i + 0.5) * w, Y = c.y0 + (j + 0.5) * h; box.visible = true; box.position.set(X, Y, c.z + 0.09); box.scale.set(w * 0.94, h * 0.90, 1); audio.sfx('scrape', { gain: 0.5, pitch: 5 }); await ctx.tween(0.32, (k) => { box.position.z = c.z + 0.09 + 0.46 * k; }, ease.back); return [X, Y + h * 0.5, c.z + 0.55]; };
+  const shut = async (c: Chest): Promise<void> => { audio.sfx('thud', { gain: 0.25, pitch: 8 }); await ctx.tween(0.22, (k) => { box.position.z = c.z + 0.55 - 0.46 * k; }, ease.in); box.visible = false; };
+  const open = async (c: Chest, mid: V2): Promise<void> => {
     if (going) return; going = true; const I = ctx.app.input, w = (c.x1 - c.x0) / c.n, h = (c.y1 - c.y0) / c.m; let x = mid[0], y = mid[1]; ctx.cam.ray(I.x, I.y, from, dir); if (Math.abs(dir.z) > 1e-3) { const k = (c.z + 0.09 - from.z) / dir.z, X = from.x + dir.x * k, Y = from.y + dir.y * k; if (Math.hypot(X - mid[0], Y - mid[1]) < 1.1) { x = X; y = Y; } }
-    const i = Math.max(0, Math.min(c.n - 1, Math.floor((x - c.x0) / w))), j = Math.max(0, Math.min(c.m - 1, Math.floor((y - c.y0) / h))), X = c.x0 + (i + 0.5) * w, Y = c.y0 + (j + 0.5) * h, [line, show, sound] = FOUND[(i * 3 + j * 5 + c.seed + n++) % FOUND.length];
-    box.visible = true; box.position.set(X, Y, c.z + 0.09); box.scale.set(w * 0.94, h * 0.90, 1); audio.sfx('scrape', { gain: 0.5, pitch: 5 }); await ctx.tween(0.32, (k) => { box.position.z = c.z + 0.09 + 0.46 * k; }, ease.back); const at: V3 = [X, Y + h * 0.5, c.z + 0.55]; show(at); audio.sfx(sound, { gain: 0.6 }); if (seen++ < 24) void g.tell(line);
-    await ctx.wait(1.5); audio.sfx('thud', { gain: 0.25, pitch: 8 }); await ctx.tween(0.22, (k) => { box.position.z = c.z + 0.55 - 0.46 * k; }, ease.in); box.visible = false; going = false;
+    const i = Math.max(0, Math.min(c.n - 1, Math.floor((x - c.x0) / w))), j = Math.max(0, Math.min(c.m - 1, Math.floor((y - c.y0) / h))), [line, show, sound] = FOUND[(i * 3 + j * 5 + c.seed + n++) % FOUND.length], at = await slide(c, i, j); show(at); audio.sfx(sound, { gain: 0.6 }); if (seen++ < 24) void g.tell(line);
+    await ctx.wait(1.5); await shut(c); going = false;
   };
   CHESTS.forEach((c, q) => { const k = Math.max(1, Math.round((c.x1 - c.x0) / 1.25)), w = (c.x1 - c.x0) / k, r = Math.max(0.36, Math.min(0.72, (c.y1 - c.y0) * 0.62)); for (let i = 0; i < k; i++) { const mid: V2 = [c.x0 + (i + 0.5) * w, (c.y0 + c.y1) / 2]; ctx.interact({ id: `p:drawer${q}.${i}`, at: [mid[0], mid[1], c.z + 0.1], r, remote: true, pointer: true, quiet: true, priority: -0.6, touch: 'wood', when: inside, use: () => open(c, mid) }); } });
+
+  // ── and in one of them somebody is hiding: light in the crack of a drawer, where no lamp belongs (game/flame.ts: a light beside the path, it belongs to no lantern)
+  { const c = CHESTS[0], i = 8, j = 1, w = (c.x1 - c.x0) / c.n, h = (c.y1 - c.y0) / c.m, X = c.x0 + (i + 0.5) * w, Y = c.y0 + (j + 0.5) * h, k = Math.round((c.x1 - c.x0) / 1.25);
+    g.flame({ at: [X, Y + h * 0.30, c.z + 0.17], size: 0.24, near: 0.5, veil: 0.5, over: [`p:drawer0.${Math.floor(((X - c.x0) / (c.x1 - c.x0)) * k)}`], when: () => play.inside && is('page'), act: async (f) => { going = true; const at = await slide(c, i, j); f.veil = 0; await f.hop([at[0], at[1] + 0.16, at[2] - 0.05], 0.35); f.sfx('sneeze', { pitch: 10, gain: 0.5 }); fx?.dust([at[0], at[1] + 0.1, at[2]], 'ground', { size: 0.22 }); await f.tween(0.5, (q) => { f.tall = 1 + 0.18 * Math.sin(q * 12) * (1 - q); }, ease.linear); void shut(c).then(() => { going = false; }); } }); }
 }
