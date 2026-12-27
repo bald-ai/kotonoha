@@ -118,7 +118,9 @@ export class CameraRig {
   get deep(): number { return this.distWide; }
   get goal(): ArrayLike<number> { return this.to_; }
   /** pixelsPerMetre() as it will be when the lens has arrived. */
-  pixelsThen(x: number, y: number, z: number): number { const k = this.pixelsPerMetre(x, y, z); return 1 / Math.max(1e-6, 1 / k + ((this.in_[0] - this.to_[0]) * 2 * this.half) / this.h); }
+  pixelsThen(x: number, y: number, z: number): number { return this.pixelsAt(this.to_[0], x, y, z); }
+  /** … and as it would be so many metres in. */
+  pixelsAt(go: number, x: number, y: number, z: number): number { const k = this.pixelsPerMetre(x, y, z); return 1 / Math.max(1e-6, 1 / k + ((this.in_[0] - go) * 2 * this.half) / this.h); }
   /** Where the eye would be if it looked at that point from as near as `tall` metres: the same arithmetic as lean(), without the pointer. */
   eyeFor(x: number, y: number, z: number, tall: number, out: Vector3): Vector3 {
     const R = this.right, U = this.up, F = this.fwd, half = this.half; this.base(out);

@@ -299,6 +299,11 @@ export class InkGlyphs {
     const o = this.live.at(i); if (o >= 0) { const a = this.live.all; for (let c = 0; c < 8; c++) a[o + c] = from[k + c]; return; }
     this.pos.setXYZW(i, from[k], from[k + 1], from[k + 2], from[k + 3]); this.rot.setXYZW(i, from[k + 4], from[k + 5], from[k + 6], from[k + 7]); this.pos.needsUpdate = this.rot.needsUpdate = true;
   }
+  /** Where sign i is: x, y, z, size, the four of its quaternion, how much of it is written, how strong it is. */
+  read(i: number, to: Float32Array): void {
+    const o = this.live.has(i); if (o >= 0) { const a = this.live.all; for (let c = 0; c < 8; c++) to[c] = a[o + c]; to[8] = a[o + 9]; to[9] = a[o + 10]; return; }
+    const p = this.pos.array, r = this.rot.array, k = this.ink.array, j = i * 4; for (let c = 0; c < 4; c++) { to[c] = p[j + c]; to[4 + c] = r[j + c]; } to[8] = k[j + 1]; to[9] = k[j + 2];
+  }
   /** One of the numbers of sign i in iInk. */
   private tell(i: number, n: number, v: number): void {
     const was = this.live.has(i), b = this.ink.array as Float32Array; if ((was >= 0 ? this.live.all[was + 8 + n] : b[i * 4 + n]) === Math.fround(v)) return;

@@ -211,7 +211,7 @@ export class Sheet {
 
 export class Sheets {
   readonly mesh: InstancedMesh;
-  private readonly list: Sheet[] = [];
+  private readonly list: Sheet[] = []; get all(): readonly Sheet[] { return this.list; }
   private readonly spare: Sheet[] = [];
   private readonly ink: InstancedBufferAttribute;
   private readonly act: InstancedBufferAttribute;

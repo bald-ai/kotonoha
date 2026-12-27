@@ -66,7 +66,7 @@ async function materials(): Promise<void> {
 const script = new Script(), late: ((dt: number) => void)[] = [];
 const stage: Stage = {
   ui, get width() { return innerWidth; }, get height() { return innerHeight; }, late, script, frames: 1,
-  cam: { project: (x, y, _z, out) => { out.x = x * innerWidth; out.y = y * innerHeight; return true; } },
+  cam: { project: (x, y, _z, out) => { out.x = x * innerWidth; out.y = y * innerHeight; return true; }, pixelsPerMetre: () => 45 },
   input: { lock: () => () => {}, touch: q.has('touch') }, mood: { num: () => (q.has('night') ? 1 : 0) }, hold: () => () => {},
 };
 let last = 0; const tick = (t: number) => { requestAnimationFrame(tick); const dt = last ? Math.min(0.05, (t - last) / 1000) : 0; last = t; script.update(dt); for (const f of late) f(dt); }; requestAnimationFrame(tick);

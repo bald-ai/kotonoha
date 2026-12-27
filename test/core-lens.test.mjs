@@ -68,3 +68,20 @@ test('from a near picture of a wide shot to a close shot: she stays in the pictu
   const o = world(), q = { x: 0, y: 0 }; o.cam.cut('low'); o.s.her.pos.x = -2; o.s.her.pos.z = 1; o.run(1.2); o.s.using = o.thing(-1, 1, 1); o.run(3); assert.ok(o.cam.nearness > 0.5, `${o.cam.nearness}`);
   let worst = 99; void o.cam.play('close', 1.1); o.run(2.5, () => { worst = Math.min(worst, o.cam.dist); assert.ok(o.cam.project(-2, 0.6, 1, q) && q.x > 0 && q.x < 1280 && q.y > 0 && q.y < 720, `${q.x} ${q.y}`); }); assert.ok(worst > 4, `${worst}`);
 });
+
+// ── the word in the hand: a row of throws is one picture
+const seen = (o, x, y, z) => { const q = { x: 0, y: 0 }; return o.cam.project(x, y, z, q) && q.x >= 0 && q.x <= 1280 && q.y >= 0 && q.y <= 720; };
+/** A thing, how high the joke on it reaches, and she. */
+const holds = (o, [x, y, z, high, side]) => { for (const s of [-1, 1]) for (const h of [0, high]) assert.ok(seen(o, x + s * side * 0.99, y + h, z), `(${x}, ${y + h}, ${z}) is not in the picture`); const p = o.s.her.pos; assert.ok(seen(o, p.x, p.y, p.z) && seen(o, p.x, p.y + 1.2, p.z), 'she is not in the picture'); };
+const place = (o) => [...o.cam.in_].slice(0, 3).map((x) => Number(x.toFixed(4)));
+test('ten throws at one thing end at the framing of the first, with the joke in the picture', () => {
+  const o = world(), J = [-2.2, 0, 1.6, 2.9, 0.8]; o.run(2); o.s.using = o.thing(-2.4, 1.2, 1.4); o.run(3); o.s.using = null;
+  let first = null; for (let i = 0; i < 10; i++) { o.lens.joke(...J, 3.4); o.run(1); o.lens.joke(...J, 2); o.run(2.4); holds(o, J); first ??= place(o); assert.deepEqual(place(o), first, `throw ${i + 1}`); }
+  assert.ok(o.cam.nearness > 0.05); inside(o.cam, 'main');
+});
+test('throws at many things: it only ever steps back, and all of the last ones are in it', () => {
+  const o = world(), all = [[-2.2, 0, 1.6, 2.6, 0.7], [0, 0, 0, 2.2, 0.7], [2.5, 0, -1, 3.4, 1], [-5, 0, 0, 1.6, 0.5]]; o.run(2); let near = Infinity;
+  for (let i = 0; i < 12; i++) { const J = all[i % 4]; o.lens.joke(...J, 3.4); o.run(3.2); holds(o, J); if (i) assert.ok(o.cam.nearness <= near + 1e-4, `throw ${i + 1} went nearer: ${near} ${o.cam.nearness}`); near = o.cam.nearness; }
+  for (const J of all) holds(o, J); const at = place(o); o.lens.joke(...all[1], 3.4); o.run(3.4); assert.deepEqual(place(o), at);
+  o.run(9); assert.ok(o.cam.nearness < near + 1e-6); inside(o.cam, 'main');
+});

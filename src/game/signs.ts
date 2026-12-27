@@ -72,6 +72,8 @@ export class Signs {
   private readonly plain: InkGlyphs;
   private lit: InkGlyphs | null = null;
   private readonly list: Entry[] = [];
+  /** Those the scene has painted itself (`drawn: false`). */
+  readonly painted: WrittenSign[] = [];
   private readonly stamps: Stamp[] = [];
   private slabs: import('three').InstancedMesh | null = null;
   constructor(readonly stage: Stage, capacity: number) { this.plain = ink.signs(stage.ctx, capacity); }
@@ -89,7 +91,7 @@ export class Signs {
       write: (s = 0.5 * n + 0.6) => c.tween(s, (k) => { for (let i = 0; i < n; i++) g.setProgress(first + i, Math.max(0.0001, Math.min(1, k * (1 + (n - 1) * 0.6) - i * 0.6))); }, ease.linear),
       opacity: (k) => { for (let i = 0; i < n; i++) g.setOpacity(first + i, k); },
     };
-    this.list.push(it);
+    this.list.push(it); if (d.drawn === false) this.painted.push(it);
     if (d.touch !== false) {
       const len = signsIn(d.text).length ? [...d.text.replace(/\s/g, '')].length : 1, r = Math.max(0.35, d.size * (0.45 + 0.35 * (len - 1)));
       c.interact({ id: `sign:${d.id}`, at: { pos: it.pos }, lift: 0, r: Math.min(r, 1.6), remote: true, quiet: d.quiet ?? !d.use, priority: -0.4, when: d.when, not: d.not ?? false, use: async () => { this.notice(it); audio.sfx('hover'); game.read(`sign:${d.id}`); this.stage.fox.look(d.at); await d.use?.(); } });

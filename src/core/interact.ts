@@ -53,7 +53,7 @@ export interface InteractDef {
   label?: string;
   /** What it is made of, for the sound when she touches it ('wood', 'stone', 'water' …); false = silent. Without it the name says it (src/game/touch.ts). */
   touch?: 'paper' | 'wood' | 'stone' | 'metal' | 'glass' | 'water' | 'cloth' | 'leaf' | 'snow' | false;
-  /** The small tag with what she knows of the writing hangs below the thing, not above it: what stands above is what one wants to compare it with. */
+  /** (No longer needed: every slip lies below its thing, or beside it. src/ui/pins.ts, settle) */
   under?: boolean;
   /** The Japanese sign on it, if any: the hover card shows what the player already knows (or guessed) about it. */
   sign?: string;

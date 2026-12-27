@@ -114,6 +114,8 @@ export class Ink {
     for (const step of this.pad.steps()) { step(); await app.nextFrame(); }
   }
 
+  /** Everything that is written in the places that are open: who has to know where signs are (game/onscreen.ts) finds them here. */
+  readonly boards: { readonly ctx: SceneCtx; readonly g: InkGlyphs }[] = [];
   /** Characters in a scene, one draw call for all of them. Gone when the scene goes. */
   signs(ctx: SceneCtx, capacity = 64, o: SignOptions = {}): InkGlyphs {
     const sharp = o.layer !== 'fx', g = new InkGlyphs(o.big ? this.big : this.atlas, capacity, { glow: o.glow, depth: sharp ? this.depth : undefined });
@@ -124,7 +126,8 @@ export class Ink {
     this.app.pipe.lean.compile(g.mesh); // now, while the scene loads: the engine's own warm-up does not know this layer
     // The letters layer is shared by all scenes, so a scene that is still being prepared must wait until it is on stage.
     if (!sharp) ctx.fx.add(g.mesh); else if (this.app.ctx === ctx) this.app.pipe.letters.add(g.mesh); else this.waiting.push({ ctx, g });
-    ctx.own({ dispose() { g.mesh.removeFromParent(); g.dispose(); } });
+    const all = this.boards, me = { ctx, g }; all.push(me);
+    ctx.own({ dispose() { g.mesh.removeFromParent(); g.dispose(); const i = all.indexOf(me); if (i >= 0) all.splice(i, 1); } });
     return g;
   }
 

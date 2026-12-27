@@ -36,7 +36,7 @@ import { GOALS, type Goal } from './goals';
 import { TagSet, type SetDef } from './hang';
 import { Ladder, type Step } from './ladder';
 import { Look, type LookDef } from './look';
-import { obey, type Asked, type Stuff } from './obey';
+import { obey, room, type Asked, type Stuff } from './obey';
 import type { Anchor, SayLine } from './ports';
 import { Ring, type RingDef } from './ring';
 import { safely } from './safely';
@@ -157,6 +157,7 @@ const STUFF: Record<number, Stuff> = { [KIND.matte]: 'stone', [KIND.foliage]: 't
 const KINDS = Object.fromEntries(Object.entries(KIND).map(([k, v]) => [v, k])) as Record<number, Kind>;
 const t1 = new Vector3(), t2 = new Vector3(), spot = { x: 0, y: 0 };
 
+const NONE: Signs['painted'] = [];
 export class Stage {
   readonly sheets: Sheets;
   /** Wind from here to there: the dry brush line of src/fx, as thick on the screen wherever it blows. Resolves when it arrives. */
@@ -225,6 +226,8 @@ export class Stage {
   /** Something written in the world: carved, painted, luminous. She can point at it and see what she knows about it. */
   sign(d: SignDef): WrittenSign { return (this.written ??= new Signs(this, this.o.signs ?? 80)).add(d); }
   get signs(): Signs { return (this.written ??= new Signs(this, this.o.signs ?? 80)); }
+  /** Signs that are part of a model: only the scene and we know where they are. */
+  get painted(): Signs['painted'] { return this.written?.painted ?? NONE; }
   /** Situations in which this sign stands here now, whether she has looked or not. */
   offered(sign: string): readonly string[] { return this.written?.offered(sign) ?? []; }
 
@@ -347,6 +350,7 @@ export class Stage {
     if (!p.walking && a.who !== c.player) void p.turnTo([a.at[0], a.at[2]]); if (!p.walking && !p.act && p.base === 'stand') void p.play?.('reach');
     const s = this.sheets.add({ at: this.hand(), glyph: sign, size: 0.16 }), far = Math.hypot(k[0] - s.pos.x, k[1] - s.pos.y, k[2] - s.pos.z), px = c.cam.pixelsPerMetre(k[0], k[1], k[2]); audio.sfx('flutter'); fx?.trail(s, { kind: 'gold', every: Math.max(0.2, far / 14) });
     if (a.who && a.who !== c.player) a.who.regard(s, 1.6);
+    if (this.knows(sign)) room({ ...a, sign });
     await s.fly(k, Math.min(0.75, 0.3 + far * 0.03), { size: Math.max(0.34, 30 / px) });
     if (c.gone) return;
     if (!this.knows(sign)) { // … and the blank tag beside it stirs: perhaps she meant that

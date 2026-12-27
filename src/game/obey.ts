@@ -143,6 +143,9 @@ function own4(a: Asked, sign: string): Promise<unknown> | null {
 /** て, が, み, 紙, and the word they make: it only has a cold (docs/STORY.md §1.4). Whole words only: みず has a み in it, and water does frighten the fox. */
 const COLD = /^(?:[てがみ紙]|かみ|てがみ|手紙)$/;
 
+/** The leaf is on its way: the camera makes room for what will be seen there, for everybody and everything alike (core/lens.ts, joke). Up in the sky it shows the whole place anyway. */
+export function room(a: Asked): void { const sign = meant(a.sign), k = a.who?.pos; if (a.stuff === 'sky') return; if (Gags.of(sign)) gags.room(sign, { at: a.at, size: a.size, ctx: a.ctx }, 3.4); else a.ctx.app.lens.joke(k?.x ?? a.at[0], k?.y ?? a.at[1] - a.size * 0.5, k?.z ?? a.at[2], a.who ? a.who.eyeLevel * a.who.scale + 1 : a.size + 1, Math.max(0.5, a.size * 0.6), 3.4); }
+
 /** Three seconds. Resolves when the thing has given up. */
 export async function obey(a: Asked): Promise<void> {
   const sign = meant(a.sign), c = a.ctx;

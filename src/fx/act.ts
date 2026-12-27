@@ -67,15 +67,20 @@ export class Act {
 
   bake(def: ActDef, seed: number): Ready { return { def, mesh: def.props?.length ? this.props.mesh(bakeProps(def.props, seed), def.shadow !== false) : null }; }
 
+  private own(k: Thing): number { return this.person ? k.h * 0.74 : Math.min(2.4, Math.max(0.4, (k.w + Math.min(k.h, k.w * 2.2)) * 0.5)); }
   /** How big a joke is here: as big as the thing, but never too small to be seen, and never so big that it leaves the whole picture at the top. */
   private grow(k: Thing, up: number): number {
-    const c = this.app.cam, px = c.pixelsThen(k.x, k.y + k.h * 0.5, k.z) * (900 / this.app.height), own = this.person ? k.h * 0.74 : Math.min(2.4, Math.max(0.4, (k.w + Math.min(k.h, k.w * 2.2)) * 0.5)), S = Math.max(own, 82 / Math.max(px, 1));
+    const c = this.app.cam, px = this.app.lens.pixels(k.x, k.y + k.h * 0.5, k.z) * (900 / this.app.height), S = Math.max(this.own(k), 82 / Math.max(px, 1));
     const e = c.base(E), x = k.x - e.x, y = k.y + k.h - e.y, z = k.z - e.z, d = x * c.fwd.x + y * c.fwd.y + z * c.fwd.z, room = (d * c.half * 0.94 - (x * c.up.x + y * c.up.y + z * c.up.z)) / Math.max(0.2, c.up.y); return Math.min(S, Math.max(S * 0.6, room / Math.max(0.4, up)));
   }
-  /** What the joke needs of the picture: told to the camera before the leaf has arrived, and again when it begins. */
-  tell(r: Ready, k: Thing, seconds: number, size = 0): void {
-    if (!this.now) this.reach(r); const up = r.up ?? 1.2, was = this.person; this.person = k.who !== 'thing'; const S = size || this.grow(k, up); this.person = was;
-    this.app.lens.joke(k.x, k.y, k.z, k.h + up * S, Math.max(k.w * 0.5, Math.min(2.2, (r.side ?? 1) * S)), seconds);
+  /**
+   * What the joke needs of the picture: told to the camera before the leaf has arrived, and again when it begins. The two depend on each other (a joke is never too small to be seen,
+   * and the camera makes room for all of it), so they are settled here and now: the tenth throw finds the picture of the first. Returns the size.
+   */
+  tell(r: Ready, k: Thing, seconds: number, size = 0): number {
+    if (!this.now) this.reach(r); const up = r.up ?? 1.2, was = this.person, L = this.app.lens; this.person = k.who !== 'thing'; let S = size || this.own(k);
+    for (let i = 0; i < 5; i++) { L.joke(k.x, k.y, k.z, k.h + up * S, Math.max(k.w * 0.5, Math.min(2.2, (r.side ?? 1) * S)), seconds); const n = size || this.grow(k, up); if (n <= S * 1.005) { S = Math.min(S, n); break; } S = n; }
+    this.person = was; return S;
   }
   /** Goes through the joke once, unseen, and measures it. What only flashes by up there (the last fifth) does not count. */
   reach(r: Ready): void {
@@ -92,9 +97,9 @@ export class Act {
 
   /** Plays it. Resolves when it is over; a new one cuts the old one short. */
   play(r: Ready, thing: Thing, ctx: SceneCtx, size = 0): Promise<void> {
-    this.stop(); this.reach(r); if (this.soften) this.tell(r, thing, r.def.d ?? 2, size);
+    this.stop(); this.reach(r); const told = this.soften ? this.tell(r, thing, r.def.d ?? 2, size) : 0;
     const c = this.app.cam, k = thing; this.thing = k; this.ctx = ctx; this.now = r; this.t = 0; this.cue = this.ev = 0; this.v.fill(0); this.who = k.who; this.person = k.who !== 'thing'; this.H = k.h; this.W = k.w;
-    const px = c.pixelsThen(k.x, k.y + k.h * 0.5, k.z) * (900 / this.app.height); this.S = size || this.grow(k, r.up ?? 1.2);
+    const px = this.app.lens.pixels(k.x, k.y + k.h * 0.5, k.z) * (900 / this.app.height); this.S = size || told || this.grow(k, r.up ?? 1.2);
     // The face: on the middle of a stone, in the crown of a tree, above the paper that hangs in front; none on a thin post.
     let s = Math.min(this.S * 0.95, k.w * 1.3), y = k.h > k.w * 1.5 ? k.h - k.w * 0.55 : k.h * 0.56; this.faceX = 0; this.tipX = k.tip?.x ?? 0; this.tipZ = k.tip?.z ?? 0; if (k.face) { y = k.face.y; this.faceX = k.face.x; s = Math.min(s, k.face.size * 1.45); } const thin = !this.person && ((k.w < 0.34 && k.h > k.w * 2.4) || (!!k.face && !k.part && k.face.size > 0.015 && k.face.size * 1.45 < this.S * 0.42 && k.h > 0.6)); if (thin) s = Math.max(s, Math.min(this.S * 0.62, k.h * 0.45, 0.8)); // a post, a stalk: eyes wider than itself, as when somebody hides behind a thin tree
     this.canFace = !this.person && (k.w > 0.24 || thin) && k.h > 0.2 && s * px > 26; this.canMask = this.person && this.soften && k.h * 0.42 * px > 20;

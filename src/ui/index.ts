@@ -28,6 +28,7 @@ import { installTracks } from './tracks';
 import { StripView } from './strip';
 import { Teller } from './tell';
 
+import { onScreen } from '../game/onscreen';
 export { settings } from './settings';
 export type { CoverChoice } from './cover';
 
@@ -55,7 +56,7 @@ export class Ui implements UiPort {
     // Somebody who opens it for the first time sees two words on a picture: no paper, no pencil. Those are made while she reads them.
     const paper = () => makePaper(() => app.breathe()), all = () => Promise.all([loadFonts(), paper()]).then(() => undefined);
     if (app.params.scene || app.params.manual || game.climb() !== 'new' || beforeHer(game).length) this.ready = all(); else { this.ready = loadPrint(); app.behind(() => loadFonts()); app.behind(paper); }
-    this.desk = new Desk(app, game); app.ui.append(el('div', 'tiny', el('span', '', words(str('sys.small')))));
+    this.desk = new Desk(app, game); this.desk.pins.eyes = (to) => onScreen(app, to); app.ui.append(el('div', 'tiny', el('span', '', words(str('sys.small')))));
     this.speech = new Speech(this.desk); this.teller = new Teller(this.desk); this.hand = new Hand(this.desk, game); this.sentence = new StripView(this.desk);
     this.book = new Book(this.desk, game); installSnaps(app); installTracks(app);
     this.menu = new Menu(this.desk, game, { book: () => this.openBook(), cover: () => { void this.toCover(); }, old: () => { void this.climbed(); }, postcard: () => postcardLine(app), quality: (q) => applyQuality(app, q) });

@@ -72,7 +72,14 @@ export class Lens {
     for (let i = 0; i < this.n; i++) if (Math.hypot(j[i * 5] - x, j[i * 5 + 1] - y, j[i * 5 + 2] - z) < 0.6) { k = i; high = Math.max(high, j[i * 5 + 3]); side = Math.max(side, j[i * 5 + 4]); }
     if (k < 0) { k = this.next; this.next = (k + 1) % JOKES; this.n = Math.max(this.n, k + 1); }
     k *= 5; j[k] = x; j[k + 1] = y; j[k + 2] = z; j[k + 3] = high; j[k + 4] = side; this.last5 = k; this.show = Math.max(this.show, seconds); this.quiet = 0; if (this.since > 1) this.touched = true;
+    if (this.sees && this.may(this.sees)) this.play(this.sees); // now, so that pixels() can say how big a joke will be seen
   }
+  /** What update() was told last. */
+  private sees: LensSees | null = null;
+  /** Is this a picture that may be leaned into at all, now? */
+  private may(s: LensSees): boolean { const c = s.cam, shot = c.shot; return this.on && this.touched && !shot.eye && shot.near !== false && named(c, shot) && !s.flood && this.open <= 0; }
+  /** CSS pixels that one metre has at a point when the camera has arrived where this row of throws wants it. */
+  pixels(x: number, y: number, z: number): number { const s = this.sees, c = s?.cam; return !s || !c || !this.playing || !this.may(s) ? (c ? c.pixelsThen(x, y, z) : 45) : c.pixelsAt(this.now[0], x, y, z); }
   private last5 = 0;
   /** The picture of the row: exactly as it is while everything fits in, otherwise as far back as it takes (camera.ts, lean: a cone from the eye of the whole picture). */
   private play(s: LensSees): void {
@@ -84,7 +91,7 @@ export class Lens {
     }
     const fit = Math.max(0, Math.min((t + b) / (top + low), (l + r) / (2 * W), near - 2.2, c.deep * 0.86));
     if (this.fresh) { // in once, and only when it is worth it. After that never nearer
-      this.fresh = false; const g = c.goal; for (let i = 0; i < 3; i++) now[i] = g[i]; const want = Math.min(fit, at - PLAY / 2 / H); if ((at - now[0]) > 1.5 * (at - want)) now[0] = want;
+      this.fresh = false; const g = c.goal; for (let i = 0; i < 3; i++) now[i] = g[i]; const want = Math.min(fit, at - PLAY / 2 / H); if ((at - now[0]) > 1.5 * (at - want) && want > 0) { now[0] = want; now[1] = (l - r) / 2; now[2] = (top * want - t + b - low * want) / 2; }
     }
     now[0] = Math.min(now[0], fit); if (now[0] < c.deep * 0.06) { now[0] = now[1] = now[2] = 0; a[3] = 0; } else {
       const g = now[0], sx = g * H * c.wide, sy = g * H; now[1] = mid(mid(now[1], W * g - r, l - W * g), -sx, sx); now[2] = mid(mid(now[2], top * g - t, b - low * g), -sy, sy);
@@ -93,7 +100,7 @@ export class Lens {
     a[4] = 1.45; a[5] = 0; // (pointing anywhere does not pull at this picture)
   }
 
-  update(dt: number, s: LensSees): void { this.aim(dt, s); this.clear(dt, s); }
+  update(dt: number, s: LensSees): void { this.sees = s; this.aim(dt, s); this.clear(dt, s); }
   /** As near as asked, unless something would hide her (or what she uses): then as near as that allows. */
   private clear(dt: number, s: LensSees): void {
     const a = s.cam.ask, t = s.thicket, q = this.q; if (!(a[3] > 0) || !t?.ready) { this.room = 0; return; } this.checkT -= dt;
@@ -122,7 +129,7 @@ export class Lens {
       this.rim = this.show <= 0 && s.free && !s.finger && Math.max(Math.abs(c.px), Math.abs(c.py)) > 0.84 ? this.rim + dt : 0; if (this.rim > 0.5) this.now.fill(0);
       if (this.stage !== shot || (this.show <= 0 && (s.using || s.her.walking || s.scripted || this.hold > 0 || this.quiet > (s.finger ? 2.5 : 5)))) this.playing = false;
     }
-    if (!this.on || !this.touched || shot.eye || shot.near === false || !named(c, shot) || s.flood || this.open > 0) { a[4] = s.flood ? 1.25 : 0.8; return; }
+    if (!this.may(s)) { a[4] = s.flood ? 1.25 : 0.8; return; }
     if (this.playing) { this.play(s); return; }
     if (s.act[3] > 0 && s.act[4] > 0) { this.f.set(s.act[0], s.act[1] + s.act[4] * 0.5, s.act[2]); this.both(c, p, this.f, Math.max(s.act[4] * 0.6, s.act[3]), ACT, s.covered); a[4] = 1.3; return; }
     if (s.scripted) { a[4] = 0.9; return; }
