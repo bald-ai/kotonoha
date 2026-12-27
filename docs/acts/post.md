@@ -1,13 +1,16 @@
 # Somebody answers her letter
 
-Idea: design/tomorrow.md 1 to 4, design/post.md. The words of the answers: `src/lang/replies.ts`. The day: `src/game/post.ts`. The sheet: `src/scenes/a4s4.reply.ts`; the small fox: `src/scenes/a4s4.mail.ts`. To try it: `#scene=a4s4-home&at=home&today=2026-12-26`.
+Idea: `design/tomorrow.md` 1 to 4, `design/post.md`. The words of the answers, signed by the language lead: `src/lang/replies.ts`. The day: `src/game/post.ts`. The sheet: `src/scenes/a4s4.reply.ts`. The small fox: `src/scenes/a4s4.mail.ts`. To try it: `#scene=a4s4-home&at=home&today=2026-12-28` with a climb that holds a letter.
 
-The day after she has written, whenever she opens the game, the small fox sits on the window sill, snow on its ears. Nobody says so. Touched, it shakes itself, unfolds, and is her own sheet; the sheet turns over, and on the back somebody has written. Then it folds itself up again and lies down beside the big one. From then on it sleeps there, and can be read again.
+The last thing she does in the game is to write a letter; the sheet folds itself into a small fox and trots off. On a later day, whenever she opens the game, there is no title: only the window, the clock, the snow, and on the sill sits the small fox with snow on its ears. It looks at her, and then it is very interested in something else. Nobody says anything.
 
-She never wrote: nothing is there, and nothing is missing. No button, no number, nobody asks.
+Touched, it shakes itself and unfolds: her own sheet, her own writing. The sheet turns over. On the back somebody has written two or three sentences, in his own script, with words she knows; a word of hers that stands in it is written in red-brown ink; a seal instead of a name. A word she touches says what it means, under the sheet stands the sentence, and each touch is the next note of the letter's tune. Beside the sheet, it folds itself up again and lies down before the nose of the big one. From then on it sleeps there and can be read again. When she writes again, it gets up and goes ahead.
+
+**Who answers** is decided by the first of her words that belongs to somebody. Whoever wrote 大好き gets nobody's answer: *The one who reads this letter is {his name, or: the one you love}. So here I am again. Let's go together.* That was the small fox itself. Nothing is said or promised in his name.
+
+She never wrote, or it is still the same day (hers begins at four in the morning): nothing is there, and nothing is missing. No button, no number, nobody asks. She does not touch it: it sits there tomorrow, too.
 
 ```strings
-post.touch | A word tells you what it means when you touch it. Beside the sheet, it all folds up again.
+post.touch | Touch a word and it tells you what it means. Touch beside the sheet and it folds up again.
 post.back | It knew the way back, too.
-post.two | That one was not for us.
 ```

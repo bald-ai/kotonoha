@@ -3,6 +3,7 @@
  */
 import { gift as giver } from '../ui/gift';
 import { envelope, signature, type Envelope } from '../lang/letter';
+import type { Names } from '../lang/replies';
 
 export interface Gift {
   /** Her name as he types it, and the katakana he has checked. */ name?: string; kana?: string;
@@ -30,6 +31,11 @@ export function gift(): Gift {
 }
 /** The line on the envelope: テレザへ, or アナタへ. */
 export const toHer = (g: Gift = gift()): Envelope => envelope(g.name ?? (g.kana ? g.kana : undefined), { override: g.kana });
+/** Who the two of them are, for the answer to her letter: only what the giver has written down himself. */
+export function names(g: Gift = gift()): Names {
+  const you = toHer(g).name, him = g.from || g.fromKana ? fromHim(g) : null;
+  return { you: { kana: you, name: g.name ?? (g.kana ? g.kana : 'You') }, ...(him ? { from: { kana: him.text.replace(/より$/, ''), name: g.from ?? him.english[0].replace(/^From /, '') } } : {}) };
+}
 /** The foot of the page, and its English (two of them when it is unsigned: both are true). */
 export function fromHim(g: Gift = gift()): { text: string; romaji: string; english: readonly string[] } {
   const s = signature(g.from ?? (g.fromKana ? g.fromKana : undefined), { override: g.fromKana });

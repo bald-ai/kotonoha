@@ -7,12 +7,12 @@
  *   coming from the fire    the lens leaves the summit, goes back over every lamp, through the snow and through the glass · two lines · the credits
  *   afterwards              the quiet screen. Everything answers a touch: the fox, the lamps (her places), the tree (her words), cups, candle, orange,
  *                           envelope, scarf. The sky brings the title. The fox brings a blank sheet, and she can write back
+ *   another day             the small fox sits there again, with her sheet, and somebody has answered (docs/acts/post.md)
  * This side of the glass: a4s4.sill.ts · the other side: a4s4.far.ts (the village and the mountain of the very first picture)
  */
-import { keep } from '../core/keep';
-import { CanvasTexture, LinearFilter, LinearMipmapLinearFilter, Vector3, type Mesh, type RawShaderMaterial } from 'three';
+import { type Mesh, type RawShaderMaterial, type Vector3 } from 'three';
 import { audio } from '../audio/index.ts';
-import { CH, Fox, FoxSheet, unfolded } from '../chars';
+import { CH, Fox, unfolded } from '../chars';
 import type { Shot } from '../core/camera';
 import { ease } from '../core/ease';
 import { bus } from '../core/events';
@@ -27,19 +27,21 @@ import { hasStr, str, type StrId } from '../game/strings';
 import { CH_ALWAYS, clamp, lerp, smoothstep, type V3 } from '../kit/geo';
 import { WORDS } from '../lang/words';
 import { worldMaterial } from '../core/materials';
-import { drawNote } from '../ui/pad';
 import { el } from '../ui/dom';
 import { FONT_CREDIT } from '../ui/fonts';
+import { replyTo } from '../lang/replies';
 import { onKeys } from '../ui/desk';
 import { inkWord } from '../ui/later';
 import { AnswerSheet } from './a4s4.answer';
 import { post } from '../game/post';
 import { farVillage, TOP, type Far } from './a4s4.far';
-import { gift, toHer } from './a4s4.gift';
+import { gift, names, toHer } from './a4s4.gift';
 import { Guest, knock } from './a4s4.guest';
 import { layoutLetter } from './a4s4.layout';
+import { Mail, SHEET_W, smallFox } from './a4s4.mail';
 import { Night, Snow } from './a4s4.night';
 import { LetterInk } from './a4s4.page';
+import { ReplySheet } from './a4s4.reply';
 import { BED, candle, CANDLE, CUPS, ENV, FLAME_CH, ORANGE, ROOM, ROOM_HEAD, sill, underLamp, type Sill } from './a4s4.sill';
 import { Sleeper } from './a4s4.sleeper';
 import { here, jump, last, SHEET_RATIO } from './a4s4.state';
@@ -51,13 +53,13 @@ const LAMP_CH = 20;
 /** The little tree on the summit: metres per sign. */
 const TREE = 0.70;
 /** The living fox is as big as the sleeping one. */
-const BIG = 7.4, KIT = 4.3;
+const BIG = 7.4;
 /** Where the fox lays the blank sheet. */
-const SHEET: V3 = [1.62, 0.035, 1.34], SHEET_W = 2.75;
+const SHEET: V3 = [1.62, 0.035, 1.34];
 /** The credits. Each of them: whose name stands there in its own script, and the line. */
 const PEOPLE: readonly StrId[] = ['cred.guard', 'cred.keepers', 'cred.she', 'cred.he', 'cred.child', 'cred.gate', 'cred.nagi', 'cred.gama', 'cred.frogs', 'cred.kachi', 'cred.hens', 'cred.chika', 'cred.beru', 'cred.moka', 'cred.karel', 'cred.noel', 'cred.koishi', 'cred.her', 'cred.fox'];
 
-interface Parts { deep: Snow; far: Far; guest: Guest; tree: Night; words: HerWord[]; sill: Sill; ink: LetterInk; sleeper: Sleeper; fox: Fox; sheet: Mesh }
+interface Parts { deep: Snow; far: Far; guest: Guest; tree: Night; words: HerWord[]; sill: Sill; ink: LetterInk; sleeper: Sleeper; fox: Fox; sheet: Mesh; /** the small one, when it has come back */ mail: Mail | null }
 /** Which window that is: the house to the right of the cups, the only one that can be seen whole. */ const READS = 9;
 const p14 = Array.from({ length: 14 }, (_, i) => i);
 interface Hot { id: string; at: () => V3 | { readonly x: number; readonly y: number; readonly z: number }; r: number; min?: number; when?: () => boolean; use: () => void | Promise<void>; near?: (on: boolean) => void }
@@ -73,6 +75,7 @@ class Home {
     this.reads = ctx.light(p.far.windows[READS], { r: 4.6, color: '#ffdf9a' }); this.reads.power = post.d.sent ? 1 : 0;
     ctx.app.report('home', () => ({ now: this.now, zoomed: this.zoomed, credit: this.line, at: this.now === 'sheet' ? this.px([SHEET[0], 0.1, SHEET[2]]) : null, hot: this.hot.filter((h) => h.when?.() ?? true).map((h) => ({ id: h.id, ...this.px(h.at()) })) }));
     ctx.on('scene:backdrop', () => this.settle()); ctx.on('cover:letter', (e) => { if (e.how === 'answer') void this.write(); });
+    if (typeof document !== 'undefined' && document.addEventListener) { const f = (): void => { if (document.visibilityState === 'visible' && post.waits && !this.p.mail && this.now === 'quiet' && !this.busy && !this.zoomed && !ctx.app.input.holds('title')) void ctx.go('a4s4-home'); }; document.addEventListener('visibilitychange', f); ctx.own({ dispose: () => document.removeEventListener('visibilitychange', f) }); } // she has left the window open overnight
   }
   private px(p: V3 | { readonly x: number; readonly y: number; readonly z: number }): { x: number; y: number } { const v = 'x' in p; this.ctx.cam.project(v ? p.x : p[0], v ? p.y : p[1], v ? p.z : p[2], this.o); return { x: Math.round(this.o.x), y: Math.round(this.o.y) }; }
 
@@ -88,9 +91,11 @@ class Home {
   /** The title picture: everything has long been in its place. */
   settle(): void {
     if (this.started) return; this.started = true; const { ctx, p } = this; ctx.player.visible = false; if (this.now === 'window') return;
-    this.now = 'quiet'; p.fox.visible = false; p.sleeper.visible = true; ctx.cam.cut('main'); audio.hush(1, 0.2); audio.scene('home'); audio.loop('clock', 0.55); audio.loop('snow', 0.7);
-    if (store.num('home.came') <= this.burning) { p.guest.come(); void this.visitor().then(() => { audio.scene('home', { fade: 4 } as never); }); }
+    this.now = 'quiet'; p.fox.visible = false; p.sleeper.visible = true; ctx.cam.cut('main'); audio.hush(1, 0.2); audio.scene(p.mail && !post.read ? null : 'home'); audio.loop('clock', 0.55); audio.loop('snow', 0.7); /* somebody sits there: only the clock, and the snow */
+    if (!p.mail || post.read) this.evening();
   }
+  /** With more lights than last time he comes down again. Never while a letter waits: one visitor at a time. */
+  private evening(): void { if (store.num('home.came') <= this.burning) { this.p.guest.come(); void this.visitor().then(() => { audio.scene('home', { fade: 4 } as never); }); } }
 
   /** He is down, and nothing else is going on: he comes to the house. (With more lights than last time he walks again, also on another evening: it is a better way now.) */
   private async visitor(): Promise<void> {
@@ -145,7 +150,7 @@ class Home {
   // ───────────────────────────────────────── the quiet screen: what answers a touch
   private spots(): void {
     const { ctx, p } = this, free = (): boolean => !this.busy && !this.zoomed && this.now !== 'window' && this.now !== 'credits', add = (h: Hot): void => { this.hot.push({ when: free, ...h }); };
-    const { sleeper, far } = p; add({ id: 'sheet', at: () => p.sheet.position, r: 1.15, when: () => free() && this.sheetHere, use: () => this.write() });
+    const { sleeper, far } = p; add({ id: 'mail', at: () => p.mail!.at, r: 0.95, when: () => free() && !!p.mail, near: (on) => { if (on) p.mail?.near(); }, use: () => this.read() }); add({ id: 'sheet', at: () => p.sheet.position, r: 1.15, when: () => free() && this.sheetHere, use: () => this.write() });
     add({ id: 'fox', at: () => [BED[0] - 0.2, 0.95, BED[2] + 0.6], r: 1.75, near: (on) => { if (on && sleeper.visible) { audio.sfx('ear', { gain: 0.3 }); void ctx.tween(0.5, (k) => { sleeper.lift = 0.05 * Math.sin(k * Math.PI); }); } }, use: () => this.fox() });
     CUPS.forEach((c, i) => add({ id: `cup:${i}`, at: () => [c.x, 1.45, c.z + 0.5], r: 0.86, use: () => this.cup(i) }));
     add({ id: 'candle', at: () => [CANDLE[0], 1.25, CANDLE[2]], r: 0.85, use: () => this.flame() }); add({ id: 'orange', at: () => p.sill.orange.position, r: 0.55, use: () => this.orange() });
@@ -201,16 +206,21 @@ class Home {
     sheet.visible = true; sheet.rotation.y = 0.05; const off = ctx.onUpdate(() => { sheet.position.set(fox.pos.x - 2.5, SHEET[1], lerp(SHEET[2], 0.9, 0.2)); }); fox.place([11.4, 0.02, 1.15], -Math.PI / 2); fox.speed = 3.4; audio.sfx('scrape', { gain: 0.35 }); await fox.walkTo([SHEET[0] + 2.5, 0.02, 1.15], { near: 0.05 }); off(); void fox.play('push'); const x0 = sheet.position.x, z0 = sheet.position.z; await ctx.tween(0.4, (k) => { sheet.position.x = lerp(x0, SHEET[0], k); sheet.position.z = lerp(z0, SHEET[2], k); sheet.rotation.y = 0.05 - 0.11 * k; }, ease.out);
     fox.lookAt([0, 6, 20]); void fox.play('tilt'); this.sheetHere = true; await this.over.narrate(str('after.1'), 4); await ctx.wait(0.6); fox.lookAt(null); await this.bed([fox.pos.x, 0.02, fox.pos.z]); this.busy--; this.now = 'sheet';
   }
+  /** Somebody has answered. It unfolds, she reads, it folds itself up again. */
+  private async read(): Promise<void> {
+    const { ctx, p } = this, m = p.mail; if (!m || this.busy) return; this.busy++; const first = !post.read, was = this.now; this.now = 'mail'; this.write_(null); audio.scene(null, { fade: 2 });
+    const reply = replyTo(post.d.said, names()), { at, w } = m.lying; await m.unfold(); const a = this.px([at[0] - w / 2, at[1], at[2]]), b = this.px([at[0] + w / 2, at[1], at[2]]), sheet = new ReplySheet(ctx, post.d.sheet, reply), done = sheet.open({ from: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, w: b.x - a.x }, read: () => post.open() }); ctx.after(0.12, () => m.lifted());
+    await done; await m.fold(); if (first && post.read) { const lies = m.rest(reply.from === 'two'); await ctx.wait(0.8); await Promise.all([lies, this.over.narrate(str('post.back'), 3)]); }
+    audio.scene('home', { fade: 5 }); this.now = was; this.busy--; if (first && post.read) ctx.after(6, () => this.evening());
+  }
   /** The brush. */
   private async write(): Promise<void> {
-    if (this.busy) return; const { ctx, p } = this; this.busy++; const was = this.now; this.now = 'write'; this.write_(null); this.answerSheet ??= new AnswerSheet(ctx, forAnswer(p.words)); const s = await this.answerSheet.open(); this.now = was === 'sheet' ? 'sheet' : 'quiet'; if (s && s.length) { post.sent(this.answerSheet.said, s); await this.sent(s); } this.busy--;
+    if (this.busy) return; if (this.p.mail && post.waits) await this.read(); // one reads before one writes again const { ctx, p } = this; this.busy++; const was = this.now; this.now = 'write'; this.write_(null); this.answerSheet ??= new AnswerSheet(ctx, forAnswer(p.words)); const s = await this.answerSheet.open(); this.now = was === 'sheet' ? 'sheet' : 'quiet'; if (s && s.length) { post.sent(this.answerSheet.said, s); await this.sent(s); } this.busy--;
   }
   /** The sheet sneezes, folds itself into a second, smaller fox, and trots off along the sill towards whoever is sitting next to her. */
   private async sent(strokes: number[][]): Promise<void> {
-    const { ctx, p } = this; this.now = 'sent'; last.d.answered = true; last.touch(); const { sheet, sleeper } = p; sheet.visible = true; sheet.position.set(...SHEET); sheet.rotation.y = -0.06; this.sheetHere = false;
-    const c = document.createElement('canvas'), W = 1640; c.width = W; c.height = Math.round(W / SHEET_RATIO); const g = c.getContext('2d', { willReadFrequently: true })!; g.fillStyle = 'rgb(236,255,0)'; g.fillRect(0, 0, c.width, c.height); drawNote(g, strokes, W * 0.016, W * 0.012, W * 0.968, { color: 'rgb(236,255,255)', weight: 0.013 });
-    keep(c); const t = new CanvasTexture(c); t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.anisotropy = 8; ctx.own(t);
-    const page = new FoxSheet({ inside: false }).addTo(ctx).letter(t, { eye: [0.06, 0.94] }); underLamp(page.mesh.material as RawShaderMaterial); page.width = SHEET_W; page.yaw = -0.06; page.scale = KIT; page.turn = -Math.PI / 2 + 0.5; page.pos.set(SHEET[0], 0.02, SHEET[2]); page.open = 5; page.pose(); const kit = ctx.actor(new Fox(), [SHEET[0], 0.02, SHEET[2]], page.turn).letter(t); underLamp(kit.body.mesh.material as RawShaderMaterial); kit.scale = KIT; kit.nav = null; kit.ink = 1; kit.visible = false;
+    const { ctx, p } = this; this.now = 'sent'; last.d.answered = true; last.touch(); const { sheet, sleeper } = p; if (p.mail) { void p.mail.leave(); p.mail = null; await ctx.wait(1.3); } /* yesterday's gets up and goes ahead */ sheet.visible = true; sheet.position.set(...SHEET); sheet.rotation.y = -0.06; this.sheetHere = false;
+    const { page, kit } = smallFox(ctx, strokes, [SHEET[0], 0.02, SHEET[2]]);
     await ctx.wait(0.5); sheet.visible = false; page.visible = true; await ctx.wait(1.4); audio.sfx('ear'); await ctx.tween(0.4, (k) => { page.open = 5 - 0.18 * Math.sin(k * Math.PI); }); await ctx.wait(0.45); audio.cue('refold'); await page.fold(true); page.visible = false; kit.visible = true; kit.settle('sit'); kit.cutNow = true; await ctx.wait(0.35); audio.sfx('sneeze', { pitch: 4 }); void kit.play('sneeze'); sleeper.eye = true; await ctx.wait(1.5);
     kit.lookAt([0, 6, 20]); void kit.play('nod'); await ctx.wait(1.3); kit.lookAt(null); kit.settle('stand'); kit.speed = 3.6; void this.over.narrate(str('after.done'), 3.4); await kit.walkTo([-10.2, 0.02, 1.75]); kit.visible = false; sleeper.eye = false; this.now = 'quiet';
     await ctx.wait(2.2); audio.sfx('light', { gain: 0.35, pitch: -3 }); void ctx.tween(2.6, (k) => { this.reads.power = k; }, ease.soft); // far away a window grows bright, and stays so. Nobody says anything about it
@@ -264,7 +274,7 @@ export default defineScene({
     const g = gift(), room = await sill(ctx, toHer(g).glyphs.map((q) => q.char)); await ctx.breathe();
     const page = new LetterInk(layoutLetter(g)); await page.paint(() => ctx.breathe()); ctx.own(page);
     const sleeper = new Sleeper(ctx, page).place(BED, 0.06, 1.0), fox = ctx.actor(new Fox(), [BED[0], -40, 0], 0).letter(page.uniforms.tPage.value); underLamp(fox.body.mesh.material as RawShaderMaterial); fox.scale = BIG; fox.nav = null; fox.ink = 1; fox.visible = false;
-    live.set(ctx, new Home(ctx, { deep, far, guest: new Guest(ctx, far), tree, words, sill: room, ink: page, sleeper, fox, sheet: blank(ctx) })); ctx.expose('__home', live.get(ctx));
+    live.set(ctx, new Home(ctx, { deep, far, guest: new Guest(ctx, far), tree, words, sill: room, ink: page, sleeper, fox, sheet: blank(ctx), mail: post.back && last.phase !== 'window' ? new Mail(ctx, post.d.sheet, post.read) : null })); ctx.expose('__home', live.get(ctx));
   },
   async start(ctx) { await live.get(ctx)!.run(); },
 });
