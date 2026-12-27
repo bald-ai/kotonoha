@@ -1,5 +1,5 @@
 // How soon does the same music come again? Lets the conductor of every place work for twenty minutes (without listening) and writes down which section comes when.
-//   nice -n 15 node tools/audio-repeat.mjs [--min 20] [--md]
+//   nice -n 15 node tools/audio-repeat.mjs [--min 20] [--md] [--only market,pools]
 import { args } from './chrome.mjs';
 import { load } from '../test/_load.mjs';
 
@@ -15,6 +15,7 @@ const ROWS = [
   ['IV-4', 'letter', 'the letter theme', '', 7], ['IV-4', 'credits', 'credits', '', 7], ['IV-4', 'home', 'the quiet room', '', 7],
 ], out = [];
 for (const [place, id, state, mood, layers] of ROWS) {
+  if (o.only && !String(o.only).split(',').includes(id)) continue;
   const log = [], O = new Orchestra(THEMES[id], sr, rack, { seed: 11, layers, mood }), b = [0, 1, 2, 3].map(() => new Float32Array(BLOCK)); O.log = (t, n) => log.push([t, n]); // (the first section was named before anybody listened)
   for (let i = 0; i < min * 60 * sr; i += BLOCK) O.render(...b); const first = O.firstName ?? null; void first;
   const at = log.map(([t, n]) => ({ t, n: n.split('·')[0], look: n })); const near = (key) => { const last = new Map(), d = []; for (const x of at) { if (last.has(x[key])) d.push([x.t, x.t - last.get(x[key])]); last.set(x[key], x.t); } return d; };

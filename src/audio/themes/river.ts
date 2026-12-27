@@ -58,7 +58,7 @@ const wind = { low: 0.32, howl: 0.42, air: 0.07, tune: [64, 71] as [number, numb
 export const river: Theme = { bpm: 138, beats: 6, key: 'E dorian', scale: 'E G A B D', space: 'water', gain: 0, chords: { ...chords, ...white.river.chords }, pats, sec, wind, parts, form: 'F1 F2 X I F1 D F2 X', void: '? V1 V2 V3 V4 V5' };
 
 // Echo Pools: somebody says three notes, and the water says them back an octave lower, a moment too late
-export const pools: Theme = { ...river, bpm: 116, form: 'E1 E2 E1 X E3 E2', parts: { ...parts, echo: { ...parts.echo, lay: 1 } }, sec: { ...sec,
+export const pools: Theme = { ...river, bpm: 116, form: 'E1 E2 D E3 X I', parts: { ...parts, echo: { ...parts.echo, lay: 1 } }, sec: { ...sec,
   E1: { ch: 'E5 | E5 | D | D | Cp | Cp | Bm | Bm |', p: {
     solo: 'mf E5:2 B5 F#5:3 | -:6 | D5:2 A5 E5:3 | -:6 | C5:2 G5 D5:3 | -:6 | B4:2 F#5 D5:3 | -:6 |', call: 'mf E5*:2 B5* F#5*:3 | -:6 | D5*:2 A5* E5*:3 | -:6 | C5*:2 G5* D5*:3 | -:6 | B4*:2 F#5* D5*:3 | -:6 |',
     echo: 'mf -:4 E5:2 | B5 F#5:5 | -:4 D5:2 | A5 E5:5 | -:4 C5:2 | G5 D5:5 | -:4 B4:2 | F#5 D5:5 |', mel: 'mp -:6 | -:3 (B4 A4 B4) | A4%:5 - | -:3 (F#4 E4 F#4) | E4%:5 - | -:3 (G4 A4 B4) | (D5:3 B4:3) | A4%:5 - |',
@@ -93,7 +93,7 @@ export const theatre: Theme = { ...river, gain: -1.5, bpm: 108, beats: 4, swing:
   ...white.theatre } };
 
 // Nobody Came Looking: two notes that ask whether one may come, as children do everywhere here. In the fourth bar everybody holds his breath, and one belly cannot
-export const bamboo: Theme = { ...river, gain: -1.5, bpm: 112, beats: 4, form: 'P1 P2 P1 P3 P4 P2', void: '? VT3 VT VT4 VT2', moods: { drum: 'PD' }, pats: { ...pats, wave: pats.skip }, sec: {
+export const bamboo: Theme = { ...river, gain: -1.5, bpm: 112, beats: 4, form: 'P1 P2 P5 P1 P3 P4 P2', void: '? VT3 VT VT4 VT2', moods: { drum: 'PD' }, pats: { ...pats, wave: pats.skip }, sec: {
   P1: { ch: 'E5l | E5l | E5l | E5l | E5l | G | Am | E5l |', p: { solo: "mf A4 A4 B4 B4 | A4 B4:2 - | -:2 E5:.5 D5:.5 B4 | -:4 | A4 A4 B4 B4 | D5 B4:2 - | G4:.5 A4:.5 B4 A4 G4 | E4:2 -:2 |", shami: "mf A4 A4 B4 B4 | A4 B4:2 - | -:2 E5:.5 D5:.5 B4 | -:4 | A4 A4 B4 B4 | D5 B4:2 - | G4:.5 A4:.5 B4 A4 G4 | E4:2 -:2 |",
     bue: "mp -:4 | -:3 B5':.5 B5':.5 | -:4 | -:4 | -:4 | -:3 D6':.5 B5':.5 | -:4 | -:2 (E5:.5 G5:.5 B5) |", bass: "mp E2 - B2 - | E2 - B2 - | E2 - D3 - | -:4 | E2 - B2 - | G2 - D3 - | A2 - E3 - | E2 -:3 |",
     pon: '................ / ................ / ................ / ........x....... / ................ / ............x... / ................ / ......o.x.......', block: 'x...o...x...o... / x...o...x.o..... / x...o...x....... / ................ / x...o...x...o... / x...o...x.o..... / x...o...x...o... / x.......x.......' } },
@@ -106,6 +106,9 @@ export const bamboo: Theme = { ...river, gain: -1.5, bpm: 112, beats: 4, form: '
   // somebody runs, and somebody runs after him
   P4: { ch: 'Em | G | D | Em | C | G | B | Em |', tempo: 1.04, p: { solo: "mf E5 E5 D5 B4 | D5:.5 B4:.5 A4:2 - | A4 B4:.5 D5:.5 F#4 A4 | B4:2 -:2 | E5 E5 D5 E5 | G5:.5 E5:.5 D5:2 B4 | A4:.5 B4:.5 A4:.5 F#4:.5 D#4 F#4 | E4' - E5' - |", shami: "mf E5 E5 D5 B4 | D5:.5 B4:.5 A4:2 - | A4 B4:.5 D5:.5 F#4 A4 | B4:2 -:2 | E5 E5 D5 E5 | G5:.5 E5:.5 D5:2 B4 | A4:.5 B4:.5 A4:.5 F#4:.5 D#4 F#4 | E4' - E5' - |",
     bue: "mf (E5:2 G5:2) | (B5:3 A5:.5 G5:.5) | (F#5:2 A5:2) | (B5:2 D6 E6) | (E6:2 D6 C6) | (B5:3 D6) | (A5:2 F#5:2) | E5' - E6' - |", pad: '@pad p', koto: '@wave', bass: '@b_walk', pon: '....x.......x... / ........x.x.x...', block: 'x...x...x...x... / o.o.x.o.o.o.x...', shime: '....,...o...,.,.' } },
+  // on tiptoe round the next stem, and round the one after that
+  P5: { ch: 'Am | Em | C | G | Am | Em | Fl | B |', p: { solo: "mp A4 C5:.5 D5:.5 E5:2 | D5:.5 B4:.5 G4 E4:2 | G4 C5:.5 D5:.5 E5:2 | D5:.5 B4:.5 A4 B4:2 | A4 C5:.5 D5:.5 E5 A5 | G5:.5 E5:.5 D5 B4:2 | C5:.5 A4:.5 E4 A4 C5 | B4' - B4' - |", shami: "mp A4 C5:.5 D5:.5 E5:2 | D5:.5 B4:.5 G4 E4:2 | G4 C5:.5 D5:.5 E5:2 | D5:.5 B4:.5 A4 B4:2 | A4 C5:.5 D5:.5 E5 A5 | G5:.5 E5:.5 D5 B4:2 | C5:.5 A4:.5 E4 A4 C5 | B4' - B4' - |",
+    bue: "mp (E5:2 A5:2) | (G5:3 B5) | (E5:2 G5:2) | (B5:2 A5 G5) | (A5:2 E5:2) | (G5:2 B5:2) | (A5:2 C6:2) | B5' - F#5' - |", pad: '@pad p', koto: '@wave', bass: '@b_walk', pon: '................ / ........x...o... / ................ / ............x.x.', block: 'x...o...x...o... / x...o...x.o.o...', shime: '....,.......,...' } },
   // twenty bellies (src/scenes/a2d.band.ts) have a clock of their own: here is only the ground they stand on, and it does not move: one stroke in four bars, no more, because it can never be in step with them
   PD: { ch: 'E5 | E5 | E5 | E5 | E5 | E5 | E5 | E5 |', p: { pad: '@pad f', bass: 'mf E2:4 | -:4 | -:4 | -:4 | E2:4 | -:4 | -:4 | -:4 |', moon: 'mf [E4 B4 E5]:4 | [E4 B4 E5]:4 | [E4 B4 E5]:4 | [E4 B4 E5]:4 | [E4 B4 F#5]:4 | [E4 B4 F#5]:4 | [E4 B4 E5]:4 | [E4 B4 E5]:4 |', wat: 'mp E5:4 | -:4 | -:4 | -:4 | B5:4 | -:4 | -:4 | -:4 |' } },
   ...white.theatre } };
