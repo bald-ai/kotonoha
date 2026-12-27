@@ -215,7 +215,7 @@ class Home {
   }
   /** The brush. */
   private async write(): Promise<void> {
-    if (this.busy) return; if (this.p.mail && post.waits) await this.read(); // one reads before one writes again const { ctx, p } = this; this.busy++; const was = this.now; this.now = 'write'; this.write_(null); this.answerSheet ??= new AnswerSheet(ctx, forAnswer(p.words)); const s = await this.answerSheet.open(); this.now = was === 'sheet' ? 'sheet' : 'quiet'; if (s && s.length) { post.sent(this.answerSheet.said, s); await this.sent(s); } this.busy--;
+    if (this.busy) return; if (this.p.mail && post.waits) await this.read(); /* one reads before one writes again */ const { ctx, p } = this; this.busy++; const was = this.now; this.now = 'write'; this.write_(null); this.answerSheet ??= new AnswerSheet(ctx, forAnswer(p.words)); const s = await this.answerSheet.open(); this.now = was === 'sheet' ? 'sheet' : 'quiet'; if (s && s.length) { post.sent(this.answerSheet.said, s); await this.sent(s); } this.busy--;
   }
   /** The sheet sneezes, folds itself into a second, smaller fox, and trots off along the sill towards whoever is sitting next to her. */
   private async sent(strokes: number[][]): Promise<void> {
