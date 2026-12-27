@@ -7,6 +7,7 @@ set -euo pipefail
 root=/home/claude/kotonoha
 branch=$(git rev-parse --abbrev-ref HEAD)
 [ "$branch" != "main" ] || { echo "run this from your own worktree"; exit 1; }
+[ "$branch" != "HEAD" ] || { echo "NOT LANDED: you stand on no branch. git checkout -B <name>, then land again"; exit 1; }
 [ -z "$(git status --porcelain)" ] || { echo "commit your changes first:"; git status --short | head; exit 1; }
 # All of them on one ticket of the queue, not one ticket each; and what has been played to its end with exactly this source is not played again when you land a second time.
 # `tools/land.sh --play` only plays them (while you go on elsewhere); the landing afterwards finds them done.
@@ -37,7 +38,7 @@ again(){ # rebase and make the line file fresh
   files=$(git diff --name-only main HEAD)
   [ -n "$files" ] || { echo "nothing to land"; exit 0; }
 }
-types(){ node_modules/.bin/tsc --noEmit -p tsconfig.json || { echo "TYPECHECK FAILED"; exit 1; }; }
+types(){ node tools/dead.mjs $(git diff --name-only --diff-filter=d main HEAD -- src) || exit 1; node_modules/.bin/tsc --noEmit -p tsconfig.json || { echo "TYPECHECK FAILED"; exit 1; }; }
 tests(){
   pick=""
   add(){ for t in test/$1; do [ -f "$t" ] && [[ " $pick " != *" $t "* ]] && pick="$pick $t"; done; return 0; }
