@@ -3,7 +3,7 @@
  *
  *   doll0..7 calm   eight on a line, and one of them has ears        up     a cloud carries her to the door, and a ladder falls down
  *   cool            snow on father's drum                            cat    雷, as small as a cat: ごろごろ
- *   tail plug       雷 with a tail is 電. The tail reaches the socket  on     て + two drops = で
+ *   tail hand plug  雷 with a tail is 電. She holds its end. It sits in the socket  on   て + two drops = で
  *   dome            her valley on the table (a2e.dome.ts)            wedding  sun and rain at the same time
  */
 import { Vector3, type Mesh } from 'three';
@@ -162,7 +162,7 @@ export class Play {
     const { ctx, g } = this, i = (k: string) => this.is(k), r = ctx.reveal, set = (w: string) => r.set(ctx.ch(w), 1); for (let n = 0; n < DOLLS; n++) { const on = n === RIGHT_WAY || i(`doll${n}`); this.dolls.up[n] = on ? 1 : 0; this.sky.hole(n, on ? 1 : 0); }
     const calm = i('calm'); this.stormy = calm ? 0 : 1 - (this.right - 1) / 8; this.gale(); if (calm) { this.dolls.foxHere = false; this.sky.calm = 1; r.set(0, 1); set('はれ'); ctx.mood.set(i('on') ? LIT : CLEAR); g.fox.show([-7.0, 0, 3.6]); g.fox.follow(); } else { ctx.mood.set({ ...STORM, rain: 0.45 + 0.5 * this.stormy, wind: 0.25 + 0.75 * this.stormy }); }
     this.half.云.visible = !g.has('云'); this.half.ヨ.visible = !g.has('ヨ'); this.ladder.scale.y = i('up') ? 1 : 0.07; if (i('up')) set('雲'); if (i('cool')) { set('雪'); this.candle.power = 1; this.drum.heat = 0; this.drum.snow = 1; }
-    this.goro.visible = i('cat'); this.lump.visible = !i('cat'); this.tremble = i('cool') ? 0.5 : 1; if (i('cat')) { set('雷'); this.goro.settle('pet'); this.cat.set('雷', [...AT.lap]); this.cat.nap = 1; } this.hook.visible = !g.has(TAIL) && !i('tail'); if (i('tail')) { this.grown = 1; this.tail.plug.visible = true; } if (i('plug')) { this.live = i('on') ? 1 : 0; if (!i('on')) this.foxOnRoof(true); }
+    this.goro.visible = i('cat'); this.lump.visible = !i('cat'); this.tremble = i('cool') ? 0.5 : 1; if (i('cat')) { set('雷'); this.goro.settle('pet'); this.cat.set('雷', [...AT.lap]); this.cat.nap = 1; } this.hook.visible = !g.has(TAIL) && !i('tail'); if (i('tail')) { this.grown = 1; this.tail.plug.visible = true; } this.carrying = i('hand') && i('tail') && !i('plug'); if (i('plug')) { this.live = i('on') ? 1 : 0; if (!i('on')) this.foxOnRoof(true); }
     if (i('on')) { set('でんき'); this.sky.run = 1; this.sky.star = 1; this.roof.set(0, 'で'); this.signText.set('でんき'); this.roomLight = 1; }
     const k = g.is('now') ? String(ctx.flags.get('a2e.now')) : ''; if (calm && (k === '雲' || k === '雪' || k === '雫')) this.w.set(k, k === '雲' && !i('up') ? [AT.lies[0], AT.lies[1] + 0.42, AT.lies[2]] : k === '雫' ? this.onFrog() : undefined); this.ways(); this.air(); void ground;
   }
@@ -311,7 +311,7 @@ export class Play {
       void ctx.cam.play('bed', 1.0); const p = cat.pos, { at, k } = g.nearer([p.x, p.y + 0.35, p.z + 0.3]), size = 1.15 * k, q = ctx.cam.cam.quaternion.setFromRotationMatrix(ctx.cam.cam.matrixWorld), fade = g.patch(at, size, 2.2); audio.sfx('fuse'); fade(await ink.fuse(ctx, { parts: ['雷', TAIL], result: '電', place: { position: at, size, rotation: [q.x, q.y, q.z, q.w] }, seats: [{ x: 0.42, y: 0.45, size: 0.9 }, { x: 0.95, y: 0.85, size: 0.5 }] })); cat.nap = 0; cat.poke(1.2); audio.sfx('zap'); audio.sfx('thunder', { pitch: 24, gain: 0.6, delay: 0.2 }); g.confirm('電', 'cat', { at: [p.x, p.y + 1.1, p.z + 0.4] }); g.take('電', [p.x, p.y, p.z]); this.tail.plug.visible = true; void ctx.cam.play('room', 1.8); for (let i = 0; i < 4; i++) audio.sfx('zap', { gain: 0.3, pitch: 2 + i * 3, delay: 0.1 + i * 0.36 }); await ctx.tween(1.6, (e) => { this.grown = e; }, ease.back); audio.sfx('tok'); await ctx.wait(0.6);
     }, { skip: true }); this.grown = 1; this.tail.plug.visible = true; cat.nap = 1; game.bag.remove(TAIL); g.mark('tail'); void ctx.cam.play('house', 1.4); this.free();
   }
-  private async takePlug(): Promise<void> { const { ctx, her } = this; if (!(await her.walkTo([this.rest[0] - 0.55, UP, this.rest[2]], { face: this.rest })) || this.step !== 'plug') return; void her.play('take'); await ctx.wait(0.75); this.carrying = true; audio.sfx('click'); this.g.progress(); }
+  private async takePlug(): Promise<void> { const { ctx, her } = this; if (!(await her.walkTo([this.rest[0] - 0.55, UP, this.rest[2]], { face: this.rest })) || this.step !== 'plug') return; void her.play('take'); await ctx.wait(0.75); this.carrying = true; audio.sfx('click'); this.g.mark('hand'); }
   private async socket(): Promise<void> {
     const { ctx, g, her } = this; if (this.is('plug')) { audio.sfx('zap', { gain: 0.4 }); fx?.sparkle(this.sock, { n: 6, size: 0.4, quiet: true }); await ctx.wait(0.4); return; } if (!this.is('tail') || !this.carrying) { void her.play('peek'); audio.sfx('zap', { gain: 0.35, pitch: 7 }); await ctx.wait(0.5); if (this.is('tail')) { fx?.sparkle([this.plugAt.x, this.plugAt.y, this.plugAt.z + 0.1], { n: 10, size: 0.5 }); audio.sfx('sparkle', { gain: 0.5 }); } void g.tell('d5.socket'); await ctx.wait(0.8); return; }
     this.busy = true; this.hands = false; await ctx.cutscene(async () => {
