@@ -40,9 +40,14 @@ export class Play {
     ctx.nav.area(LEDGE, 0.8); this.lane = ctx.nav.block([[-3.6, 3.75], [9, 3.75], [9, 5.35], [-3.6, 5.35]], { on: false });
     ctx.interact({ id: 'water', not: false as const, at: [SPRING[0], SPRING[1] + 0.35, SPRING[2]], r: 1.0, stand: [SPRING[0] - 0.4, SPRING[2] + 1.15], when: () => !this.busy && !this.s.over && (bridge(this.s) || this.far), use: () => this.fetch() });
     { const p = stair(0.32); ctx.interact({ id: 'stones', not: false as const, at: [p[0], p[1] + 0.2, p[2]], r: 1.1, stand: [SPRING[0] - 0.4, SPRING[2] + 1.15], quiet: true, priority: -0.05, when: () => !this.busy && !this.s.over && bridge(this.s), use: () => this.fetch() }); } // (on a tall screen the spring itself is out of the picture)
+    const all = (): void => { this.guests.list.forEach((s, i) => { void ctx.wait(0.2 + (i * 0.13)).then(() => { if (!ctx.gone) this.guests.deed(s, 'wave'); }); }); void this.kettle.play('wave'); };
     const on = async (): Promise<void> => { // nobody says goodbye. They wave, all of them, and one of them says: again
-      if (this.guests.shown) { const h = this.her; h.place([h.pos.x, h.pos.y, h.pos.z], 2.3); void h.play('wave' as never); this.guests.list.forEach((s, i) => { void ctx.wait(0.2 + (i * 0.13)).then(() => { if (!ctx.gone) this.guests.deed(s, 'wave'); }); }); void this.kettle.play('wave'); void ctx.wait(0.7).then(() => { if (!ctx.gone) void this.voice('kachi').say('ka.mata', { now: true }); }); await ctx.wait(2.6); }
-      await this.her.walkTo([EXIT[0] - 1.8, 0, EXIT[2] - 0.2]); await g.next(); };
+      const h = this.her; this.busy = true; try {
+        if (this.guests.shown) {
+          h.place([h.pos.x, h.pos.y, h.pos.z], 2.3); void h.play('wave' as never); all(); await ctx.wait(1.5); this.till.away(true); this.lane.on = false; this.shot = 'bye'; void ctx.cam.play('bye', 3.6, ease.inOut); g.fox.follow(); await ctx.wait(0.9);
+          await h.walkTo([EXIT[0] + 0.7, 0, EXIT[2] + 0.5], { face: [TABLE.out[0] - 1, 0, TABLE.out[2]] }); void h.play('wave' as never); all(); void ctx.wait(0.7).then(() => { if (!ctx.gone) void this.voice('kachi').say('ka.mata', { now: true }); }); await ctx.wait(2.4);
+        }
+        await h.walkTo([EXIT[0] - 2.6, 0, EXIT[2] + 0.2]); await g.next(); } finally { this.busy = false; } };
     ctx.interact({ id: 'on', not: false as const, at: [GUIDE[0] - 0.12, GUIDE[1] + 0.80, GUIDE[2]], r: 0.50, stand: [-2.55, 1.62], label: 'Go on', when: () => this.s.cheers && !this.busy && this.p.guide.visible, use: on });
     ctx.interact({ id: 'on2', not: false as const, at: [EXIT[0], 0.6, EXIT[2]], r: 0.9, stand: [EXIT[0] + 0.3, EXIT[2]], label: 'Go on', when: () => this.s.cheers && !this.busy && this.shot !== 'wall', use: on });
     ctx.interact({ id: 'back', not: true, at: [BACK[0], 0.6, BACK[2]], r: 0.7, stand: [BACK[0] - 0.4, BACK[2]], label: 'The way back', when: () => !this.busy && ctx.time - till.last > 6, // (the crank was there a moment ago, before the picture turned)
@@ -94,7 +99,7 @@ export class Play {
   private show(stem: StemId, h: How): void { if (stem === 'ake' && h === 'done') became.open(); else if (stem === 'ochi' && h === 'held') became.hung(); else if (stem === 'waki' && h === 'done') became.boiled(); else if (stem === 'waki' && (h === 'not' || h === 'held')) became.ice(); else if (stem === 'hakobi' && h === 'done') became.out(); }
   /** Whoever tries things that solve nothing gets an answer, too. Each of them once. */
   private remark(stem: StemId, tail: Tail, how: How): void {
-    const id = ({ 'ake:not': 'd4.closed', 'ake:both': 'd4.both', 'ochi:done': 'd4.bald', 'ochi:both': 'd4.pair', 'waki:not': 'd4.cold', 'waki:now': 'd4.boil', 'hakobi:now': 'd4.pull', 'ki:both': 'd4.wave', 'yasumi:not': 'd4.awake', 'yasumi:both': 'd4.nap' } as const)[`${stem}:${how}` as 'ake:not']; if (id) void this.ctx.wait(1.6).then(() => { if (!this.ctx.gone && this.s.how[stem] === how) void this.g.tell(id); });
+    const id = ({ 'ake:not': 'd4.closed', 'ake:both': 'd4.both', 'ochi:done': 'd4.bald', 'ochi:both': 'd4.pair', 'waki:not': 'd4.cold', 'waki:now': 'd4.boil', 'hakobi:now': 'd4.pull', 'hakobi:not': 'd4.stay', 'hakobi:both': 'd4.ends', 'yasumi:now': 'd4.doze', 'ki:both': 'd4.wave', 'yasumi:not': 'd4.awake', 'yasumi:both': 'd4.nap' } as const)[`${stem}:${how}` as 'ake:not']; if (id) void this.ctx.wait(1.6).then(() => { if (!this.ctx.gone && this.s.how[stem] === how) void this.g.tell(id); });
     if (stem === 'nomi' && how === 'not' && !this.s.here) void this.g.tell('d4.no'); void tail;
   }
   /** The music comes back with the words, one part after another. While she plays the table herself it is silent. */

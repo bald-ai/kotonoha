@@ -4,7 +4,7 @@
  * who comes a4d.guests.ts · land and house a4d.place.ts · writing a4d.signs.ts · sky and clouds a4d.sky.ts
  */
 import { audio } from '../audio/index.ts';
-import type { Courier } from '../chars';
+import { CH, has, type Courier } from '../chars';
 import { MOODS } from '../core/mood';
 import { defineScene, type SceneCtx } from '../core/scene';
 import { store } from '../core/store';
@@ -37,7 +37,7 @@ export default defineScene({
     small(ctx, g, play); play.build(); play.restore((k) => store.get(`a4d.${k}`)); this.shots.main = SHOTS.main; here.set(ctx, play); ctx.expose('__a4d', play);
   },
   async start(ctx) {
-    const play = here.get(ctx)!, g = play.g; (ctx.player as Courier).wearing('back'); play.first(); g.fox.follow(); audio.loop('wind', 0.25); await ctx.opened; play.tune(); await play.arriveHere();
+    const play = here.get(ctx)!, g = play.g; (ctx.player as Courier).wearing('back'); play.first(); g.fox.follow(); audio.loop('wind', 0.25); await ctx.opened; for (const c of ['skin', 'cheeks', 'dress'] as const) if (!has(c)) ctx.reveal.set(CH[c], 1); /* so far up she has her colours, also for whoever opens only this page */ play.tune(); await play.arriveHere();
   },
   update(dt, ctx) { here.get(ctx)?.update(dt); },
 });

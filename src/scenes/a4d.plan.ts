@@ -83,6 +83,8 @@ export const SHOTS = {
   right: { eye: [1.7, 1.70, 4.7], look: [3.75, 1.12, -0.65], fov: 31, parallax: 0.2 },
   /** The picture for the wall: low, close, the sun behind the steam. */
   toast: { eye: [0.75, 1.72, 9.6], look: [0.42, 1.52, 0], fov: 32, parallax: 0.3, tall: { eye: [0.75, 1.9, 10.6], look: [0.5, 1.6, 0], fov: 26 } },
+  /** Goodbye: the whole table, small, and she in front of it on the way out. */
+  bye: { eye: [-1.6, 2.7, 17.6], look: [-0.9, 2.25, 0], fov: 31, parallax: 0.3, tall: { eye: [-1.6, 3.0, 20], look: [-1.0, 2.5, 0], fov: 32 } },
   vista: { eye: [5.5, 5.4, 31], look: [-0.6, 3.4, 0], fov: 27, parallax: 0.4, tall: { eye: [2, 5.6, 34], look: [-1.2, 3.6, 0], fov: 24 } },
 } satisfies Record<string, Shot>;
 export type ShotId = keyof typeof SHOTS;
