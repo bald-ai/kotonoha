@@ -39,7 +39,7 @@ export function leafFace(leaf: LeafView, know: SignView | null, size: number): H
   for (const c of leaf.glyph) w.append(inkGlyph(c, px, { seed: (seed % 7) + 1 + i++, color: pale ? '#fffaee' : undefined, thirst: pale ? 0.18 : 0.35 }));
   e.append(w);
   const text = known ? (know?.meaning ?? know?.sound ?? '') : know?.guess ? asked(know.guess) : '';
-  if (text) e.append(el('span', `leaf-gloss${known ? '' : ' pencil'}`, curly(text)));
+  if (text) e.append(el('span', `leaf-gloss${known ? '' : ' pencil'}${text.length > 11 && text.length < 16 ? ' tight' : ''}`, curly(text)));
   if (leaf.isNew) e.append(el('i', 'leaf-new'));
   return e;
 }

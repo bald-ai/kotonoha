@@ -76,7 +76,7 @@ export class Game implements GamePort {
     app.late.push(() => { if (this.dirty) { this.dirty = false; bus.emit('book:changed'); } });
     bus.on('scene:enter', (e) => this.entered(e.id, e.from));
     bus.on('scene:backdrop', (e) => audio.soon(this.tune(e.id)));
-    bus.on('scene:leave', (e) => { audio.soon(this.tune(e.to)); this.hold(null); this.setGoal(null); /* the next place has its own; the pause page said 'Find a way across.' in the theatre */ this.ui.dismiss(); this.ui.nudge(null); this.ui.hover(null); this.ui.strip(null); this.outs.length = 0; this.ui.wayOut(false); this.diary.close(); for (const n of LOOPS) audio.loop(n, 0); /* rivers and crickets stay where they are; the next place asks for its own */ if (this.place) { const left = this.bag.leave(this.place.place), b = this.here.back; if (b?.scene === e.id && left.length) b.things = left; } });
+    bus.on('scene:leave', (e) => { audio.soon(this.tune(e.to)); this.hold(null); this.means = null; this.setGoal(null); /* the next place has its own; the pause page said 'Find a way across.' in the theatre */ this.ui.dismiss(); this.ui.nudge(null); this.ui.hover(null); this.ui.strip(null); this.outs.length = 0; this.ui.wayOut(false); this.diary.close(); for (const n of LOOPS) audio.loop(n, 0); /* rivers and crickets stay where they are; the next place asks for its own */ if (this.place) { const left = this.bag.leave(this.place.place), b = this.here.back; if (b?.scene === e.id && left.length) b.things = left; } });
     bus.on('word:named', (e) => { this.layers(); this.stage?.signs.fill(e.word); });
     // What she has just used keeps its card away, so that she sees what happens there, until she points at it anew.
     bus.on('use:start', (e) => { if (this.app.ctx?.items.get(e.id)?.def.quiet) return; this.quiet(e.id); });
@@ -292,7 +292,9 @@ export class Game implements GamePort {
 
   // ───────────────────────────────────────── GamePort: knowing
 
-  lookup(text: string): SignView | null { return this.lex.lookup(text); }
+  /** What a sign means in this place, where that is not the first thing it means: where one counts, 本 is "long things" and no root. Set by the place, forgotten when she leaves it. */
+  means: Readonly<Record<string, string>> | null = null;
+  lookup(text: string): SignView | null { const v = this.lex.lookup(text), m = v?.meaning ? this.means?.[text] : undefined; return v && m ? { ...v, meaning: m } : v; }
   setGuess(key: string, text: string): void { this.lex.guess(key, text); }
   kana() { return this.lex.kana(); }
   private get visited(): { place: SceneId; title: string; act: number; id: string }[] { const h = this.here; return placesAll(this.have).filter((p) => h.before || (h.been.includes(p.id) && (!p.secret || h.done))).map((p) => ({ id: p.id, place: p.place, title: placeTitle(p), act: p.act })); }

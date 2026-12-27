@@ -19,7 +19,7 @@
 /* ── the leaf ── */
 .leaf-face{position:relative;display:block;width:100%;height:100%} .leaf-sign{position:absolute;left:0;right:0;top:51.5%;translate:0 -50%;display:flex;justify-content:center}
 .k-leaf .leaf-sign{top:45%} .k-lamp .leaf-sign{top:50%} .k-tile .leaf-sign{top:46%}
-.leaf-gloss{position:absolute;left:50%;top:66.5%;translate:-50% 0;max-width:72%;font-size:var(--t1);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--sumi-2)} .known.k-leaf .leaf-gloss{color:#fff6e2} .k-thing .leaf-gloss{top:88%;max-width:130%;background:var(--washi);padding:.1rem .5rem .2rem}
+.leaf-gloss{position:absolute;left:50%;top:66.5%;translate:-50% 0;max-width:72%;font-size:var(--t1);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--sumi-2)} .leaf-gloss.tight{font-size:calc(var(--t1)*.86);max-width:86%} .known.k-leaf .leaf-gloss{color:#fff6e2} .k-thing .leaf-gloss{top:88%;max-width:130%;background:var(--washi);padding:.1rem .5rem .2rem}
 /* not looked at yet: a drop of vermilion on the tip of the leaf */
 .leaf-new{position:absolute;left:50%;top:-.05rem;translate:-42% 0;width:.66rem;height:.72rem;border-radius:50% 50% 50% 50%/64% 64% 40% 40%;background:var(--shu)}
 .t-l{fill:none;stroke:var(--sumi);stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round} .t-t{fill:none;stroke:var(--sumi);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}

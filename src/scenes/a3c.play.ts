@@ -90,7 +90,7 @@ export class Play {
     ctx.interact({ id: 'bunny', at: { pos: this.p.rabbit.pos }, lift: 0.5, r: 0.55, priority: 0.5, stand: [5.9, -1.75], not: false, when: () => this.inside && !this.busy && this.tagRabbit.stamp === '羽' && this.is('handle') && !this.is('up'), use: () => this.ride() });
     const climb = (id: string, x: number, low: V3, high: V3, when: () => boolean): void => { ctx.interact({ id, at: [x, 2.7, -0.95], r: 0.62, remote: true, not: false, when: () => this.inside && !this.busy && this.her.pos.y < 5 && when(), use: async () => { await this.her.walkTo(this.her.pos.y < 2 ? high : low); } }); };
     climb('ladder', P.ladder[0], [P.ladder[0], 0, 0.2], [P.ladder[0] + 0.9, G1, -1.7], () => true); climb('rope', P.rope[0], [P.rope[0], 0, 0.2], [P.rope[0] - 1.2, G1, -1.7], () => this.is('over'));
-    ctx.interact({ id: 'catwalk', at: [0.2, G1 + 0.35, -1.7], r: 1.4, remote: true, priority: -0.1, not: () => (this.inside && this.is('page') && !this.is('over') ? { say: 'd3c.n.gap', stay: true } : false), when: () => this.bridge.on && !this.busy, use: async () => { await this.her.walkTo([3.6, G1, -1.72]); } });
+    ctx.interact({ id: 'catwalk', at: [0.2, G1 + 0.35, -1.7], r: 1.4, remote: true, priority: -0.1, not: () => (this.inside && this.is('page') && !this.is('over') ? { say: 'd3c.n.gap', stay: true } : false), when: () => this.bridge.on && !this.busy, use: async () => { await this.her.walkTo([3.05, G1, -1.62]); } });
     this.hints(); this.after();
   }
   private hints(): void {
@@ -124,7 +124,8 @@ export class Play {
   /** Back to where cats are when nobody looks, itself again, no stamp. */
   private catBack(live: boolean): void { const h = this.catHome, { cats } = this.p; void cats.become(null, false, { at: h.at, yaw: h.yaw }); cats.cat.pose(h.pose); if (live) puff(this.p.ctx, h.at, 0.6); this.tagCat.set(null); }
   private async show(shot: string, s = 1.4): Promise<void> { this.view = shot; await this.p.ctx.cam.play(shot, s); }
-  private async scene(f: () => Promise<void>): Promise<void> { this.busy = true; try { await this.p.ctx.cutscene(f); } finally { this.busy = false; this.viewT = 0; } }
+  private async scene(f: () => Promise<void>): Promise<void> { this.busy = true; try { await this.p.ctx.cutscene(f); } finally { this.busy = this.bare = false; this.viewT = 0; } }
+  /** The cat has something to do: its tag is out of the way until that is over. Nothing lies over its face. */ private bare = false; /** She has stood on the cat. */ private felt = false;
 
   // ───────────────────────────────────────── the things on the shelves
 
@@ -169,13 +170,13 @@ export class Play {
     else if (s === '人') { cats.cat.speed = 1.3; cats.cat.pose('hurry'); cats.place([home[0] + 0.3, 0, 0.72], 1.5); await cats.cat.walkTo([P.door[0] - 0.15, 0, P.door[2] + 0.62], { free: true, speed: 1.5 }); cats.cat.yaw = Math.PI; cats.cat.pose('upright'); await cats.cat.do('rap'); for (let i = 0; i < 2; i++) audio.sfx('knock'); await ctx.wait(0.9); cats.cat.pose('hurry'); await cats.cat.walkTo([home[0] + 0.2, 0, 0.72], { free: true, speed: 1.3 }); cats.place([home[0] + 0.1, P.benchTop - 0.08, home[2] + 0.12], 0.25); cats.cat.pose('upsit'); }
     this.line(s); if (s !== '枚') return;
     // it goes flat, stays exactly as bored, slides off the bench and strolls under the door
-    const f = cats.flat; await ctx.wait(0.7); void this.show('door', 1.8); void f.play('slip'); audio.sfx('flutter'); await this.glide(f, [home[0] + 1.35, 0.03, home[2] + 0.55], 0.7, 0.25); f.surface = 'cloth'; await f.walkTo([P.door[0] - 0.1, 0.03, P.door[2] + 0.75], { free: true, speed: 1.1 }); void f.turnTo(Math.PI); await ctx.wait(0.45); await f.walkTo([P.door[0], 0.03, P.door[2] - 1.0], { free: true, speed: 0.75 }); cats.hidden = true; cats.show();
+    const f = cats.flat; await ctx.wait(0.7); this.bare = true; void this.her.walkTo([P.door[0] - 3.1, 0, 1.0], { speed: 1.3 }).then(() => this.her.turnTo([P.door[0], P.door[2]])); void this.show('door', 1.8); void f.play('slip'); audio.sfx('flutter'); await this.glide(f, [home[0] + 1.35, 0.03, home[2] + 0.55], 0.7, 0.25); f.surface = 'cloth'; await f.walkTo([P.door[0] - 0.1, 0.03, P.door[2] + 0.75], { free: true, speed: 1.1 }); void f.turnTo(Math.PI); await ctx.wait(0.45); await f.walkTo([P.door[0], 0.03, P.door[2] - 1.0], { free: true, speed: 0.75 }); cats.hidden = true; cats.show();
     audio.sfx('step', { on: 'wood' }); await ctx.wait(0.7); this.p.out.key.visible = false; audio.sfx('coin'); await ctx.wait(0.6); audio.sfx('bolt'); await ctx.wait(0.35); audio.sfx('creak'); this.mark('in'); cats.hidden = false; this.catBack(false); await ctx.tween(0.9, (k) => { hall.door.rotation.y = 1.75 * k; }, ease.out); audio.cue('solved'); void this.her.play('delight'); await g.tell('d3c.inside'); 
   }
   /** P2. Five metres of nothing, and on the other side a toy mouse. */
   private async atGap(s: CatShape): Promise<void> {
     const { cats, ctx } = this.p; if (this.her.pos.y > 3) void this.show('gap', 1.2); await cats.become(s, true, s === '枚' ? { at: [-3.75, G1 + 0.02, -1.16], yaw: 0 } : { at: EDGE, yaw: Math.PI / 2 }); if (!s) { cats.cat.pose('sit'); return; }
-    if (s === '本') { cats.cat.long = 5.6; audio.sfx('boing'); await ctx.wait(1.5); this.bridge.on = true; void this.p.g.tell('d3c.bridge'); return; }
+    if (s === '本') { cats.cat.long = 5.6; audio.sfx('boing'); await ctx.wait(1.5); this.bridge.on = true; this.line(s); return; }
     if (s === '羽') { audio.sfx('wings'); await this.glide(cats.cat, [-3.9, 7.42, -2.0], 1.8, 0.5); cats.cat.pose('perchup'); cats.cat.wings = 0.75; } else if (s === '枚') { cats.flat.settle('hang'); await ctx.wait(1); } else if (s === '人') { cats.cat.pose('upright'); await cats.cat.do('inspect'); } else await ctx.wait(0.8);
     this.line(s);
   }
@@ -184,9 +185,9 @@ export class Play {
   private off(): void { const r = this.her.pos.x > -0.5; this.her.place([r ? 3.3 : -3.3, G1, -1.72], r ? 1.57 : -1.57); void this.her.play('stumble'); audio.sfx('bump'); }
   /** She is over. The rest of the cat comes, too. */
   private async across(): Promise<void> {
-    const { cats, ctx, g, hall } = this.p; this.busy = true; { const f = g.fox.at, t0 = ctx.time; await ctx.until(() => !(f.y > G1 + 0.04 && Math.abs(f.x) < 2.7) || ctx.time - t0 > 2.2); } this.bridge.on = false; this.mark('over'); this.tagCat.set(null); const c = cats.cat; await ctx.wait(0.2); audio.sfx('boing'); // the back half: here now
+    const { cats, ctx, g, hall } = this.p; this.busy = true; { const f = g.fox.at, t0 = ctx.time; await ctx.until(() => !(f.y > G1 + 0.04 && Math.abs(f.x) < 2.7) || ctx.time - t0 > 2.2); } this.bridge.on = false; this.bare = true; this.mark('over'); this.tagCat.set(null); const c = cats.cat; await ctx.wait(0.2); audio.sfx('boing'); // the back half: here now
     { const x0 = c.pos.x, d = 5.6; void ctx.tween(0.55, (k) => { c.snapLong(d * (1 - k)); c.pos.x = x0 + d * k; }, ease.inOut); } await ctx.wait(0.75); await cats.become(null, true, { at: [2.95, G1, -1.72], yaw: Math.PI / 2 }); this.tagCat.set(null); c.pose('stand'); c.speed = 0.95; void c.walkTo(MOUTHSIDE, { free: true }).then(() => { c.yaw = -1.0; c.pose('sit'); });
-    audio.sfx('flutter'); this.ropeLink.on = true; await ctx.tween(0.7, (k) => { hall.rope.scale.y = 0.04 + 0.96 * k; }, ease.back); audio.sfx('thud', { gain: 0.5 }); this.busy = false; this.viewT = 0; g.progress(); void this.rattle();
+    audio.sfx('flutter'); this.ropeLink.on = true; await ctx.tween(0.7, (k) => { hall.rope.scale.y = 0.04 + 0.96 * k; }, ease.back); audio.sfx('thud', { gain: 0.5 }); this.busy = this.bare = false; this.viewT = 0; g.progress(); void this.rattle();
   }
   /** Something rattles in the pipe. */
   async rattle(): Promise<void> { const { ctx } = this.p; for (let i = 0; i < 3; i++) { audio.sfx('clank', { gain: 0.5, pitch: 3 - i }); await ctx.wait(0.35); } }
@@ -194,9 +195,9 @@ export class Play {
   /** P3. The mouth of the pipe. */
   private async atPipe(s: CatShape): Promise<void> {
     const { cats, ctx, g } = this.p; if (this.her.pos.y > 3 || s === '杯') void this.show('pipe', 1.2); await cats.become(s, true, { at: MOUTHSIDE, yaw: s === '本' ? -Math.PI / 2 : -1.0 }); if (!s) { cats.cat.pose('sit'); return; } const m = P.mouth;
-    if (s === '杯') { await this.pour(); return; }
+    if (s === '杯') { this.bare = true; await this.pour(); return; }
     if (s === '本') { audio.sfx('boing'); cats.cat.long = 1.0; await ctx.wait(0.8); void cats.cat.do('nosein'); void this.rattle(); await ctx.wait(1.4); void g.tell('d3c.stuck'); return; }
-    if (s === '枚') { const f = cats.flat; void f.play('slip'); await this.glide(f, [m[0], m[1] + 0.32, m[2]], 0.8, 0.5); audio.sfx('whoosh'); await ctx.tween(0.35, (k) => { f.pos.y = m[1] + 0.32 - 0.9 * k; f.scale = 1.3 * (1 - 0.7 * k); }); cats.hidden = true; cats.show(); void this.rattle(); await ctx.wait(1.3); f.scale = 1.3; cats.hidden = false; cats.show(); cats.place([P.out[0] - 0.2, 0.02, P.out[2] + 0.7], 0.5); f.settle('folded'); audio.sfx('pof'); await g.tell('d3c.towel'); await ctx.wait(1.6); this.catBack(true); return; }
+    if (s === '枚') { this.bare = true; const f = cats.flat; void f.play('slip'); await this.glide(f, [m[0], m[1] + 0.32, m[2]], 0.8, 0.5); audio.sfx('whoosh'); await ctx.tween(0.35, (k) => { f.pos.y = m[1] + 0.32 - 0.9 * k; f.scale = 1.3 * (1 - 0.7 * k); }); cats.hidden = true; cats.show(); void this.rattle(); await ctx.wait(1.3); f.scale = 1.3; cats.hidden = false; cats.show(); cats.place([P.out[0] - 0.2, 0.02, P.out[2] + 0.7], 0.5); f.settle('folded'); audio.sfx('pof'); await g.tell('d3c.towel'); await ctx.wait(1.6); this.catBack(true); return; }
     if (s === '羽') { audio.sfx('wings'); await this.glide(cats.cat, [6.6, 7.47, -2.0], 1.7, 0.4); cats.cat.pose('perchup'); cats.cat.wings = 0.75; } else if (s === '人') { cats.cat.pose('upright'); await cats.cat.do('inspect'); } else { void cats.cat.do('nosein'); await ctx.wait(1.6); }
     this.line(s);
   }
@@ -334,7 +335,7 @@ export class Play {
   async stamps(): Promise<void> {
     const { ctx, g, beru } = this.p; await ctx.until(() => !this.busy && !this.her.walking); if (this.is('stamps') || this.is('in')) return; this.busy = true; void beru.play('give'); await ctx.wait(0.6);
     for (const s of FIRST) { if (g.has(s)) continue; g.take({ id: s, glyph: s, once: false, ...(s === '枚' || s === '杯' || s === '匹' ? { here: true } : {}) }, [beru.pos.x, 1.0, beru.pos.z + 0.3]); audio.sfx('tok', { pitch: FIRST.indexOf(s) * 2 }); await ctx.wait(0.22); }
-    this.mark('stamps'); await g.tell('d3c.stamps'); this.busy = false;
+    this.mark('stamps'); this.busy = false; await g.tell('d3c.stamps');
   }
 
   private async door(): Promise<void> {
@@ -373,13 +374,13 @@ export class Play {
   update(dt: number): void {
     const { cats, hall, umb, ctx } = this.p, c = cats.cat, w = cats.who, her = this.her;
     // the tag swings beside whatever the cat is now
-    { const s = cats.shape, x = w.pos.x, y = w.pos.y, z = w.pos.z, on = !cats.hidden && !(s === null && this.busy && this.is('flown') && !this.is('two')) && (!this.is('flown') || this.is('two')); this.tagCat.show(on); if (s === '枚') this.tagCat.at(x + 0.1, y + 0.52, z + 0.25); else if (s === '本') this.tagCat.at(x + 0.62, y + 1.0, z + 0.2); else if (s === '人') this.tagCat.at(x + 0.66, y + 0.42, z + 0.25); else if (s === '羽') this.tagCat.at(x + 0.55, y - 0.02, z + 0.3); else this.tagCat.at(x + 0.72, y + (s === '杯' ? 0.55 : 0.36), z + 0.28); this.tagCat.foot!.pos.set(x + (s === '本' ? 0.5 : 0), y + (s === '枚' ? 0.15 : s === '人' ? 0.7 : 0.35), z); }
+    { const s = cats.shape, x = w.pos.x, y = w.pos.y, z = w.pos.z, on = !cats.hidden && !this.bare && !(this.is('in') && !this.inside && !this.is('over')) && !(s === null && this.busy && this.is('flown') && !this.is('two')) && (!this.is('flown') || this.is('two')); this.tagCat.show(on); if (s === '枚') this.tagCat.at(x + 0.1, y + 0.52, z + 0.25); else if (s === '本') this.tagCat.at(x + 0.62, y + 1.0, z + 0.2); else if (s === '人') this.tagCat.at(x + 0.66, y + 0.42, z + 0.25); else if (s === '羽') this.tagCat.at(x + 0.55, y - 0.02, z + 0.3); else this.tagCat.at(x + 0.72, y + (s === '杯' ? 0.55 : 0.36), z + 0.28); this.tagCat.foot!.pos.set(x + (s === '本' ? 0.5 : 0), this.bridge.on ? -50 : y + (s === '枚' ? 0.15 : s === '人' ? 0.7 : 0.35), z); } // (a bridge is there to be walked on: a click on it means the way)
     { const p = her.pos, n = this.morph.now, on = this.inside && this.is('page') && !this.busy; this.tagHer.show(on); if (on) this.tagHer.at(p.x + 0.36 + 0.06 * n[0], p.y + 0.30 + n[3], p.z + 0.18); }
     if (this.inHand) { c.body.point('jaw', [0, 0.262, 0.30], v); hall.handle.position.set(v.x, v.y, v.z + 0.05); }
     { const b = this.p.beru; this.tagBeru.foot!.pos.set(b.pos.x, b.pos.y + 0.8, b.pos.z); if (this.tagBeru.seen) { const r = 0.34 + 0.09 * b.morph.now[2]; this.tagBeru.at(b.pos.x + 0.02 - Math.sin(b.yaw) * r, 0.62 * b.morph.now[1] + b.morph.now[3], b.pos.z - Math.cos(b.yaw) * r); } } // on his back, wherever that is: he cannot see it, and when he turns round we cannot
     if (this.flight >= 0) { this.flight += dt; umb.fly(0.001 + this.flight, false); } if (this.moonT >= 0) { this.moonT += dt; umb.fly(0.001 + this.moonT, true); this.overRoof(this.moonT); }
     // she stands on the cat: it gives a little. On the other side the rest of it follows
-    if (this.bridge.on && !this.busy) { const p = her.pos, on = this.gapped(); c.weight += ((on ? 1 : 0) - c.weight) * Math.min(1, dt * 6); c.stood = Math.max(0, Math.min(1, (p.x - c.pos.x) / Math.max(1, c.stretched))); if (on && her.act === null && her.base === 'stand') her.settle('stand'); if (p.x > 2.8 && p.y > 3) void this.across(); } else c.weight = 0;
+    if (this.bridge.on && !this.busy) { const p = her.pos, on = this.gapped(); if (on && !this.felt) { this.felt = true; void this.p.g.tell('d3c.bridge'); } c.weight += ((on ? 1 : 0) - c.weight) * Math.min(1, dt * 6); c.stood = Math.max(0, Math.min(1, (p.x - c.pos.x) / Math.max(1, c.stretched))); if (on && her.act === null && her.base === 'stand') her.settle('stand'); if (p.x > 2.8 && p.y > 3) void this.across(); } else c.weight = 0;
     this.tuneT -= dt; if (this.tuneT <= 0) { this.tuneT = 0.25; this.tune(); } this.viewT -= dt; if (this.viewT <= 0 && !this.busy) { this.viewT = 0.25; const s = this.pick(); if (s !== this.view && !ctx.cam.moving) { this.view = s; void ctx.cam.play(s, 1.7); } }
     if (this.bowl > 0) this.soup(dt); if (this.inside) this.stare(Math.min(dt, 0.05));
     this.live(dt);

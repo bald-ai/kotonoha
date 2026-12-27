@@ -1,10 +1,10 @@
 /** a3c One Cat, Flat: the lost property office, a detour behind the cable car. docs/EXPANSION.md §5.2, docs/acts/a3c.md. Places: a3c.plan.ts. */
 import { MOODS } from '../core/mood';
 import { defineScene, type SceneCtx } from '../core/scene';
-import { stage } from '../game';
+import { game, stage } from '../game';
 import { Lights } from '../game/lamps';
 import { LostCats } from './a3c.cat';
-import { SHELVED } from './a3c.count';
+import { MEANS, SHELVED } from './a3c.count';
 import { hall } from './a3c.hall';
 import { outside } from './a3c.out';
 import { C, shots, spawns, WORDS } from './a3c.plan';
@@ -31,13 +31,13 @@ export default defineScene({
     here.set(ctx, { p, play, chute }); ctx.app.report('office', () => (ctx.gone ? null : play.report())); ctx.app.report('chute', () => (ctx.gone ? null : chute.report())); Object.defineProperty(ctx, 'office', { value: { ...p, play, chute }, configurable: true }); // for tests and pictures
   },
   async start(ctx) {
-    const { p, play } = here.get(ctx)!, { g } = p; play.restore(); play.mine.restore(); play.stranded(); ctx.cam.cut(play.first()); await ctx.opened; if (!g.is('card')) await arrive(ctx, p, play); else if (!g.is('stamps')) await play.stamps();
+    const { p, play } = here.get(ctx)!, { g } = p; game.means = MEANS; play.restore(); play.mine.restore(); play.stranded(); ctx.cam.cut(play.first()); await ctx.opened; if (!g.is('card')) await arrive(ctx, p, play); else if (!g.is('stamps')) await play.stamps();
   },
   update(dt, ctx) { const h = here.get(ctx); if (!h) return; h.play.update(dt); h.play.mine.update(dt); h.p.goods.update(dt); h.chute.update(dt); },
 });
 
 /** Beru is locked out of his own office, on the first free evening of his life. He has five things in his pocket that he cannot read. */
 async function arrive(ctx: SceneCtx, p: Parts, play: Play): Promise<void> {
-  const { g, beru } = p; play.busy = true; void g.card().then(() => g.tell('d3c.arrive')); await ctx.wait(1.4); void beru.play('knock'); await ctx.wait(1.6); beru.lookAt(ctx.player); await ctx.wait(0.8); void beru.play('scratch'); g.mark('card');
-  play.busy = false; void ctx.until(() => ctx.player.pos.x > -39.9).then(() => { if (!p.cats.shape && !g.is('in')) void p.cats.cat.do('yawn'); }); await ctx.until(() => ctx.player.pos.x > -39.5 || ctx.time > 9); if (g.is('stamps')) return; await play.stamps();
+  const { g, beru } = p; play.busy = true; const said = g.card().then(() => { void g.tell('d3c.arrive'); }); await ctx.wait(1.4); void beru.play('knock'); await ctx.wait(1.6); beru.lookAt(ctx.player); await ctx.wait(0.8); void beru.play('scratch'); g.mark('card');
+  play.busy = false; void ctx.until(() => ctx.player.pos.x > -39.9).then(() => { if (!p.cats.shape && !g.is('in')) void p.cats.cat.do('yawn'); }); await ctx.until(() => ctx.player.pos.x > -39.5 || ctx.time > 9); if (g.is('stamps')) return; await said; await play.stamps(); // one after the other: first whose door this is, then what he has in his pocket
 }

@@ -10,6 +10,8 @@ export const FIRST = ['枚', '本', '羽', '杯', '匹', '人'] as const;
 export const LATER = ['台', '冊', '足', '頭'] as const;
 export type Stamp = (typeof FIRST)[number] | (typeof LATER)[number];
 export const isStamp = (s: string): s is Stamp => (FIRST as readonly string[]).includes(s) || (LATER as readonly string[]).includes(s);
+/** What the stamps mean in this office, short enough for a leaf. (The first meaning of 本 is "root, origin": in front of a cat of five metres that explains nothing.) */
+export const MEANS: Readonly<Record<string, string>> = { 枚: 'flat things', 本: 'long things', 羽: 'birds', 杯: 'cupfuls', 匹: 'small animals', 台: 'machines', 冊: 'books', 足: 'pairs of shoes', 頭: 'big animals' };
 /** What Beru calls out: ids of src/lang/lines.ts. */
 export const CALL: Readonly<Record<Stamp, string>> = { 枚: 'd3c.mai', 本: 'd3c.hon', 羽: 'd3c.wa', 杯: 'd3c.hai', 匹: 'd3c.hiki', 人: 'd3c.one', 台: 'd3c.dai', 冊: 'd3c.satsu', 足: 'd3c.soku', 頭: 'd3c.tou' };
 
