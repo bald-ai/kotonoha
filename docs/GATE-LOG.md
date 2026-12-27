@@ -486,3 +486,22 @@ File `/home/claude/releases/kotonoha-gift-rc7.html`, 6,210,210 bytes, sha256 **7
 **Not proven, accepted:** as in entry 12, and: no real person has ever played it · what a beginner learns is shown by AIs in a blindfold only, for Act I up to the middle of I-4 · bytes per picture over B8 · nobody has heard anything.
 
 **Changed in the message:** "two players who cannot read Japanese" and "three test players" were AIs and are now called that · "every click" is "almost everywhere", because `silent.mjs` still counts silences · "every place" is "fourteen", because the prologue, the long ways round and Act IV have none.
+
+## 2026-12-27 23:31 · Entry 14 · A new goal, a timer, and what I want to see
+
+His words, 27 December 23:28, as the lead gave them to me:
+> Continue working on the game, polishing or expanding depending on quality. You can blast it with subagents. You have budget of 6 hours time. Use 1 dedicated subagent whoes role is to be handoff judge and yo uare NOT ALLOWED to stop, until he approves. Send him this goal and timer.
+
+**Timer:** 23:28 to 05:28. It replaces the older goals about time. What the game is has not changed (`GOAL.md`).
+**Two different yeses.** "This file may go to him" can come at any time. "You may stop" comes only near the end of the timer. A good file at 03:00 is a stage, and the work goes on.
+
+**Correction to entry 13.** The climb of rc7 never became one piece. Part 1 ends in III-3 at 08:11, a second run ends in the window at 11:44 (`/home/claude/gift/proof7`). No file has ever been climbed from cover to window in one piece.
+
+**For the yes at the end:**
+1. One file with sha256, the difference to rc7 place by place, release checks with the ending, and one climb in Chrome in one piece.
+2. Climbs of rc2, rc5 and rc7 go on in it. For I-5: closed with 0, 1, 2, 3 and 4 tags hung, opened, one more step. All kept saves open.
+3. A stranger with both blindfolds, raw log, for I-5 and for every new place: no last hint, never 8 minutes at a standstill. What has no stranger stays out, and the message does not mention it.
+4. Pictures before and after of what was polished; a picture costs at most 1.25 times rc2, on a quiet machine; every new Japanese string signed.
+5. The answer to her letter must promise nothing in his name, and the message tells him that it exists. The message: at most 150 words, nothing in it that I can't check.
+
+If the candidate is not good enough at 05:15, rc7 stays his file, and we tell him so.
