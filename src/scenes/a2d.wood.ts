@@ -54,6 +54,11 @@ const PLATED = (n: number): string => /* glsl */ `
   wp.xz = c.xz + r * fat; wp.x += S.x * h * h * .010 * sin(uTime * 26.) + S.x * .05 * sin(h * 1.7 + uTime * 19.); wp = swing(wp, c, seed);
   if (S.z < .999) { wp.y = c.y + (wp.y - c.y) * S.z * S.z; wp.xz = c.xz + (wp.xz - c.xz) * (1. + 2.2 * S.z * (1. - S.z)); if (S.z < .02) wp = vec3(0., -60., 0.); } }`;
 
+/** Before the wood has its word: mist lies between the stems and wanders. They come down out of the crowns and are hardly a line where they reach the ground: still a fence, but the stall stands in front of bare paper. */
+const MIST = /* glsl */ `
+{ float open_ = vRev.w - distance(W, vRev.xyz) > 0. ? abs(vRevX.x) : 0., blank = 1. - smoothstep(.25, .9, open_);
+  if (blank > 0.) { float m = textureLod(uNoise, vec2(W.x * .028 + uTime * .005, W.y * .045 - uTime * .0012), 0.).r; fog = max(fog, blank * .84 * smoothstep(5.0, 1.5, W.y + (m - .5) * 5.)); } }`;
+
 /** Moonlight between the stems: bars that slant down through the air, and where each of them ends a pale pool lies on the moss. x, z of the pool, width, how far it leans. */
 const BEAMS: readonly (readonly [x: number, z: number, w: number, lean: number, k: number])[] = [[-1.7, -2.6, 1.5, 3.3, 1], [3.6, -5.4, 2.1, 3.0, 0.9], [7.6, -2.0, 1.2, 3.4, 0.8], [-6.0, -6.4, 1.8, 2.8, 0.8], [0.9, -7.6, 1.0, 2.9, 0.7], [9.6, -6.6, 1.3, 3.0, 0.7], [4.4, 0.6, 1.1, 3.6, 0.75], [-3.4, 1.2, 1.0, 3.5, 0.6]];
 const BEAM_V = /* glsl */ `
@@ -92,11 +97,11 @@ export class Wood {
     for (const [x, z, k] of [[-3.3, -20.4, 0.9], [-2.2, -22.5, 0.75], [6.9, -21.2, 0.85], [8.3, -19.6, 1.05]] as const) put(x, z, 2, { scale: k, bright: 0.8 });
     for (const [k, l] of lists.entries()) {
       const g = ctx.geo(310 + k); culm(g, k < 2 ? { seed: 11 + k * 5, look: k, leaves: 10, word, r: 0.092, joints: 12, sides: 6, low: 4.6 } : { seed: 31, look: 1, leaves: 8, word, joints: 10, sides: 5, r: 0.105, line: 'thin', low: 5.5 }); await ctx.breathe();
-      const [o] = own(NEAR), m = ctx.instances(g, l, { material: ctx.own(worldMaterial(o)), ...(k < 2 ? { depth: ctx.own(depthMaterial(o)) } : { shadow: false }) }); m.frustumCulled = false; m.name = `bamboo ${k}`; this.near.push(m); await ctx.breathe();
+      const [o] = own(NEAR, { surface: MIST }), m = ctx.instances(g, l, { material: ctx.own(worldMaterial(o)), ...(k < 2 ? { depth: ctx.own(depthMaterial(o)) } : { shadow: false }) }); m.frustumCulled = false; m.name = `bamboo ${k}`; this.near.push(m); await ctx.breathe();
     }
     // ── the thirteen with plates. Their bark can stand on end
     { const g = ctx.geo(315); culm(g, { seed: 23, look: 0, leaves: 10, word, r: 0.105, joints: 14, sides: 8, low: 4.4, line: 'bold' });
-      const [o] = own(PLATED(STEMS.length), { head: `uniform vec4 uStem[${STEMS.length}];`, uniforms: { uStem: this.stems as never }, surface: '/* */' }); delete o.surface;
+      const [o] = own(PLATED(STEMS.length), { head: `uniform vec4 uStem[${STEMS.length}];`, uniforms: { uStem: this.stems as never }, surface: MIST });
       this.plated = ctx.instances(g, STEMS.map(([x, z], i) => ({ at: [x, land(x, z) - 0.05, z] as V3, yaw: i * 1.7, scale: 1 + 0.10 * Math.sin(i * 2.3), bright: 1 + 0.08 * Math.sin(i * 1.3) })), { material: ctx.own(worldMaterial(o)), depth: ctx.own(depthMaterial(o)) }); this.plated.frustumCulled = false; this.plated.name = 'stems'; }
     { const g = new InstancedBufferGeometry(), q = [-1, -1, 1, -1, 1, 1, -1, 1], v: number[] = []; for (const f of [0, 1]) for (let i = 0; i < 4; i++) v.push(q[i * 2], q[i * 2 + 1], f); g.setAttribute('position', new BufferAttribute(new Float32Array(v), 3)); g.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]);
       g.setAttribute('iP', new InstancedBufferAttribute(new Float32Array(BEAMS.flatMap(([x, z, w]) => [x, z, w, 0])), 4)); g.setAttribute('iQ', new InstancedBufferAttribute(new Float32Array(BEAMS.flatMap(([, , , l, k]) => [l, k])), 2)); g.instanceCount = BEAMS.length;
