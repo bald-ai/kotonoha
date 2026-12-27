@@ -168,7 +168,8 @@ export async function obey(a: Asked): Promise<void> {
     fx.note(up(a, 0.4), 2, { quiet: true }); audio.beat([...a.sign][0], 0.7, fx.pan(a.at) * 0.7); await c.wait(0.6); return;
   }
   const thing = !a.who && a.of && a.stuff !== 'sky' ? { at: a.at, size: a.size, kind: a.of } : null; if (thing && (isMadeOf(thing, a.sign) || isMadeOf(thing, sign))) { right(fx, thing, a.sign, c); own?.(a); await c.wait(2.4); return; }
-  const his = own4(a, sign); if (his) { own?.(a); await Promise.race([his, c.wait(4)]); return; }
+  // Said for the first time to somebody who has an act of his own for it. In a wide picture nobody sees two small arms go up (I-1, Petra: "no answer that I can see", three times): there the joke that everybody knows plays along with it.
+  const his = own4(a, sign); if (his) { own?.(a); if (joke && c.cam.pixelsPerMetre(a.at[0], a.at[1], a.at[2]) < 64) void gags.play(sign, { at: a.at, size: a.size, ctx: c }); await Promise.race([his, c.wait(4)]); return; }
   if (own) own(a); else if (a.stuff === 'sky') sky({ light: '#ffffff' }, undefined, 1)(a); else { row?.['+']?.(a); if (a.of) meet(fx, sign, { at: a.at, size: Math.min(1.6, a.size), kind: a.of }, c); } // (matter.ts: what else this very surface has to say to that word)
   if (joke && (!own || WITH.has(`${sign}:${a.stuff}`))) await gags.play(sign, { at: a.at, size: a.size, ctx: c }); else await c.wait(2.6); // (as long as the hour dreams: the leaf comes home when the world wakes up)
 }
