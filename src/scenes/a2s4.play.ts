@@ -38,7 +38,9 @@ import { easy, Haniwa, Small, Wardrobe, type Guest } from './a2s4.things';
 
 export const NIGHT = { ...MOODS.moonNight, disc: 0, light: '#93aed6', shade: '#354d79', fog: '#8ea8cc', fogNear: 16, fogFar: 95, mist: 0.5, mistTop: 0.2, wind: 0.24, windYaw: 95, sunYaw: 158, sunPitch: 31, horizon: 0 };
 /** Outside, the light comes over her shoulder: the wall is a clean sheet of paper. */
-const STREET = { sunYaw: -54, sunPitch: 33 };
+/** Outside: the light falls on the wall, and the garden behind it is still in the mist. Whoever looks over the ribbon sees a pine and a ring, no more. */
+const STREET = { sunYaw: -54, sunPitch: 33, fogNear: 4, fogFar: 34, mist: 1, mistTop: 2.6 };
+const INSIDE = { sunYaw: NIGHT.sunYaw, sunPitch: NIGHT.sunPitch, fogNear: NIGHT.fogNear, fogFar: NIGHT.fogFar, mist: NIGHT.mist, mistTop: NIGHT.mistTop };
 export const WORDS = ['はきもの', 'にわ', 'わに', 'はにわ', 'とり', 'にわとり', 'いる', '庭', '二羽', '鳥'] as const;
 /** Reveal channels of things that are no words: the big lantern. */
 const CH_LIGHT = 41, CH_CROC = 42, CH_CLAY = 43, CH_BIRD = 44, CH_HEN = 45, /** a raft with something big on it: it has no name yet */ CH_TUBE = 46;
@@ -268,7 +270,7 @@ export class Play {
     const { ctx, her, wear } = this; this.busy = true; const x = AT.gate[0]; this.walk('street', 'gate', 'front', 'left', 'right');
     await ctx.cutscene(async () => {
       void her.walkTo([x + 0.7, 10.6]).then(() => her.turnTo([AT.shelf[0], AT.shelf[2]])); await ctx.wait(1.3); void her.play('boot'); await ctx.wait(0.9); const s = this.garden.shelf[5]; wear.boots.position.set(s[0], s[1], s[2]); wear.boots.visible = true; audio.sfx('step', { on: 'wood', gain: 0.5 }); await ctx.wait(0.3);
-      void her.walkTo([x, 7.2], { speed: 2.2 }).then(() => her.walkTo([-2.3, 5.9])); await ctx.wait(1.5); this.seats(false); this.gama.place(AT.gama, 0.55); void ctx.cam.play('main', 3.4); await ctx.wait(0.9); audio.sfx('page', { gain: 0.8 }); void ctx.mood.to({ sunYaw: NIGHT.sunYaw, sunPitch: NIGHT.sunPitch }, 1.4); await ctx.tween(1.5, (k) => { this.fold = k; }, ease.in ?? ease.soft); audio.sfx('flutter');
+      void her.walkTo([x, 7.2], { speed: 2.2 }).then(() => her.walkTo([-2.3, 5.9])); await ctx.wait(1.5); this.seats(false); this.gama.place(AT.gama, 0.55); void ctx.cam.play('main', 3.4); await ctx.wait(0.9); audio.sfx('page', { gain: 0.8 }); void ctx.mood.to(INSIDE, 1.4); await ctx.tween(1.5, (k) => { this.fold = k; }, ease.in ?? ease.soft); audio.sfx('flutter');
       this.indoors(); await ctx.wait(1.2);
     }, { skip: true });
     this.fold = 1; this.indoors(); ctx.mood.set(NIGHT); this.seats(true); this.gama.place(AT.gama, 0.55); if (her.pos.z > 7.6) her.place([-2.3, G, 5.9], 2.6); await this.run1();
