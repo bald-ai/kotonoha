@@ -90,7 +90,7 @@ export class Engine extends Actor {
   mood(m: Mood): void { this.want = POSES[m]; } get feels(): Pose { return this.want; }
   look(p: Vector3 | V3 | null): void { this.looking = p !== null; if (p) { if (p instanceof Vector3) this.to.copy(p); else this.to.set(p[0], p[1], p[2]); } }
   jolt(k = 1): void { this.wobV += 3 * k; }
-  still = false;
+  still = false; /** Its first lamp is somewhere else for a moment. */ out = false;
   touch(): void { this.dirty = true; }
   /** Its middle when it stands in the train as a car. */ static readonly MID = 0;
   private slot(i: number): number { const e = 1.28, j = PITCH / 2, l = -e + (-j + e) * this.joinL, r = e + 0.06 + (j - e - 0.06) * this.joinR; return i === 0 ? l : i === 3 ? r : l + ((r - l) * i) / 3; }
@@ -99,7 +99,7 @@ export class Engine extends Actor {
   turn = 0; swell = 1;
   lay(): void {
     const p = this.pos, w = this.last, y = this.body.j.body.y; if ((!this.dirty && w.x === p.x && w.y === p.y && w.z === p.z && Math.abs(w.w - y) < 0.002) || this.still) return; this.dirty = false; w.set(p.x, p.y, p.z, y);
-    for (let i = 0; i < 4; i++) { const l = this.lamps[i], s = i === 0 ? this.joinL : 0, a = this.slot(i), b = 0.905 + 0.02 * s, co = Math.cos(this.turn), si = Math.sin(this.turn); l.pos.set(p.x + a * co + b * si, p.y + ROW + y, p.z - a * si + b * co); l.yaw = this.turn; l.size = (LAMP + (BIG - LAMP) * s) * this.swell; l.grow = !this.visible || (i === 3 && this.given) ? 0 : 1; l.touch(); }
+    for (let i = this.out ? 1 : 0; i < 4; i++) { const l = this.lamps[i], s = i === 0 ? this.joinL : 0, a = this.slot(i), b = 0.905 + 0.02 * s, co = Math.cos(this.turn), si = Math.sin(this.turn); l.pos.set(p.x + a * co + b * si, p.y + ROW + y, p.z - a * si + b * co); l.yaw = this.turn; l.size = (LAMP + (BIG - LAMP) * s) * this.swell; l.grow = !this.visible || (i === 3 && this.given) ? 0 : 1; l.touch(); }
   }
   /** Middle of its lamp, for light and steam. */ mouth(out: Vector3): Vector3 { return this.body.point('head', [FACE - 0.3, 1.16, 0], out); }
   chimney(out: Vector3): Vector3 { return this.body.point('stack', [-0.28, 2.22, 0], out); }

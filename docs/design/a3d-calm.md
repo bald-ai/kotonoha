@@ -17,3 +17,9 @@ Number 2 is the best one: one idea, seen at once, that only this script allows. 
 
 ## (c) What can go?
 **The crowd after ンジャメナ.** The best silence of the place is followed within nine seconds by the family, the narrator, Beru, the narrator again, and a deer. Beru's invitation and its line go away from there. He asks later: after the ring, or when she turns to the post.
+
+## Done in the night of 27 December
+- (a) 2: **レイン.** The first lamp of トレイン comes off with a click (after the engine has been left alone). What is left is read aloud, a cloud comes, it rains on its hat and on nobody else, and the ト hops back. Nothing to save, nothing to undo.
+- (a) 1: the heap gets smaller by whatever she tries: three clicks, a hand that rubs to and fro, or a click on the engine, which breathes on it. The last push stays hers.
+- (b) 1: when the deer needs their place, the three who wait for the sun move up. (b) 2: it waits behind the edge of the path, so that nobody can stand behind its lamps; head and antlers are the deer, too.
+- (c): Beru's invitation comes after the ring (or after half a minute, for whoever leaves the deer alone), not into the silence after ンジャメナ.

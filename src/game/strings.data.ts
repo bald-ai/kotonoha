@@ -1140,6 +1140,7 @@ export const STRINGS = {
   "d3.prince": "It always knew it was more than a pudding.",
   "d3.print": "It is a picture of a pudding now. It is a good likeness.",
   "d3.top": "It does not say stop any more.",
+  "d3.rain": "It had never noticed what was in its name.",
   "d3.left": "Somebody is still standing there. He does not say anything. He only looks.",
   "d3.late": "Four minutes late. He apologises to every single car.",
   "d3.view": "All of those lights are on. You were there.",

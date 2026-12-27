@@ -18,7 +18,7 @@ import { DECK } from './a3d.cars';
 import { C, MAIN, PITCH, TOP } from './a3d.plan';
 import { FAR_AT, UP, YARD, type Play, type Track } from './a3d.play';
 
-const v = new Vector3(), m4 = new Matrix4();
+const v = new Vector3(), m4 = new Matrix4(), spot = { x: 0, y: 0 };
 export class Ride {
   brushed = 0; private readonly ctx: SceneCtx; tunnel!: Tunnel;
   private readonly air: Beam; private power = 0; private lit = false; private reach = 24;
@@ -38,7 +38,7 @@ export class Ride {
   // ───────────────────────────────────────────────────────── every frame
 
   update(dt: number): void {
-    const { p } = this; if (this.on) this.drive(dt);
+    const { p } = this; if (this.on) this.drive(dt); if (p.up && !p.is('far')) this.rub();
     const l = p.cars.light; if (this.power > 0 || this.lit) { this.lit = this.power > 0; l.body.point('b', [-0.98, 1.81, 0], v); const a = l.k.b, n = Math.hypot(1, 0.15 + a); this.air.shine(v.x, v.y, v.z, -1 / n, (0.15 + a) / n, 0, this.power * (0.96 + 0.04 * Math.sin(l.t * 21)), this.reach); }
   }
   private drive(dt: number): void {
@@ -98,12 +98,26 @@ export class Ride {
   }
   /** The sky at the top: the last stars, and the first light behind the third mountain. */
   dawn(): void { this.p.sky.at(TOP.x - 26, 23, 0.72, 0.9, -7, 40, TOP.x + 34); }
+  /** It cannot brush. But it is warm, and has a lot of breath. */
+  async thaw(): Promise<void> {
+    const { p, ctx } = this, e = p.engine, f = p.cars.far; e.mood('push'); audio.sfx('breathe', { gain: 0.8, pan: p.pan(e.pos.x) }); for (let i = 0; i < 9; i++) void ctx.wait(0.25 + i * 0.09).then(() => { e.chimney(v); v.y -= 0.35; p.steam.puff(v, 5.4 + (i % 3) * 0.5, -0.45 + (i % 4) * 0.2, 1.25, 2.6); });
+    await ctx.wait(1.7); audio.sfx('snuff', { gain: 0.5, pan: p.pan(f.pos.x) }); fx.smoke([f.pos.x - 0.4, 1.7, 0.9], { size: 0.7, quiet: true }); await this.less(1.9);
+  }
+  /** Rubbing helps, too: a hand that goes to and fro over the heap. */ private rubbed = 0; private rx = 0; private ry = 0;
+  private rub(): void {
+    const { p, ctx } = this, i = ctx.app.input, f = p.cars.far.pos; const d = Math.abs(i.x - this.rx) + Math.abs(i.y - this.ry); this.rx = i.x; this.ry = i.y; if (!i.down || p.busy || this.brushed >= 3 || i.held < 0.1) { this.rubbed = 0; return; }
+    if (!ctx.cam.project(f.x, f.y + 1.0, f.z + 0.9, spot)) return; const x = spot.x, y = spot.y; ctx.cam.project(f.x, f.y + 2.6, f.z + 0.9, spot); if (Math.hypot(i.x - x, i.y - y) > Math.abs(spot.y - y) * 1.1) return; this.rubbed += d; if (this.rubbed > 170) { this.rubbed = 0; p.tidy(); void p.run(() => this.brush()); }
+  }
+  /** One layer less, by whatever means. */
+  private async less(at: number): Promise<void> {
+    const { ctx, p } = this, f = p.cars.far, e = p.engine; this.brushed++; p.mark('brushed', this.brushed); audio.sfx('sweep'); fx.puff([f.pos.x + at - this.brushed * 0.7, 0.9, 1.1], { size: 1.3 }); await ctx.wait(0.4); const h0 = f.hood; this.heap(); const h1 = f.hood; if (h1 > 0) { f.hood = h0; void ctx.tween(0.35, (k) => { f.hood = h0 + (h1 - h0) * k; f.touch(); }); e.mood(this.brushed === 1 ? 'hope' : 'wide'); e.look(f.lamps[f.lamps.length - 1].pos); e.jolt(0.5); } if (this.brushed === 3) { audio.beat('ン'); p.g.saw('ンジャメナ', 'far'); e.mood('wide'); e.look(f.lamps[0].pos); }
+  }
   /** Three strokes with the mitten, from the wrong end; then she leans on it with both hands. */
   private async brush(): Promise<void> {
-    const { ctx, p } = this, f = p.cars.far, e = p.engine; if (this.brushed < 3) { void p.her.play('reach'); this.brushed++; p.mark('brushed', this.brushed); audio.sfx('sweep'); fx.puff([f.pos.x + 1.2 - this.brushed * 0.7, 0.9, 1.1], { size: 1.3 }); await ctx.wait(0.4); const h0 = f.hood; this.heap(); const h1 = f.hood; if (h1 > 0) { f.hood = h0; void ctx.tween(0.35, (k) => { f.hood = h0 + (h1 - h0) * k; f.touch(); }); e.mood(this.brushed === 1 ? 'hope' : 'wide'); e.look(f.lamps[f.lamps.length - 1].pos); e.jolt(0.5); } if (this.brushed === 3) { audio.beat('ン'); p.g.saw('ンジャメナ', 'far'); e.mood('wide'); e.look(f.lamps[0].pos); } return; }
+    const { ctx, p } = this, f = p.cars.far; if (this.brushed < 3) { void p.her.play('reach'); await this.less(1.2); return; }
     await ctx.cutscene(async () => {
       const x1 = UP.open + PITCH / 2, h = p.her; await h.walkTo([f.pos.x + 2.05, 0, 0.35], { free: true, speed: 1.6 }); await h.turnTo(-Math.PI / 2); h.settle('holdOut'); void ctx.cam.play('end', 2.2); audio.sfx('creak'); audio.hush(0.2, 1); const x0 = f.pos.x, r = f.rolled; await ctx.tween(3.2, (k) => { f.pos.x = x0 + (x1 - x0) * k; f.rolled = r + (x1 - x0) * k; h.pos.x = f.pos.x + 2.05; h.walked += 0.012; h.gait = 0.6; }, ease.inOut); await p.bump(f, 1.2); await this.hold(); h.settle('stand'); await ctx.wait(4.6); void p.snow(); await ctx.wait(1.6); audio.hush(1, 2); void p.g.tell('d3.far'); await h.walkTo([h.pos.x + 0.5, 0, 2.5], { free: true, speed: 1.8 });
-    }, { skip: true }); if (ctx.gone) return; p.her.settle('stand'); if (p.her.pos.z < 1.7) p.her.place([p.her.pos.x + 0.5, 0, 2.5], 0); p.mark('far'); this.restoreFar(); void ctx.cam.play('top', 2.0); void ctx.wait(4.5).then(() => { if (!ctx.gone && p.up && !p.leaving && !p.busy) void p.invite(); }); void ctx.wait(9).then(() => { if (!ctx.gone && p.up && !p.leaving) void p.ring.come(); });
+    }, { skip: true }); if (ctx.gone) return; p.her.settle('stand'); if (p.her.pos.z < 1.7) p.her.place([p.her.pos.x + 0.5, 0, 2.5], 0); p.mark('far'); this.restoreFar(); void ctx.cam.play('top', 2.0); void ctx.wait(9).then(() => { if (!ctx.gone && p.up && !p.leaving) void p.ring.come(); });
   }
   /** ン and ン. */
   private async hold(): Promise<void> {
