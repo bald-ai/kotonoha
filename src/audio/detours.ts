@@ -5,7 +5,16 @@ import type { Studio } from './studio.ts';
 const TAU = Math.PI * 2, CUP: [number, number, number][] = [[1, 0, 0.3], [2.71, -7, 0.13], [5.2, -15, 0.06]];
 /** A belly drum at a midi note. */
 const belly = (s: Studio, at: number, midi: number, g: number): Studio => s.modes(at, mtof(midi), [[1, 0, 0.2], [1.59, -7, 0.1], [2.14, -11, 0.07], [2.9, -17, 0.04]], g, 0, 0.7, 0.22, 0.028);
-type Recipe = [takes: number, sec: number, lufs: number, make: (s: Studio, take: number) => void, o?: { send?: number; vary?: number; gap?: number }];
+/** A throat of old wood: one knock per period (f0 in Hz, may move), rough = how unevenly it comes, through two openings of the mouth. */
+const throat = (s: Studio, at: number, sec: number, f0: (t: number) => number, mouth: [number, number, number][], g: number, e: (t: number) => number, rough = 0.06, pan = 0): Studio => {
+  for (const [f, q, a] of mouth) { let p = 0, n = 0, step = 1; const r = s.rng; s.noise(at, sec, 'bp', f, q, g * a, e, pan, () => { p += (f0(n++ / s.sr) * step) / s.sr; if (p >= 1) { p -= 1; step = 1 + rough * r.g(); return 5; } return -0.05 + rough * 0.6 * (r.u() - 0.5); }); } return s;
+};
+/** Wood that rubs on wood, slow at first: `a` to `b` strokes a second. */
+const rub = (s: Studio, at: number, sec: number, f: number, a: number, b: number, g: number, pan = 0): Studio => throat(s, at, sec, (t) => a + (b - a) * (t / sec), [[f, 7, 1], [f * 2.3, 8, 0.6], [f * 3.7, 7, 0.3]], g, (t) => smooth(t / 0.06) * (1 - smooth((t - sec + 0.07) / 0.07)), 0.22, pan);
+/** A door that has reached its stop. */
+const stop = (s: Studio, at: number, f: number, g: number, pan = 0): Studio => s.modes(at, f, [[1, 0, 0.2], [1.72, -4, 0.13], [2.61, -8, 0.08], [3.9, -13, 0.05]], g, pan, 1.6).tone(at, 0.2, (t) => 74 * (1 + 0.5 * Math.exp(-t / 0.012)), g * 0.8, [0.002, 0.14], pan).noise(at, 0.05, 'lp', 800, 0.8, g * 0.4, [0.001, 0.03], pan);
+const swell = (sec: number, a: number, r: number) => (t: number): number => smooth(t / a) * (1 - smooth((t - sec + r) / r));
+type Recipe = [takes: number, sec: number, lufs: number, make: (s: Studio, take: number) => void, o?: { send?: number; vary?: number; gap?: number; stereo?: boolean }];
 export const DETOUR_SOUNDS = {
   // ---- a3c: the cat that is poured ----
   catpour: [2, 3.3, -31, (s, k) => { // a purr that runs through a pipe: round the first bend, a little faster, round the second, and out
@@ -39,4 +48,35 @@ export const DETOUR_SOUNDS = {
   'answer:full': [4, 0.6, -35, (s, k) => { for (const [t, g] of [[0, 1], [0.13 + 0.015 * k, 0.7]]) { s.noise(t, 0.1, 'lp', 640 + 60 * k, 0.7, 0.9 * g, [0.007, 0.065]); s.noise(t + 0.01, 0.12, 'bp', 2900 + 300 * k, 0.8, 0.14 * g, [0.012, 0.08]); } s.modes(0.14, mtof([57, 59, 52, 64][k]), [[1, 0, 0.12], [2.76, -13, 0.04]], 0.2, 0, 1.2); }],
   'answer:later': [4, 0.7, -35, (s, k) => { const [a, b] = [[71, 69], [76, 71], [69, 64], [76, 69]][k]; for (const [t, m, g] of [[0, a, 0.6], [0.17, b, 0.45]]) s.modes(t, mtof(m), [[1, 0, 0.26], [2.76, -13, 0.08], [5.2, -22, 0.03]], g, 0, 1.3); }], // two notes that go down: B, E and A are at home in every act
   'answer:no': [4, 0.5, -36, (s, k) => { const m = [64, 69, 71, 57][k]; for (const [t, g] of [[0, 1], [0.075, 0.6], [0.15, 0.35]].slice(0, 2 + (k & 1))) s.noise(t, 0.035, 'bp', 1700 + 250 * k, 1, 0.35 * g, [0.001, 0.022]); s.modes(0.004, mtof(m), [[1, 0, 0.2], [2.4, -14, 0.06]], 0.4, 0, 1.4); }],
+  // ---- I-5: the gate becomes the sign that is laid in it ----
+  // 問: somebody? Hoarse at first; the second fills the valley; at the third its voice breaks, and far away the mountain asks back
+  shout: [3, 2.7, -22, (s, k) => {
+    const base = [78, 88, 92][k], rough = [0.24, 0.07, 0.05][k], E: [number, number, number][] = [[330, 5, 0.9], [1950, 7, 0.55]], O: [number, number, number][] = [[470, 4, 1], [860, 5, 0.8], [2300, 6, 0.16]];
+    s.noise(0, 0.11, 'bp', 1500, 0.8, k ? 0.3 : 0.7, [0.03, 0.08]); throat(s, 0.05, 0.24, (t) => base * (1.08 - 0.25 * t), E, 1, swell(0.24, 0.03, 0.07), rough); s.modes(0.05, base * 1.5, [[1, 0, 0.5], [1.6, -6, 0.3], [2.7, -10, 0.2]], 0.16, 0, 3); s.modes(0.35, 240, [[1, 0, 0.06], [1.72, -4, 0.04]], 0.5, 0, 0.8);
+    const to = (t: number): number => base * (k < 2 ? 0.92 + 0.75 * smooth((t - 0.1) / 0.4) : t < 0.24 ? 0.95 + 0.9 * t : 3.3 + 1.1 * smooth((t - 0.24) / 0.2) + 0.22 * Math.sin(t * 52)); throat(s, 0.37, k ? 0.66 : 0.5, to, O, k === 2 ? 1.1 : 1.6, swell(k ? 0.66 : 0.5, 0.025, 0.2), rough);
+    if (!k) s.noise(0.5, 0.5, 'bp', 900, 0.7, 0.5, [0.06, 0.4]); // dust in the throat
+    if (k === 2) { throat(s, 1.5, 0.12, (t) => 420 - 60 * t, [[700, 4, 1], [2100, 6, 0.5]], 0.14, swell(0.12, 0.02, 0.05), 0.02, 0.7); throat(s, 1.69, 0.36, (t) => 390 + 330 * smooth(t / 0.28), [[800, 3, 1], [1500, 5, 0.5]], 0.16, swell(0.36, 0.02, 0.16), 0.02, 0.7); }
+  }, { send: 0.45, vary: 0, stereo: true }],
+  // 聞: two ears unfold like barn doors, the left one first
+  barndoor: [1, 1.6, -26, (s) => { rub(s, 0, 0.5, 235, 13, 40, 5.5, -0.7); stop(s, 0.5, 138, 0.8, -0.7); rub(s, 0.55, 0.5, 300, 17, 52, 4.6, 0.7); stop(s, 1.05, 164, 0.9, 0.7); for (const [t, g] of [[1.17, 0.3], [1.25, 0.16], [1.31, 0.08]]) stop(s, t, 176, g, 0.7); }, { send: 0.35, vary: 0, stereo: true }],
+  // 間: the beams give by a hand; light runs down the road and stops at her boots (1.3 s)
+  sunbeam: [1, 3, -26, (s) => { rub(s, 0, 0.35, 190, 16, 28, 4.5); [[55, 0.25, -0.2], [62, 0.42, 0.25], [67, 0.62, -0.35], [74, 0.82, 0.35], [79, 1.02, 0]].forEach(([m, t, p], i) => s.tone(t, 2.6 - t, mtof(m), 0.2 - 0.02 * i, (u) => smooth(u / (1.3 - t)) * Math.exp(-Math.max(0, u - 1.3 + t) / 0.42), p, [-9, -17]));
+    s.noise(0.3, 1.5, 'bp', (t) => 900 + 3300 * smooth(t / 1), 0.8, 0.05, (t) => smooth(t / 0.9) * Math.exp(-Math.max(0, t - 1) / 0.2)); s.bell(1.3, 'rin', 86, 0.34, 0, 1.6).bell(1.302, 'celesta', 74, 0.36, 0, 1.6); }, { send: 0.45, vary: 0, stereo: true }],
+  // 閃: an old photographer
+  flash: [2, 1.5, -24, (s, k) => { s.noise(0, 0.17, 'bp', (t) => 1500 + 17000 * t, 0.9, 0.35, (t) => smooth(t / 0.16)); s.noise(0.17, 0.05, 'bp', 2600, 0.6, 1.5, [0.0008, 0.035]).noise(0.17, 0.3, 'lp', (t) => 420 + 2400 * Math.exp(-t / 0.04), 0.8, 1.1, [0.001, 0.2]).tone(0.17, 0.22, (t) => 96 * (1 + 0.9 * Math.exp(-t / 0.015)), 0.8, [0.002, 0.15]); const N = [91, 88, 86, 83, 81, 79, 76, 74]; N.forEach((m, i) => s.bell(0.3 + 0.075 * i + s.rng.r(0, 0.03), 'celesta', m - 2 * k, 0.5 - 0.04 * i, s.rng.r(-0.7, 0.7), 0.7, 0.8)); }, { send: 0.35, vary: 0, stereo: true }],
+  // 閑: one cricket. Twice; a long nothing; and once more, as if it asked whether it may
+  cricket: [1, 5.2, -37, (s) => { for (const [t, d, up] of [[0.15, 0.85, 0], [1.3, 0.85, 0], [4.45, 0.4, 0.09]]) s.tone(t, d, (u) => 4150 * (1 + up * smooth(u / d)), 0.3, (u) => Math.max(0, Math.sin((Math.PI * u) / d)) ** 0.7 * (0.5 + 0.5 * Math.sin(TAU * 31 * u)) ** 2, 0, [-26]); }, { send: 0.25, vary: 0 }],
+  // 手, too early: everybody pulls. Harder; harder; and out of breath, and two wooden shoulders
+  heave: [3, 2.1, -26, (s, k) => { const d = [0.5, 0.55, 0.8][k], f = [84, 96, 112][k]; throat(s, 0, d, (t) => f * (1 + 0.16 * smooth(t / d) + (k === 2 ? 0.03 * Math.sin(t * 95) : 0)), [[270, 5, 1], [1050, 6, 0.35], [2300, 6, 0.1]], k === 2 ? 1.8 : 1, swell(d, 0.07, 0.06), 0.05 + 0.03 * k); rub(s, 0.05, d - 0.05, 240 + 50 * k, 15, 34 + 10 * k, 1.6);
+    if (k < 2) { s.noise(d, 0.12, 'bp', 1100, 0.9, 0.22, [0.01, 0.1]); return; } s.noise(d + 0.02, 0.8, 'bp', (t) => 1500 - 900 * t, 0.9, 0.42, (t) => smooth(t / 0.04) * (1 - smooth((t - 0.1) / 0.6))); throat(s, d + 0.02, 0.5, (t) => 104 - 70 * t, [[420, 4, 0.5]], 0.6, swell(0.5, 0.03, 0.4), 0.12); s.modes(1.55, 250, [[1, 0, 0.09], [1.72, -5, 0.06]], 0.5, 0, 0.9).modes(1.68, 222, [[1, 0, 0.1], [1.72, -5, 0.07]], 0.5, 0, 0.9); }, { send: 0.3, vary: 0 }],
+  // 閊: it says something with a mountain in its mouth
+  mumble: [3, 0.6, -28, (s, k) => { const f = [98, 116, 139][k]; throat(s, 0, 0.17, (t) => f * (1 - 0.3 * t), [[250, 4, 1], [620, 6, 0.25]], 1, swell(0.17, 0.03, 0.06), 0.04); throat(s, 0.2, 0.3, (t) => f * (1.05 + 0.5 * smooth(t / 0.25)), [[290, 4, 1], [700, 6, 0.3]], 1.1, swell(0.3, 0.03, 0.1), 0.04); }, { send: 0.2, vary: 0 }],
+  // … and out it comes. The valley says so too, and something small rolls away
+  bigcork: [1, 2, -23, (s) => { const pop = (at: number, g: number, dark: number, pan: number): void => { s.tone(at, 0.16, (t) => (130 + 4300 * t) * dark, 1.1 * g, [0.003, 0.11], pan, [-9]).noise(at, 0.14, 'lp', 1500 * dark, 0.8, 0.9 * g, [0.0015, 0.09], pan).tone(at, 0.34, (t) => 62 + 40 * Math.exp(-t / 0.02), 0.9 * g, [0.002, 0.24], pan); }; pop(0, 1, 1, 0); pop(0.44, 0.13, 0.7, -0.8); pop(0.79, 0.06, 0.55, 0.8);
+    for (let t = 0.62, i = 0; t < 1.75; i++) { s.modes(t, 900 * (1 + 0.12 * Math.sin(i * 2.4)), [[1, 0, 0.05], [1.72, -5, 0.03]], 0.5 * (1 - 0.35 * (t - 0.62)), 0.1 + 0.4 * (t - 0.6), 0.3); t += 0.05 + 0.02 * i; } }, { send: 0.4, vary: 0, stereo: true }],
+  // ---- IV-4, the day after: the small fox has been out all night ----
+  // it shakes its ears: paper; two crumbs of snow land, and a little later the one from the crown
+  shakesnow: [2, 1.4, -38, (s, k) => { const r = 15 + k; s.noise(0, 0.5, 'bp', 3300, 0.8, 0.5, (t) => { const c = 0.5 + 0.5 * Math.sin(TAU * (r * t - 5 * t * t)); return smooth(t / 0.03) * (1 - smooth((t - 0.18) / 0.3)) * c * c * c; }); for (const [t, g] of [[0.66, 0.9], [0.77, 0.6], [1.05, 1]]) s.noise(t, 0.09, 'lp', 900, 0.8, 0.5 * g, [0.004, 0.06]).noise(t, 0.1, 'bp', 3600, 0.8, 0.2 * g, [0.003, 0.07]); }, { send: 0.1, vary: 0.2 }],
+  // one sheet, turned over slowly by somebody who wants to know
+  turnover: [2, 1.3, -36, (s, k) => { const e = (t: number): number => Math.sin(Math.PI * Math.min(1, t / 0.95)) ** 1.3 * (0.72 + 0.28 * Math.sin(t * (21 + 2 * k))); s.noise(0, 0.95, 'bp', (t) => 1500 + 2300 * Math.sin((Math.PI * t) / 0.95), 0.7, 0.55, e); let q = 0; s.noise(0, 0.95, 'bp', 3400, 0.8, 1.6, e, 0, () => { q = s.rng.u(); return q < 0.012 ? s.rng.r(-1, 1) : 0; }); s.noise(0.93, 0.16, 'lp', 700, 0.8, 0.3, [0.03, 0.11]); }, { send: 0.12, vary: 0.2 }],
 } satisfies Record<string, Recipe>;

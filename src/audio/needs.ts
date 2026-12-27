@@ -7,7 +7,7 @@ export const NEEDS: Partial<Record<SceneMusic, string>> = {
   shrine: 'chime sparkle flutter pebbles foxhop purr peel snuff knock splash snore fire creak thud whoosh rin gate light',
   grove: 'knock breathe hiccup pop pole giantstep sparkle scrape flutter dig bell foxhop grow leaves clap snore pon light crack pof whistle thud snuff drum cough splash scorch creak bubble rise wings',
   terraces: 'heart creak breathe say:child drum pebbles peel crow whoosh flutter whistle scrape boing laugh wring giantstep foxhop dig cork pop splash step:water rise thud rin pool tub tok sparkle',
-  gate: 'say:child knock creak cork flutter chip foxhop sparkle wings say:gate gate thud drum clap breathe leaves chime rin whoosh bolt giantstep',
+  gate: 'say:child knock creak cork flutter chip foxhop sparkle wings say:gate gate thud drum clap breathe leaves chime rin whoosh bolt giantstep shout barndoor sunbeam flash cricket heave mumble bigcork',
   ferry: 'leaves pole knock tok row creak thud rise splash bolt whoosh ribbit pof pon clap grow bubble pool flutter wings scrape light sparkle snuff fire laugh buzz cough boing whistle',
   pools: 'rise unfold pop clap sink pool xylo breathe ribbit pof bubble flutter pebbles splash crack lacquer giantstep whoosh wring cough leaves sniff tok creak grow light thud knock sparkle laugh',
   theatre: 'knock thud gate tok sweep tray snore flutter split clap foxhop sneeze chime bell purr whoosh pon pof laugh bubble say:child leaves breathe rise snuff light boing row ribbit hiccup heart',
@@ -24,7 +24,7 @@ export const NEEDS: Partial<Record<SceneMusic, string>> = {
   elders: 'hush clap sparkle ornament roll light fire boing scrape tok thud splash bubble melt pof knock chip ding pop pole foxhop creak snowfall laugh breathe whistle glass freeze bark split flutter heart pen cough chime',
   tree: 'cough clap melt unfoldstep flutter snowfall tok sneeze',
   letter: 'knock snowfall breathe light',
-  home: 'knock snowfall breathe light snuff roll',
+  home: 'knock snowfall breathe light snuff roll shakesnow turnover',
 };
 /** … and the signs of the kana whose note is heard there (audio.beat). */
 export const KANA: Partial<Record<SceneMusic, string>> = {

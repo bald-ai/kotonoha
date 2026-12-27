@@ -106,8 +106,8 @@ export const bamboo: Theme = { ...river, gain: -1.5, bpm: 112, beats: 4, form: '
   // somebody runs, and somebody runs after him
   P4: { ch: 'Em | G | D | Em | C | G | B | Em |', tempo: 1.04, p: { solo: "mf E5 E5 D5 B4 | D5:.5 B4:.5 A4:2 - | A4 B4:.5 D5:.5 F#4 A4 | B4:2 -:2 | E5 E5 D5 E5 | G5:.5 E5:.5 D5:2 B4 | A4:.5 B4:.5 A4:.5 F#4:.5 D#4 F#4 | E4' - E5' - |", shami: "mf E5 E5 D5 B4 | D5:.5 B4:.5 A4:2 - | A4 B4:.5 D5:.5 F#4 A4 | B4:2 -:2 | E5 E5 D5 E5 | G5:.5 E5:.5 D5:2 B4 | A4:.5 B4:.5 A4:.5 F#4:.5 D#4 F#4 | E4' - E5' - |",
     bue: "mf (E5:2 G5:2) | (B5:3 A5:.5 G5:.5) | (F#5:2 A5:2) | (B5:2 D6 E6) | (E6:2 D6 C6) | (B5:3 D6) | (A5:2 F#5:2) | E5' - E6' - |", pad: '@pad p', koto: '@wave', bass: '@b_walk', pon: '....x.......x... / ........x.x.x...', block: 'x...x...x...x... / o.o.x.o.o.o.x...', shime: '....,...o...,.,.' } },
-  // twenty bellies (src/scenes/a2d.band.ts) have a clock of their own: here is only the ground they stand on, and it does not move
-  PD: { ch: 'E5 | E5 | E5 | E5 | E5 | E5 | E5 | E5 |', p: { pad: '@pad', moon: 'p [E4 B4 E5]:4 | -:4 | -:4 | -:4 | [E4 B4 F#5]:4 | -:4 | -:4 | -:4 |' } },
+  // twenty bellies (src/scenes/a2d.band.ts) have a clock of their own: here is only the ground they stand on, and it does not move: one stroke in four bars, no more, because it can never be in step with them
+  PD: { ch: 'E5 | E5 | E5 | E5 | E5 | E5 | E5 | E5 |', p: { pad: '@pad f', bass: 'mf E2:4 | -:4 | -:4 | -:4 | E2:4 | -:4 | -:4 | -:4 |', moon: 'mf [E4 B4 E5]:4 | [E4 B4 E5]:4 | [E4 B4 E5]:4 | [E4 B4 E5]:4 | [E4 B4 F#5]:4 | [E4 B4 F#5]:4 | [E4 B4 E5]:4 | [E4 B4 E5]:4 |', wat: 'mp E5:4 | -:4 | -:4 | -:4 | B5:4 | -:4 | -:4 | -:4 |' } },
   ...white.theatre } };
 
 // Two Chickens in the Garden. The sentence has 13 sounds, so the bar has 13 beats; every sound has its note (src/audio/kana.ts), so the sentence is a riff:

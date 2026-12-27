@@ -178,6 +178,11 @@ export function* cueSound(name: Cue, act: Act, step: number, sr: number, rack: R
   if (name === 'gather') return yield* gather(sr, go);
   if (name === 'wave') return yield* wave(sr, go);
   // the fox folds itself again, quickly this time: ear, ear, nose, tail (0, 0.28, 0.56, 0.9 s); the tune is the same as when it opened, and it does not stop one note early
+  // IV-4, the day after: her own question as it was left hanging, up to the E, in the music box; a breath; and at 4.3 s somebody else goes the same way down and is at home (6.1 s). One player, nothing under it but the last chord.
+  // 'home' = nobody opened it: the small fox says what it carries, te-ga-mi, and leaves it open. The softest cue of the game
+  if (name === 'reply') { const box = 'mp B4:1.1 D5:.55 E5:2.35 |', w = '-:.3', end = { low: 'p -:4 | -:2.1 D3:1.9 | -:4 |', pad: 'pp -:4 | -:2.1 [A3 D4 F#4]:1.9 | [A3 D4 F#4]:2 -:2 |' }, by: Record<string, Record<string, string>> = {
+    stone: { koto: `mp -:4 | ${w} F#4:1.1 E4:.7 D4:1.9 | -:4 |`, rin: 'pp -:4 | -:2.1 D5:1.9 | -:4 |', ...end }, river: { flute: `mp -:4 | ${w} (F#4:1.1 E4:.7 D4%:1.9 | D4:1.1) -:2.9 |`, ...end }, lantern: { cel: `mp -:4 | ${w} F#5:1.1 E5:.7 D5:1.9 | -:4 |`, ...end }, home: { cel: 'p -:4 | -:.5 D6:.13 A6:.13 B6:3.24 | -:4 |' } };
+    const s = yield* go(act === 'home' ? 7 : 10, { box: box + (act === 'home' ? ' -:4 |' : ''), ...(by[act] ?? by.stone) }, 60, 0.4); if (act === 'home') blend(s, paper(sr, [4.5, 4.63, 4.77], 5), 0.5); return tail(s, act === 'home' ? 1.6 : 2.8, -30); }
   if (name === 'refold') { const s = yield* go(4, { box: 'mf D5:.28 A5:.28 B5:.34 D6:3.1 |', soft: 'mp D4:.28 A4:.28 B4:.34 [D4 F#4 A4]:3.1 |', cel: 'mp -:1.1 F#6:.16 A6:.16 D7:2.58 |' }, 60, 0.1); blend(s, paper(sr, [0, 0.28, 0.56, 0.9], 4), 1); return tail(s, 1.2, -24); }
   if (name === 'wind') return yield* wind(sr, go);
   throw new Error(`no cue ${name}`);

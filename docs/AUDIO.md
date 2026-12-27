@@ -13,6 +13,7 @@ audio.mood('night');                   // see the table below
 audio.mix({ winter: 1, spring: 0.25 }); // the same with a loudness 0..1 for each (garden of the four seasons)
 audio.folk(3);                         // Act I: three of the eight stone people have their word back; each brings one note of the stone tune
 audio.cue('word');                     // a piece in the key of the place; the theme steps back or stops for it. CUES says what happens at which second
+audio.cue('reply', { by: 'river', delay: 1 }); // the same with somebody else's players (here: whoever answers her letter), asked for a second early so that it cannot come late. cue(null): the piece that is playing fades away in a third of a second
 audio.beat('か', gain, pan, delay);     // the note of one kana, for the whole game the same one. A word is a small tune, te-ga-mi is D A B
 audio.tune('アナタへ', 'all');           // a word or a name as music: 'box' = music box, 'all' = everybody, about 0.6 s per sound
 audio.read(i);                         // word i (0..68) of the letter. The letter is one melody, one note per word, at her speed. 'dai' 'suki' 'from' are extra

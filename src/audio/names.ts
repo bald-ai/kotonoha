@@ -53,6 +53,7 @@ export const CUES = [
   'breakfast',  // IV-d: 0 s fifteen cups clink, 1.5 s one long warm chord, everybody in it, ends on the open fifth (12 s)
   'umbrellas',  // III-c: 0 s one pair of wings, 1 to 7 s a wood of them, 9 s the skylight opens, 10.5 s the waltz over the moon, 22.5 s one held note (26 s)
   'blossom',    // IV-4: the tree of words and its forest open: 0 s stone, 2.6 s river, 5.1 s lantern call te-ga-mi, 7.7 s everybody, stands open from 12.9 s, over at 16
+  'reply',      // the day after the letter: cue('reply', { by: 'stone' | 'river' | 'lantern' | 'home' }): her question, a breath, and somebody brings it home (4.3 to 6.1 s, over at 10); 'home' = nobody opened it, the small fox
   'whole',      // the light walks over all twelve lines: the whole letter in five seconds
 ] as const;
 export type Cue = (typeof CUES)[number];
@@ -91,6 +92,10 @@ export const SFX = [
   'thunder',
   // a click on something that has nothing to give just now: opts.why = 'asleep' | 'dark' | 'full' (her hands) | 'later' | 'no'
   'answer',
+  // I-5, the gate becomes the sign that is laid in it: 問 three shouts (take 0, 1, 2) · 聞 both ears, 1.05 s · 間 light, at her boots after 1.3 s · 閃 · 閑 one cricket, 5 s, in silence · 手 too early: three pulls (take 0, 1, 2) · 閊 its mouth is full (take 0, 1, 2), and out
+  'shout', 'barndoor', 'sunbeam', 'flash', 'cricket', 'heave', 'mumble', 'bigcork',
+  // the day after the letter: the small fox shakes the snow off its ears; one sheet is turned over
+  'shakesnow', 'turnover',
 ] as const;
 export type Sfx = (typeof SFX)[number];
 export type Ground = 'stone' | 'wood' | 'grass' | 'snow' | 'water' | 'leaves' | 'paper';
