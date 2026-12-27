@@ -71,13 +71,13 @@ export class ReplySheet {
       let x0 = NaN, y0 = 0, awake = false; root.addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse' || turning || !this.back) { x0 = NaN; awake = false; return; } if (!awake) { if (Number.isNaN(x0)) { x0 = e.clientX; y0 = e.clientY; return; } if (Math.hypot(e.clientX - x0, e.clientY - y0) < 8) return; awake = true; } const t = (e.target as Element).closest?.('button.fin-tok'); if (t) this.over.get(t)?.(); });
       const off = onKeys((e) => { if (e.code === 'Escape') { end(); return true; } return !(e.code === 'Tab' || e.code === 'Enter' || e.code === 'Space'); }); ctx.own({ dispose: () => { over = true; off(); free(); root.remove(); } });
       let ready = false; void (async () => {
+        audio.cue('reply', { by: VOICE[this.reply.from], delay: (calm() ? 0.6 : 2.1) + (this.mine.length ? 1.3 : 0) + 0.6 }); // asked for early, it begins when her eyes have reached the back
         if (o.from && !calm()) { page.style.transform = lying(); void page.offsetWidth; page.style.transition = 'transform .95s cubic-bezier(.25,.7,.25,1)'; } app.script.after(0.03, () => { root.classList.add('on'); page.style.transform = ''; });
         await ctx.wait(calm() ? 0.6 : 1.0); ready = true; page.style.transition = ''; if (this.mine.length) await ctx.wait(1.3); if (over) return; // her own writing, for a moment
-        await turn(true); if (over) return; if (!this.back) show(true); o.read?.(); this.cue(); await ctx.wait(3.2); if (over || this.shown >= 0) return; say.textContent = str('post.touch'); say.classList.add('on', 'hint');
+        await turn(true); if (over) return; if (!this.back) show(true); o.read?.(); await ctx.wait(3.2); if (over || this.shown >= 0) return; say.textContent = str('post.touch'); say.classList.add('on', 'hint');
       })();
     });
   }
-  private cue(): void { audio.cue('reply', { by: VOICE[this.reply.from], delay: 0.4 }); }
 
   /** What she wrote herself. */
   private draw(host: HTMLElement, W: number, H: number): void {
