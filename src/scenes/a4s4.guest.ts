@@ -70,7 +70,7 @@ export async function knock(ctx: SceneCtx, o: { ear: (k: number) => void; steam:
   // six steps in the snow, coming nearer
   for (let i = 0; i < 6; i++) { audio.sfx('step', { on: 'snow', far: 0.7 - 0.1 * i, gain: 0.7 + 0.06 * i, pan: 0.6 - 0.07 * i, band: true }); await ctx.wait(i < 4 ? 0.52 : 0.6 + 0.1 * (i - 4)); }
   await ctx.wait(0.75); audio.sfx('knock', { far: 0.3, gain: 1, pan: 0.2 });
-  await ctx.wait(1.25); audio.sfx('ear', { gain: 0.4 }); // three knuckles, and when the last one has rung out: void ctx.tween(0.32, (k) => o.ear(smoothstep(0, 1, k)));
+  await ctx.wait(1.25); audio.sfx('ear', { gain: 0.4 }); /* three knuckles, and when the last one has rung out: */ void ctx.tween(0.32, (k) => o.ear(smoothstep(0, 1, k)));
   await ctx.wait(0.9); void ctx.tween(6.5, (k) => o.steam(1 + 0.9 * smoothstep(0, 0.22, k) * (1 - smoothstep(0.45, 1, k))));
   await ctx.wait(3.4); void ctx.tween(1.6, (k) => o.ear(1 - smoothstep(0, 1, k)));
 }
