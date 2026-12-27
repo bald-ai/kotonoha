@@ -85,6 +85,7 @@ d3c.newstamp | Somebody has lost a stamp, too.
 d3c.window | Far down in the valley a window lights up.
 d3c.also | That is right, too. He would like that to stop.
 d3c.done | Nobody is missing anything tonight. It is very bright down there.
+d3c.out | He counts everybody who goes out. The fox has never been so proud.
 d3c.moonrabbit | So that is where it belongs.
 goal.3-c.a | The key is inside. So is everything else. Get in.
 goal.3-c.b | The stove has lost its handle. The way to it begins on the other side.

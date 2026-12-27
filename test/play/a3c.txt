@@ -32,6 +32,8 @@ use f:window
 wait 3
 use f:boat
 wait 9
+use f:swing
+wait 2
 use f:down
 wait 1
 use f:mine
