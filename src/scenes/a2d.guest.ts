@@ -55,7 +55,7 @@ export class Guest {
   }
   /** One line for a pencil. Whoever walks away has not been asked. */
   private async ask(): Promise<void> {
-    const { p } = this, { ctx, her } = p; if (this.asking || !this.free()) return; this.asking = true; p.plates.shake(this.bare, 0.5); audio.sfx('page', { gain: 0.4 }); void her.turnTo([BARE, Z]);
+    const { p } = this, { ctx, her } = p; if (this.asking || !this.free()) return; this.asking = true; game.ui.nudge(null); p.plates.shake(this.bare, 0.5); audio.sfx('page', { gain: 0.4 }); void her.turnTo([BARE, Z]);
     let text: string | null; try { text = await game.ui.choose({ at: { pos: this.bare.mid, lift: 0.45 }, options: [{ id: 'write', text: str('d2.guest.go') }], line: { max: 28, hint: str('d2.guest.line') } }); } finally { this.asking = false; } if (text) await this.write(text, ways(text)[0] ?? '');
   }
   /** A click on the name: they climb down and are it once more, the way it is written somewhere else, if there is such a place. */
