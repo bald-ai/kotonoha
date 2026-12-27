@@ -1,5 +1,6 @@
 /** III-2 Strong Coffee: the lamp street. docs/acts/act3.md §4, docs/STORY.md. Layout: a3s2.plan.ts. */
 import { audio } from '../audio/index.ts';
+import type { Light } from '../core/fx';
 import { MOODS } from '../core/mood';
 import type { NavPiece } from '../core/nav';
 import { defineScene, type SceneCtx } from '../core/scene';
@@ -21,7 +22,7 @@ import { Windows } from './a3s2.windows';
 
 /** A clear night with a low moon behind the gate; teal where it is far away. */
 export const NIGHT = { ...MOODS.snowNight, fogNear: 4, fogFar: 84, mist: 0.85, mistTop: 4.0, snowfall: 0.42, wind: 0.12, sunYaw: 152, sunPitch: 41, skyLow: '#3f5f8c', skyHigh: '#111b42', fog: '#4a6790', light: '#98abcd', shade: '#2b3c66', melt: 1, disc: 0, horizon: 0.42 } as const;
-interface Here { t: Town; s: Signs; low: Lower; up: Upper; gate: Gate; now: string; block1: NavPiece; block2: NavPiece }
+interface Here { lamp: Light; lampAt: [number, number, number]; t: Town; s: Signs; low: Lower; up: Upper; gate: Gate; now: string; block1: NavPiece; block2: NavPiece }
 const here = new WeakMap<SceneCtx, Here>();
 
 export default defineScene({
@@ -44,7 +45,7 @@ export default defineScene({
     // the whole street at a glance
     t.g.look({ id: 'S', at: P.look, shot: { ...shots.main, frame: [41, 23] } });
     ctx.app.report('street', () => (ctx.gone ? null : { busy: t.busy, hand: t.hand?.id ?? null, lost: s.lost, over: s.list.map((x) => [s.text(x), x.where]), boxes: up.boxes.map((b) => [b.word, b.where]) }));
-    here.set(ctx, { t, s, low, up, gate, now: '', block1, block2 }); Object.defineProperty(ctx, 'street', { value: { t, s, low, up, gate }, configurable: true }); // for tests and pictures
+    here.set(ctx, { lamp: ctx.light([0, -50, 0], { r: 1.7, color: '#ffb455', word: C.ground }), lampAt: [0, -99, 0], t, s, low, up, gate, now: '', block1, block2 }); Object.defineProperty(ctx, 'street', { value: { t, s, low, up, gate }, configurable: true }); // for tests and pictures
   },
   early: true,
   async start(ctx) {
@@ -54,7 +55,7 @@ export default defineScene({
     await ctx.opened; if (!t.is('card')) { t.mark('card'); void t.g.card(); } if (!t.is('arrived')) await low.arrive();
   },
   update(dt, ctx) {
-    const h = here.get(ctx); if (!h) return; const { t, s, low, gate } = h; t.present(); t.windows.update(dt); s.update(dt); low.update(dt); gate.update(dt); t.place(); const up = t.is('sled'); if (h.block1.on === up) h.block1.on = !up; if (h.block2.on !== up) h.block2.on = up;
+    const h = here.get(ctx); if (!h) return; const { t, s, low, gate } = h; t.present(); { const c = t.chika, lampAt = h.lampAt, y = c.visible ? c.pos.y + c.top * 0.8 : -50; if (Math.abs(c.pos.x - lampAt[0]) + Math.abs(y - lampAt[1]) + Math.abs(c.pos.z - lampAt[2]) > 0.12) { lampAt[0] = c.pos.x; lampAt[1] = y; lampAt[2] = c.pos.z; h.lamp.move(c.pos.x, y, c.pos.z + 0.3); } } /* she carries the light that she got back in III-1 */ t.windows.update(dt); s.update(dt); low.update(dt); gate.update(dt); t.place(); const up = t.is('sled'); if (h.block1.on === up) h.block1.on = !up; if (h.block2.on !== up) h.block2.on = up;
     if (!t.is('arrived') || t.busy || ctx.app.input.locked || t.g.looking) return; const p = t.her.pos; if (low.near && Math.abs(p.x - P.sled1[0]) < 2.3 && p.z > 4.6 && p.y < 1) return;
     const z = zone(p); if (z !== h.now || low.near) { if (z === 'lower' && t.is('upper') && !t.is('nightcap')) void ctx.wait(1.6).then(() => h.up.nightcap()); h.now = z; low.far(); void ctx.cam.play(z, 1.9); }
   },

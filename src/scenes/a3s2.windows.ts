@@ -152,5 +152,5 @@ const PAPER = /* glsl */ `
   float bars = max(smoothstep(.013 + px, .013, abs(abs(vQ.x) - .375)), smoothstep(.013 + px, .013, abs(vQ.y - 1.16))); lit = mix(lit, vec3(.22, .09, .05), bars * .78);
   // before there is any light: ink on paper. In a shop that is awake but dark: blue paper
   float ink = it * (.93 + .07 * nf.r), sleep = step(on, .004) * step(a.z, .5); vec3 blank = mix(vec3(.955, .940, .895) * (.965 + .06 * nf.g), vec3(.33, .39, .55), a.z), dark = mix(blank, mix(vec3(.13, .12, .15), vec3(.08, .09, .16), a.z), max(ink, bars * .62));
-  float m = smoothstep(.0, .22, on), dim = mix(.62, 1., clamp(on, 0., 1.)); C = mix(shine(dark, N, W), shine(lit * max(on, 1.) * dim, N, W), m * step(.004, on)); tone = mix(0., max(ink, bars * .55), sleep); flood = mix(900., -900., sleep); lum = m * (1. - max(sh, bars * .8)) * (1. - hm) * .30; fog *= .3;
+  float m = smoothstep(.0, .22, on), dim = mix(.62, 1., clamp(on, 0., 1.)); C = mix(shine(dark, N, W), shine(lit * max(on, 1.) * dim, N, W), m * step(.004, on)); tone = mix(0., max(max(ink, bars * .66), .36 + .10 * smoothstep(.3, 2., vQ.y) + .16 * (nz.r - .5)), sleep); flood = mix(900., -900., sleep); lum = m * (1. - max(sh, bars * .8)) * (1. - hm) * .30; fog *= .3;
 }`;

@@ -49,8 +49,9 @@ export function groundMaterial(ctx: SceneCtx): RawShaderMaterial {
   return ctx.own(perStage(worldMaterial({ head: '//WET', uniforms: MIRROR, frag: GROUND }), '//WET', '', 'uniform vec4 uWin[20]; uniform vec4 uHue[10]; uniform float uWet;'));
 }
 
-/** Fronts stand with their backs to the moon. As long as a house has no name its shade is hardly more than breath on paper; beams and boards stay ink. */
-const BARE = 'tone *= mix(mix(.34, 1., smoothstep(.46, .80, tone)), 1., smoothstep(-300., -170., flood));';
+/** Fronts stand with their backs to the moon: as long as a house has no name they are one thin wash of dusk under bright snow, and its panes are dark. So the first window that is lit is a light. */
+const BARE = /* glsl */ `{ float front_ = smoothstep(.30, .75, N.z) * (kind == 8 ? 0. : 1.), bare_ = tone * mix(.34, 1., smoothstep(.46, .80, tone));
+  bare_ = 1. - (1. - bare_) * (1. - front_ * (kind == 3 ? .46 : .17 + .14 * (1. - ao) + .16 * (nz.g - .5))); tone = mix(bare_, tone, smoothstep(-300., -170., flood)); }`;
 const bare = new WeakMap<SceneCtx, RawShaderMaterial>();
 export function paperHouse(ctx: SceneCtx): RawShaderMaterial { let m = bare.get(ctx); if (!m) bare.set(ctx, (m = ctx.own(worldMaterial({ frag: BARE })))); return m; }
 
