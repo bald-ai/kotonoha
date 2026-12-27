@@ -193,7 +193,7 @@ export class Play {
   /** いる: whatever has been found opens its eyes. Without it, it is only a drawing. */
   private wakes(on: boolean): void {
     const { ctx } = this, r = ctx.reveal, set = (ch: number, p: V3) => { if (on) void r.flood(ch, p, { seconds: 1.1, reach: 5 }); else r.drain(ch, p); }; for (const h of this.hens) { h.timeScale = on ? 1 : 0.0001; } this.bird.timeScale = on ? 1 : 0.0001; this.clay.awake = on ? 1 : 0;
-    set(CH_HEN, [AT.nest1[0], 1, AT.nest1[2]]); set(CH_CLAY, [this.clay.pos.x, 1, this.clay.pos.z]); set(CH_CROC, [this.crocAt.x, 0.6, this.crocAt.z]); set(CH_BIRD, [this.cloths[8].x, 5, -3]); if (on) { for (const h of this.hens) if (h.visible) void h.play('shake'); if (!ctx.named('いる')) void ctx.name('いる', [2, 1, -2], { seconds: 2, reach: 16 }); this.learn('いる', [this.cloths[11].x, 6.0, -3], true); audio.sfx('sparkle', { gain: 0.4 }); }
+    set(CH_HEN, [AT.nest1[0], 1, AT.nest1[2]]); set(CH_CLAY, [this.clay.pos.x, 1, this.clay.pos.z]); set(CH_CROC, [this.crocAt.x, 0.6, this.crocAt.z]); set(CH_BIRD, [this.cloths[8].x, 5, -3]); if (on) { for (const h of this.hens) if (h.visible) void h.play('shake'); if (!ctx.named('いる')) void ctx.name('いる', [2, 1, -2], { seconds: 2, reach: 16 }); this.learn('いる', [this.cloths[11].x, 6.0, -3]); audio.sfx('sparkle', { gain: 0.4 }); }
   }
   /** His head has found the pillow. */
   private poof(): void { this.ctx.after(0.62, () => { const [x, y, z] = AT.pillow; fx?.feathers([x + 0.15, y + 1.0, z + 0.2], { n: 9 }); audio.sfx('pof', { gain: 0.35, pitch: -3, pan: -0.45 }); }); }

@@ -265,6 +265,7 @@ export class Story {
     if (this.asleep) { await this.ctx.wait(0.8); return; }                              // fire, rain, a mountain: they sleep through all of it
     if (this.step !== 5 && ['雪', '月', '花'].every((c) => this.beam.includes(c))) { await this.snowMoonFlowers(); return; }
     this.ctx.after(0.35, () => { this.call(sign); });
+    if (sign === '雪' && who === 'her') { this.g.confirm('雪', 'beam', { at: [2.6, 7.6, 1] }); this.ctx.after(1.6, () => { if (this.beam.includes('雪') && !this.asleep) { void this.c.kachi.play('shiver'); audio.sfx('sneeze', { pitch: -3 }); } }); } // she has made it snow, and somebody minds
     if (sign === '明') { audio.sfx('chime', { pitch: 7 }); crowd.react('duck'); this.c.frogs.forEach((f) => { void f.play('surprise'); }); await this.ctx.wait(1.2); return; }
     if (this.step === 1 && who === 'her') this.ctx.after(1.5, () => { if (!'木林森'.includes(sign)) { this.react('what', 1); this.ctx.after(0.7, () => { this.wish(); }); } else if (!this.beam.includes('森')) this.react('clap', 0.5); }); // pretty, but not what he meant; or: half of it
     if (sign === '雷') { crowd.react('duck'); this.ctx.cam.shake(0.05, 0.6); audio.sfx('drum', { pitch: -6 }); return; }
@@ -316,7 +317,8 @@ private async foxWedding(): Promise<void> { if (this.c.t.playing) return; this.g
   private async cards(): Promise<void> {
     const { kachi, frogs, heaven, t } = this.c, { ctx, g } = this;
     if (!g.is('gift')) {
-      audio.sfx('tray'); await kachi.play('drawer', { speed: 1.6 }); await this.hang(2, '雪', 'kachi'); void kachi.play('shiver'); await ctx.wait(1.5); g.confirm('雪', 'beam', { quiet: true }); g.sound('雪', 'crowd'); audio.sfx('sneeze', { pitch: -3 }); void kachi.play('surprise'); await ctx.wait(0.7); this.unhang(this.beam.indexOf('雪'));
+      audio.sfx('tray'); await kachi.play('drawer', { speed: 1.6 }); await this.hang(2, '雪', 'kachi'); void kachi.play('shiver'); await ctx.wait(1.5); g.sound('雪', 'crowd'); audio.sfx('sneeze', { pitch: -3 }); void kachi.play('surprise'); await ctx.wait(0.7);
+      { const i = this.beam.indexOf('雪'); if (i >= 0) { const q = t.cards.mid(i, v); this.unhang(i); void kachi.play('give'); if (!game.bag.has('雪')) g.take('雪', [q.x, q.y, q.z]); } } // what makes him sneeze he gives away: from now on the snow is hers
       await ctx.wait(0.4); await this.hang(2, '日', 'kachi'); audio.sfx('chime', { gain: 0.5 }); frogs.forEach((f) => f.settle('moon')); await ctx.tween(1.6, (k) => { heaven.sunbeam = k; }); await ctx.wait(1.4); frogs.forEach((f) => f.settle('sit'));
       // the last three cards are hers
       void kachi.play('begin'); kachi.settle('holdOut'); const taken = { yes: false }, at = (i: number): V3 => [AT.kachi[0] + 0.55 + i * 0.52, 1.5 + (i === 1 ? 0.14 : 0), AT.kachi[2] + 0.75];
@@ -547,7 +549,7 @@ private async foxWedding(): Promise<void> { if (this.c.t.playing) return; this.g
       // the puppet has red cheeks. And so has she
       await Promise.race([forward, ctx.wait(5)]); ctx.player.stop(); void ctx.player.turnTo(0.15); const p = ctx.player.pos; await ctx.cam.play({ ...SHOTS.her, look: [p.x - 0.35, p.y + 0.92, p.z - 0.2] }, 1.8); void her.play?.('bow'); await ctx.wait(0.5); void gain(ctx.reveal, 'cheeks', [ctx.player.pos.x, 1, ctx.player.pos.z], 1.4); audio.sfx('chime', { gain: 0.5 }); await ctx.wait(1.3); await g.tell('name.2'); this.react('aww', 1); g.mark('you');
     }
-    this.air.petals = this.beam.includes('花') ? 0.6 : 0; void this.mood(null, 4); t.set.fall.petals = this.beam.includes('花') ? 1 : 0; frogs.forEach((f) => f.settle('sit')); kachi.settle('stand'); this.step = 8;
+    this.air.petals = this.beam.includes('花') ? 0.6 : 0; void this.mood(null, 4); t.set.fall.petals = this.beam.includes('花') ? 1 : 0; frogs.forEach((f) => f.settle('sit')); kachi.settle('stand'); if (!this.g.knows('雪')) this.g.confirm('雪', 'beam', { quiet: true }); this.step = 8;
   }
   /** She may paint it. True while the blank card waits. */
   private blank = false;
@@ -621,7 +623,7 @@ private async foxWedding(): Promise<void> { if (this.c.t.playing) return; this.g
   /** Everything as it was when she closed the page. */
   restore(): void {
     const { ctx, g } = this, { t, heaven, frogs, kachi } = this.c, s = this.step, beam = store.get(`${ctx.id}.beam`), night = g.is('night'), moon = g.is('moon'), dark = s === 5;
-    if (g.is('gift')) for (const c of ['来', '朝', '夜']) if (!game.bag.has(c)) game.bag.add(c, game.placeId(ctx));                   // hers since Kachi held them out, whatever happened to the page
+    if (g.is('gift')) for (const c of ['来', '朝', '夜', '雪']) if (!game.bag.has(c)) game.bag.add(c, game.placeId(ctx));                   // hers since Kachi held them out, whatever happened to the page
     if (typeof beam === 'string') [...beam].forEach((c, i) => { if (c !== '_' && i < 3) { this.beam[i] = c; t.cards.hang(i, c, true); } });
     t.picture(this.list(), true); if (store.get(`${ctx.id}.stand`) === '来') t.cards.hang(STAND, '来', true);
     if (s === 2 && t.cards.char(STAND) === '来' && !g.is('cat')) void ctx.opened.then(() => ctx.until(() => this.hands)).then(() => { if (!g.is('cat')) void this.next(); }); // the page was closed while the cat was on its way

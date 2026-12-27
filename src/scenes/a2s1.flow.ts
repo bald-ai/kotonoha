@@ -147,7 +147,7 @@ export class Flow {
     this.far.push(s.sign({ id: 'stone.tsuki', text: '月', at: [AT.tsuki[0] - 0.02, this.land.moon(AT.tsuki[0], AT.tsuki[2]) + 1.50, AT.tsuki[2] + 0.48], size: 0.98, style: 'paint', color: '#efe6cf', where: 'river stone 月', notice: 60, when: () => this.after(3) }));
     this.far.push(s.sign({ id: 'up', text: '川上', at: [AT.up[0], AT.up[1] + 1.9, AT.up[2] + 0.62], size: 1.12, vertical: true, style: 'paint', color: '#efe6cf', where: 'river stone 川上', notice: 60, when: () => this.after(3) })); s.sign({ id: 'down', text: '川下', at: [AT.down[0] - 0.01, AT.down[1] + 0.86, AT.down[2] + 0.33], size: 0.56, vertical: true, style: 'paint', color: '#efe6cf', where: 'river stone 川下', notice: 90, when: () => this.after(3) });
     s.sign({ id: 'isle', text: '島', at: v3ish(ISLE.at), size: 0.6, drawn: false, touch: false, notice: 60, where: 'old stone on the island', when: () => this.after(3) && this.state < 8 });
-    this.ctx.interact({ id: 'isle', at: { pos: this.isleAt }, lift: 0, r: 0.75, remote: true, priority: 0.05, sign: '島', when: () => !this.busy && !this.trip && this.state >= 3 && this.state < 8, use: async () => { audio.sfx('tok'); this.g.confirm('島', 'old stone on the island', { quiet: true }); if (++this.knocks % 3 === 0) await this.knocksBack(); else void this.her.play('nod'); } });
+    this.ctx.interact({ id: 'isle', at: { pos: this.isleAt }, lift: 0, r: 0.75, remote: true, priority: 0.05, sign: '島', when: () => !this.busy && !this.trip && this.state >= 3 && this.state < 8, use: async () => { audio.sfx('tok'); this.g.confirm('島', 'old stone on the island', { at: [this.isleAt.x + 1.5, this.isleAt.y + 0.5, this.isleAt.z] }); if (++this.knocks % 3 === 0) await this.knocksBack(); else void this.her.play('nod'); } });
     const [cx, cy, cz] = AT.crank; for (const [id, c, h] of [['crank.up', '上', 1.33], ['crank.down', '下', 0.27]] as const) s.sign({ id, text: c, at: [cx, cy + h, cz + 0.150], size: 0.42, style: 'paint', color: '#efe6cf', where: 'stone with a lever' });
   }
 
@@ -187,6 +187,7 @@ export class Flow {
   }
   /** A tap while the ferry is on its way hurries Nagi; a tap on nothing puts the string back. */
   clicked(i: unknown): boolean {
+    if (this.atDoor) return true; // she knocks: that hurries nobody
     if (this.trip) { this.haste = 3; this.boat.haste = 3; audio.sfx('pole', { gain: 0.5 }); this.ctx.after(1.4, () => { this.haste = 1; this.boat.haste = 1; }); return true; }
     if (!i && (this.h.held || this.h.wants)) { this.h.release(); this.h.wants = null; } return false;
   }
@@ -479,10 +480,21 @@ export class Flow {
   private async logs(): Promise<void> {
     const { ctx, boat, nagi, crocs, door } = this; this.busy = true; this.passed = 6; if (!this.aboard) this.take();
     if (Math.hypot(boat.pos.x - WAY.wani[2][0], boat.pos.z - WAY.wani[2][1]) > 1) {
-      this.trip = true; void this.sail(WAY.wani, 2.0); this.frame('nest', 2.0); await this.rest(1.7); door.open = 1; audio.sfx('open'); await this.rest(0.45); door.peck = 4; void this.bird.say('n.pecker', { now: true }); await this.rest(1.7); this.frame('main', 1.8);
+      this.trip = true; void this.sail(WAY.wani, 2.0); this.frame('nest', 2.0); await this.rest(1.7); await this.knocking(); door.open = 1; audio.sfx('open'); await this.rest(0.45); door.peck = 4; void this.bird.say('n.pecker', { now: true }); await this.rest(1.7); this.frame('main', 1.8);
       crocs.awake = 0; crocs.up = 0.25; audio.sfx('bubble'); await this.rest(0.7); /* four logs come swimming, all by themselves. What they are stands on the board; nobody opens an eye before she has asked */ LOGS.bar.forEach(([x, z, yaw], i) => Object.assign(crocs.to[i], { x, z, yaw })); crocs.pace = 2.6; this.frame('wani', 2.6); await ctx.until(() => crocs.there && !boat.moving); this.trip = false;
     } else { crocs.awake = 0; crocs.up = 0.25; door.open = 1; }
     nagi.settle('ride'); await ctx.wait(0.3); this.h.speak; void this.say.say('n.wani', { now: true }); await ctx.wait(0.9); nagi.settle('hatdown'); this.busy = false;
+  }
+  /** Four lights hang at a small closed door, and she can read them all by now: ki, tsu, tsu, ki. The one whose turn it is blinks. Every touch (anywhere) is a knock: that light swings, its sound is heard, and at the
+   *  fourth somebody opens. Whoever does not touch anything is not kept waiting: he was at the door anyway. */
+  private atDoor = false;
+  private async knocking(): Promise<void> {
+    const { ctx, h } = this, b = h.boards.get('door')!, input = ctx.app.input; this.atDoor = true;
+    for (let i = 0; i < 4; i++) {
+      const n = input.presses; let left = i ? 3.4 : 2.8, blink = 0; await ctx.until(() => { if ((blink -= this.dt) <= 0) { blink = 0.8; h.blink(b, i); } return input.presses > n || (left -= this.dt) <= 0; });
+      if (input.presses === n) break; h.blink(b, i, true); audio.sfx('tok', { gain: 0.75, pitch: i === 0 || i === 3 ? 6 : 1, pan: -0.35 }); await ctx.wait(0.12);
+    }
+    this.atDoor = false; await ctx.wait(0.25);
   }
   /** One bow is enough. But whoever bows again gets a deeper one back, and nobody wants to be the first to stop: the fourth time there is nothing left of them but bubbles. */
   private bowing = false; private again = false;

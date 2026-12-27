@@ -507,13 +507,21 @@ export class Trailhead {
     for (const [i, c] of [...'一二三'].entries()) if (!g.knows(c)) { g.mark(`mile${i + 1}`); g.confirm(c, 'mile', { quiet: true }); } if (!g.knows('大')) g.confirm('大', 'small', { quiet: true }); // (skipped)
     g.take('大', at);
   }
-  /** She has passed three stones with one, two and three pebbles, and knows what is on them. Nobody has told her that she is right: the last three pebbles do, one hop for each. */
+  /** She has passed three stones with one, two and three pebbles, and knows what is on them. Nobody has told her that she is right: the last three pebbles do. The first one hops by itself, the next two
+   *  tremble and wait for her: one touch, one hop, one word. Whoever does not touch anything is not kept waiting for long. */
   private async count(): Promise<void> {
-    const { ctx, g } = this;
+    const { ctx, g } = this; let first = true;
     for (const [i, c] of [...'一二三'].entries()) {
-      if (g.knows(c)) continue; g.mark(`mile${i + 1}`); const m = this.p.three[i], y = m.position.y; audio.sfx('pebble', { pitch: i * 4 }); void ctx.tween(0.34, (k) => { m.position.y = y + Math.sin(k * Math.PI) * 0.34; m.rotation.y = k * 3 + i; }, (k) => k).then(() => { m.position.y = y; });
+      if (g.knows(c)) continue; const m = this.p.three[i]; if (!first) await this.touched(m, 2.4); first = false;
+      g.mark(`mile${i + 1}`); const y = m.position.y; audio.sfx('pebble', { pitch: i * 4 }); void ctx.tween(0.34, (k) => { m.position.y = y + Math.sin(k * Math.PI) * 0.34; m.rotation.y = k * 3 + i; }, (k) => k).then(() => { m.position.y = y; });
       g.confirm(c, 'mile', { at: [AT.mile3[0] + [-1.55, -0.05, 1.3][i], y + [1.35, -0.5, 1.35][i], AT.mile3[2] + 0.6] /* round him: he, his stone and the pebbles stay in view */ }); await ctx.wait(0.62);
     }
+  }
+  /** It trembles until she clicks (anywhere: her feet and her hands wait just now), or until `most` seconds are over. */
+  private async touched(m: Mesh, most: number): Promise<void> {
+    const { ctx } = this, x = m.position.x; let t = 0; const n = ctx.app.input.presses;
+    const off = ctx.onUpdate((dt) => { t += dt; m.position.x = x + 0.018 * Math.sin(t * 34) * Math.max(0, Math.sin(t * 5.2)); m.rotation.z = 0.16 * Math.sin(t * 27) * Math.max(0, Math.sin(t * 5.2)); });
+    await ctx.until(() => ctx.app.input.presses > n || t > most); off(); m.position.x = x; m.rotation.z = 0;
   }
 }
 const v = new Vector3();
