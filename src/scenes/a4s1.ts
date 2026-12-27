@@ -62,7 +62,7 @@ export default defineScene({
     const phone = (): void => { const a = ctx.app, x = a.height < 480 && a.width > 1.8 * a.height ? -3.0 : -0.2; if (MAIN.look[0] !== x) { MAIN.look = [x, 3.3, -0.4]; if (ctx.cam.shot === MAIN) void ctx.cam.play('main', 0.4); } };
     phone(); ctx.onUpdate(phone);
     stage(ctx, { signs: 60 }); // signs that will appear later are painted now, a few at a time
-    for (const _ of ink.atlas.warm('春夏秋冬椿榎楸柊林休椛木人花水氷今雪葉中石高はですもあるがになたねい。', 3)) { void _; await ctx.breathe(); }
+    for (const _ of ink.atlas.warm('春夏秋冬椿榎楸柊林森休椛橋喬木人花水氷今雪葉中石高はですもあるがになたねい。', 3)) { void _; await ctx.breathe(); }
     const sea = new Seasons(ctx), mats = new SeaMats(sea, ctx), beds = new Beds(ctx, mats);
     const kit = (seed: number): Kit => { const g = new SGeo(seed), s = new SStrokes(), n = new Nature(ctx, { seed, ground: land }); n.g = g; (n as unknown as { ink: SStrokes }).ink = s; return { g, s, n, c: new Cards() }; };
     const put = async (k: Kit, shadow = true) => { if (k.g.nv) beds.solid(k.g, { shadow }); await ctx.breathe(); beds.cards(k.c); await ctx.breathe(); beds.strokes(k.s); if (k.n.needle.n) k.n.needle.mesh(ctx); await ctx.breathe(); };
@@ -77,7 +77,7 @@ export default defineScene({
     const e = kit(5), faces = fittings(e); await ctx.breathe(); bed(e, rng(9)); await put(e);
     const f = kit(8); paintings(f); await ctx.breathe(); mist(f.g); icicles(f.g); await put(f, false);
     const r = rng(33), pick = <T,>(l: readonly T[]) => r.pick(l);
-    beds.drift(420, () => ({ at: [r.range(0, 31), r.range(0, 9.2), r.range(0, 21)], size0: r.range(0.75, 1.25) * 0.15, c: [pick(['#f7c3ce', '#fbdde1', '#f3a9bb']), pick(['#fff3b0', '#fffbe0']), pick(['#c93f24', '#e98734', '#f1b04a', '#a92c1c']), '#ffffff'], shape: ['oval', 'dab', 'maple', 'dab'], size: [0.52, 0.22, 0.95, 0.40] }));
+    beds.drift(420, () => ({ at: [r.range(0, 31), r.range(0, 9.2), r.range(0, 21)], size0: r.range(0.75, 1.25) * 0.15, c: [pick(['#f7c3ce', '#fbdde1', '#f3a9bb']), pick(['#fff3b0', '#fffbe0']), pick(['#c93f24', '#e98734', '#f1b04a', '#a92c1c']), '#ffffff'], shape: ['oval', 'dab', 'maple', 'dab'], size: [0.80, 0.22, 0.95, 0.40] }));
     birds(ctx, { from: [-26, 8.5, -24], to: [27, 11.5, -30], count: 7, seconds: 52, size: 0.42, spread: 1.1 });
     const panels = [0, 1, 2, 3].map((i) => { const g = new SGeo(6); panelFrame(g); const m = ctx.prop(g.bake(), { material: mats.solid.material, depth: mats.solid.depth }), p = panelAt(i); m.position.set(p.at[0], p.at[1], p.at[2]); m.rotation.y = p.yaw; return m; });
     await ctx.breathe();

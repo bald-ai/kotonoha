@@ -23,7 +23,7 @@ import type { Land } from './a4s1.land';
 import { apply, ice, present, seasonOf, seasonsOf, sentence, solved, start, TREES, ways, YEAR, type Garden, type Move, type PlaceId, type Sign } from './a4s1.model';
 import { plateOf } from './a4s1.plants';
 import { NONE, type SeaMats, type Seasons, type States } from './a4s1.season';
-import { FUSED, HALF, PAPER_INK, Plates, SUMI, Writing, type Block } from './a4s1.signs';
+import { FUSED, HALF, MORE, PAPER_INK, Plates, SUMI, Writing, type Block } from './a4s1.signs';
 import { GOLD } from './a4s1.sky';
 import { BOX, boxLid, FRUIT, PANEL, panelAt, persimmon, type Faces } from './a4s1.things';
 import { SGeo } from './a4s1.season';
@@ -97,7 +97,7 @@ export class Play {
     const { faces } = p, g = (this.g = stage(ctx));
     this.speed0 = ctx.player.speed;
     // ---- writing
-    const w = new Writing(ctx, 78);
+    const w = new Writing(ctx, 86);
     this.text = {
       writer: w.block({ ...faces.writer, w: faces.writer.w * 0.97 }, { room: 14, max: 0.70 }), board: w.block(faces.board, { room: 8, max: 0.40, color: PAPER_INK }), box: w.block(faces.box, { room: 9, max: 0.30, color: PAPER_INK }),
       lid: w.block({ at: P(0, 0, 0), normal: P(0, 0, 1), up: P(0, 1, 0), w: 0.5, h: 0.5 }, { room: 1, max: 0.5, color: SUMI, style: 'ink' }), tag: w.block(faces.tag, { room: 1, max: 0.64, color: SUMI, style: 'ink' }),
@@ -156,7 +156,7 @@ export class Play {
     ctx.interact({ id: 'vines', at: [AT.vines[0], LEDGE + 1.5, AT.vines[2] + 0.3], r: 1.0, stand: [AT.vines[0], LEDGE, AT.vines[2] + 0.85], priority: -0.2, when: () => this.at_ === 'N', not: () => (this.s.t.N ? null : { say: 'not.4-1.vines', why: 'later' }), use: () => this.climb() });
     ctx.interact({ id: 'screen', at: [AT.screen[0], TOP + 1.4, AT.screen[2] + 0.1], r: 1.7, stand: [AT.screen[0], AT.screen[2] + 0.62], priority: -0.3, when: () => this.at_ === 'T' && solved(this.s), not: () => (solved(this.s) ? null : { say: 'not.4-1.screen', why: 'later' }), use: () => this.leave() });
     ctx.onUpdate((dt) => this.update(dt));
-    ctx.on('scene:enter', () => this.storey());
+    ctx.on('scene:enter', () => this.storey()); ctx.on('leaf:near' as 'hand:changed', (e) => { this.nearLeaf = e.id; });
     ctx.own({ dispose: () => { this.wayOut?.(); ctx.player.speed = this.speed0; ctx.player.surface = 'ground'; } });
   }
   private readonly board: Mesh;
@@ -340,7 +340,17 @@ export class Play {
     game.bag.lay(w, null); void this.plates.bare(q); const f = foot(q); this.move({ do: 'take', from: q }, [f[0], f[1] + 1.4, f[2]], 0.15);
     await g.home(g.sheets.add({ at: [at[0] + 0.2, at[1] + 0.3, at[2] + 0.06], glyph: w, size: 0.5 }));
   }
-  /** Signs that are no season. 木 人 花 have something to say; everything else slides off. */
+  /** The leaf she looks at in the open fan. */
+  private nearLeaf: string | null = null;
+  /** Something is written on that plate for a moment. */
+  busy: Quarter | null = null;
+  /** What she has in her hand stands in gold beside every 木 it makes a real sign with (seasons, and 木 人 花 林 喬). She may try. */
+  private golden(dt: number): void {
+    const id = this.nearLeaf ?? game.held(), w = id ? game.bag.glyph(id) : '', fits = w !== '' && (w in MORE || YEAR.includes(w as Sign)), asked = (this.g as { asked?: Target | null }).asked; let fresh = false;
+    for (const q of QUARTERS) if (this.plates.gild(q, fits && !this.ended && this.busy !== q && !this.s.t[q] && this.reach(HOME[q]) && (!asked || asked.id === `ring:${q}`) ? w : '', this.ctx.time, dt)) { fresh = true; const a = plateAt(q); fx.gold([a[0] + HALF.w / 2, a[1], a[2] + 0.1], { n: 6, size: 0.7, floor: a[1] - 1, quiet: true }); }
+    if (fresh) { audio.sfx('rin', { gain: 0.35, pitch: 3 }); }
+  }
+  /** Signs that are no season. 木 人 花 林 喬 have something to say; everything else slides off. */
   other: (q: Quarter, w: string, sheet: Sheet) => Promise<void> = async (_q, _w, sheet) => { audio.sfx('slap'); await sheet.shudder(0.5); await this.g.home(sheet); };
   /** She has no season yet: the empty half knocks against the wood. */
   private async knock(q: Quarter): Promise<void> { const o = this.p.sea.uniforms.uGap.value, i = QUARTERS.indexOf(q), a = o[i]; audio.sfx('tok'); await this.ctx.tween(0.5, (k) => { o[i] = a + 0.6 * Math.sin(k * Math.PI * 3) * (1 - k); }, ease.linear); o[i] = a; }
@@ -559,7 +569,7 @@ export class Play {
     if (this.carrying) { const s = this.seed; s.position.set(p.pos.x + Math.sin(p.yaw) * 0.36, p.pos.y + 0.60 + Math.sin(c.time * 6) * 0.01 * p.gait, p.pos.z + Math.cos(p.yaw) * 0.36); s.rotation.set(0, p.yaw, 0); }
     if (this.crystalAt === 'rest') { const m = this.crystal, k = 1 + 0.10 * Math.sin(c.time * 2.4); m.scale.setScalar(k); m.rotation.z = 0.3 + c.time * 0.35; if (c.time > this.glint) { this.glint = c.time + 3.2; fx.sparkle([m.position.x + 0.12, m.position.y + 0.16, m.position.z + 0.12]); } }
     const f = y > TOP - 1 ? TOP : y > 1.7 && z < -4 ? LEDGE : 0; if (f !== this.floor && Math.abs(y - f) < 0.2) { this.floor = f; this.g.mark('floor', f); }
-    this.camera(dt, x, y, z);
+    this.camera(dt, x, y, z); this.golden(dt);
     for (let i = 0; i < 4; i++) { const m = this.p.panels[i].position, t = this.p.sea.at(PANELS[i], m.x, m.y + 1.5, m.z), a = t === 0 ? 1 : t === 1 ? 0.3 : 0; if (this.ink[i] !== a) { const d = a - this.ink[i]; this.ink[i] = Math.abs(d) < 0.02 ? a : this.ink[i] + d * Math.min(1, dt * 3); this.paper.setOpacity(this.panel[i], this.ink[i]); } }
     if (this.folded && z < AT.screen[2] - 0.9 && y > TOP - 1 && !this.ended) void this.leave();
     if (y > TOP - 0.3 && !this.up && !p.walking && solved(this.s) && !this.ended) { this.up = true; void this.ears.top?.(); }

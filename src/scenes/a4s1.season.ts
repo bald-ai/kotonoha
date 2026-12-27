@@ -193,7 +193,7 @@ float seaFlood(int s) { return s > 3 ? max(-gBand * uPpm, -900.) : min((gBand - 
 // earth: m = 0 grass .. 1 trodden earth, k = noise
 vec3 earthAt(int s, float m, float k, float k2) {
   vec3 a, b, e;
-  if (s == 0) { a = vec3(.62, .77, .50); b = vec3(.80, .86, .58); e = vec3(.93, .83, .70); }
+  if (s == 0) { a = vec3(.55, .76, .50); b = vec3(.76, .88, .60); e = vec3(.95, .84, .74); }
   else if (s == 1) { a = vec3(.30, .58, .42); b = vec3(.55, .73, .42); e = vec3(.87, .77, .57); }
   else if (s == 2) { a = vec3(.76, .55, .26); b = vec3(.90, .72, .36); e = vec3(.92, .77, .54); }
   else if (s == 3) { a = vec3(.84, .90, .97); b = vec3(.97, .98, 1.); e = vec3(.74, .82, .92); }

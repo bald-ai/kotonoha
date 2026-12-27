@@ -14,8 +14,8 @@ const BARK = '#5b4038', BARK2 = '#6e5145';
 /** Colours of a crown from its shaded foot to its lit top. */
 export const LEAF = {
   cherry: [['#e79bb0', '#f0b6c4', '#f7ccd5', '#fbe1e4', '#fdf0ee'], ['#2f7d5a', '#418d60', '#5aa06a', '#78b478', '#9ac98a'], ['#a63d20', '#c65229', '#dc6d30', '#ea8c3c', '#f4ae52'], null] as S4<Cols>,
-  maple: [['#a7c568', '#bcd37c', '#d2e096', '#e3ebb2'], ['#2c7a52', '#3f8f5e', '#62a769', '#88bd78'], ['#a8371e', '#ca4c26', '#de672c', '#ec8638', '#f5aa4a'], null] as S4<Cols>,
-  gold: [['#b7cf78', '#cbdc8e', '#dfe9ae'], ['#3f8a55', '#5b9f60', '#84b872'], ['#d58a26', '#e6a233', '#f0ba4a', '#f7d472', '#fbe6a0'], null] as S4<Cols>,
+  maple: [['#e58fa8', '#efabbd', '#f7c6d1', '#fcdfe3', '#fff1ef'], ['#2c7a52', '#3f8f5e', '#62a769', '#88bd78'], ['#a8371e', '#ca4c26', '#de672c', '#ec8638', '#f5aa4a'], null] as S4<Cols>,
+  gold: [['#eab4bf', '#f6d0d5', '#fce6e6', '#fff5f1', '#fffdf9'], ['#3f8a55', '#5b9f60', '#84b872'], ['#d58a26', '#e6a233', '#f0ba4a', '#f7d472', '#fbe6a0'], null] as S4<Cols>,
   plum: [['#f1dccf', '#f8ebe2', '#fdf6f0', '#fffdf9'], ['#4a9260', '#68a96e', '#8cbf80'], ['#d99a34', '#e8b24a', '#f3cb6c'], null] as S4<Cols>,
   bush: [['#c4506e', '#dd6f8a', '#ec93a6', '#f6bcc4'], ['#2a6d50', '#3d8458', '#5b9c66'], ['#8f3a28', '#b1522e', '#cc7038'], null] as S4<Cols>,
 };
@@ -119,14 +119,14 @@ export function seasonTree(k: Kit, at: V3, zone: 'S' | 'E' | 'W' | 'N', seed: nu
 // ---------------------------------------------------------------- the rest
 
 export async function scenery(k: Kit, breathe: () => Promise<void>): Promise<void> {
-  const B: S4<Shape> = ['blossom', 'dab', 'maple', 'dab'], M: S4<Shape> = ['dab', 'maple', 'maple', 'dab'];
+  const B: S4<Shape> = ['blossom', 'dab', 'maple', 'dab'], M: S4<Shape> = ['blossom', 'maple', 'maple', 'dab'];
   tree(k, P(14.3, land(14.3, 2.2), 2.2), { h: 5.8, cols: LEAF.cherry, shape: B, seed: 4, lean: -0.16, wide: 1.1, layers: 17, count: 58, zone: 'E', fallen: 70 });
   await breathe();
   tree(k, P(10.4, LEDGE, -6.3), { h: 4.3, cols: LEAF.cherry, shape: B, seed: 9, lean: 0.05, wide: 1.15, layers: 14, count: 52, zone: 'N', fallen: 30 });
   await breathe();
   tree(k, P(-6.0, LEDGE, -8.2), { h: 3.9, cols: LEAF.maple, shape: M, seed: 12, lean: 0.10, wide: 1.2, layers: 13, count: 54, zone: 'N', fallen: 40 });
   await breathe();
-  tree(k, P(-13.5, land(-13.5, -1.2), -1.2), { h: 4.3, cols: LEAF.gold, shape: ['dab', 'dab', 'ginkgo', 'dab'], seed: 15, lean: -0.08, wide: 0.85, layers: 12, count: 50, zone: 'W', fallen: 60, leaf: 0.030 });
+  tree(k, P(-13.5, land(-13.5, -1.2), -1.2), { h: 4.3, cols: LEAF.gold, shape: ['blossom', 'dab', 'ginkgo', 'dab'], seed: 15, lean: -0.08, wide: 0.85, layers: 12, count: 50, zone: 'W', fallen: 60, leaf: 0.030 });
 }
 
 /** The old plum on the islet: white in spring, and in winter one single blossom (that one is a leaf she can take, drawn by the puzzle). */
@@ -180,6 +180,8 @@ function bush(k: Kit, r: Rng, at: V3, q: number): void {
 export function floating(k: Kit): void {
   const { c, g } = k, r = rng(17), wet = (x: number, z: number) => !inPond(x, z) || shore(x, z) > -0.25 || isle(x, z) < 1.15 || z > 10;
   for (const [x, z] of scatter(outline(-11.5, -5, 5, 10), 150, 0.28, r, (x, z) => wet(x, z) || noise2(x * 0.42, z * 0.6, 4) < -0.05)) c.add(P(x, WATER + 0.02, z), r.range(0.05, 0.085), { c: [r.pick(['#f7c3ce', '#fbdde1', '#fff1f0']), null, null, null], shape: 'oval', flat: 1, normal: P(0, 1, 0.1), rot: r() * TAU, sway: 0, zone: 'S', wait: 0.3 + r() * 0.6, kind: 'matte' });
+  // 花筏: what the wind has blown together lies along the shores like rafts
+  for (const [x, z] of scatter(outline(-11.5, -5, 5, 10), 620, 0.14, r, (x, z) => wet(x, z) || noise2(x * 0.55 + 7, z * 0.8, 6) < 0.06 + 0.30 * smoothstep(-0.7, -2.2, shore(x, z)))) c.add(P(x, WATER + 0.022, z), r.range(0.07, 0.12), { c: [r.pick(['#f4afc0', '#f9cdd6', '#fde5e8', '#fff5f3']), null, null, null], shape: 'oval', flat: 1, normal: P(0, 1, 0.1), rot: r() * TAU, sway: 0, zone: 'S', wait: 0.2 + r() * 0.6, kind: 'matte' });
   for (const [x, z] of scatter(outline(-11.5, -5, 5, 10), 1000, 0.15, r, (x, z) => wet(x, z) || noise2(x * 0.42, z * 0.62, 8) < -0.10 - smoothstep(-0.4, -1.8, shore(x, z)) * -0.24)) c.add(P(x, WATER + 0.025, z), r.range(0.11, 0.17), { c: [null, null, r.pick(['#a92c1c', '#c93f24', '#dd5f2b', '#e98734', '#f1b04a', '#d8742e']), null], shape: r.chance(0.7) ? 'maple' : 'ginkgo', flat: 1, normal: P(0, 1, 0.1), rot: r() * TAU, sway: 0, zone: 'S', wait: r() * 0.5, kind: 'matte' });
   // lotus: round leaves on the water, a few held up, pink flowers
   const pads = scatter(outline(-8.8, -4.4, 4.8, 6.4), 40, 0.70, r, (x, z) => wet(x, z) || shore(x, z) < -2.7 || (x > -5.4 && x < 3.6 && z > 1.9));

@@ -148,7 +148,7 @@ const POND_SURFACE = /* glsl */ `
   float dS = vCol.r * 3.2, inkIt = 0.; N = vec3(0., 1., 0.); ao = 1.;
   vec4 w1 = texture(uNoise, W.xz * vec2(.052, .15) + vec2(uTime * .005, uTime * .003)), w2 = texture(uNoise, W.xz * vec2(.21, .52) - vec2(uTime * .008, 0.));
   vec3 deep, pale, lit;
-  if (sea == 0) { deep = vec3(.36, .62, .74); pale = vec3(.72, .87, .84); lit = vec3(.99, .95, .95); }
+  if (sea == 0) { deep = vec3(.36, .62, .74); pale = vec3(.72, .87, .84); lit = vec3(1., .86, .89); }
   else if (sea == 1) { deep = vec3(.10, .42, .58); pale = vec3(.36, .70, .66); lit = vec3(.80, .94, .97); }
   else if (sea == 2) { deep = vec3(.20, .36, .58); pale = vec3(.52, .62, .66); lit = vec3(1., .86, .64); }
   else if (sea == 3) { deep = vec3(.10, .16, .33); pale = vec3(.34, .46, .64); lit = vec3(.72, .82, .95); }

@@ -69,6 +69,9 @@ export class Writing {
 // ---------------------------------------------------------------- the plates on the trees
 
 export const FUSED: Readonly<Record<Sign, string>> = { 春: '椿', 夏: '榎', 秋: '楸', 冬: '柊' };
+/** 木 and one more leaf from her bag that is no season: these are real signs, too. Nobody asks for them; the empty half shows them in gold while she has such a leaf in her hand. */
+export const MORE: Readonly<Record<string, string>> = { 木: '林', 林: '森', 人: '休', 花: '椛', 喬: '橋' };
+const GOLDEN: RGB = [0.95, 0.62, 0.05], EDGE: RGB = [0.36, 0.17, 0.02];
 /** Half a plate: width, height, and how far the halves stand apart while one of them is empty. */
 export const HALF = { w: 0.50, h: 0.88, gap: 0.10 } as const;
 
@@ -76,13 +79,21 @@ export class Plates {
   private readonly run = [0, 0, 0, 0];
   private readonly wood: number[] = [];
   private readonly both: number[] = [];
+  private readonly gold: number[] = []; /** dark under the gold, or it would be lost on white paper */ private readonly edge: number[] = []; private readonly gilt = ['', '', '', '']; private readonly shine = [0, 0, 0, 0];
   /** `open` = the uniform the halves are drawn with: 1 = apart, 0 = together. */
   constructor(private readonly w: Writing, private readonly at: readonly V3[], private readonly open: { value: Float32Array }) {
-    for (const p of at) { this.wood.push(w.g.add('木', { position: p, size: HALF.w * 0.92, style: 'ink', color: [...SUMI] })); this.both.push(w.g.add('柊', { position: p, size: HALF.w * 1.78, style: 'ink', color: [...SUMI], opacity: 0 })); }
+    for (const p of at) { this.wood.push(w.g.add('木', { position: p, size: HALF.w * 0.92, style: 'ink', color: [...SUMI] })); this.both.push(w.g.add('柊', { position: p, size: HALF.w * 1.78, style: 'ink', color: [...SUMI], opacity: 0 })); this.edge.push(w.g.add('冬', { position: p, size: HALF.w, style: 'ink', color: [...EDGE], opacity: 0 })); this.gold.push(w.g.add('冬', { position: p, size: HALF.w, style: 'paint', color: [...GOLDEN], opacity: 0 })); }
     this.halves();
   }
-  private halves(): void { for (let i = 0; i < 4; i++) { const p = this.at[i]; this.w.g.place(this.wood[i], [p[0] - HALF.w / 2 - HALF.gap * this.open.value[i], p[1], p[2]], undefined, HALF.w * 0.92); } }
+  private halves(): void { for (let i = 0; i < 4; i++) { const p = this.at[i]; this.w.g.place(this.wood[i], [p[0] - HALF.w / 2 - HALF.gap * this.open.value[i], p[1], p[2]], undefined, HALF.w * 0.92); const x = p[0] + HALF.w / 2 + HALF.gap * this.open.value[i]; this.w.g.place(this.edge[i], [x + 0.014, p[1] - 0.014, p[2] + 0.004], undefined, HALF.w); this.w.g.place(this.gold[i], [x, p[1], p[2] + 0.008], undefined, HALF.w); } }
   private async slide(i: number, to: number, sec: number): Promise<void> { const o = this.open.value, a = o[i], me = this.run[i]; await this.w.ctx.tween(sec, (k) => { if (me === this.run[i]) { o[i] = a + (to - a) * k; this.halves(); } }, to < a ? ease.in : ease.out); }
+  /** What the empty half would be with the leaf she has in her hand: gold, and it breathes. '' = nothing. True when a new sign appears. */
+  gild(q: Quarter, w: string, t: number, dt: number): boolean {
+    const i = QUARTERS.indexOf(q), g = this.w.g, k = this.shine[i], to = w && w === this.gilt[i] ? 1 : 0; let fresh = false;
+    if (k <= 0 && w && w !== this.gilt[i]) { this.gilt[i] = w; for (const n of [this.gold[i], this.edge[i]]) { g.setChar(n, w); g.setProgress(n, 1); } fresh = true; }
+    if (k === 0 && to === 0) return fresh;
+    const n = to > k ? Math.min(1, k + dt * 4) : Math.max(0, k - dt * 5); this.shine[i] = n; if (n === 0) this.gilt[i] = ''; g.setOpacity(this.gold[i], n * (0.88 + 0.12 * Math.sin(t * 3.2 + i))); g.setOpacity(this.edge[i], n * 0.8); return fresh;
+  }
   /** The state of a tree after a reload. */
   set(q: Quarter, s: Sign | ''): void { const i = QUARTERS.indexOf(q), g = this.w.g; this.run[i]++; this.open.value[i] = s ? 0 : 1; if (s) g.setChar(this.both[i], FUSED[s]); g.setOpacity(this.wood[i], s ? 0 : 1); g.setOpacity(this.both[i], s ? 1 : 0); this.halves(); }
   /** Clack: the halves run together and the ink of 木 and 冬 becomes 柊. */

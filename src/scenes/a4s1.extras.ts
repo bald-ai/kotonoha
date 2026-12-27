@@ -1,5 +1,5 @@
 /**
- * Small things that nobody needs: other signs on the tree (林 休 椛), wet feet, a snowman who remembers, and the last quiet minute in front of
+ * Small things that nobody needs: other signs on the tree (林 森 休 椛 橋), wet feet, a snowman who remembers, and the last quiet minute in front of
  * the open screen. None of them touches the puzzle.
  */
 import { Vector3, type InstancedMesh, type Mesh } from 'three';
@@ -14,6 +14,8 @@ import { Geo, lerp, rng, TAU, type V3 } from '../kit/geo';
 import { AT, TOP, WATER, inPond, isle, land, shore, type Quarter } from './a4s1.data';
 import type { GardenerLife } from './a4s1.life';
 import { foot, type Play } from './a4s1.play';
+import { MORE } from './a4s1.signs';
+import { archBridge } from '../kit/arch';
 
 const P = (x: number, y: number, z: number): V3 => [x, y, z];
 
@@ -24,15 +26,25 @@ export function otherLeaves(ctx: SceneCtx, play: Play, stone: GardenerLife): voi
   // 林: a second tree, small, bare and very sudden
   const t = new Geo(4); t.group(() => { t.tube([P(0, -0.1, 0), P(0.05, 0.6, 0), P(-0.03, 1.3, 0), P(0.02, 1.85, 0)], (k) => 0.12 - 0.06 * k, { sides: 7, kind: 'wood', color: '#6e5145', word: 63 }); for (let i = 0; i < 7; i++) { const a = (i / 7) * TAU, y = 1.05 + 0.12 * i, l = 0.95 - i * 0.07; t.tube([P(0, y, 0), P(Math.cos(a) * l * 0.5, y + 0.28, Math.sin(a) * l * 0.3), P(Math.cos(a) * l, y + 0.75, Math.sin(a) * l * 0.5)], (k) => 0.045 - 0.035 * k, { sides: 5, kind: 'wood', color: '#6e5145', word: 63 }); } }, { oneId: true });
   const twin = ctx.prop(t, { shadow: false }); twin.visible = false;
+  const twin2 = ctx.prop(twin.geometry, { shadow: false }); twin2.visible = false; twin2.rotation.y = 2.1;
+  // 橋: a bridge, as big as the leaf that made it. There is a pond here and no way over it, and this one is just wide enough for a fox
+  const br = new Geo(9); archBridge(br, { span: 3.5, width: 1.15, rise: 0.82, legs: 0, word: 63 }); const bridge = ctx.prop(br, { shadow: false }); bridge.visible = false;
   let busy = false;
+  const pop = async (m: Mesh, x: number, y: number, z: number, hold: number, size = 1): Promise<void> => { m.position.set(x, y, z); m.visible = true; m.scale.setScalar(0.01); audio.sfx('boing'); await ctx.tween(0.5, (k) => m.scale.setScalar(Math.max(0.01, size * k)), ease.back); await ctx.wait(hold); await ctx.tween(0.35, (k) => m.scale.setScalar(size * (1 - k * 0.99)), ease.in); m.visible = false; fx.puff([x, y + 0.7 * size, z]); };
   play.other = async (q: Quarter, w: string, sheet: Sheet) => {
-    const f = foot(q), slot = play.s.t[q], back = async () => { audio.sfx('slap'); await sheet.shudder(0.5); await g.home(sheet); };
-    if (busy || slot || !'木人花'.includes(w) || !(await play.near(q))) { await back(); return; }
-    busy = true; sheet.free(); audio.sfx('hang'); const made = w === '木' ? '林' : w === '人' ? '休' : '椛', shown = play.plates.show(q, w, made, 3.6); g.saw(made, 'tree'); audio.cue('secret');
-    if (w === '木') { twin.position.set(f[0] + (q === 'E' ? -1.7 : 1.7), f[1], f[2] + 0.15); twin.visible = true; twin.scale.setScalar(0.01); audio.sfx('boing'); await ctx.tween(0.5, (k) => twin.scale.setScalar(Math.max(0.01, k)), ease.back); await ctx.wait(2.6); await ctx.tween(0.35, (k) => twin.scale.setScalar(1 - k * 0.99), ease.in); twin.visible = false; fx.puff([twin.position.x, f[1] + 0.9, f[2]]); }
-    else if (w === '人') { await stone.nap(P(f[0] + 0.55, f[1], f[2] + 0.55), q); }
+    const f = foot(q), slot = play.s.t[q], side = q === 'E' ? -1 : 1, back = async () => { audio.sfx('slap'); await sheet.shudder(0.5); await g.home(sheet); };
+    if (busy || slot || !(w in MORE) || !(await play.near(q))) { await back(); return; }
+    busy = true; play.busy = q; sheet.free(); audio.sfx('hang'); const made = MORE[w], shown = play.plates.show(q, w, made, 3.6); g.saw(made, 'tree'); audio.cue('secret');
+    if (w === '木') await pop(twin, f[0] + side * 1.7, f[1], f[2] + 0.15, 2.6);
+    else if (w === '林') { ctx.after(0.28, () => { void pop(twin2, f[0] + side * 2.9, f[1], f[2] - 0.35, 2.4); }); await pop(twin, f[0] + side * 1.6, f[1], f[2] + 0.2, 2.6); }
+    else if (w === '人') { if (play.s.awake && (q === 'S' || q === 'E')) await stone.nap(P(f[0] + 0.55, f[1], f[2] + 0.55), q); else { await Promise.race([g.fox.sit([f[0] + 0.62, f[2] + 0.62], { pose: 'sleep', speed: 4 }), ctx.wait(3)]); audio.sfx('snore', { pitch: 9, gain: 0.4 }); await ctx.wait(2.6); g.fox.follow(); } }
+    else if (w === '喬') {
+      const x = f[0] + side * 2.1, z = f[2] + 0.55, b = g.fox.body, shows = pop(bridge, x, f[1], z, 4.0, 0.56); await ctx.wait(0.35); await Promise.race([g.fox.sit([x - side * 1.25, z], { pose: 'stand', look: [x, z], speed: 4.6 }), ctx.wait(2.2)]);
+      const x0 = b.pos.x, z0 = b.pos.z; if (bridge.visible && Math.hypot(x0 - x, z0 - z) < 1.8) { b.yaw = Math.atan2(side, 0); audio.sfx('foxhop'); await ctx.tween(1.25, (k) => { b.pos.x = lerp(x0, x + side * 1.25, k); b.pos.z = lerp(z0, z, Math.min(1, k * 3)); b.air = 0.46 * Math.sin(k * Math.PI); b.walked += 0.03; b.gait = 0.6; }, ease.linear); b.air = 0; b.gait = 0; void g.fox.do('proud'); }
+      await shows; g.fox.follow();
+    }
     else for (let i = 0; i < 4; i++) ctx.after(i * 0.4, () => fx.leaves([f[0] + r.range(-0.8, 0.8), f[1] + r.range(2.3, 3.2), f[2] + 0.4], { size: 1.3, n: 9, floor: f[1], quiet: i > 0 }));
-    await shown; busy = false;
+    await shown; busy = false; play.busy = null;
   };
 }
 
