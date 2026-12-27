@@ -23,7 +23,7 @@ export const EDGE: readonly V2[] = [[-15, -3.2], [-10, -4.6], [-5, -5.1], [-1, -
 export const FLOOR: readonly V2[] = [[-9.2, -3.0], [-5, -4.7], [-1, -4.0], [3.0, -3.2], [4.9, -1.4], [5.35, 0.7], [4.8, 2.9], [5.9, 5.4], [6.5, 7.6], [6.4, 9.6], [-5.0, 9.6], [-7.4, 5.6], [-9.2, 2.6]];
 export const TILL = { at: [0.1, 0, 8.0] as V3, w: 3.5, r: 0.5, cy: 0.86, cz: 0.12, stem: -0.76, tail: 0.88, who: -2.86, size: 0.36, step: Math.PI / 4 } as const;
 /** … and where it stands when everybody is here: small, on the ground before the table. x3: with the third wheel. */
-export const NEAR = { x: -1.30, x3: -0.30, z: 4.2, k: 0.46 } as const;
+export const NEAR = { x: -1.00, x3: -0.02, z: 4.2, k: 0.46 } as const;
 /** On a tall screen there is much ground under the table: it comes nearer to the eye, so that its signs are large enough for a finger. */
 export const NEAR_TALL = { x: 0.62, x3: 1.12, z: 6.8, k: 0.46 } as const;
 /** She stands here when she turns the wheels: beside the crank. */
@@ -68,10 +68,11 @@ export const SHOTS = {
   /** Everything: the house, the long table, the stones on the slope. */
   main: from(1.5, 4.2, 32, { tall: tall(-1.5, 3, 25) }),
   house: from(-6.6, 5.0, 28.5, { tall: tall(-5, 4, 25) }),
-  gap: from(13, 4.6, 31, { tall: tall(13, 4, 35) }),
+  /** (the wheels stand to the right of her bag, the spring is still in the picture) */
+  gap: from(11.5, 4.6, 33, { tall: tall(13, 4, 35) }),
   /** On the other side, at the spring. */
   spring: from(27, 4.6, 21.5, { tall: tall(33, 4, 26) }),
-  path: from(9, 5.2, 28, { tall: tall(7, 4, 24) }),
+  path: from(8.2, 5.2, 28, { tall: tall(7, 4, 24) }),
   table: from(-0.4, 5.4, 27.5, { tall: tall(-5, 4, 35) }),
   /** Out there. Nobody can see the table from here. */
   way: from(15.4, -0.55, 13, { parallax: 0.5, tall: tall(14.5, -1, 10) }),
