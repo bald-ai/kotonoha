@@ -46,7 +46,7 @@ const T = (frame: V2, look?: V3) => ({ frame, ...(look ? { look } : {}) });
 export const shots: { main: Shot } & Record<string, Shot> = {
   /** The whole room. */
   main: { look: [0, 5.95, -1], yaw: 0, pitch: 4, fov: 18, frame: [24.2, 13.6], parallax: 0.6, tall: T([13, 21], [0, 6.05, -1]) },
-  out: { look: [-35.85, 2.45, -0.4], yaw: 3, pitch: 9.5, fov: 20, frame: [14.8, 8.33], tall: T([8.6, 13], [-34.9, 2.3, -0.4]) },
+  out: { look: [-36.0, 1.78, -0.4], yaw: 3, pitch: 9.5, fov: 20, frame: [13.5, 7.6], tall: T([8.6, 13], [-34.9, 2.3, -0.4]) },
   door: { look: [-33.9, 1.25, -0.6], yaw: 3, pitch: 14, fov: 20, frame: [8.4, 4.73], tall: T([5.6, 8.4]) },
   bench: { look: [-36.6, 1.0, 0.1], yaw: 6, pitch: 15, fov: 20, frame: [6.2, 3.5], tall: T([4.4, 6.6]) },
   /** On the ground: the stove, the desk, the ladder. */
@@ -76,7 +76,7 @@ export const shots: { main: Shot } & Record<string, Shot> = {
   counter: { look: [5.35, 2.3, -1.6], yaw: 0, pitch: 4, fov: 18, frame: [10.6, 5.96], parallax: 0.6, tall: T([6, 9]) },
 };
 export const spawns = {
-  gate: { at: [-41.2, 0, 1.2] as V3, yaw: 95 }, inside: { at: P.enter, yaw: 95 }, left: { at: [-4.4, G1, -1.7] as V3, yaw: 90 }, right: { at: [4.6, G1, -1.7] as V3, yaw: -90 },
+  gate: { at: [-40.9, 0, 1.2] as V3, yaw: 95 }, inside: { at: P.enter, yaw: 95 }, left: { at: [-4.4, G1, -1.7] as V3, yaw: 90 }, right: { at: [4.6, G1, -1.7] as V3, yaw: -90 },
   roof: { at: [0.5, LEDGE, P.ledgeZ] as V3, yaw: 0 }, middle: { at: [0.9, 0, 0.9] as V3, yaw: 0 }, counter: { at: [6.9, 0, 0.2] as V3, yaw: 180 },
 };
 
