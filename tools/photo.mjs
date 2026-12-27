@@ -19,6 +19,7 @@
 //   _kit_sheet --id sheet     a test scene whose file has another name than the scene
 //   --eval "js"  runs before the picture: app, ctx, game, step   --film 9 --each "js"  runs before every picture of a film (also b = the hand, i)      --thumb  adds the 240 px stamp      --root dir  another worktree
 //   --steady  loading takes no frames at all (to compare two versions of the engine: every clock in the place shows the same time)
+//   --papers  draws the paper of the interface (labels, bubbles, the narrator) where it would lie; --papers was: where the old rule put it
 //   --clock   lets the game see the real clock while it loads (pictures of the same sources may then differ a little)
 // Be kind to the machine: it runs with low priority and paints with one thread; ask for small pictures.
 import fs from 'node:fs';
@@ -34,7 +35,7 @@ if (!process.env.KOTONOHA_PHOTO) {
     { stdio: 'inherit', env: { ...process.env, KOTONOHA_PHOTO: '1', KOTONOHA_QUEUE: '/tmp/kotonoha.photo.queue', KOTONOHA_SLOTS: '/tmp/kotonoha.photo.slot' } });
   process.exit(r.status ?? 1);
 }
-process.env.LP_NUM_THREADS ??= '1'; try { os.setPriority(10); } catch { /* fine */ }
+if (process.argv.includes('--papers')) process.env.KOTONOHA_PAPERS ??= '/dev/null'; process.env.LP_NUM_THREADS ??= '1'; try { os.setPriority(10); } catch { /* fine */ }
 const here = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), argv = process.argv.slice(2), o = {}, rest = [];
 for (let i = 0; i < argv.length; i++) if (argv[i].startsWith('--')) { const k = argv[i].slice(2); o[k] = argv[i + 1] !== undefined && !argv[i + 1].startsWith('--') ? argv[++i] : true; } else rest.push(argv[i]);
 const id = rest[0] ?? o.scene, root = typeof o.root === 'string' ? path.resolve(o.root) : here, tools = createRequire('/opt/npm-tools/node_modules/'), sharp = tools('sharp'), { createCanvas, Path2D } = tools('@napi-rs/canvas'), t0 = performance.now();
@@ -68,7 +69,14 @@ const built = clock(), step = (s) => app.step(s, { dt: 1 / 30, draw: !!o.count }
 const point = (x, y) => ({ clientX: x, clientY: y, pointerId: 1, pointerType: 'mouse', button: 0 }), key = (type, k) => at.fire(at.window, type, { code: CODE[k] ?? k, key: k === 'Space' ? ' ' : k, repeat: false, ctrlKey: false, metaKey: false, altKey: false });
 const snap = async (name) => { app.draw(); if (app.pipe.lean.calls > 80 || app.pipe.lean.tris > 300000) app.draw(); /* the first frame may have drawn the shadow map again */ const { gl } = at.canvas, e = gl.getError(); if (e) problems.push(`GL error 0x${e.toString(16)} at ${name}`); const shot = { name, calls: app.pipe.lean.calls, tris: app.pipe.lean.tris, ...gl.picture() };
   if (typeof o.dir === 'string' && shots.length > 12) { fs.mkdirSync(o.dir, { recursive: true }); await sharp(shot.data, { raw: { width: shot.width, height: shot.height, channels: 3 } }).png().toFile(fileOf(shots.length, name)); shot.width = 320; shot.height = Math.round((320 * H) / W); shot.data = await sharp(fileOf(shots.length, name)).resize(shot.width, shot.height).removeAlpha().raw().toBuffer(); shot.kept = true; }   // a long film: every picture goes to the disk at once, the sheet gets a small one
-  shots.push(shot); };
+  if (o.papers && hands.papers) paint(shot); shots.push(shot); };
+// --papers: the sheets of the interface, by its own rule (test/_papers.ts); plain boxes of the right size with the right words
+const paint = (shot) => {
+  const c = createCanvas(shot.width, shot.height), g = c.getContext('2d'), im = g.createImageData(shot.width, shot.height), k = shot.width / app.width, P = hands.papers; for (let i = 0, j = 0; i < shot.data.length; i += 3, j += 4) { im.data[j] = shot.data[i]; im.data[j + 1] = shot.data[i + 1]; im.data[j + 2] = shot.data[i + 2]; im.data[j + 3] = 255; } g.putImageData(im, 0, 0);
+  for (const s of P.all) { if (s.pin?.hidden) continue; const q = o.papers === 'was' ? P.was(s) : P.rect(s), x = q.x * k, y = q.y * k, w = q.w * k, h = q.h * k, em = (h / (s.big && s.text ? 2.1 : 1)) * 0.62; g.fillStyle = s.kind === 'say' ? '#2f6a78' : '#f6eedb'; g.strokeStyle = '#3a3026'; g.fillRect(x, y, w, h); g.strokeRect(x, y, w, h); g.fillStyle = s.kind === 'say' ? '#fff' : '#2a241e'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (s.big) { g.font = `${Math.min(em * 1.3, (w * 0.86) / Math.max(1, [...s.big].length))}px Klee, 'Noto Sans CJK JP', sans-serif`; g.fillText(s.big, x + w / 2, y + (s.text ? h * 0.36 : h / 2)); } if (s.text) { g.font = `${Math.min(em * 0.72, 15 * k * (shot.height / 720 > 0.7 ? 1 : 1.1))}px serif`; g.fillText(s.text, x + w / 2, y + (s.big ? h * 0.8 : h / 2), w * 0.94); } }
+  const d = g.getImageData(0, 0, shot.width, shot.height).data; for (let i = 0, j = 0; i < shot.data.length; i += 3, j += 4) { shot.data[i] = d[j]; shot.data[i + 1] = d[j + 1]; shot.data[i + 2] = d[j + 2]; }
+};
 const fileOf = (i, name) => path.join(o.dir, `${String(i).padStart(3, '0')}-${name.replace(/[^\p{L}\p{N}]+/gu, '_').slice(0, 40)}.png`);
 const b = { size: [W, H], clicks: 0, problems: () => problems.concat(hands.problems), st: async () => JSON.parse(JSON.stringify(app.state())), step, top: async (x, y) => ({ id: app.ctx.items.pick(x, y, app.cam, false)?.id ?? (app.someone(x, y) ? 'somebody' : null), dom: null }), key: async (k, how) => { if (how !== 'up') key('keydown', k); if (how !== 'down') key('keyup', k); },
   move: async (x, y) => at.fire(at.canvas, 'pointermove', point(x, y)), tap: async (x, y) => { const p = point(x, y); for (const t of ['pointermove', 'pointerdown', 'pointerup']) at.fire(at.canvas, t, p); }, dom: async (k, wait = 8) => { for (let t = 0; t < wait; t += 0.1) { if (await hands.press(k)) return; await step(0.1); } throw new Error(`no button "${k}": ${hands.buttons().join(' ')}`); },

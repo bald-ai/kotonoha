@@ -5,7 +5,7 @@
 import type { Anchor, HoverCard, Nudge, ReadCard, SignView, WordLabel } from '../game/ports';
 import { str } from '../game/strings';
 import { inkGlyph } from './brush';
-import { readingTime, sheetTall, type Desk } from './desk';
+import { readingTime, type Desk } from './desk';
 import { asked, curly, el, ja, leave, rem, sentencesOf, svg, verse, words } from './dom';
 import type { Pin } from './pins';
 import { verticalForm } from '../lang/kana';
@@ -73,10 +73,10 @@ export class Teller {
         for (const p of parts) { if (typeof p === 'string') { if (!p) continue; if (/^\s+$/.test(p)) { one.append(' '); continue; } const s = el('span', 'w', p); s.style.setProperty('--i', String(i++)); one.append(s); } else { const c = p.cloneNode(true) as HTMLElement; c.classList.add('w'); c.style.setProperty('--i', String(i++)); one.append(c); } }
       }
     }
-    strip.append(t); (o.high ? this.high : this.line).append(strip); snug(strip, t); d.show(strip); const side = o.high ? 'high' : 'line'; d.reserve(side, Math.max(3.4, strip.offsetHeight / rem()));
+    strip.append(t); (o.high ? this.high : this.line).append(strip); snug(strip, t); d.show(strip); d.lined(true); const free = d.pins.loose(strip);
     return new Promise((done) => {
       let over = false;
-      const end = () => { if (over) return; over = true; cancel(); if (this.stop === end) { this.stop = null; if (side === 'high' || !this.held) d.reserve(side, 0); if (this.waiting) d.after(0.6, () => { if (this.waiting && !this.stop) this.nudge(this.waiting); }); } strip.classList.remove('on'); leave(strip, 'out', 700); done(); };
+      const end = () => { if (over) return; over = true; cancel(); free(); if (this.stop === end) { this.stop = null; if (!this.held) d.lined(false); if (this.waiting) d.after(0.6, () => { if (this.waiting && !this.stop) this.nudge(this.waiting); }); } strip.classList.remove('on'); leave(strip, 'out', 700); done(); };
       const cancel = d.after(o.hold ?? readingTime(text), end);
       this.stop = end;
     });
@@ -85,17 +85,17 @@ export class Teller {
 
   // ───────────────────────── nudges
   private nudged: HTMLElement | null = null;
-  private nudgePin: Pin | null = null;
+  private nudgePin: Pin | null = null; private nudgeFree: (() => void) | null = null;
   /** What the hint says, and one that waits until the narrator has finished. */ private shown: Nudge | null = null; private waiting: Nudge | null = null;
   nudge(n: Nudge | null): void {
-    if (this.nudged) { this.nudged.classList.remove('on'); leave(this.nudged, 'out', 500); if (this.nudgePin) this.desk.pins.free(this.nudgePin); this.nudged = this.nudgePin = null; }
+    if (this.nudged) { this.nudged.classList.remove('on'); leave(this.nudged, 'out', 500); if (this.nudgePin) this.desk.pins.free(this.nudgePin); this.nudgeFree?.(); this.nudged = this.nudgePin = this.nudgeFree = null; }
     this.waiting = null; this.shown = n; if (!n) return; if (!n.at && this.stop) { this.shown = null; this.waiting = n; return; }
     // With a finger nobody clicks, and there are no keys. The story has words for that.
     const finger = this.desk.stage.input.touch || (typeof matchMedia !== 'undefined' && matchMedia('(hover: none)').matches); if (finger && n.draw === 'keys') return;
     const text = finger && n.text === str('nud.walk') ? str('nud.walk.touch') : n.text, draw = finger && n.draw === 'click' ? 'hold' : n.draw;
     const e = el('div', 'nudge paper s', el('i', 'shade')); if (draw) e.append(picture(draw)); e.append(verse(text, 'nudge-text'));
     this.nudged = e;
-    if (n.at) this.nudgePin = this.desk.pins.add(e, n.at, { about: 0.5 }); else { e.classList.add('free'); this.desk.play.append(e); }
+    if (n.at) this.nudgePin = this.desk.pins.add(e, n.at, { about: 0.5, rank: 1 }); else { e.classList.add('free'); this.desk.play.append(e); this.nudgeFree = this.desk.pins.loose(e); }
     this.desk.show(e);
   }
   /** The fox shows something: its line goes to the upper edge when that is where the line would lie. */
@@ -107,11 +107,12 @@ export class Teller {
   // ───────────────────────── a word has come back
   label(l: WordLabel): void {
     const d = this.desk, r = rem(), e = el('div', 'label paper t', el('i', 'shade')), sign = el('span', 'label-sign');
-    if (l.kanji) for (const [i, c] of [...l.kanji].entries()) sign.append(inkGlyph(c, r * 2.9, { seed: i + 3 }));
-    if (l.kanji) e.append(sign);
+    const twice = !!l.kanji && this.desk.pins.stands(l.kanji, l.at); // it stands there in ink already: then only how it sounds and what it means
+    if (l.kanji && !twice) for (const [i, c] of [...l.kanji].entries()) sign.append(inkGlyph(c, r * 2.9, { seed: i + 3 }));
+    if (l.kanji && !twice) e.append(sign);
     if (l.kana) e.append(ja(l.kana, 'label-kana'));
     e.append(el('span', 'label-mean', curly(l.meaning)), svg('0 0 40 40', '<circle cx="9" cy="20" r="2.6" class="hole"/><path d="M9 20C2 10-4 4-16-2" class="thread"/>', 'label-string'));
-    const p = d.pins.add(e, l.at, { about: 0.35, leave: 2 });
+    const p = d.pins.add(e, l.at, { about: 0.35, leave: 2, rank: 2 });
     d.show(e);
     d.after((l.seconds ?? 4) + 0.6, () => { e.classList.remove('on'); leave(e, 'out', 800); d.pins.free(p); });
   }
@@ -123,7 +124,7 @@ export class Teller {
     if (this.slip) { this.slip.classList.remove('on'); leave(this.slip, 'out', 160); if (this.slipPin) this.desk.pins.free(this.slipPin); this.slip = this.slipPin = null; }
     if (!c || (!c.label && !c.action && !c.signs?.length)) return;
     const e = el('div', 'slip paper t', el('i', 'shade'));
-    if (c.signs?.length) { const row = el('div', 'slip-signs'), px = rem() * (c.signs.length > 4 ? 1.7 : 2.3); c.signs.slice(0, 12).forEach((s, i) => row.append(signGloss(s, px, i + 1))); e.append(row); }
+    if (c.signs?.length) { const row = el('div', 'slip-signs'), px = rem() * (c.signs.length > 4 ? 1.7 : 2.3); const twice = c.signs.length === 1 && (c.signs[0].state === 'known' || !!c.signs[0].guess) && this.desk.pins.stands(c.signs[0].glyph, c.at); c.signs.slice(0, 12).forEach((s, i) => row.append(signGloss(twice ? { ...s, glyph: '' } : s, px, i + 1))); e.append(row); }
     if (c.label || c.action || this.keys) { const t = el('div', 'slip-text'); if (this.keys) t.append(el('span', 'slip-key', 'E')); if (c.label) t.append(words(c.label, 'slip-label')); if (c.action) { const a = el('span', 'slip-act it'); const sign = verbSign(this.desk.game, c.action); if (sign) a.append(inkGlyph(sign, rem() * 1.25, { color: '#8f1f13', weight: 1.2 })); else if (!this.desk.stage.input.touch && !this.keys) a.append(svg('0 0 20 20', '<path d="M4 3l11 8-5 .8 2.700 5-2.300 1.200L7.800 13 4 16z"/>', 'slip-hand')); a.append(c.action); t.append(a); } e.append(t); }
     this.slip = e; this.slipPin = this.desk.pins.add(e, c.at, { about: c.size ?? 0.4, keep: 0.8 });
     this.desk.show(e);
@@ -144,14 +145,14 @@ export class Teller {
     this.desk.show(e);
     if (c.seconds) { const me = e; this.desk.after(c.seconds, () => { if (this.word === me) this.readCard(null); }); }
   }
-  private held: HTMLElement | null = null;
+  private held: HTMLElement | null = null; private freed: (() => void) | null = null;
   /** A line that stays. */
   caption(text: string | readonly [string, string] | null): void {
     const old = this.held; this.held = null; if (old) { old.classList.remove('on'); leave(old, 'out', 700); }
-    if (!text) { if (!this.stop) this.desk.reserve('line', 0); return; }
-    this.stop?.(); this.desk.reserve('line', sheetTall(typeof text === 'string' ? text : text[0]));
+    this.freed?.(); this.freed = null; if (!text) { if (!this.stop) this.desk.lined(false); return; }
+    this.stop?.(); this.desk.lined(true);
     const e = el('div', 'narr-strip paper s stay', el('i', 'shade')), pair = typeof text === 'string' ? [text] : text, box = el('span', 'cap-pair'); pair.forEach((t, i) => box.append(words(t, i ? 'b' : 'a'))); e.append(box);
-    this.held = e; this.line.append(e); this.desk.show(e);
+    this.held = e; this.line.append(e); this.desk.show(e); this.freed = this.desk.pins.loose(e);
     if (pair.length > 1) this.desk.after(3.2, () => e.classList.add('second'));
   }
   get calm(): boolean { return settings.calm; }

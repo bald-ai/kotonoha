@@ -73,7 +73,7 @@ export class Signs {
   private lit: InkGlyphs | null = null;
   private readonly list: Entry[] = [];
   /** Those the scene has painted itself (`drawn: false`). */
-  readonly painted: WrittenSign[] = [];
+  readonly painted: WrittenSign[] = []; get all(): WrittenSign[] { return this.list as unknown as WrittenSign[]; }
   private readonly stamps: Stamp[] = [];
   private slabs: import('three').InstancedMesh | null = null;
   constructor(readonly stage: Stage, capacity: number) { this.plain = ink.signs(stage.ctx, capacity); }

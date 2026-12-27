@@ -81,7 +81,13 @@ const quake = (k: number): Act => (a) => { a.ctx.cam.shake(k, 0.5); say('thud', 
 const birds: Act = (a) => { say('wings', a, { gain: 0.5 }); flockTo(a.at); };
 const both = (...l: Act[]): Act => (a) => { for (const f of l) f(a); };
 /** Up there there is no thing that could play a joke: everything a word does to the sky it does to the whole place. */
-const sky = (m: Partial<MoodSpec>, then?: Act, hold = 2.8): Act => (a) => { say('rin', a, { gain: 0.35 }); a.ctx.app.lens.wide(hold + 1.5); hour(a, m, hold); then?.(a); };
+const sky = (m: Partial<MoodSpec>, then?: Act, hold = 2.8): Act => (a) => { say('rin', a, { gain: 0.35 }); a.ctx.app.lens.wide(hold + 1.5); hour(a, m, hold); if (a.ctx.reveal.strength(0) < 0.5) written(a, hold); then?.(a); };
+/** The place has no colours yet, and on bare paper no hour is to be seen: so the word itself stands in the sky, in ink, for as long as it is meant. */
+function written(a: Asked, hold: number): void {
+  const c = a.ctx.cam, [x, y, z] = a.at, px = c.pixelsPerMetre(x, y, z), size = (a.ctx.app.height * 0.15) / px, down = c.project(x, y, z, at0) ? Math.max(0, a.ctx.app.height * 0.12 - at0.y) / px : 0, u = c.up;
+  fx.signs.add(a.sign, x - u.x * down, y - u.y * down, z - u.z * down, { size, life: hold + 0.4, up: 0.02 * size, sway: 0.02 * size });
+}
+const at0 = { x: 0, y: 0 };
 
 // ───────────────────────────────────────────── the table
 

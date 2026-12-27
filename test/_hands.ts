@@ -6,6 +6,7 @@ import type { App } from '../src/core/app';
 import type { Game } from '../src/game/game';
 import type { Anchor, BookWord, Card, ChooseAsk, FanAnswer, FanAsk, HoverCard, LeafView, Nudge, ReadCard, Said, SayLine, SignView, SpellAnswer, SpellAsk, Strip, UiPort, WordLabel } from '../src/game/ports';
 import { heardBeats } from '../src/lang';
+import { Papers } from './_papers';
 
 type Buttons = Record<string, () => void>;
 const reading = (t: string): number => 1.6 + t.length * 0.062;
@@ -17,7 +18,9 @@ export class Hands implements UiPort {
   readonly log: string[] = [];
   readonly problems: string[] = [];
   hovered: HoverCard | null = null;
-  constructor(private readonly app: App, private readonly game: Game) {}
+  /** Where the paper would lie: only when a tool wants to know (tools/labels.mjs, tools/photo.mjs --papers). */
+  papers: Papers | null = null;
+  constructor(private readonly app: App, private readonly game: Game) { if ((globalThis as unknown as { process?: { env: Record<string, string | undefined> } }).process?.env.KOTONOHA_PAPERS) this.papers = new Papers(app, game); }
 
   buttons(): string[] { return this.open.flatMap((o) => Object.keys(o.keys)); }
   press(k: string): boolean { for (let i = this.open.length - 1; i >= 0; i--) { const f = this.open[i].keys[k]; if (f) { f(); return true; } } return false; }
@@ -27,7 +30,7 @@ export class Hands implements UiPort {
   private note(kind: string, text: string): void { this.log.push(`${this.app.script.time.toFixed(1).padStart(6)}  ${kind.padEnd(9)}${text}`); if (this.log.length > 4000) this.log.splice(0, 1000); }
   private ask<T>(name: string, keys: (done: (x: T | null) => void) => Buttons): Promise<T | null> {
     this.dismiss();
-    return new Promise((r) => { const me = { name, keys: {} as Buttons, close: () => end(null) }, end = (x: T | null) => { const i = this.open.indexOf(me); if (i >= 0) this.open.splice(i, 1); else return; r(x); }; me.keys = keys(end); this.open.push(me); });
+    return new Promise((r) => { const me = { name, keys: {} as Buttons, close: () => end(null) }, end = (x: T | null) => { const i = this.open.indexOf(me); if (i >= 0) this.open.splice(i, 1); else return; if (name === 'fan' || name === 'spell') this.papers?.foot(this.open.some((o) => o.name === 'strip') ? 14.6 : 0); r(x); }; me.keys = keys(end); this.open.push(me); if (name === 'fan' || name === 'spell') this.papers?.foot(12.4); });
   }
   dismiss(): void { for (const o of this.open.slice()) o.close?.(); }
   /** Nobody may tell her a meaning that she has not worked out. */
@@ -46,12 +49,13 @@ export class Hands implements UiPort {
     a.control?.({ set, go });
     return p;
   }
-  choose(a: ChooseAsk): Promise<string | null> { if (a.text) this.note('asks', a.text); return this.ask<string>('choose', (done) => Object.fromEntries(a.options.map((o) => [`option:${o.id}`, () => done(o.id)]))); }
+  choose(a: ChooseAsk): Promise<string | null> { if (a.text) this.note('asks', a.text); const gone = this.papers?.choose(a); return this.ask<string>('choose', (done) => Object.fromEntries(a.options.map((o) => [`option:${o.id}`, () => done(o.id)]))).then((x) => { gone?.(); return x; }); }
 
   // statements
-  say(_at: Anchor, line: SayLine): Said {
+  say(at: Anchor, line: SayLine): Said {
+    const gone = this.papers?.say(at, line);
     const n = heardBeats(line.text, line.romaji || undefined).flat().length, s = this.app.script; let over = false, finish!: () => void;
-    const done = new Promise<void>((r) => { finish = r; }), me = { name: 'say', keys: { say: () => close() } as Buttons }, close = () => { if (over) return; over = true; const i = this.open.indexOf(me); if (i >= 0) this.open.splice(i, 1); finish(); };
+    const done = new Promise<void>((r) => { finish = r; }), me = { name: 'say', keys: { say: () => close() } as Buttons }, close = () => { if (over) return; over = true; const i = this.open.indexOf(me); if (i >= 0) this.open.splice(i, 1); gone?.(); finish(); };
     this.note(line.who, `${line.text}${line.romaji ? `  (${line.romaji})` : ''}`); this.open.push(me);
     void (async () => { await s.wait(0.3); for (let i = 0; i < n && !over; i++) { line.onBeat?.(i); await s.wait(line.who === 'stone' ? 0.42 : 0.21); } if (line.hold !== 'click') { await s.wait(typeof line.hold === 'number' ? line.hold : 1.2 + n * 0.12); close(); } })();
     return { done, close };
@@ -59,18 +63,18 @@ export class Hands implements UiPort {
   private saying: (() => void) | null = null;
   hush(): void { /* the strip goes away */ }
   narrate(text: string, o: { hold?: number } = {}): Promise<void> {
-    this.saying?.(); this.note('narrator', text);
+    this.saying?.(); this.note('narrator', text); this.papers?.narrate(text, o.hold ?? reading(text));
     return new Promise((r) => { let over = false; const end = () => { if (over) return; over = true; if (this.saying === end) this.saying = null; r(); }; this.saying = end; const hold = o.hold ?? reading(text); if (Number.isFinite(hold)) void this.app.script.wait(hold).then(end); });
   }
-  nudge(n: Nudge | null): void { if (n) this.note('nudge', n.text); }
-  hover(c: HoverCard | null): void { this.hovered = c; for (const s of c?.signs ?? []) this.fair(s, 'the card'); }
-  label(l: WordLabel): void { const w = l.kanji ?? l.kana ?? ''; this.note('label', `${w}  ${l.kana && l.kanji ? `${l.kana}  ` : ''}${l.meaning}`); if (w && !this.game.lex.knows(w)) this.problems.push(`a label says ${w} = "${l.meaning}" before she knows it`); }
+  nudge(n: Nudge | null): void { this.papers?.nudge(n); if (n) this.note('nudge', n.text); }
+  hover(c: HoverCard | null): void { this.hovered = c; this.papers?.hover(c); for (const s of c?.signs ?? []) this.fair(s, 'the card'); }
+  label(l: WordLabel): void { this.papers?.label(l); const w = l.kanji ?? l.kana ?? ''; this.note('label', `${w}  ${l.kana && l.kanji ? `${l.kana}  ` : ''}${l.meaning}`); if (w && !this.game.lex.knows(w)) this.problems.push(`a label says ${w} = "${l.meaning}" before she knows it`); }
   leafGained(l: LeafView, _from?: Anchor): void { this.note('leaf', l.glyph || l.label || l.id); }
   wordConfirmed(w: BookWord): void { this.note('book', `${w.glyph}${w.meaning ? `  ${w.meaning}` : ''}${w.kana && w.kana !== w.glyph ? `  ${w.kana}` : ''}`); }
-  hint(text: string, step: 1 | 2 | 3, _at?: unknown, aim?: string): void { this.note(`fox ${step}`, aim ? `[${aim}] ${text}` : text); }
+  hint(text: string, step: 1 | 2 | 3, _at?: unknown, aim?: string): void { this.papers?.narrate(text, reading(text) + 1.2); this.note(`fox ${step}`, aim ? `[${aim}] ${text}` : text); }
   goal(t: string | null): void { if (t) this.note('goal', t); }
   strip(s: Strip | null): void {
-    const i = this.open.findIndex((o) => o.name === 'strip'); if (i >= 0) this.open.splice(i, 1);
+    const i = this.open.findIndex((o) => o.name === 'strip'); if (i >= 0) this.open.splice(i, 1); this.papers?.foot(s ? 14.6 : 0);
     if (!s) return;
     const keys: Buttons = {}; s.parts.forEach((p, n) => { if (p.kind !== 'cut') keys[`slot:${n}`] = () => s.slot(n); if (p.sign) this.fair(p.sign, 'the strip'); }); for (const t of s.tray) keys[`tile:${t.id}`] = () => s.tile(t.id);
     this.open.unshift({ name: 'strip', keys });

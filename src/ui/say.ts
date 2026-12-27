@@ -57,7 +57,7 @@ export class Speech {
     else box.append(el('i', 'say-plate'));
     box.append(body);
     box.setAttribute('role', 'status'); box.setAttribute('aria-label', heard || line.text);
-    const pin = d.pins.add(box, at, { dy: -0.5 });
+    const pin = d.pins.add(box, at, { about: 0, likes: 'above', rank: 3 });
 
     let over = false, finish!: () => void;
     const done = new Promise<void>((r) => { finish = r; });

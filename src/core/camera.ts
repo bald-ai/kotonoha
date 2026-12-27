@@ -75,6 +75,8 @@ export class CameraRig {
   /** Pointer position -1..1, set by the engine: right and DOWN are positive. */
   px = -0;
   py = -0;
+  /** She is aiming with a leaf: the picture does not turn with the pointer (lens.ts sets it). */
+  steady = false;
   // --- the lens: nearer, inside the picture of the shot (lens.ts asks for it)
   /** What the lens wants to see: a point xyz, how many metres high the picture should be there (0 = the whole picture), how fast; and whether it slides towards the pointer (0..1). */
   readonly ask = new Float64Array(6);
@@ -260,7 +262,7 @@ export class CameraRig {
     }
     this.still = this.d <= 0;
     this.follow(dt, false);
-    this.lx = this.ease1(this.lx, this.px * s[10], 2.4, dt, 5e-4); this.ly = this.ease1(this.ly, this.py * s[10], 2.4, dt, 5e-4);
+    if (!this.steady) { this.lx = this.ease1(this.lx, this.px * s[10], 2.4, dt, 5e-4); this.ly = this.ease1(this.ly, this.py * s[10], 2.4, dt, 5e-4); }
     this.zoomNow = this.ease1(this.zoomNow, this.zoom, 8, dt, 1e-4);
     if (this.breath !== 0 || this.breathV !== 0) { this.still = false; this.breathV -= (this.breath * 26 + this.breathV * 6) * dt; this.breath += this.breathV * dt; if (Math.abs(this.breath) < 2e-4 && Math.abs(this.breathV) < 2e-3) this.breath = this.breathV = 0; }
     if (this.quakeT > 0) { this.still = false; this.quakeT -= dt; if (this.quakeT <= 0) this.quake = 0; }

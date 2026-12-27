@@ -241,6 +241,7 @@ export class Game implements GamePort {
     if (id !== null && !this.bag.has(id)) id = null;
     if (this.hand === id) return;
     this.hand = id;
+    this.app.lens.still = 0;
     if (id) { this.bag.look(id); audio.sfx('leaf'); }
     this.stage?.handChanged(id);
     bus.emit('hand:changed', { id });
@@ -254,11 +255,13 @@ export class Game implements GamePort {
   private aiming = false;
   aim(x: number, y: number): { readonly x: number; readonly y: number } | null {
     const a = this.app, s = this.stage, t = s && x >= 0 ? s.targetAt(x, y) : null, i = t ? s!.ctx.items.get(t.id) : undefined;
+    if (x >= 0) a.lens.still = 2;
     if (i) { a.touch.hover(i, a.cam); this.aiming = true; } else if (this.aiming) { this.aiming = false; a.touch.hover(a.hover, a.cam); }
     if (s && !t && x >= 0) s.prick(x, y);
     return t && a.cam.project(t.pos.x, t.pos.y, t.pos.z, this.aimAt) ? this.aimAt : null;
   }
   drop(id: string, x: number, y: number): boolean {
+    this.app.lens.still = 0;
     const s = this.stage, t = s?.targetAt(x, y); this.played = false;
     if (s && !t && this.bag.has(id) && s.answers(id, x, y)) return true; // it has answered in its own way, and the leaf is back in the bag
     if (s && !t && this.bag.has(id) && s.call(id, this.app.ctx?.items.pick(x, y, this.app.cam, this.app.input.touch) ?? null, x, y)) { this.played = true; return true; } // no puzzle there: any word works on any thing all the same, for three seconds

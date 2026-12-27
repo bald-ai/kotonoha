@@ -40,8 +40,12 @@ game.ui.caption('…')  /  caption(['first', 'second'])  /  caption(null)       
 bus.emit('picture', { id: 'nagi' })                           // keeps a small print of the picture on screen for the notebook (ids: game.pictures())
 ```
 
-- Anchors are a point `[x, y, z]` or `{ pos: Vector3, lift }`; pins follow them once per frame without reading layout. They stay inside the picture, clear of the
-  marks, of whatever lies along the lower edge (narrator, fan, sentence strip) and of each other: the one that was there first stays, the newer one goes above it.
+- Anchors are a point `[x, y, z]` or `{ pos: Vector3, lift }`; pins follow them once per frame without reading layout.
+- **One rule says where paper lies** (`src/ui/room.ts`, for all places, nobody has to do anything): never on her, a face, a sign, a tag or other paper. A label likes to lie below its
+  thing, else beside it, above it last; a bubble above the speaker; the narrator and a hint low in the middle, else further to the side, else at the upper edge; a photograph at the left edge.
+  From where it likes to lie it slides until it is free, and the cheapest spot wins; where nothing is free, the one that hides least. What is in the way comes from `src/game/onscreen.ts`: every
+  `ink.signs`, every leaf, every `sign({ drawn: false })`, she, the heads of the others. (Signs that are only modelled: give them a `sign({ drawn: false })`.) A word that stands there
+  already is not written a second time on the label. Proof: `node tools/labels.mjs a1d` (points at everything), `--play` (watches all paper while the place is played).
 - She can point at (or tap) every word somebody says and sees what she knows about it: the meaning, her own pencil note, or an empty line.
 - When she walks with the keys, the slip next to a thing also shows the key that uses it (E).
 - A known word in the notebook shows its little brush picture (`src/game/doodles.ts`), what it is made of and what it has made with others (人 + 木 = 休, only signs she knows).

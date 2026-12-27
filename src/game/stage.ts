@@ -228,6 +228,7 @@ export class Stage {
   get signs(): Signs { return (this.written ??= new Signs(this, this.o.signs ?? 80)); }
   /** Signs that are part of a model: only the scene and we know where they are. */
   get painted(): Signs['painted'] { return this.written?.painted ?? NONE; }
+  get written_(): Signs['painted'] { return this.written?.all ?? NONE; }
   /** Situations in which this sign stands here now, whether she has looked or not. */
   offered(sign: string): readonly string[] { return this.written?.offered(sign) ?? []; }
 

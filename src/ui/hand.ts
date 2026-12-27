@@ -250,7 +250,7 @@ export class Hand {
       if (a.text) e.append(words(a.text, 'choose-text'));
       const list = el('div', 'choose-list'); for (const o of a.options) { const b = button('btn', o.text, () => { d.sfx('click'); end(o.id); }, words(o.text)); b.dataset.k = `option:${o.id}`; list.append(b); }
       e.append(list);
-      if (a.at) pin = d.pins.add(e, a.at, { dy: -0.8 }); else { e.classList.add('free'); d.play.append(e); }
+      if (a.at) pin = d.pins.add(e, a.at, { about: 0.1, likes: 'above', rank: 3 }); else { e.classList.add('free'); d.play.append(e); }
       d.show(e);
       const all = [...list.querySelectorAll('button')]; void d.wait(0.05).then(() => all[0]?.focus({ preventScroll: true }));
       const offKeys = onKeys((k) => { if (k.code === 'Escape') { end(null); return true; } if (k.code.startsWith('Arrow')) return step(k, all); return false; });

@@ -3,7 +3,7 @@
  * never reading layout (sizes come from a ResizeObserver) and, where the browser can, without building strings.
  */
 import type { Anchor } from '../game/ports';
-import type { Boxes } from '../game/onscreen';
+import { begin, Boxes, DOWN, found, hides, LEFT, RIGHT, spot, UP } from './room';
 import type { Stage } from './desk';
 
 export interface PinOptions {
@@ -15,8 +15,12 @@ export interface PinOptions {
   keep?: number | false;
   /** It is about something that one sees: when the picture moves on and its place is this many rem outside, it is gone, too, instead of sticking to the edge. */
   leave?: number;
-  /** A label: it looks for room of its own (settle). How big the thing is that it belongs to, in metres around the anchor. */
+  /** It looks for room of its own (room.ts). How big the thing is that it belongs to, in metres around the anchor. */
   about?: number;
+  /** Where it likes to lie: below its thing (a label), or above it (a bubble). */
+  likes?: 'below' | 'above';
+  /** Who gives way to whom: what somebody says 3, a question 3, a word that has come back 2, a hint 1, the slip under the pointer 0. Among equals the older one stays. */
+  rank?: number;
 }
 interface Pos { readonly x: number; readonly y: number; readonly z: number }
 const out = { x: 0, y: 0 };
@@ -30,14 +34,14 @@ export class Pin {
   constructor(readonly el: HTMLElement, public at: Anchor, readonly o: PinOptions) {
     if (TYPED) { this.tx = CSS.px(0); this.ty = CSS.px(0); this.t = new CSSTransformValue([new CSSTranslate(this.tx, this.ty)]); }
   }
-  place(s: Stage, rem: number, all: Pins, i: number): void {
+  place(s: Stage, rem: number, all: Pins, i: number, dt = 0): void {
     const a = this.at, moving = 'pos' in a, p = moving ? (a.pos as Pos) : null;
     const seen = p ? s.cam.project(p.x, p.y + ((a as { lift?: number }).lift ?? 0), p.z, out) : s.cam.project((a as readonly number[])[0], (a as readonly number[])[1], (a as readonly number[])[2], out);
     if (seen === this.hidden) { this.hidden = !seen; this.el.style.visibility = seen ? '' : 'hidden'; }
     if (!seen) return;
     const o = this.o, k = o.keep === false ? -1e6 : (o.keep ?? 1.2) * rem;
     if (o.leave !== undefined) { const m = o.leave * rem, gone = out.x < -m || out.x > s.width + m || out.y < -m || out.y > s.height + m; if (gone !== this.away) { this.away = gone; this.el.classList.toggle('away', gone); } }
-    if (o.about !== undefined) { this.settle(s, rem, all, o.about * s.cam.pixelsPerMetre(moving ? p!.x : (a as readonly number[])[0], moving ? p!.y : (a as readonly number[])[1], moving ? p!.z : (a as readonly number[])[2]), k); return; }
+    if (o.about !== undefined) { this.settle(s, rem, all, o.about * s.cam.pixelsPerMetre(moving ? p!.x : (a as readonly number[])[0], moving ? p!.y : (a as readonly number[])[1], moving ? p!.z : (a as readonly number[])[2]), k, dt); return; }
     let x = out.x + (o.dx ?? 0) * rem - this.w * (o.ax ?? 0.5), y = out.y + (o.dy ?? 0) * rem - this.h * (o.ay ?? 1);
     if (o.keep !== false) {
       const w = this.w, h = this.h, foot = s.height - Math.max(k, all.foot * rem) - h, head = Math.max(k, all.head * rem);
@@ -59,57 +63,81 @@ export class Pin {
     if (this.t) { this.tx!.value = x; this.ty!.value = y; this.el.attributeStyleMap.set('transform', this.t); } else this.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
   }
 
-  /** Which way it lies from its thing now (below, right, left, above; each in the middle or moved to one side), -1 = not yet. */
-  private way = -1;
+  /** Which of its spots it has (room.ts), -1 = none yet; how it lies from its anchor, and how it should. */
+  private way = -1; private readonly off = new Float64Array(4); private turn = 0;
   /**
-   * ONE rule for all labels in all places: below the thing, else beside it, above it last; and never on a sign, on her, on a face, on what somebody says or on the marks. In each
-   * direction it goes as far from its thing as it must, and of all those spots it takes the nearest one. It stays on its side as long as that is any good.
+   * Straight below its thing (or above, or beside it), or moved to one side, and as far away as it must. It stays on its side as long as that is any good, and where it has to move while it is
+   * to be seen (she walks past), it glides.
    */
-  private settle(s: Stage, rem: number, all: Pins, r: number, k: number): void {
-    const w = this.w, h = this.h; if (!w) return; const B = all.boxes(s, rem, this), b = B.a, n = B.n, gap = 0.45 * rem, X = out.x, Y = out.y, R = Math.max(0.9 * rem, Math.min(6 * rem, r));
-    const L = Math.max(k, 0), top = Math.max(L, all.head * rem), right = s.width - L - w, foot = s.height - Math.max(L, all.foot * rem) - h;
-    let best = Infinity, bx = 0, by = 0, bw = -1, least = Infinity, lx = 0, ly = 0;
-    for (let q = 0; q < 12; q++) {
-      const d = q % 4, m = (q / 4) | 0, side = m === 1 ? 1 : m === 2 ? -1 : 0, up = d === 0 || d === 3; // (first all four ways straight, then moved to one side)
-      let x = up ? X - w / 2 + side * (w / 2 + R) : d === 1 ? X + R + gap : X - R - gap - w, y = up ? (d === 0 ? Y + R + gap : Y - R - gap - h) : Y - h / 2 + side * (h / 2 + R);
-      if (up) x = Math.max(L, Math.min(right, x)); else y = Math.max(top, Math.min(foot, y));
-      const x0 = x, y0 = y; let ok = false;
-      for (let t = 0; t < 40; t++) {
-        if (x < L - 0.5 || x > right + 0.5 || y < top - 0.5 || y > foot + 0.5) break; let hit = false, to = 0;
-        for (let j = 0; j < n; j++) { const c = j * 4; if (x >= b[c + 2] + gap || x + w <= b[c] - gap || y >= b[c + 3] + gap || y + h <= b[c + 1] - gap) continue; const v = d === 0 ? b[c + 3] : d === 1 ? b[c + 2] : d === 2 ? -b[c] : -b[c + 1]; if (!hit || v > to) to = v; hit = true; }
-        if (!hit) { ok = true; break; }
-        if (d === 0) y = to + gap + 0.01; else if (d === 1) x = to + gap + 0.01; else if (d === 2) x = -to - gap - w - 0.01; else y = -to - gap - h - 0.01;
+  private settle(s: Stage, rem: number, all: Pins, r: number, k: number, dt: number): void {
+    const w = this.w, h = this.h, f = this.off, X = out.x, Y = out.y, L = Math.max(k, 0), T = Math.max(L, all.head * rem), D = s.height - Math.max(L, all.foot * rem); if (!w) return;
+    if (!dt || this.way < 0 || !(this.turn++ & 3)) {
+      const gap = 0.45 * rem, up = this.o.likes === 'above', R = Math.max((up ? 0.1 : 0.9) * rem, Math.min(6 * rem, r)), first = this.way < 0; begin(all.boxes(s, rem, this), w, h, gap, L, T, s.width - L, D);
+      for (let q = 0; q < 12; q++) {
+        const d = q & 3, m = q >> 2, side = m === 1 ? 1 : m === 2 ? -1 : 0, flat = d === DOWN || d === UP;
+        const x = flat ? X - w / 2 + side * (w / 2 + R) : d === RIGHT ? X + R + gap : X - R - gap - w, y = flat ? (d === DOWN ? Y + R + gap : Y - R - gap - h) : Y - h / 2 + side * (h / 2 + R);
+        spot(q, x, y, d, (d === (up ? UP : DOWN) ? 0 : flat ? 5 : 2) * rem + (m ? 1.5 * rem : 0) + (Math.abs(x + w / 2 - X) + Math.abs(y + h / 2 - Y)) * 0.25 - (q === this.way ? 3 * rem : 0));
       }
-      if (ok) { const cost = Math.abs(x - x0) + Math.abs(y - y0) + (d === 0 ? 0 : d === 3 ? 5 : 2) * rem + (m ? 1.5 * rem : 0) + (Math.abs(x + w / 2 - X) + Math.abs(y + h / 2 - Y)) * 0.25 - (q === this.way ? 3 * rem : 0); if (cost < best) { best = cost; bx = x; by = y; bw = q; } }
-      else if (bw < 0) { // nowhere to go this way: how much would it hide where it begins?
-        const u = Math.max(L, Math.min(right, x0)), v = Math.max(top, Math.min(foot, y0)); let sum = 0; for (let j = 0; j < n; j++) { const c = j * 4; sum += Math.max(0, Math.min(u + w, b[c + 2]) - Math.max(u, b[c])) * Math.max(0, Math.min(v + h, b[c + 3]) - Math.max(v, b[c + 1])); } if (sum < least) { least = sum; lx = u; ly = v; }
-      }
+      this.way = found.way; f[2] = found.x - X; f[3] = found.y - Y; if (first) { f[0] = f[2]; f[1] = f[3]; }
     }
-    this.way = bw; this.move(bw < 0 ? lx : bx, bw < 0 ? ly : by);
+    const e = 1 - Math.exp(-11 * dt); f[0] = Math.abs(f[2] - f[0]) < 0.5 ? f[2] : f[0] + (f[2] - f[0]) * e; f[1] = Math.abs(f[3] - f[1]) < 0.5 ? f[3] : f[1] + (f[3] - f[1]) * e;
+    this.move(Math.max(L, Math.min(s.width - L - w, X + f[0])), Math.max(T, Math.min(D - h, Y + f[1])));
+  }
+}
+
+/**
+ * A sheet that belongs to no thing: the narrator's, a hint. The style sheet says where it lies by itself (low, in the middle); when that is on her, on a sign or on a face, it lies more to the
+ * left or right, or at the upper edge. Looked at when it comes, and again when she has stood under it for a second.
+ */
+export class Loose {
+  l = 0; t = 0; w = 0; h = 0; private dx = 0; private dy = 0; private next = 0; private bad = 0; private way = -1; private was = 0;
+  constructor(readonly el: HTMLElement, /** it stays where the style sheet has put it: the others make room for it */ readonly still = false) {}
+  look(s: Stage, rem: number, all: Pins, dt: number): void {
+    this.next -= dt; if (this.next > 0 && this.way >= 0) return; this.next = 0.25;
+    const r = this.el.getBoundingClientRect(); if (!r.width) return; const now = this.way < 0 || this.still ? null : getComputedStyle(this.el).translate.split(' ').map(parseFloat), x = r.left - (now?.[0] || 0), y = r.top - (now?.[1] || 0); this.w = r.width; this.h = r.height;
+    if (this.still) { this.way = 0; this.l = r.left; this.t = r.top; return; }
+    const m = 1.2 * rem, w = this.w, h = this.h, high = Math.min(y, 1.5 * rem); begin(all.boxes(s, rem, this), w, h, 0.4 * rem, m, high, s.width - m, Math.max(y + h, s.height - m));
+    this.l = x + this.dx; this.t = y + this.dy; this.bad = this.way >= 0 && hides(this.l, this.t) > 0.012 * w * h + 40 ? this.bad + 0.25 : 0; const moved = Math.abs(y - this.was) > rem; this.was = y; if (this.way >= 0 && this.bad < 1 && !moved) return; // (moved: a question has opened, and the style sheet has put it elsewhere)
+    // (as if it stood in the very middle: whoever slides a little stays near it)
+    spot(0, x, y, RIGHT, 0); spot(1, x, y, LEFT, 0); spot(2, x, high, RIGHT, 5 * rem); spot(3, x, high, LEFT, 5 * rem); this.bad = 0;
+    const first = this.way < 0; this.way = found.way; const dx = Math.round(found.x - x), dy = Math.round(found.y - y); if (dx === this.dx && dy === this.dy) return;
+    this.dx = dx; this.dy = dy; this.l = x + dx; this.t = y + dy; if (!first) this.el.style.transitionProperty = 'opacity,transform,translate'; this.el.style.translate = `${dx}px ${dy}px`;
   }
 }
 
 export class Pins {
   readonly list: Pin[] = [];
-  /** How much of the lower edge is taken (narrator, fan, sentence strip), in rem: pins stay above it. */ foot = 0;
-  /** The same for the upper edge: the narrator speaks up there while a question is open. */ head = 0;
+  /** How much of the lower edge is taken (fan, sentence strip, spelling board), in rem: pins stay above it. */ foot = 0;
+  /** The same for the upper edge. */ head = 0;
   /** The three marks are on the picture. */ marks = false;
   /** A close view: they stand at the upper left. */ close = false;
   private readonly sizes: ResizeObserver | null;
   private rem = 16;
   constructor(private readonly stage: Stage, private readonly layer: HTMLElement) {
     this.sizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver((all) => { for (const e of all) { const p = this.list.find((q) => q.el === e.target); if (p) { const b = e.borderBoxSize?.[0]; p.w = b ? b.inlineSize : e.contentRect.width; p.h = b ? b.blockSize : e.contentRect.height; p.place(this.stage, this.rem, this, this.list.indexOf(p)); } } });
-    stage.late.push(() => { this.asked = false; for (let i = 0; i < this.list.length; i++) this.list[i].place(this.stage, this.rem, this, i); });
+    stage.late.push((dt) => { this.asked = false; for (let i = 0; i < this.list.length; i++) this.list[i].place(this.stage, this.rem, this, i, dt); for (let i = 0; i < this.papers.length; i++) this.papers[i].look(this.stage, this.rem, this, dt); });
     this.measure(); window.addEventListener('resize', () => this.measure());
   }
-  /** What a label keeps off: signs, her, faces (set by index.ts), and everything else that lies on the picture. */
+  /** What all paper keeps off: signs, her, faces (set by index.ts), and other paper. */
   eyes: ((to: Boxes) => void) | null = null;
-  private readonly seen: Boxes = { a: new Float32Array(1000), n: 0, add(l, t, r, b) { if (this.n < 250) { const i = this.n++ * 4; this.a[i] = l; this.a[i + 1] = t; this.a[i + 2] = r; this.a[i + 3] = b; } } };
-  private asked = false; private world = 0;
-  boxes(s: Stage, rem: number, me: Pin): Boxes {
+  /** Does this word stand there in the world already, that close to this point (set by index.ts)? */
+  stands: (text: string, at: Anchor) => boolean = () => false;
+  /** Sheets that belong to no thing. */
+  readonly papers: Loose[] = [];
+  /** `still`: it stays where it is, the others make room. The function takes it off the list again. */
+  loose(el: HTMLElement, still = false): () => void { const p = new Loose(el, still); this.papers.push(p); p.look(this.stage, this.rem, this, 0); return () => { const i = this.papers.indexOf(p); if (i >= 0) this.papers.splice(i, 1); }; }
+  /** A photograph that lies there for a moment before it goes into the notebook: here at the left edge, else higher up, else further to the right, else at the other edge. */
+  beside(w: number, h: number, x: number, y: number): [number, number] {
+    const s = this.stage, m = 1.2 * this.rem, far = s.width - w - x; begin(this.boxes(s, this.rem, new Loose(this.layer)), w, h, 0.5 * this.rem, m, m, s.width - m, s.height - this.foot * this.rem - m);
+    spot(0, x, y, UP, 0); spot(1, x, y, RIGHT, 3 * this.rem); spot(2, far, y, UP, 14 * this.rem); spot(3, x, m, RIGHT, 8 * this.rem); return [found.x, found.y];
+  }
+  private readonly seen = new Boxes(); private asked = false; private world = 0;
+  boxes(s: Stage, rem: number, me: Pin | Loose): Boxes {
     const b = this.seen; if (!this.asked) { this.asked = true; b.n = 0; this.eyes?.(b); this.world = b.n; } b.n = this.world;
-    let before = true; for (const p of this.list) { if (p === me) { before = false; continue; } if (!p.hidden && p.w && (before || p.o.about === undefined)) b.add(p.x, p.y, p.x + p.w, p.y + p.h); }
-    if (this.marks) { if (this.close) b.add(0, 0, 13.6 * rem, 5.4 * rem); else b.add(0, s.height - 6.4 * rem, 11.6 * rem, s.height); b.add(s.width - 5.4 * rem, 0, s.width, 5.2 * rem); }
+    const mine = me instanceof Loose ? 2.5 : (me.o.rank ?? 0); let before = true;
+    for (const p of this.list) { if (p === me) { before = false; continue; } const q = p.o.rank ?? 3; if (!p.hidden && p.w && p.o.keep !== false && (q > mine || (q === mine && before))) b.add(p.x, p.y, p.x + p.w, p.y + p.h, 1); }
+    before = true; for (const p of this.papers) { if (p === me) { before = false; continue; } if (p.w && (before || p.still || !(me instanceof Loose))) b.add(p.l, p.t, p.l + p.w, p.t + p.h, 1); }
+    if (this.marks) { if (this.close) b.add(0, 0, 13.6 * rem, 5.4 * rem, 1); else b.add(0, s.height - 6.4 * rem, 11.6 * rem, s.height, 1); b.add(s.width - 5.4 * rem, 0, s.width, 5.2 * rem, 1); }
     return b;
   }
   private measure(): void { this.rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; }

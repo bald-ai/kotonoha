@@ -55,7 +55,7 @@ export class Lens {
   get busy(): boolean { return this.hold > 0 || this.open > 0; }
   private readonly f = new Vector3(); private readonly e = new Vector3(); private readonly q = new Float64Array(5); private room = 0; private checkT = 0;
   /** A new place: the whole picture first. */
-  arrive(): void { this.room = this.checkT = 0; this.q.fill(0); this.since = this.quiet = this.open = this.hold = this.linger = 0; this.touched = this.had = this.far = this.playing = false; }
+  arrive(): void { this.room = this.checkT = 0; this.q.fill(0); this.since = this.quiet = this.open = this.hold = this.linger = 0; this.touched = this.had = this.far = this.playing = false; this.still = 0; }
   /** Look there for so long (and at her, when she is not far away). size: how big the thing is, metres. */
   look(at: V3 | Vector3, seconds: number, size = 0.8): void { if ('x' in at) this.at.copy(at); else this.at.set(at[0], at[1], at[2]); this.size = size; this.hold = Math.max(seconds, 0.1); }
   /** Everything, for so long. */
@@ -72,14 +72,16 @@ export class Lens {
     for (let i = 0; i < this.n; i++) if (Math.hypot(j[i * 5] - x, j[i * 5 + 1] - y, j[i * 5 + 2] - z) < 0.6) { k = i; high = Math.max(high, j[i * 5 + 3]); side = Math.max(side, j[i * 5 + 4]); }
     if (k < 0) { k = this.next; this.next = (k + 1) % JOKES; this.n = Math.max(this.n, k + 1); }
     k *= 5; j[k] = x; j[k + 1] = y; j[k + 2] = z; j[k + 3] = high; j[k + 4] = side; this.last5 = k; this.show = Math.max(this.show, seconds); this.quiet = 0; if (this.since > 1) this.touched = true;
-    if (this.sees && this.may(this.sees)) this.play(this.sees); // now, so that pixels() can say how big a joke will be seen
+    if (this.sees && this.may(this.sees)) { this.play(this.sees); this.clear(0, this.sees); } // now, so that pixels() can say how big a joke will be seen
   }
   /** What update() was told last. */
   private sees: LensSees | null = null;
   /** Is this a picture that may be leaned into at all, now? */
   private may(s: LensSees): boolean { const c = s.cam, shot = c.shot; return this.on && this.touched && !shot.eye && shot.near !== false && named(c, shot) && !s.flood && this.open <= 0; }
   /** CSS pixels that one metre has at a point when the camera has arrived where this row of throws wants it. */
-  pixels(x: number, y: number, z: number): number { const s = this.sees, c = s?.cam; return !s || !c || !this.playing || !this.may(s) ? (c ? c.pixelsThen(x, y, z) : 45) : c.pixelsAt(this.now[0], x, y, z); }
+  pixels(x: number, y: number, z: number): number { const s = this.sees, c = s?.cam; return !s || !c || !this.playing || !this.may(s) ? (c ? c.pixelsThen(x, y, z) : 45) : c.pixelsAt(this.goes(c), x, y, z); }
+  /** How far in it will really go: grass may stand in the way (clear). */
+  private goes(c: CameraRig): number { const a = c.ask, e = c.base(this.e), F = c.fwd; return a[3] > 0 ? Math.max(0, (a[0] - e.x) * F.x + (a[1] - e.y) * F.y + (a[2] - e.z) * F.z - a[3] / 2 / c.half) : 0; }
   private last5 = 0;
   /** The picture of the row: exactly as it is while everything fits in, otherwise as far back as it takes (camera.ts, lean: a cone from the eye of the whole picture). */
   private play(s: LensSees): void {
@@ -100,7 +102,13 @@ export class Lens {
     a[4] = 1.45; a[5] = 0; // (pointing anywhere does not pull at this picture)
   }
 
-  update(dt: number, s: LensSees): void { this.sees = s; this.aim(dt, s); this.clear(dt, s); }
+  /** Seconds that she is still aiming with a leaf (game.ts, aim, says so in every frame): nothing moves away under her hand. Only when she holds it at the rim for a moment everything is shown, because she wants to go farther. */
+  still = 0; private inner = false;
+  update(dt: number, s: LensSees): void {
+    this.sees = s; const c = s.cam, far = Math.max(Math.abs(c.px), Math.abs(c.py)); this.still -= dt; c.steady = this.still > 0 && !s.her.walking && !s.using && !s.scripted && !this.playing && !(s.act[3] > 0);
+    if (c.steady) { this.inner ||= far < 0.8; this.rim = far > 0.9 ? this.rim + dt : 0; c.ask[5] = 0; if (this.rim > (this.inner ? 0.6 : 1.5)) { c.ask[3] = 0; this.open = 1.5; } this.since += dt; return; } this.inner = false;
+    this.aim(dt, s); this.clear(dt, s);
+  }
   /** As near as asked, unless something would hide her (or what she uses): then as near as that allows. */
   private clear(dt: number, s: LensSees): void {
     const a = s.cam.ask, t = s.thicket, q = this.q; if (!(a[3] > 0) || !t?.ready) { this.room = 0; return; } this.checkT -= dt;
