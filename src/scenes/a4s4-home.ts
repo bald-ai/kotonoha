@@ -239,8 +239,9 @@ class Home {
   }
   private press(x: number, y: number): void {
     if (this.next) { this.next(); return; } if (this.now === 'window' || this.busy) return;
+    const title = this.ctx.app.input.holds('title'); if (title) bus.emit('cover:look');
     if (this.zoomed) { const i = this.leaf(x, y); if (i >= 0 && i !== this.leafPicked) this.card(i); else void this.zoom(0); return; }
-    const h = this.pick(x, y); if (h) { void h.use(); return; } if (this.now === 'quiet' || this.now === 'sheet') this.title();
+    const h = this.pick(x, y); if (h) { void h.use(); return; } if (!title && (this.now === 'quiet' || this.now === 'sheet')) this.title();
   }
   /** The night sky brings the title, and the few things that can be chosen. */
   private title(): void { if (this.ctx.app.input.locked && document.querySelector?.('.cover')) return; this.write_(null); bus.emit('cover:wanted'); }

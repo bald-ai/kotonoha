@@ -1,7 +1,8 @@
 /**
  * The cover. First time: the title, one word, "Open", over the picture of two mittens and a blank envelope. No menu.
  * In a copy for somebody who has begun already (gift().begun): "I have climbed before" comes first (old.ts).
- * With a saved climb: "Go on" and the places she knows. After the end: おかえり, read it again, walk up again, write back.
+ * With a saved climb: "Go on" and the places she knows. After the end: おかえり, read it again, walk up again, write back; and a touch beside the slip only
+ * takes the title away, so that she can sit at her window (the sky brings it back).
  * The scene behind it is live (app.go(..., { backdrop: true })); its first click also wakes the sound.
  */
 import { keep } from '../core/keep';
@@ -18,7 +19,7 @@ import { Mountain } from './mountain/page';
 import { beforeHer, OldPage, whose } from './old';
 import { settings } from './settings';
 
-export type CoverChoice = { go: 'begin' | 'fresh' | 'read' | 'answer' } | { visit: string } | { climb: OldClimb };
+export type CoverChoice = { go: 'begin' | 'fresh' | 'read' | 'answer' | 'look' } | { visit: string } | { climb: OldClimb };
 
 export class Cover {
   private root: HTMLElement | null = null;
@@ -43,7 +44,7 @@ export class Cover {
 
     return new Promise((done) => {
       let over = false;
-      const go = (c: CoverChoice) => { if (over) return; over = true; off(); this.old = null; bus.emit('gesture'); d.sfx('click'); this.root = null; root.classList.remove('on'); leave(root, 'out', 1300); done(c); };
+      const go = (c: CoverChoice) => { if (over) return; over = true; off(); away?.(); this.old = null; bus.emit('gesture'); d.sfx('click'); this.root = null; root.classList.remove('on'); leave(root, 'out', 1300); done(c); };
       const item = (id: 'cover.open' | 'old.open' | 'cover.go' | 'cover.read' | 'cover.walk' | 'cover.answer', c: CoverChoice, cls = '') => { const b = button(`btn ${cls}`, str(id), () => go(c), words(str(id))); b.dataset.k = `option:${'go' in c ? c.go : 'visit'}`; menu.append(b); return b; };
       this.old = () => { void new OldPage(d, this.game).show().then((climb) => { if (climb) go({ climb }); }); };
       if (state === 'new') { // one word. Only a copy that finds another climb in this browser asks, and says whose it is; nothing is taken over by itself
@@ -68,6 +69,7 @@ export class Cover {
       // In her own copy only #giver is left.
       let typed = '', held = 0; const letGo = () => { clearTimeout(held); };
       if (!isPersonal()) seal.addEventListener('pointerdown', () => { letGo(); held = setTimeout(() => this.giver(), 4000) as unknown as number; }); for (const t of ['pointerup', 'pointerleave', 'pointercancel']) seal.addEventListener(t, letGo);
+      const away = state === 'done' ? bus.on('cover:look', () => { if (d.full.lastElementChild === root) go({ go: 'look' }); }) : null; // she has touched the picture behind it
       const off = onKeys((e) => {
         if (d.full.lastElementChild !== root) return false;
         if (/^[a-z]$/i.test(e.key)) { typed = (typed + e.key.toLowerCase()).slice(-5); if (typed === 'giver' && !isPersonal()) { typed = ''; this.giver(); return true; } }

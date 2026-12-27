@@ -23,14 +23,14 @@ type Raw = readonly [text: string, english: string];
 interface Entry { readonly from: From; readonly name: string; readonly on: string; readonly lines: readonly Raw[] }
 /** `on`: the words he answers to, as they stand on her leaves. */
 const TABLE: readonly Entry[] = [
-  { from: 'nagi', name: 'なぎ', on: '月 夜 川 橋 はし 島 川上 川下 そら 空 天の川 きれい', lines: [['よる は さむい です 。', 'The nights are cold.'], ['でも 、 ここ も | つき が きれい です 。', 'But here, too, the moon is beautiful.'], ['はし は … ある ！', 'A bridge … there is one!']] },
+  { from: 'nagi', name: 'なぎ', on: '月 夜 川 橋 はし 島 川上 川下 そら 空 天の川 きれい', lines: [['よる は | さむい です 。', 'The nights are cold.'], ['でも 、 ここ も | つき が | きれい です 。', 'But here, too, the moon is beautiful.'], ['はし は … | ある ！', 'A bridge … there is one!']] },
   { from: 'frogs', name: 'かえる', on: '雨 あめ かさ 傘 かえる 水 かみなり てんき はれ てるてるぼうず 雲 雫 雷 電 風', lines: [['あめ ！', 'Rain!'], ['あめ=飴 ！', 'Sweets!'], ['あめ ！', 'Rain!'], ['いっしょに | よみました 。', 'We read it together.']] },
-  { from: 'gama', name: 'がま', on: '庭 にわ 鳥 とり にわとり 一羽 二羽 たまご きつつき ふくろう', lines: [['にわ に にわ=二羽 とり が | います 。', 'There are two birds in the garden.'], ['とり も よみました 。', 'The birds have read it, too.']] },
-  { from: 'kachi', name: 'かち', on: 'ねこ 魚 さかな かめ かに わに たべる おわり はじめましょう だから', lines: [['ねこ は さかな が | すき です 。', 'The cat loves the fish.'], ['だから 、 | いっしょに います 。', 'So they are together.'], ['おわり 。', 'The end.']] },
+  { from: 'gama', name: 'がま', on: '庭 にわ 鳥 とり にわとり 一羽 二羽 たまご きつつき ふくろう', lines: [['にわ に | にわ=二羽 とり が | います 。', 'There are two birds in the garden.'], ['とり も | よみました 。', 'The birds have read it, too.']] },
+  { from: 'kachi', name: 'かち', on: 'ねこ 魚 さかな かめ かに わに たべる おわり はじめましょう だから', lines: [['ねこ は | さかな が | すき です 。', 'The cat loves the fish.'], ['だから 、 | いっしょに います 。', 'So they are together.'], ['おわり 。', 'The end.']] },
   { from: 'gate', name: '門', on: '門 口 耳 人間 名前 明日 一人', lines: [['人 ？', 'Somebody?'], ['人 。', 'Somebody.'], ['好 。', 'I like that.']] },
   { from: 'gardener', name: '春夏秋冬', on: '花 冬 春 夏 秋 雪 木 林 森 葉 氷 竹 たね 花火', lines: [['今 は 冬 です 。', 'It is winter now.'], ['花 は 雪 の 下 です 。', 'The flowers are under the snow.'], ['春 に なります 。', 'It will be spring.']] },
   { from: 'moka', name: 'モカ', on: 'コーヒー 茶 のみましょう やかん ゆのみ 休む 休み 休日 一杯 おいしい さむい', lines: [['コーヒー 、 一つ 。', 'One coffee.'], ['コーヒー 、 二つ 。', 'Two coffees.'], ['コーヒー ノミマ …', "Let's have some cof…"]] },
-  { from: 'karel', name: 'カレル', on: '手紙 書く 読む 読みました よみました 言葉 言います 光 明るい 火 日 朝 目 見る でんき クリスマス とうろう ほたる', lines: [['テガミ ヲ | ヨミマシタ 。', 'I have read the letter.'], ['マタ ヨミマシタ 。', 'I have read it again.'], ['ヨル ハ | アカルイ デス 。', 'The night is bright.']] },
+  { from: 'karel', name: 'カレル', on: '手紙 書く 読む 読みました よみました 言葉 言います 光 明るい 火 日 朝 目 見る でんき クリスマス とうろう ほたる', lines: [['テガミ ヲ | ヨミマシタ 。', 'I have read the letter.'], ['マタ | ヨミマシタ 。', 'I have read it again.'], ['ヨル ハ | アカルイ デス 。', 'The night is bright.']] },
   { from: 'chika', name: 'チカ', on: '手 足 車 上 下 中 高い 低い 一台', lines: [['テガミ 、 ヨシ ！', 'Letter, good!'], ['ヨル 、 ヨシ ！', 'Night, good!'], ['{NAME} 、 ヨシ ！', '{name}, good!']] },
   { from: 'tanuki', name: 'たぬき', on: 'たぬき ぬき たけのこ みつけた たから から そば つぼ', lines: [['かたわいいたですた ！', 'How sweet! (Take out the た.)']] },
   { from: 'fox', name: 'きつね', on: 'きつね 紙 おりがみ かわいい また', lines: [['さむい です 。', 'It is cold.'], ['でも 、 また 来ました 。', 'But here it is again.']] },

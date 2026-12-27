@@ -125,6 +125,8 @@ declare module '../core/events' {
   interface Events {
     /** She chose "Back to the cover" on the rest page. main.ts brings the cover back. */
     'cover:wanted': undefined;
+    /** After the end: she has touched the picture behind the title. The title goes, and she sits at her window. */
+    'cover:look': undefined;
     /** After the end, from the cover: read the letter again, or write back. The last scene listens. */
     'cover:letter': { how: 'read' | 'answer' };
   }

@@ -19,7 +19,7 @@ import type { Game } from './game';
 import { post } from './post';
 import type { OldClimb } from './ports';
 
-export type FrontChoice = { go: 'begin' | 'fresh' | 'read' | 'answer' } | { visit: string } | { climb: OldClimb };
+export type FrontChoice = { go: 'begin' | 'fresh' | 'read' | 'answer' | 'look' } | { visit: string } | { climb: OldClimb };
 export interface FrontUi { cover(o?: { extras?: boolean }): Promise<FrontChoice> }
 
 /** Pictures of the last chapter that are not places of the climb. */
@@ -49,7 +49,7 @@ async function run(app: App, game: Game, ui: FrontUi, later: boolean, up: () => 
     else if (c.go === 'fresh') await game.begin(true);
     else {
       if (c.go === 'read' && has(LETTER)) await app.go(LETTER); else app.begin();
-      if (c.go !== 'begin') bus.emit('cover:letter', { how: c.go }); // the last scenes listen
+      if (c.go === 'read' || c.go === 'answer') bus.emit('cover:letter', { how: c.go }); // the last scenes listen
     }
     await again;
   }
