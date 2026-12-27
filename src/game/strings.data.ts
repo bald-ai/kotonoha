@@ -1183,6 +1183,7 @@ export const STRINGS = {
   "d5.socket": "Two small holes. Something belongs in there.",
   "d5.lamp": "Click. Nothing. It does not know yet what it is for.",
   "d5.early": "For a moment it was about to happen. But nothing is plugged in.",
+  "d5.two": "Two drops, and it is something else.",
   "d5.house": "It is still a weather house. It says so on the roof.",
   "d5.rolls": "On that one every drop rolls off.",
   "d5.sneeze": "Nobody says that. The house has sneezed.",

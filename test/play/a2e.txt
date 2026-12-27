@@ -10,6 +10,9 @@ use doll:6
 use doll:7
 use doll:4
 until calm
+use two:0                     # a lid. Two drops, and it is a pig
+use two:1
+use two:0                     # they roll off
 use door                      # much too high
 use frog
 take 云
@@ -36,6 +39,7 @@ until tail
 use plug
 use socket
 until plug
+use two:2                     # the same rule, small, before the big one
 use roof:1                    # every drop rolls off
 use roof:0
 until on

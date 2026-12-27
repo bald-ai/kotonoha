@@ -43,8 +43,6 @@ export async function buildHouse(ctx: SceneCtx, W: Words): Promise<void> {
     boards(g, H.l + 0.1, H.r - 0.1, 0, UP - 0.25, -0.35, { ...dark, color: '#43333a' }, 3, 0.55);
     for (const x of [H.l + 0.1, 0.62, 3.1, H.r - 0.1]) { g.box(0.26, UP - 0.2, 0.26, { ...beam, bevel: 0.03 }).move(x, 0, 1.15); g.lathe([[0, -0.05], [0.30, -0.05], [0.26, 0.10], [0, 0.10]], { sides: 9, kind: 'stone', word: W.yard, color: '#8f98a4' }).move(x, 0, 1.15); }
     g.beam([1.0, 0.25, 1.12], [2.9, 2.7, 1.12], 0.10, 0.10, beam); g.beam([3.5, 2.7, 1.12], [5.2, 0.35, 1.12], 0.10, 0.10, beam);
-    // jars, a broken umbrella, a wheel: whatever weather leaves behind
-    for (const [x, r, h, c] of [[1.35, 0.34, 0.86, '#6d5a78'], [1.98, 0.25, 0.60, '#7c5a4c'], [4.35, 0.38, 0.98, '#5a6a80']] as const) g.lathe([[0, 0], [r * 0.7, 0], [r, h * 0.35], [r * 0.95, h * 0.62], [r * 0.6, h * 0.86], [r * 0.72, h], [r * 0.6, h], [0, h * 0.86]], { sides: 14, kind: 'matte', word: W.yard, color: c }).move(x, 0, 0.35);
     g.tube(circle(0.52, 20).map(([a, b]): V3 => [3.05 + a, 0.55 + b, 0.05]), 0.045, { ...beam, closed: true, sides: 6 }); for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI + 0.3; g.rod([3.05 + Math.cos(a) * 0.5, 0.55 + Math.sin(a) * 0.5, 0.05], [3.05 - Math.cos(a) * 0.5, 0.55 - Math.sin(a) * 0.5, 0.05], 0.022, beam); }
     for (const x of UNDER) { g.rod([x, 2.62, 1.3], [x, 3.0, 1.3], 0.010, { sides: 4, ...dark, line: 'thin' }); g.lathe([[0.07, 0.20], [0.15, 0.15], [0.19, 0], [0.15, -0.15], [0.07, -0.20]], { sides: 14, kind: 'emissive', word: W.light, color: '#ffd894', line: 'normal' }).move(x, 2.42, 1.3); for (const y of [-0.22, 0.19]) g.cyl(0.08, 0.08, 0.035, { sides: 10, ...dark }).move(x, 2.42 + y, 1.3); }
     // floor
