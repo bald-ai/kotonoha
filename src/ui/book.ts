@@ -204,6 +204,12 @@ export class Book {
       if (w.state === 'known') { const st = this.stamp(p.act, i); b.append(st); if (!done.has(w.id)) { st.classList.add('fresh'); void this.desk.wait(0.75 + i * 0.05).then(() => { st.classList.add('down'); this.desk.sfx('stamp', { gain: 0.5 }); }); memory().stamped.push(w.id); store.touch(); } }
       if (w.id === now) b.classList.add('now'); grid.append(b);
     });
+    // Signs from earlier places that stand here, too: whoever comes back after some days finds everything this place says on one page. In pencil, without a stamp, in the rows that are free: never a page more.
+    const free = (part + 1) * PER_PAGE >= p.words.length ? Math.min(8, PER_PAGE - Math.ceil(show.length / 4) * 4) : 0;
+    if (free > 0) this.game.book().filter((x) => x.place !== p.place).flatMap((x) => x.words).filter((w) => w.state === 'known' && w.scenes.includes(p.place)).slice(0, free).forEach((w, i) => {
+      const n = [...w.glyph].length, b = button('nb-word known again', w.glyph, () => { this.picked.set(p.place, w.id); for (const x of grid.children) x.classList.toggle('now', x === b); this.desk.sfx('click', { gain: 0.6 }); this.showWord(p); }, inkWord(w.glyph, this.em * (n === 1 ? 3.1 : n === 2 ? 2.2 : 1.6), { seed: i + 40 }), el('span', 'nb-mean', curly(w.meaning ?? '')));
+      b.dataset.k = `again:${w.id}`; if (!i) b.style.gridColumnStart = '1'; if (w.id === now) b.classList.add('now'); grid.append(b);
+    });
     box.append(grid); return box;
   }
   /** The mark on a word the wind has agreed with. */
@@ -211,7 +217,7 @@ export class Book {
 
   private showWord(p: BookPlace): void { const old = this.stage.querySelector('.nb-page.r:not(.turning)'); if (!old) return; const now = this.page('r', this.word(p)); now.classList.add('fresh'); old.replaceWith(now); this.root?.classList.add('detail'); }
   private word(p: BookPlace): HTMLElement {
-    const id = this.picked.get(p.place), w = this.game.book().find((x) => x.place === p.place)?.words.find((x) => x.id === id) ?? p.words[0], box = el('div', 'nb-in nb-detail'); if (!w) return box;
+    const id = this.picked.get(p.place), book = this.game.book(), w = book.find((x) => x.place === p.place)?.words.find((x) => x.id === id) ?? book.flatMap((x) => x.words).find((x) => x.id === id) ?? p.words[0], box = el('div', 'nb-in nb-detail'); if (!w) return box;
     const n = [...w.glyph].length, big = this.em * (n === 1 ? 11 : n === 2 ? 7.4 : n === 3 ? 5.6 : 19 / n), k = Math.min(2.5, Math.max(1, devicePixelRatio || 1)), sheet = el('div', 'nb-square'), c = el('canvas', 'nb-canvas');
     for (let i = 0; i < n && n < 4; i++) sheet.append(el('i', 'nb-cross')); sheet.style.setProperty('--n', String(Math.min(n, 3))); sheet.classList.toggle('row', n > 3);
     c.width = Math.round(big * n * 1.12 * k); c.height = Math.round(big * 1.12 * k); c.style.width = `${big * n * 1.12}px`; c.style.height = `${big * 1.12}px`; c.lang = 'ja'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', w.glyph);

@@ -72,7 +72,13 @@ export class Hands implements UiPort {
   }
   nudge(n: Nudge | null): void { this.papers?.nudge(n); if (n) this.note('nudge', n.text); }
   hover(c: HoverCard | null): void { this.hovered = c; this.papers?.hover(c); for (const s of c?.signs ?? []) this.fair(s, 'the card'); }
-  label(l: WordLabel): void { this.papers?.label(l); const w = l.kanji ?? l.kana ?? ''; this.note('label', `${w}  ${l.kana && l.kanji ? `${l.kana}  ` : ''}${l.meaning}`); if (w && !this.game.lex.knows(w)) this.problems.push(`a label says ${w} = "${l.meaning}" before she knows it`); }
+  label(l: WordLabel): void { this.papers?.label(l); const w = l.kanji ?? l.kana ?? ''; this.note('label', `${w}  ${l.kana && l.kanji ? `${l.kana}  ` : ''}${l.meaning}`); if (w && !this.game.lex.knows(w)) this.problems.push(`a label says ${w} = "${l.meaning}" before she knows it`); void this.watch(l, w); }
+  /** A slip that lies outside the picture has not been read by anybody (II-1, the crocodiles: found by a beginner). The same border as in src/ui/tell.ts; `dry.mjs --read` prints the line "unseen". */
+  private async watch(l: WordLabel, w: string): Promise<void> {
+    const a = l.at as { pos?: { x: number; y: number; z: number }; lift?: number } | readonly [number, number, number], out = { x: 0, y: 0 }, m = 36, long = (l.seconds ?? 4) + 0.6, app = this.app; let seen = 0;
+    for (let t = 0; t < long; t += 0.2) { await app.script.wait(0.2); const p = 'pos' in a && a.pos ? [a.pos.x, a.pos.y + (a.lift ?? 0), a.pos.z] : (a as readonly number[]); if (app.cam.project(p[0], p[1], p[2], out) && out.x > -m && out.x < app.width + m && out.y > -m && out.y < app.height + m) seen += 0.2; }
+    if (seen < 1.6) this.note('unseen', `the slip of ${w} was in the picture for ${seen.toFixed(1)} s of ${long.toFixed(1)}`);
+  }
   leafGained(l: LeafView, _from?: Anchor): void { this.note('leaf', l.glyph || l.label || l.id); }
   wordConfirmed(w: BookWord): void { this.note('book', `${w.glyph}${w.meaning ? `  ${w.meaning}` : ''}${w.kana && w.kana !== w.glyph ? `  ${w.kana}` : ''}`); }
   hint(text: string, step: 1 | 2 | 3, _at?: unknown, aim?: string): void { this.papers?.narrate(text, reading(text) + 1.2); this.note(`fox ${step}`, aim ? `[${aim}] ${text}` : text); }

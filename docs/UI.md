@@ -48,6 +48,7 @@ bus.emit('picture', { id: 'nagi' })                           // keeps a small p
   already is not written a second time on the label. Proof: `node tools/labels.mjs a1d` (points at everything), `--play` (watches all paper while the place is played).
 - She can point at (or tap) every word somebody says and sees what she knows about it: the meaning, her own pencil note, or an empty line.
 - When she walks with the keys, the slip next to a thing also shows the key that uses it (E).
+- **The page of a place says everything that stands there**: its own words with a stamp, and under them, in pencil, up to eight signs from earlier places that she has met here again (`book.ts`, place()), in the rows that are free, never a page more. For whoever opens the game again after three days, and because a beginner looked for つき in II-1 and found nothing: it stood in I-2.
 - A known word in the notebook shows its little brush picture (`src/game/doodles.ts`), what it is made of and what it has made with others (人 + 木 = 休, only signs she knows).
 - The marks hide by themselves while an input lock named `cutscene`, `scene`, `ink`, `write` or `title` is held.
 - `settings.get()` (`src/ui/settings.ts`) can be read by everybody: `help`, `brush`, `furigana`, `english`, `picture`; `settings.calm` = less movement (her choice or the computer's). Event `settings` when something changed.
