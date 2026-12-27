@@ -11,7 +11,7 @@ Who speaks: always somebody of the mountain, never he. Whoever wrote to **him** 
 
 | Her words | From | Japanese | Reading | It says | Result |
 |---|---|---|---|---|---|
-| 大好き 心 二人 ありがとう; 好き or あなた when nothing else belongs to anybody | the small fox | この手紙を読む人は、{FROM}です。だから、また来ました。いっしょにいきましょう。 | kono tegami o yomu hito wa … desu. dakara, mata kimashita. issho ni ikimashou. | The one who reads this letter is Martin. So here I am again. Let's go together. | *mine* |
+| 大好き 心 二人 ありがとう; 好き, あなた or いきましょう when nothing else belongs to anybody | the small fox | この手紙を読む人は、{FROM}です。だから、また来ました。いっしょにいきましょう。 | kono tegami o yomu hito wa … desu. dakara, mata kimashita. issho ni ikimashou. | The one who reads this letter is Martin. So here I am again. Let's go together. | *mine* |
 | the same, no name given | the small fox | …読む人は、あなたが好きな人です。… | anata ga suki na hito | … is the one you love | *mine*; the same two meanings as あなたが好きな人より at the foot of the letter |
 | 月 夜 きれい | Nagi | よるは さむいです。でも、ここも つきが きれいです。はしは… ある！ | yoru wa samui desu. demo, koko mo tsuki ga kirei desu. hashi wa… aru! | The nights are cold. But here, too, the moon is beautiful. A bridge … there is one! | ok, ここも *mine*. No ね: 月がきれいですね stays his sentence |
 | 雨 かさ | the frogs | あめ！ あめ！ あめ！ いっしょに よみました。 | ame! ame! ame! issho ni yomimashita. | Rain! Sweets! Rain! We read it together. | ok |
@@ -45,3 +45,16 @@ Readings and meanings in `kanji.ts`: all nine right.
 ## 3. Any name in katakana
 924 first names run through `nameReadings()` and read one by one: Czech, German, English, Polish, some Japanese and others. The table is good; what was wrong came from the sound rules, when a name was not in it and was read as if it were Czech. **91 names added** (`names.ts`, *mine*), among them: Christoph フリストフ → クリストフ · Friederike → フリーデリケ · Heiko ヘイコ → ハイコ · Lutz ルトズ → ルッツ · Chelsea ヘルセア → チェルシー · Taylor タイロル → テイラー · June ユネ → ジューン · Láďa ラダ → ラージャ · Susi スシ (that is *sushi*) → ズージ · Kenji ケンイ → ケンジ · Chika キカ → チカ.
 No name that stood in the table has changed, and a gift that has been made carries its signs with it.
+
+## 4. The places
+| String | Reading | Meaning | Place | Result |
+|---|---|---|---|---|
+| 枚 本 羽 杯 匹 人 台 冊 足 頭, now with what they mean where one counts (本 *long things*, not *root*) | mai hon wa hai hiki nin dai satsu soku tou | flat things · long things · birds · cupfuls · small animals · … | III-D2, on main 30529402 | ok |
+| スタッフ オンリー · 傘 · 一人 二人 | sutaffu onrii · kasa · hitori, futari | staff only · umbrella · one, alone; two | III-D2 | ok |
+| フタリ！ for her and the fox | futari! | Two people! | III-D2, when they leave | ok. Strictly one person and one small animal; that is the joke |
+| レイン | rein | rain | III-D, トレイン without its ト | ok. Only in front of other words (レインコート); the rain itself is あめ. The row says so |
+| {NAME}！, and た for a name nobody can read | | | II-D, the tanuki write any name | ok |
+| ふた ぶた · はね ばね · さる ざる | futa buta · hane bane · saru zaru | lid, pig · feather, metal spring · monkey, bamboo sieve | II-E, two drops on a sign | ok |
+| any sign under 雨 that makes no weather | | it rains on her | II-E | ok. 林 under 雨 is a real, rare sign (霖, rain for days): it falls longer, without a label |
+| 木 き · 川 かわ · 島 しま · 雪 ゆき · いる | ki kawa shima yuki iru | tree · river · island · snow · be there (living things) | II-1, II-3, II-4: new slips | ok |
+| the tea house: ます ました ません ましょう on fifteen verbs, eleven wishes | | | IV-D, read in its tree at 23:45 | ok, unchanged since `REVIEW-JA-4.md` |
