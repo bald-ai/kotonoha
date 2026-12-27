@@ -59,7 +59,7 @@ export class Play {
   }
   /** The wheel shows something else: the picture goes there, the till stays in it. */
   private async look(stem: StemId, seconds = 1.05): Promise<void> { await this.view(shotOf(this.s, stem), seconds); }
-  async view(id: ShotId, seconds = 1.05): Promise<void> { if (this.shot === id) return; this.shot = id; const near = id === 'wall'; if (near !== this.till.near) { this.stand(near); this.ctx.cam.cut(id); return; } await this.ctx.cam.play(id, seconds, ease.inOut); }
+  async view(id: ShotId, seconds = 1.05): Promise<void> { if (this.shot === id) return; this.shot = id; const near = id === 'wall'; if (near !== this.till.near) { const h = this.her; if (near && !this.sitting && !this.far && h.pos.z > 3.4) { h.stop(); h.place([4.4, 0, 3.1], -1.9); } this.stand(near); this.ctx.cam.cut(id); return; } // (she comes into the picture from the right, not round the wheels) await this.ctx.cam.play(id, seconds, ease.inOut); }
   /** The wheels stay as she has left them, also when she closes the game. */
   private keepWheels(): void { const t = this.till, x = `${t.verb}:${t.tailNow}:${t.whoNow ?? ''}`; if (store.get('a4d.wheels') !== x) store.set('a4d.wheels', x); this.due(''); }
   /** What the left wheel is about to turn to by itself. Whoever closes the game in those seconds finds it turned. */
