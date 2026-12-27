@@ -192,7 +192,7 @@ export class Stage {
     // The fox answers when one clicks on it (or on her bag, while it rides there), like the key H. When there is nothing to help with, it only keeps its distance.
     const fox = game.foxMind, spot = new Vector3();
     ctx.interact({ id: 'fox', at: { pos: spot }, lift: 0, r: 0.4, remote: true, pointer: true, quiet: true, not: false, get priority() { return !fox.here ? -0.35 : fox.showing ? 0.3 : 0.05; }, label: str('hud.fox'), when: () => game.stage === this && fox.ctx === ctx && fox.spot(spot), use: () => { ctx.after(0.02, () => { if (this.current()) this.askHelp(); else void fox.shy(); }); } });
-    ctx.on('word:named', () => this.progress());
+    ctx.on('word:named', () => this.progress()); ctx.on('scene:backdrop', () => { for (const s of this.sets) s.dressed(); });
     this.aims = GOALS[ctx.id]; ctx.on('scene:leave', () => { this.left = true; });
     if (o.warm) for (const c of o.warm) if (c.trim()) ink.atlas.slot(c);
   }

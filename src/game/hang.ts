@@ -141,13 +141,13 @@ export class TagSet implements Puzzle {
   /** What hangs on the tags, in order; '' = empty. */
   texts(): string[] { return this.tags.map((t) => t.text()); }
 
-  /** From the saved game: leaves back on their tags, words that were given back in colour. */
+  /** From the saved game: leaves back on their tags. Also behind the title, where the place does not run yet (there they hung blank: "I hope it is only here", Petra). */
+  dressed(): void { for (const t of this.tags) { const g = t.text(); t.dress(g); if (this.set.done) { t.given = true; t.gone = !!t.def.leaves; t.sheet.set({ color: game.tint(g), tint: 0.62 }); } } }
+  /** … and words that were given back in colour. */
   opened(): void {
-    const c = this.stage.ctx;
+    const c = this.stage.ctx; this.dressed();
     for (const t of this.tags) {
-      const g = t.text(); t.dress(g);
       if (!this.set.done) continue;
-      t.given = true; t.gone = !!t.def.leaves; t.sheet.set({ color: game.tint(g), tint: 0.62 });
       const w = this.channel(t); if (w && !c.named(w)) { store.set(`named.${c.id}.${w}`); c.reveal.set(c.ch(w), 1); }
     }
     if (this.set.done) game.lex.confirm(this.confirms(), this.situation);
