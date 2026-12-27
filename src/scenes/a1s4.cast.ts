@@ -78,7 +78,7 @@ export class Cast {
     try {
       if (!g.has('子') && !this.asked) { this.asked = true; audio.sfx('say', { who: 'stone', pitch: -3 }); await m.play('teeth'); return; }
       m.lookAt([AT.plough[0], 0.5, AT.plough[2]]); await ctx.wait(0.7); if (!mine()) return; m.lookAt(this.her); await ctx.wait(0.45); if (!mine()) return;
-      const up = m.play('力'); audio.sfx('creak', { gain: 0.7, pitch: -8 }); await ctx.wait(0.95); audio.sfx('drum', { gain: 0.6 }); audio.sfx('pebbles', { gain: 0.5 }); ctx.cam.shake(0.3, 0.6); v.plug.shake();
+      const up = m.play('力'); audio.sfx('creak', { gain: 0.7, pitch: -8 }); await ctx.wait(0.95); audio.sfx('drum', { gain: 0.6 }); audio.sfx('gravel', { gain: 0.8 }); ctx.cam.shake(0.3, 0.6); v.plug.shake();
       const a = rim(HER.deg + 7, POND.r + 0.2), b = rim(HER.deg - 14, POND.r + 0.2); fx.dust([a[0], Y.ledge + 0.1, a[1]], 'ground', { n: 6 }); fx.dust([b[0], Y.ledge + 0.1, b[1]], 'ground', { n: 6 });
       void this.voice('mother').say('力'); if (!is.lifted && !g.has('力')) await this.p.falls(); else if (this.lifts++ % 2) void v.child.play('好'); await up; await m.play('nod');
     } finally { m.settle('dam'); this.done('mother', mine); }
@@ -177,7 +177,7 @@ export class Cast {
 
   // ─────────────────────────────────────────── all of them
   /** One stamp of hers, and everybody is in the air for a moment. */
-  startled(): void { const { v } = this; void v.mother.play('力', { speed: 1.5 }); if (!is.ploughed) void v.father.play('surprise'); audio.sfx('pebbles', { gain: 0.4 }); this.crow.hop(0.4); void this.crow.play('startle'); }
+  startled(): void { const { v } = this; void v.mother.play('力', { speed: 1.5 }); if (!is.ploughed) void v.father.play('surprise'); audio.sfx('gravel', { gain: 0.6 }); this.crow.hop(0.4); void this.crow.play('startle'); }
   /** Not right: the wall gives by a finger. */
   sag(): void { const m = this.v.mother; void this.ctx.tween(1.6, (k) => { m.strain = 0.4 + 0.6 * Math.sin(k * Math.PI); }); }
   /** Somebody small thinks this is funny. */

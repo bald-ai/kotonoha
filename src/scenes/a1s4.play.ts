@@ -232,7 +232,7 @@ export class Play {
       audio.sfx('flutter'); await her.play('take'); v.band.wear(true); audio.sfx('wring', { gain: 0.6 }); fx.rays([her.pos.x, her.pos.y + 1.0, her.pos.z + 0.2], { size: 0.5, n: 7, quiet: true }); await ctx.wait(0.45);
       her.hop(0.42); audio.sfx('whoosh', { gain: 0.3 }); await ctx.wait(0.56);
       // one stamp, and all stones in the valley hop
-      audio.sfx('giantstep'); audio.sfx('drum', { gain: 0.8 }); ctx.cam.shake(0.5, 0.5); fx.dust([her.pos.x, her.pos.y + 0.03, her.pos.z + 0.15], 'ground', { n: 10, size: 0.3 }); v.hopAll(); void ctx.cam.play('main', 1.1);
+      audio.sfx('giantstep'); ctx.cam.shake(0.5, 0.5); fx.dust([her.pos.x, her.pos.y + 0.03, her.pos.z + 0.15], 'ground', { n: 10, size: 0.3 }); v.hopAll(); void ctx.cam.play('main', 1.1);
       this.cast.startled(); void ctx.name('力', [her.pos.x, her.pos.y + 0.2, her.pos.z], { seconds: 3.4, reach: 62 }); audio.sfx('flood'); await ctx.wait(2.5);
     }, { home: 1.8 });
     v.band.wear(true); this.fact('strong'); this.goals(); this.score(); void g;
@@ -313,7 +313,7 @@ export class Play {
         { id: 'father', is: '男', at: { pos: v.father.pos, lift: 1.55, offset: [-1.35, 0, 0.1] }, cord: 0.10, size: 0.62, thing: 'blank tag in the field', leaves: true, clue: post, stand: low(CROSS[0] + 1.22, CROSS[1] + 0.92) },
         { id: 'child', is: '子', at: v.slip, cord: 0.16, size: 0.50, thing: 'blank tag on the string', leaves: true, clue: post, stand: low(AT.child[0] + 1.42, AT.child[2] + 0.30) },
       ],
-      wrong: () => { v.plug.shake(); v.kite.nod(); audio.sfx('creak', { gain: 0.6, pitch: -5 }); audio.sfx('pebbles', { gain: 0.4 }); const h = Water.HOLE; fx.water([h[0] - 0.12, h[1], h[2] + 0.1], { size: 0.22, n: 5, floor: Y.ledge }); this.cast.sag(); },
+      wrong: () => { v.plug.shake(); v.kite.nod(); audio.sfx('creak', { gain: 0.6, pitch: -5 }); audio.sfx('gravel', { gain: 0.7 }); const h = Water.HOLE; fx.water([h[0] - 0.12, h[1], h[2] + 0.1], { size: 0.22, n: 5, floor: Y.ledge }); this.cast.sag(); },
       right: async (s) => { await this.free(); if (g.looking) await g.looking.leave(true); if (!is.family) await this.reunion(s); },
       done: async () => { await this.free(); if (!is.water) await this.flood(); },
     });
@@ -358,7 +358,7 @@ export class Play {
     await this.scene(async () => {
       this.cast.quiet(true); if (len2(this.her.pos.x - AT.watch[0], this.her.pos.z - AT.watch[2]) > 0.5) this.her.place([...AT.watch], -0.5); this.her.lookAt(mother); this.g.fox.show([...AT.foxWatch], -0.6); void this.g.fox.sit([...AT.foxWatch], { look: mother });
       void ctx.cam.play(this.shot({ look: [10.4, 5.6, -10.7], yaw: -20, pitch: 10, frame: [7.4, 4.2] }), 0.9); await ctx.wait(0.9);
-      plug.shake(); audio.sfx('pebbles', { gain: 0.6 }); await ctx.wait(0.45); plug.shake(); audio.sfx('creak', { pitch: 4 }); father.lookAt([H[0] - 0.3, H[1], H[2] + 0.4]); await ctx.wait(0.75);
+      plug.shake(); audio.sfx('gravel'); await ctx.wait(0.45); plug.shake(); audio.sfx('creak', { pitch: 4 }); father.lookAt([H[0] - 0.3, H[1], H[2] + 0.4]); await ctx.wait(0.75);
       // 0.0 the stone flies
       audio.sfx('cork'); void plug.fly([7.4, 0.1, -3.2], 1.15).then(() => { audio.sfx('thud', { gain: 0.6 }); fx.dust([7.4, 0.1, -3.2], 'ground', { n: 6 }); }); void ctx.cam.play(this.shot({ look: [5.6, 2.9, -7.6], yaw: -8, pitch: 19, frame: [21, 11.8] }), 1.5); await ctx.wait(0.35);
       // 1.0 the water leaps, over the ledge, past the tub, down two terraces

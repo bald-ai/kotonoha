@@ -134,7 +134,7 @@ export class Play {
       // it puts the dot down on the edge of the slab
       const from = new Vector3(); this.crow.beakAt(from); this.L.where.dot = 'air'; const to = this.dotOnSlab(); audio.sfx('boing', { gain: 0.4 }); void this.crowTo([at[0] + 0.1, at[1] + 0.98, at[2] - 0.4]);
       await ctx.tween(0.7, (k) => { this.L.dot.position.set(lerp(from.x, to[0], k), lerp(from.y, to[1], k * k) + Math.sin(k * Math.PI) * 0.8, lerp(from.z, to[2], k)); this.L.dot.scale.setScalar(0.3); this.L.dot.rotation.set(0, 0, k * 7); }, ease.linear);
-      audio.sfx('tok'); audio.sfx('pebbles', { gain: 0.4 }); this.L.where.dot = 'slab'; this.keep(); await ctx.wait(0.5); void this.g.tell('d1.rice');
+      audio.sfx('tok'); this.L.where.dot = 'slab'; this.keep(); await ctx.wait(0.5); void this.g.tell('d1.rice');
     } finally { this.show--; }
   }
   private dotOnSlab(): V3 { return [AT.big[0] - 0.62, AT.big[1] + 2.06, AT.big[2] + 0.04]; }
@@ -177,7 +177,7 @@ export class Play {
     try {
       if (first) {
         void ctx.cam.play('ledge', 0.9); await ctx.tween(0.5, (k) => { dog.twitch = Math.sin(k * 25) * (1 - k); }); audio.sfx('chip'); await ctx.wait(0.35); if (this.crow.pos.x > 5) { void this.crow.play('startle'); audio.sfx('crow'); void this.crowTo(this.crowRoof()); }
-        audio.sfx('giantstep'); audio.sfx('pebbles'); ctx.cam.shake(0.4, 0.6); for (const x of [-1.4, 1.4]) fx.dust([this.home_[0] + x, Y.ledge + 0.1, this.home_[2] + 1.6], 'stone', { n: 14, size: 0.7 }); void ctx.tween(0.95, (k) => { dog.crust = Math.max(0.001, k); }, ease.in).then(() => { dog.crust = 1; }); await ctx.wait(0.4); this.fact('dog');
+        audio.sfx('giantstep'); audio.sfx('gravel'); ctx.cam.shake(0.4, 0.6); for (const x of [-1.4, 1.4]) fx.dust([this.home_[0] + x, Y.ledge + 0.1, this.home_[2] + 1.6], 'stone', { n: 14, size: 0.7 }); void ctx.tween(0.95, (k) => { dog.crust = Math.max(0.001, k); }, ease.in).then(() => { dog.crust = 1; }); await ctx.wait(0.4); this.fact('dog');
         dog.still = 0; void dog.play('shake'); fx.leaves([this.home_[0], Y.ledge + 3.4, this.home_[2] + 1], { green: true, n: 16 } as never); audio.sfx('wings', { pitch: -7 }); await ctx.wait(1.5); audio.sfx('giantstep', { gain: 0.7 }); ctx.cam.shake(0.25, 0.3);
         dog.lookAt(this.her); void this.name('犬', [this.home_[0], Y.ledge + 1, this.home_[2] + 1.5]); await ctx.wait(1.6); void dog.play('tilt'); void this.g.tell('d1.dog'); await ctx.wait(0.8);
       } else { dog.still = 0; audio.sfx('pop'); void dog.play('shake'); dog.lookAt(this.her); await ctx.wait(1.2); if (this.mode === 'hill') { if (!this.is.lit) { this.fact('laid', false); this.L.where.line = 'mouth'; this.mouth = 1; } this.show--; void this.back(++this.run); this.show++; } }

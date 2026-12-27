@@ -258,7 +258,7 @@ export class Play {
           await ctx.tween(0.55, (k) => { const t = k - 1; c.scale = 0.40 * Math.max(0.02, 1 + 2.9 * t * t * t + 1.9 * t * t); }, ease.linear); audio.sfx('pof');
           c.lookAt(b); b.lookAt(c); await c.play('salute'); await b.play('salute'); await ctx.wait(0.4);
           const y = c.play('yawn'); await ctx.wait(0.5); await Promise.all([y, b.play('yawn')]); c.settle('sleep'); await ctx.wait(0.5);
-          audio.sfx('pebbles'); v.fx.many('ash', 14, [C[0], 0.4, C[2]], { v: [0, 0.6, 0], kick: 0.8, size: 0.24, life: 0.9, color: '#b9ad95', spread: 0.4 });
+          audio.sfx('gravel', { pitch: 3 }); v.fx.many('ash', 14, [C[0], 0.4, C[2]], { v: [0, 0.6, 0], kick: 0.8, size: 0.24, life: 0.9, color: '#b9ad95', spread: 0.4 });
           await ctx.tween(0.4, (k) => { c.scale = 0.40 * (1 - k) + 0.001; }, ease.in); c.visible = false; await b.play('no');
         }),
         山: act(async () => {

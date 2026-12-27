@@ -132,7 +132,7 @@ export class GardenerLife {
     if (!live) { this.restore(); return; }
     if (!on) { w.stop(); w.relax(); w.settle('asleep'); audio.sfx('say', { who: 'stone', pitch: -5 }); return; }
     void c.reveal.flood(c.ch('石'), [w.pos.x, w.pos.y, w.pos.z], { seconds: 0.8, reach: 3 });
-    audio.sfx('pebbles'); w.settle('stand'); w.lookAt(c.player); await w.play('surprise'); if (job !== this.job) { if (first) this.give(); return; }
+    audio.sfx('gravel'); w.settle('stand'); w.lookAt(c.player); await w.play('surprise'); if (job !== this.job) { if (first) this.give(); return; }
     if (!first) { this.think(); return; }
     this.met = true; this.play.g.confirm('石', 'plate', { quiet: true }); /* it says 石 on him, and he has opened his eyes */ void this.play.g.tell('s42.iru'); await this.voice.say('stone.hito'); w.broom = true; await w.play('seek'); w.lookAt([AT.S[0], 1.6, AT.S[2]]); await c.wait(0.9);
     w.lookAt(c.player); c.after(2.0, () => this.give()); await w.play('dig'); this.give(); if (job === this.job) { await w.play('shrug'); if (job === this.job) this.think(); }

@@ -101,7 +101,7 @@ export class Crossing {
     audio.sfx('lacquer', { pitch: k ? -3 : -5, pan: -0.5 }); c.cam.shake(0.035, 0.35); this.dust(x0 - 0.2, z1);
     await c.tween(0.34, (q) => { m.rotation.z = lerp(0.035, 0, q); }, ease.in);
     // … and then the far one
-    audio.sfx('lacquer', { pitch: k ? -8 : -10, pan: 0.5 }); audio.sfx('giantstep', { gain: 0.7 }); c.cam.shake(0.07, 0.6); this.dust(x1 + 0.2, z1); m.position.set(MID, BASE, z1);
+    audio.sfx('lacquer', { pitch: k ? -8 : -10, pan: 0.5 }); c.cam.shake(0.07, 0.6); this.dust(x1 + 0.2, z1); m.position.set(MID, BASE, z1);
     void c.tween(0.5, (q) => { m.position.y = BASE + Math.sin(q * 9.4) * 0.05 * (1 - q); }, ease.linear);
   }
   private dust(x: number, z: number): void { for (let i = 0; i < 5; i++) this.tools.drops.splash(x, land(x, z) + 0.05, z + (i - 2) * 0.25, 0.35, 5); }

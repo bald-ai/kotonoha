@@ -68,7 +68,7 @@ export class Cast {
     if (this.row.length <= 10) p.stones.show(this.row, [x, w.at[1] - 0.25 * w.r, z]);
   }
   /** After a line: the stones that are new hop to her, the others go down again. */
-  async collect(): Promise<void> { const p = this.pool; if (!p || p.open || !p.stones.length) return; await this.ctx.wait(this.fresh ? 0.9 : 0.4); if (p.open) return; if (this.fresh) { const q = this.ctx.player.pos; p.stones.clear([q.x, q.y + 0.8, q.z]); audio.sfx('leaf'); for (let i = 0; i < Math.min(5, this.fresh.length); i++) audio.sfx('pebbles', { delay: 0.25 + i * 0.07, gain: 0.4, pitch: i * 2 }); } else await p.stones.sink(undefined, 0.06); this.fresh = ''; }
+  async collect(): Promise<void> { const p = this.pool; if (!p || p.open || !p.stones.length) return; await this.ctx.wait(this.fresh ? 0.9 : 0.4); if (p.open) return; if (this.fresh) { const q = this.ctx.player.pos; p.stones.clear([q.x, q.y + 0.8, q.z]); audio.sfx('leaf'); for (let i = 0; i < Math.min(5, this.fresh.length); i++) audio.sfx('pebble', { delay: 0.25 + i * 0.07, gain: 0.6, pitch: i * 2 }); } else await p.stones.sink(undefined, 0.06); this.fresh = ''; }
   /** The stones she has picked up here, besides every hiragana she knows. */
   get stones(): string { return String(this.ctx.flags.get('a2s2.stones') ?? ''); }
   private own(c: string): boolean { if (!/[ぁ-ん]/.test(c)) return false; const s = this.stones; if (s.includes(c) || game.lex.kana().hira.has(c)) return false; this.ctx.flags.set('a2s2.stones', s + c); return true; }

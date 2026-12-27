@@ -392,7 +392,7 @@ export class Trailhead {
     // A pebble. Tok.
     const m = p.pebble, A: V3 = [4.6, 2.2, -5.4], B: V3 = [SEAT.notch[0], SEAT.notch[1] + 0.12, SEAT.notch[2] + 0.18]; m.visible = true;
     await ctx.tween(0.34, (k) => { m.position.set(lerp(A[0], B[0], k), lerp(A[1], B[1], k) + Math.sin(k * Math.PI) * 0.7, lerp(A[2], B[2], k)); }, (x) => x);
-    audio.sfx('pebbles'); m.visible = false; small.strain = 1;
+    audio.sfx('pebble', { pitch: -3 }); m.visible = false; small.strain = 1;
     await ctx.wait(0.22);
     // He flies like a cork.
     audio.sfx('cork'); ctx.cam.shake(0.25, 0.4); small.settle('stand'); void small.play('pop'); drops.at([SEAT.notch[0], SEAT.notch[1], SEAT.notch[2] + 0.4], { strength: 1.1, spread: 1.6 }); magic.rays([SEAT.notch[0], SEAT.notch[1] + 0.2, SEAT.notch[2] + 0.5], { size: 1.0, n: 11, quiet: true });
@@ -511,7 +511,7 @@ export class Trailhead {
   private async count(): Promise<void> {
     const { ctx, g } = this;
     for (const [i, c] of [...'一二三'].entries()) {
-      if (g.knows(c)) continue; g.mark(`mile${i + 1}`); const m = this.p.three[i], y = m.position.y; audio.sfx('pebbles', { pitch: i * 4 }); void ctx.tween(0.34, (k) => { m.position.y = y + Math.sin(k * Math.PI) * 0.34; m.rotation.y = k * 3 + i; }, (k) => k).then(() => { m.position.y = y; });
+      if (g.knows(c)) continue; g.mark(`mile${i + 1}`); const m = this.p.three[i], y = m.position.y; audio.sfx('pebble', { pitch: i * 4 }); void ctx.tween(0.34, (k) => { m.position.y = y + Math.sin(k * Math.PI) * 0.34; m.rotation.y = k * 3 + i; }, (k) => k).then(() => { m.position.y = y; });
       g.confirm(c, 'mile', { at: [AT.mile3[0] + [-1.55, -0.05, 1.3][i], y + [1.35, -0.5, 1.35][i], AT.mile3[2] + 0.6] /* round him: he, his stone and the pebbles stay in view */ }); await ctx.wait(0.62);
     }
   }

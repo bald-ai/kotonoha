@@ -53,7 +53,7 @@ export const CUES = [
   'breakfast',  // IV-d: 0 s fifteen cups clink, 1.5 s one long warm chord, everybody in it, ends on the open fifth (12 s)
   'umbrellas',  // III-c: 0 s one pair of wings, 1 to 7 s a wood of them, 9 s the skylight opens, 10.5 s the waltz over the moon, 22.5 s one held note (26 s)
   'blossom',    // IV-4: the tree of words and its forest open: 0 s stone, 2.6 s river, 5.1 s lantern call te-ga-mi, 7.7 s everybody, stands open from 12.9 s, over at 16
-  'reply',      // the day after the letter: cue('reply', { by: 'stone' | 'river' | 'lantern' | 'home' }): her question, a breath, and somebody brings it home (4.3 to 6.1 s, over at 10); 'home' = nobody opened it, the small fox
+  'reply',      // the day after the letter: cue('reply', { by: 'stone' | 'river' | 'lantern' | 'summit' | 'home' }): her question, a breath, and somebody brings it home (4.3 to 6.1 s, over at 10); 'home' = nobody opened it, the small fox
   'whole',      // the light walks over all twelve lines: the whole letter in five seconds
 ] as const;
 export type Cue = (typeof CUES)[number];
@@ -82,7 +82,7 @@ export const SFX = [
   // Lantern town
   'switch', 'lever', 'ding', 'cabledoor', 'beep', 'whirr', 'clank', 'coin', 'sparkle', 'rocket', 'ornament', 'snore', 'bark',
   // big and small things the acts asked for
-  'purr', 'pebbles', 'cork', 'giantstep', 'heart', 'tok', 'knock', 'slap', 'glass', 'row', 'ribbit', 'lacquer', 'xylo', 'wring', 'honk', 'breathe', 'hiccup', 'crow', 'screw', 'buzz', 'relay', 'bump', 'peel', 'freeze', 'crack', 'roll', 'pop', 'snip', 'sweep', 'scrape', 'dig', 'tray', 'scorch',
+  'purr', /* a hundred stones race over the sand and write a sign, 5 s. One stone that hops is 'pebble' */ 'pebbles', 'cork', 'giantstep', 'heart', 'tok', 'knock', 'slap', 'glass', 'row', 'ribbit', 'lacquer', 'xylo', 'wring', 'honk', 'breathe', 'hiccup', 'crow', 'screw', 'buzz', 'relay', 'bump', 'peel', 'freeze', 'crack', 'roll', 'pop', 'snip', 'sweep', 'scrape', 'dig', 'tray', 'scorch',
   'whistle', 'letters', 'melt', 'chip', 'laugh', 'pen', 'gong', 'creak', 'tub', 'leaves', 'wings',
   // jokes
   'pof', 'boing', 'pon', 'quack', 'whoosh',
@@ -94,6 +94,8 @@ export const SFX = [
   'answer',
   // I-5, the gate becomes the sign that is laid in it: 問 three shouts (take 0, 1, 2) · 聞 both ears, 1.05 s · 間 light, at her boots after 1.3 s · 閃 · 閑 one cricket, 5 s, in silence · 手 too early: three pulls (take 0, 1, 2) · 閊 its mouth is full (take 0, 1, 2), and out
   'shout', 'barndoor', 'sunbeam', 'flash', 'cricket', 'heave', 'mumble', 'bigcork',
+  // one small stone hops · a handful of small stones trickles down ('pebbles' is a swarm of a hundred that writes a sign, 5 s)
+  'pebble', 'gravel',
   // the day after the letter: the small fox shakes the snow off its ears; one sheet is turned over
   'shakesnow', 'turnover',
 ] as const;

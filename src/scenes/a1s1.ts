@@ -118,7 +118,7 @@ function walkIn(ctx: SceneCtx): void { const p = ctx.player.pos; if (p.x < -15.6
 /** 一, 二, 三: one pebble, two, three. She counts them: every touch lets one of them hop, a little higher each time, and when all have had their turn the stone nods and says what it is. */
 function miles(ctx: SceneCtx, g: Stage, stones: Mesh[][]): void {
   const at = [AT.mile1, AT.mile2, AT.mile3], sign = ['一', '二', '三'], top = (i: number): V3 => [at[i][0], ground(at[i][0], at[i][2]) + 1.5, at[i][2]];
-  const told = [0, 0, 0], one = async (i: number, k: number): Promise<void> => { const m = stones[i][k]; if (!m) return; audio.sfx('pebbles', { pitch: k * 4 }); const y = m.position.y; await ctx.tween(0.26, (t) => { m.position.y = y + Math.sin(t * Math.PI) * 0.16; m.rotation.y = t * 2.4 + k; }, (t) => t); m.position.y = y; };
+  const told = [0, 0, 0], one = async (i: number, k: number): Promise<void> => { const m = stones[i][k]; if (!m) return; audio.sfx('pebble', { pitch: k * 4 }); const y = m.position.y; await ctx.tween(0.26, (t) => { m.position.y = y + Math.sin(t * Math.PI) * 0.16; m.rotation.y = t * 2.4 + k; }, (t) => t); m.position.y = y; };
   const hop = async (i: number): Promise<void> => { for (let k = 0; k < stones[i].length; k++) await one(i, k); };
   const know = async (list: number[]): Promise<void> => {
     for (const i of list) { if (g.is(`mile${i + 1}`)) continue; g.mark(`mile${i + 1}`); void hop(i); g.confirm(sign[i], 'mile', { at: top(i) }); await ctx.wait(1.3); }
@@ -147,7 +147,7 @@ function pineCone(ctx: SceneCtx, g: Stage): void {
     audio.sfx('tok'); magic.rays([x, hat, z], { size: 0.4, n: 7, quiet: true }); void her.play('surprise');
     const X = x + 0.75, Z = z + 0.35, Y = ground(X, Z) + 0.06;
     await ctx.tween(0.5, (k) => { m.position.set(x + (X - x) * k, hat + (Y - hat) * k + Math.sin(k * Math.PI) * 0.35, z + (Z - z) * k); m.rotation.set(5 + k * 7, 3, k * 4); }, (t) => t);
-    audio.sfx('pebbles', { pitch: -5 }); await ctx.tween(0.35, (k) => { m.position.x = X + 0.22 * k; m.position.y = Y + Math.abs(Math.sin(k * Math.PI)) * 0.08; }, (t) => t);
+    audio.sfx('pebble', { pitch: -5 }); await ctx.tween(0.35, (k) => { m.position.x = X + 0.22 * k; m.position.y = Y + Math.abs(Math.sin(k * Math.PI)) * 0.08; }, (t) => t);
   } });
 }
 
