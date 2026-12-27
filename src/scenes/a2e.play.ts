@@ -257,7 +257,7 @@ export class Play {
     this.riding = false; w.load = 0; w.still = false; w.goto(null); this.ladder.scale.y = 1; g.mark('up'); this.ways(); if (her.pos.y < UP - 0.2) her.place(AT.top, 2.6); g.fox.follow(); this.free(); void ctx.cam.play('house', 1.2); this.pulseAt = 0;
   }
   /** Somebody has rolled it up, so that nobody comes. */
-  private async drop(): Promise<void> { const { ctx } = this; void this.her.play('look'); await ctx.wait(0.4); audio.sfx('pebbles', { gain: 0.5 }); for (let i = 0; i < 6; i++) audio.sfx('tok', { delay: i * 0.07, pitch: 8 - i, gain: 0.5 }); await ctx.tween(0.7, (k) => { this.ladder.scale.y = 0.07 + 0.93 * k; }, ease.back); this.ladder.scale.y = 1; }
+  private async drop(): Promise<void> { const { ctx } = this; void this.her.play('look'); await ctx.wait(0.4); audio.sfx('gravel', { gain: 0.5 }); for (let i = 0; i < 6; i++) audio.sfx('tok', { delay: i * 0.07, pitch: 8 - i, gain: 0.5 }); await ctx.tween(0.7, (k) => { this.ladder.scale.y = 0.07 + 0.93 * k; }, ease.back); this.ladder.scale.y = 1; }
 
   // ═══════════════════════════════════════════════════════════════ 3: the drum
   private async beat(): Promise<void> {
