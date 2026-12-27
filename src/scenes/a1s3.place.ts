@@ -111,6 +111,13 @@ export async function buildPlace(ctx: SceneCtx, w: Words, wave: IUniform): Promi
   // While the place has no colour the light falls where one should look: the rock behind the guard and behind the hill is bare paper, and so is the ground.
   const pale = ctx.own(worldMaterial({ surface: /* glsl */ `
     { float open_ = vRev.w - distance(W, vRev.xyz) > 0. ? abs(vRevX.x) : 0., blank = 1. - smoothstep(.25, .9, open_), mid = exp(-(W.x + .3) * (W.x + .3) / 64.);
+      if (kind == 16) {
+        // Rock without a colour is one wash and no splinters: dark under the grass, and gone in the mist before it reaches the ground.
+        vec2 wall = W.z < -11.2 && W.x > 1.6 ? vec2(8.4, 6.) : W.z < -8.2 && W.x < 5. ? vec2(4.7, 2.3) : W.x < -8. && W.z > -11. ? vec2(4.2, 4.8) : vec2(2.4, 2.4);      // its upper edge and its height
+        float deep = (wall.x - W.y) / wall.y; N = normalize(mix(N, vec3(.12, -.05, .99), blank * .88));
+        ao = mix(ao, 1.52 - .98 * exp(-deep * deep * 6.) + .62 * smoothstep(.30, .95, deep), blank);
+        if (blank * (deep + mid * .55 + (nf.r - .5) * .5) > .52) kind = 0;      // no cracks where the paper stays bare
+      }
       ao += blank * (kind == 9 ? .75 : 1.55 * mid); }` }));
   await st.finish({ ground: { material: pale }, built: { material: pale } });
   void shoulder;
@@ -141,6 +148,10 @@ function ghosts(ctx: SceneCtx, wave: IUniform): InstancedMesh {
     const k = far.range(0.62, 1.4); list.push({ at: [x, 0, z], scale: [k, 1, k], yaw: far() * TAU, tilt: [far.range(-0.02, 0.02), far.range(-0.03, 0.03)], bright: far.range(0.9, 1.1) });
   }
   const o = { inst: true, uniforms: { uWood: wave }, head: 'uniform vec4 uWood;', vert: `{ float g = clamp((uWood.z - distance(instanceMatrix[3].xz, uWood.xy)) / 9., 0., 1.); wp.y = mix(wp.y, -7. + (wp.y + 7.) * .30, g * g * (3. - 2. * g)); }` };
-  const m = ctx.instances(g, list, { material: ctx.own(worldMaterial(o)), depth: ctx.own(depthMaterial(o)), shadow: false });
+  // Mist wanders between them for as long as they have no name: their feet are gone, and the hill in front of them stands before bare paper.
+  const misty = { ...o, surface: /* glsl */ `
+    { float open_ = vRev.w - distance(W, vRev.xyz) > 0. ? abs(vRevX.x) : 0., blank = 1. - smoothstep(.25, .9, open_), m = textureLod(uNoise, vec2(W.x * .016 + uTime * .0042, W.y * .030 - uTime * .0011), 0.).r;
+      fog = max(fog, blank * .96 * smoothstep(15.5, 5.5, W.y + (m - .5) * 15. - W.z * .05)); }` };
+  const m = ctx.instances(g, list, { material: ctx.own(worldMaterial(misty)), depth: ctx.own(depthMaterial(o)), shadow: false });
   m.frustumCulled = false; return m;
 }
