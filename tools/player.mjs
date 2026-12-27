@@ -9,7 +9,7 @@
 //   walk 3,-2               go there                                       write             wait for the brush (it is written by itself after every step)
 //   point sign:road         only look: the pointer rests on it             say               click the speech bubble
 //   greet nagi              click somebody who is no part of a puzzle (his name, or part of it)
-//   option yes              press an answer
+//   option yes              press an answer                                type Jan Novák    write on the line that is open (then: option write)
 //   spell かわ              put sounds in the water                         spell はし+橋     with a picture beside them
 //   slot 2  tile ある        the sentence strip                             hang 人 slip:answer  any target by its full id
 //   visit a1s2              from the mountain page to a place she knows     home              back to where she was
@@ -148,6 +148,7 @@ export function steps(b, { film = false, touch = false } = {}) {
       case 'write': await step(1); break; // settle() writes
       case 'say': await b.dom('say'); break;
       case 'option': await b.dom(`option:${a[0]}`); break;
+      case 'type': if (b.type) await b.type(a.join(' ')); else await b.dom(`line:${a.join(' ')}`); break;
       case 'spell': { // the board may need a while to come back: a thing rises out of the water first
         const [word, pic] = a[0].split('+'); if (pic) await b.dom(`leaf:${pic}`, 40);
         for (const c of word) { const [base, mark] = c.normalize('NFD'); await b.dom(`spell:${base}`, 40); await step(0.1); if (mark) { await b.dom(`option:${mark === '\u3099' ? 'rain' : 'bubble'}`); await step(0.1); } }

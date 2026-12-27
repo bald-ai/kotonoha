@@ -17,6 +17,7 @@ import type { Shot } from '../core/camera';
 import type { V3 } from '../kit/geo';
 import { AT, land } from './a2d.plan';
 import type { Play } from './a2d.play';
+import { Guest } from './a2d.guest';
 import type { Row } from './a2d.plates';
 import { HIDEOUTS } from '../lang/bamboo';
 import { COUNT, falseIn, honest, round, type Round, type Standing } from './a2d.rounds';
@@ -35,6 +36,7 @@ const high = (z: number): number => (z < -5 ? 1.7 : 1) * STUMP, up = (x: number,
 export class Toy {
   private stumps!: InstancedMesh;
   busy = false; ready = false; private readonly rows: Row[] = []; private readonly at: Vector3[] = []; private things: (Thing | null)[] = Array.from({ length: COUNT }, () => null); private now: Round | null = null; private readonly out: boolean[] = Array.from({ length: COUNT }, () => false); private note!: Row; private notes: string[] = []; private hints = false;
+  /** The plate with nothing on it. */ private guest!: Guest;
   constructor(readonly p: Play) {}
   async build(): Promise<void> {
     const { p } = this, { ctx, plates } = p; ctx.app.pipe.lean.compileMaterial(ctx.own(paperMaterial(new Float32Array(JOINTS_MAX * 12), paperFx()))); /* the paper of the things: its shader is made now, not when the game begins */ PLACES.forEach(([x, z], i) => {
@@ -49,6 +51,7 @@ export class Toy {
     p.g.hint({ id: 'hide', open: () => this.hiding, look: () => ({ at: [PLACES[5][0], up(...PLACES[5]) + 0.2, PLACES[5][1]], thing: 'empty stump' }), show: () => this.hideAt(5) }); await ctx.breathe();
     const old = plates.taken; plates.taken = (r, i) => { const k = this.rows.indexOf(r); if (k >= 0) this.pluck(k, i); else old(r, i); };
     p.g.ring({ id: 'held', at: AT.held, r: 0.40, stand: AT.heldHer, thing: 'ring in the grass before the hill', when: () => this.ringOn, soon: () => this.busy, about: { verb: 'show', needs: 'nothing: any leaf', funny: 'they are the sign; more than six strokes and they roll down the hill' }, signs: {}, other: async (sign) => { await this.held(sign); return true; } });
+    this.guest = new Guest(p, () => this.ringOn, (on) => { this.busy = on; });
     p.g.hint({ id: 'round', open: () => this.ready && this.now !== null && !this.busy, look: () => { const k = this.next(); return { at: { pos: this.at[k] }, thing: 'one that is not what it says' }; }, show: () => this.poke(this.next()) });
   }
   report(): unknown { return this.now ? { n: this.now.n, kind: this.now.kind, false: this.now.things.map((t, i) => (t.trick && !this.out[i] ? i : -1)).filter((i) => i >= 0), sat: this.sat.length } : { n: this.p.g.num('round'), sat: this.sat.length }; }
@@ -63,14 +66,14 @@ export class Toy {
       const s = String(store.get('a2d.sat') ?? ''); for (let i = 0; i < 21; i++) if (i !== 10 && !s.includes(`,${i},`)) { p.band.here[i] = false; p.troop.away(i); } p.sink(1); this.stage_(true); p.ctx.cam.cut('play'); p.band.start(); void g.tell('d2.again'); audio.sfx('laugh', { gain: 0.25, pitch: 8, delay: 1.6, pan: 0.5 });
     } else { p.band.start(); }
     // she has found out since then for whom the letter is (III-4). They need no leaf for that
-    const name = game.envelope(); if (name && this.sat.length >= 16 && (g.is('hid') || g.num('round') === 0)) { void p.ctx.wait(1.6).then(() => { if (!p.ctx.gone && !this.busy && this.now === null) void p.ctx.cutscene(async () => { await Promise.race([p.her.walkTo(AT.audience, { speed: 3.8, face: AT.top }), p.ctx.wait(6)]); void p.her.play('lookup'); await this.held(name); }, { skip: true }); }); return; }
+    this.guest.settle(); const name = game.envelope(); if (name && (!g.is('guest') || (this.sat.length >= 16 && (g.is('hid') || g.num('round') === 0)))) { /* the first time all of them come out for it, whoever has been found so far */ void p.ctx.wait(1.6).then(() => { if (!p.ctx.gone && !this.busy && this.now === null) void p.ctx.cutscene(async () => { await Promise.race([p.her.walkTo(AT.audience, { speed: 3.8, face: AT.top }), p.ctx.wait(6)]); void p.her.play('lookup'); await this.guest.all(); await this.held(name, () => this.guest.offer()); }, { skip: true }); }); return; }
     if (this.sat.length >= 20 && !g.is('hid') && g.num('round') > 0) void p.ctx.wait(2).then(() => { if (!p.ctx.gone && !this.busy) void this.yourTurn(); }); // she closed the book just before the best of it
   }
 
   get ringOn(): boolean { return this.ready && !this.busy && !this.hiding && this.now === null && this.p.is('found'); }
   /** She holds a leaf up to them. Any leaf. */
-  private async held(sign: string): Promise<void> {
-    const { p } = this, { ctx, g } = p; if (this.busy) return; this.busy = true; void ctx.cam.play('write', 1.4); await ctx.wait(0.7); await p.writers.hold(sign); this.busy = false; void ctx.cam.play('play', 2.0); g.progress();
+  private async held(sign: string, then?: () => Promise<void>): Promise<void> {
+    const { p } = this, { ctx, g } = p; if (this.busy) return; this.busy = true; void ctx.cam.play('write', 1.4); await ctx.wait(0.7); await p.writers.hold(sign); await then?.(); this.busy = false; void ctx.cam.play('play', 2.0); g.progress();
   }
   /** もう いいかい？ */
   async round(): Promise<void> {

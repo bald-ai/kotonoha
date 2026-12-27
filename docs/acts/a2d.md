@@ -51,4 +51,8 @@ pic.d2you | Found, too.
 d2.hide | Now you.
 d2.write | They have never written anything together before.
 d2.you | Somebody came looking.
+d2.guest.line | a name
+d2.guest.go | Hang it up
+d2.guest.no | Nobody here has seen such letters before. So they write what they can always write.
+pic.d2guest | A name, as high as a house.
 ```

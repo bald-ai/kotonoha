@@ -248,12 +248,15 @@ export class Hand {
       const q: Question = { close: () => end(null) };
       this.ask(q);
       if (a.text) e.append(words(a.text, 'choose-text'));
-      const list = el('div', 'choose-list'); for (const o of a.options) { const b = button('btn', o.text, () => { d.sfx('click'); end(o.id); }, words(o.text)); b.dataset.k = `option:${o.id}`; list.append(b); }
+      const pen = a.line ? el('input', 'pencil choose-line') : null, send = (id: string) => { d.sfx(pen ? 'brushup' : 'click'); end(pen ? pen.value.trim() || null : id); };
+      if (pen && a.line) { pen.type = 'text'; pen.maxLength = a.line.max; pen.placeholder = a.line.hint; pen.setAttribute('aria-label', a.line.hint); pen.autocomplete = 'off'; pen.spellcheck = false; pen.setAttribute('enterkeyhint', 'done'); pen.dataset.k = 'line'; e.classList.add('written'); e.append(pen); }
+      const list = el('div', 'choose-list'); for (const o of a.options) { const b = button('btn', o.text, () => send(o.id), words(o.text)); b.dataset.k = `option:${o.id}`; list.append(b); }
       e.append(list);
-      if (a.at) pin = d.pins.add(e, a.at, { about: 0.1, likes: 'above', rank: 3 }); else { e.classList.add('free'); d.play.append(e); }
+      // (on glass the keys come up from below and take half of the picture: then the slip lies above)
+      if (a.at && !(pen && d.stage.input.touch)) pin = d.pins.add(e, a.at, { about: 0.1, likes: 'above', rank: 3 }); else { e.classList.add('free'); d.play.append(e); }
       d.show(e);
-      const all = [...list.querySelectorAll('button')]; void d.wait(0.05).then(() => all[0]?.focus({ preventScroll: true }));
-      const offKeys = onKeys((k) => { if (k.code === 'Escape') { end(null); return true; } if (k.code.startsWith('Arrow')) return step(k, all); return false; });
+      const all = [...list.querySelectorAll('button')]; void d.wait(0.05).then(() => (pen ?? all[0])?.focus({ preventScroll: true }));
+      const offKeys = onKeys((k) => { if (k.code === 'Escape') { end(null); return true; } if (pen && typing(k)) { if ((k.code !== 'Enter' && k.code !== 'NumpadEnter') || k.isComposing) return false; send(''); return true; } if (k.code.startsWith('Arrow')) return step(k, all); return false; });
     });
   }
 }

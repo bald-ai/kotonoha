@@ -86,6 +86,7 @@ export function driver(s) {
       const have = await page.evaluate(() => [...document.querySelectorAll('[data-k]')].filter((e) => e.offsetParent !== null || e.getClientRects().length).map((e) => e.dataset.k));
       throw new Stuck(`no button "${k}" on the screen. Buttons: ${have.join(' ')}`);
     },
+    type: async (t) => { await page.locator('[data-k="line"]').fill(t); },
     anyDom: async (r) => { const l = page.locator('[data-k]:visible'), n = await l.count(); if (n) await l.nth(Math.floor(r * n)).click({ timeout: 300 }).catch(() => {}); },
     drag: async (leaf, to) => {
       const from = () => page.locator(`[data-k="bag:${leaf}"], [data-k="leaf:${leaf}"]`); if (!(await from().count())) { await b.dom('bag'); await page.waitForTimeout(700); }

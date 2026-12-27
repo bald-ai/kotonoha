@@ -134,6 +134,8 @@ export interface ChooseAsk {
   readonly at?: Anchor;
   readonly text?: string;
   readonly options: readonly { readonly id: string; readonly text: string }[];
+  /** One line for her pencil: whatever is pressed (or Enter), the answer is what stands on it. Empty = null. */
+  readonly line?: { readonly max: number; readonly hint: string };
 }
 export interface SayLine {
   readonly who: Speaker;

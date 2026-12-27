@@ -25,11 +25,13 @@ function dense(c: Float32Array): V2[] { const m = (c.length / 2 - 1) / 3, out: V
 /** x to the right, y down, 0..1, stroke after stroke. At least two in every stroke, the rest where it is longest. rough: also for signs that cannot work out. */
 export function places(char: string, n: number, rough = false): V2[] | null {
   if (!hasGlyph(char)) return null; const st = glyph(char).strokes.map((s) => dense(s.curve)); if (!rough && (st.length > MOST || n < LEAST || n < st.length * 2)) return null;
-  const run = st.map((p) => { let l = 0; return p.map((q, i) => (i ? (l += Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1])) : 0)); }), len = run.map((r) => r[r.length - 1]), all = len.reduce((a, b) => a + b, 0) || 1, few = rough ? 1 : 2, num = len.map((l) => Math.max(few, Math.round((l / all) * n)));
-  const sum = (): number => num.reduce((a, b) => a + b, 0); while (sum() > n) { const i = num.indexOf(Math.max(...num)); if (num[i] <= few) break; num[i]--; } while (sum() < n) { let i = 0, b = -1; num.forEach((q, j) => { if (len[j] / q > b) { b = len[j] / q; i = j; } }); num[i]++; }
+  const run = st.map((p) => { let l = 0; return p.map((q, i) => (i ? (l += Math.hypot(q[0] - p[i - 1][0], q[1] - p[i - 1][1])) : 0)); }), len = run.map((r) => r[r.length - 1]), all = len.reduce((a, b) => a + b, 0) || 1, few = len.map((l) => (rough || l < 0.13 ? 1 : 2)), num = len.map((l, i) => Math.max(few[i], Math.round((l / all) * n)));
+  const sum = (): number => num.reduce((a, b) => a + b, 0); while (sum() > n) { const i = num.indexOf(Math.max(...num)); if (num[i] <= few[i]) break; num[i]--; } while (sum() < n) { let i = 0, b = -1; num.forEach((q, j) => { if (len[j] / q > b) { b = len[j] / q; i = j; } }); num[i]++; }
   const out: V2[] = []; st.forEach((p, i) => { for (let q = 0; q < num[i]; q++) { const d = len[i] * (num[i] === 1 ? 0.5 : q / (num[i] - 1)); let j = run[i].findIndex((v) => v >= d - 1e-6); if (j < 0) j = p.length - 1; const a = Math.max(0, j - 1), f = j === a ? 0 : (d - run[i][a]) / (run[i][j] - run[i][a] || 1); out.push([p[a][0] + (p[j][0] - p[a][0]) * f, p[a][1] + (p[j][1] - p[a][1]) * f]); } });
   return out.slice(0, n);
 }
+/** As many of these n as one needs to read it: ー is a row, not a heap. The others keep their seats and look on. */
+export function crew(char: string, n: number): number { if (!hasGlyph(char)) return n; const st = glyph(char).strokes; let all = 0; for (const s of st) { const p = dense(s.curve); for (let i = 1; i < p.length; i++) all += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); } return Math.min(n, Math.max(LEAST, st.length * 2, Math.round(all / 0.082) + st.length)); }
 /** The place in た that stays empty until he sees it: in the long stroke, below the crossing, where everybody misses it. */
 export function gapIn(p: readonly V2[]): number { let best = 0, d = 9; p.forEach(([x, y], i) => { const q = Math.hypot(x - 0.37, y - 0.60); if (q < d) { d = q; best = i; } }); return best; }
 
@@ -50,9 +52,10 @@ export class Writers {
   private ink(k: number): void { this.p.troop.ink.value = this.p.him.ink.value = k; }
   /** Everybody goes where the sign needs him: from below upwards, each to the nearest place, so that nobody runs through anybody. */
   private async climb(char: V2[], who: readonly number[], T: number): Promise<void> {
-    const { p } = this, left = new Set(who), S = SKY.size, goal = char.map(([x, y]): V3 => [SKY.x + (x - 0.5) * S, SKY.y + (0.5 - y) * S - 0.35, SKY.z]), order = goal.map((_, i) => i).sort((a, b) => goal[a][1] - goal[b][1]), pairs: [number, V3, V3, number][] = [];
-    for (const g of order) { let best = -1, d = 1e9; for (const i of left) { const a = this.at[i], q = Math.abs(a[0] - goal[g][0]) + 0.6 * Math.abs(a[1] - goal[g][1]); if (q < d) { d = q; best = i; } } if (best < 0) break; left.delete(best); pairs.push([best, [...this.at[best]] as P3, goal[g], this.big[best]]); }
-    await p.ctx.tween(T, (k) => { pairs.forEach(([i, a, b, s0], j) => { const late = 0.30 * (j / pairs.length), u = Math.max(0, Math.min(1, (k - late) / (1 - 0.30))), e = u * u * (3 - 2 * u), h = Math.sin(u * Math.PI) * (0.5 + 0.10 * Math.abs(b[1] - a[1])); this.put(i, a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e + h, a[2] + (b[2] - a[2]) * e, s0 + (SKY.body - s0) * e, u > 0 && u < 1 ? 0.14 * (Math.sin(u * Math.PI) - 0.4) : 0); }); }, ease.linear);
+    const { p } = this, left = new Set(who), S = SKY.size, goal = char.map(([x, y]): V3 => [SKY.x + (x - 0.5) * S, SKY.y + (0.5 - y) * S - 0.35, SKY.z]), order = goal.map((_, i) => i).sort((a, b) => goal[a][1] - goal[b][1]), pairs: [number, V3, V3, number, number][] = [];
+    for (const g of order) { let best = -1, d = 1e9; for (const i of left) { const a = this.at[i], q = Math.abs(a[0] - goal[g][0]) + 0.6 * Math.abs(a[1] - goal[g][1]); if (q < d) { d = q; best = i; } } if (best < 0) break; left.delete(best); pairs.push([best, [...this.at[best]] as P3, goal[g], this.big[best], SKY.body]); }
+    for (const i of left) { const a = this.at[i], b = this.seatOf(i); if (Math.abs(a[1] - b[1]) > 0.02) pairs.push([i, [...a] as P3, b, this.big[i], i === HIM ? this.him0 : sizeOf(i)]); }
+    await p.ctx.tween(T, (k) => { pairs.forEach(([i, a, b, s0, s1], j) => { const late = 0.30 * (j / pairs.length), u = Math.max(0, Math.min(1, (k - late) / (1 - 0.30))), e = u * u * (3 - 2 * u), h = Math.sin(u * Math.PI) * (0.5 + 0.10 * Math.abs(b[1] - a[1])); this.put(i, a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e + h, a[2] + (b[2] - a[2]) * e, s0 + (s1 - s0) * e, u > 0 && u < 1 ? 0.14 * (Math.sin(u * Math.PI) - 0.4) : 0); }); }, ease.linear);
     p.ctx.app.shadows.dirty = true;
   }
   /** It stands: everybody squashes a little, the wood and the moon feel it. */
@@ -83,13 +86,13 @@ export class Writers {
   reset(): void { this.ink(0); if (this.busy) this.p.him.scale = this.him0; this.busy = false; }
 
   /** She holds something up: they are it within a bar. */
-  async hold(text: string, o: { slow?: number } = {}): Promise<void> {
+  async hold(text: string, o: { slow?: number; /** sign number k stands */ each?: (k: number) => void; /** the last one stands, for as long as this takes */ whole?: () => Promise<void> } = {}): Promise<void> {
     const { p } = this, { ctx, band, him, says } = p, signs = [...text].filter((c) => c.trim() && c !== '・').slice(0, 14); if (!signs.length) return; this.busy = true; band.play = false; this.him0 = him.scale; him.settle('stand'); for (const i of this.friends) { this.at[i] = this.seatOf(i); this.big[i] = sizeOf(i); } this.at[HIM] = [him.pos.x, him.pos.y, him.pos.z]; this.big[HIM] = him.scale;
     void ctx.tween(0.7, (k) => { this.ink(k); }); const who = [...this.friends, HIM], n = who.length;
     for (const [k, c] of signs.entries()) {
-      const at = places(c, n); audio.sfx('stack');
+      const at = places(c, crew(c, n)); audio.sfx('stack');
       if (!at) { await this.fall(places(c, n, true), who); await Promise.race([says.him.say('d2.win', { now: true, hold: 1.4 }), ctx.wait(2.2)]); break; }
-      await this.climb(at, who, 1.05); audio.beat(c, 1, 0); this.thump(0.9); await ctx.wait(signs.length > 1 ? (k < signs.length - 1 ? o.slow ?? 1.0 : 2.8) : 3.4);
+      await this.climb(at, who, 1.05); audio.beat(c, 1, 0); this.thump(0.9); o.each?.(k); await ctx.wait(signs.length > 1 ? (k < signs.length - 1 ? o.slow ?? 1.0 : 1.4) : 2.0); if (k === signs.length - 1) { await o.whole?.(); await ctx.wait(1.4); }
     }
     await this.home(); band.start();
   }
