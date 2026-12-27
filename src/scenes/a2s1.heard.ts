@@ -122,6 +122,8 @@ export interface WordDef {
   /** Who can be tapped to take the string: a point and a radius. Default: the string. */
   who?: () => V3; r?: number;
   when?: () => boolean;
+  /** She has brought it to a board that says the same word and is not meant (the empty umbrella stand on the pier): the answer of its owner. */
+  twin?: () => void;
   /** Said again whenever it is taken: gestures, mouths. */
   say?: () => void;
   size?: number;
@@ -274,7 +276,7 @@ export class Heard {
   private live(b: Board): boolean { return b.shown > 0.5 && (b.def.when?.() ?? true) && (!!this.openSet(b) || !!b.def.tap); }
   /** Clicked while nothing can hang on it: it says itself, if she has heard what it says. */
   private mute(b: Board): Not {
-    if (b.shown <= 0.5) return false; if (b.word) { this.speak(b.word); this.says(b); return true; }
+    if (b.shown <= 0.5) return false; if (this.held && this.twin(this.held, b)) { this.release(); return true; } if (b.word) { this.speak(b.word); this.says(b); return true; }
     if (this.g.knows(b.def.text)) { this.says(b); [...b.def.text].forEach((c, i) => { this.ctx.after(i * 0.24, () => { audio.beat(c, 0.7, this.pan(b.pos.x, b.pos.y, b.pos.z)); }); }); return true; }
     return { say: ['not.2-1.board1', 'not.2-1.board2'], why: 'later' };
   }
@@ -383,11 +385,14 @@ export class Heard {
     };
     window.addEventListener('keydown', f, { capture: true }); this.keysOff = () => window.removeEventListener('keydown', f, { capture: true });
   }
+  /** 'board:me', and 'board:me:eye' = another thing that means the same board. */
+  private boardOf(id: string | undefined): Board | null { return id?.startsWith('board:') ? this.boards.get(id.slice(6).split(':')[0]) ?? null : null; }
+  /** Brought to a board with the very same word that is not the one: a good thought, and whoever owns the word says so. */
+  private twin(w: Word, b: Board): boolean { if (!w.def.twin || b.def.text !== w.def.text || this.setOf(w)!.def.boards.includes(b.def.id)) return false; this.g.progress(); this.speak(w); w.def.twin(); return true; }
   private aim(w: Word): Board | null {
     const s = this.setOf(w)!;
     if (this.focus >= 0) { const list = s.def.boards.map((b) => this.boards.get(b)!).sort((a, b) => a.pos.x - b.pos.x); return list[this.focus] ?? null; }
-    const h = this.ctx.app.hover?.id; if (h?.startsWith('board:')) { const id = h.slice(6); if (s.def.boards.includes(id)) return this.boards.get(id)!; }
-    return null;
+    const h = this.boardOf(this.ctx.app.hover?.id); return h && s.def.boards.includes(h.def.id) ? h : null;
   }
 
   // ---------------------------------------------------------------- which light hangs where
@@ -443,7 +448,7 @@ export class Heard {
         if (!target && this.focus < 0 && inp.over && !inp.touch || (held && this.drag && inp.down && Math.hypot(inp.x - this.dragX, inp.y - this.dragY) > 14)) { // follows the pointer at the depth of its owner
           const far = (p[0] - cam.cam.position.x) * cam.fwd.x + (p[1] - cam.cam.position.y) * cam.fwd.y + (p[2] - cam.cam.position.z) * cam.fwd.z; cam.ray(inp.x, inp.y - 26, org, dir); const k = (far - 3) / (dir.x * cam.fwd.x + dir.y * cam.fwd.y + dir.z * cam.fwd.z); x = org.x + dir.x * k; y = Math.max(0.7, org.y + dir.y * k); z = org.z + dir.z * k;
         } else y += 0.45;
-        if (this.drag && !inp.down) { this.drag = false; if (Math.hypot(inp.x - this.dragX, inp.y - this.dragY) > 14) { const i = this.ctx.items.pick(inp.x, inp.y, cam, inp.touch); if (i?.id.startsWith('board:') && this.setOf(w)!.def.boards.includes(i.id.slice(6))) { this.hang(w, this.boards.get(i.id.slice(6))!); continue; } this.release(); held = false; } }
+        if (this.drag && !inp.down) { this.drag = false; if (Math.hypot(inp.x - this.dragX, inp.y - this.dragY) > 14) { const i = this.ctx.items.pick(inp.x, inp.y, cam, inp.touch); const b = this.boardOf(i?.id); if (b && this.setOf(w)!.def.boards.includes(b.def.id)) { this.hang(w, b); continue; } if (b) this.twin(w, b); this.release(); held = false; } }
       }
       for (let i = 0; i < n; i++) {
         const l = w.lights[i]; l.sizeTo = on ? size * (held ? 1.12 : 1) : 0; l.hueTo = held ? -1 : -0.55; if (!held) l.litTo = 0.62 + 0.38 * w.pulse; l.knock = 0;
