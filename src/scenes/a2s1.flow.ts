@@ -379,15 +379,17 @@ export class Flow {
     ctx.after(0.5, () => { if (id === 'ki') { audio.sfx('creak', { pitch: 7, gain: 0.5 }); audio.sfx('creak', { pitch: 9, gain: 0.4, delay: 0.35 }); } else { audio.sfx('tok', { gain: 0.5 }); audio.sfx('plip', { delay: 0.3 }); this.water.ring(b.pos.x + 0.4, b.pos.z + 0.8, 1); } void nagi.play('shake'); });
   }
   private async both(): Promise<void> {
-    const { ctx, g } = this; this.busy = true; this.lightK = this.light2K = 0; void this.her.play('delight'); void this.her.turnTo([STONES.ki.board[0], STONES.ki.board[2]]); void ctx.name('き', [STONES.ki.board[0], 1.2, STONES.ki.board[2]], { seconds: 2.4 }); audio.sfx('leaves'); await ctx.wait(1.2); g.sound('木', 'river stone 木'); await ctx.wait(0.4); await this.river();
+    const { ctx, g } = this; this.busy = true; this.lightK = this.light2K = 0; void this.her.play('delight'); void this.her.turnTo([STONES.ki.board[0], STONES.ki.board[2]]); void ctx.name('き', [STONES.ki.board[0], 1.2, STONES.ki.board[2]], { seconds: 2.4 }); audio.sfx('leaves'); await ctx.wait(0.4); this.slip('木', 'き', [STONES.ki.board[0] + 0.5, STONES.ki.board[1] + 1.55, STONES.ki.board[2]]); await ctx.wait(0.8); g.sound('木', 'river stone 木'); await ctx.wait(0.4); await this.river();
   }
+  /** The first two words with a sound: she has hung them, the world has answered, and a slip says what it was. Picture, sound and meaning together for the first time. (Until now nothing said it, and a beginner did not know かわ an hour later.) */
+  private slip(kanji: string, kana: string, at: V3): void { const w = game.lookup(kanji); if (w?.state === 'known' && w.meaning) game.ui.label({ at, kanji, kana, meaning: w.meaning, seconds: 3.6 }); }
   /** The first big flood. */
   private async river(): Promise<void> {
     const { ctx, g, sky, water, boat, nagi } = this; this.busy = true; this.lightK = 0; void this.her.turnTo([0, 0]);
     await ctx.cutscene(async () => {
       this.crocs.visible = this.crabs.visible = true; audio.cue('colour'); const from: V3 = [STONES.kawa.stone[0], 0, STONES.kawa.stone[2]]; void ctx.name('かわ', from, { seconds: 3.6, reach: 74 }); void ctx.tween(2.6, (k) => { water.speed = k; }); this.air(3);
       void ctx.wait(0.5).then(() => { boat.bump(0.10, -0.22); nagi.play('surprise'); this.frame('main', 5.2); }); void ctx.mood.to(OPEN, 3.4); void ctx.tween(3.4, (k) => { sky.mist = 2 - k; this.unveil(k); }); void this.her.play('surprise');
-      await ctx.wait(1.1); void ctx.tween(4.2, (k) => { sky.night = k; }, ease.linear); await ctx.wait(1.9); this.passed = 3; g.sound('川', 'river stone 川'); audio.layers(1, 6);
+      await ctx.wait(1.1); void ctx.tween(4.2, (k) => { sky.night = k; }, ease.linear); await ctx.wait(1.9); this.passed = 3; g.sound('川', 'river stone 川'); this.slip('川', 'かわ', [STONES.kawa.board[0] + 1.4, STONES.kawa.board[1] + 1.9, STONES.kawa.board[2]]); audio.layers(1, 6);
       await this.h.spread(['か', 'わ', 'き'], [STONES.kawa.board[0], 2.4, STONES.kawa.board[2] + 0.6]); await ctx.wait(0.6);
     }, { skip: true });
     sky.night = 1; water.speed = 1; sky.mist = 1; this.unveil(1); this.h.refresh(); await this.run(3);

@@ -37,7 +37,7 @@ import type { Stage } from '../game/stage';
 import type { InkGlyphs } from '../ink';
 import { ink } from '../ink/app';
 import { CH_ALWAYS, Geo, type V3 } from '../kit/geo';
-import { beats, toBeatRomaji } from '../lang';
+import { beats, toBeatRomaji, WORDS } from '../lang';
 import type { Lagoon } from './a2s1.water';
 
 const MAX = 72, TILES = 8, ROWS = 4;
@@ -274,9 +274,15 @@ export class Heard {
   private live(b: Board): boolean { return b.shown > 0.5 && (b.def.when?.() ?? true) && (!!this.openSet(b) || !!b.def.tap); }
   /** Clicked while nothing can hang on it: it says itself, if she has heard what it says. */
   private mute(b: Board): Not {
-    if (b.shown <= 0.5) return false; if (b.word) { this.speak(b.word); return true; }
-    if (this.g.knows(b.def.text)) { [...b.def.text].forEach((c, i) => { this.ctx.after(i * 0.24, () => { audio.beat(c, 0.7, this.pan(b.pos.x, b.pos.y, b.pos.z)); }); }); return true; }
+    if (b.shown <= 0.5) return false; if (b.word) { this.speak(b.word); this.says(b); return true; }
+    if (this.g.knows(b.def.text)) { this.says(b); [...b.def.text].forEach((c, i) => { this.ctx.after(i * 0.24, () => { audio.beat(c, 0.7, this.pan(b.pos.x, b.pos.y, b.pos.z)); }); }); return true; }
     return { say: ['not.2-1.board1', 'not.2-1.board2'], why: 'later' };
+  }
+  /** … and a slip says what it means, for whoever comes back to it: the sound alone is no answer to somebody who plays without sound. (Jonas clicked かわ after the crab had taken its lights, and nothing happened.) */
+  private said = -9;
+  private says(b: Board): void {
+    const k = WORDS.find((x) => x.kana === b.def.text && x.kanji)?.kanji, kanji = k && this.g.knows(k) ? k : undefined, w = game.lookup(kanji ?? b.def.text), t = this.ctx.time; if (w?.state !== 'known' || !w.meaning || t - this.said < 3.4) return; this.said = t;
+    game.ui.label({ at: [b.pos.x, b.pos.y + b.size * 0.95, b.pos.z], ...(kanji ? { kanji } : {}), kana: b.def.text, meaning: w.meaning, seconds: 2.8 });
   }
   sound(sign: string): string { return toBeatRomaji(sign); }
 
