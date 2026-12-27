@@ -80,9 +80,9 @@ export class Verbs {
     const h = this.how.ake, t = (this.t.ake += dt);
     if (this.stage === 0 || (h !== 'now' && h !== 'both')) return;
     if (h === 'both') { if (!this.two) return; if (this.lift < 1) { const w = this.lift; this.lift = Math.min(1, this.lift + dt * 0.55); if (w === 0) this.sfx('creak', -6, 0.6); if (this.lift === 1) { this.sfx('tok', -6, 0.7); this.stage = 0; void this.kettle.play('yes'); this.release(); void this.ctx.wait(1.6).then(() => { if (this.how.ake === 'both') this.home(true); }); } this.hang(); } return; }
-    // by the width of a hand, and down it comes
-    const u = t % 12.5, w = this.lift; this.lift = u < 7.4 ? 0.13 * smoothstep(0, 6, u) + 0.006 * Math.sin(t * 40) * smoothstep(1, 5, u) : u < 7.55 ? 0.13 * (1 - (u - 7.4) / 0.15) : 0;
-    if (w > 0.03 && this.lift === 0) { became.slam(); this.sfx('slap', -6, 0.6, -5); this.kettle.settle('stand'); void this.kettle.play('oops'); void this.g.tell('d4.shut'); } else if (w === 0 && this.lift > 0) { this.kettle.settle('heave'); this.sfx('creak', -6, 0.5, 3); } if (this.kettle.base === 'stand' && u > 10.2) this.kettle.settle('heave'); this.hang();
+    // just far enough to see that there are cups in there, and down it comes
+    const u = t % 8.5, w = this.lift; this.lift = u < 4.6 ? 0.36 * smoothstep(0, 3.2, u) + 0.010 * Math.sin(t * 40) * smoothstep(0.8, 3, u) : u < 4.72 ? 0.36 * (1 - (u - 4.6) / 0.12) : 0; if (w < 0.2 && this.lift >= 0.2) void this.g.tell('d4.shut');
+    if (w > 0.03 && this.lift === 0) { became.slam(); this.sfx('slap', -6, 0.6, -5); this.kettle.settle('stand'); void this.kettle.play('oops'); this.ctx.cam.shake(0.04); } else if (w === 0 && this.lift > 0) { this.kettle.settle('heave'); this.sfx('creak', -6, 0.5, 3); } if (this.kettle.base === 'stand' && u > 7.0) this.kettle.settle('heave'); this.hang();
   }
 
   // ─────────────────────────────────────────────────────────────── おち: the stones
