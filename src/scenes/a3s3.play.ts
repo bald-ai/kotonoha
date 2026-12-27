@@ -124,7 +124,7 @@ export class Play {
     this.busy = true; const r = await so.catch(w); this.busy = false; if (r === 'joined') g.once('two', () => this.paired());
   }
   /**
-   * Every solved step wakes a part of the yard, at once and to stay: the drawing with the first bark, Chika with the first two that belong together, everything
+   * Every solved step wakes a part of the yard, at once and to stay: the drawing with the first bark, the scrap behind him with the first two that belong together, everything
    * rusty when the machine barks, the snowman when its arm rolls, the shed in the light of its eye. What waits for the heart is the machine, the wall, the trees; and the lamps wait for him.
    */
   private wake(k: keyof typeof WAKES, at: V3): void { const r = this.p.ctx.reveal; for (const c of WAKES[k]) if (!r.isOpen(c)) void r.flood(c, at, { seconds: 1.9, reach: 22 }); }
@@ -300,7 +300,7 @@ export class Play {
   update(dt: number): void {
     const { ctx, F, so, m, k, shed, pr, chika } = this.p, h = this.her; this.mouth.copy(m.at.mouth); this.mouth.y += 2.2; this.meAt.set(h.pos.x + Math.sin(h.yaw) * 0.12, h.pos.y + 0.66, h.pos.z + Math.cos(h.yaw) * 0.12);
     // silence is a weight. Everything that is heard pushes it up, and then it sinks again
-    if (!this.is('beats')) { const want = this.sunk ? 0 : Math.min(3.2, 1.25 * this.running) + (ctx.cam.shot === shots.main ? 0 : -1.15); this.liftV += ((want - this.lift) * 1.6 + so.push * 0.55 * (this.sunk ? 0.25 : 1) - this.liftV * 2.6) * dt; this.lift += this.liftV * dt; const down = this.sinkK += ((this.sunk ? 1 : 0) - this.sinkK) * (1 - Math.exp(-dt * 0.75)), w = Math.sin(ctx.time * 0.5) * 0.05; F.shift(FG.si, -0.1 * down, this.lift - 4.35 * down + w, 0); F.shift(FG.snowSi, -0.1 * down, this.lift - 4.35 * down + w, 0); F.shift(FG.bar, 0, this.lift * 0.9 - 3.0 * down - w, 0.2 * down); F.shift(FG.snowBar, 0, this.lift * 0.9 - 3.0 * down - w, 0.2 * down); F.shift(FG.n, -0.4 * down, this.lift - 4.5 * down + w * 0.7, 0); F.shift(FG.snowN, -0.4 * down, this.lift - 4.5 * down + w * 0.7, 0); }
+    if (!this.is('beats')) { const want = this.sunk ? 0 : Math.min(3.2, 1.25 * this.running) + (ctx.cam.shot === shots.main || ctx.cam.shot === shots.first ? 0 : -1.15); this.liftV += ((want - this.lift) * 1.6 + so.push * 0.55 * (this.sunk ? 0.25 : 1) - this.liftV * 2.6) * dt; this.lift += this.liftV * dt; const down = this.sinkK += ((this.sunk ? 1 : 0) - this.sinkK) * (1 - Math.exp(-dt * 0.75)), w = Math.sin(ctx.time * 0.5) * 0.05; F.shift(FG.si, -0.1 * down, this.lift - 4.35 * down + w, 0); F.shift(FG.snowSi, -0.1 * down, this.lift - 4.35 * down + w, 0); F.shift(FG.bar, 0, this.lift * 0.9 - 3.0 * down - w, 0.2 * down); F.shift(FG.snowBar, 0, this.lift * 0.9 - 3.0 * down - w, 0.2 * down); F.shift(FG.n, -0.4 * down, this.lift - 4.5 * down + w * 0.7, 0); F.shift(FG.snowN, -0.4 * down, this.lift - 4.5 * down + w * 0.7, 0); }
     // the drum turns, the rope runs
     if (k.crank && k.hears('手') === 'グル') { const a = -this.p.ctx.time * 3.6; shed.drum.rotation.z = a; pr.turnHandle(a); }
     if (dt > 0 && (shed.lit || this.shown)) { this.shown = shed.lit; for (let j = 0; j < this.labels.length; j++) { const l = this.labels[j], o = Math.max(0, Math.min(1, (shed.light(l.x, P.drawers.y, P.drawers.z) - 0.30) * 2.2)), z = shed.drawers[l.k].position.z; for (let i = 0; i < l.i.length; i++) { m.marks.setOpacity(l.i[i], o); if (z !== l.z) { LP[0] = l.x + (i - 1) * 0.37; LP[1] = P.drawers.y - 0.46 + 0.53; LP[2] = z + 0.372; m.marks.place(l.i[i], LP, LQ, 0.38); } } l.z = z; } }
@@ -344,7 +344,7 @@ export class Play {
   // ───────────────────────────────────────── coming back
 
   restore(): void {
-    this.ears(); const { ctx, F, k, so, taro, pr, chika } = this.p, r = ctx.reveal; for (const [id, c] of [['taro', C.taro], ['barrel', C.barrel], ['wheel', C.wheel], ['ice', C.ice]] as const) r.set(c, this.is(`heard.${id}`) ? 1 : 0); for (const w in WAKES) if (this.is(w)) for (const c of WAKES[w as keyof typeof WAKES]) r.set(c, 1); this.p.src.stay = this.is('heard.ice'); pr.heart.visible = pr.ball.visible = false; F.how(FG.heap, 1.9, -1, 0, 1); F.how(FG.robot, 0.9, 0.7, 8, 1.5); F.how(FG.arm, 0.7, 0.6, 7, 1.4);
+    this.ears(); const { ctx, F, k, so, taro, pr, chika } = this.p, r = ctx.reveal; r.set(C.chika, 1); r.set(C.litChika, 1); /* she has had her light since III-1: it is the only one here */ for (const [id, c] of [['taro', C.taro], ['barrel', C.barrel], ['wheel', C.wheel], ['ice', C.ice]] as const) r.set(c, this.is(`heard.${id}`) ? 1 : 0); for (const w in WAKES) if (this.is(w)) for (const c of WAKES[w as keyof typeof WAKES]) r.set(c, 1); this.p.src.stay = this.is('heard.ice'); pr.heart.visible = pr.ball.visible = false; F.how(FG.heap, 1.9, -1, 0, 1); F.how(FG.robot, 0.9, 0.7, 8, 1.5); F.how(FG.arm, 0.7, 0.6, 7, 1.4);
     if (!this.is('bark')) { k.settle('off'); this.stencil(0); if (this.is('heard.taro')) for (const i of [0, 1]) { const w = so.make('ワン', false, [taro.pos.x + 1.45 + i * 2.0, 0.33, taro.pos.z - 0.35], 0.60); w.state = 'snow'; w.roll = i ? 0.13 : -0.13; this.bits[i] = w; this.bitAt[i].set(w.pos.x, 0.3, w.pos.z); } for (const s of SOCK) { const w = String(ctx.flags.get(`${ctx.id}.sock.${s}`) ?? ''); if (w && w !== 'false') { so.set(s, w as Four); if (s !== '手') k.sound(s, w as Four); } } this.aim(); return; }
     F.gone(FG.robot, FG.arm); k.settle('sit'); this.stencil(1); taro.place([P.robot[0] - 2.4, 0, P.robot[2] + 4.7], 0.5); if (this.is('dug') && !this.is('handle')) pr.handleRest([P.robot[0] - 1.2, 0.12, P.robot[2] + 4.65]); if (!this.is('dug')) { this.mark('dug'); pr.handleRest([P.robot[0] - 1.2, 0.12, P.robot[2] + 4.65]); } if (this.is('peg')) pr.handleRest('peg'); else if (this.is('handle')) pr.handleRest(null);
     if (this.is('heap')) { F.gone(FG.heap); this.heapBlock.on = false; this.way.on = true; pr.ball.visible = false; pr.snowman(false); } if (this.is('beats')) return;
@@ -352,7 +352,7 @@ export class Play {
     for (const s of SOCK) { const w = String(ctx.flags.get(`${ctx.id}.sock.${s}`) ?? ''); if (w && w !== 'false') { so.set(s, w as Four); k.sound(s, w as Four); } } this.aim(); if (this.is('box')) { this.heart = true; pr.heart.visible = true; this.her.settle('carry'); this.arms(pr.heart.position); }
   }
 }
-const WAKES = { 'heard.taro': [C.plan], two: [C.chika, C.litChika], bark: [C.scrap, C.chika, C.litChika], heap: [C.heap], lit: [C.shed, C.lift] } as const;
+const WAKES = { 'heard.taro': [C.plan], two: [C.scrap], bark: [C.scrap], heap: [C.heap], lit: [C.shed, C.lift] } as const;
 const w3 = new Vector3(), LP: [number, number, number] = [0, 0, 0], LQ: [number, number, number, number] = [0, 0, 0, 1];
 export const LABEL = { note: 'ノート', coat: 'コート', heart: 'ハート' } as const;
 const crankAt: V3 = (() => { const c = Math.cos(-P.robotYaw), s = Math.sin(-P.robotYaw), x = P.crank[0] - P.robot[0], z = P.crank[2] + 0.35 - P.robot[2]; return [(x * c + z * s) / P.robotS, P.crank[1] / P.robotS + 1.8, (-x * s + z * c) / P.robotS]; })();

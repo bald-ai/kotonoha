@@ -46,6 +46,8 @@ export const P = {
 const [rx, , rz] = P.robot, S = P.robotS;
 export const shots: { main: Shot } & Record<string, Shot> = {
   main: { look: [2.7, 5.7, -3.2], yaw: 6, pitch: 5.5, fov: 20, frame: [29.6, 16.65], tall: { frame: [15.5, 24], look: [2.2, 5.4, -3.2] } },
+  /** The first look: he is asleep before the moon, and far to the left somebody small comes in with somebody who carries the only light. */
+  first: { look: [-0.7, 5.75, -3.2], yaw: 6, pitch: 5.5, fov: 20, frame: [29.6, 16.65], tall: { frame: [15.5, 24], look: [0.6, 5.4, -3.2] } },
   walk: { look: [1, 2.55, -1.2], yaw: 6, pitch: 12, fov: 20, frame: [17.4, 9.8], follow: 1, limit: [-11.4, -3.8, 12.2, 1.4], tall: { frame: [10, 15], limit: [-14, -4, 16, 3] } },
   /** The tin dog, and two words side by side in the snow: they must be easy to read here, because here the rule is learned. */
   dog: { look: [-5.5, 1.75, 1.0], yaw: 4, pitch: 10, fov: 20, frame: [11.6, 6.55], tall: { frame: [7.6, 11.4] } },
@@ -87,7 +89,7 @@ export const shots: { main: Shot } & Record<string, Shot> = {
   go: { look: [6, 4.55, 0.5], yaw: 4, pitch: 6, fov: 20, frame: [20.8, 11.7], follow: 1, dead: [0.12, 0.4], limit: [2, -1, 25, 3], tall: { frame: [12.4, 18.6] } },
   face: { look: [rx + 0.2, 5.0 * S, rz + 1.35], yaw: 7, pitch: 2, fov: 20, frame: [8.4, 4.75], tall: { frame: [5.7, 8.5] } },
 };
-export const spawns = { gate: { at: [-18.4, 0, 5.2] as V3, yaw: 100 }, robot: { at: [2.4, 0, 0.6] as V3, yaw: 180 } };
+export const spawns = { gate: { at: [-10.4, 0, 4.6] as V3, yaw: 100 }, robot: { at: [2.4, 0, 0.6] as V3, yaw: 180 } };
 
 /** Where feet may go. */
 export const YARD: V2[] = [[-19.6, 6.6], [-19.4, 1.4], [-17.4, -4.8], [-12, -6.6], [3, -7.0], [8.3, -6.2], [8.3, -2.2], [18.4, -2.2], [19.4, 0.5], [27.5, 3.6], [27.5, 7.0], [19, 7.6], [-19.0, 7.6]];
