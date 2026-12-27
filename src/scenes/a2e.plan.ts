@@ -24,7 +24,7 @@ export const SHOTS = {
   roof: { look: [1.9, 6.9, 0.6], yaw: 0, pitch: 3, fov: 24, frame: [9.6, 5.4], parallax: 0.4, tall: { look: [1.9, 7.2, 0.6], frame: [6.6, 10] } },
   plug: { look: [6.0, 2.35, 1.0], yaw: 0, pitch: 7, fov: 24, frame: [8.2, 4.6], parallax: 0.4, tall: { look: [6.0, 2.9, 1.0], frame: [5.4, 8.2] } },
   /** The picture for the wall: the house below, and the light that runs up the mountain until it is a star. */
-  line: { look: [6.0, 7.3, -6], yaw: 0, pitch: -6.5, fov: 31, frame: [33.4, 18.8], parallax: 0.5, tall: { look: [6.4, 11.4, -6], frame: [17, 26] } },
+  line: { look: [6.0, 5.6, -6], yaw: 0, pitch: -6.5, fov: 31, frame: [33.4, 18.8], parallax: 0.5, tall: { look: [6.4, 11.4, -6], frame: [17, 26] } },
   dome: { look: [1.95, 3.635, -0.42], yaw: 0, pitch: 17, fov: 22, frame: [1.45, 0.8156], parallax: 0.12, near: false, tall: { frame: [1.58, 2.4] } },
 } satisfies Record<string, Shot> & { main: Shot };
 export type ShotName = keyof typeof SHOTS;

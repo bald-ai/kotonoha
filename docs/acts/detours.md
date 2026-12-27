@@ -86,6 +86,7 @@ d5.clear | It was written on every one of them: clear sky. They only had to hang
 d5.high | The door is up there. The stairs went with the storm.
 d5.snow | It snows. On you.
 d5.lids | That one has a lid already.
+d5.any | Whatever you put under it, it rains. On you.
 d5.hot | Much too hot. No wonder that it rumbles.
 d5.wet | A drum can swim. It is as hot as before.
 d5.steam | The cloud sat down on it. That was the end of the cloud.

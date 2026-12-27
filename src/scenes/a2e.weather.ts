@@ -63,7 +63,7 @@ export class Weather {
   rainOff(): void { const p = this.pos, k = this.kind; if (!k) return; const at: V3 = [p.x, p.y, p.z]; if (k === '雪') fx?.scraps(at, { n: 12, size: 0.8, color: '#ffffff', quiet: true }); else fx?.water(at, { n: 12, size: 0.6, quiet: true }); fx?.puff(at, { size: 0.7, quiet: true }); audio.sfx(k === '雫' ? 'splash' : 'pof', { gain: 0.5, pitch: 7 }); this.of[k].visible = false; this.eyes.visible = this.lids.visible = false; this.kind = null; }
   poke(k = 1): void { this.sv -= 3.2 * k; }
   private update(dt: number): void {
-    const k = this.kind; this.t += dt; const fl = k === '雪'; if (this.flakes.visible !== fl) this.flakes.visible = fl; if (!k) return; const m = this.of[k], g = this.goal, p = this.pos, v = this.vel, t = this.t;
+    const k = this.kind; this.t += dt; const fl = k === '雪', wet = fl && !this.dry; if (this.flakes.visible !== wet) this.flakes.visible = wet; if (!k) return; const m = this.of[k], g = this.goal, p = this.pos, v = this.vel, t = this.t;
     if (!this.hold) { if (this.stays) g.set(this.stays[0], this.stays[1], this.stays[2]); else { this.home(g); g.y += TALL[k]; } }
     const dx = g.x - p.x, dy = g.y - p.y, dz = g.z - p.z, far = Math.sqrt(dx * dx + dz * dz), stiff = this.still ? 60 : 7.5, damp = Math.exp(-dt * (this.still ? 14 : 4.6)); v.x = (v.x + dx * stiff * dt) * damp; v.y = (v.y + dy * stiff * dt) * damp; v.z = (v.z + dz * stiff * dt) * damp;
     { const s = Math.sqrt(v.x * v.x + v.z * v.z), top = this.hold ? 9 : 5.2; if (s > top && !this.still) { v.x *= top / s; v.z *= top / s; } } p.x += v.x * dt; p.y += v.y * dt; p.z += v.z * dt;
@@ -75,5 +75,5 @@ export class Weather {
     const cat = k === '雷'; this.blink -= dt; if (this.blink < -0.12) this.blink = 2.2 + ((this.t * 7.3) % 3); const awake = cat && this.nap < 0.5 && this.blink > 0; if (this.eyes.visible !== awake) this.eyes.visible = awake; const shut = cat && !awake; if (this.lids.visible !== shut) this.lids.visible = shut; if (cat) for (const e of [this.eyes, this.lids]) { e.position.copy(m.position); e.rotation.copy(m.rotation); e.scale.copy(m.scale); }
     if (cat) { this.spark -= dt; if (this.spark < 0) { this.spark = 1.1 + ((this.t * 3.7) % 1.4) + this.nap * 2; fx?.sparkle([p.x + Math.sin(t * 9) * 0.35, p.y + 0.22, p.z + 0.2], { n: 2, size: 0.32, quiet: true }); } }
   }
-  /** Where the flakes stop. */ floor: number | null = null;
+  /** Where the flakes stop. */ floor: number | null = null; /** No flakes: something else falls out of it (a2e.play.ts, rainSign). */ dry = false;
 }
