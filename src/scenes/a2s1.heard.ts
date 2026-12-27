@@ -366,8 +366,10 @@ export class Heard {
     s.busy = false; this.refresh(); game.checkpoint();
   }
   /** Says a word once more: its lights glow one after the other, each with its note. */
-  /** One light of a board that only shows what is known (the woodpecker's door): it lights up, and with `sound` it swings and says it. */
-  blink(b: Board, i: number, sound = false): void { const o = b.slots[i], l = o?.a; if (!l) return; l.lit = sound ? 1.4 : Math.max(l.lit, 1.0); if (!sound) return; l.vy += 0.9; audio.beat(o.sign, 0.8, this.pan(l.x, l.y, l.z)); }
+  /** The lights of a board that only shows what is known (the woodpecker's door) go out: white paper, but one can still read them. */
+  dark(b: Board): void { for (const o of b.slots) { o.a.hueTo = 0; o.a.litTo = 0.05; } }
+  /** One of them glows for a moment; with `sound` it is lit for good, swings and says it. */
+  blink(b: Board, i: number, sound = false): void { const o = b.slots[i], l = o?.a; if (!l) return; if (!sound) { l.hue = 0.55; l.lit = 0.8; return; } l.hue = l.hueTo = 1; l.lit = 1.4; l.litTo = 0.95; l.vy += 0.9; audio.beat(o.sign, 0.8, this.pan(l.x, l.y, l.z)); }
   speak(w: Word): void { w.lights.forEach((l, i) => { this.ctx.after(i * 0.24, () => { l.lit = 1.15; l.vy += 0.7; audio.beat(w.signs[i], 0.7, this.pan(l.x, l.y, l.z)); audio.sfx('say', { who: 'river', gain: 0.5, pitch: i * 2, pan: this.pan(l.x, l.y, l.z) }); }); }); }
 
   // ---------------------------------------------------------------- keyboard

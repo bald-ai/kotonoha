@@ -484,13 +484,13 @@ export class Flow {
   private async logs(): Promise<void> {
     const { ctx, boat, nagi, crocs, door } = this; this.busy = true; this.passed = 6; if (!this.aboard) this.take();
     if (Math.hypot(boat.pos.x - WAY.wani[2][0], boat.pos.z - WAY.wani[2][1]) > 1) {
-      this.trip = true; void this.sail(WAY.wani, 2.0); this.frame('nest', 2.0); await this.rest(1.7); await this.knocking(); door.open = 1; audio.sfx('open'); await this.rest(0.45); door.peck = 4; void this.bird.say('n.pecker', { now: true }); await this.rest(1.7); this.frame('main', 1.8);
+      this.trip = true; void this.sail(WAY.wani, 2.0); this.h.dark(this.h.boards.get('door')!); this.frame('nest', 2.0); await this.rest(1.7); await this.knocking(); door.open = 1; audio.sfx('open'); await this.rest(0.45); door.peck = 4; void this.bird.say('n.pecker', { now: true }); await this.rest(1.7); this.frame('main', 1.8);
       crocs.awake = 0; crocs.up = 0.25; audio.sfx('bubble'); await this.rest(0.7); /* four logs come swimming, all by themselves. What they are stands on the board; nobody opens an eye before she has asked */ LOGS.bar.forEach(([x, z, yaw], i) => Object.assign(crocs.to[i], { x, z, yaw })); crocs.pace = 2.6; this.frame('wani', 2.6); await ctx.until(() => crocs.there && !boat.moving); this.trip = false;
     } else { crocs.awake = 0; crocs.up = 0.25; door.open = 1; }
     nagi.settle('ride'); await ctx.wait(0.3); this.h.speak; void this.say.say('n.wani', { now: true }); await ctx.wait(0.9); nagi.settle('hatdown'); this.busy = false;
   }
-  /** Four lights hang at a small closed door, and she can read them all by now: ki, tsu, tsu, ki. The one whose turn it is blinks. Every touch (anywhere) is a knock: that light swings, its sound is heard, and at the
-   *  fourth somebody opens. Whoever does not touch anything is not kept waiting: he was at the door anyway. */
+  /** Four lights hang at a small closed door, and she can read them all by now: ki, tsu, tsu, ki. They are out, and the one whose turn it is blinks. Every touch (anywhere) is a knock: that light burns, its sound is
+   *  heard, and at the fourth somebody opens. Whoever does not touch anything is not kept waiting: he was at the door anyway. */
   private atDoor = false;
   private async knocking(): Promise<void> {
     const { ctx, h } = this, b = h.boards.get('door')!, input = ctx.app.input; this.atDoor = true;
@@ -498,7 +498,7 @@ export class Flow {
       const n = input.presses; let left = i ? 3.4 : 2.8, blink = 0; await ctx.until(() => { if ((blink -= this.dt) <= 0) { blink = 0.8; h.blink(b, i); } return input.presses > n || (left -= this.dt) <= 0; });
       if (input.presses === n) break; h.blink(b, i, true); audio.sfx('tok', { gain: 0.75, pitch: i === 0 || i === 3 ? 6 : 1, pan: -0.35 }); await ctx.wait(0.12);
     }
-    this.atDoor = false; await ctx.wait(0.25);
+    this.atDoor = false; h.refresh(); await ctx.wait(0.25);
   }
   /** One bow is enough. But whoever bows again gets a deeper one back, and nobody wants to be the first to stop: the fourth time there is nothing left of them but bubbles. */
   private bowing = false; private again = false;
