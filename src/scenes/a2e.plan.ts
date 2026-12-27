@@ -14,10 +14,10 @@ import type { V2, V3 } from '../kit/geo';
 export const WORDS = ['はれ', '雲', '雪', '雷', 'でんき'] as const;
 
 export const SHOTS = {
-  /** The whole place: the line of dolls against the storm, the house, the first poles. */
-  main: { look: [-0.35, 4.85, 0], yaw: 0, pitch: 3.2, fov: 24, frame: [23.6, 13.28], parallax: 0.5, tall: { look: [-3.1, 7.8, 0], frame: [16.8, 26] } },
+  /** The whole place: the line of dolls against the storm, the house, the first poles. (Never nearer: a doll and its hole in the clouds are one picture, and she stands below them.) */
+  main: { look: [-0.35, 4.05, 0], yaw: 0, pitch: 3.2, fov: 24, frame: [23.6, 13.28], parallax: 0.5, near: false, tall: { look: [-3.1, 7.8, 0], frame: [16.8, 26] } },
   /** Pot, room, window, socket and roof sign in one: everything one has to compare. */
-  house: { look: [0.7, 3.55, 0], yaw: 0, pitch: 4.5, fov: 24, frame: [17, 9.56], parallax: 0.45, tall: { look: [0.85, 6.4, 0], frame: [14.9, 22.6] } },
+  house: { look: [0.1, 3.2, 0], yaw: 0, pitch: 4.5, fov: 24, frame: [18.5, 10.4], parallax: 0.45, tall: { look: [0.85, 6.4, 0], frame: [14.9, 22.6] } },
   yard: { look: [-4.4, 2.05, 1.5], yaw: 0, pitch: 8, fov: 24, frame: [9.4, 5.3], parallax: 0.4, tall: { look: [-3.8, 3.0, 1.5], frame: [6.6, 10] } },
   room: { look: [2.05, 4.55, -0.8], yaw: 0, pitch: 5, fov: 24, frame: [8.7, 4.9], parallax: 0.4, tall: { look: [2.6, 4.9, -0.8], frame: [6.2, 9.4] } },
   bed: { look: [3.6, 4.38, -0.8], yaw: 0, pitch: 5, fov: 24, frame: [5.4, 3.04], parallax: 0.3, tall: { look: [3.5, 4.4, -0.8], frame: [3.8, 5.6] } },
@@ -42,10 +42,10 @@ export const AT = {
   /** the line: from its post to the chimney */ post: [-11.45, 0, 0.7] as V3, lineA: [-11.4, 5.55, 0.7] as V3, lineB: [-2.75, 6.35, 0.35] as V3,
   stove: [-3.75, 0, 1.0] as V3, /** the iron pot, the hollow under the lid, the lid */ pot: [-3.75, 1.02, 1.15] as V3, hollow: [-3.75, 1.98, 1.42] as V3, lid: [-3.75, 2.72, 1.28] as V3, cook: [-2.55, 2.75] as V2,
   chimney: [-2.6, 0, -0.75] as V3, /** where weather comes out */ mouth: [-3.05, 9.75, -0.75] as V3,
-  scroll: [-5.45, 0, 0.45] as V3, curl: [-5.95, 0.02, 2.5] as V3, broom: [-5.0, 0.02, 3.1] as V3, frog: [2.9, 0, 2.95] as V3,
+  scroll: [-5.45, 0, 0.45] as V3, curl: [-5.95, 0.02, 2.5] as V3, broom: [-1.55, 0.02, 2.45] as V3, frog: [2.9, 0, 2.95] as V3,
   /** where the cloud lies down for her */ lies: [-0.7, 0, 2.95] as V3, land: [0.25, UP, 1.05] as V3, ladder: [0.35, 0, 1.72] as V3, foot: [0.35, 0, 2.35] as V3, top: [0.35, UP, 1.05] as V3,
   drum: [0.0, UP, -1.75] as V3, drumHer: [0.75, UP, -0.45] as V3, window: [1.95, 4.75, HOUSE.back] as V3, picture: [3.42, 4.92, HOUSE.back + 0.05] as V3,
-  bed: [3.72, UP, -1.75] as V3, lap: [4.18, UP + 0.555, -0.90] as V3, /** where she sits, and how high */ sit: [4.24, UP + 0.60, -1.40] as V3, /** the floor in front of the bed */ bedHer: [3.25, UP, -0.15] as V3, hook: [3.55, UP + 0.03, 0.72] as V3, lamp: [2.62, 5.36, -0.95] as V3, /** paper lamp on the chest beside the bed: it burns as soon as the room is quiet */ candle: [2.28, UP + 0.58, -2.66] as V3,
+  bed: [3.72, UP, -1.75] as V3, lap: [4.18, UP + 0.555, -0.90] as V3, /** where she sits, and how high */ sit: [4.24, UP + 0.60, -1.40] as V3, /** the floor in front of the bed */ bedHer: [3.25, UP, -0.15] as V3, hook: [3.55, UP + 0.03, 0.72] as V3, lamp: [4.95, 5.40, -0.95] as V3, /** paper lamp on the chest beside the bed: it burns as soon as the room is quiet */ candle: [2.28, UP + 0.58, -2.66] as V3,
   dome: [1.95, UP + 0.34, -0.62] as V3, domeHer: [1.05, UP, 0.15] as V3,
   /** three boards on the roof, x of each */ sign: [0.42, 1.92, 3.42] as const, signY: 7.12, signZ: 1.0, signSize: 1.12, roofFox: [-1.05, 6.72, 0.85] as V3,
   socket: [7.25, 1.32, 1.35] as V3, socketHer: [6.65, 2.45] as V2, plate: [7.25, 2.62, 1.32] as V3, poles: [7.25, 0, 1.15] as V3,

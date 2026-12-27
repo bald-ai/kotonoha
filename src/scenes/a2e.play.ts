@@ -78,8 +78,9 @@ export class Play {
   private readonly half: Record<string, Mesh> = {};
   private parts(W: Words): void {
     const { ctx, g } = this, c = ctx.geo(471); c.group(() => { c.tube(Array.from({ length: 22 }, (_, i): V3 => { const a = i * 0.42, r = 0.06 + 0.011 * i; return [Math.cos(a) * r, 0.30 + Math.sin(a) * r, 0]; }), 0.030, { sides: 6, kind: 'metal', color: '#5b6072' }); c.rod([0.10, 0, 0], [0.12, 0.10, 0], 0.03, { kind: 'metal', color: '#5b6072' }); }, { word: W.yard, line: 'bold' }); this.half.云 = ctx.prop(c); this.half.云.position.set(AT.curl[0] - 0.42, 0, AT.curl[2] - 0.25);
-    const b = ctx.geo(472); b.group(() => { b.box(0.62, 0.10, 0.16, { kind: 'wood', color: '#a87246', bevel: 0.02 }).move(0, 0.36, 0); for (let i = 0; i < 13; i++) b.cyl(0.022, 0.010, 0.36, { sides: 5, kind: 'straw', color: '#e2b765', line: 'thin' }).rotZ((i - 6) * 0.03).move((i - 6) * 0.046, 0.0, ((i * 5) % 3 - 1) * 0.03); }, { word: W.yard, line: 'bold' }); this.half.ヨ = ctx.prop(b); this.half.ヨ.position.set(AT.broom[0] + 0.45, 0, AT.broom[2] - 0.25); this.half.ヨ.rotation.set(-0.12, 0.25, 0.10);
+    const b = ctx.geo(472); b.group(() => { b.box(0.62, 0.10, 0.16, { kind: 'wood', color: '#a87246', bevel: 0.02 }).move(0, 0.36, 0); for (let i = 0; i < 13; i++) b.cyl(0.022, 0.010, 0.36, { sides: 5, kind: 'straw', color: '#e2b765', line: 'thin' }).rotZ((i - 6) * 0.03).move((i - 6) * 0.046, 0.0, ((i * 5) % 3 - 1) * 0.03); }, { word: W.yard, line: 'bold' }); this.half.ヨ = ctx.prop(b); this.half.ヨ.position.set(AT.broom[0] - 0.48, 0, AT.broom[2] - 0.20); this.half.ヨ.rotation.set(-0.12, 0.25, 0.10);
     g.leaf({ sign: '云', at: [AT.curl[0], 0.18, AT.curl[2]], size: 0.5, lean: 0.35, thing: 'curl of iron beside the way', when: () => this.is('calm') });
+    for (const [ch, id, x, z] of [['云', 'curl', AT.curl[0] - 0.42, AT.curl[2] - 0.25], ['ヨ', 'broom', AT.broom[0] - 0.48, AT.broom[2] - 0.20]] as const) ctx.interact({ id, not: () => false, at: [x, 0.3, z], r: 0.42, quiet: true, remote: true, touch: false, priority: -0.05, when: () => this.hands && this.is('calm') && !g.has(ch), use: () => this.use(`leaf:${ch}`) }); // whoever presses the thing means the leaf beside it
     // a cook book for weather: three pictures on a scroll. The fourth has been torn off
     const s = ctx.geo(473), [x, , z] = AT.scroll; s.group(() => { s.cyl(0.05, 0.05, 2.62, { sides: 7, kind: 'wood', color: '#6d4a3a' }).move(-0.62, 0, 0); s.box(1.30, 0.07, 0.07, { kind: 'wood', color: '#6d4a3a' }).move(-0.02, 2.46, 0.02); s.poly([[-0.5, 2.44, 0.05], [0.5, 2.44, 0.05], [0.5, 0.74, 0.05], [0.28, 0.80, 0.05], [0.12, 0.70, 0.05], [-0.10, 0.82, 0.05], [-0.30, 0.71, 0.05], [-0.5, 0.78, 0.05]].reverse() as unknown as V3[], { kind: 'paper', color: '#f6ead0', double: true });
       const line = (p: readonly V2[], r = 0.012, col = '#3a2f45'): void => { s.tube(p.map(([a, q]): V3 => [a, q, 0.075]), r, { sides: 4, kind: 'ink', color: col, line: 'thin', id: 0 }); }, puffs = (cx: number, cy: number, k: number): void => { for (const [a, q, r] of [[0, 0, 0.075], [0.09, -0.01, 0.055], [-0.09, -0.01, 0.058]] as const) s.sphere(r * k, { seg: 8, kind: 'paper', color: '#aebbd8', line: 'normal', id: 9 }).scale(1, 0.85, 0.12).move(cx + a * k, cy + q, 0.075); };
@@ -398,5 +399,5 @@ export class Play {
   private readonly seen = new Float32Array(12); private dimmed = 0;
 }
 /** Left of this she is not in the picture `house`. */
-const WEST = -6.9;
+const WEST = -8.2;
 const TAU2 = Math.PI * 2, A3: [number, number, number] = [0, 0, 0], B3: [number, number, number] = [0, 0, 0];

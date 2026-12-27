@@ -84,7 +84,7 @@ function show(r) {
   if (r.clock !== undefined) console.log(`you have played ${clock(r.clock)} (minutes:seconds)`);
 }
 function fail(t) { console.error(t); process.exit(1); }
-const newest = () => { try { return fs.readdirSync(RELEASES).filter((f) => f.endsWith('.html')).map((f) => path.join(RELEASES, f)).sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0]; } catch { return undefined; } };
+function newest() { try { return fs.readdirSync(RELEASES).filter((f) => f.endsWith('.html')).map((f) => path.join(RELEASES, f)).sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)[0]; } catch { return undefined; } }
 function ask(name, msg) {
   return new Promise((done, no) => {
     const c = net.connect(sockOf(name)); let buf = '';
