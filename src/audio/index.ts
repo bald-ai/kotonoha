@@ -263,7 +263,7 @@ class Engine {
     const r = rank(name); if (now < this.great.until && (r < this.great.rank || (r === 2 && this.great.rank === 2))) return;
     // two signs have just joined: first the wood closes and the bowl agrees, then comes the reward
     const wait = Math.max(o.delay ?? 0, r < 3 && now - this.joined < 1.05 ? this.joined + 1.05 - now : 0); this.great = { rank: r, until: now + wait + fresh(name) };
-    const alone = (!this.want.scene || (this.want.scene === 'robot' && !this.want.layers)) && ['found', 'word', 'secret', 'fox'].includes(name); // a small reward in a place without music is not a fanfare
+    const alone = (!this.want.scene || (this.want.scene === 'robot' && !this.want.layers) || this.calm[0] <= 0.25) && ['found', 'word', 'secret', 'fox'].includes(name); // a small reward in a place without music, or while the wind holds its breath, is not a fanfare
     this.perform(o.by ? `cue/${name}/${o.by}/0` : this.keyOf(name, this.want.scene ?? 'title', step), { gain: alone ? 0.6 : 1, delay: wait, room: 0.34, patience: 2.5, music: true, solo: name !== 'found' && name !== 'fox', then: (b, at) => { const [lv, sec] = DUCK[name], p = this.duck.gain; p.cancelScheduledValues(at); p.setTargetAtTime(lv, at, 0.06); p.setTargetAtTime(1, at + Math.min(sec, Math.max(0.6, b.duration - 1.6)), 0.6); } });
   }
   beat(kana: string, gain = 1, pan = 0, delay = 0): void { if (kana) this.perform(`beat/${flat(kana)}/${this.here()}`, { gain, pan, delay, room: 0.3, patience: 0.25 + delay, music: false }); }
