@@ -1,5 +1,5 @@
 /**
- * IV-2, the plateau: two banks of old snow over dark rock, a river bed between them, the tarn at the edge, needle, fir, wind bell, and the stone corner
+ * IV-2, the plateau: two banks of old snow over dark rock, a river bed between them, the tarn at the edge, needle, fir, and the stone corner
  * where she is ten centimetres tall (everything there is modelled in centimetres: moss, pebbles, blades of grass, a feather, the print of a boot).
  */
 import { land as landMass } from '../kit/stage/land';
@@ -9,7 +9,7 @@ import { PAL } from '../kit/stage/palette';
 import { Nature } from '../kit/nature';
 import type { SceneCtx } from '../core/scene';
 import { GROUP, LGeo } from './a4s2.light';
-import { BED, BELL, FIR, ground, NEEDLE, riverX, SPAWN, STONES, TARN } from './a4s2.plan';
+import { BED, FIR, ground, NEEDLE, riverX, SPAWN, STONES, TARN } from './a4s2.plan';
 
 export const SNOW = '#f1f4f8', SNOW2 = '#dde6ef', ROCK = '#6a7079', ROCK2 = '#4a4f59';
 const pal = PAL.steles;
@@ -29,10 +29,17 @@ export function buildLand(g: LGeo, ch: { ground: number; river: number; water: n
     hare(g, side, l.id, ch.ground);
   });
   if (side === 'west') return;
-  // the bed of the tarn: a dark bowl with mud at the bottom
+  // the bed of the tarn. While it is full nobody can see it: it is a tea bowl, as big as a lake, that somebody has mended with gold
   g.on(GROUP.east, () => {
-    const [cx, cz] = TARN.at;
-    g.sheet(28, 7, (u, v) => { const a = u * TAU, r = 1 - v, w = 1 + 0.06 * fbm2(Math.cos(a) * 2, Math.sin(a) * 2, 3, 4); return [cx + Math.cos(a) * (TARN.rx + 0.7) * r * w, -1.25 * smoothstep(1.02, 0.55, r) - 0.10, cz + Math.sin(a) * (TARN.rz + 0.55) * r * w]; }, { closedU: true, color: '#59606a', kind: 'ground', word: ch.water, line: 'thin' }).tint((x, y) => (y < -1.05 ? '#5a4a3e' : y < -0.6 ? '#646b70' : undefined));
+    const [cx, cz] = TARN.at, wob = (a: number): number => 1 + 0.06 * fbm2(Math.cos(a) * 2, Math.sin(a) * 2, 3, 4);
+    /** a = round it, r = 0 the middle .. 1 the rim */
+    const at = (a: number, r: number, up = 0): V3 => { const w = wob(a); return [cx + Math.cos(a) * (TARN.rx + 0.7) * r * w, -1.25 * smoothstep(1.02, 0.55, r) - 0.10 + up, cz + Math.sin(a) * (TARN.rz + 0.55) * r * w]; };
+    g.sheet(44, 12, (u, v) => at(u * TAU, 1 - v), { closedU: true, color: '#7fb3a8', kind: 'matte', word: ch.water, line: 'thin' }).tint((x, y, z) => { const r = Math.hypot((x - cx) / (TARN.rx + 0.7), (z - cz) / (TARN.rz + 0.55)), drip = 0.05 * Math.sin(Math.atan2(z - cz, x - cx) * 11) + 0.03 * Math.sin(Math.atan2(z - cz, x - cx) * 27 + 1); return r > 0.93 ? '#e0c79c' : r > 0.80 + drip ? '#c8e2d2' : y < -1.30 ? '#2f5566' : r < 0.60 ? '#4f8a92' : undefined; }).flip();
+    // waves painted on the wall that one sees: two rows of scales, as on old tea bowls
+    for (const [row, r0, h] of [[0, 0.74, 0.115], [1, 0.655, 0.085]] as const) for (let i = 0; i < 9; i++) { const m = Math.PI * (1.09 + 0.82 * ((i + (row ? 0.5 : 0)) / 9 + 0.05)); if (m > Math.PI * 1.95) continue; for (const k of [1, 0.55]) g.tube(Array.from({ length: 9 }, (_, j): V3 => { const q = (j / 8) * Math.PI; return at(m - Math.cos(q) * 0.128 * k, r0 + Math.sin(q) * h * k, 0.02); }), 0.024, { sides: 4, color: '#dfeee6', kind: 'paper', word: ch.water, line: 'thin' }); }
+    // the seam: from the rim right through the middle, with two small ones
+    const seam = (p: readonly (readonly [number, number])[], w: number): void => { g.tube(p.map(([a, r]) => at(a * Math.PI, r, 0.03)), (t) => w * (1 - 0.35 * t), { sides: 5, color: '#f4bf3a', kind: 'paper', word: ch.water, line: 'normal' }); };
+    seam([[1.40, 1.0], [1.43, 0.90], [1.385, 0.80], [1.42, 0.71], [1.37, 0.60], [1.40, 0.44], [1.30, 0.26], [1.42, 0.10], [0.30, 0.10], [0.36, 0.30], [0.29, 0.50], [0.33, 0.68]], 0.062); seam([[1.385, 0.80], [1.49, 0.75], [1.52, 0.67], [1.60, 0.62], [1.62, 0.52]], 0.045); seam([[1.37, 0.60], [1.26, 0.57], [1.21, 0.64], [1.13, 0.66]], 0.040);
   });
 }
 
@@ -77,7 +84,6 @@ export function buildScenery(ctx: SceneCtx, g: LGeo, ch: { ground: number; stone
   });
   // dry grass looks out of the snow, in families
   for (const [x, z, k] of [[-5.2, 6.6, 3], [5.2, 7.7, 3], [0.6, 7.6, 2], [12.2, 7.6, 3], [16.2, 0.2, 2], [-6.9, -4.2, 3], [13.6, -8.6, 3], [0.8, -10.2, 3], [7.8, -10.6, 2]] as const) for (let i = 0; i < k; i++) n.tuft([x + r.range(-0.7, 0.7), z + r.range(-0.4, 0.4)], { h: r.range(0.34, 0.62), blades: 7, colors: ['#7d775a', '#9a9270'], word: ch.ground });
-  bell(g, ch.ground);
   return n;
 }
 /** A rock that rides with its bank: no loose brush strokes on it. */
@@ -88,15 +94,6 @@ function boulder(g: LGeo, x: number, z: number, r: number, tall: number, word: n
 export function menhir(g: LGeo, at: V3, h: number, w: number, lean: number, word: number, seed: number): Part {
   return g.lathe([[w * 1.02, -0.2], [w, h * 0.12], [w * 0.92, h * 0.5], [w * 0.78, h * 0.82], [w * 0.46, h * 0.97], [0, h]], { sides: 10, color: ROCK, kind: 'rock', word, crease: 26 }).scale(1, 1, 0.55).noise(0.13 * w * 2, 1.6 / Math.max(w, 0.2), seed).smooth(26).shade(0.55, 1).rotZ(lean).rotY(H(seed, 1) * 0.8 - 0.4).at(at);
 }
-/** The wind bell on its bent post (S8). The bell itself swings: a prop, made in the scene. */
-function bell(g: LGeo, word: number): void {
-  const [x, z] = BELL;
-  g.on(GROUP.east, () => {
-    g.group(() => { g.tube(curve([[0, -0.2, 0], [0.02, 0.9, 0], [0.06, 1.55, 0], [0.24, 1.82, 0], [0.52, 1.80, 0]], 14), (t) => 0.055 * (1 - 0.45 * t), { sides: 7, color: P.barkDeep, kind: 'wood', word, line: 'normal' }); }).move(x, ground(x, z), z);
-    g.ico(0.3, 2, { color: ROCK, kind: 'stone', word }).noise(0.08, 4).scale(1.1, 0.5, 0.9).move(x, ground(x, z), z);
-  });
-}
-
 /** Blades of dry grass, solid, so that they ride with their bank: x, z, height, how many, colour. */
 function grass(g: LGeo, x: number, z: number, h: number, n: number, col: Col, word: number, seed: number, wide = 0.022, line: 'thin' | 'normal' = 'thin'): void {
   g.group(() => {

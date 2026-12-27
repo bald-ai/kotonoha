@@ -1,5 +1,5 @@
 /**
- * IV-2, small things with a job: the price tag (one for the whole place, because there is one 高い), loose word tiles, the wind bell, the fish, the ducks,
+ * IV-2, small things with a job: the price tag (one for the whole place, because there is one 高い), loose word tiles, a mountain like a rice ball, the fish, the ducks,
  * three sparrows, snow crystals as big as umbrellas, a gust, and her scarf as it is seen from very far.
  */
 import { BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, Vector4, type IUniform, type Vector3 } from 'three';
@@ -33,13 +33,13 @@ export function looseTile(kind: 'how2' | 'where' | 'thing'): LGeo {
   g.plate(out, 0.12, { bevel: 0.04, color: '#f6ead0', kind: 'paper', word: 63, line: 'use' });
   return g;
 }
-export function bellProp(): LGeo {
-  const g = new LGeo(63);
+/** 山は 小さい: a mountain with snow on it, as big as a rice ball. It is one, down to the sheet of nori. Origin = its foot, metres. */
+export function riceProp(): LGeo {
+  const g = new LGeo(63), out: V2[] = [], arc = (x: number, y: number, r: number, a0: number, a1: number): void => { for (let i = 0; i <= 7; i++) { const a = a0 + ((a1 - a0) * i) / 7; out.push([x + Math.cos(a) * r, y + Math.sin(a) * r]); } };
+  arc(0.29, 0.12, 0.12, -Math.PI / 2, 0.50); arc(0, 0.53, 0.13, 0.50, Math.PI - 0.50); arc(-0.29, 0.12, 0.12, Math.PI - 0.50, Math.PI * 1.5);
   g.group(() => {
-    g.tube([[0, 0, 0], [0, -0.10, 0]], 0.008, { sides: 4, color: INK.sumi });
-    g.lathe([[0.02, -0.10], [0.085, -0.125], [0.115, -0.20], [0.125, -0.30], [0.15, -0.36], [0.14, -0.37], [0.10, -0.30], [0, -0.24]], { sides: 14, color: '#5f8f86', kind: 'metal', line: 'use', crease: 50 });
-    g.tube([[0, -0.24, 0], [0, -0.52, 0]], 0.006, { sides: 4, color: INK.sumi }); g.sphere(0.022, { seg: 7, color: P.goldLeaf, kind: 'gold' }).move(0, -0.36, 0);
-    g.plate([[-0.055, -0.52], [0.055, -0.52], [0.05, -0.92], [-0.05, -0.90]], 0.006, { color: '#fbf4e2', kind: 'paper', line: 'use' }).cuts(4).warp((p) => { p[2] += 0.05 * Math.sin((p[1] + 0.5) * 7); });
+    g.plate(out, 0.34, { bevel: 0.075, color: '#fbf7ec', kind: 'paper', line: 'use' }).cuts(6, 'x').cuts(6, 'y').noise(0.012, 9, 3).tint((x, y) => (y < 0.33 + 0.05 * Math.sin(x * 31) + 0.03 * Math.sin(x * 13 + 1) ? '#3d689b' : undefined));
+    g.plate([[-0.135, -0.004], [0.135, -0.004], [0.125, 0.235], [-0.125, 0.235]], 0.375, { bevel: 0.02, color: '#1f2b27', kind: 'cloth', line: 'normal' });
   }, { word: 63 });
   return g;
 }
@@ -57,9 +57,9 @@ export function fishProp(): LGeo {
 export function ducksProp(): LGeo {
   const g = new LGeo(65);
   for (let i = 0; i < 5; i++) { const x = -i * 0.34, z = 0.04 * Math.sin(i * 2.3), s = i ? 0.82 : 1; g.group(() => {
-    g.sphere(1, { seg: 12, color: i % 2 ? '#8b7355' : '#6f7f86', kind: 'matte' }).scale(0.15 * s, 0.085 * s, 0.095 * s).warp((p) => { if (p[0] < -0.06) p[1] += (-0.06 - p[0]) * 0.55; }).move(x, 0.07, z).tint((_x, y) => (y < 0.06 ? '#d9cfba' : undefined));
-    g.sphere(0.055 * s, { seg: 10, color: i % 2 ? '#7a6248' : '#2f7d68', kind: 'matte' }).move(x + 0.13 * s, 0.19 * s, z); g.cyl(0.03 * s, 0.026 * s, 0.09 * s, { sides: 7, color: i % 2 ? '#7a6248' : '#2f7d68' }).move(x + 0.12 * s, 0.10 * s, z);
-    g.cone(0.022 * s, 0.075 * s, { sides: 6, color: '#e0a23c' }).scale(1, 1, 1.5).rotZ(-Math.PI / 2).move(x + 0.175 * s, 0.18 * s, z); for (const k of [1, -1]) g.sphere(0.008, { seg: 5, color: INK.sumi, kind: 'ink' }).move(x + 0.155 * s, 0.205 * s, z + k * 0.043 * s);
+    g.sphere(1, { seg: 12, color: i % 2 ? '#e9dcc3' : '#f4f0e4', kind: 'paper' }).scale(0.15 * s, 0.085 * s, 0.095 * s).warp((p) => { if (p[0] < -0.06) p[1] += (-0.06 - p[0]) * 0.55; }).move(x, 0.07, z).tint((_x, y) => (y < 0.05 ? '#c9b99a' : undefined));
+    g.sphere(0.055 * s, { seg: 10, color: i % 2 ? '#e9dcc3' : '#f4f0e4', kind: 'paper' }).move(x + 0.13 * s, 0.19 * s, z); g.cyl(0.03 * s, 0.026 * s, 0.09 * s, { sides: 7, color: i % 2 ? '#e9dcc3' : '#f4f0e4', kind: 'paper' }).move(x + 0.12 * s, 0.10 * s, z);
+    g.cone(0.022 * s, 0.075 * s, { sides: 6, color: '#ee8a2a', kind: 'paper' }).scale(1, 1, 1.5).rotZ(-Math.PI / 2).move(x + 0.175 * s, 0.18 * s, z); for (const k of [1, -1]) g.sphere(0.008, { seg: 5, color: INK.sumi, kind: 'ink' }).move(x + 0.155 * s, 0.205 * s, z + k * 0.043 * s);
   }, { word: 63, line: 'normal' }); }
   return g;
 }

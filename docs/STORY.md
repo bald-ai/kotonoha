@@ -385,7 +385,8 @@ s42.you | The fox looks from the stone to you and back. For exercise.   # hint: 
 s42.lake | The lake is expensive now. You did write that.
 s42.hill | A full moon on a molehill. One of the two is wrong.   # when she first comes to the hill
 s42.moon | The moon came along. Now it sits on the last stone, like a cat.   # first time on top (one can read the stone perfectly well: the old line said one could not)
-s42.bell | This bell sends every word back home. Once more, if you mean it.   # the first stroke is only a question
+s42.bowl | The lake was a tea bowl all along. Somebody once mended it with gold.   # 水は 低い or 小さい, the first time
+s42.rice | The mountain is as small as a rice ball now. The fox has noticed.   # 山は 小さい, the first time
 s42.dark | Too dark to read. Nobody has told the moon where to be.   # a click on the last stone while the moon's stone lacks a word: there is no moon in the sky
 s42.giant | The view is good up there. But nobody can reach him.
 s42.iru | One small word, and it is looking at you.

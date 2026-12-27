@@ -8,7 +8,7 @@ import type { V2, V3 } from '../kit/geo';
 import { TAU } from '../kit/geo';
 import { canCross, sizeOf, type State } from './a4s2.model';
 import { hillY } from './a4s2.mount';
-import { BED, BELL, FIR, FOX, FOX_EAST, ground, HILL, KID, LEDGE, MOUNT, NEEDLE, PIVOT, riverX, S_GIANT, S_TINY, SEAT, STONES, TARN, wx, wz } from './a4s2.plan';
+import { BED, FIR, FOX, FOX_EAST, ground, HILL, KID, LEDGE, MOUNT, NEEDLE, PIVOT, riverX, S_GIANT, S_TINY, SEAT, STONES, TARN, wx, wz } from './a4s2.plan';
 
 const range = (a: number, b: number, n: number): number[] => Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n);
 const ellipse = (at: V2, rx: number, rz: number, n = 28): V2[] => Array.from({ length: n }, (_, i) => [at[0] + Math.cos((i / n) * TAU) * rx, at[1] + Math.sin((i / n) * TAU) * rz] as const);
@@ -24,11 +24,11 @@ export class Ways {
     put('west', nav.area([[-15, -6.6], ...shore(-1, -6.6, 8.6, 38), [-15, 8.6]], ground));
     put('east', nav.area([...shore(1, 8.6, -9.6, 44), [-1, -10.4], [6, -10], [12, -10.0], [16, -7.6], [20.4, -4.2], [21.6, 0.3], [17.0, 0.4], [13.8, 1.0], [12.3, 2.5], [12.0, 4.4], [12.4, 6.0], [14.2, 7.1], [18, 7.4], [20.4, 7.4], [19.0, 9.2], [9, 9.6], [-1, 9.2]], ground));
     const both = (p: V2, r: number, y?: readonly [number, number]) => nav.block({ x: p[0], z: p[1], r }, y ? { y } : {});
-    put('normal', both(STONES.A.at, 0.15), both(STONES.C1.at, 0.10), both(STONES.C2.at, 0.10), both(STONES.B.at, 0.15), nav.block([[STONES.L.at[0] - 1.05, STONES.L.at[1] - 0.45], [STONES.L.at[0] + 1.05, STONES.L.at[1] - 0.45], [STONES.L.at[0] + 1.05, STONES.L.at[1] + 0.45], [STONES.L.at[0] - 1.05, STONES.L.at[1] + 0.45]]), both(STONES.W.at, 0.45), both([NEEDLE[0], NEEDLE[2]], 1.5), both([FIR[0], FIR[2]], 0.8), both(BELL, 0.12), both([-15.4, 6.4], 0.9), both([6.2, 8.4], 0.9), both([14.2, 0.6], 0.6));
+    put('normal', both(STONES.A.at, 0.15), both(STONES.C1.at, 0.10), both(STONES.C2.at, 0.10), both(STONES.B.at, 0.15), nav.block([[STONES.L.at[0] - 1.05, STONES.L.at[1] - 0.45], [STONES.L.at[0] + 1.05, STONES.L.at[1] - 0.45], [STONES.L.at[0] + 1.05, STONES.L.at[1] + 0.45], [STONES.L.at[0] - 1.05, STONES.L.at[1] + 0.45]]), both(STONES.W.at, 0.45), both([NEEDLE[0], NEEDLE[2]], 1.5), both([FIR[0], FIR[2]], 0.8), both([-15.4, 6.4], 0.9), both([6.2, 8.4], 0.9), both([14.2, 0.6], 0.6));
     put('M', both(STONES.M.at, 0.42)); put('normal', nav.block(ellipse(TARN.at, TARN.rx, TARN.rz)));
     // ── the hill, once for every height it can have
     for (const [k, w] of [['low', '低'], ['mid', ''], ['big', '大']] as const) { const m = MOUNT[w], el = ellipse(HILL, m.rx * 0.985, m.rz * 0.985, 36); const on = { ...m, k: 0 }; put(`hill:${k}`, nav.area(ellipse(HILL, m.rx + 0.5, m.rz + 0.5, 40), (x, z) => Math.max(0.021, hillY(x, z, on))), nav.block(el, { y: [-2, 0.02] })); }
-    put('hill:none', both(HILL, 0.2)); put('moon:up', both(HILL, 0.9)); put('moon:down', both(HILL, 1.6));
+    put('hill:none', both(HILL, 0.5)); put('moon:up', both(HILL, 0.9)); put('moon:down', both(HILL, 1.6));
     // ── the shoulder of the mountain
     const L = LEDGE; put('top', nav.area([[L.x0 + 0.5, L.z0 + 1.5], [L.x0 + 1.3, L.z0 + 0.9], [L.x1 - 0.7, L.z0 + 0.5], [L.x1 + 0.1, L.z0 + 1.4], [L.x1 + 0.1, L.z1 - 0.9], [L.x1 - 1, L.z1 - 0.1], [L.x0 + 1, L.z1 - 0.1], [L.x0 + 0.3, L.z1 - 0.9]], L.y + 0.07), nav.block({ x: STONES.T.at[0], z: STONES.T.at[1], r: 1.35 }, { y: [L.y - 1, L.y + 3] }));
     // ── ten times bigger

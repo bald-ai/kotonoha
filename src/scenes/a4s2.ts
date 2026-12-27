@@ -19,9 +19,9 @@ import { apply, moonOnTop, sizeOf, small, start, sunStone, type Stone } from './
 import { HAZE } from './a4s2.mood';
 import { buildPath, buildSummit, cloudGeometry, hillGeometry, hillMaterial, mountainGeometry, mountainMaterial, PATH } from './a4s2.mount';
 import { Ways } from './a4s2.nav';
-import { BELL, FIR, HILL, LEDGE, NEEDLE, SHOTS, SPAWN, STONES, TARN, wx, wz, type StoneId } from './a4s2.plan';
+import { FIR, HILL, LEDGE, NEEDLE, SHOTS, SPAWN, STONES, TARN, wx, wz, type StoneId } from './a4s2.plan';
 import { Play } from './a4s2.play';
-import { bellProp, Crystals, dropMaterial, dropProp, ducksProp, fishProp, Gust, lampProp, Loose, looseTile, priceTag, ribbonProp, ropeProp, sparrowsProp } from './a4s2.props';
+import { Crystals, dropMaterial, dropProp, ducksProp, fishProp, Gust, lampProp, Loose, looseTile, priceTag, ribbonProp, riceProp, ropeProp, sparrowsProp } from './a4s2.props';
 import { buildSky, horizonOf, moonHalo, moonMesh, onSheet, SKY } from './a4s2.sky';
 import { Small } from './a4s2.small';
 import { StoneSet } from './a4s2.stones';
@@ -54,7 +54,7 @@ export default defineScene({
     const moon = moonMesh(ctx); moonHalo(ctx); const crystals = new Crystals(ctx); lamp.ride(crystals.mesh); await ctx.breathe();
     // small things
     const prop = (x: LGeo) => { const m = lampProp(ctx, x, solid); m.visible = false; return m; }, how = looseTile('how2');
-    const t = { tag: prop(priceTag()), rope: prop(ropeProp()), takai: new Loose(ctx, prop(how), '高い'), naka: new Loose(ctx, prop(looseTile('where')), '中'), ki: new Loose(ctx, prop(looseTile('thing')), '木'), bell: prop(bellProp()), fish: prop(fishProp()), drop: lampProp(ctx, dropProp(), ctx.own(dropMaterial())), ducks: prop(ducksProp()), sparrows: prop(sparrowsProp()), ribbon: prop(ribbonProp()), sail: new Loose(ctx, prop(looseTile('how2')), '大きい') };
+    const t = { tag: prop(priceTag()), rope: prop(ropeProp()), takai: new Loose(ctx, prop(how), '高い'), naka: new Loose(ctx, prop(looseTile('where')), '中'), ki: new Loose(ctx, prop(looseTile('thing')), '木'), rice: prop(riceProp()), fish: prop(fishProp()), drop: lampProp(ctx, dropProp(), ctx.own(dropMaterial())), ducks: prop(ducksProp()), sparrows: prop(sparrowsProp()), ribbon: prop(ribbonProp()), sail: new Loose(ctx, prop(looseTile('how2')), '大きい') };
     t.drop.visible = false; await ctx.breathe();
     // what throws a shadow
     const st = (id: StoneId, group: number) => lamp.add(caster(STONES[id].at, STONES[id].w * 0.54, STONES[id].h, { group, top: 0.55, pow: 5 }));
@@ -71,11 +71,6 @@ export default defineScene({
       play.spots.push({ id, st: st1, pos, stand, def, near: 2.4 }); ctx.interact(def);
     }
     const plain = () => !small(play.s) && sizeOf(play.s) !== 'giant' && play.s.at !== 'top';
-    let asked = 0; ctx.interact({ id: 'bell', at: [BELL[0] + 0.52, 1.5, BELL[1]], r: 0.55, stand: [BELL[0] + 0.3, BELL[1] + 0.95], when: () => plain() && play.s.at === 'east', use: async () => {
-      const all = apply(play.s, 'bell'), sure = !all || ctx.time < asked; asked = sure ? 0 : ctx.time + 14; void ctx.player.lookAt([BELL[0] + 0.5, 1.6, BELL[1]]);
-      if (!sure) { world.ring = 0.25; audio.sfx('rin', { gain: 0.3 }); void g.tell('s42.bell', { again: true }); await ctx.wait(0.8); ctx.player.lookAt(null); return; }   // it asks first: Anna wanted to walk past it, and five minutes of work were gone
-      world.ring = 1; audio.sfx('rin'); await ctx.wait(0.5); if (all) play.do('bell'); ctx.player.lookAt(null);
-    } });
     ctx.interact({ id: 'fir', at: [FIR[0], 2.0, FIR[2] + 0.9], r: 1.25, stand: [FIR[0] + 0.5, FIR[2] + 2.1], priority: -0.1, when: () => plain() && play.s.at === 'east', use: async () => { world.shiver = Math.max(world.shiver, 0.4); audio.sfx('leaves'); await ctx.wait(0.25); if (apply(play.s, 'shake')) play.do('shake'); else { world.shiver = 1; audio.sfx('snowfall'); } } });
     ctx.interact({ id: 'small', at: { pos: kid.body.pos }, lift: 0.25, r: 0.42, near: 0.95, quiet: true, priority: 0.2, when: () => plain() && play.s.A !== '大', use: async () => { await play.greet(); } });
     ctx.interact({ id: 'sunstone', at: [STONES.T.at[0], LEDGE.y + 2.2, STONES.T.at[1] + 0.3], r: 0.9, stand: [STONES.T.at[0] - 0.05, STONES.T.at[1] + 2.0], when: () => play.s.at === 'top' && !play.done && !sunStone(play.s), use: async () => { void g.fox.do(moonOnTop(play.s) ? 'scratch' : 'tilt'); void g.tell(moonOnTop(play.s) ? 's42.moon' : 's42.dark', { again: true }); await (ctx.player as unknown as { play(x: string): Promise<boolean> }).play(moonOnTop(play.s) ? 'shake' : 'peek'); } });

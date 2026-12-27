@@ -33,7 +33,7 @@ import { SKY } from './a4s2.sky';
 import type { World } from './a4s2.world';
 
 /** Everything that moves by hand. */
-export interface Things { tag: Mesh; rope: Mesh; takai: Loose; naka: Loose; ki: Loose; bell: Mesh; fish: Mesh; drop: Mesh; ducks: Mesh; sparrows: Mesh; ribbon: Mesh; /** a word on its way down into the country */ sail: Loose }
+export interface Things { tag: Mesh; rope: Mesh; takai: Loose; naka: Loose; ki: Loose; rice: Mesh; fish: Mesh; drop: Mesh; ducks: Mesh; sparrows: Mesh; ribbon: Mesh; /** a word on its way down into the country */ sail: Loose }
 interface Save { s: State; done: boolean; seen: Record<string, 1> }
 const blankSave = (): Save => ({ s: start(), done: false, seen: {} });
 const save = (): Save => store.section('a4s2', blankSave); // (asked for many times per frame: nothing may be made here)
@@ -235,9 +235,9 @@ export class Play {
     if (ops.includes('cross')) this.other(was);
     if (hit('A')) { this.name('石', this.spot('A'), { reach: 60 }); this.stone(was); }
     if (hit('C') && s.C !== was.C) { if (s.at === 'top' && !hill) { await this.sail(s.C, job); if (job !== this.wj) return; } else this.river(); }
-    if (hit('W') && s.W !== was.W) { this.name('水', this.world.at(TARN.at[0], 0, TARN.at[1], GROUP.east, v2)); this.tarn(true); if (s.W === '高') this.ctx.after(1.2, () => { if (this.s.W === '高') void this.g.tell('s42.lake'); }); }
+    if (hit('W') && s.W !== was.W) { this.name('水', this.world.at(TARN.at[0], 0, TARN.at[1], GROUP.east, v2)); this.tarn(true); if (s.W === '高') this.ctx.after(1.2, () => { if (this.s.W === '高') void this.g.tell('s42.lake'); }); else if (s.W === '低' || s.W === '小') this.ctx.after(2.4, () => { if ((this.s.W === '低' || this.s.W === '小') && this.see('bowl')) void this.g.tell('s42.bowl'); }); }
     if (hit('N') || hit('L')) { this.name('月', w.moonPos, { reach: 60 }); if (s.N === '木') this.name('木', [FIR[0], 3, FIR[2]]); this.moon(was); }
-    if (all) { this.world.ring = 1; void this.gust.blow([this.ctx.player.pos.x + 4, 1.5, 0], 16, 5); audio.sfx('rin'); audio.sfx('whoosh', { gain: 0.6 }); }
+    if (all) { void this.gust.blow([this.ctx.player.pos.x + 4, 1.5, 0], 16, 5); audio.sfx('rin'); audio.sfx('whoosh', { gain: 0.6 }); }
     if (ops.includes('shake')) void this.shakeFir();
     if (this.sky() !== this.skyNow) void this.sun(true);
     if (hill) { await this.ride(was, job); return; }
@@ -282,7 +282,15 @@ export class Play {
       this.film = true; void ctx.cam.play('far', 3.0, ease.inOut); await ctx.wait(7.2); this.film = false; if (!alive()) return; this.rest(3); void this.frame(2.4);
     } else { this.where(); void this.frame(up || down ? 2.4 : 1.4); }
     const j2 = ++this.job; await ctx.until(() => j2 !== this.job || !(w.hk.moving || w.hy.moving || w.lift.moving)); if (j2 !== this.job || !alive()) return;
-    if (carried) { this.lock(false); this.place(); } if (up) { void this.her.play('look').catch(quiet); if (moonOnTop(s)) { void this.g.fox.do('scratch'); if (this.see('along')) { this.rest(9); void this.g.tell('s42.moon').then(() => { this.calm = Math.min(this.calm, this.ctx.time + 0.4); }); } } } if (down) { audio.sfx('land'); this.splash(); } void this.finish();
+    if (carried) { this.lock(false); this.place(); } if (up) { void this.her.play('look').catch(quiet); if (moonOnTop(s)) { void this.g.fox.do('scratch'); if (this.see('along')) { this.rest(9); void this.g.tell('s42.moon').then(() => { this.calm = Math.min(this.calm, this.ctx.time + 0.4); }); } } } if (down) { audio.sfx('land'); this.splash(); } if (s.M === '小' && was.M !== '小') void this.rice(job); void this.finish();
+  }
+
+  /** 山は 小さい, as small as a rice ball. Somebody has been waiting for that all evening. */
+  private async rice(job: number): Promise<void> {
+    const f = this.g.fox, ctx = this.ctx, on = (): boolean => job === this.wj && this.s.M === '小' && this.s.at === 'east' && f.here && !ctx.gone, x = HILL[0], z = HILL[1]; if (this.s.N === '山' && this.s.L === '下') return; // (it lies on top of the moon, and nobody can reach it)
+    audio.sfx('pop', { pitch: 5 }); await ctx.wait(0.7); if (!on()) return; await Promise.race([f.sit([x + 1.05, z + 0.95], { pose: 'stand', look: [x, 0.35, z], speed: 4.6 }), ctx.wait(4)]); if (!on()) return; await f.body.turnTo([x, z]); audio.sfx('sniff'); await f.do('sniff'); if (!on()) return;
+    void this.her.lookAt([x, 0.4, z]); void f.do('eat'); await ctx.wait(0.8); audio.sfx('pof', { pitch: 4, gain: 0.5 }); if (!on()) return; void this.her.play('shake').catch(quiet); await ctx.wait(1.1); this.her.lookAt(null); if (!on()) return;
+    f.look(this.her); f.body.settle('innocent'); if (this.see('rice')) void this.g.tell('s42.rice'); await ctx.wait(4.5); if (on()) f.follow();
   }
 
   // ───────────────────────────────────────── morning, volcano, one red disc
@@ -332,7 +340,7 @@ export class Play {
 
   shot(): string {
     const s = this.s; if (s.at === 'top') return moonOnTop(s) ? 'topmoon' : 'top'; if (s.B === '小') return 'tiny'; if (s.B === '大') return 'giant';
-    return this.ctx.time < this.wide ? 'plateau' : s.A === '大' && this.zone === 'corner' ? 'minute' : this.zone !== 'hill' ? this.zone : s.N === '木' && s.L === '上' ? 'hillfir' : s.M === '大' ? 'hillbig' : 'hill';
+    return this.ctx.time < this.wide ? 'plateau' : s.A === '大' && this.zone === 'corner' ? 'minute' : this.zone === 'tarn' && (s.W === '低' || s.W === '小') ? 'bowl' : this.zone !== 'hill' ? this.zone : s.M === '小' && this.local()[0] > 0.9 ? 'hillrice' : s.N === '木' && s.L === '上' ? 'hillfir' : s.M === '大' ? 'hillbig' : 'hill';
   }
   /** Which part of the plateau she is in: each has its own picture. Until `wide` it is all of it, for a look round. */
   private zone: 'corner' | 'hill' | 'tarn' = 'corner'; private wide = 0;
@@ -348,7 +356,7 @@ export class Play {
   private river(live = true): void {
     const s = this.s, near = s.at !== 'top'; audio.loop('river', !near ? 0 : s.C === '大' ? 0.7 : s.C === '小' ? 0.06 : s.C === '低' ? 0.16 : 0.24); audio.loop('wind', s.at === 'top' ? 0.55 : 0.22); if (!live) return;
     if (s.C === '大' || s.C === '') this.g.signs.sweep(); // what he said stands on the bank that drifts away
-    this.name('川', this.face('C'), { reach: 90 }); audio.sfx(s.C === '大' ? 'splash' : s.C === '小' ? 'sink' : s.C === '低' ? 'crack' : 'pool'); if (s.C === '小' || s.C === '大') audio.sfx('creak', { pitch: -9, gain: 0.5, delay: 0.3 }); if (s.C === '低') audio.sfx('gong', { pitch: -7, gain: 0.35, delay: 0.9 }); if (s.C === '高') { audio.sfx('ding', { delay: 0.3 }); void this.ducks(); }
+    this.name('川', this.face('C'), { reach: 90 }); audio.sfx(s.C === '大' ? 'splash' : s.C === '小' ? 'sink' : s.C === '低' ? 'crack' : 'pool'); if (s.C === '小' || s.C === '大') audio.sfx('creak', { pitch: -9, gain: 0.5, delay: 0.3 }); if (s.C === '低') audio.sfx('gong', { pitch: -7, gain: 0.35, delay: 0.9 }); if (this.thirsty && s.C !== '低') void this.launch(s.C); if (s.C === '高') { audio.sfx('ding', { delay: 0.3 }); void this.ducks(); } else if (s.C === '低') void this.queue();
   }
   private tarn(live: boolean): void { const w = this.s.W; this.world.tarn(w, live); if (!live) return; audio.sfx(w === '大' ? 'rise' : w === '小' ? 'plip' : w === '低' ? 'sink' : w === '高' ? 'ding' : 'pool'); this.splash(); }
   /** A ring on the tarn. */
@@ -469,9 +477,28 @@ export class Play {
     if (on === 'A') { const k = this.kid; w.at(k.x + 0.13, k.y + k.tall * 0.86, k.z + 0.13, k.group, t.position); size = 0.25 * S; } else if (on === 'B') { yaw = p.yaw; t.position.set(p.pos.x + Math.sin(yaw) * 0.20 + Math.cos(yaw) * 0.13, p.pos.y + p.air + 0.60 * (1 - 0.45 * this.low), p.pos.z + Math.cos(yaw) * 0.20 - Math.sin(yaw) * 0.13); size = 0.34; } else if (on === 'C') { w.at(riverX(3.5), 0.60, 3.5, GROUP.east, t.position); size = 0.42 * S; } else { w.at(TARN.at[0] - 0.4, 2.5 + 0.05 * Math.sin(T * 1.3) + 5 * (1 - ease.out(drop)), TARN.at[1] + 0.4, GROUP.east, t.position); size = 1.7 * S; }
     t.scale.setScalar(Math.max(0.001, size * ease.back(drop))); t.rotation.set(0, yaw, sw); if (on === 'C') { const r = this.t.rope; w.at(riverX(3.5), 0, 3.5, GROUP.east, r.position); r.scale.setScalar(S); }
   }
+  /** The five ducks, the first one at this place: metres from the river (or on it), behind the stones, where the sentence does not lie over them. */
+  private row(x: number, yaw: number, y = 0, z = -2.0): void { const d = this.t.ducks, w = this.world; w.at(riverX(z) + x, y, z, GROUP.east, d.position); d.scale.setScalar(1.55 * w.s); d.rotation.y = yaw; }
+  private duck(): number { this.thirsty = false; return (this.tj.ducks = (this.tj.ducks ?? 0) + 1); }
+  /** 川は 高い: they have read the price. */
   private async ducks(): Promise<void> {
-    const d = this.t.ducks, w = this.world, ctx = this.ctx, z = 5.0, j = (this.tj.ducks = (this.tj.ducks ?? 0) + 1), ok = () => j === this.tj.ducks && this.s.C === '高'; for (let i = 0; i < 4; i++) audio.sfx('quack', { delay: 1.5 + i * 0.32, pitch: [0, 3, -2, 5][i], gain: 0.7 }); const put = (x: number, yaw: number, y = 0) => { w.at(riverX(z) + x, y, z, GROUP.east, d.position); d.scale.setScalar(1.15 * w.s); d.rotation.y = yaw; }; d.visible = !small(this.s); if (!d.visible) return;
-    await ctx.tween(2.0, (k) => put(4.6 - 3.1 * k, Math.PI, 0.05 * Math.abs(Math.sin(k * 22))), ease.out); await ctx.wait(1.0); if (ok()) await ctx.tween(0.4, (k) => put(1.5, Math.PI * (1 - k)), ease.inOut); await ctx.tween(2.8, (k) => put(1.5 + 7 * k, 0, 0.05 * Math.abs(Math.sin(k * 40))), ease.in); if (j === this.tj.ducks) d.visible = false;
+    const d = this.t.ducks, ctx = this.ctx, j = this.duck(), ok = () => j === this.tj.ducks && this.s.C === '高'; for (let i = 0; i < 4; i++) audio.sfx('quack', { delay: 1.5 + i * 0.32, pitch: [0, 3, -2, 5][i], gain: 0.7 }); d.visible = !small(this.s); if (!d.visible) return;
+    await ctx.tween(2.0, (k) => { if (ok()) this.row(4.6 - 3.1 * k, Math.PI, 0.05 * Math.abs(Math.sin(k * 22))); }, ease.out); await ctx.wait(1.0); if (ok()) await ctx.tween(0.4, (k) => { if (ok()) this.row(1.5, Math.PI * (1 - k)); }, ease.inOut); await ctx.tween(2.8, (k) => { if (j === this.tj.ducks) this.row(1.5 + 7 * k, 0, 0.05 * Math.abs(Math.sin(k * 40))); }, ease.in); if (j === this.tj.ducks) d.visible = false;
+  }
+  /** 川は 低い: they stand at the edge and look down, and they stay until there is a river again. */
+  private thirsty = false;
+  private async queue(): Promise<void> {
+    const d = this.t.ducks, ctx = this.ctx, j = this.duck(), ok = () => j === this.tj.ducks && this.s.C === '低' && !ctx.gone; d.visible = !small(this.s); await ctx.wait(0.8);
+    await ctx.tween(2.6, (k) => { if (ok()) this.row(5.4 - 4.75 * k, Math.PI, 0.05 * Math.abs(Math.sin(k * 30))); }, ease.out); if (!ok()) return; this.thirsty = true; await ctx.wait(0.7);
+    while (ok()) { if (this.s.at !== 'top' && d.visible) for (let i = 0; i < 4; i++) audio.sfx('quack', { delay: 0.12 + i * 0.62, pitch: -3 * i, gain: 0.7 * 0.5 ** i }); /* one of them says something. The river repeats it, each time from further down */ await ctx.wait(9.5); }
+  }
+  /** Water: off they go, down the brook or out to sea. No water: they walk. */
+  private async launch(c: How): Promise<void> {
+    const ctx = this.ctx, d = this.t.ducks, j = this.duck(), ok = () => j === this.tj.ducks && !ctx.gone, off = c === '大' ? -1.5 : 0; if (c === '高') return; // (ducks() does that)
+    if (c === '小') { await ctx.tween(2.8, (k) => { if (ok()) this.row(0.65 + 7 * k, 0, 0.05 * Math.abs(Math.sin(k * 40))); }, ease.in); if (ok()) d.visible = false; return; }
+    await ctx.wait(1.3); for (let i = 0; i < 5; i++) audio.sfx('quack', { delay: 0.3 + i * 0.21, pitch: [2, 5, 0, 7, 4][i], gain: 0.6 });
+    await ctx.tween(0.55, (k) => { if (ok()) this.row(0.65 + (off - 0.65) * k, Math.PI + (Math.PI / 2) * k, Math.sin(k * Math.PI) * 0.35 - 0.12 * k); }, ease.linear); if (!ok()) return; audio.sfx('splash', { gain: 0.5 });
+    await ctx.tween(8, (k) => { if (ok()) this.row(off, Math.PI * 1.5, -0.12 + 0.015 * Math.sin(k * 50), -2 + 12 * k); }, ease.linear); if (ok()) d.visible = false;
   }
   /** Far below, in the river country: a boat with a haystack in it stands on dry sand. When the river is big again it floats, and somebody rows. */
   private wet = -1; private boatT = 0; private told: How = ''; private readonly look = SHOTS.top.look;
@@ -491,7 +518,7 @@ export class Play {
     const f = this.g.fox, s = this.s, b = f.body, ctx = this.ctx, l = this.hold ?? this.local(), j = ++this.fj, west = s.at === 'west';
     if (small(s)) { const to = west ? FOX : FOX_EAST; f.show(); f.mode = 'stay'; b.stop(); if (sec > 0) void this.foxLeap(to, sec * 0.5, j, () => { f.settle('lie'); b.yaw = west ? 1.15 : -1.25; b.lookAt(this.her); }); else { this.foxAt = [to[0], to[1]]; f.settle('lie'); b.yaw = west ? 1.15 : -1.25; b.lookAt(this.her); } return; }
     f.show(); f.mode = 'stay'; f.settle('stand'); this.foxAt ??= [l[0] - 0.8, l[1]]; void this.foxLeap([l[0] + (west ? -0.72 : 0.78), l[1] + 0.30], Math.max(0.5, sec * 0.45), j, () => { f.settle('sit'); b.lookAt(this.her); });
-    ctx.after(sec + 0.25, () => { if (j === this.fj && !small(this.s)) { this.foxAt = null; if (this.ctx.nav.snap(b.pos, ctx.player.pos)) b.place(b.pos); f.follow(); } });
+    ctx.after(Math.max(sec, 0.5) + 0.25, () => { /* (never before the leap is over: whoever opened the game here had a fox that stood where it was for the rest of the night) */ if (j === this.fj && !small(this.s)) { this.foxAt = null; if (this.ctx.nav.snap(b.pos, ctx.player.pos)) b.place(b.pos); f.follow(); } });
   }
   private async foxLeap(to: readonly [number, number], sec: number, j: number, then: () => void): Promise<void> {
     const w = this.world, a: [number, number] = this.foxAt ? [this.foxAt[0], this.foxAt[1]] : [(this.g.fox.at.x - this.lamp.ox) / w.s, (this.g.fox.at.z - this.lamp.oz) / w.s], b = this.g.fox.body; this.foxAt = a; const x0 = a[0], z0 = a[1]; if (Math.hypot(to[0] - x0, to[1] - z0) > 0.25) { b.yaw = Math.atan2(to[0] - x0, to[1] - z0); audio.sfx('foxhop'); await this.ctx.tween(sec, (k) => { if (j !== this.fj) return; this.foxAt = a; a[0] = x0 + (to[0] - x0) * k; a[1] = z0 + (to[1] - z0) * k; this.foxUp = Math.sin(k * Math.PI) * 0.55; }, ease.inOut); }
@@ -544,6 +571,7 @@ export class Play {
   restore(): void {
     const s = this.s, w = this.world, ctx = this.ctx, k = this.kid; this.shown = s; this.here = reach(s); if (this.seen('night')) ctx.reveal.set(0, 1);
     w.apply(s, false); w.snoring = s.M === '大'; this.stones.show(s); this.stones.sync(s); w.tarn(s.W, false); this.skyNow = 'night'; w.fire(false, false, 0); w.day.jump(0); w.sleep(); this.light(0); void this.sun(false); if (this.skyNow === 'night') { this.stones.hours(false, false); this.day = false; } if (this.skyNow === 'fire' || this.skyNow === 'disc') w.fire(this.skyNow === 'fire', this.skyNow === 'disc', 0);
+    this.duck(); this.thirsty = s.C === '低'; this.t.ducks.visible = this.thirsty && !small(s);
     this.tagging(); this.press(); this.low = this.lowTo; k.flatten(s.A === '低'); k.body.flat = s.A === '低' ? 1 : 0; k.settle(); k.group = GROUP.west; this.tree = !s.fir; this.t.takai.visible = this.t.naka.visible = this.t.ki.visible = false;
     if (s.A === '大') this.sit(false); else { this.kidAt(small(s) ? (s.k ? 7 : 0) : 3, 0.6); k.body.pose(s.A === '高' ? 'proud' : s.k === 0 && small(s) ? 'arms' : 'stand'); }
     this.ways.set(s); this.way = this.done; if (this.done) { this.path?.(false); if (!this.g.is('open')) this.g.mark('open'); }
@@ -572,13 +600,13 @@ export class Play {
     st.ride(); if (w.busy) st.moved();
     // clickable things follow the world
     for (let i = 0; i < this.spots.length; i++) { const q = this.spots[i], a = STONES[q.id], grp = GROUPS[q.id]; w.at(a.at[0], a.h * 0.5, a.at[1] + 0.1, grp, q.pos); q.def.r = Math.max(0.34, a.h * 0.52 * S); q.near = 1.2 + a.w * 0.36 * S; w.at(a.at[0], 0, a.at[1], grp, v); const own = S > 0.5 && S < 2 && a.h < 1.2; /* as tall as she is: she stands beside it, or she would hide it */
-      q.stand[0] = v.x + (q.id === 'M' ? -0.75 : q.id === 'T' ? -0.05 : own ? (q.id === 'A' || q.id === 'C1' ? -0.44 : 0.44) : q.id === 'C1' ? 0.08 + 0.0247 * S * S : q.id === 'C2' ? -0.08 - 0.0247 * S * S : q.id === 'B' && S > 5 ? 0.38 * S : 0.08); /* (B: where she will stand beside it when she has grown) */
-      q.stand[1] = v.z + (q.id === 'T' ? 2.0 : own ? 0.42 : S > 5 && a.w < 0.35 ? 0.55 : Math.max(0.62, 0.35 + a.w * 0.9 * S)); /* small as she is, she stands beside the river stones, at the water */ }
+      q.stand[0] = v.x + (q.id === 'M' ? -0.75 : q.id === 'T' ? -0.05 : q.id === 'L' ? -1.28 * S : q.id === 'W' && S < 2 ? -0.88 : own ? (q.id === 'A' || q.id === 'C1' ? -0.44 : 0.44) : q.id === 'C1' ? 0.08 + 0.0247 * S * S : q.id === 'C2' ? -0.08 - 0.0247 * S * S : q.id === 'B' && S > 5 ? 0.38 * S : 0.08); /* (B: where she will stand beside it when she has grown) */
+      q.stand[1] = v.z + (q.id === 'T' ? 2.0 : q.id === 'L' ? 0.92 * S : q.id === 'W' && S < 2 ? 0.62 : /* beside those two: in front of them her hat lay on the last sign */ own ? 0.42 : S > 5 && a.w < 0.35 ? 0.55 : Math.max(0.62, 0.35 + a.w * 0.9 * S)); /* small as she is, she stands beside the river stones, at the water */ }
     // 人は 低い
     if (this.low !== this.lowTo) { this.low += (this.lowTo - this.low) * (1 - Math.exp(-dt * 9)); if (Math.abs(this.low - this.lowTo) < 0.004) { this.low = this.lowTo; if (!this.low) this.soft[3] = 0; } }
     if (this.low > 0) { const u = this.soft; u.fill(0); u[0] = p.pos.x; u[1] = p.pos.y; u[2] = p.pos.z; u[3] = 0.62; u[4] = 1.15; u[5] = 0.95; u[6] = -1; u[7] = 1; u[8] = 1 + 0.32 * this.low; u[9] = 1 - 0.50 * this.low; u[10] = 1 + 0.32 * this.low; u[20] = 1; }
     else if (w.shiver > 0) { const u = this.soft, k = (w.shiver = Math.max(0, w.shiver - dt * 0.9)); u.fill(0); if (k > 0 && !small(this.s)) { w.at(FIR[0], 0, FIR[2], GROUP.east, v); u[0] = v.x; u[1] = v.y; u[2] = v.z; u[3] = 2.1 * S; u[4] = FIR[1] * S; u[5] = 2.8 * S; u[6] = -1; u[8] = u[9] = u[10] = 1; u[16] = 0.09 * k * Math.sin(this.ctx.time * 19); u[20] = 1; } }
-    this.hang(dt); w.pets(dt, this.t, this.s); this.vale(dt); this.loose();
+    if (this.thirsty) { this.t.ducks.visible = !small(this.s); this.row(0.65, Math.PI); } this.hang(dt); w.pets(dt, this.t, this.s); this.vale(dt); this.loose();
     if (this.ctx.time > 0.2) this.watch();
     if (this.awake) this.follow();
   }

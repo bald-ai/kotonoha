@@ -35,6 +35,8 @@ const D = Math.PI / 180;
 const v = new Vector3();
 /** Where she puts her feet for things. */
 const STAND = { nagi: [2.72, 1.35], beru: [-2.05, 0.30], hammer: [-2.85, -2.65], spring: [6.45, -2.35], a: [3.55, 3.45], cup: [1.55, 3.1], kettle: [-0.25, 3.35] } as const satisfies Record<string, readonly [number, number]>;
+/** Out in front of the stand again, where every picture sees her: beside the sign that has just flown past her, or on the side of the fire. */
+const OUT = { sign: [-3.72, 2.12], fire: [RACK_STAND[0], RACK_STAND[2]] } as const satisfies Record<string, readonly [number, number]>;
 /** In front of Beru, her back to him. */
 const LAP: V3 = [-2.36, 0, -1.62];
 /** The last places, agreed with IV-4. */
@@ -93,7 +95,7 @@ export class Evening {
     if (this.part === 4 && this.is('cups') && !this.is('tea') && Math.hypot(p.x - TEA[0], p.z - TEA[2]) < 1.7) return 'tea';
     if (this.part === 3 && p.x > 1.9 && p.z > 1.7) return 'plank';
     if (this.bedding) return 'main';   // so that she sees both hollows, and that one of them is on the far bank
-    if (p.x < -1.25 && p.z < 0.55 && this.part > 0 && this.part < 3) return 'signal';   // at the lamp post and at his tin the stand would hide her
+    if (p.x < -1.25 && p.z < 0.55 && this.part > 0) return 'signal';   // at the lamp post and at his tin the stand would hide her
     if (this.carrying && p.x > -1.2) return 'main';   // so that she sees the warm water from the fire
     const tall = this.ctx.app.width < this.ctx.app.height * 0.85;   // an upright picture is narrower, and she must not walk out of it; and the nearer she comes, the narrower a picture is (on the plank she stood outside)
     if (tall ? Math.hypot(p.x + 0.4, p.z - 1) < 4.2 : Math.hypot(p.x + 0.4, p.z - 1) < 5.4 && Math.abs(p.x + 0.35) < 4.5 - 0.41 * Math.max(0, p.z)) return 'ring';
@@ -159,7 +161,8 @@ export class Evening {
     for (const who of ['nagi', 'beru'] as const) {
       const t = f.tins[who], c = TIN[who]; ctx.interact({ id: `tin:${who}`, at: [t.at[0], t.at[1] + c.h * 0.6, t.at[2]], r: c.w * 0.55, stand: STAND[who], priority: 0.25, sign: who === 'nagi' ? 'あ' : 'リークリスマス', when: () => this.free && this.part === 2 && t.open === 0, use: () => this.tin(who) });
     }
-    for (const [who, e] of f.three.list) ctx.interact({ id: `elder:${who}`, at: e, lift: who === 'koishi' ? 0.35 : 0.95, r: who === 'koishi' ? 0.36 : 0.5, ...(who === 'beru' ? { stand: STAND.hammer } : { near: who === 'koishi' ? 2.1 : 1.6 }), priority: who === 'beru' ? 0.1 : 0, when: () => this.free && this.part > 0 && this.part < 6, use: () => (who === 'beru' && (this.carrying || this.beside() || (this.held?.stuff === 'stone' && this.part > 2 && this.part < 5)) ? (this.carrying || this.beside() ? this.hammer() : this.toy('hammer')) : this.poke(who, e)) });
+    const tap = (): boolean => this.carrying || this.beside() || (this.held?.stuff === 'stone' && this.part > 2 && this.part < 5);
+    for (const [who, e] of f.three.list) ctx.interact({ id: `elder:${who}`, at: e, lift: who === 'koishi' ? 0.35 : 0.95, r: who === 'koishi' ? 0.36 : 0.5, near: who === 'koishi' ? 2.1 : 1.6, get stand() { return who !== 'beru' ? undefined : tap() ? STAND.hammer : STAND.beru; } /* (behind the stand only when he has something to tap) */, priority: who === 'beru' ? 0.1 : 0, when: () => this.free && this.part > 0 && this.part < 6, use: () => (who === 'beru' && tap() ? (this.carrying || this.beside() ? this.hammer() : this.toy('hammer')) : this.poke(who, e)) });
     for (const k of ['a', 'b'] as const) { const h = hollow(k); ctx.interact({ id: `hollow:${k}`, at: [h.at[0], h.at[1] + 0.15, h.at[2]], r: 0.42, stand: STAND.a, priority: 0.2, when: () => this.free && this.part === 3 && !this.at(k) && (this.held?.id === 'chop' || this.held?.id === 'bridge'), use: () => this.bed(k) }); }
     ctx.interact({ id: 'plank', at: f.plank, lift: 0.1, r: 0.75, stand: STAND.a, priority: 0.1, sign: 'はし', when: () => this.free && this.part === 3, use: () => this.lay() });
     ctx.interact({ id: 'kettle', at: [KETTLE[0], KETTLE[1] - 0.40, KETTLE[2]], r: 0.42, stand: STAND.kettle, priority: 0.4, when: () => this.free && this.part === 4 && this.sung && !this.is('cups') && !this.is('tea'), use: () => this.tea() });
@@ -492,9 +495,15 @@ export class Evening {
       await ctx.wait(0.25);
       if (!again) {
         audio.sfx('chip'); audio.sfx('ding', { gain: 0.6 }); const s = f.mum.face(); g.mark('me2'); lamp.set({ at: [s.at[0], s.at[1] - 0.1, s.at[2]], yaw: s.yaw, size: 0.35 }); lamp.show = 1; lamp.where = 'busy'; lamp.dirty = true; void b.play('surprise');
-        await P.fly(lamp, { ...lamp.home, roll: Math.PI * 4 }, 1.25, 1.35); lamp.roll = 0; lamp.dirty = true; lamp.where = 'home'; audio.sfx('ornament'); await ctx.wait(0.7);
-      } else { audio.sfx('clank'); void b.play('shake'); await ctx.wait(0.8); }
-      void ctx.tween(0.4, (k) => { b.yaw = lerp(-94 * D + Math.PI * 2, yaw, k); }); void her.play('nod'); ctx.after(0.5, () => { void this.cam('ring', 0); }); if (this.is('me') || this.is('ame')) this.mumAt(); else await this.climb();
+        // she runs after it, round the stand, and the picture opens when she comes out in front of it (art: of her only a speck was left, behind the empty stand)
+        const stays = this.is('me') || this.is('ame'), off = stays ? her.walkTo(OUT.sign, { face: lamp.home.at }) : null;
+        await P.fly(lamp, { ...lamp.home, roll: Math.PI * 4 }, 1.25, 1.35); lamp.roll = 0; lamp.dirty = true; lamp.where = 'home'; audio.sfx('ornament'); void ctx.tween(0.4, (k) => { b.yaw = lerp(-94 * D + Math.PI * 2, yaw, k); });
+        await ctx.wait(0.45); if (stays) this.mumAt(); else await this.climb(); const out = off ?? her.walkTo(OUT.fire, { face: 0.4 }); if (!off) await ctx.wait(0.7); void this.cam('ring', 0); await Promise.race([out, ctx.wait(3)]);
+        return;
+      }
+      audio.sfx('clank'); void b.play('shake'); await ctx.wait(0.8);
+      void ctx.tween(0.4, (k) => { b.yaw = lerp(-94 * D + Math.PI * 2, yaw, k); }); void her.play('nod'); if (this.is('me') || this.is('ame')) this.mumAt(); else await this.climb();
+      const off = her.walkTo(OUT.fire, { face: 0.4 }); await ctx.wait(0.7); void this.cam('ring', 0); await Promise.race([off, ctx.wait(3)]);
     });
     function m1(x: Fireside): void { const m = x.mum.mesh; void ctx.tween(0.18, (k) => { m.position.y = land(LAP[0], LAP[2]) - Math.sin(k * Math.PI) * 0.03; m.rotation.z = Math.sin(k * Math.PI) * 0.03; }); }
   }
@@ -819,7 +828,7 @@ export class Evening {
       } else {
         void this.cam('hammer', 0); await P.put(p, { at: [LAP[0], land(LAP[0], LAP[2]), LAP[2]], yaw: -58 * D }, 'busy'); const y = b.yaw; void ctx.tween(0.3, (k) => { b.yaw = y + (-94 * D + Math.PI * 2 - y) * k; }); await ctx.wait(0.35); void b.play('tock'); for (const s of [0.55, 0.30, 0.30]) { await ctx.wait(s); audio.sfx('rap', { pitch: 4 }); } await ctx.wait(0.2);
         if (t?.kata) { const l = P.get('toy2'); this.free1(l); if (this.held === l) P.held = null; P.write(l, t.kata); audio.sfx('chip'); audio.sfx('ding', { gain: 0.6 }); l.set({ at: [p.pos.x, p.pos.y + 0.1, p.pos.z], size: 0.35 }); l.show = 1; l.where = 'busy'; l.dirty = true; audio.beat(t.kata); this.found(t.kanji, t.kata); await P.fly(l, { ...l.home, roll: Math.PI * 4 }, 1.15, 1.3); l.roll = 0; l.where = 'home'; l.dirty = true; audio.sfx('ornament'); } else { audio.sfx('clank'); void b.play('shake'); await ctx.wait(1.0); }
-        void ctx.tween(0.4, (k) => { b.yaw = lerp(-94 * D + Math.PI * 2, y, k); }); await P.back(p, 0.8);
+        void ctx.tween(0.4, (k) => { b.yaw = lerp(-94 * D + Math.PI * 2, y, k); }); const off = this.her.walkTo(OUT.fire, { face: 0.4 }); await P.back(p, 0.8); void this.cam('ring', 0); await Promise.race([off, ctx.wait(3)]);
       }
     }); void g;
   }

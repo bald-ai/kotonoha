@@ -33,12 +33,12 @@ export const KID: readonly V2[] = [[-11.36, 1.72], [-11.42, 2.0], [-11.40, 2.28]
 export const KOISHI = KID[0];
 /** Where the giant sits down: behind the corner, at the edge of the picture. */
 export const SEAT: V2 = [-14.0, -2.6];
-export const NEEDLE: V3 = [-6.3, 8.5, -7.6], FIR: V3 = [-4.5, 6.2, -4.4], BELL: V2 = [-4.4, 4.2];
+export const NEEDLE: V3 = [-6.3, 8.5, -7.6], FIR: V3 = [-4.5, 6.2, -4.4];
 export const TARN = { at: [17.0, 3.7] as V2, rx: 4.3, rz: 2.5 };
 
 /** The hill that is also the mountain. h, rx, rz for every word; `high` has its own shape (mount.ts). */
 export const HILL: V2 = [4.6, -3.6];
-export const MOUNT: Readonly<Record<string, { h: number; rx: number; rz: number }>> = { 低: { h: 1.6, rx: 5.0, rz: 3.3 }, '': { h: 3.15, rx: 8.2, rz: 5.0 }, 小: { h: 0.24, rx: 0.42, rz: 0.36 }, 大: { h: 4.6, rx: 7.4, rz: 4.8 }, 高: { h: 40, rx: 12, rz: 6.2 } };
+export const MOUNT: Readonly<Record<string, { h: number; rx: number; rz: number }>> = { 低: { h: 1.6, rx: 5.0, rz: 3.3 }, '': { h: 3.15, rx: 8.2, rz: 5.0 }, 小: { h: 1.0, rx: 0.42, rz: 0.16 } /* (inside the rice ball: props.ts) */, 大: { h: 4.6, rx: 7.4, rz: 4.8 }, 高: { h: 40, rx: 12, rz: 6.2 } };
 export const PEAK = 40;
 /** The shoulder just under the summit where she stands between M and the last stone. */
 export const LEDGE = { y: PEAK - 1, x0: 3.0, x1: 9.0, z0: -3.3, z1: 0.3 };
@@ -72,6 +72,10 @@ export const SHOTS = {
   hillbig: { look: [3.6, 1.75, -1.5], yaw: 0, pitch: 14, fov: FOV, frame: [24.8, 13.95], follow: 0.4, dead: [0.3, 0.5], limit: [1.4, -2.4, 5.6, 0], tall: { frame: [13, 18.4], follow: 0.95, limit: [-3, -2.4, 9, 0] } },
   // a moon on top of a fir
   hillfir: { look: [1.6, 2.75, -1.5], yaw: 0, pitch: 13, fov: FOV, frame: [28.4, 16], follow: 0.4, dead: [0.3, 0.5], limit: [0.2, -2.4, 3.4, 0], tall: { frame: [14, 19.6], follow: 0.95, limit: [-4, -2.4, 9, 0] } },
+  // the mountain as small as a rice ball, and the whole moon on top of it
+  hillrice: { look: [6.0, 1.35, -2.6], yaw: 0, pitch: 11, fov: FOV, frame: [13.2, 7.43], follow: 0.3, dead: [0.3, 0.5], limit: [5.2, -2.6, 6.6, -2.6], tall: { frame: [9, 12.6], follow: 0.9 } },
+  // the lake is nearly empty: one looks down into it
+  bowl: { look: [16.6, -1.0, 3.9], yaw: 0, pitch: 25, fov: FOV, frame: [15.4, 8.66], follow: 0, tall: { frame: [10, 14] } },
   tarn: { look: [17.3, 0.45, 2.4], yaw: 0, pitch: 16, fov: FOV, frame: [18, 10.1], follow: 0, tall: { frame: [10, 14] } },
   tiny: { look: [-21.2, 2.35, 2], yaw: 0, pitch: 9, fov: FOV, frame: [26.4, 14.85], follow: 0.9, dead: [0.2, 0.4], limit: [-21.8, 1, 8.8, 3], tall: { frame: [22, 30.8], dead: [0.1, 0.4] } },
   giant: { look: [-7.8, 0.75, 2.4], yaw: 0, pitch: 24, fov: FOV, frame: [13.5, 7.6], follow: 0 },
