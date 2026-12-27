@@ -87,6 +87,14 @@ void main() {
   // ---- mist on the water
   float mist = smoothstep(.17 + max(uAct.y - 1., 0.) * 1.5, -.06 + max(uAct.y - 1., 0.) * 1.1, Y + n * .16 + m * .10) * min(uAct.y, 1.); C = mix(C, vec3(.55, .67, .80), mist * .80); tone *= 1. - mist * mix(.9, 1., max(uAct.y - 1., 0.));
 
+  // before she has a word for the river: white mist, and in it the mountain she is going to, without a foot, and the ring where a moon will be
+  float shut = clamp(uAct.y - 1., 0., 1.); if (shut > 0. && uAct.x < 1.) {
+    float ax = p.x - .965, sd = abs(ax) * (ax > 0. ? 1.12 : .92), hm = .93 - .92 * sd + .85 * sd * sd + (texture(uNoise, vec2(p.x * 1.3 + .2, .37)).g - .5) * .030 * smoothstep(.0, .08, sd), e = hm - p.y;
+    float wisp = texture(uNoise, vec2(p.x * .55 - uTime * .0045, p.y * 1.9 + .3)).r - .5, side = smoothstep(-.010, .022, ax + (nz.g - .5) * .16 + e * .10), fan = ax / (.96 - min(p.y, .94)), hemp = textureLod(uPaperT, vec2(e * .55 + .13, fan * .34 + .4), 2.).a - .5;
+    float rock = smoothstep(0., .0022, e) * smoothstep(-.03, .19, p.y - .715 + wisp * .24) * (.060 + .125 * side + .15 * exp(-max(e, 0.) * 22.) + (.10 + .24 * side) * smoothstep(.02, .22, hemp));
+    tone = max(tone, shut * max(max(rock, 0.), ring * (.34 + .5 * wisp)));
+  }
+
   // the night rises like damp in paper
   float f = uAct.x, flood = f <= 0. ? -900. : f >= 1. ? 900. : (f * 1.75 - .28 - Y - m * .35 - abs(p.x - .65) * .22) * 460.;
   oA = vec4(C, tone); oB = vec4(24. / vDep, 0., clamp(flood, -900., 900.), 0.);

@@ -105,7 +105,7 @@ export class Flow {
 
   private readonly far: { opacity(k: number): void }[] = [];
   /** What stands behind the mist: 0 nothing yet, 1 all of it. */
-  private unveil(k: number): void { for (const id of ['moon', 'garden', 'crab', 'raft', 'wani', 'kame', 'me']) this.h.show(this.h.boards.get(id)!, k); for (const s of this.far) s.opacity(k); }
+  private unveil(k: number): void { for (const id of ['moon', 'garden', 'crab', 'raft', 'wani', 'kame', 'me']) this.h.show(this.h.boards.get(id)!, k); for (const s of this.far) s.opacity(k); for (const m of this.land.beyond) m.visible = k > 0.4; }
 
   private passengers(): void {
     const f = QUEUE.frogs, add = (id: RiderId, who: Rider['who']) => this.riders.set(id, { id, who, in: false, want: false, busy: false, here: false });

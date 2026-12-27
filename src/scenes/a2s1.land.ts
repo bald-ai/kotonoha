@@ -59,7 +59,7 @@ function islet(n: Nature, L: Landing, word: number, o: { top: string; top2: stri
   return land;
 }
 
-export interface Land { solids: Mesh[]; /** Height of the ground on three islets, for whoever stands there. */ moon: (x: number, z: number) => number; garden: (x: number, z: number) => number; crab: (x: number, z: number) => number }
+export interface Land { solids: Mesh[]; /** The far shore and the mountain: not there while the mist is shut (it would be cut out of it in white). */ beyond: { visible: boolean }[]; /** Height of the ground on three islets, for whoever stands there. */ moon: (x: number, z: number) => number; garden: (x: number, z: number) => number; crab: (x: number, z: number) => number }
 
 export async function buildLand(ctx: SceneCtx): Promise<Land> {
   const W = { ki: ctx.ch('き'), kawa: ctx.ch('かわ'), tsuki: ctx.ch('つき'), niwa: ctx.ch('にわ'), kani: ctx.ch('かに'), kasa: ctx.ch('かさ'), wani: ctx.ch('わに') };
@@ -143,7 +143,7 @@ export async function buildLand(ctx: SceneCtx): Promise<Land> {
   // ---- the mountain she is going to, between the two posts
   const far = new Nature(ctx, { seed: 13, word: W.kawa, season: 'summer' });
   far.yama([5.4, -13, -118], { w: 42, h: 18.2, seed: 4, snow: 0.55 });
-  far.done({ shadow: false });
-  return { solids, moon, garden, crab };
+  const c = far.done({ shadow: false }), beyond = [b, c].flatMap((q) => Object.values(q).filter((m): m is Mesh => (m as Mesh | null)?.isMesh === true));
+  return { solids, beyond, moon, garden, crab };
 }
 void smoothstep;
