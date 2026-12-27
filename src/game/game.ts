@@ -253,8 +253,10 @@ export class Game implements GamePort {
   played = false;
   private readonly aimAt = { x: 0, y: 0 };
   private aiming = false;
+  /** What would take the leaf that is over the picture right now. */
+  aimed: unknown = null;
   aim(x: number, y: number): { readonly x: number; readonly y: number } | null {
-    const a = this.app, s = this.stage, t = s && x >= 0 ? s.targetAt(x, y) : null, i = t ? s!.ctx.items.get(t.id) : undefined;
+    const a = this.app, s = this.stage, t = s && x >= 0 ? s.targetAt(x, y) : null, i = t ? s!.ctx.items.get(t.id) : undefined; this.aimed = t;
     if (x >= 0) a.lens.still = 2;
     if (i) { a.touch.hover(i, a.cam); this.aiming = true; } else if (this.aiming) { this.aiming = false; a.touch.hover(a.hover, a.cam); }
     if (s && !t && x >= 0) s.prick(x, y);

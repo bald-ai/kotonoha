@@ -67,7 +67,7 @@ Every scene opens with a question, runs on comedy, closes on something tender. E
 | **I-2** Two Who Never Met | power, then a lump in the throat | who leaves the cup of water? who leaves the fire? | each asks the other's empty seat 人？ | 明: for the first time both are awake |
 | **I-3** The Guard Is Not Tired | clever, a bit naughty | why guard a path nobody uses? | he denies it in his sleep | nobody wakes him |
 | **I-4** Somebody Has to Hold the Wall | at home, giggling | who is who? | he is stuck in his own field; she pulls the plough | the child hugs everything, then the fox. The fox allows three seconds |
-| **I-5** The Gate Has a Question | small, in front of something huge that turns out to be lonely | what if I put *this* in it? | it asks and asks and has no ears for the answer | its 人？ becomes 人。 |
+| **I-5** The Gate Has a Question (she knocks and it opens one eye; what she holds stands between its posts in gold, as tall as a house: the gate and the gold are one sign; she lets go and it obeys) | small, in front of something huge that turns out to be lonely | what if I put *this* in it? | it asks and asks and has no ears for the answer | its 人？ becomes 人。 |
 | **II-1** Do Not Mention the Bridge | lulled; words have music | what is she so angry about? | she rows harder whenever you look upstream | a wet paper nose in the bag |
 | **II-2** Ask the Water Nicely | a child at a wishing well | what else will it give me? | chopsticks. A small god with wonderful hair | 大 on the chopsticks: somebody small was proud of these |
 | **II-3** The Cat Loves the Fish | a director's power | can this story end another way? | "so it eats it" | the cat and the fish have dinner together. あなた: "You. That is closer." |
@@ -339,7 +339,7 @@ s13.echo | This looks familiar.   # the old milestone, §5. Only here. After thi
 s14.arrive | He is stuck. She is holding the wall. The child is somewhere.
 s14.plough | A field and a plough. The strength is borrowed.
 s14.hug | The fox counts to three. Then it leaves.
-s15.arrive | The gate has a question. It has no ears for the answer.
+s15.arrive | It has stood here for a hundred winters. Nobody has ever knocked.
 s15.hear | It listens for a long time. There is so much to hear.
 s21.arrive | She rows because there is no bridge. Do not ask.
 s21.bag | The bag is not empty any more.
@@ -443,7 +443,7 @@ goal.1-4.d | Find out who is who in this family.
 goal.1-4.e | Two metres of water between mother and child. Bring them together.
 goal.1-4.f | Behind the wall the road goes on. The kite hangs over it.
 # I-5
-goal.1-5.a | Four words sit in the wrong places. Put them back.
+goal.1-5.a | The gate is asleep. Find out what wakes it.
 goal.1-5.b | The gate wants to say something. It has no mouth.
 goal.1-5.c | Answer the gate. It asks and asks, and hears nothing.
 goal.1-5.d | The gate hears water behind it. Find out what it is.

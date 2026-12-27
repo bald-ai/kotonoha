@@ -317,10 +317,14 @@ export class Gate {
   private jolt = 0; private joltV = 0;
   /** Something changed that throws a shadow. */
   moved = true;
+  /** One eye opens in its sleep: 0 .. 1. */
+  wink = 0; private winkK = 0;
+  /** Mouth and ring fold away while a golden sign stands in the middle: 0 .. 1. */
+  fold = 0; private foldK = 0;
   /** Ears turn towards sounds: -1 .. 1. */
   earTurn = 0;
-  private readonly seen = new Float32Array(9);
-  private readonly look = new Float32Array(9);
+  private readonly seen = new Float32Array(10);
+  private readonly look = new Float32Array(10);
 
   constructor(o: GateWords, made: Geo = whole(o)) { this.body = new Puppet(RIG, made.bake()); this.settle(); }
   /** The same, with pauses for the picture. */
@@ -361,17 +365,19 @@ export class Gate {
     const e = dt > 0 ? 1 - Math.exp(-7 * dt) : 1; this.ix += (tx - this.ix) * e; this.iy += (ty - this.iy) * e;
     const lidY = (n.lid - 0.5) * 2 * 2.55 * (1 - bl) - bl * 2.3 + Math.sin(this.t * 0.7) * 0.03 * awake, look = this.iy;
     j.lidL.y = j.lidR.y = lidY + Math.min(0, look) * 0.35 * awake;
+    this.winkK = dt > 0 ? damp(this.winkK, this.wink, 8, dt) : this.wink; this.foldK = dt > 0 ? damp(this.foldK, this.fold, 9, dt) : this.fold; const wk = this.winkK < 0.002 ? 0 : this.winkK, fk = 1 - this.foldK;
+    if (wk) j.lidR.y += 1.5 * wk;
     j.irisL.x = j.irisR.x = this.ix * 0.62; j.irisL.y = j.irisR.y = look * 0.75 + (n.lid - 0.5) * 0.9 - 0.15; j.irisL.sx = j.irisR.sx = j.irisL.sy = j.irisR.sy = 1 - 0.06 * n.brow;
     const br = n.brow; j.browL.y = j.browR.y = Math.max(0, br) * 0.32 + this.jolt * 0.2; j.browL.rz = br * 0.075; j.browR.rz = -br * 0.075; j.lidL.rz = n.droop * 0.075; j.lidR.rz = -n.droop * 0.075; // inner ends up = kind, inner ends down = cross
-    j.cheekL.sy = j.cheekR.sy = clamp(n.cheek * 1.12, 0.05, 1.12);
+    j.cheekL.sy = clamp(n.cheek * 1.12, 0.05, 1.12); j.cheekR.sy = clamp(n.cheek * (1 - wk) * 1.12, 0.05, 1.12);
     // hat, board, ears
     j.roof.y = n.hat * 0.7 + breath * 0.05 + Math.max(0, this.jolt) * 1.1; j.roof.rz = n.tip * 0.05 + this.jolt * 0.035; j.roof.rx = this.jolt * 0.02;
     j.board.rx = this.jolt * 0.22; j.board.rz = this.jolt * 0.1;
     const ear = n.ears, open = smoothstep(0, 1, ear), tw = Math.sin(this.t * 2.3) * 0.02 * ear;
     for (let s = -1; s <= 1; s += 2) { const a = s < 0 ? j.earL : j.earR, c = s < 0 ? j.earL2 : j.earR2, k = Math.max(0.001, Math.min(1, ear * 6)); a.sx = a.sy = a.sz = k; a.rz = s * (1 - open) * 0.62 + s * tw; c.rz = -s * open * 0.68; a.ry = -s * 0.25 * open + this.earTurn * 0.3; }
     // mouth: folded to a line while it is not there
-    const mk = smoothstep(0, 1, n.mouth); j.mouth.sx = Math.max(0.001, mk); j.mouth.sy = Math.max(0.001, mk); j.mouth.sz = mk > 0.01 ? 1 : 0.001; j.lip.y = (1 - n.open) * (M.mouthTop - M.mouthLow - 0.95) * 0.86;
-    const rk = smoothstep(0, 1, n.ring); j.ring.sx = j.ring.sy = Math.max(0.001, rk); j.ring.sz = rk > 0.01 ? 1 : 0.001; j.ring.rz = (1 - rk) * 1.6;
+    const mk = smoothstep(0, 1, n.mouth) * fk; j.mouth.sx = Math.max(0.001, mk); j.mouth.sy = Math.max(0.001, mk); j.mouth.sz = mk > 0.01 ? 1 : 0.001; j.lip.y = (1 - n.open) * (M.mouthTop - M.mouthLow - 0.95) * 0.86;
+    const rk = smoothstep(0, 1, n.ring) * fk; j.ring.sx = j.ring.sy = Math.max(0.001, rk); j.ring.sz = rk > 0.01 ? 1 : 0.001; j.ring.rz = (1 - rk) * 1.6;
     // doors
     const sw = n.swing * 1.95; j.doorL.x = -n.gap * 0.1; j.doorR.x = n.gap * 0.1; j.doorL.ry = sw; j.doorR.ry = -sw; j.doorL.rz = this.jolt * 0.01; j.doorR.rz = -this.jolt * 0.01;
     // toes change legs
@@ -383,8 +389,8 @@ export class Gate {
   /** The still shadow map is only redrawn when the outline of the gate has really changed. */
   private watch(): void {
     const s = this.seen, q = this.look, n = this.now; let d = 0;
-    q[0] = this.pos.x; q[1] = this.pos.y; q[2] = this.pos.z; q[3] = this.yaw * 8; q[4] = this.roll * 8; q[5] = n.ears; q[6] = n.gap * 0.3; q[7] = n.swing * 4; q[8] = n.hat * 0.4;
-    for (let i = 0; i < 9; i++) d = Math.max(d, Math.abs(s[i] - q[i]));
+    q[0] = this.pos.x; q[1] = this.pos.y; q[2] = this.pos.z; q[3] = this.yaw * 8; q[4] = this.roll * 8; q[5] = n.ears; q[6] = n.gap * 0.3; q[7] = n.swing * 4; q[8] = n.hat * 0.4; q[9] = n.ring * (1 - this.foldK) * 0.3;
+    for (let i = 0; i < 10; i++) d = Math.max(d, Math.abs(s[i] - q[i]));
     if (d < 0.02) return;
     s.set(q);
     this.moved = true;

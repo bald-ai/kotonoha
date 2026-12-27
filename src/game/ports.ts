@@ -393,6 +393,8 @@ declare module '../core/events' {
     'book:changed': undefined;
     /** The leaf in her hand has changed. */
     'hand:changed': { id: string | null };
+    /** A leaf in the open fan is under her pointer, has the keys, or is being dragged over the picture. null = none any more. Places may show what it would do (the gate of I-5). */
+    'leaf:near': { id: string | null };
   }
 }
 

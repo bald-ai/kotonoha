@@ -15,7 +15,7 @@ import { Gate } from './a1s5-gate';
 import { DoorStone, Hand } from './a1s5-folk';
 import { Flow } from './a1s5-flow';
 import { AFTER, DUSK, HOME, SLABS } from './a1s5-plan';
-import { barModel, Blade, Dust, Flock, hooks, hornModel, Slabs, toyGate } from './a1s5-things';
+import { barModel, Blade, Dust, Flock, hooks, Slabs, toyGate } from './a1s5-things';
 import { EYE, Peep, SLIDE, Valley } from './a1s5-valley';
 
 let flow: Flow | null = null;
@@ -53,7 +53,7 @@ export default defineScene({
       const a = place(signpost(g, { arms: [{ to: 'up', y: 0.72 }], height: 0.95, size: 0.95, word: W.gate }), HOME.signpost).faces.arm0.at;
       sign = [a[0], a[1], a[2] + 0.02]; toy = toyGate(g, HOME.toy, -0.12, W.gate);
     });
-    const drawing = await dress(ctx, ledges);
+    await dress(ctx, ledges);
     await ctx.breathe();
     const gate = await Gate.make(ctx, { word: W.gate, mouth: ctx.ch('問'), ears: ctx.ch('聞') });
     ctx.scene.add(gate.body.mesh); ctx.castStill.add(gate.body.shadow); ctx.own(gate);
@@ -67,14 +67,13 @@ export default defineScene({
     await ctx.breathe();
     const child = ctx.actor(new Child(), [-8.35, 0, -6.9]); await ctx.breathe(); const cat = ctx.actor(new Cat(), HOME.cat, 0.4); await ctx.breathe();
     const crowd: (SmallStone | DayKeeper | NightKeeper)[] = []; for (const [i, make] of [() => new SmallStone(), () => new DayKeeper(), () => new NightKeeper()].entries()) { const a = ctx.actor(make(), [-7 + i * 7, 0, 14.4], Math.PI); a.visible = false; a.update = () => undefined; crowd.push(a); await ctx.breathe(); }
-    ctx.add(hornModel(W.mouth, 'mouth', HOME.hornMouth)); ctx.add(hornModel(W.ear, 'ear', HOME.hornEar));
     const slabs = new Slabs(ctx, SLABS, 0);
     await ctx.breathe();
     const valley = new Valley(ctx, 40); await ctx.breathe(); const peep = new Peep(ctx); await ctx.breathe(); const dust = new Dust(ctx), blade = new Blade(ctx, -8 + 0.35, 9), flock = new Flock(ctx, [-2, 22, -8], [30, 41, -46]);
     ctx.reveal.set(40, 1);
     await ctx.breathe();
 
-    const parts = { gate, hands, stones, slabs, valley, peep, dust, blade, flock, bar, child, cat, crowd, signpost: sign, toy, drawing };
+    const parts = { gate, hands, stones, slabs, valley, peep, dust, blade, flock, bar, child, cat, crowd, signpost: sign, toy };
     const f = (flow = new Flow(ctx, parts)); f.build();
     ctx.onUpdate((dt) => {
       f.update(dt);
@@ -87,11 +86,11 @@ export default defineScene({
     nav.area([[-19, 14.8], [19, 14.8], [19, -6.2], [-19, -6.2]], 0);
     f.way = nav.area(box(-5.3, -18, 5.3, -6), 0, { on: false });
     const at = (x: number, z: number, r: number, on = true) => nav.block({ x, z, r }, { on });
-    at(HOME.signpost[0], HOME.signpost[2], 0.4); at(HOME.toy[0], HOME.toy[2], 1.05); at(HOME.hornMouth[0], HOME.hornMouth[2], 0.75); at(HOME.hornEar[0], HOME.hornEar[2], 0.75); at(HOME.cat[0], HOME.cat[2], 0.35);
+    at(HOME.signpost[0], HOME.signpost[2], 0.4); at(HOME.toy[0], HOME.toy[2], 1.05); at(HOME.cat[0], HOME.cat[2], 0.35);
     f.before = [at(HOME.handL[0], HOME.handL[2], 1.5), at(HOME.handR[0], HOME.handR[2], 1.5), at(HOME.mouthStone[0], HOME.mouthStone[2], 1.7), at(HOME.earStone[0], HOME.earStone[2], 1.7), nav.block(box(-9.2, -7, -5.3, -5.9)), nav.block(box(5.3, -7, 9.2, -5.9))];
     f.later = [at(AFTER.handL[0], AFTER.handL[2], 1.5, false), at(AFTER.handR[0], AFTER.handR[2], 1.5, false), at(AFTER.mouthStone[0], AFTER.mouthStone[2], 1.7, false), at(AFTER.earStone[0], AFTER.earStone[2], 1.7, false), nav.block(box(-9.4, -4.3, -5.2, -1.3), { on: false }), nav.block(box(5.2, -4.3, 9.4, -1.3), { on: false }), nav.block(box(-8.8, -1.5, -5.6, 3.2), { on: false }), nav.block(box(5.6, -1.5, 8.8, 3.2), { on: false })];
     ctx.zone(box(-6, -18, 6, -9.4), { enter: () => { void f.through(); } });
-    // closer pictures while she is busy with the four words at the sides
+    // closer pictures while she looks for words at the sides
     for (const [x0, x1, shot] of [[-20, -6.6, 'left'], [6.6, 20, 'right']] as const) ctx.zone(box(x0, -7, x1, 9), { enter: () => { if (f.closeUp) void ctx.cam.play(shot, 1.6); }, leave: () => { if (f.closeUp) void ctx.cam.play('main', 1.6); } });
     // the shadow map covers the place in front of the gate, not the whole valley
     ctx.bounds.min.set(-34, -1.5, -17); ctx.bounds.max.set(34, 24, 16);

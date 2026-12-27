@@ -179,6 +179,8 @@ export class Stage {
   private readonly ladder = new Ladder(game.prefs.help);
   private written: Signs | null = null;
   private asking = 0;
+  /** The fan is open for this one: which leaf? */
+  asked: Target | null = null;
   /** She stands on this looking stone. */
   looking: Look | null = null;
   helpNow: { step: 0 | 1 | 2 | 3; text: string } | null = null;
@@ -392,13 +394,13 @@ export class Stage {
     game.ui.dismiss();
     this.approach(t);
     if (!leaves.length && !current) { t.flutter?.(); audio.sfx('leaf'); return; }
-    this.asking++; this.ladder.busy();
+    this.asking++; this.asked = t; this.ladder.busy();
     try {
       const a = await game.ui.chooseLeaf({ leaves, at: t, ...(current ? { current } : {}), purpose: t.purpose });
       if (!a || !(t.active() || t.soon?.())) return;
       if ('takeBack' in a) { t.back?.(); audio.sfx('unhang'); return; }
       await this.bring(t, a.leaf);
-    } finally { this.asking--; }
+    } finally { this.asking--; if (this.asked === t) this.asked = null; }
   }
   private toward: Target | null = null;
   private approach(t: Target): void {

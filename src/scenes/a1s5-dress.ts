@@ -24,8 +24,7 @@ export function sandals(g: Geo, at: V3, k: number, turn: number): void {
   }).move(at[0], at[1], at[2]);
 }
 
-/** Returns where the writing beside the charcoal drawing goes. */
-export async function dress(ctx: SceneCtx, l: Ledges): Promise<{ mouth: V3; ear: V3; hand: V3 }> {
+export async function dress(ctx: SceneCtx, l: Ledges): Promise<void> {
   const n = new Nature(ctx, { season: 'autumn', ground: land, seed: 5 }), up = (p: V3, dx = 0, dy = 0, dz = 0): V3 => [p[0] + dx, p[1] + dy, p[2] + dz];
 
   // ---- a big old pine outside the picture: only its long shadow comes in and lies on the meadow, so it is a trunk and a few flat clouds
@@ -78,16 +77,6 @@ export async function dress(ctx: SceneCtx, l: Ledges): Promise<{ mouth: V3; ear:
   };
   ivy(l.left[6], 0.1, 0.9, 11, 5.0, PAL.maple.autumn); ivy(l.left[3], 0.4, 1, 9, 6.5, PAL.maple.autumn); ivy(l.leftHigh[4], 0.0, 0.5, 9, 5.5, PAL.gold.autumn);
   ivy(l.right[7], 0.05, 0.7, 14, 7.5, PAL.maple.autumn); ivy(l.right[2], 0.2, 0.9, 7, 3.4, PAL.gold.autumn); ivy(l.rightHigh[4], 0.1, 0.6, 10, 6.5, PAL.maple.autumn);
-  // ---- in charcoal, by a small hand: somebody who shouts at the gate
-  const wall = l.right[4], K = 0.98, on = (x: number, y: number, out = 0.14): V3 => { const u = 0.5 + (x * K) / (wall.w * 1.02), q = wall.face(Math.min(0.97, Math.max(0.03, u)), Math.min(0.98, (y + 0.8) / (wall.h + 0.8))); return [q[0], q[1], q[2] + out]; }, Y = 7.0;
-  const coal = (pts: readonly V2[], w = 0.13): void => { n.ink.line(pts.map(([x, y]) => on(x, Y + y * K)), w * K, { dark: 1, dry: 0.4, taper0: 0.04, taper1: 0.12, color: '#231f24', tint: 0.15 }); }, round = (x: number, y: number, a: number, b: number, from = 0, to = 1): V2[] => Array.from({ length: 15 }, (_, i) => { const t = (from + ((to - from) * i) / 14) * TAU; return [x + Math.cos(t) * a * (1 + 0.05 * Math.sin(t * 3)), y + Math.sin(t) * b] as V2; });
-  coal(round(0, 1.25, 0.98, 0.92, 0.02, 1.03), 0.16); // a head
-  coal(round(-1.02, 1.3, 0.3, 0.4, 0.18, 0.84)); coal(round(1.02, 1.3, 0.3, 0.4, -0.32, 0.34)); // ears
-  for (const x of [-0.34, 0.36]) coal([[x - 0.12, 1.72], [x, 1.52], [x + 0.12, 1.72]], 0.11); // eyes shut with the effort
-  coal([[-0.32, 1.02], [0.33, 1.05], [0.3, 0.55], [-0.28, 0.56], [-0.33, 1.04]], 0.15); // and all mouth
-  coal([[0.02, 0.34], [0.0, -0.75]], 0.15); coal([[0, -0.72], [-0.42, -1.5]]); coal([[0, -0.72], [0.44, -1.48]]);
-  coal([[0.02, 0.02], [0.7, -0.12], [1.12, 0.12]]); coal([[0, 0.0], [-0.55, -0.3], [-0.75, -0.75]]);
-  for (const a of [-0.4, 0.15, 0.65, 1.15, 1.7]) coal([[1.16 + Math.cos(a + 0.2) * 0.08, 0.17 + Math.sin(a + 0.2) * 0.08], [1.16 + Math.cos(a + 0.2) * 0.42, 0.17 + Math.sin(a + 0.2) * 0.42]], 0.1);
   await ctx.breathe();
   n.done();
   await ctx.breathe();
@@ -118,5 +107,4 @@ export async function dress(ctx: SceneCtx, l: Ledges): Promise<{ mouth: V3; ear:
   flame(ctx, sag(0.34), (q) => sandals(q, [0, 0, 0], 4.2, -0.4)); // the second pair hangs by itself: somebody is in it
   for (const [t, k, y] of [[0.13, 3.4, 0.2], [0.52, 2.4, 0.5], [0.69, 3.8, 0.1], [0.88, 2.9, -0.3]] as const) sandals(g, sag(t), k, y);
   ctx.add(g);
-  return { mouth: on(-1.28, Y + 0.3 * K, 0.4), ear: on(-1.3, Y + 2.3 * K, 0.4), hand: on(1.34, Y - 0.72 * K, 0.4) };
 }

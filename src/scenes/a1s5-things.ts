@@ -83,7 +83,6 @@ export class Slabs {
     const from = same ? 0.86 : this.up[i];
     if (!o.quiet) audio.sfx('stamp', { pitch: -7 + (i % 3) * 2 });
     await this.ctx.tween(0.2, (k) => { this.up[i] = lerp(from, 1, k); this.pose(i); }, ease.back);
-    if (!o.quiet) audio.sfx('knock', { pitch: -5, gain: 0.6 });
     await this.ctx.tween(0.32, (k) => { for (let c = 0; c < cs.length; c++) this.glyphs.setProgress(a + c, Math.max(0.0001, k * 1.6 - c * 0.6)); }, ease.linear);
   }
   /** Lies down again and is a flagstone. */
@@ -205,21 +204,3 @@ export function toyGate(g: Geo, at: V3, yaw: number, word: number): V3 {
   }).rotY(yaw).move(at[0], at[1], at[2]);
   return [at[0] + Math.sin(yaw) * 0.3, at[1] + 1.44, at[2] + Math.cos(yaw) * 0.3];
 }
-
-/** Two stone horns joined by a pipe under the road: shout into one and it comes out of the other. */
-export function hornModel(word: number, kind: 'mouth' | 'ear', at: V3): Geo {
-  const g = new Geo(kind === 'mouth' ? 121 : 122), s = kind === 'mouth' ? 1 : -1, c = mix(PIGMENT.stone, PIGMENT.stoneDeep, 0.35); g.paint({ word, kind: 'stone', color: c, line: 'normal' });
-  g.group(() => {
-    g.box(1.1, 0.74, 0.84, { bevel: 0.09, color: mix(c, '#6d675c', 0.3) }).move(0, -0.08, 0); g.box(0.72, 0.52, 0.03, { bevel: 0.012, color: INK.slate, kind: 'matte', line: 'thin' }).move(0, 0.06, 0.42);
-    // a neck that rises, bends towards the viewer and opens like a flower
-    const path: V3[] = [[0, 0.35, -0.05], [0, 0.85, -0.14], [0, 1.2, 0.0], [0, 1.38, 0.32], [0, 1.44, 0.62]];
-    g.tube(path, (t) => [0.17, 0.18, 0.21, 0.33, 0.56][Math.round(t * 4)], { sides: 14, caps: false, color: c });
-    g.tube(path.map(([x, y, z]) => [x, y, z] as V3).reverse(), (t) => [0.5, 0.29, 0.17, 0.12, 0.1][Math.round(t * 4)], { sides: 14, caps: false, color: '#3a3232', kind: 'matte', line: 'thin' }).flip();
-    g.tube(Array.from({ length: 17 }, (_, i) => { const a = (i / 16) * TAU; return [Math.cos(a) * 0.54, 1.44 + Math.sin(a) * 0.54, 0.63] as V3; }), 0.055, { sides: 5, color: mix(c, '#ffffff', 0.2) });
-    // the pipe goes into the ground, towards the other one
-    g.tube([[s * 0.4, 0.2, 0], [s * 1.0, 0.24, 0], [s * 1.6, 0.12, 0], [s * 2.2, -0.2, 0]], 0.15, { sides: 9, color: '#8a6a4e', kind: 'metal' });
-    for (const x of [0.75, 1.35]) g.tube(Array.from({ length: 11 }, (_, i) => { const a = (i / 10) * TAU; return [s * x, 0.21 + Math.cos(a) * 0.18, Math.sin(a) * 0.18] as V3; }), 0.035, { sides: 4, color: GATE.iron, kind: 'metal', line: 'thin' });
-  }).move(at[0], at[1], at[2]);
-  return g;
-}
-

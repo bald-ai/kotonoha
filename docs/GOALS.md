@@ -80,8 +80,8 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
-| a1s5 | `set:face`, `look:road` | goal.1-5.a | Four words sit in the wrong places. Put them back. | from the first moment until the four words are in their places |
-| a1s5 | `ask` | goal.1-5.b | The gate wants to say something. It has no mouth. | the gate has its face back, until 口 lies in its ring |
+| a1s5 | `knock`, `leaf:口`, `ask` | goal.1-5.a | The gate is asleep. Find out what wakes it. | from the first moment until the first sign lies in it, whichever it is |
+| a1s5 | `ask` | goal.1-5.b | The gate wants to say something. It has no mouth. | it is awake (`awake`), until 口 lies in its ring |
 | a1s5 | `ask`, `hear`, `who` | goal.1-5.c | Answer the gate. It asks and asks, and hears nothing. | it asks, until it has heard 人 |
 | a1s5 | `light`, `peep`, `hear2`, `what` | goal.1-5.d | The gate hears water behind it. Find out what it is. | it hears 水, until 川 is the answer |
 | a1s5 | `open` | goal.1-5.e | Help the gate turn round. Something holds it. | it knows (`told`), until it has turned round |

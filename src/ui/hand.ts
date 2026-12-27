@@ -292,7 +292,7 @@ class Fan {
       const had = old.get(leaf.id); if (had && had.leaf.isNew === leaf.isNew) { old.delete(leaf.id); had.leaf = leaf; return had; }
       const b = button('fan-leaf', '', (e) => { if (this.dragged) { e.preventDefault(); return; } this.onPick(leaf.id); }, leafFace(leaf, this.game.lookup(leaf.glyph), this.size));
       b.dataset.k = `leaf:${leaf.id}`; b.setAttribute('aria-label', leaf.label ?? leaf.glyph); if (leaf.id === this.current) b.classList.add('here'); if (!leaf.here && list.some((l) => l.here)) b.classList.add('old');
-      b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') this.desk.sfx('hover', { gain: 0.5 }); }); this.drag(b, leaf);
+      b.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') { this.desk.sfx('hover', { gain: 0.5 }); this.near(leaf.id); } }); b.addEventListener('pointerleave', () => { if (!b.classList.contains('held')) this.near(null); }); b.addEventListener('focus', () => this.near(leaf.id)); b.addEventListener('blur', () => { if (!b.classList.contains('held')) this.near(null); }); this.drag(b, leaf);
       this.hold.append(b); return { leaf, b };
     });
     for (const c of old.values()) c.b.remove();
@@ -339,6 +339,8 @@ class Fan {
     return false;
   }
   private dragged = false;
+  private nearest: string | null = null;
+  private near(id: string | null): void { if (this.nearest === id) return; this.nearest = id; bus.emit('leaf:near', { id }); }
   private drag(b: HTMLButtonElement, leaf: LeafView): void {
     let id = -1, x0 = 0, y0 = 0, on = false, x = 0, y = 0, queued = false;
     const other = (): string | undefined => { const h = this.size * 0.42; for (const c of this.cells) { if (c.b === b || c.b.disabled) continue; const r = c.b.getBoundingClientRect(); if (Math.abs(r.left + r.width / 2 - x) < h && Math.abs(r.top + r.height / 2 - y) < h * 1.2) return c.leaf.id; } return undefined; };
@@ -352,14 +354,14 @@ class Fan {
     b.addEventListener('pointerdown', (e) => { if (e.button) return; id = e.pointerId; x0 = x = e.clientX; y0 = y = e.clientY; on = false; });
     b.addEventListener('pointermove', (e) => {
       if (e.pointerId !== id) return; x = e.clientX; y = e.clientY;
-      if (!on && Math.hypot(x - x0, y - y0) > 9) { on = true; t0 = 0; lit = false; w.start(); b.classList.add('held'); try { b.setPointerCapture(id); } catch { /* synthetic */ } }
+      if (!on && Math.hypot(x - x0, y - y0) > 9) { on = true; t0 = 0; lit = false; w.start(); b.classList.add('held'); this.near(leaf.id); try { b.setPointerCapture(id); } catch { /* synthetic */ } }
       if (on && !queued) { queued = true; requestAnimationFrame(move); }
     });
     const up = (e: PointerEvent) => {
       if (e.pointerId !== id) return; id = -1; if (!on) return; on = false;
       this.dragged = true; setTimeout(() => { this.dragged = false; }, 60);
       if (e.type !== 'pointercancel') { const o = other(); if (o || y < y0 - this.size * 0.5 || Math.abs(x - this.desk.stage.width / 2) > this.half) this.onDrop(leaf.id, x, y, o); } /* (out of the fan sideways, too: the tree on the left stands as low as the leaves) */
-      b.classList.remove('held', 'lit'); for (const k of ['--dx', '--dy', '--rot', '--tx', '--ty', '--mx', '--my']) b.style.removeProperty(k); this.onDrag('', -1, -1);
+      b.classList.remove('held', 'lit'); for (const k of ['--dx', '--dy', '--rot', '--tx', '--ty', '--mx', '--my']) b.style.removeProperty(k); this.onDrag('', -1, -1); this.near(null);
     };
     b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
   }
@@ -372,7 +374,7 @@ class Fan {
       c.b.style.visibility = 'hidden';
     }
     if (this.root.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
-    this.root.classList.remove('on'); leave(this.root, 'out', 420); this.desk.sfx('close', { gain: 0.6 }); this.desk.reserve('fan', 0);
+    this.near(null); this.root.classList.remove('on'); leave(this.root, 'out', 420); this.desk.sfx('close', { gain: 0.6 }); this.desk.reserve('fan', 0);
   }
 }
 /** A leaf on its way: from one place on the page to another, turning over once in the wind. */

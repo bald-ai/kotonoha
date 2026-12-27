@@ -122,8 +122,8 @@ function doorModel(word: number, kind: 'mouth' | 'ear'): Geo {
       for (const q of [-1, 1]) line(arc(q * 0.48, 2.12, 0.27, 0.2, Math.PI * 1.08, Math.PI * 1.92), 0.07, q < 0 ? id.eyeL : id.eyeR);
       g.plate([[-0.72, 0.42], [0.72, 0.42], [0.76, 1.62], [-0.76, 1.62]], 0.05, { color: '#2a1a1a', kind: 'matte', joint: id.body, line: 'normal' }).move(0, 0, Z - 0.0);
       g.plate([[-0.86, 1.58], [0.88, 1.6], [0.9, 1.78], [-0.9, 1.76]], 0.2, { color: STONE2, bevel: 0.05 }).move(0, 0, Z + 0.02); for (const q of [-1, 1]) g.plate([[q * 0.74, 0.3], [q * 0.9, 0.3], [q * 0.92, 1.7], [q * 0.76, 1.7]].map(([x, y]) => [x, y] as V2), 0.18, { color: STONE2, bevel: 0.04 }).move(0, 0, Z + 0.02);
-      // the lower jaw slides up when it shuts
-      g.plate([[-0.9, -0.1], [0.9, -0.1], [0.88, 0.46], [-0.88, 0.44]], 0.26, { color: STONE, bevel: 0.07, joint: id.jaw }).move(0, 0.05, Z + 0.02);
+      // the lower jaw slides up when it shuts, and it is long enough to shut the whole mouth (its end waits in the ground)
+      g.plate([[-0.9, -1.1], [0.9, -1.1], [0.88, 0.46], [-0.88, 0.44]], 0.26, { color: STONE, bevel: 0.07, joint: id.jaw }).move(0, 0.05, Z + 0.02);
     } else {
       // listening: eyes shut, a very small mouth, big ears
       for (const q of [-1, 1]) line(arc(q * 0.46, 2.2, 0.28, 0.2, Math.PI * 1.1, Math.PI * 1.9), 0.07, q < 0 ? id.eyeL : id.eyeR);

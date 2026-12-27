@@ -10,7 +10,6 @@ export const HOME = {
   /** The door stone that shouts, the one that listens. */
   mouthStone: [-10.4, 0, 0.5] as V3, earStone: [10.4, 0, 0.5] as V3,
   cat: [4.6, 0, -1.6] as V3,
-  hornMouth: [-5, 0, 7.6] as V3, hornEar: [5, 0, 7.6] as V3,
   signpost: [-3, 0, 11.6] as V3, toy: [7.3, 0, 12.3] as V3,
   /** Flat stone in the road: from here the gate is the sign 門. */
   look: [0, 0, 10.4] as V3,

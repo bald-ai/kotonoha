@@ -42,6 +42,8 @@ export interface RingDef {
   layout?: Layout;
   /** How the joined sign shows itself: 'paper' (default) on a patch of white, 'ink' without it, when what lies behind is light and calm. */
   melt?: 'paper' | 'ink';
+  /** It answers with a sound of its own: no sound for the joining. */
+  mute?: boolean;
   /** What single signs do here. */
   signs?: Readonly<Record<string, Act>>;
   /** What characters made here do. */
@@ -57,6 +59,8 @@ export interface RingDef {
   out?: (sign: string, ring: Ring) => void;
   /** Clicked while something lies in it. Return true when that was enough (the next actor, please); otherwise the fan opens. */
   tap?: (sign: string, ring: Ring) => boolean | void;
+  /** The slip with the meaning waits until the place has obeyed: first she sees what it does, then she reads what it is called. A function shows it itself. */
+  slow?: boolean | ((sign: string) => void);
   /** Leaves stay in the ring (the gate). Default false: they are used up and the ring is free again. */
   keep?: boolean;
   /** What solves it, for the fox: the signs to put in, in order. */
@@ -159,7 +163,9 @@ export class Ring implements Puzzle {
     const m = this.hollows.result();
     if (m && !this.def.keep) { this.hollows.clear(); return; } // reloaded in the middle of it: she can do it again
     this.hollows.save.in.forEach((g, i) => this.slots[i].show(g)); // a leaf that waits for its other half waits on
-    if (m) void this.obey(m.char, false);
+    if (!m) return;
+    void this.obey(m.char, false);
+    if (this.def.slow && !this.stage.asksFor(m.char) && !game.lex.knows(m.char)) game.confirm([m.char], `${this.stage.place}:${this.def.id}`, undefined, true); // closed between the deed and its slip
   }
   private actFor(sign: string): Act | undefined { return this.def.makes?.[sign] ?? this.def.signs?.[sign]; }
   private async obey(sign: string, live: boolean): Promise<boolean> { const f = this.actFor(sign); if (!f) return false; await safely(`${this.id} ${sign}`, () => f({ live, ring: this, sign })); return true; }
@@ -185,15 +191,17 @@ export class Ring implements Puzzle {
     this.busy = true;
     const joined = m.parts.length > 1;
     if (joined && this.slots.length > 1) await this.melt(m.parts, m.char);
-    else audio.sfx(joined ? 'fuse' : 'right');
+    else if (!this.def.mute) audio.sfx(joined ? 'fuse' : 'right');
     this.hollows.made(m.char);
     if (joined && !m.parts.includes(m.char)) game.lex.made(m.char, m.parts, situation);
     // A sign without a tag in this place is confirmed by the first real thing it does.
-    if (!this.stage.asksFor(m.char) && !game.lex.knows(m.char)) game.confirm([m.char], situation, this.def.label ? v3(whereTo(this.def.label, tmp)) : v3(slot.pos));
+    const own = this.def.slow, name = (): void => { if (this.stage.asksFor(m.char) || game.lex.knows(m.char)) return; if (typeof own === 'function') own(m.char); else game.confirm([m.char], situation, this.def.label ? v3(whereTo(this.def.label, tmp)) : v3(slot.pos)); };
+    if (!this.def.slow) name();
     if (joined) game.bag.add(m.char, game.placeId(c));
     let used = await this.obey(m.char, true);
     if (!used && this.def.other) used = (await safely(`${this.id} other`, () => this.def.other!(m.char, joined))) === true;
     if (!used && joined) { audio.cue('secret'); void game.extra?.(m.char, c); void game.tell('fuse.extra'); }
+    if (this.def.slow && !c.gone) name();
     if (used) this.stage.fox.cheer();
     this.busy = false;
     if (!this.def.keep) this.clear();
