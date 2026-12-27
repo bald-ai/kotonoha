@@ -49,6 +49,8 @@ export interface TagDef {
   out?: (live: boolean) => void | Promise<void>;
   /** Nothing is remembered (the counter of the chute does that itself). */
   forget?: boolean;
+  /** Where the slip hangs that says what a new stamp means. Default: over the tag. */
+  slip?: () => V3 | null;
   /** The stamp stays in her hand, for the next one. */
   again?: boolean;
   /** Clicked with empty hands. Default: the fan. */
@@ -94,7 +96,7 @@ export class Tag implements Target {
       audio.sfx('tok'); audio.sfx('stamp', { gain: 0.8 }); game.lex.see(sign, `${T.g.place}:${def.id}`); await safely(`tag ${def.id} ${sign}`, () => def.act(sign, true));
     } else if (sign && isStamp(sign)) {
       game.lex.see(sign, `${T.g.place}:${def.id}`); this.set(sign); audio.sfx('tok', { pan: T.g.pan([this.pos.x, this.pos.y, this.pos.z]) }); audio.sfx('stamp', { gain: 0.8 }); T.splash(this); void T.ctx.tween(0.22, (k) => { this.k = 1.7 - 0.7 * k; this.write(); }, ease.back);
-      if (!game.lex.knows(sign)) game.confirm([sign], `${T.g.place}:${def.id}`, [this.pos.x, this.pos.y + 0.3, this.pos.z]);
+      if (!game.lex.knows(sign)) game.confirm([sign], `${T.g.place}:${def.id}`, def.slip?.() ?? [this.pos.x, this.pos.y + 0.3, this.pos.z]);
       await safely(`tag ${def.id} ${sign}`, () => def.act(sign, true));
     } else { this.set(null); audio.sfx('unhang'); await safely(`tag ${def.id} out`, () => (def.out ?? (() => def.act('', true)))(true)); }
     this.busy = false; T.g.progress();
