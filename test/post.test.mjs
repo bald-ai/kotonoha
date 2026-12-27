@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './_load.mjs';
 const { post, day, replyTo, gloss, REPLIES, hasGlyph, WORDS } = await load('test/_post-entry.ts');
-const letter = [[0.1, 0.1, 0.5, 0.2, 0.2, 0.5]], fresh = () => { Object.assign(post.d, { sent: '', said: [], sheet: [], seen: [] }); };
+const letter = [[0.1, 0.1, 0.5, 0.2, 0.2, 0.5]], fresh = () => { Object.assign(post.d, { sent: '', said: [], sheet: [], seen: [], on: '' }); };
 
 test('nothing on the evening on which she wrote, the answer from the next day on, once', () => {
   fresh(); day('2026-12-27'); assert.equal(post.back, false); post.sent(['月'], letter); assert.equal(post.d.sent, '2026-12-27'); assert.equal(post.back, false);
@@ -22,4 +22,9 @@ test('who answers', () => {
 test('every word of hers has somebody, every word of theirs explains itself and can be written', () => {
   for (const w of WORDS) { const r = replyTo([w.kanji ?? w.kana]); assert.ok(r.lines.length, w.id); }
   for (const r of REPLIES) for (const l of r.lines) { assert.ok(l.english); for (const w of l.words) if (w.text !== '|') { if (!/^[、。！？…]+$/.test(w.text)) assert.ok(w.who ?? gloss(w.is), w.text); for (const c of w.text) assert.ok(hasGlyph(c), c); } }
+});
+test('Moka wakes up two days after she has read him, once; nobody else does', () => {
+  fresh(); day('2026-12-27'); post.sent(['コーヒー'], letter); day('2026-12-28'); assert.equal(post.waits, true); post.open(); assert.equal(post.waits, false); day('2026-12-29'); assert.equal(post.waits, false);
+  day('2026-12-30'); assert.equal(post.waits, true); assert.equal(post.more, true); post.open(); assert.equal(post.waits, false); assert.equal(post.more, true); assert.equal(replyTo(['コーヒー'], {}, true).lines.length, 4);
+  fresh(); day('2026-12-27'); post.sent(['月'], letter); day('2026-12-28'); post.open(); day('2027-01-20'); assert.equal(post.waits, false);
 });

@@ -7,6 +7,7 @@
  *   post.back                             it is a later day in her calendar: the small fox sits on the sill again (scenes/a4s4.mail.ts)
  *   post.waits                            … and she has not read it yet: the window opens without the title before it (game/front.ts)
  *   post.read, post.open()                she has turned the sheet over; from then on the fox sleeps there
+ *   post.more                             only Moka: he fell asleep in the middle of his sentence. Two days after she has read it there is an end to it, on the same sheet
  *
  * Her day begins at four in the morning: a letter written at half past midnight is answered when she has slept, and one written before midnight not twenty minutes later.
  * '#today=2026-12-26' puts another day into the calendar, for trying out.
@@ -15,19 +16,22 @@
  */
 import { params } from '../core/params';
 import { store } from '../core/store';
+import { replyTo } from '../lang/replies';
 
 export interface PostSave {
   /** Her own calendar day on which her sheet left. */ sent: string;
   /** The words she laid under her brush, in her order. */ said: string[];
   /** What she wrote: strokes as BrushPad keeps them (x, y, weight), rounded, and thinned out when there are too many of them. (Copies before 27 December kept nothing then: the sheet is empty.) */ sheet: number[][];
-  /** What she has read already: 're:2026-12-25', the answer to the sheet of that day. */ seen: string[];
+  /** What she has read already: 're:2026-12-25', the answer to the sheet of that day; 'mo:…', what was added to it. */ seen: string[];
+  /** The day on which she read the answer. */ on: string;
 }
-const blank = (): PostSave => ({ sent: '', said: [], sheet: [], seen: [] });
+const blank = (): PostSave => ({ sent: '', said: [], sheet: [], seen: [], on: '' });
 /** Numbers kept of one sheet at most: about 60 KB in the save. A long letter is about 6,000. */
 const MOST = 9000;
 export const dayOf = (d = new Date()): string => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 /** The day in her calendar. */
 export const today = (): string => { const t = params.get('today'); return t && /^\d{4}-\d\d-\d\d$/.test(t) ? t : dayOf(new Date(Date.now() - 4 * 3600e3)); };
+const days = (a: string, b: string): number => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
 /** A very long letter keeps every second or third point of its lines: still her hand. */
 const thin = (s: readonly number[], f: number): number[] => { const n = Math.floor(s.length / 3), out: number[] = []; for (let i = 0; i < n; i++) if (f < 2 || i % f === 0 || i === n - 1) for (let k = 0; k < 3; k++) out.push(Math.round(s[i * 3 + k] * 1e4) / 1e4); return out; };
 export const post = {
@@ -39,6 +43,7 @@ export const post = {
   /** Somebody has had time to answer: another day has begun since. A clock that was turned back brings nothing and takes nothing away. */
   get back(): boolean { const d = post.d; return d.sent !== '' && (today() > d.sent || post.read); },
   get read(): boolean { const d = post.d; return d.sent !== '' && d.seen.includes(`re:${d.sent}`); },
-  get waits(): boolean { return post.back && !post.read; },
-  open(): void { const d = post.d, k = `re:${d.sent}`; if (d.sent && !d.seen.includes(k)) { d.seen.push(k); store.save(); } },
+  get waits(): boolean { return post.back && (!post.read || (post.more && !post.d.seen.includes(`mo:${post.d.sent}`))); },
+  get more(): boolean { const d = post.d; return post.read && !!d.on && days(d.on, today()) >= 2 && replyTo(d.said).from === 'moka'; },
+  open(): void { const d = post.d, k = `re:${d.sent}`; if (!d.sent) return; if (!d.seen.includes(k)) { d.seen.push(k); d.on = today(); store.save(); } else if (post.waits) { d.seen.push(`mo:${d.sent}`); store.save(); } },
 };

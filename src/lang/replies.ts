@@ -50,11 +50,12 @@ const SMALL = ['が', 'を', 'に', 'は', 'の', 'と', 'も', 'へ', 'より',
 const DENSE: readonly From[] = ['two', 'gardener', 'gate', 'stone'];
 
 export interface Names { /** hers in katakana, as on the envelope, and as he types it */ readonly you?: { kana: string; name: string }; /** his, as at the foot of the letter. Without it: the one she loves */ readonly from?: { kana: string; name: string } }
-export function replyTo(said: readonly string[], n: Names = {}): Reply {
+/** `more`: Moka has woken up. */
+export function replyTo(said: readonly string[], n: Names = {}, more = false): Reply {
   const mine = said.filter((w) => !SMALL.includes(w)), weak = WEAK.find(([w]) => mine.includes(w)), e = mine.some((w) => HEART.includes(w)) ? TWO : mine.map((w) => TABLE.find((q) => q.on.split(' ').includes(w))).find((q) => q) ?? (weak ? (weak[1] === 'two' ? TWO : TABLE.find((q) => q.from === weak[1])!) : SEEN);
   const you = n.you ?? { kana: 'アナタ', name: 'You' }, him = n.from, known = said.map((w) => gloss(w));
   const hers = (is: string): boolean => { if (SMALL.includes(HIRA(is))) return false; if (said.includes(is)) return true; const g = gloss(is); return !!g && !!g.kana && known.some((q) => q && q.kana === g.kana && q.meaning === g.meaning); };
-  const lines = e.lines.map(([t, english]): Line => ({ english: english.replace('{name}', you.name).replace('{from}', him ? him.name : 'the one you love'), words: t.replace('{FROM}', him ? him.kana : 'あなた が | 好きな 人').split(' ').map((w): Tok => { const [text, is] = w.replace('{NAME}', you.kana).split('='); const whose = him && text === him.kana ? him : text === n.you?.kana ? you : null; return { text, is: is ?? text, hers: !whose && hers(is ?? text), ...(whose ? { who: { kana: whose.kana, romaji: toRomaji(whose.kana), meaning: whose.name } } : {}) }; }) }));
+  const lines = [...e.lines, ...(more && e.from === 'moka' ? [['… ショウ 。', '… fee.'] as const] : [])].map(([t, english]): Line => ({ english: english.replace('{name}', you.name).replace('{from}', him ? him.name : 'the one you love'), words: t.replace('{FROM}', him ? him.kana : 'あなた が | 好きな 人').split(' ').map((w): Tok => { const [text, is] = w.replace('{NAME}', you.kana).split('='); const whose = him && text === him.kana ? him : text === n.you?.kana ? you : null; return { text, is: is ?? text, hers: !whose && hers(is ?? text), ...(whose ? { who: { kana: whose.kana, romaji: toRomaji(whose.kana), meaning: whose.name } } : {}) }; }) }));
   const inside = lines.some((l) => l.words.some((w) => w.hers)); return { from: e.from, name: e.name, lines, gaps: !DENSE.includes(e.from), word: inside || e === TWO || e === SEEN ? '' : mine.find((w) => e.on.split(' ').includes(w) || weak?.[0] === w) ?? '' };
 }
 
@@ -62,7 +63,7 @@ const HIRA = (t: string): string => [...t].map((c) => { const k = c.codePointAt(
 /** What the dictionary does not have in this form, or would mistake for another word. */
 const MORE: Readonly<Record<string, readonly [kana: string, romaji: string, meaning: string]>> = {
   は: ['は', 'wa', 'as for. Written ha, said wa'], へ: ['へ', 'e', 'to. Written he, said e'], を: ['を', 'o', 'what it is done to'], 飴: ['あめ', 'ame', 'sweets, a boiled sweet'], 二羽: ['にわ', 'niwa', 'two birds'],
-  います: ['います', 'imasu', 'is there (living things)'], なります: ['なります', 'narimasu', 'becomes'], よし: ['よし', 'yoshi', 'good, all right'], のみま: ['のみま', 'nomima', "let's dri…"],
+  います: ['います', 'imasu', 'is there (living things)'], なります: ['なります', 'narimasu', 'becomes'], よし: ['よし', 'yoshi', 'good, all right'], のみま: ['のみま', 'nomima', "let's dri…"], しょう: ['しょう', 'shou', '…nk'],
   好: ['', '', 'like'], 大: ['', '', 'big'], 人: ['', '', 'somebody'], かたわいいたですた: ['かわいいです', 'kawaii desu', 'is sweet, and too much た'], よる: ['よる', 'yoru', 'night'], よみました: ['よみました', 'yomimashita', 'have read'], 読みました: ['よみました', 'yomimashita', 'have read'], 来ました: ['きました', 'kimashita', 'came'],
   好きな: ['すきな', 'suki na', 'liked, loved'], みました: ['みました', 'mimashita', 'have looked at, saw'], ここ: ['ここ', 'koko', 'here'], 小石: ['こいし', 'koishi', 'small stone'], あかるい: ['あかるい', 'akarui', 'bright'],
 };

@@ -91,8 +91,8 @@ class Home {
   /** The title picture: everything has long been in its place. */
   settle(): void {
     if (this.started) return; this.started = true; const { ctx, p } = this; ctx.player.visible = false; if (this.now === 'window') return;
-    this.now = 'quiet'; p.fox.visible = false; p.sleeper.visible = true; ctx.cam.cut('main'); audio.hush(1, 0.2); audio.scene(p.mail && !post.read ? null : 'home'); audio.loop('clock', 0.55); audio.loop('snow', 0.7); /* somebody sits there: only the clock, and the snow */
-    if (!p.mail || post.read) this.evening();
+    this.now = 'quiet'; p.fox.visible = false; p.sleeper.visible = true; ctx.cam.cut('main'); audio.hush(1, 0.2); audio.scene(p.mail && post.waits ? null : 'home'); audio.loop('clock', 0.55); audio.loop('snow', 0.7); /* somebody sits there: only the clock, and the snow */
+    if (!p.mail || !post.waits) this.evening();
   }
   /** With more lights than last time he comes down again. Never while a letter waits: one visitor at a time. */
   private evening(): void { if (store.num('home.came') <= this.burning) { this.p.guest.come(); void this.visitor().then(() => { audio.scene('home', { fade: 4 } as never); }); } }
@@ -208,10 +208,10 @@ class Home {
   }
   /** Somebody has answered. It unfolds, she reads, it folds itself up again. */
   private async read(): Promise<void> {
-    const { ctx, p } = this, m = p.mail; if (!m || this.busy) return; this.busy++; const first = !post.read, was = this.now; this.now = 'mail'; this.write_(null); audio.scene(null, { fade: 2 });
-    const reply = replyTo(post.d.said, names()), { at, w } = m.lying; await m.unfold(); const a = this.px([at[0] - w / 2, at[1], at[2]]), b = this.px([at[0] + w / 2, at[1], at[2]]), sheet = new ReplySheet(ctx, post.d.sheet, reply), done = sheet.open({ from: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, w: b.x - a.x }, read: () => post.open() }); ctx.after(0.12, () => m.lifted());
-    await done; await m.fold(); if (first && post.read) { const lies = m.rest(reply.from === 'two'); await ctx.wait(0.8); await Promise.all([lies, this.over.narrate(str('post.back'), 3)]); }
-    audio.scene('home', { fade: 5 }); this.now = was; this.busy--; if (first && post.read) ctx.after(6, () => this.evening());
+    const { ctx, p } = this, m = p.mail; if (!m || this.busy) return; this.busy++; const first = !post.read, new_ = post.waits, was = this.now; this.now = 'mail'; this.write_(null); audio.scene(null, { fade: 2 });
+    const reply = replyTo(post.d.said, names(), post.more), { at, w } = m.lying; await m.unfold(); const a = this.px([at[0] - w / 2, at[1], at[2]]), b = this.px([at[0] + w / 2, at[1], at[2]]), sheet = new ReplySheet(ctx, post.d.sheet, reply), done = sheet.open({ from: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, w: b.x - a.x }, read: () => post.open() }); ctx.after(0.12, () => m.lifted());
+    await done; await m.fold(); if (new_ && !post.waits) { const lies = m.rest(reply.from === 'two'); await ctx.wait(0.8); await Promise.all([lies, first ? this.over.narrate(str('post.back'), 3) : null]); }
+    audio.scene('home', { fade: 5 }); this.now = was; this.busy--; if (new_ && !post.waits) ctx.after(6, () => this.evening());
   }
   /** The brush. */
   private async write(): Promise<void> {
@@ -275,7 +275,7 @@ export default defineScene({
     const g = gift(), room = await sill(ctx, toHer(g).glyphs.map((q) => q.char)); await ctx.breathe();
     const page = new LetterInk(layoutLetter(g)); await page.paint(() => ctx.breathe()); ctx.own(page);
     const sleeper = new Sleeper(ctx, page).place(BED, 0.06, 1.0), fox = ctx.actor(new Fox(), [BED[0], -40, 0], 0).letter(page.uniforms.tPage.value); underLamp(fox.body.mesh.material as RawShaderMaterial); fox.scale = BIG; fox.nav = null; fox.ink = 1; fox.visible = false;
-    live.set(ctx, new Home(ctx, { deep, far, guest: new Guest(ctx, far), tree, words, sill: room, ink: page, sleeper, fox, sheet: blank(ctx), mail: post.back && last.phase !== 'window' ? new Mail(ctx, post.d.sheet, post.read) : null })); ctx.expose('__home', live.get(ctx));
+    live.set(ctx, new Home(ctx, { deep, far, guest: new Guest(ctx, far), tree, words, sill: room, ink: page, sleeper, fox, sheet: blank(ctx), mail: post.back && last.phase !== 'window' ? new Mail(ctx, post.d.sheet, !post.waits) : null })); ctx.expose('__home', live.get(ctx));
   },
   async start(ctx) { await live.get(ctx)!.run(); },
 });
