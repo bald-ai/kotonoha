@@ -40,7 +40,7 @@ Play times are design estimates, nobody has played this yet. State counts are re
 | S5 | One stone speaks of one property of one thing, and no other stone does. **So two stones can never contradict each other.** |
 | S6 | Whatever she changed she can change back **from the spot where she stands**. Together with S4 this means: no dead ends. Proved by trying every reachable state (§10). |
 | S7 | ある / いる is one plate on a pin. Click it: it turns over. Front ある, back いる. It never goes into the tray. |
-| S8 | *Reset for the nervous:* a small wind bell hangs in IV-2 (and only there). Ring it: a gust puts the moon, the mountain, the lake and the sun back to their first words. Her size, the river and the small stone stay as they are. |
+| S8 | *Reset for the nervous:* gone since 28 December. A wind bell in IV-2 took every word home; every move can be undone where she stands and the fox knows the way from every state, and what the bell did to a player was to take five minutes of work from her. The rule stays in the model (old saves, tests). |
 
 **The strip.** When she stands within 2.2 times her own height of a stone (or has clicked it), its sentence unrolls along the lower edge of the screen: horizontal, words apart by a thin space, 64 px signs at 1080p, tray underneath. The stone itself carries the same text cut vertically (looks right, need not be read from afar). Reason: big targets, no camera move, and **the thing that changes stays in the picture**. Walking away rolls it up. It never locks walking. Known words show sound and meaning on hover, as everywhere.
 
@@ -234,7 +234,7 @@ Coordinates: metres, x to the right, z towards the viewer, y up, origin in the m
   -5 |           |         ^^^^^^^^^           |     M  山は ［低い］。  stands ON the hill
   -3 |           |         ^^^^O^^^^           |     L  ［山］の ［上］に 月が ある。
   -1 |           |          ^^^^^^M            |     W  水は ［　］。  at the tarn
-   1 |         ##|#        L                   |     r  the wind bell (S8)
+   1 |         ##|#        L                   |     (r: a wind bell, gone)
    3 |        ###|##                ~~~~~      |     |  the river
    5 |           |     r          ~~~~~~~~~    |     ~~ back: edge, sea of clouds
    7 |           |               W  ~~~~~      |
