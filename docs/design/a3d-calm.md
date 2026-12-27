@@ -23,3 +23,4 @@ Number 2 is the best one: one idea, seen at once, that only this script allows. 
 - (a) 1: the heap gets smaller by whatever she tries: three clicks, a hand that rubs to and fro, or a click on the engine, which breathes on it. The last push stays hers.
 - (b) 1: when the deer needs their place, the three who wait for the sun move up. (b) 2: it waits behind the edge of the path, so that nobody can stand behind its lamps; head and antlers are the deer, too.
 - (c): Beru's invitation comes after the ring (or after half a minute, for whoever leaves the deer alone), not into the silence after ンジャメナ.
+- (b) 3: the ド of the open door stood under the bag, twice on the way up. The pictures `door` and `sit` begin further left now.

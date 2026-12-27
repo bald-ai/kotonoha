@@ -12,7 +12,11 @@ In the wood she can try nearly everything: every plate comes off and changes its
 - Nobody asks for it, no hint speaks of it, nothing is missing without it. The first six names are kept as pictures.
 
 ## (b) What lies over what?
-See the list at the end of the night in the mail of the lead; measured on the pictures of the browser.
+Looked at after every step of the play file (35 pictures), and by hand in the browser.
+- The second note was cut off at the right edge while she looks at the umbrella. **Done**: the picture is wider.
+- She stood in front of たけのこ when she shook the third or fourth stem. **Done**: there she stands on the other side.
+- The slip about the notebook lay over her while a name was asked for. **Done**: it goes when the question comes.
+- The picture of her hiding place was labelled "d2you", also in rc7. **Done**: *Found, too.*
 
 ## (c) What can go?
 Signs with few strokes need no twenty-one bodies: ー is a row of ten now, the others keep their seats and look on.
