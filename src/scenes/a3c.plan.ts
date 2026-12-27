@@ -34,7 +34,7 @@ export const P = {
   mouth: [3.75, G1 + 0.92, -2.35] as V3, /** where one sees it go by */ glass: [2.35, 2.35, -2.25] as V3, out: [-2.55, 0.42, -1.75] as V3,
   perch: [7.0, G1 + 1.18, -2.5] as V3, rabbit: [6.55, G1 + 1.21, -2.45] as V3,
   cupboard: { x0: -5.4, x1: 5.4, y0: LEDGE, y1: 10.25, z: -4.55 }, ledgeZ: -3.55, rack: [4.2, LEDGE + 1.75, -4.42] as V3,
-  skylight: [0, ROOF, -2.6] as V3, round: [0, 5.45, -4.9] as V3, roundR: 1.85,
+  skylight: [0, ROOF, -2.6] as V3, /** where the ropes of the boat are tied */ boat: [-6.3, 11.6, -0.88] as V3, round: [0, 5.45, -4.9] as V3, roundR: 1.85,
   /** A tear-off calendar on the post beside the stove: in the picture in which she needs its number. */ calendar: [-2.35, 2.12, -4.48] as V3,
   // ── the counter under the right gallery
   counter: [6.1, 0, -1.3] as V3, counterH: 0.92, flap: [3.65, 1.5, -2.6] as V3, view: { x0: 4.62, x1: 9.0, y0: 1.2, y1: 3.25, z: -4.86 },
@@ -71,7 +71,7 @@ export const shots: { main: Shot } & Record<string, Shot> = {
   /** She sits in the round window, and the moon has somebody in it again. */
   sill: { look: [0, 5.35, -3.4], yaw: 0, pitch: 3, fov: 18, frame: [10.4, 5.85], parallax: 0.7, tall: T([6.4, 9.6]) },
   /** Under the roof, in a boat. */
-  boat: { look: [-6.0, 9.75, -1.2], yaw: 0, pitch: 3, fov: 18, frame: [7.4, 4.16], tall: T([4.8, 7.2]) },
+  boat: { look: [-6.2, 10.15, -1.2], yaw: 0, pitch: 3, fov: 18, frame: [6.4, 3.6], tall: T([4.8, 7.2]) },
   /** The counter, the chute, the big window with the valley in it. */
   counter: { look: [5.35, 2.3, -1.6], yaw: 0, pitch: 4, fov: 18, frame: [10.6, 5.96], parallax: 0.6, tall: T([6, 9]) },
 };
