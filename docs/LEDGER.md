@@ -4,7 +4,7 @@ Made by `node tools/lang-list.mjs` from src/lang. Do not edit. **Contains the en
 Strings that are not here do not belong on the screen: `node tools/lang-list.mjs --check` finds them.
 What the player really met, where and how often, is recorded while playing: `ledger()` in src/game/lexicon.ts.
 
-1714 entries.
+1715 entries.
 
 ## Signs she has to work out: met, confirmed, used again
 Gathered from the act designs. GATE B5: at least two situations before a sign is confirmed, and one place later where it comes back.
@@ -70,7 +70,7 @@ Gathered from the act designs. GATE B5: at least two situations before a sign is
 | The Steles | 高 低 天 峠 旦 風 嵐 凩 凪 凧 | げ | あかるい · おとな · ひくい · とうげ |
 | The Three Elders | 箸 葉 | ほ | にほん · おんなで · いいます · ことば · は |
 | The Tree of Words | 思 | ろ | おもう · こころ |
-| The quarry | 十 | – | – |
+| The quarry | 十 太 | – | – |
 | The bamboo | 竹 | ぬ ご ぎ け ぼ | たぬき · ぬき · そば · たまご · ねぎ · たけ · たけのこ · け · つぼ · とうろう · ふくろう · ほたる · ほる · から · たから · みつけた |
 | The weather house | 電 | – | てんき · でんき · はれ · かみなり · ごろごろ · こわい · かわいい · おへそ · てるてるぼうず |
 | Lost property | 枚 杯 匹 傘 台 冊 頭 | ぽ ぱ ぴ | ひとり · ふたり · いちまい · いっぽん · いっぱい · いっぴき · いちだい · いっさつ · いっそく · いっとう |
@@ -460,6 +460,7 @@ On the twelve-place spine; the last column is its home in the full game.
 | 好 | す(き) | like; be fond of | a1.terraces |
 | 畑 | はたけ | vegetable field | a1.terraces (extra) |
 | 犬 | いぬ | dog | a1.terraces (extra) |
+| 太 | ふと(い), たい | thick; fat | a1.quarry (extra) |
 | 門 | もん | gate | a1.gate |
 | 口 | くち, こう | mouth; opening | a1.gate |
 | 耳 | みみ | ear | a1.gate |

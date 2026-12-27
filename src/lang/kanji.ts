@@ -253,6 +253,7 @@ export const KANJI: readonly Kanji[] = [
   {
     char: '閂', act: 1, scene: 'a1.gate', tier: 'extra', meanings: ['bar of a gate'], readings: [kun('かんぬき')], strokes: 9,
     layout: 'in', parts: [p('門'), p('一')], story: { truth: 'history', text: 'A bar across the gate: locked.' },
+    note: 'A rare sign. Old stories have it, and hardly anybody else.',
   },
   {
     char: '閉', act: 1, scene: 'a1.gate', tier: 'extra', meanings: ['close', 'shut'], readings: [kun('し', 'める')], strokes: 11,
@@ -262,15 +263,17 @@ export const KANJI: readonly Kanji[] = [
   {
     char: '閃', act: 1, scene: 'a1.gate', tier: 'extra', meanings: ['flash'], readings: [kun('ひらめ', 'く')], strokes: 10,
     layout: 'in', parts: [p('門'), p('人')], story: { truth: 'history', text: 'Somebody in a gateway. There, and gone: a flash.' },
+    note: 'A rare sign with a lively word: a sudden idea does the same.',
   },
   {
     char: '閑', act: 1, scene: 'a1.gate', tier: 'extra', meanings: ['quiet', 'leisure'], readings: [on('かん')], strokes: 12,
     layout: 'in', parts: [p('門'), p('木')], story: { truth: 'playful', text: 'Think of a beam across the gate: no visitors today. Peace and quiet.' },
-    note: 'At first it only meant the beam. "Quiet" came later, from another word that sounded the same.',
+    note: 'At first it only meant the beam. "Quiet" came later, from another word that sounded the same. Today it lives inside longer words.',
   },
   {
     char: '閊', act: 1, scene: 'a1.gate', tier: 'extra', meanings: ['stuck'], readings: [kun('つか', 'える')], strokes: 11, madeInJapan: true,
     layout: 'in', parts: [p('門'), p('山')], story: { truth: 'history', text: 'A mountain in a gateway: stuck.' },
+    note: 'A rare sign, made in Japan. Mostly one writes the word by its sound alone.',
   },
 
   {

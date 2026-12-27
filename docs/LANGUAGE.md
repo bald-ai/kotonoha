@@ -217,7 +217,7 @@ Horizontal: shop signs, the control panel, the theatre, the pool.
 | `words.ts` | core vocabulary with the homes of picture and sound; `joinKanji`; `SPINE` |
 | `echo.ts` | 185 pool words; `echo(kana, stone, times)`, `echoAlmost` (words one sign away), `echoSpellable` (what a set of tiles can spell) |
 | `loanwords.ts` | 181 foreign words with origin and surprises; `drawn` = the pool the artists draw |
-| `names.ts` | 1,116 names in eight languages and a few others, rules for the rest, override; `toKatakana` `nameReadings` `coverWords` |
+| `names.ts` | about 1,950 names in eight languages and a few others, rules for the rest, override; `toKatakana` `nameReadings` `coverWords` |
 | `market.ts` | `marketSet(name, build)`, words hidden in signs (`hiddenIn`, `SIGN_WORDS`), `LAMP_IN_KANJI`, order slips |
 | `sentence.ts` `theatre.ts` `steles.ts` | the sentence engine and its two sets of tiles |
 | `ribbon.ts` | the garden ribbon: `cutRibbon` `ribbonSolved`, chickens, plums, the gate sign |

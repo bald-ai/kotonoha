@@ -45,7 +45,8 @@ Terka=テルカ Terezka=テレスカ Bára=バーラ Barča=バルチャ Bářa=
 Anička=アニチカ Áňa=アーニャ Maruška=マルシュカ Evička=エヴィチカ Majka=マイカ Maja=マヤ Mája=マーヤ Peťa=ペチャ Vendy=ヴェンディ Niki=ニキ Naty=ナティ Klárka=クラールカ Ála=アーラ Kika=キカ Eli=エリ
 Honza=ホンザ Kuba=クバ Tom=トム Ondra=オンドラ Vojta=ヴォイタ Pepa=ペパ Jirka=イルカ Míra=ミーラ Dan=ダン Kryša=クリシャ Matouš=マトウシュ
 Adrian=アドリアン Adriana=アドリアナ Albert=アルベルト Antonie=アントニエ Charlotta=シャルロッタ Eliáš=エリアーシュ Eliza=エリザ Gabriel=ガブリエル Hubert=フベルト Hugo=フゴ Ida=イダ Jesika=ジェシカ Jessika=ジェシカ Julián=ユリアーン Leonard=レオナルト
-Luky=ルキ Mariana=マリアナ Melánie=メラーニエ Nicol=ニコル Oskar=オスカル Otto=オットー Paula=パウラ Péťa=ペーチャ Roberta=ロベルタ Roland=ロラント Simon=シモン Valentin=ヴァレンティン Světlana=スヴィエトラナ Tobiáš=トビアーシュ Vincent=ヴィンツェント Vláďa=ヴラージャ`,
+Luky=ルキ Mariana=マリアナ Melánie=メラーニエ Nicol=ニコル Oskar=オスカル Otto=オットー Paula=パウラ Péťa=ペーチャ Roberta=ロベルタ Roland=ロラント Simon=シモン Valentin=ヴァレンティン Světlana=スヴィエトラナ Tobiáš=トビアーシュ Vincent=ヴィンツェント Vláďa=ヴラージャ
+Láďa=ラージャ Áďa=アージャ Aďa=アジャ Ctirad=ツチラト Ctibor=ツチボル Vratislav=ヴラチスラフ Rostislav=ロスチスラフ Marcel=マルツェル`,
   sk: `
 Zuzana=ズザナ Katarína=カタリーナ Kristína=クリスティーナ Lucia=ルツィア Natália=ナターリア Viktória=ヴィクトーリア Mária=マーリア Alexandra=アレクサンドラ
 Sofia=ソフィア Žofia=ジョフィア Adela=アデラ Júlia=ユーリア Ľubica=リュビツァ Ľudmila=リュドミラ Nadežda=ナジェジュダ Oľga=オリガ Renáta=レナータ Silvia=シルヴィア
@@ -84,7 +85,9 @@ Gerhard=ゲルハルト Gertrud=ゲルトルート Gisela=ギーゼラ Gottfried
 Ilse=イルゼ Inge=インゲ Ingeborg=インゲボルク Irmgard=イルムガルト Isolde=イゾルデ Jannik=ヤニク Joachim=ヨアヒム Jochen=ヨッヘン Jörg=イェルク Jutta=ユッタ Kai=カイ Karoline=カロリーネ Kathrin=カトリン Kerstin=ケルスティン Kilian=キリアン Konrad=コンラート Konstantin=コンスタンティン Kristin=クリスティン Kurt=クルト Lieselotte=リーゼロッテ
 Lothar=ロータル Ludwig=ルートヴィヒ Luis=ルイス Manfred=マンフレート Mareike=マライケ Margarete=マルガレーテ Margarethe=マルガレーテ Margit=マルギット Marianne=マリアンネ Marlene=マルレーネ Marlon=マーロン Mats=マッツ Mechthild=メヒティルト Natascha=ナターシャ Nico=ニコ Olaf=オーラフ Otto=オットー Rainer=ライナー Regina=レギーナ Reiner=ライナー
 Reinhard=ラインハルト Reinhold=ラインホルト Roland=ローラント Rosemarie=ローゼマリー Rüdiger=リューディガー Siegfried=ジークフリート Sigmund=ジークムント Stephan=シュテファン Svenja=スヴェーニャ Swantje=スヴァンチェ Theodor=テオドール Thorsten=トルステン Till=ティル Torsten=トルステン Ulrich=ウルリヒ Ulrike=ウルリーケ Volker=フォルカー Walter=ヴァルター Waltraud=ヴァルトラウト
-Werner=ヴェルナー Wiebke=ヴィープケ Wilhelm=ヴィルヘルム Winfried=ヴィンフリート Yannick=ヤニック Zacharias=ツァハリアス`,
+Werner=ヴェルナー Wiebke=ヴィープケ Wilhelm=ヴィルヘルム Winfried=ヴィンフリート Yannick=ヤニック Zacharias=ツァハリアス
+Friederike=フリーデリケ Christoph=クリストフ Juergen=ユルゲン Joerg=イェルク Guenther=ギュンター Jule=ユーレ Steffi=シュテフィ Susi=ズージ Micha=ミヒャ Louisa=ルイーザ Isabell=イザベル Beate=ベアーテ Eike=アイケ Fiete=フィーテ Ole=オーレ Flo=フロー Carsten=カルステン
+Heiko=ハイコ Heiner=ハイナー Meike=マイケ Marlies=マルリース Liesel=リーゼル Lutz=ルッツ Josefine=ヨゼフィーネ Achim=アヒム Erwin=エルヴィン Wilfried=ヴィルフリート Wolf=ヴォルフ Wilma=ヴィルマ Sina=ジーナ Xaver=クサヴァー Jasper=ヤスパー Marcel=マルセル Oliver=オリヴァー`,
   en: `
 Emma=エマ Olivia=オリヴィア Ava=エイヴァ Isabella=イザベラ Sophia=ソフィア Charlotte=シャーロット Mia=ミア Amelia=アメリア Harper=ハーパー Evelyn=イヴリン Abigail=アビゲイル
 Emily=エミリー Elizabeth=エリザベス Ella=エラ Grace=グレース Chloe=クロエ Victoria=ヴィクトリア Lily=リリー Hannah=ハンナ Zoe=ゾーイ Lucy=ルーシー Alice=アリス Ruby=ルビー
@@ -118,7 +121,8 @@ Miranda=ミランダ Mitchell=ミッチェル Mollie=モリー Muriel=ミュリ�
 Quentin=クエンティン Quincy=クインシー Quinn=クイン Ralph=ラルフ Ray=レイ Raymond=レイモンド Reginald=レジナルド Reuben=ルーベン Rhonda=ロンダ Rhys=リース Riley=ライリー Rita=リタ Rob=ロブ Roberta=ロバータ Robin=ロビン Rodney=ロドニー Roger=ロジャー Rory=ローリー Ross=ロス Rowan=ローワン Roxanne=ロクサーヌ Rupert=ルパート Russell=ラッセル
 Sabrina=サブリナ Sadie=セイディー Saoirse=シアーシャ Savannah=サヴァンナ Sean=ショーン Seth=セス Shane=シェーン Shannon=シャノン Shaun=ショーン Shawn=ショーン Sheila=シーラ Shirley=シャーリー Sienna=シエナ Sierra=シエラ Siobhan=シボーン Skye=スカイ Sonia=ソニア Spencer=スペンサー Stacey=ステイシー Stacy=ステイシー Stanley=スタンリー Steve=スティーヴ
 Stewart=スチュワート Stuart=スチュアート Summer=サマー Suzie=スージー Sydney=シドニー Sylvia=シルヴィア Tabitha=タビサ Tammy=タミー Tara=タラ Ted=テッド Teddy=テディ Terence=テレンス Terrence=テレンス Terry=テリー Tess=テス Tessa=テッサ Theodore=セオドア Timothy=ティモシー Todd=トッド Tony=トニー Travis=トラヴィス Trevor=トレヴァー Trisha=トリシャ
-Tristan=トリスタン Tyler=タイラー Vera=ヴェラ Vicky=ヴィッキー Victor=ヴィクター Vincent=ヴィンセント Vivienne=ヴィヴィアン Walter=ウォルター Warren=ウォーレン Wayne=ウェイン Wesley=ウェズリー Whitney=ホイットニー Willa=ウィラ Wren=レン Wyatt=ワイアット Xavier=ゼイヴィア Yolanda=ヨランダ Yvette=イヴェット Zachary=ザカリー Zack=ザック Zara=ザラ Zelda=ゼルダ`,
+Tristan=トリスタン Tyler=タイラー Vera=ヴェラ Vicky=ヴィッキー Victor=ヴィクター Vincent=ヴィンセント Vivienne=ヴィヴィアン Walter=ウォルター Warren=ウォーレン Wayne=ウェイン Wesley=ウェズリー Whitney=ホイットニー Willa=ウィラ Wren=レン Wyatt=ワイアット Xavier=ゼイヴィア Yolanda=ヨランダ Yvette=イヴェット Zachary=ザカリー Zack=ザック Zara=ザラ Zelda=ゼルダ
+Doug=ダグ Zach=ザック Chelsea=チェルシー Amber=アンバー June=ジューン Joyce=ジョイス Chase=チェイス Morgan=モーガン Taylor=テイラー Skylar=スカイラー Callum=カラム Lewis=ルイス Eugene=ユージーン Cat=キャット Jo=ジョー Lou=ルー Gus=ガス Joey=ジョーイ Ty=タイ`,
   fr: `
 Marie=マリー Camille=カミーユ Léa=レア Manon=マノン Chloé=クロエ Emma=エマ Inès=イネス Sarah=サラ Louise=ルイーズ Jade=ジャド Juliette=ジュリエット Alice=アリス Lina=リナ
 Zoé=ゾエ Julie=ジュリー Lucie=リュシー Pauline=ポーリーヌ Margaux=マルゴー Margot=マルゴ Marion=マリオン Mathilde=マティルド Claire=クレール Charlotte=シャルロット Élise=エリーズ Elise=エリーズ
@@ -165,7 +169,9 @@ Khánh=カイン Khoa=コア Kiên=キエン Kiều=キエウ Lâm=ラム Lệ=�
 Sen=セン Sương=スオン Tài=タイ Tâm=タム Tân=タン Thái=タイ Thắng=タン Thành=タイン Thi=ティ Thị=ティ Thiên=ティエン Thịnh=ティン Thoa=トア Thơ=トー Thư=トゥー Thuận=トゥアン Thương=トゥオン Thủy=トゥイ Thúy=トゥイ Tiên=ティエン Tiến=ティエン Tín=ティン Toàn=トアン Trà=チャー Trâm=チャム Trân=チャン Trí=チー Trinh=チン Trúc=チュック Trung=チュン Tú=トゥー Tường=トゥオン
 Ái=アイ Cúc=クック Đại=ダイ Đào=ダオ Điệp=ディエップ Diệp=ジエップ Đình=ディン Đoan=ドアン Đông=ドン Giao=ザオ Hội=ホイ Huệ=フエ Huỳnh=フイン Khang=カン Khôi=コイ Khuê=クエ Lộc=ロック Luân=ルアン Lương=ルオン Mạnh=マイン Mơ=モー Mộng=モン Nhàn=ニャン Nhân=ニャン Nương=ヌオン
 Phát=ファット Phú=フー Phước=フオック Quốc=クオック Quý=クイ Quyền=クエン Sáng=サン Sang=サン Thắm=タム Thiện=ティエン Thơm=トム Thông=トン Thục=トゥック Triệu=チエウ Trọng=チョン Trường=チュオン Tùng=トゥン Tuyền=トゥエン Văn=ヴァン Vĩnh=ヴィン Vương=ヴオン Xuyến=スエン
-Uyên=ウエン Vi=ヴィー Việt=ヴィエット Vinh=ヴィン Vũ=ヴー Xuân=スアン Ý=イー Freya=フレイヤ Søren=セーレン Bjørn=ビョルン Jørgen=ヨルゲン`,
+Uyên=ウエン Vi=ヴィー Việt=ヴィエット Vinh=ヴィン Vũ=ヴー Xuân=スアン Ý=イー Freya=フレイヤ Søren=セーレン Bjørn=ビョルン Jørgen=ヨルゲン
+Kenji=ケンジ Koji=コウジ Eiji=エイジ Yuji=ユウジ Joji=ジョージ Jun=ジュン Junko=ジュンコ Jiro=ジロウ Ichiro=イチロウ Chika=チカ Chie=チエ Chihiro=チヒロ Michiko=ミチコ Kachi=カチ Tsubasa=ツバサ Natsuki=ナツキ Mitsuki=ミツキ Tetsuya=テツヤ Atsushi=アツシ Yoko=ヨウコ Kyoko=キョウコ Ryo=リョウ Sho=ショウ Yuto=ユウト
+Xiao=シャオ Li=リー Mohammed=モハメド Mohamed=モハメド Muhammad=ムハンマド Ahmed=アフメド`,
 };
 
 const lower = (s: string): string => s.normalize('NFC').toLocaleLowerCase('cs');
