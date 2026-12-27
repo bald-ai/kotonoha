@@ -35,11 +35,11 @@ export function smallFox(ctx: SceneCtx, strokes: readonly (readonly number[])[],
   const kit = ctx.actor(new Fox(), at, turn).letter(t); underLamp(kit.body.mesh.material as RawShaderMaterial); kit.scale = KIT; kit.nav = null; kit.ink = 1; kit.visible = false; return { page, kit };
 }
 
-/** Snow lies on it: both ears, and the crown. Joint, place on the fox (chars/fox.ts), half axes. */
-const SNOW: readonly (readonly ['earL' | 'earR' | 'head', V3, readonly (readonly [at: V3, r: V3])[]])[] = [
-  ['earL', [0.0975, 0.520, 0.1095], [[[0, 0.006, 0], [0.026, 0.017, 0.022]], [[-0.017, -0.022, 0.004], [0.018, 0.013, 0.017]], [[0.010, -0.014, 0.002], [0.017, 0.014, 0.018]]]],
-  ['earR', [-0.0975, 0.520, 0.1095], [[[0.002, 0.002, 0], [0.024, 0.014, 0.022]], [[0.018, -0.020, 0.004], [0.021, 0.014, 0.018]]]],
-  ['head', [0.004, 0.408, 0.090], [[[0, 0.004, 0], [0.043, 0.017, 0.030]], [[0.026, 0, 0.008], [0.022, 0.012, 0.020]], [[-0.028, -0.001, 0.004], [0.020, 0.011, 0.020]]]],
+/** Snow lies on it: a cap on either ear, a pillow between them. Joint, place on the fox (chars/fox.ts), the outline of the cap (radius, height), how it leans, how flat it is. */
+const SNOW: readonly { on: 'earL' | 'earR' | 'head'; at: V3; cap: readonly (readonly [number, number])[]; lean: number; flat: number; lump?: readonly [at: V3, r: V3] }[] = [
+  { on: 'earL', at: [0.0975, 0.508, 0.113], cap: [[0, 0.043], [0.009, 0.041], [0.018, 0.031], [0.024, 0.015], [0.027, 0.001], [0.023, -0.010], [0.012, -0.012], [0, -0.008]], lean: -0.20, flat: 0.92, lump: [[-0.020, -0.016, 0.003], [0.013, 0.010, 0.013]] },
+  { on: 'earR', at: [-0.0975, 0.511, 0.113], cap: [[0, 0.040], [0.012, 0.037], [0.021, 0.026], [0.025, 0.011], [0.024, -0.001], [0.017, -0.008], [0, -0.007]], lean: 0.26, flat: 0.92 },
+  { on: 'head', at: [0.002, 0.405, 0.114], cap: [[0, 0.031], [0.018, 0.028], [0.034, 0.019], [0.045, 0.006], [0.044, -0.004], [0.034, -0.010], [0, -0.008]], lean: -0.05, flat: 0.72, lump: [[0.030, 0.001, 0.012], [0.017, 0.011, 0.014]] },
 ];
 
 export class Mail {
@@ -48,14 +48,14 @@ export class Mail {
     const { page, kit } = smallFox(ctx, strokes, SITS, -0.34); this.page = page; this.kit = kit; this.lies = read; kit.visible = true; kit.cutNow = true;
     if (read) { kit.place(RESTS, 0.5); kit.settle('sleep'); return; }
     kit.settle('sit'); const mat = ctx.own(worldMaterial({ uniforms: { uCandle: candle }, head: ROOM_HEAD, frag: ROOM }));
-    SNOW.forEach(([, , lumps], i) => { const g = ctx.geo(151 + i), id = g.newId(); for (const [o, r] of lumps) g.ico(1, 2, { color: '#eef4ff', kind: 'snow', word: CH_ALWAYS, line: 'thin', id }).scale(r[0] * KIT, r[1] * KIT, r[2] * KIT).move(o[0] * KIT, o[1] * KIT, o[2] * KIT); this.snow.push(ctx.prop(g, { material: mat, shadow: false })); });
+    SNOW.forEach((q, i) => { const g = ctx.geo(151 + i), id = g.newId(), on = { color: '#cfe3ff', kind: 'snow', word: CH_ALWAYS, line: 'thin', id } as const; g.lathe(q.cap.map(([x, y]) => [x * KIT, y * KIT] as const).reverse(), { sides: 10, ...on }).scale(1, 1, q.flat).rotZ(q.lean); if (q.lump) g.ico(1, 2, on).scale(q.lump[1][0] * KIT, q.lump[1][1] * KIT, q.lump[1][2] * KIT).move(q.lump[0][0] * KIT, q.lump[0][1] * KIT, q.lump[0][2] * KIT); this.snow.push(ctx.prop(g, { material: mat, shadow: false })); });
     ctx.onUpdate((dt) => this.update(dt)); this.update(0);
   }
   /** Where a hand finds it. */
   get at(): { x: number; y: number; z: number } { const p = this.kit.pos; this.v.set(p.x, p.y + (this.lies ? 0.45 : 1.15), p.z); return this.v; }
   get asleep(): boolean { return this.lies; }
   private update(dt: number): void {
-    const { kit } = this; for (let i = 0; i < this.snow.length; i++) { const m = this.snow[i]; if (!m.visible || this.fell) continue; const [j, at] = SNOW[i]; kit.body.point(j, at, m.position); m.rotation.y = kit.yaw; }
+    const { kit } = this; for (let i = 0; i < this.snow.length; i++) { const m = this.snow[i]; if (!m.visible || this.fell) continue; const q = SNOW[i]; kit.body.point(q.on, q.at, m.position); m.rotation.y = kit.yaw; }
     if (this.lies || this.busy || (this.next -= dt) > 0) return; this.away = !this.away; this.next = this.away ? 6.5 + (this.ctx.time % 3) : 2.6; // at her, for a moment; and then it is very interested in something else
     if (this.away) { const k = this.ctx.time % 2 < 1; kit.lookAt(k ? [-9, 5, -20] : [4.4, 1.0, 0.6]); if (k) void kit.play('listen'); } else kit.lookAt([0, 6, 20]);
   }
