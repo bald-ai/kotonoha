@@ -42,6 +42,10 @@ No call ever throws or needs a check first; without sound they do nothing. Hidde
 - The same sound again and again moves into the background by itself (−2 dB when it comes every two seconds, −10 when it comes twice a second, −20 after minutes). The same sound at changing `pitch` is a tune and stays.
 - A sound that is used for the first time has to be made first. The list `src/audio/needs.ts` says what each place uses, and the engine makes one take of each while the place is built. After adding sounds: `node tools/audio-hear.mjs a2s2 && node tools/audio-needs.mjs`. A word that is sung by everybody (`tune(…, 'all')`): `audio.learn(word, 'all')` some seconds before.
 - `scene()`, `layers()` and `mood()` said in the same breath belong together; a mood named in `start()` is kept.
+- One reward at a time, the engine sees to it: a small cue that is asked for while a greater one has only just begun is not played (`found` `fox` < `word` `tegami` `secret` < `colour` `solved` < the great moments; a great one is "just beginning" for 70 % of the time for which the music steps back). A `word` still counts as a word. After two signs have joined (`sfx 'fuse'`) the reward waits until the wood has closed. So ask for what happens, not for what might be too much.
+- `ink.fuse()` plays `sfx 'fuse'` itself, so that the wood closes exactly when the parts touch. Don't play it beside it.
+- `hush(0)` silences the loops, too: a cricket in a silence is an effect (`sfx 'cricket'`), not a loop.
+- `pebbles` is a hundred stones that race over the sand and write a sign, 5 s. One stone that hops is `pebble`, a handful that trickles down is `gravel`.
 
 | place (`scene`) | moods | layers |
 |---|---|---|
@@ -1241,7 +1245,7 @@ The 20 late sounds of III-4 were the notes of signs at their first use. Cured af
 
 ## How soon the same music comes again
 
-`tools/audio-repeat.mjs --md`: twenty minutes of the conductor for every place, 25 December 2026, commit 3efed1a6. A "tune" is a section of the score, 8 to 19 bars. In the white world, where she thinks longest, the first line that comes again does so after the number of seconds in the sixth column.
+`tools/audio-repeat.mjs --md`: twenty minutes of the conductor for every place, 25 December 2026, commit 3efed1a6; II-2, III-4, II-D, III-D, III-C, II-E and IV-D (12 minutes each) again on 28 December, after they got more tunes. A "tune" is a section of the score, 8 to 19 bars. In the white world, where she thinks longest, the first line that comes again does so after the number of seconds in the sixth column.
 
 | place | music | state | different tunes | seconds of them | first time again after | soonest later | on average | in the same dress, on average |
 |---|---|---|---|---|---|---|---|---|
@@ -1260,8 +1264,8 @@ The 20 late sounds of III-4 were the notes of signs at their first use. Cured af
 | I-5 | gate | colour | 5 | 163 | 130 | 130 | 156 | 356 |
 | II-1, II-F | ferry | white | 6 | 154 | 127 | 127 | 152 | 152 |
 | II-1, II-F | ferry | colour | 5 | 106 | 106 | 84 | 106 | 302 |
-| II-2 | pools | white | 6 | 199 | 166 | 155 | 200 | 200 |
-| II-2 | pools | colour | 4 | 101 | 101 | 75 | 101 | 230 |
+| II-2 | pools | white | 6 | 199 | 155 | 155 | 191 | 191 |
+| II-2 | pools | colour | 6 | 151 | 151 | 126 | 150 | 274 |
 | II-3 | theatre | white | 5 | 117 | 117 | 91 | 116 | 116 |
 | II-3 | theatre | colour | 5 | 93 | 56 | 56 | 91 | 246 |
 | II-4 | garden | white | 5 | 127 | 127 | 97 | 126 | 126 |
@@ -1273,8 +1277,8 @@ The 20 late sounds of III-4 were the notes of signs at their first use. Cured af
 | III-2 | shops | white | 6 | 167 | 141 | 132 | 165 | 165 |
 | III-2 | shops | colour | 4 | 83 | 63 | 60 | 83 | 284 |
 | III-3 | robot | after the heart | 3 | 76 | 76 | 76 | 76 | 244 |
-| III-4 | market | white | 5 | 108 | 82 | 82 | 109 | 109 |
-| III-4 | market | colour | 6 | 139 | 116 | 114 | 138 | 306 |
+| III-4 | market | white | 5 | 108 | 82 | 82 | 108 | 108 |
+| III-4 | market | colour | 8 | 193 | 170 | 141 | 191 | 266 |
 | IV-1 | seasons | white | 6 | 180 | 150 | 149 | 179 | 179 |
 | IV-1 | seasons | one season | 3 | 70 | 70 | 47 | 70 | 238 |
 | IV-1 | seasons | all four | 3 | 70 | 70 | 47 | 70 | 238 |
@@ -1283,15 +1287,15 @@ The 20 late sounds of III-4 were the notes of signs at their first use. Cured af
 | IV-3 | elders | three who do not listen | 4 | 110 | 110 | 83 | 110 | 110 |
 | IV-3 | elders | two who do | 4 | 110 | 83 | 83 | 110 | 267 |
 | IV-3 | elders | all together | 4 | 111 | 111 | 82 | 111 | 281 |
-| II-D | bamboo | white | 5 | 110 | 87 | 85 | 109 | 109 |
-| II-D | bamboo | colour | 4 | 70 | 70 | 51 | 69 | 235 |
-| III-D | nighttrain | white | 6 | 131 | 111 | 104 | 130 | 130 |
-| III-D | nighttrain | the station | 4 | 66 | 50 | 48 | 66 | 259 |
-| III-D | nighttrain | the ride | 4 | 66 | 50 | 48 | 66 | 259 |
-| III-C | lostfound | the waltz | 3 | 58 | 58 | 58 | 58 | 193 |
-| II-E | weather | the storm | 2 | 41 | 41 | 41 | 41 | 41 |
-| II-E | weather | the sun | 2 | 40 | 40 | 20 | 40 | 157 |
-| IV-D | teahouse | ます | 2 | 44 | 44 | 44 | 44 | 44 |
+| II-D | bamboo | white | 5 | 110 | 87 | 85 | 108 | 108 |
+| II-D | bamboo | colour | 5 | 87 | 87 | 68 | 86 | 152 |
+| III-D | nighttrain | white | 6 | 131 | 111 | 104 | 127 | 127 |
+| III-D | nighttrain | the station | 5 | 82 | 66 | 64 | 82 | 182 |
+| III-D | nighttrain | the ride | 5 | 82 | 66 | 64 | 82 | 182 |
+| III-C | lostfound | the waltz | 4 | 83 | 83 | 58 | 84 | 211 |
+| II-E | weather | the storm | 3 | 62 | 62 | 62 | 62 | 176 |
+| II-E | weather | the sun | 3 | 62 | 62 | 62 | 62 | 133 |
+| IV-D | teahouse | ます | 3 | 66 | 66 | 66 | 66 | 210 |
 | IV-4 | letter | the letter theme | 4 | 180 | 149 | 69 | 170 | 170 |
 | IV-4 | credits | credits | 2 | 90 | 90 | 90 | 90 | 90 |
 | IV-4 | home | the quiet room | 3 | 146 | 117 | 86 | 152 | 152 |

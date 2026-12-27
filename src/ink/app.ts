@@ -12,7 +12,7 @@ import { rgb } from '../kit/geo';
 import type { Col, V3 } from '../kit/geo';
 import { InkAtlas, InkGlyphs } from './atlas.ts';
 import type { GlyphPlace } from './atlas.ts';
-import { Fusion } from './fuse.ts';
+import { Fusion, FuseMotion } from './fuse.ts';
 import type { FuseSeat } from './fuse.ts';
 import { InkGpu } from './gpu.ts';
 import { InkPainter } from './painter.ts';
@@ -160,7 +160,8 @@ export class Ink {
     this.fusions.push(f);
     const quiet = () => { const i = this.fusions.indexOf(f); if (i >= 0) this.fusions.splice(i, 1); };
     ctx.own({ dispose: () => { quiet(); f.dispose(); } });
-    await f.play(o.parts, o.result, { seats: o.seats, speed: o.speed, contact: () => { audio.sfx('fuse'); o.contact?.(); } });
+    audio.sfx('fuse', { delay: Math.max(0, FuseMotion.CONTACT / (o.speed ?? 1) - 0.42) }); // two notes lean together, and the wood closes after 0.42 s: exactly when the parts touch
+    await f.play(o.parts, o.result, { seats: o.seats, speed: o.speed, contact: o.contact });
     off(); quiet(); f.flush();
     return { remove() { g.mesh.removeFromParent(); }, opacity(v) { g.setOpacity(0, v); } };
   }

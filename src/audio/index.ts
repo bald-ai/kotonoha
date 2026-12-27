@@ -251,7 +251,7 @@ class Engine {
     };
     if (this.pieces.has(k)) go(); else { this.late.set(k, go); this.asked.delete(k); this.prepare(k, true); }
   }
-  private great = { rank: 0, until: -9 }; private since = -9; private told = { name: '', at: -9 }; private plan: Cue[] = [];
+  private joined = -9; private great = { rank: 0, until: -9 }; private since = -9; private told = { name: '', at: -9 }; private plan: Cue[] = [];
   /** by = whose players (else those of the place); delay = seconds from now, for a quiet moment that must not come late: ask early. cue(null): the piece that is playing fades away. */
   cue(name: Cue | null, o: { by?: 'stone' | 'river' | 'lantern' | 'summit' | 'home'; delay?: number } = {}): void {
     if (!name) { const g = this.playing, now = this.ctx?.currentTime ?? 0; for (const k of [...this.late.keys()]) if (k.startsWith('cue/')) this.late.delete(k); this.told.name = ''; this.great.until = -9; if (g) { this.to(g.gain, 0, 0.35); this.playing = undefined; const p = this.duck.gain; p.cancelScheduledValues(now); p.setTargetAtTime(1, now, 0.8); } return; }
@@ -260,9 +260,11 @@ class Engine {
     const now = this.ctx?.currentTime ?? 0; if (name === this.told.name && now - this.told.at < (name === 'word' ? 0.4 : 1.5)) return; this.told = { name, at: now }; // three finds in the same moment are one find
     if (name === 'word') this.step = Math.max(this.count, this.step + 1); const step = name === 'word' ? this.share(this.step) : 0; // (whether the place counts its word before the sound or after it)
     const i = this.plan.indexOf(name); if (i >= 0) for (const q of this.plan.slice(i + 1, i + 3)) this.order(q, this.want.scene ?? 'title');
-    const r = rank(name); if (now < this.great.until && (r < this.great.rank || (r === 2 && this.great.rank === 2))) return; this.great = { rank: r, until: now + (o.delay ?? 0) + fresh(name) };
+    const r = rank(name); if (now < this.great.until && (r < this.great.rank || (r === 2 && this.great.rank === 2))) return;
+    // two signs have just joined: first the wood closes and the bowl agrees, then comes the reward
+    const wait = Math.max(o.delay ?? 0, r < 3 && now - this.joined < 1.05 ? this.joined + 1.05 - now : 0); this.great = { rank: r, until: now + wait + fresh(name) };
     const alone = (!this.want.scene || (this.want.scene === 'robot' && !this.want.layers)) && ['found', 'word', 'secret', 'fox'].includes(name); // a small reward in a place without music is not a fanfare
-    this.perform(o.by ? `cue/${name}/${o.by}/0` : this.keyOf(name, this.want.scene ?? 'title', step), { gain: alone ? 0.6 : 1, delay: o.delay, room: 0.34, patience: 2.5, music: true, solo: name !== 'found' && name !== 'fox', then: (b, at) => { const [lv, sec] = DUCK[name], p = this.duck.gain; p.cancelScheduledValues(at); p.setTargetAtTime(lv, at, 0.06); p.setTargetAtTime(1, at + Math.min(sec, Math.max(0.6, b.duration - 1.6)), 0.6); } });
+    this.perform(o.by ? `cue/${name}/${o.by}/0` : this.keyOf(name, this.want.scene ?? 'title', step), { gain: alone ? 0.6 : 1, delay: wait, room: 0.34, patience: 2.5, music: true, solo: name !== 'found' && name !== 'fox', then: (b, at) => { const [lv, sec] = DUCK[name], p = this.duck.gain; p.cancelScheduledValues(at); p.setTargetAtTime(lv, at, 0.06); p.setTargetAtTime(1, at + Math.min(sec, Math.max(0.6, b.duration - 1.6)), 0.6); } });
   }
   beat(kana: string, gain = 1, pan = 0, delay = 0): void { if (kana) this.perform(`beat/${flat(kana)}/${this.here()}`, { gain, pan, delay, room: 0.3, patience: 0.25 + delay, music: false }); }
   tune(text: string, how: 'box' | 'all' = 'box'): void { this.perform(`tune/${text}/${this.here()}/${how}`, { room: 0.36, patience: 3, music: true, solo: true, then: (b, at) => { const p = this.duck.gain; p.cancelScheduledValues(at); p.setTargetAtTime(how === 'all' ? 0 : 0.2, at, 0.1); p.setTargetAtTime(1, at + b.duration - 1.5, 0.8); } }); }
@@ -297,7 +299,7 @@ class Engine {
   }
   sfx(name: Sfx, o: SfxOpts = {}): void {
     const c = this.ctx; if (!c || this.hidden || (this.deaf && this.guest !== 'title') || this.set.sfx <= 0) return; const k = name === 'step' || name === 'land' ? `${name}:${o.on ?? 'paper'}` : name === 'say' ? `say:${o.who ?? 'stone'}` : name === 'touch' ? `touch:${o.of ?? 'paper'}` : name === 'answer' ? `answer:${o.why ?? 'no'}` : name, m = SOUNDS[k]; if (!m) return;
-    const s = this.shelfOf(k), now = c.currentTime; if (now - s.at < m.gap / 1000 && !o.delay) return; const tired = o.band ? 1 : this.tired(k, s, now, o.pitch ?? 0); s.at = now; s.used = now;
+    const s = this.shelfOf(k), now = c.currentTime; if (now - s.at < m.gap / 1000 && !o.delay) return; const tired = o.band ? 1 : this.tired(k, s, now, o.pitch ?? 0); s.at = now; s.used = now; if (name === 'fuse') this.joined = now + (o.delay ?? 0);
     const go = (): void => {
       const at = now + (o.delay ?? 0); if (c.currentTime > at + 0.2) return; const have: number[] = []; s.a.forEach((b, i) => { if (b && i !== s.last) have.push(i); }); const i = o.take !== undefined && s.a[o.take] ? o.take : have.length ? have[Math.floor(Math.random() * have.length)] : s.last, b = s.a[i]; if (!b) return; s.last = i;
       const src = c.createBufferSource(), g = c.createGain(), r = c.createGain(), p = c.createStereoPanner(); src.buffer = b; src.playbackRate.value = 2 ** (((o.pitch ?? 0) + (Math.random() * 2 - 1) * m.vary) / 12); g.gain.value = (o.gain ?? 1) * (0.9 + Math.random() * 0.16) * tired; r.gain.value = m.send; p.pan.value = Math.max(-1, Math.min(1, o.pan ?? 0)) * 0.8;

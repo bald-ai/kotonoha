@@ -282,7 +282,7 @@ export class Game implements GamePort {
     this.bag.add(char, this.placeId(c));
     // What two known signs make is plain to see: joining confirms it, unless a tag here still asks for it.
     if (fresh && !this.stage?.asksFor(char)) { for (const w of this.lex.confirm([char], situation)) this.ui.wordConfirmed(w); }
-    audio.sfx('fuse');
+    audio.sfx('fuse', { delay: 0.55 }); // the wood closes when the two leaves touch in the hand (ui/hand.ts: 0.45 s until they move, 0.52 s until they meet)
     const asked = this.stage?.joined(char, parts) ?? false;
     if (!asked && fresh) { audio.cue('secret'); void this.extra?.(char, c); void this.tell('fuse.extra'); }
     this.stage?.progress(); this.checkpoint();
