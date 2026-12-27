@@ -89,14 +89,6 @@ wait 7
 fox
 wait 7
 fox
-wait 7
-fox
-wait 7
-fox
-wait 7
-fox
-wait 7
-fox
 until wishes               # everybody has sung, and she has seen the picture for the wall once more
 wait 2
 use on

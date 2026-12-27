@@ -56,7 +56,6 @@ d4.wish | Somebody at the table has a wish. It is only two pictures long.
 d4.w.cat | That one was easy. The cat had already begun.
 d4.w.kachi | The plate was full a moment ago.
 d4.w.chika | One can hear very clearly what Chika is not saying.
-d4.w.night | He would like to sleep afterwards.
 d4.w.kettle | Nobody saw how the shutters opened. So it may well have been the kettle.
 d4.wishes | That was the whole table. They are starting again from the beginning.
 nud.till | Pull at the wheels. Then turn the crank.
@@ -84,6 +83,6 @@ pic.d4song.a | Nobody remembers who started it.
 | 5 | のみます, then のみましょう | tea for one; a second cup, and nobody | `d4.cup` `d4.two` |
 | 6 | 来ます, then 来ました | somebody very far away; nobody; a cup clinks | `d4.far` `d4.here` |
 | 7 | 休みました, のみましょう (not のみました) | everybody wakes; fifteen cups | `d4.rest` `d4.gone` |
-| 8 | sentences with が | the table is an instrument, and eleven of them have a wish | `d4.wish` `d4.wishes` |
+| 8 | sentences with が | the table is an instrument, and seven of them have a wish | `d4.wish` `d4.wishes` |
 
-Wishes, in this order: 石が たたきます · 子が おどります · モカが のみます · ねこが 休みます · がまが わらいます · かちが たべました · チカは 言いません · 日が 見ます · 月は のみません · やかんが 開けました · みんなで うたいましょう. All of them come out of `flag()` in `src/lang/till.ts`.
+Wishes, in this order: 石が たたきます · 子が おどります · ねこが 休みます · かちが たべました · チカは 言いません · やかんが 開けました · みんなで うたいましょう. All of them come out of `flag()` in `src/lang/till.ts`.

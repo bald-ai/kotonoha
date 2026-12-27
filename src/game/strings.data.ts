@@ -957,7 +957,6 @@ export const STRINGS = {
   "d4.w.cat": "That one was easy. The cat had already begun.",
   "d4.w.kachi": "The plate was full a moment ago.",
   "d4.w.chika": "One can hear very clearly what Chika is not saying.",
-  "d4.w.night": "He would like to sleep afterwards.",
   "d4.w.kettle": "Nobody saw how the shutters opened. So it may well have been the kettle.",
   "d4.wishes": "That was the whole table. They are starting again from the beginning.",
   "nud.till": "Pull at the wheels. Then turn the crank.",

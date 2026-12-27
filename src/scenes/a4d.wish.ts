@@ -21,8 +21,8 @@ export interface Wish { readonly who: string; readonly verb: VerbId; readonly ta
 /** In this order: first the beat, then what moves, then the soft ones; then the tails, one after another. */
 /* prettier-ignore */
 export const WISHES: readonly Wish[] = [
-  { who: 'guard', verb: 'tataki', tail: 'ます' }, { who: 'child', verb: 'odori', tail: 'ます' }, { who: 'moka', verb: 'nomi', tail: 'ます' }, { who: 'cat', verb: 'yasumi', tail: 'ます' }, { who: 'gama', verb: 'warai', tail: 'ます' },
-  { who: 'kachi', verb: 'tabe', tail: 'ました' }, { who: 'chika', verb: 'ii', tail: 'ません' }, { who: 'day', verb: 'mi', tail: 'ます' }, { who: 'night', verb: 'nomi', tail: 'ません' }, { who: 'kettle', verb: 'ake', tail: 'ました' },
+  { who: 'guard', verb: 'tataki', tail: 'ます' }, { who: 'child', verb: 'odori', tail: 'ます' }, { who: 'cat', verb: 'yasumi', tail: 'ます' },
+  { who: 'kachi', verb: 'tabe', tail: 'ました' }, { who: 'chika', verb: 'ii', tail: 'ません' }, { who: 'kettle', verb: 'ake', tail: 'ました' },
   { who: 'all', verb: 'utai', tail: 'ましょう', by: 'karel' }, // he is the only one who can see them all
 ];
 /** Which picture stands for a verb of the toy. */
@@ -53,7 +53,8 @@ export class Wishes {
   private raise(): void {
     const w = WISHES[this.done]; if (!w) return; const by = w.by ?? w.who, s = this.guests.list.find((x) => x.id === by), a = this.at; this.now = w; this.s = by === 'karel' ? 1.45 : 0.88;
     if (s) { a[0] = s.at[0] - 0.05; a[1] = s.at[1] + (TALL[by] ?? 1.2) + 0.52; a[2] = s.at[2]; if (by === 'karel') { a[1] += 0.9; a[2] += 0.6; } } else { a[0] = this.kettle.pos.x - 0.05; a[1] = this.kettle.pos.y + 1.55; a[2] = this.kettle.pos.z; }
-    if (by !== 'karel') { const E = SHOTS.wall.eye!, z = Math.max(1.1, a[2] + 0.1), k = (E[2] - z) / (E[2] - a[2]); a[0] = E[0] + (a[0] - E[0]) * k; a[1] = E[1] + (a[1] - E[1]) * k; a[2] = z; } // in front of the parasol, and for the eye still over his head
+    if (by === 'guard') a[1] += 0.42; // his eyes are the joke
+    if (by !== 'karel') { const E = SHOTS.wall.eye!, z = Math.max(by === 'guard' ? 1.5 : 1.1, a[2] + 0.1), k = (E[2] - z) / (E[2] - a[2]); a[0] = E[0] + (a[0] - E[0]) * k; a[1] = E[1] + (a[1] - E[1]) * k; a[2] = z; } // in front of the parasol, and for the eye still over his head
     this.signs.setChar(0, icon(PIC[w.verb])); this.signs.setChar(1, tailIcon(w.tail)); this.wob = 0.6; audio.sfx('page', { gain: 0.5, pan: Math.max(-0.7, Math.min(0.7, a[0] / 6)) }); this.raised(w);
   }
   /** On every beat of the band it nods a little. */ beat(): void { if (this.up > 0.5) this.wob = Math.max(this.wob, 0.22); }

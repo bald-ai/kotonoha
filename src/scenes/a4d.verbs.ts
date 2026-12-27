@@ -109,7 +109,7 @@ export class Verbs {
       else if (h === 'done') p.y = -40;
       else if (h === 'now' || h === 'both') { const pair = h === 'both' ? i - (i % 2) : i, u = ((this.clock + 0.4 + (pair * slow) / STONES.n) % slow) / slow; this.drop(pair, u, p); p.a += dt * (h === 'both' ? 0.5 : 1.1 + (i % 4) * 0.3); p.b += dt * (h === 'both' ? 0.2 : 0.7); if (h === 'both') { const w = this.clock * 1.1 + pair, r = i % 2 ? 0.46 : -0.46; p.x += Math.cos(w) * r; p.z += Math.sin(w) * r; } if (was > -8.6 && p.y <= -8.6) this.splash(p.x, p.z, size); }
       else { // held: a long flat curve, and a few that found no place in it
-        const k = ease.soft(clamp((t - (i % 5) * 0.05) / 0.85, 0, 1)); if (step) stair((i + 0.5) / STONES.steps, o3); else { o3[0] = 6.4 + ((i * 0.77) % 1) * 5; o3[1] = 1.4 + ((i * 0.43) % 1) * 3.6; o3[2] = -1.6 - ((i * 0.29) % 1) * 1.8; }
+        const k = ease.soft(clamp((t - (i % 5) * 0.05) / 0.85, 0, 1)); if (step) stair((i + 0.5) / STONES.steps, o3); else { o3[0] = 8.4 + ((i * 0.77) % 1) * 4; o3[1] = 1.4 + ((i * 0.43) % 1) * 3.6; o3[2] = -1.6 - ((i * 0.29) % 1) * 1.8; }
         const bob = Math.sin(t * 0.8 + i * 1.7) * 0.03; p.sink += (p.load - p.sink) * Math.min(1, dt * 7); p.x = lerp(p.hx, o3[0], k); p.y = lerp(p.hy, o3[1] - 0.30, k) + bob * k - p.sink; p.z = lerp(p.hz, o3[2], k); const full = Math.PI * 2; p.b = lerp(p.b, Math.round(p.b / full) * full, k * 0.12); }
       put(S, i, p.x, p.y, p.z, p.b, p.a, p.b * 0.6, size);
     }
@@ -166,7 +166,8 @@ export class Verbs {
     if (i === 14) { const k = Math.max(this.mine, l); if (k > 0 && Math.abs(h.x - TABLE.out[0]) < 1.2 && Math.abs(h.z - TABLE.out[2] - 1) < 0.9) { // (when she is not at the table it stays where it is)
         o3[0] = lerp(o3[0], h.x + Math.sin(this.her.yaw) * 0.27, k); o3[1] = lerp(o3[1], h.y + (l > this.mine ? 0.86 : 0.47), k) + Math.sin(k * Math.PI) * 0.06; o3[2] = lerp(o3[2], h.z + Math.cos(this.her.yaw) * 0.27, k); } }
     else { if (i === SECOND && this.slide > 0 && this.slide < 1) { const k = 1 - ease.out(this.slide); o3[0] += (this.seatOf(14) - o3[0]) * k; o3[2] += 0.42 * k; } o3[1] += l * 0.52; o3[2] -= l * (G?.seatZ(i) ?? 0) * 0.35; }
-    if (i < 15) this.lifted[i] = o3[1] - TABLE.out[1] - TABLE.h; o3[1] += this.hop * (0.5 + 0.5 * ((i * 7) % 5) / 4); put(this.p.cups, i, o3[0], o3[1] + (up ? 0.125 * CUP : 0), o3[2], up ? Math.PI : 0, i, 0, CUP);
+    if (i < 15) this.lifted[i] = o3[1] - TABLE.out[1] - TABLE.h; o3[1] += this.hop * (0.5 + 0.5 * ((i * 7) % 5) / 4); if (G?.shown && this.how.nomi === 'done' && !up) { put(this.p.cups, i, o3[0], o3[1] + 0.055 * CUP, o3[2], Math.PI * 0.47, (i * 2.4) % 6.2, 0, CUP); return; } // over: they lie on their sides, and nobody knows how it was
+    put(this.p.cups, i, o3[0], o3[1] + (up ? 0.125 * CUP : 0), o3[2], up ? Math.PI : 0, i, 0, CUP);
   }
   /** How high every cup is over the table, for its steam. */ readonly lifted = new Float32Array(15);
   private seatOf(i: number): number { return TABLE.out[0] + this.guests.seatX(i); }
