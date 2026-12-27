@@ -96,6 +96,8 @@ export const SFX = [
   'shout', 'barndoor', 'sunbeam', 'flash', 'cricket', 'heave', 'mumble', 'bigcork',
   // one small stone hops · a handful of small stones trickles down ('pebbles' is a swarm of a hundred that writes a sign, 5 s)
   'pebble', 'gravel',
+  // wood on wood, once (a hammer, a lid, a door that falls shut). 'knock' is somebody at a door: three knuckles, 0, 0.19, 0.39 s
+  'rap',
   // the day after the letter: the small fox shakes the snow off its ears; one sheet is turned over
   'shakesnow', 'turnover',
 ] as const;

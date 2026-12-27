@@ -70,7 +70,7 @@ export class Life {
     // four knocks, a pause, four knocks: exactly between two snores
     if (this.puff > 0) this.puff = Math.max(0, this.puff - dt * 0.8);
     this.wait -= dt;
-    if (this.wait < 0) { if (this.knocks < 7) { this.knocks++; this.wait = 0.085; if (this.knocks % 2) audio.sfx('knock', { gain: 0.10, pitch: 9, pan: -0.5 }); } else { this.knocks = 0; this.wait = 5.4 + (Math.floor(t) % 4); } }
+    if (this.wait < 0) { if (this.knocks < 7) { this.knocks++; this.wait = 0.085; if (this.knocks % 2) audio.sfx('rap', { gain: 0.16, pitch: 9, pan: -0.5 }); } else { this.knocks = 0; this.wait = 5.4 + (Math.floor(t) % 4); } }
     const hit = this.knocks > 0 && this.knocks < 7 && this.knocks % 2 === 1 ? 1 : 0; this.head(this.puff > 0 ? -0.6 : hit); if (this.puff > 0) this.peck.rotation.y = TURN + 1.5 * Math.sin(this.puff * Math.PI);
     // the squirrel looks out of a stump, sees her, and was never there
     const h = ctx.player.pos, s = this.stumps[this.spot], near = len2(h.x - s[0], h.z - s[2]) < 2.1 && Math.abs(h.y - s[1]) < 2;

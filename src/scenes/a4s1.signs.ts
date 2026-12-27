@@ -90,7 +90,7 @@ export class Plates {
     const i = QUARTERS.indexOf(q), me = ++this.run[i], g = this.w.g, c = this.w.ctx, p = this.at[i], S = HALF.w * 1.78;
     g.setOpacity(this.both[i], 0); g.setOpacity(this.wood[i], 0);
     void this.slide(i, 0, 0.30);
-    const f = await ink.fuse(c, { parts: ['木', s], result: FUSED[s], place: { position: [p[0], p[1], p[2] + 0.004], size: S, color: [...SUMI] }, seats: [{ x: 0.5 - (HALF.w / 2 + HALF.gap) / S, y: 0.5, size: (HALF.w * 0.92) / S }, { x: 0.5 + (HALF.w / 2 + HALF.gap) / S, y: 0.5, size: (HALF.w * 0.92) / S }], speed: 1.5, contact: () => audio.sfx('knock') });
+    const f = await ink.fuse(c, { parts: ['木', s], result: FUSED[s], place: { position: [p[0], p[1], p[2] + 0.004], size: S, color: [...SUMI] }, seats: [{ x: 0.5 - (HALF.w / 2 + HALF.gap) / S, y: 0.5, size: (HALF.w * 0.92) / S }, { x: 0.5 + (HALF.w / 2 + HALF.gap) / S, y: 0.5, size: (HALF.w * 0.92) / S }], speed: 1.5 });
     if (me === this.run[i]) { g.setChar(this.both[i], FUSED[s]); g.setOpacity(this.both[i], 1); g.setProgress(this.both[i], 1); }
     f.remove();
   }
@@ -98,7 +98,7 @@ export class Plates {
   async show(q: Quarter, w: string, made: string, hold: number): Promise<void> {
     const i = QUARTERS.indexOf(q), me = ++this.run[i], g = this.w.g, c = this.w.ctx, p = this.at[i], S = HALF.w * 1.78;
     g.setOpacity(this.wood[i], 0); void this.slide(i, 0, 0.30);
-    const f = await ink.fuse(c, { parts: ['木', w], result: made, place: { position: [p[0], p[1], p[2] + 0.004], size: S, color: [...SUMI] }, seats: [{ x: 0.5 - (HALF.w / 2 + HALF.gap) / S, y: 0.5, size: (HALF.w * 0.92) / S }, { x: 0.5 + (HALF.w / 2 + HALF.gap) / S, y: 0.5, size: (HALF.w * 0.92) / S }], speed: 1.4, contact: () => audio.sfx('knock') });
+    const f = await ink.fuse(c, { parts: ['木', w], result: made, place: { position: [p[0], p[1], p[2] + 0.004], size: S, color: [...SUMI] }, seats: [{ x: 0.5 - (HALF.w / 2 + HALF.gap) / S, y: 0.5, size: (HALF.w * 0.92) / S }, { x: 0.5 + (HALF.w / 2 + HALF.gap) / S, y: 0.5, size: (HALF.w * 0.92) / S }], speed: 1.4 });
     if (me === this.run[i]) { await c.wait(hold); if (me === this.run[i]) void this.bare(q); }
     f.remove();
   }

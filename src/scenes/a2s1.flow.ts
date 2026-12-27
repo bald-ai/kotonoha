@@ -330,7 +330,7 @@ export class Flow {
   private knocks = 0;
   private async knocksBack(): Promise<void> {
     const { ctx, nagi, her, boat } = this, at: V3 = [ISLE.at[0], 0, ISLE.at[2]]; her.lookAt(at); await ctx.wait(1.1);
-    for (let i = 0; i < 3; i++) { audio.sfx('knock', { pitch: -13, gain: 1 }); audio.sfx('giantstep', { gain: 0.3, pitch: -4 }); ctx.cam.shake(0.07, 0.2); boat.bump(0.025, 0.03); this.water.ring(at[0] - 1.6, at[2] + 1.8, 1); this.water.ring(at[0] + 1.9, at[2] + 1.5, 0.8); if (i === 1) { nagi.lookAt(at); void nagi.play('surprise'); } await ctx.wait(0.36); }
+    for (let i = 0; i < 3; i++) { audio.sfx('rap', { pitch: -13, gain: 1 }); audio.sfx('giantstep', { gain: 0.3, pitch: -4 }); ctx.cam.shake(0.07, 0.2); boat.bump(0.025, 0.03); this.water.ring(at[0] - 1.6, at[2] + 1.8, 1); this.water.ring(at[0] + 1.9, at[2] + 1.5, 0.8); if (i === 1) { nagi.lookAt(at); void nagi.play('surprise'); } await ctx.wait(0.36); }
     void her.play('surprise'); this.g.keep('island'); await ctx.wait(1.3); for (let i = 0; i < 4; i++) audio.sfx('bubble', { delay: i * 0.22, pitch: i * 2, gain: 0.5 }); her.lookAt(null); nagi.lookAt(null);
   }
 

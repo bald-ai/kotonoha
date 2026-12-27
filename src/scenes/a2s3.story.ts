@@ -645,7 +645,7 @@ private async foxWedding(): Promise<void> { if (this.c.t.playing) return; this.g
     await ctx.opened; void this.aside();
     for (const w of ['ねこ', 'さかな']) { g.saw(w, 'title'); g.saw(w, 'script'); } g.saw('と', 'title'); g.saw('すき', 'script');
     if (this.step === 0) {
-      void g.tell('s23.arrive'); await ctx.wait(1.4); await kachi.play('clack'); audio.sfx('knock', { pitch: 6 }); void this.say('ka.begin'); void kachi.play('begin');
+      void g.tell('s23.arrive'); await ctx.wait(1.4); await kachi.play('clack'); audio.sfx('rap', { pitch: 6 }); void this.say('ka.begin'); void kachi.play('begin');
       for (let i = 0; i < 7; i++) ctx.after(0.15 + i * 0.52, () => { audio.sfx(i === 3 ? 'gate' : i > 4 ? 'tok' : 'thud', { gain: 0.6, pitch: 2 - i }); }); { const h = this.c.hand; void h.rise(); (['c1', 'c2', 'c3', 'c4', 'c5'] as const).forEach((c, i) => { ctx.after(0.3 + i * 0.75, () => { h.settle(c); }); }); ctx.after(4.6, () => { h.settle('thumb'); }); } await ctx.tween(4.0, (k) => { t.unfold(k); }, ease.linear);
       await t.curtain(1, 0.7); void g.fox.sit([3.2, 0, 2.6], { look: [0, 2.4, 0] }); await this.fr[0].say('fr.fox'); await this.fr[2].say('fr.no'); audio.cue('tegami'); this.step = 1;
     }

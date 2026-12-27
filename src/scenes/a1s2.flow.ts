@@ -503,7 +503,7 @@ export class Shrine {
       this.put(place.cup, GIFT.cup); this.put(place.bowl, GIFT.bowl); day.settle('stand'); night.settle('stand');
       await ctx.wait(0.5);
       void day.play('bow'); void night.play('bow'); await ctx.wait(0.46);
-      audio.sfx('knock'); ctx.cam.shake(0.18, 0.25); day.hop(0.05); night.hop(0.05); void this.person(); this.g.keep('meet'); await ctx.wait(1.6);
+      audio.sfx('rap'); ctx.cam.shake(0.18, 0.25); day.hop(0.05); night.hop(0.05); void this.person(); this.g.keep('meet'); await ctx.wait(1.6);
       void day.play('laugh'); void night.play('laugh'); await ctx.wait(1.4);
       // two handles, two people
       await Promise.all((['day', 'night'] as const).map(async (w) => { const k = this.keeper[w]; k.lookAt(null); await pair.send(w, 'door', 1.9); k.settle('push'); }));
@@ -621,7 +621,7 @@ export class Shrine {
     thing('old.basin', [AT.basin[0] - 0.25, 1.5, AT.basin[2]], 0.95, [AT.basin[0] + 0.15, AT.basin[2] + 1.5], async () => {
       void act('peek'); await ctx.wait(0.5); const y = 1.16, x = AT.basin[0], z = AT.basin[2];
       if (full()) { fx?.water([x, 1.25, z], { n: 9, size: 0.45, quiet: true }); audio.sfx('splash', { gain: 0.4 }); await ctx.wait(0.8); return; }
-      audio.sfx('knock', { pitch: 7, gain: 0.6 }); await ctx.wait(0.45); fx?.drip([x - 0.1, 1.6, z - 0.05], { floor: y, size: 0.09 }); await ctx.wait(0.4); audio.sfx('plip', { gain: 0.5 }); fx?.ring([x - 0.05, y, z], { size: 0.4 }); await ctx.wait(0.8);      // the last drop
+      audio.sfx('rap', { pitch: 7, gain: 0.6 }); await ctx.wait(0.45); fx?.drip([x - 0.1, 1.6, z - 0.05], { floor: y, size: 0.09 }); await ctx.wait(0.4); audio.sfx('plip', { gain: 0.5 }); fx?.ring([x - 0.05, y, z], { size: 0.4 }); await ctx.wait(0.8);      // the last drop
     });
     thing('old.lamp', [AT.lamp[0], 2.35, AT.lamp[2]], 0.95, [AT.lamp[0] - 0.15, AT.lamp[2] + 1.5], async () => {
       void act('reach'); await ctx.wait(0.6);

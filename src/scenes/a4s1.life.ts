@@ -166,7 +166,7 @@ export class GardenerLife {
   async year(): Promise<void> {
     const job = ++this.job, c = this.ctx, w = this.who; if (!this.awake) return; await c.wait(1.4);
     w.settle('stand'); await w.play('corners'); if (job !== this.job) return;
-    w.broom = false; audio.sfx('knock', { gain: 0.5 }); w.lookAt(c.player); w.settle('rest'); await this.voice.say('ge.kyuu');
+    w.broom = false; audio.sfx('rap', { gain: 0.5 }); w.lookAt(c.player); w.settle('rest'); await this.voice.say('ge.kyuu');
   }
   /** 休: somebody leans on the tree and takes a nap. */
   async nap(at: V3, q: Quarter): Promise<void> {

@@ -121,7 +121,7 @@ export class Theatre {
   }
   /** May she touch the cord? */
   ropes = true;
-  tug(): void { const w = this.rail.cord; w.v = -7; this.show.sfx('knock', { pan: 0.7, gain: 0.7, pitch: 5 }); this.rail.pulled(); }
+  tug(): void { const w = this.rail.cord; w.v = -7; this.show.sfx('rap', { pan: 0.7, gain: 0.7, pitch: 5 }); this.rail.pulled(); }
   /** Build the house and cut out the whole company. Between two pieces a frame may pass. */
   async company(ids: readonly ActorId[] = ACTORS): Promise<void> { await this.house(); for (const id of ids) { this.show.make(id); await this.ctx.breathe(); this.show.make(id, 1); this.show.makeSketch(id); await this.ctx.breathe(); }
     for (let i = 0; i < 5; i++) this.foxes.push(this.show.extra('kitsune')); }

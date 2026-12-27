@@ -46,6 +46,7 @@ No call ever throws or needs a check first; without sound they do nothing. Hidde
 - `ink.fuse()` plays `sfx 'fuse'` itself, so that the wood closes exactly when the parts touch. Don't play it beside it.
 - `hush(0)` silences the loops, too: a cricket in a silence is an effect (`sfx 'cricket'`), not a loop.
 - `pebbles` is a hundred stones that race over the sand and write a sign, 5 s. One stone that hops is `pebble`, a handful that trickles down is `gravel`.
+- `knock` is somebody at a door, three knuckles in 0.4 s: call it once. One stroke of wood on wood (a hammer, a lid, a door that falls shut) is `rap`.
 
 | place (`scene`) | moods | layers |
 |---|---|---|

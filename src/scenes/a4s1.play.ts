@@ -471,7 +471,7 @@ export class Play {
   private async snip(): Promise<void> {
     if (this.fruitAt !== 'tree') return; const c = this.ctx, m = this.fruit; this.fruitAt = 'moving';
     this.ears.fruit?.('snip'); await c.wait(this.s.awake ? 0.9 : 0.4); audio.sfx('snip');
-    const y0 = m.position.y, floor = land(FRUIT[0], FRUIT[2]) + 0.60; await c.tween(0.22, (k) => { m.position.y = lerp(y0, floor, k); }, ease.in); audio.sfx('knock', { pitch: -6 });
+    const y0 = m.position.y, floor = land(FRUIT[0], FRUIT[2]) + 0.60; await c.tween(0.22, (k) => { m.position.y = lerp(y0, floor, k); }, ease.in); audio.sfx('rap', { pitch: -6 });
     await c.wait(0.25);
     const frozen = ice(this.s), way = curve(frozen ? ROLL : ROLL.slice(0, 4), frozen ? 90 : 40), len = [0]; for (let i = 1; i < way.length; i++) len.push(len[i - 1] + Math.hypot(way[i][0] - way[i - 1][0], way[i][2] - way[i - 1][2]));
     const L = len[len.length - 1], at = new Vector3(), last = new Vector3(m.position.x, 0, m.position.z), sec = frozen ? 5.4 : 1.5, spin = new Object3D(); spin.quaternion.copy(m.quaternion);
@@ -484,7 +484,7 @@ export class Play {
       last.copy(at); m.position.copy(at); this.fruitPos.pos.copy(at);
     }, ease.linear);
     if (frozen) {
-      m.position.set(...this.bearSide()); this.fruitPos.pos.copy(m.position); audio.sfx('knock', { pitch: -4 });
+      m.position.set(...this.bearSide()); this.fruitPos.pos.copy(m.position); audio.sfx('rap', { pitch: -4 });
       this.fruitAt = 'bear'; this.move({ do: 'fruit' }, null); this.ears.fruit?.('bear'); await c.wait(1.6); c.cam.target = c.player; this.show('main', 2, 1.8);
     } else {
       // plop. It bobs up once, looks at her, and sinks

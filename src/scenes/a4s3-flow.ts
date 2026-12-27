@@ -318,7 +318,7 @@ export class Evening {
   private async ting(): Promise<void> {
     const { ctx, f } = this, b = f.three.beru; if (b.act || this.tapping) return; this.tapping = true; const y0 = b.yaw, on = (): boolean => this.tapping && this.free && this.part === 2; let d = (325 * D - y0) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2;
     await ctx.tween(0.35, (k) => { if (on()) b.yaw = y0 + d * k; }); if (!on()) return; void b.play('tock');
-    for (const [i, t] of [0.55, 0.85, 1.15].entries()) ctx.after(t, () => { if (!on()) return; audio.sfx('ding', { gain: 0.16, pitch: 5 + i }); audio.sfx('knock', { gain: 0.25, pitch: 4 }); fx.scraps([b.pos.x + Math.sin(b.yaw) * 0.5, RING.h + 0.06, b.pos.z + Math.cos(b.yaw) * 0.5], { n: 3, size: 0.6, color: '#b9b2a2', floor: RING.h, quiet: true }); });
+    for (const [i, t] of [0.55, 0.85, 1.15].entries()) ctx.after(t, () => { if (!on()) return; audio.sfx('ding', { gain: 0.16, pitch: 5 + i }); audio.sfx('rap', { gain: 0.25, pitch: 4 }); fx.scraps([b.pos.x + Math.sin(b.yaw) * 0.5, RING.h + 0.06, b.pos.z + Math.cos(b.yaw) * 0.5], { n: 3, size: 0.6, color: '#b9b2a2', floor: RING.h, quiet: true }); });
     await ctx.wait(2.1); if (!on()) return; await ctx.tween(0.35, (k) => { if (on()) b.yaw = y0 + d * (1 - k); }); if (on()) { f.three.put('beru'); this.tapping = false; }
   }
   private tapping = false;
@@ -488,7 +488,7 @@ export class Evening {
     const { ctx, f, g, her } = this, b = f.three.beru, P = f.pieces, lamp = P.get('me2'), again = this.is('me2');
     await this.show(async () => {
       void this.cam('hammer', 0); await this.set([LAP[0], land(LAP[0], LAP[2]), LAP[2]], -62 * D, 0.55, 0.3); audio.sfx('thud', { gain: 0.6 }); await ctx.wait(0.5);
-      const yaw = b.yaw; void ctx.tween(0.3, (k) => { b.yaw = yaw + (-94 * D + Math.PI * 2 - yaw) * k; }); await ctx.wait(0.35); void b.play('tock'); for (const t of [0.55, 0.30, 0.30]) { await ctx.wait(t); audio.sfx('knock', { pitch: 4 }); m1(f); }
+      const yaw = b.yaw; void ctx.tween(0.3, (k) => { b.yaw = yaw + (-94 * D + Math.PI * 2 - yaw) * k; }); await ctx.wait(0.35); void b.play('tock'); for (const t of [0.55, 0.30, 0.30]) { await ctx.wait(t); audio.sfx('rap', { pitch: 4 }); m1(f); }
       await ctx.wait(0.25);
       if (!again) {
         audio.sfx('chip'); audio.sfx('ding', { gain: 0.6 }); const s = f.mum.face(); g.mark('me2'); lamp.set({ at: [s.at[0], s.at[1] - 0.1, s.at[2]], yaw: s.yaw, size: 0.35 }); lamp.show = 1; lamp.where = 'busy'; lamp.dirty = true; void b.play('surprise');
@@ -817,7 +817,7 @@ export class Evening {
         } else { audio.sfx('sparkle'); await ctx.wait(0.9); }
         f.steam.on[1] = 0; audio.sfx('splash', { gain: 0.5 }); await P.back(p, 0.9);
       } else {
-        void this.cam('hammer', 0); await P.put(p, { at: [LAP[0], land(LAP[0], LAP[2]), LAP[2]], yaw: -58 * D }, 'busy'); const y = b.yaw; void ctx.tween(0.3, (k) => { b.yaw = y + (-94 * D + Math.PI * 2 - y) * k; }); await ctx.wait(0.35); void b.play('tock'); for (const s of [0.55, 0.30, 0.30]) { await ctx.wait(s); audio.sfx('knock', { pitch: 4 }); } await ctx.wait(0.2);
+        void this.cam('hammer', 0); await P.put(p, { at: [LAP[0], land(LAP[0], LAP[2]), LAP[2]], yaw: -58 * D }, 'busy'); const y = b.yaw; void ctx.tween(0.3, (k) => { b.yaw = y + (-94 * D + Math.PI * 2 - y) * k; }); await ctx.wait(0.35); void b.play('tock'); for (const s of [0.55, 0.30, 0.30]) { await ctx.wait(s); audio.sfx('rap', { pitch: 4 }); } await ctx.wait(0.2);
         if (t?.kata) { const l = P.get('toy2'); this.free1(l); if (this.held === l) P.held = null; P.write(l, t.kata); audio.sfx('chip'); audio.sfx('ding', { gain: 0.6 }); l.set({ at: [p.pos.x, p.pos.y + 0.1, p.pos.z], size: 0.35 }); l.show = 1; l.where = 'busy'; l.dirty = true; audio.beat(t.kata); this.found(t.kanji, t.kata); await P.fly(l, { ...l.home, roll: Math.PI * 4 }, 1.15, 1.3); l.roll = 0; l.where = 'home'; l.dirty = true; audio.sfx('ornament'); } else { audio.sfx('clank'); void b.play('shake'); await ctx.wait(1.0); }
         void ctx.tween(0.4, (k) => { b.yaw = lerp(-94 * D + Math.PI * 2, y, k); }); await P.back(p, 0.8);
       }

@@ -113,7 +113,7 @@ export class Gate {
     if (x === 'トイレ') return this.relief();
     await t.spell(l, { to: 0.15, gain: 0.6 }); t.g.saw(x, 'hut'); if (x === 'トラレ') { // there is a tiger in that word
       audio.sfx('purr', { pitch: -12, gain: 1 }); audio.sfx('giantstep', { gain: 0.35 }); ctx.cam.shake(0.10, 0.9); void t.L.fade(G.heart, 1.3, 0.1).then(() => t.L.fade(G.heart, 0, 0.5)); const m = this.man; void m.play('panic'); m.nav = null; await m.walkTo([P.keeper[0] - 1.5, UP, P.keeper[2] - 0.5], { speed: 5, face: [P.hut[0], P.hut[2]] as never }); void t.say('keeper', 'l.toilet'); await ctx.wait(1.0); void m.walkTo(P.keeper, { speed: 1.6 }).then(() => { void m.turnTo(-0.35); m.nav = ctx.nav; });
-    } else { audio.sfx('buzz', { gain: 0.5 }); audio.sfx('knock', { pitch: -4, delay: 0.3 }); void this.man.play('shake'); }
+    } else { audio.sfx('buzz', { gain: 0.5 }); audio.sfx('rap', { pitch: -4, delay: 0.3 }); void this.man.play('shake'); }
   }
   /** トイレ. He is inside before the letters have finished. */
   private async relief(): Promise<void> {
@@ -202,7 +202,7 @@ export class Gate {
   private async turtle(i: number): Promise<void> {
     const { t } = this, { ctx } = t, k = this.kame, d = onShop(i, SHOPS[i].door, 0, 0.55), y = SHOPS[i].at[1]; t.mark('kame'); await ctx.until(() => !t.busy); t.busy = true; try {
       await ctx.cutscene(async () => {
-        t.g.saw('カメ', 'over.camera'); void ctx.cam.play({ ...ctx.cam.shots.turtle, look: [d[0] - 0.75, y + 0.95, d[2] + 1.1] }, 1.5); void t.her.walkTo([d[0] - 2.15, y, d[2] + 1.35], { speed: 2.6, free: true }).then(() => t.her.turnTo(1.05)); void t.g.fox.sit([d[0] - 2.75, y, d[2] + 1.95], { speed: 3.2, look: [d[0], y + 0.4, d[2] + 1] }); await ctx.wait(1.5); audio.sfx('knock', { gain: 0.4, pitch: -4 }); k.nav = null; k.place(d, 0); k.visible = true; k.settle('stand'); void k.play('look'); void ctx.wait(1.1).then(() => this.empty(i)); await k.walkTo([d[0] - 0.12, y, d[2] + 1.6], { free: true, speed: 0.95 }); await k.turnTo(-0.35); k.settle('sit'); audio.sfx('pof', { gain: 0.3 }); await ctx.wait(0.7); k.lookAt(t.her); void k.play('blink'); await ctx.wait(1.0); audio.sfx('tick', { gain: 0.25, pitch: -8 }); await ctx.wait(1.9); t.g.confirm('カメ', 'turtle', { quiet: true }); t.g.keep('kame', 'It was a camera a moment ago.');
+        t.g.saw('カメ', 'over.camera'); void ctx.cam.play({ ...ctx.cam.shots.turtle, look: [d[0] - 0.75, y + 0.95, d[2] + 1.1] }, 1.5); void t.her.walkTo([d[0] - 2.15, y, d[2] + 1.35], { speed: 2.6, free: true }).then(() => t.her.turnTo(1.05)); void t.g.fox.sit([d[0] - 2.75, y, d[2] + 1.95], { speed: 3.2, look: [d[0], y + 0.4, d[2] + 1] }); await ctx.wait(1.5); audio.sfx('rap', { gain: 0.4, pitch: -4 }); k.nav = null; k.place(d, 0); k.visible = true; k.settle('stand'); void k.play('look'); void ctx.wait(1.1).then(() => this.empty(i)); await k.walkTo([d[0] - 0.12, y, d[2] + 1.6], { free: true, speed: 0.95 }); await k.turnTo(-0.35); k.settle('sit'); audio.sfx('pof', { gain: 0.3 }); await ctx.wait(0.7); k.lookAt(t.her); void k.play('blink'); await ctx.wait(1.0); audio.sfx('tick', { gain: 0.25, pitch: -8 }); await ctx.wait(1.9); t.g.confirm('カメ', 'turtle', { quiet: true }); t.g.keep('kame', 'It was a camera a moment ago.');
       }, { skip: true });
     } finally { this.out(i); t.g.fox.follow(); t.busy = false; } void ctx.cam.play(y > 1 ? 'upper' : 'lower', 1.8);
   }

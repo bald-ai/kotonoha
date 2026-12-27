@@ -176,7 +176,7 @@ export class Moon {
       case 'soup+': done(); return this.thaw();
       case 'soup-': audio.sfx('glass'); void beru.play('knock'); await ctx.wait(0.5); audio.sfx('glass', { pitch: 3 }); await ctx.wait(0.9); return this.onHeap(o);
       case 'toast+': beru.settle('stand'); void beru.play('sip'); audio.sfx('scrape', { gain: 0.3 }); await ctx.wait(1.4); done(); beru.flame = 0.5; audio.sfx('fire', { gain: 0.5 }); this.melt(3); await ctx.wait(2.0); void ctx.tween(1.2, (k) => { beru.flame = 0.5 - 0.4 * k; }); beru.settle('iced'); this.teeth = 1.6; return;
-      case 'toast-': void beru.play('knock'); audio.sfx('knock'); await ctx.wait(0.4); audio.sfx('knock'); await ctx.wait(0.5); void beru.play('listen'); await ctx.wait(1.4); done(); audio.sfx('thud', { gain: 0.4 }); return;
+      case 'toast-': void beru.play('knock'); audio.sfx('knock'); await ctx.wait(0.9); void beru.play('listen'); await ctx.wait(1.4); done(); audio.sfx('thud', { gain: 0.4 }); return;
       case 'ice-': case 'ice+': void beru.play('sip'); await ctx.wait(1.3); done(); audio.sfx('freeze'); this.icicle.visible = true; void ctx.tween(0.5, (k) => this.icicle.scale.setScalar(0.3 + 0.9 * k), ease.back); void beru.play('shiver'); this.teeth = 1.2; await ctx.wait(1.2); return;
     }
   }

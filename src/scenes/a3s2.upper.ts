@@ -75,7 +75,7 @@ export class Upper {
       shop.it = b.id; shop.open = true; w.thing(i, b.id); t.lit(sign.lamps, 0.9); audio.sfx('light', { pan }); s.obey(i); t.g.saw(sign.word, 'over');
       if (right) { audio.sfx('rin', { pan, gain: 0.5 }); fx.sparkle(onShop(i, SHOPS[i].win.x, 1.5, 0.4), { size: 1.0, quiet: true }); await ctx.wait(2.2); if (!this.solved && !t.busy) this.dim(i); return; }
       await ctx.wait(1.1); t.chika.lookAt([SHOPS[i].at[0], UP + 1.4, SHOPS[i].at[2]]); if (this.laughs++ % 2) void t.chika.play('laugh'); else void t.say('chika', this.laughs === 1 ? 'アレ？' : 'ダメ…', { act: this.laughs === 1 ? 'huh' : 'shake' }); await ctx.wait(1.9);
-      shop.open = false; shop.it = own; w.act(i, 'gone'); w.light(i, 0, 0.3); w.sign(i, 0); await ctx.wait(0.35); w.thing(i, ''); t.lit(sign.lamps, 0); audio.sfx('knock', { pitch: -5, pan }); this.set.take(String(i)); b.p.grow = 1; b.p.show(); this.away(b);
+      shop.open = false; shop.it = own; w.act(i, 'gone'); w.light(i, 0, 0.3); w.sign(i, 0); await ctx.wait(0.35); w.thing(i, ''); t.lit(sign.lamps, 0); audio.sfx('rap', { pitch: -5, pan }); this.set.take(String(i)); b.p.grow = 1; b.p.show(); this.away(b);
     } finally { this.trying.delete(i); t.g.progress(); if (this.set.full && !this.trying.size) void this.ready(); }
   }
   /** Until the hill has current: a candle, and the sign asleep. */

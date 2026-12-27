@@ -126,7 +126,7 @@ export class Pair {
     k.lookAt(null);
     if (this.at[w] === 'door') { // by now fire and water look after themselves
       if (k.walking) await this.send(w, 'door', 9); else { void k.play('yawn', { speed: 1.8 }); await ctx.wait(0.9); }
-      if (ok()) { k.relax(); k.settle('doorsleep'); audio.sfx('knock', { gain: 0.6 }); audio.sfx('snore', { gain: 0.5, delay: 0.8 }); }
+      if (ok()) { k.relax(); k.settle('doorsleep'); audio.sfx('rap', { gain: 0.6 }); audio.sfx('snore', { gain: 0.5, delay: 0.8 }); }
       return;
     }
     if (!named) {
@@ -154,7 +154,7 @@ export class Pair {
   private async turnCup(full: boolean): Promise<void> {
     if (this.full === full) return; this.full = full; const { place, ctx } = this; if (!full) place.water.visible = false;
     await ctx.tween(0.38, (k) => { if (this.full === full) this.tilt(full ? k : 1 - k); }, ease.inOut); if (this.full !== full) return;
-    audio.sfx('knock', { gain: 0.4 });
+    audio.sfx('rap', { gain: 0.4 });
     if (full) { place.water.visible = true; await ctx.tween(0.35, (k) => place.water.scale.set(1, Math.max(0.05, ease.back(k)), 1)); }
   }
   /** She lifts one edge of the empty cup and looks: there is nothing under it. */
@@ -162,7 +162,7 @@ export class Pair {
     const c = this.place.cup; if (this.full || c.parent !== this.place.doors[0].parent) return;
     const set = (a: number): void => { if (!this.full) { c.position.set(CUP[0] - 0.46 + 0.46 * Math.cos(a) - RIM * Math.sin(a), CUP[1] + 0.46 * Math.sin(a) + RIM * Math.cos(a), CUP[2]); c.rotation.z = Math.PI + a; } };
     await this.ctx.tween(0.5, (k) => set(0.55 * k), ease.out); await this.ctx.wait(0.8); await this.ctx.tween(0.22, (k) => set(0.55 * (1 - k)), ease.in);
-    if (!this.full) { this.tilt(0); audio.sfx('knock', { pitch: 12, gain: 0.7 }); }
+    if (!this.full) { this.tilt(0); audio.sfx('rap', { pitch: 12, gain: 0.7 }); }
   }
   private burning = 0;
   private fireJob = 0;

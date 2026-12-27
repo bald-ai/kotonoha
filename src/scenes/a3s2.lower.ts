@@ -172,7 +172,7 @@ export class Lower {
     await Promise.all(run.map(async ([id, i], k) => {
       const a = t.cast[id], d = onShop(i, SHOPS[i].door, 0, 0.75), p = this.labels[i], spot: V3 = [P.sled1[0] - 1.2 + i * 0.8, 0, P.sled1[2] - 0.85]; await ctx.wait(k * 0.28); a.place(d, 0); a.visible = true; a.flame = 1.2; audio.sfx('bell', { gain: 0.25, pitch: 5 + k * 3, pan: t.pan(d[0]) }); fx.puff([d[0], 0.3, d[2]], { quiet: true, size: 0.7 }); void a.play('jump'); await ctx.wait(0.25);
       await a.walkTo(spot, { speed: 4.6 }); this.gone.add(p); const hop = p.pos.clone(); audio.sfx('tray', { gain: 0.6, pitch: k * 2 }); a.settle('hold'); void a.play('jump'); let f = 0; const off = ctx.onUpdate((dt) => { f = Math.min(1, f + dt / 0.3); a.body.point('chest', HOLD, this.v); p.pos.set(lerp(hop.x, a.pos.x + Math.sin(a.yaw) * 0.42, f), lerp(hop.y, a.pos.y + a.air + 0.52, f) + Math.sin(f * Math.PI) * 0.4, lerp(hop.z, a.pos.z + Math.cos(a.yaw) * 0.42, f)); p.yaw = a.yaw * f; p.roll = 0; p.show(); });
-      await ctx.wait(0.45); await a.walkTo(d, { speed: 4.4 }); off(); audio.sfx('knock', { gain: 0.4, pitch: -5, pan: t.pan(d[0]) }); p.grow = 0; p.show(); a.visible = false;
+      await ctx.wait(0.45); await a.walkTo(d, { speed: 4.4 }); off(); audio.sfx('rap', { gain: 0.4, pitch: -5, pan: t.pan(d[0]) }); p.grow = 0; p.show(); a.visible = false;
     }));
   }
   /** He sells coffee. It keeps him awake as long as he drinks it himself. He gives her the last cup. */
@@ -198,7 +198,7 @@ export class Lower {
         audio.sfx('foxhop'); void f.do('leap'); const b = env.position.clone(); await ctx.tween(0.34, (k) => { env.position.set(lerp(b.x, f.at.x, k), lerp(b.y, f.at.y + 0.35, k) + 0.25 * Math.sin(k * Math.PI), lerp(b.z, f.at.z + 0.15, k)); env.rotation.set(0.6 * k, m.yaw, 1.2 * k); }); audio.sfx('page'); void her.play('surprise'); await f.sit([her.pos.x + 0.45, 0, her.pos.z + 0.35], { speed: 4.2 }); env.visible = false; void her.play('pat'); await ctx.wait(0.8);
       }, { skip: true });
     } finally { this.after(); t.busy = false; }
-    void m.walkTo(d, { speed: 0.9, free: true }).then(() => { m.visible = false; m.shut = 0; const s = this.s.shops[2]; s.open = true; this.s.obey(2, true); audio.sfx('knock', { gain: 0.25, pitch: -6 }); });
+    void m.walkTo(d, { speed: 0.9, free: true }).then(() => { m.visible = false; m.shut = 0; const s = this.s.shops[2]; s.open = true; this.s.obey(2, true); audio.sfx('rap', { gain: 0.25, pitch: -6 }); });
     void ctx.cam.play('lower', 1.8); this.s.blinks = true; void this.haul(); t.g.progress();
   }
   private pouring = false;
