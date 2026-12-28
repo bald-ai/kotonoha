@@ -39,7 +39,7 @@ import { Look, type LookDef } from './look';
 import { obey, room, type Asked, type Stuff } from './obey';
 import type { Anchor, LeafView, Nudge, SayLine, Shown } from './ports';
 import { Ring, type RingDef } from './ring';
-import { doneRule, learnRule, type RuleId } from './rules';
+import { doneRule, learnRule, RULES, type RuleId } from './rules';
 import { safely } from './safely';
 import { Sheets, type Sheet } from './sheets';
 import { Signs, type SignDef, type WrittenSign } from './signs';
@@ -165,7 +165,14 @@ export interface ShowOptions {
   /** Metres: how large the thing is on which the sign lies down (rule 'picture'), or the place of the leaf when it has no size of its own. */
   size?: number;
   how?: Shown['how'];
+  /**
+   * The ghost shows WHICH leaf and WHERE. What is new in the first two places she is shown at once. From the third place on she finds that out by herself: the sentence and its small scene (with
+   * other signs) stand on the ribbon at once, the ghost comes only after so many seconds in which nothing useful has happened (40), or when she asks the fox.
+   */
+  late?: number;
 }
+/** What is new in the first two places. */
+const EARLY = new Set<RuleId>(RULES.filter((r) => ['prologue', 'a1s1', 'a1s2'].includes(r.place)).map((r) => r.id)), LATE = 40, LATE_AGAIN = 20;
 export interface StageOptions {
   /** Titles: 'auto' (default) when she arrives, 'later' when you call g.card(). */
   card?: 'auto' | 'later';
@@ -697,7 +704,8 @@ export class Stage {
   }
   /**
    * A new rule of the game (docs/acts/rules.md), when it is needed for the first time: the strip says its sentence, and a pale ghost does it: once, again after six seconds, three times at most,
-   * and it is gone the moment she has done it. Then never again in this climb, and it stands on the page HOW TO PLAY. A rule she has met costs nothing: call it as often as you like.
+   * and it is gone the moment she has done it (or the first of two). Then never again in this climb, and it stands on the page HOW TO PLAY.
+   * From the third place on the ghost comes late (ShowOptions.late): there it would give the answer away. A rule she has met costs nothing: call it as often as you like.
    *
    *   g.show('put', { leaf: '山', to: 'mountain/peak' })                       a leaf goes to its place
    *   g.show('two', { leaf: ['日', '月'], to: ['ring:both/0', 'ring:both/1'] })   two of them, side by side
@@ -717,13 +725,21 @@ export class Stage {
       if (__DEV__ && list.length && todo.length && !to.length) console.warn(`show('${rule}'): nothing here is called ${list.map((x) => JSON.stringify(x)).join(', ')}`);
       if (how === 'write' || o.keys || to.length) game.ui.show?.({ how, to: o.keys ? o.keys.map((k) => ({ k })) : to.map((x) => x.at), ...(signs ? { leaf: signs } : {}), ...(from ? { from } : {}), ...(size ? { size } : {}) });
     }, first = list[0] === undefined ? null : typeof list[0] === 'string' ? this.named(list[0])?.at ?? null : list[0];
-    this.nudge(`rule.${rule}` as StrId, { draw: ({ put: 'drag', press: 'click', walk: 'walk', write: 'hold', lay: 'drag' } as const)[how], until: () => done() || this.ruleNow !== rule, after, shown: start, ...(first ? { at: first } : {}) });
+    const late = o.late ?? (EARLY.has(rule) ? 0 : LATE), over = (): boolean => done() || this.ruleNow !== rule || c.gone;
+    this.nudge(`rule.${rule}` as StrId, { draw: ({ put: 'drag', press: 'click', walk: 'walk', write: 'hold', lay: 'drag' } as const)[how], until: () => done() || this.ruleNow !== rule, after, shown: () => { if (!late) start(); }, ...(first ? { at: first } : {}) });
     void (async () => {
       await c.opened; await c.wait(after);
-      if (!done() && this.ruleNow === rule && !c.gone) {
-        learnRule(rule); const there = (): number => list.filter(full).length;
-        for (let n = there(); !done() && this.ruleNow === rule && !c.gone; n = there()) { await c.until(() => done() || this.ruleNow !== rule || c.gone || there() !== n); if (there() > n && !done()) start(); }
-        if (this.ruleNow === rule) game.ui.show?.(null);
+      if (!over()) {
+        learnRule(rule); let n = 0, useful = this.useful, asked = this.asks, wait = late || Infinity, passed = 0; for (const x of list) if (full(x)) n++;
+        const off = c.onUpdate((dt) => { // (five times a second is enough)
+          passed += dt; if (passed < 0.2 || over()) return; const some = passed; passed = 0; let m = 0; for (const x of list) if (full(x)) m++;
+          // one of two is right: she has understood. The ghost goes; what is left it shows only when nothing happens any more
+          if (m !== n) { if (m > n) { game.ui.show?.(null); wait = LATE_AGAIN; } n = m; }
+          if (this.useful !== useful) { useful = this.useful; if (wait < Infinity) wait = Math.max(wait, late || LATE_AGAIN); }
+          if (this.asks !== asked) { asked = this.asks; wait = 0.8; } // she has asked the fox
+          if (!c.app.input.locked && (wait -= some) <= 0) { wait = Infinity; start(); }
+        });
+        await c.until(over); off(); if (this.ruleNow === rule) game.ui.show?.(null);
       }
       if (this.ruleNow === rule) this.ruleNow = null; if (!c.gone && done()) learnRule(rule, true);
     })();
