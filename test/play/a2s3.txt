@@ -17,7 +17,7 @@ until open4
 # K4: morning (they yawn), then the night, and the moon
 hang 朝 stage/beam0
 wait 3
-hang 夜 stage/beam0
+hang 夜 stage/beam2          # 朝 hangs in the first frame now, the sun has fallen off; so the next place is there
 until night
 wait 4
 hang 来 stage/stand          # come! But who?

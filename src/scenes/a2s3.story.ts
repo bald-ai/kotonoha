@@ -246,6 +246,8 @@ export class Story {
   private get asksWho(): boolean { const g = this.g; return (this.step === 2 && g.is('gift') && !g.is('fish')) || (this.step === 4 && this.hour === 'night' && g.is('night') && !g.is('moon') && !this.dusk); }
   /** An outline where the next leaf belongs, one at a time. */
   gapAt(i: number): boolean { const t = this.c.t; return !t.playing && (i === STAND ? this.asksWho && !t.cards.char(STAND) && !this.calling : this.asksWhat && i === freeHook(this.beam)); }
+  /** The first frame over the stage is needed now, or in a moment: whoever sits in it (a2s3.flame.ts) moves up to the roof. */
+  get needsFirst(): boolean { return (this.hands && this.gapAt(0)) || (this.step === 3 && this.g.is('other')); }
   private gaps(): void { for (let i = 0; i < 4; i++) { const q = this.empty[i], on = this.hands && this.gapAt(i); if (q && q.visible !== on) { q.grow = on ? 0.01 : 0; q.touch(); if (on) void q.growTo(1, 0.5); } } }
   /** What the house has at this moment of the evening. */
   private parts(): Part[] { const s = this.step, g = this.g, l: Part[] = []; if (s > 2 || g.is('gift')) l.push('frame'); if (s > 3 || g.is('open3') || g.is('old')) l.push('cord'); if (s > 5) l.push('script'); if (s > 6 || (s === 6 && g.is('love'))) l.push('kaku'); if (s > 7) l.push('yomu', 'chest'); return l; }
@@ -268,8 +270,9 @@ export class Story {
     const { t } = this.c, b = this.beam; this.lock++; this.g.progress();
     try {
       if (this.asleep && who === 'her' && '木林森'.includes(sign)) { await this.wake(); if (sign !== '木') { await this.grow(sign); return; } }
+      const free = freeHook(b), at = b[i] || free < 0 ? i : free; // where she has put it, there it hangs; what it contradicts falls down beside it
       for (const j of pushed(b, sign)) { b[j] = null; t.cards.down(j); }
-      const at = b[i] ? i : freeHook(b) < 0 ? i : freeHook(b); b[at] = sign; t.cards.hang(at, sign); audio.sfx('hang', { pan: (at - 1) * 0.4 });
+      b[at] = sign; t.cards.hang(at, sign); audio.sfx('hang', { pan: (at - 1) * 0.4 });
       if (sign === '人') await this.manComes();
       let m = melt(b);
       if (m && MELTS.has(m.char)) {
@@ -432,7 +435,8 @@ private async foxWedding(): Promise<void> { if (this.c.t.playing) return; this.g
   /** The row says something new, so it is played: after a breath the little Hand pulls the cord by itself. She can pull it sooner, and as often as she likes. */
   private plays(): void {
     const { t } = this.c, my = ++this.autoN, s = this.step; if (s < 3 || s > 6 || (s === 3 && !this.g.is('old'))) return; const r = read(t.rail.tiles); if (!r.ok || t.rail.tiles.join() === this.last) return;
-    this.ctx.after(t.rail.pair ? 0.45 : 0.7, () => { if (my === this.autoN && !t.playing && t.rail.open && this.hands && !t.rail.held) t.tug(); });
+    const { ctx } = this, ready = (): boolean => !t.playing && t.rail.open && this.hands && !t.rail.held; // (the curtain may still be moving, or she has the next word in her hand)
+    ctx.after(t.rail.pair ? 0.45 : 0.7, () => { const end = ctx.time + 4; void ctx.until(() => my !== this.autoN || ready() || ctx.time > end).then(() => { if (my === this.autoN && ready()) t.tug(); }); });
   }
 
   // ───────────────────────────────────────────────────────────────── K4: night
@@ -480,7 +484,7 @@ private async foxWedding(): Promise<void> { if (this.c.t.playing) return; this.g
     if (s >= 3 && s <= 4 && moon) { g.mark('eater', p.plan!.agents[0]?.id ?? 'neko'); t.hold = true; t.keepMoon = true; g.mark('eaten'); return; }
     if (s >= 8) { if (this.encore && this.gist(p.plan!) === this.encore.is) void this.granted(); this.watched(k, p.result.ok ? p.result.english : ''); this.rest(1.4); if (moon) { await ctx.wait(1.6); const e = t.show.eater; if (e) { audio.sfx('hiccup'); e.bump(0.9); e.jaw = 0.8; ctx.after(0.2, () => { e.jaw = 0; }); } t.show.bite(t.show.make('tsuki'), 0); } return; }
     if (k === 'neko>taberu>sakana') { if (!t.show.loves) { g.mark('old'); this.react('cry', 1); kachi.settle('sad'); await ctx.wait(0.8); void this.say('ka.mata', 0.8); ctx.after(1.8, () => { if (!t.playing) kachi.settle('stand'); }); await ctx.wait(0.5); } else { await ctx.wait(0.8); void this.say('ka.demo'); } }
-    else if (k === 'sakana>taberu>neko') { await ctx.wait(0.15); if (!g.is('other')) { g.mark('other'); audio.sfx('laugh', { gain: 0.6 }); if (s === 3) ctx.after(0.6, () => { void this.hours(); }); } this.react('laugh', 1); await ctx.wait(1.0); void this.say('ka.demo'); await ctx.wait(0.2); }
+    else if (k === 'sakana>taberu>neko') { await ctx.wait(0.15); if (!g.is('other')) { g.mark('other'); audio.sfx('laugh', { gain: 0.6 }); if (s === 3) ctx.after(0.25, () => { void this.hours(); }); } this.react('laugh', 1); await ctx.wait(0.7); void this.say('ka.demo'); }
     else if (k === 'neko+sakana>taberu>' && t.show.loves) { g.mark('together'); t.hold = true; return; }
     else if (k === 'neko+sakana>taberu>') { await ctx.wait(0.8); await this.say('ka.demo'); }
     else if (moon) { await ctx.wait(1.4); const e = t.show.eater; if (e) { audio.sfx('hiccup'); e.bump(0.9); } t.show.bite(t.show.make('tsuki'), 0); await ctx.wait(1.0); }
