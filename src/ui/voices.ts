@@ -37,7 +37,7 @@ export function cardSays(kanji: string | undefined, kana: string | undefined): H
 function cut(romaji: string): HTMLElement { const e = el('span', 'vo it'); e.dataset.sound = ''; for (const [i, t] of romaji.split(/[[\]]/).entries()) if (t) e.append(i % 2 ? el('b', '', t) : t); return e; }
 function example(w: VoiceWord): HTMLElement {
   if (!w.word) return el('span', 'vo-ex', curly(w.meaning));
-  const e = el('span', 'vo-ex', ja(w.word), ' ', cut(w.romaji), `: ${curly(w.meaning)}`);
+  const e = el('span', 'vo-ex', ja(w.word), '\u00a0', cut(w.romaji), `: ${curly(w.meaning)}`);
   if (w.note) { e.append(' ('); for (const [i, t] of w.note.split('*').entries()) if (t) e.append(i % 2 ? sound(t) : t); e.append(')'); }
   return e;
 }
