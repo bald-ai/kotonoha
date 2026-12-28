@@ -302,7 +302,7 @@ export class Play {
   /** The first line has burned. He has another one on his knees, and the crow has found another round black thing: everything here can be tried again. */
   private again(): void { const w = this.L.where; w.line = 'stone'; w.dot = 'crow'; this.small.settle('holdOut'); const c = this.crowHome(); this.crow.pos.set(c[0], c[1], c[2]); this.L.settle(false); }
   /** As it lies from then on: one paw across the gorge, one ear up. */
-  private asleep(): void { const h = this.hill; h.up = h.turn = h.pant = h.tail = h.yawn = h.eyes = h.wag = h.sniff = h.heave = 0; h.awake = 1; h.bridge = 1; h.ears = 0.45; h.fires.run.set(1, 1, 1, 1); this.t.way.paw.on = true; }
+  private asleep(): void { const h = this.hill; h.up = h.turn = h.pant = h.tail = h.yawn = h.eyes = h.wag = h.sniff = h.heave = h.lift = 0; h.awake = 1; h.bridge = 1; h.ears = 0.45; h.fires.run.set(1, 1, 1, 1); this.t.way.paw.on = true; }
   /**
    * The present at the end of the way. It is not quite asleep: it lifts her up in front of its face, and from there one can see down to the river. Somebody has read his big
    * word. They have lamps down there, and one line over.
@@ -317,7 +317,7 @@ export class Play {
       const l = below.lamps; below.show(true); below.go(0.36); l.v.y = 0; l.lit(0.004); ctx.mood.pin(CLEAR); ctx.cam.cut('answer'); await ctx.wait(0.5); let n = 0; void g.tell('d1.row');
       void ctx.tween(5.0, (k) => { below.go(0.36 + 0.125 * k); }); await ctx.tween(3.2, (k) => { l.lit(0.92 * k); const m = Math.floor(k * 26); if (m > n) { n = m; audio.sfx('light', { gain: 0.22, pitch: 4 + (m % 5) * 2 }); } }, ease.linear); audio.sfx('rin', { gain: 0.6 } as never); await ctx.wait(0.7);
       await ctx.tween(0.4, (k) => { l.lit(0.92 + 0.08 * k); }); audio.sfx('tok', { gain: 0.5 }); await ctx.tween(2.0, (k) => { l.v.y = k; }, ease.linear); audio.hush(1, 0.3); audio.cue('solved'); g.confirm('目', 'valley', { quiet: true }); void g.tell('d1.answer'); await ctx.wait(0.4); g.keep('d1eye'); await ctx.wait(1.4);
-      this.dark(); ctx.cam.cut('paw');
+      this.dark(); this.asleep(); her.pos.set(...PAW); ctx.cam.cut('paw');
     }, { skip: true });
     this.dark(); g.mark('seen'); this.aloft = false; her.pos.set(...PAW); this.asleep(); her.rescue(); audio.hush(1, 0.3); audio.sfx('giantstep', { pitch: -4, gain: 0.7 }); void small.play('proud', { seconds: 4 }); small.hop(0.35); /* (he has seen it, too) */ g.fox.show([PAW[0] + 0.5, Y.ledge + 0.2, PAW[2] - 1.2], Math.PI); g.fox.follow(); this.show--; this.home(1.2);
   }
