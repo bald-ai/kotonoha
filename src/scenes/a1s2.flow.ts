@@ -52,16 +52,23 @@ const v3of = (v: Vector3): V3 => [v.x, v.y, v.z];
 const disc = (x: number): { at: V3; r: number } => ({ at: [x, AT.mirror[1], AT.mirror[2] + 0.55], r: 1.8 });
 
 /** Light, shade, mist and ink of each sky. `dusk` is only passed through, on the way from one to the other. */
-type Air = Pick<MoodSpec, 'light' | 'shade' | 'fog' | 'ink'>;
+type Air = Pick<MoodSpec, 'light' | 'shade' | 'fog' | 'ink' | 'paper'>;
+const paper = '#fbf7ed';
 export const AIR = {
-  day: { light: '#fffaf0', shade: '#d3cbd8', fog: '#fbe9c8', ink: '#1b191d' },
-  dusk: { light: '#f5a77f', shade: '#6a5a99', fog: '#d99a8e', ink: '#1a1424' },
-  night: { light: '#5b7aae', shade: '#22334f', fog: '#51689a', ink: '#090d18' },
-  fire: { light: '#f0843c', shade: '#6a2a24', fog: '#b0482a', ink: '#1d0a0c' },
-  sea: { light: '#7fc6c4', shade: '#2c6a80', fog: '#5fb0b8', ink: '#08202c' },
+  /** Before there is a sun: the cold white hour. Only the place of the leaf is warm. */
+  none: { light: '#fffaf0', shade: '#d3cbd8', fog: '#fbe9c8', ink: '#1f242e', paper: '#e9eef0' },
+  day: { light: '#fffaf0', shade: '#d3cbd8', fog: '#fbe9c8', ink: '#1b191d', paper },
+  dusk: { light: '#f5a77f', shade: '#6a5a99', fog: '#d99a8e', ink: '#1a1424', paper },
+  night: { light: '#5b7aae', shade: '#22334f', fog: '#51689a', ink: '#090d18', paper },
+  fire: { light: '#f0843c', shade: '#6a2a24', fog: '#b0482a', ink: '#1d0a0c', paper },
+  sea: { light: '#7fc6c4', shade: '#2c6a80', fog: '#5fb0b8', ink: '#08202c', paper },
 } satisfies Record<string, Air>;
-const TINTS = ['light', 'shade', 'fog', 'ink'] as const;
-const airOf = (k: Real): Air => AIR[k === 'night' ? 'night' : 'day'];
+const TINTS = ['light', 'shade', 'fog', 'ink', 'paper'] as const;
+const airOf = (k: Real): Air => AIR[k === 'night' || k === 'none' ? k : 'day'];
+/** And a low mist at the foot of the wall, so that what counts stands clear of it. With the first sunrise it is gone. */
+type Haze = Pick<MoodSpec, 'fogNear' | 'fogFar' | 'mist' | 'mistTop' | 'melt'>;
+export const WHITE: Haze = { fogNear: 5, fogFar: 40, mist: 1, mistTop: 1.9, melt: 1 }, CLEAR: Haze = { fogNear: 34, fogFar: 190, mist: 0.35, mistTop: 0.6, melt: 0 };
+const HAZE = Object.keys(CLEAR) as (keyof Haze)[];
 
 export class Shrine {
   readonly g: Stage;
@@ -93,7 +100,7 @@ export class Shrine {
   /** What has happened, as plain fields: conditions ask every frame. The truth is in the save (g.mark / g.is). */
   private readonly did = { sun: false, moon: false, named: false, apart: false, met: false, day: false, night: false };
   private readonly m: Partial<MoodSpec> = { sunYaw: 0, sunPitch: 58, cast: 0, night: 0, dusk: 0, split: 0 };
-  private readonly tint = { light: [0, 0, 0] as RGB, shade: [0, 0, 0] as RGB, fog: [0, 0, 0] as RGB, ink: [0, 0, 0] as RGB };
+  private readonly tint = { light: [0, 0, 0] as RGB, shade: [0, 0, 0] as RGB, fog: [0, 0, 0] as RGB, ink: [0, 0, 0] as RGB, paper: [0, 0, 0] as RGB };
   /** The four that sit in the light at the end: nobody walks through them. */
   private readonly sitting: { on: boolean }[] = [];
   /** Set by the scene: the floor behind the door; koi for the time when the sky is the sea. */
@@ -379,7 +386,7 @@ export class Shrine {
     const { mood } = this.ctx, id = ++this.light_, m = this.m, a = from === 'day' ? -1 : from === 'night' ? 1 : 0, b = to === 'day' ? -1 : to === 'night' ? 1 : 0, cut = a ? 0.42 : 0.06;
     mood.wake(); const p0 = mood.num('sunPitch'), y0 = mood.num('sunYaw'), n0 = mood.num('night'), n1 = to === 'night' ? 1 : 0, s1 = to === 'both' ? 1 : 0, s0 = mood.num('split'), goal = airOf(to);
     const read = (k: (typeof TINTS)[number]): RGB => { const o: RGB = [0, 0, 0]; mood.col(k, { set: (x, y, z) => { o[0] = x; o[1] = y; o[2] = z; } }); return o; };
-    const old = { light: read('light'), shade: read('shade'), fog: read('fog'), ink: read('ink') };
+    const old = { light: read('light'), shade: read('shade'), fog: read('fog'), ink: read('ink'), paper: read('paper') };
     await this.ctx.tween(seconds, (k) => {
       if (id !== this.light_) return;
       if (a && k < cut) { const u = k / cut, e = u * u; m.sunPitch = lerp(p0, 5, e); m.sunYaw = lerp(y0, a * (LIGHT.moon + 20), e); m.cast = 1 - smoothstep(0.55, 1, u); }
@@ -387,6 +394,7 @@ export class Shrine {
       else { m.sunYaw = 0; m.sunPitch = 58; m.cast = 0; }
       const q = smoothstep(0.12, 0.85, k), dusk = a && b ? 4 * q * (1 - q) * glow : b && from === 'none' ? 0.8 * (1 - smoothstep(0.1, 0.9, k)) : 0;
       m.split = lerp(s0, s1, q); m.night = to === 'both' && n0 > 0.5 ? (k >= 1 ? 0 : n0) : lerp(n0, n1, q); m.dusk = 0.75 * lerp(n0, n1, q); if (to === 'both') sandU.uSand.value.y = q;
+      if (from === 'none') for (const h of HAZE) m[h] = lerp(WHITE[h], CLEAR[h], q);
       for (const t of TINTS) { const c = this.tint[t], g = rgb(goal[t]), d = rgb(AIR.dusk[t]), o = old[t]; for (let i = 0; i < 3; i++) c[i] = lerp(lerp(o[i], g[i], to === 'both' && n0 > 0.5 ? (k >= 1 ? 1 : 0) : q), d[i], dusk * 0.85); m[t] = c; }
       mood.set(m);
     }, ease.linear);
@@ -396,7 +404,7 @@ export class Shrine {
   private light(k: Real): void { STAND[0] = k === 'day' ? 3.2 : -3.2; this.ctx.mood.set(this.goal(k)); sandU.uSand.value.y = k === 'both' ? 1 : 0; sandU.uSand.value.z = 0; }
   /** The word that this light writes on the sand is in her hand already: then only pale shadows lie there, and no word any more. */
   private taken(w: Who): boolean { return this.aloft && this.g.has(w === 'day' ? '火' : '水'); }
-  private goal(k: Real): Partial<MoodSpec> { const sun = k === 'day' || k === 'night'; return { ...airOf(k), sunYaw: k === 'day' ? LIGHT.sun : k === 'night' ? LIGHT.moon : 0, sunPitch: sun ? LIGHT.pitch : 58, cast: sun ? (this.taken(k as Who) ? PALE : 1) : 0, night: k === 'night' ? 1 : 0, dusk: k === 'night' ? 0.75 : 0, split: k === 'both' ? 1 : 0, sparks: 0 }; }
+  private goal(k: Real): Partial<MoodSpec> { const sun = k === 'day' || k === 'night'; return { ...airOf(k), ...(k === 'none' ? WHITE : CLEAR), sunYaw: k === 'day' ? LIGHT.sun : k === 'night' ? LIGHT.moon : 0, sunPitch: sun ? LIGHT.pitch : 58, cast: sun ? (this.taken(k as Who) ? PALE : 1) : 0, night: k === 'night' ? 1 : 0, dusk: k === 'night' ? 0.75 : 0, split: k === 'both' ? 1 : 0, sparks: 0 }; }
   /** The disc lights up and keeps a little of it. */
   private async gleam(kind: number): Promise<void> {
     const l = discU[0].value, r = discU[1].value; l.y = r.y = kind;
