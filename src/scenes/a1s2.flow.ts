@@ -329,7 +329,7 @@ export class Shrine {
       if (this.visit) { await this.comeBack(); return; }
       void this.gleam(to === 'day' ? 1 : 2); if (!this.keeper[to].walking) void this.keeper[to].play('nod'); await this.ctx.wait(0.7); return;
     }
-    const sheet = g.rings[0].slots[0].sheet; this.ctx.after(0.35, () => { void sheet.growTo(0, 0.6); });
+    g.met('again'); const sheet = g.rings[0].slots[0].sheet; this.ctx.after(0.35, () => { void sheet.growTo(0, 0.6); });
     const turned = this.turn(to); void this.onward(); await turned; void this.onward();
   }
   /** 月 before there was a sun: the cat keeps that leaf until then, so this can only come from an old save. A flicker. */
@@ -734,7 +734,8 @@ export class Shrine {
     if (this.real === 'none') this.catAt('seat'); else this.catAt(this.real === 'night' ? 'wall' : 'rock');
     rayU.value = 0; this.way.on = false; place.light.visible = false;
     // what she was in the middle of stands open at once; only the empty white sky shows once more what is missing in it
-    this.open4 = step === 'four' || named; this.ready = step === 'push' && this.real !== 'none' && !this.did[this.real as Who] ? null : step; this.since = step === 'sun' ? 2.2 : 3;
+    // (nothing hangs on the four yet: then she sees their signs once more, she may have been away for a day)
+    this.open4 = named || (step === 'four' && ['cup', 'fire', 'round', 'thin'].some(has)); this.ready = (step === 'four' && !this.open4) || (step === 'push' && this.real !== 'none' && !this.did[this.real as Who]) ? null : step; this.since = step === 'sun' ? 2.2 : 3;
     if (met) {
       this.put(place.cup, GIFT.cup); this.put(place.bowl, GIFT.bowl);
       for (const w of ['day', 'night'] as const) { const e = sideOf(w), k = keeper[w]; pair.stand(k, [e * 1.8, TERRACE, BACK + 2.45], -e * 0.32); k.lookAt(keeper[other(w)]); }
