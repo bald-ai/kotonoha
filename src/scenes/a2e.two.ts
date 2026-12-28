@@ -26,7 +26,7 @@ export const PAIRS: readonly (readonly [Side, Side])[] = [
 const SIZE = 0.36, STEP = 0.40;
 
 export class Two {
-  private readonly things: (readonly [Thing, Thing])[] = []; private readonly kana: number[][] = []; private readonly text: { set(t: string): void }[] = []; private bench!: Mesh; private busy = false; private shown = false;
+  private readonly things: (readonly [Thing, Thing])[] = []; readonly kana: number[][] = []; private readonly text: { set(t: string): void }[] = []; private bench!: Mesh; private busy = false; private shown = false;
   constructor(readonly p: Play, word: number) {
     const { ctx, g } = p, b = ctx.geo(490), wood: Brush = { kind: 'wood', word, color: '#6f5548' }, [z, top] = [BENCH.z, BENCH.top], l = BENCH.x[0] - 0.62, r = BENCH.x[2] + 0.62;
     b.group(() => {

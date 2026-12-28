@@ -1,35 +1,35 @@
-# a2d, Nobody Came Looking. Noodles first: what is on the board over his head has to come out of his bowl
+# a2d, Nobody Came Looking. The first deed is the rule: one sign is too many, it falls out, the umbrella opens, and there he sits
 until came
-use egg:0                     # tamago nuki
-wait 1
-use leek:2                    # negi nuki
+use kasa                      # knock at the umbrella: somebody in there says that one can come now
+use plate:kasa/0              # ka is needed: it hops back
+use plate:kasa/1              # ta falls out
 until met
 take 竹
 put 竹 wood
 until bow
-use count                     # her forehead on the old stem
-until counted
-use plate:note1/1             # ka-ta-sa no
-use plate:note1/4             # ta-na-ka
-until n1
-use umbrella
-until umbrella
-use plate:note2/0
-use plate:note2/5
+use plate:note2/0             # ta-ha-shi no
+use plate:note2/2             # shi is needed
+use plate:note2/5             # u-ta-e
 until n2
-use thing:stone1              # a real one, and it is offended
+use thing:jar                 # a jar
 use thing:false               # i-ta-shi
 until stone
-use stem:3                    # leaves
+use me                        # it is you. And so is she
+use twin
+until stalk
+use stem:4                    # leaves
 use stem:7                    # ke
 until stem
 use plate:fire/1              # ho-ru
 until dug
+use plate:lid/3               # ka-ra-ta: nobody has heard of that
 use plate:lid/0               # ta-ka-ra
 until treasure
 use plate:board/3
 until found
-wait 14
+use seat:4                    # her hands are free: every belly is a drum
+use seat:15
+until wrote
 use again
 wait 3
 tap 0.985,0.84                # the right border of the picture: that is where the path goes on

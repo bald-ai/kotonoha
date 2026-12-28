@@ -32,7 +32,7 @@ export class First {
   async opens(): Promise<void> {
     const { p } = this, { ctx, g, him, her, parasol, rows } = p, [x, , z] = AT.kasa; p.hands = false; p.busy = true; g.mark('n1');
     await ctx.cutscene(async () => {
-      void her.turnTo([x, z]); await ctx.wait(0.32); audio.sfx('unfold'); audio.sfx('flood', { gain: 0.6 }); audio.cue('word'); void ctx.name('かさ', [x, 2.2, z], { seconds: 1.5, reach: 9 }); g.confirm('かさ', 'kasa', { at: [x - 0.1, 3.75, z] });
+      void her.turnTo([x, z]); await ctx.wait(0.32); audio.sfx('unfold'); audio.sfx('flood', { gain: 0.6 }); audio.cue('word'); void ctx.name('かさ', [x, 2.2, z], { seconds: 1.5, reach: 9 }); p.card('かさ', 'kasa', [x - 0.1, 3.75, z]);
       void ctx.tween(1.0, (k) => { parasol.open = k; }, ease.back); await ctx.wait(0.42); audio.sfx('pof', { pitch: -4 }); fx?.petals([x, 2.6, z + 0.4], { n: 14, size: 1.8 });
       him.visible = true; him.place([x + 0.05, 0, z + 0.45], 0); p.pon([x, 0.7, z + 0.7], 1.0); void him.play('caught'); void her.play('surprise'); await ctx.wait(0.75);
     }, { skip: true });
@@ -40,7 +40,7 @@ export class First {
   }
   /** Everybody has seen him. He does not mind: he has only been waiting for somebody to run away from. */
   private async goes(): Promise<void> {
-    const { p } = this, { ctx, g, him, crab, frogs, wood } = p; void p.say('ru', 'd2.tanuki'); for (const f of frogs) void f.play('gasp'); void crab.play('look'); await ctx.wait(0.55); p.stallOn(); void crab.play('wave'); void p.say('crab', 'd2.one');
+    const { p } = this, { ctx, g, him, crab, frogs, wood } = p; void p.say('ru', 'd2.tanuki'); for (const f of frogs) void f.play('gasp'); void crab.play('look'); await ctx.wait(0.55); p.stallOn(); p.card('たぬき', 'him', [him.pos.x + 1.3, 1.35, him.pos.z]); void crab.play('wave'); void p.say('crab', 'd2.one');
     void him.play('tease'); audio.sfx('laugh', { pitch: 4 }); await ctx.wait(1.25); this.held = true; await him.walkTo([GAP_X - 0.5, 0, 5.35], { free: true, speed: 3.4 });
     // an umbrella for a whole tea party does not fit between two stems
     audio.sfx('boing', { gain: 0.6 }); this.rattle(1.0); him.hop(0.35); await ctx.wait(0.32); audio.sfx('pof', { pitch: 3 }); await ctx.tween(0.26, (k) => { p.parasol.open = 1 - 0.99 * k; }); await him.walkTo([GAP_X, 0, 2.3], { free: true, speed: 4.2 });

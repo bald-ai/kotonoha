@@ -48,6 +48,7 @@ export class Toy {
     this.note = plates.row({ id: 'where', text: 'いろはにほへとち', at: [8.3, 3.15, 0.95], size: 0.50, bare: true, floor: 0, shown: 0 });
     // her turn: any stump will do
     PLACES.forEach(([x, z], i) => { ctx.interact({ id: `hide:${i}`, at: [x, up(x, z) + 0.15, z], r: 0.7, stand: [x, z + 0.95], when: () => this.hiding, use: () => this.hideAt(i) }); });
+    p.g.hint({ id: 'more', open: () => this.ready && !this.busy && !this.hiding && this.now === null && !p.party, look: () => ({ at: p.small.stem, thing: 'worn place on the old stem' }), show: () => this.round() });
     p.g.hint({ id: 'hide', open: () => this.hiding, look: () => ({ at: [PLACES[5][0], up(...PLACES[5]) + 0.2, PLACES[5][1]], thing: 'empty stump' }), show: () => this.hideAt(5) }); await ctx.breathe();
     const old = plates.taken; plates.taken = (r, i) => { const k = this.rows.indexOf(r); if (k >= 0) this.pluck(k, i); else old(r, i); };
     p.g.ring({ id: 'held', at: AT.held, r: 0.40, stand: AT.heldHer, thing: 'ring in the grass before the hill', when: () => this.ringOn, soon: () => this.busy, about: { verb: 'show', needs: 'nothing: any leaf', funny: 'they are the sign; more than six strokes and they roll down the hill' }, signs: {}, other: async (sign) => { await this.held(sign); return true; } });

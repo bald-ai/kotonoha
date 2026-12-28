@@ -1,4 +1,4 @@
-# II-E Two Drops: the weather house. The world does what hangs on the line
+# II-E Two Drops: the weather house. The world does what hangs on the line; then: put a sign under the rain, and it is other weather
 until came
 use doll:4                    # one of them has ears. It hopes that nobody has noticed
 use doll:0
@@ -6,44 +6,38 @@ use doll:2
 use gust                      # not yet: the wind is still too strong
 use far:pot                   # everything answers from afar, long before she can go there
 use far:poster
-use far:globe
 use doll:3
 use doll:5
 use doll:6
 use doll:7
 use doll:4
 until calm
-use two:0                     # a lid. Two drops, and it is a pig
-use two:1
-use two:0                     # they roll off
-use door                      # much too high
-use frog
 take 云
-take ヨ
-use exit                      # too dark
 put 下 pot                    # a drop as large as a cow, for the frog
 put 云 pot
+use two:0                     # a lid. Two drops, and it is a pig
+use two:0                     # they roll off
 use cloud
 until up
 use drum                      # with bare hands
 use lump
 put 雲 pot                    # it has a lid already
 use drum
+take ヨ
 put ヨ pot
 use drum
 until cool
 use roof:2                    # the house sneezes
 put 田 pot
 until cat
-use socket                    # nothing to put in yet
 use hookthing
 give  cat
 until tail
-use plug
-use socket
+use fetch                     # she points at the post: she fetches the plug and brings it there
 until plug
 use two:2                     # the same rule, small, before the big one
 use roof:1                    # every drop rolls off
+wait 2
 use roof:0
 until on
 wait 3

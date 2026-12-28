@@ -79,7 +79,7 @@ export class Play {
     const frog = (s: 'か' | 'え' | 'る', i: number): Frog => { const f = ctx.actor(new Frog(s, { word: W.soba, scale: 1.45 }), [AT.seats[i], STOOL[i], AT.seatZ], 0); f.nav = null; return f; };
     const ka = frog('か', 0); await ctx.breathe(); const e = frog('え', 1); await ctx.breathe(); this.frogs = [ka, e, frog('る', 2)]; await ctx.breathe();
     this.crab = ctx.actor(new Crab({ word: W.soba, scale: 3.1 }), AT.crab, 0); this.crab.nav = null; await ctx.breathe();
-    this.him = ctx.actor(new Tanuki({ word: W.wood, scale: 0.98 }), [0, -20, 0], 0); this.him.visible = false; this.him.nav = null; await ctx.breathe();
+    this.him = ctx.actor(new Tanuki({ word: W.kasa /* he gets his colour with the umbrella */, scale: 0.98 }), [0, -20, 0], 0); this.him.visible = false; this.him.nav = null; await ctx.breathe();
     { const t = (this.twin = new Courier({ like: this.her })), prop = (id: number, f: (g: ReturnType<SceneCtx['geo']>) => void): Mesh => { const q = ctx.geo(id); f(q); const m = ctx.prop(q, { shadow: false }); m.visible = false; return m; }; t.dispose = () => { t.stop(); for (const p of t.puppets) p.dispose(p !== (t.body as unknown)); t.root.removeFromParent(); }; ctx.actor(t, [0, -20, 0], 0); t.nav = null; t.visible = false; await ctx.breathe();
       this.tail = prop(381, (q) => { strayTail(q, W.wood); }); this.leafOf = prop(382, (q) => { looseLeaf(q, W.wood); });
       this.towel = prop(383, (q) => { q.group(() => { q.tube(Array.from({ length: 17 }, (_, i): V3 => { const a = (i / 16) * Math.PI * 2; return [Math.cos(a) * 0.105, Math.sin(a * 2) * 0.002, Math.sin(a) * 0.070]; }), (t2) => 0.0098 + 0.0022 * Math.sin(t2 * 60), { kind: 'cloth', color: '#f4efe2', word: W.soba, sides: 6, line: 'normal' }).tint((x, _y, z) => (Math.floor((Math.atan2(z, x) + 4) * 4.2) % 3 === 0 ? '#3f6fa8' : undefined)); for (const e of [-1, 1]) q.tube([[0.082, 0.004, 0.052], [0.098, 0.022 + e * 0.012, 0.066], [0.112, 0.030 + e * 0.030, 0.078]], (t2) => 0.0060 + 0.0045 * t2, { kind: 'cloth', color: '#f4efe2', word: W.soba, sides: 5, line: 'thin' }); }, {}).scale(3.1, 3.1, 3.1); }); this.towel.visible = true; await ctx.breathe(); }
@@ -98,7 +98,7 @@ export class Play {
       ctx.add(b, { shadow: false }); }
     const p = (this.plates = new Plates(ctx, { signs: ink.signs(ctx, 220), word: W.wood, max: 200 })), at = (s: Step) => () => this.hands && this.step === s, R: Record<string, Row> = (this.rows = {});
     { const [x, y, z] = AT.kasaNote; R.kasa = p.row({ id: 'kasa', text: 'かたさ', at: [x, y, z], size: 0.66, legs: y - 0.12, floor: 0, shown: 0, when: at('kasa') }); }
-    R.face = p.row({ id: 'face', text: 'た ぬき', at: [AT.note2[0], 0.30, AT.note2[2] + 0.12], size: 0.34, bare: true, floor: 0, shown: 0, when: at('note2') });
+    R.face = p.row({ id: 'face', text: 'た ぬき', at: [AT.note2[0] + 0.78, 0.86, AT.note2[2] + 0.10], size: 0.46, bare: true, floor: 0, shown: 0, when: at('note2') });
     R.note2 = p.row({ id: 'note2', text: 'たはしの うたえ', at: [AT.note2[0], 1.92, AT.note2[2]], size: 0.44, legs: 1.8, floor: 0, shown: 0, when: at('note2') });
     for (const t of THINGS) if (t.on) R[t.id] = p.row({ id: t.id, text: t.text, at: [t.x, t.id === 'tortoise' ? 0.28 : 0.54 /* or it stands before the tortoise */, t.z + 0.98], size: 0.48, legs: t.id === 'tortoise' ? 0.16 : 0.42, floor: 0, shown: 0, when: at('names') });
     STEMS.forEach(([x, z], i) => { if (named(i)) R[`stem${i}`] = p.row({ id: `stem${i}`, text: i === HIS_STEM ? 'け' : 'たけ', at: [x, 1.42, z + 0.24], size: 0.50, bare: true, floor: land(x, z), shown: 0, when: at('stems') }); });
@@ -175,12 +175,14 @@ export class Play {
     const { ctx } = this; audio.loop('insects', 0.3); audio.loop('wind', 0.12); ctx.own({ dispose: () => { for (const l of ['insects', 'wind'] as const) audio.loop(l, 0); audio.hush(1, 0.2); } });
     this.restore(); ctx.cam.cut(this.home); await ctx.opened; this.free(); if (this.step === 'kasa') this.first.begin(); else if (this.step === 'toy') { this.drums(); this.toy.begin(); }
   }
+  /** What it says, large, beside the thing: also when she has known the word for a long time. */
+  card(word: string, where: string, at: V3): void { const had = this.g.knows(word), m = had ? game.lookup(word)?.meaning : ''; this.g.confirm(word, where, { at }); if (m) game.ui.label({ at, kana: word, meaning: m, seconds: 3.4 }); }
   free(): void { this.hands = true; this.busy = false; this.g.progress(); }
   /** Puts everything where the flags say. */
   private restore(): void {
     const { ctx, g, plates: p, rows: R } = this, i = (k: string) => this.is(k), r = ctx.reveal, set = (w: string) => r.set(ctx.ch(w), 1), want = (...l: string[]): void => { for (const k of l) if (!i(k)) g.mark(k); };
     // whoever closed the game while he was on his way finds him gone; and climbs from before the first note was this short have their flags in another order
-    if (i('n1')) want('umbrella', 'met'); if (i('bow')) want('n1', 'umbrella', 'met', 'counted'); if (i('met')) want('served'); if (i('stone')) want('stalk'); if (!i('stone') && store.get('a2d.off.false')) { store.set('a2d.off.false', ''); g.mark('ta', Math.max(0, g.num('ta') - 1)); }
+    if (i('n1')) want('umbrella', 'met'); if (i('bow')) want('n1', 'umbrella', 'met', 'counted'); if (i('met')) want('served'); if (i('stone')) want('stalk'); if (i('found')) want('wrote'); if (!i('stone') && store.get('a2d.off.false')) { store.set('a2d.off.false', ''); g.mark('ta', Math.max(0, g.num('ta') - 1)); }
     for (let n = 0; n < 3; n++) { const full = i(`s${n}`) ? 0 : 1; this.bowls.push({ x: AT.seats[n], y: AT.bowlY, z: AT.bowlZ, tilt: 0, egg: full, leek: full }); if (full) for (const w of ['egg', 'leek'] as const) if (store.is(`a2d.${w}${n}`)) this.bowls[n][w] = 0; }
     for (const [id, row] of Object.entries(R)) { const gone = String(store.get(`a2d.off.${id}`) ?? ''); for (const c of gone) { const s = row.slots[Number(c)]; if (s) { s.on = false; s.k = 0; } } if (gone) p.settle(row); }
     const n = g.num('ta'); for (let k = 0; k < n; k++) this.wear(true);
@@ -235,7 +237,7 @@ export class Play {
     });
     g.mark('bow'); g.mark('counted'); this.ways(); this.free(); if (!her.walking) void her.walkTo([1.9, 0, 0.9], { speed: 2.4, face: AT.note2 }); g.sound('竹', 'ring');
     // the first thing in there is his note
-    ctx.after(0.6, () => { if (this.step === 'note2') this.note(true); }); ctx.after(1.3, () => { if (this.step === 'note2') void ctx.cam.play('hunt', 2.4); }); ctx.after(1.7, () => { if (this.step === 'note2') void this.says.wood.say('d2.ready'); });
+    ctx.after(0.6, () => { if (this.step === 'note2') this.note(true); }); ctx.after(2.6, () => { if (this.step === 'note2') void g.tell('d2.nuki'); }); ctx.after(1.3, () => { if (this.step === 'note2') void ctx.cam.play('hunt', 2.4); }); ctx.after(1.7, () => { if (this.step === 'note2') void this.says.wood.say('d2.ready'); });
   }
 
   // ═══════════════════════════════════════════════════════════════ plates
@@ -250,7 +252,7 @@ export class Play {
     if (id === 'face') audio.sfx('pon', { pitch: 6, pan }); else if (id === 'note2') audio.yes(r.index(TA) < 0 ? 2 : 1, 2, { pan }); else audio.yes(0, 0, { pan }); this.words(r);
   }
   /** A た that nobody wants. She pegs it to her scarf, like washing. */
-  private pin(n: number): void { const k = this.tas.length; this.tas.push(n); this.peg(k, v); this.plates.fly(n, v.x, v.y, v.z, { seconds: 0.72, size: PEG, high: 0.9, turns: 1, then: () => { audio.sfx('tok', { gain: 0.45, pitch: 7 + (k % 5) }); if (this.tas.length === 4) void this.g.tell('d2.ta'); } }); }
+  private pin(n: number): void { const k = this.tas.length; this.tas.push(n); this.peg(k, v); this.plates.fly(n, v.x, v.y, v.z, { seconds: 0.72, size: PEG, high: 0.9, turns: 1, then: () => { audio.sfx('tok', { gain: 0.45, pitch: 7 + (k % 5) }); } }); }
   private wear(now: boolean): void { this.peg(this.tas.length, v); const n = this.plates.spawn(TA, v, PEG); this.tas.push(n); void now; }
   /** Where plate k hangs on her scarf: from its end upwards. */
   private peg(k: number, out: Vector3): void { const long = k < 6, j = long ? 14 - k * 2 : 8 - (k - 6) * 2, s = this.her.scarf; LOCAL[0] = long ? 0 : 1; LOCAL[2] = long ? (j / 14) * 1.75 : (j / 8) * 0.72; s.point(`c${long ? j : 15 + j}`, LOCAL, out); out.y = Math.max(land(out.x, out.z) + 0.11, out.y - 0.12); out.z += 0.05; }
@@ -267,7 +269,8 @@ export class Play {
 
   /** Has a word come out right? */
   private words(r: Row): void {
-    const id = r.def.id, w = r.word;
+    const id = r.def.id; let w = ''; for (const q of r.slots) if (q.on) w += q.c; // (a plate that is just hopping back belongs to it: whoever clicked か and then quickly た had it right, and nothing happened)
+   
     if (id === 'kasa' && w === 'かさ') void this.first.opens(); else if (id === 'note2' && w === 'はしのうえ') this.read2(); else if (id === 'false') void this.caught(); else if (id === 'fire' && w === 'ほる') void this.dig(); else if (id === 'face') { audio.sfx('laugh', { pitch: 6, gain: 0.5 }); this.g.confirm('ぬき', 'face', { quiet: true }); void this.wobble(); }
   }
   private async wobble(): Promise<void> { const n = this.small.note; await this.ctx.tween(0.7, (k) => { n.rotation.z = Math.sin(k * 14) * 0.09 * (1 - k); }); }
@@ -294,7 +297,7 @@ export class Play {
 
   // ═══════════════════════════════════════════════════════════════ 3: one name too many
   /** はしの うえ. The three on the bridge say what they are called, one after the other. */
-  private read2(): void { const { ctx, g } = this, [x, , z] = AT.note2; this.plates.shake(this.rows.note2, 0.4); g.mark('n2'); g.confirm('はし', 'note2', { at: [x - 0.7, 2.75, z], quiet: true }); ctx.after(0.7, () => { g.confirm('うえ', 'note2', { at: [x + 0.9, 2.85, z], quiet: g.knows('うえ') }); }); ctx.after(0.55, () => this.faces()); g.progress(); }
+  private read2(): void { const { ctx, g } = this, [x, , z] = AT.note2; this.plates.shake(this.rows.note2, 0.4); g.mark('n2'); this.card('はし', 'note2', [x - 0.9, 3.0, z]); ctx.after(1.1, () => { this.card('うえ', 'note2', [x + 1.2, 3.0, z]); }); ctx.after(0.5, () => this.faces()); g.progress(); }
   private async poke(id: ThingId): Promise<void> {
     const { ctx, g } = this, p = this.lot.at(id), at: V3 = [p.x, p.y + 0.6, p.z]; if (id === 'false' && this.step === 'names') { void this.caught(); return; } this.lot.poke(id); const pan = g.pan(at);
     if (id === 'jar') { audio.sfx('tub', { pan, pitch: 3 }); await ctx.wait(0.35); audio.sfx('tub', { pan, pitch: -4, gain: 0.5 }); } else if (id === 'tortoise') { audio.sfx('thud', { pan, gain: 0.4, pitch: 6 }); } else if (id === 'lantern') { audio.sfx('snuff', { pan, gain: 0.5 }); await ctx.wait(0.7); audio.sfx('light', { pan, gain: 0.5 }); }
@@ -388,7 +391,7 @@ export class Play {
     const up = Promise.all(Array.from({ length: n }, (_, i) => this.climb(seat(i), 0.07 * i).then(() => { band.here[seat(i)] = true; }))); void this.sits().then(() => { him.settle('drum'); band.here[10] = true; }); if (!her.walking) void her.walkTo(AT.audience, { speed: 3.4, face: AT.top }); void g.fox.sit([AT.audience[0] + 1.0, 0, AT.audience[2] + 0.2], { look: AT.top });
     await ctx.wait(1.4); void ctx.tween(5.5, (k) => { this.sky.back = 0.9 * k; troop.rim.value = him.rim.value = k; }); void ctx.mood.to(MOONLIT, 5); void g.tell('d2.hundred'); await ctx.wait(0.8); this.drums(); band.start(); void ctx.name('みつけた', [HILL.x, 1, HILL.z], { seconds: 4, reach: 40 }); audio.cue('solved'); void ctx.tween(5.0, (k) => { this.sky.moon = k; }, ease.out); await up; await ctx.wait(2.6); void this.says.him.say('d2.drum', { now: true, hold: 2.4 }); await ctx.wait(4.4);
     // and now that there are twenty-one of them, they can write
-    void ctx.cam.play('write', 1.6); await this.writers.film(); g.keep('moon', 'd2moon'); void g.tell('d2.write'); await ctx.wait(3.0); await this.writers.home(); band.start(); this.party = false; this.after(); void ctx.cam.play('play', 2.6); this.toy.begin(); g.progress(); await ctx.wait(9); if (!ctx.gone && !this.toy.busy) void this.foxTries();
+    void ctx.cam.play('write', 1.6); await this.writers.film(); g.keep('moon', 'd2moon'); void g.tell('d2.write'); await ctx.wait(3.0); await this.writers.home(); band.start(); this.party = false; g.mark('wrote'); this.after(); void ctx.cam.play('play', 2.6); this.toy.begin(); g.progress(); await ctx.wait(9); if (!ctx.gone && !this.toy.busy) void this.foxTries();
   }
   /** She is before the wood, or right of the stall, where the picture of the open question does not reach: then the picture of the forecourt, and back again. Nobody walks out of the picture. */
   private outside = false;

@@ -18,14 +18,14 @@ export const SHOTS = {
   /** Outside: a wall of lines, and one warm thing in front of it. */
   front: { look: [-1.7, 3.15, 5.2], yaw: 0, pitch: 7, fov: 26, frame: [19.4, 10.9], parallax: 0.5, tall: { look: [-1.9, 4.8, 5.2], frame: [17.6, 23] } },
   /** The first picture: a shut umbrella, a note of three plates beside it, she before them. On the left the noodle stall, for later. */
-  hello: { look: [-1.55, 2.05, 6.0], yaw: 0, pitch: 6, fov: 24, frame: [12.4, 6.98], parallax: 0.35, near: false, tall: { look: [-0.7, 3.0, 6.0], frame: [7.4, 11.4] } },
+  hello: { look: [-2.05, 2.05, 6.0], yaw: 0, pitch: 6, fov: 24, frame: [12.4, 6.98], parallax: 0.35, near: false, tall: { look: [-0.7, 3.0, 6.0], frame: [7.4, 11.4] } },
   /** He is in there: the ring between the stems, the leaf in the grass, the old stone. */
   ring: { look: [2.2, 2.25, 5.0], yaw: 0, pitch: 6, fov: 24, frame: [12.8, 7.2], parallax: 0.4, tall: { look: [2.6, 3.4, 5.0], frame: [8.4, 13] } },
   /** His note, and the bridge it speaks of, side by side. */
   hunt: { look: [1.35, 1.95, -3.6], yaw: 0, pitch: 8.5, fov: 24, frame: [15.2, 8.55], parallax: 0.4, near: false, tall: { look: [0.6, 3.0, -3.6], frame: [9.6, 14.6] } },
   /** Her forehead on the stem, and what he has written. */
   note: { look: [6.5, 1.75, 0.6], yaw: 0, pitch: 9, fov: 24, frame: [10.2, 5.74], parallax: 0.4, tall: { look: [6.5, 2.4, 0.6], frame: [8.6, 12.4] } },
-  stems: { look: [2.95, 1.95, -8.6], yaw: 0, pitch: 7, fov: 24, frame: [13.2, 7.43], parallax: 0.4, near: false, tall: { look: [2.95, 3.0, -8.6], frame: [11.4, 16.4] } },
+  stems: { look: [2.95, 1.35, -8.2], yaw: 0, pitch: 7, fov: 24, frame: [13.8, 7.76], parallax: 0.4, near: false, tall: { look: [2.95, 2.6, -8.2], frame: [11.4, 16.4] } },
   chest: { look: [-2.2, 1.35, 0.1], yaw: 0, pitch: 11, fov: 24, frame: [8.8, 4.95], parallax: 0.4, tall: { look: [-2.3, 1.9, 0.1], frame: [7.4, 10.4] } },
   /** What they write: nearer than `moon`, so that a sign is half as high as the picture; she stands below it. */
   write: { look: [1.9, 4.2, -13], yaw: 0, pitch: 2, fov: 26, frame: [17.4, 9.79], parallax: 0.4, near: false, tall: { look: [1.9, 9.4, -13], frame: [15, 24] } },

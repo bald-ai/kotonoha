@@ -158,30 +158,33 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
-| a2d | `bowls` | goal.2-d.a | Take out what the frogs did not order. | from the first moment until egg and leek are back where they came from |
-| a2d | `ring:wood` | goal.2-d.b | Put the leaf into the ring in the bamboo. | the pot has run into the wood (`served`), until 竹 is in the ring |
-| a2d | `count` | goal.2-d.j | Count at the thick bamboo, eyes shut. | the wood is open (`bow`), until she has counted |
-| a2d | `note1` | goal.2-d.c | Take the extra signs out of his note. | `counted`, until the first note says かさの なか |
-| a2d | `umbrella` | goal.2-d.k | Go and look where the note says. | the note is read (`n1`), until the umbrella is open |
-| a2d | `names` | goal.2-d.d | Find the thing with the wrong name. | `umbrella`, until the stone that is none has been found |
-| a2d | `stems` | goal.2-d.e | Find the bamboo that is not real. | `stone`, until he is no stem any more |
-| a2d | `dig` | goal.2-d.f | Let him dig up the treasure. | `stem`, until ほたる says ほる |
-| a2d | `lid` | goal.2-d.g | Fill the empty chest with treasure. | the chest is there (`dug`), until it says たから |
-| a2d | `board` | goal.2-d.h | Finish the word on the old board. | `treasure`, until the last plate hangs on the old board |
-| a2d | `round` | goal.2-d.i | Play again, or take the path by the lamp. | all of them are found (`found`): the game that never ends |
-| a2d | `hide` | goal.2-d.l | Now you hide. Stand on a stump. | all twenty sit on the hill again, until she stands on a stump |
+| a2d | `kasa` | goal.2-d.a | Open the umbrella: one sign is too many. | from the first moment until か た さ says かさ (`n1`) |
+| a2d | `ring:wood` | goal.2-d.b | Follow him. Put the leaf into the ring. | he has run into the wood (`met`), until 竹 is in the ring |
+| a2d | `note2` | goal.2-d.c | Take the extra signs out of his note. | the wood is open (`bow`), until his note says はしの うえ |
+| a2d | `names` | goal.2-d.d | He is on the bridge. Click the wrong name. | `n2`, until the stone that is none has been found |
+| a2d | `twin` | goal.2-d.m | One of you is not you. Click it. | while there are two of her (not saved) |
+| a2d | `stems` | goal.2-d.e | He is a bamboo now. Click the wrong name. | `stone`, until he is no stem any more |
+| a2d | `dig` | goal.2-d.f | Take one sign out, and the fox digs. | `stem`, until ほたる says ほる |
+| a2d | `lid` | goal.2-d.g | Put one of your signs in front of から. | the chest is there (`dug`), until it says たから |
+| a2d | `board` | goal.2-d.h | Put your last sign on the old board. | `treasure`, until the last plate hangs on the old board |
+| a2d | `party` | goal.2-d.n | Drum with them. Click a belly. | all of them are found (`found`), while they climb the hill, drum and write |
+| a2d | `more` | goal.2-d.i | Play again at the old stem, or go on. | afterwards (`wrote`) |
+| a2d | `round` | goal.2-d.o | Click every wrong name. | a round of the game that never ends |
+| a2d | `hide` | goal.2-d.l | Hide. Click a stump. | all twenty sit on the hill again, until she stands on a stump |
 
 ## II-E · Two Drops
 
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
-| a2e | `dolls` | goal.2-e.a | Turn every doll the right way up. | from the first moment until all eight hang right (`calm`) |
-| a2e | `ring:pot`, `ride` | goal.2-e.b | Make weather that can carry you up. | `calm`, until she stands in the room (`up`) |
-| a2e | `ring:pot`, `drum` | goal.2-e.c | Cool down the hot drum. | `up`, until there is snow on the drum (`cool`) |
-| a2e | `ring:pot` | goal.2-e.d | Make something that purrs for the girl. | `cool`, until 雷 lies in the lap of the girl (`cat`) |
-| a2e | `hook`, `tail`, `plug` | goal.2-e.e | Give the cat a tail, then plug it in. | `cat`, until the tail sits in the socket (`plug`) |
+| a2e | `dolls` | goal.2-e.a | Turn the dolls the right way up. | from the first moment until all eight hang right (`calm`) |
+| a2e | `ring:pot` | goal.2-e.b | Cook a cloud that can carry you up. | `calm`, until the cloud lies beside her |
+| a2e | `ride` | goal.2-e.h | Click the cloud and ride up. | as long as 雲 is there and she is below, until she stands in the room (`up`) |
+| a2e | `ring:pot`, `drum` | goal.2-e.c | Cook snow, then cool the hot drum. | `up`, until there is snow on the drum (`cool`) |
+| a2e | `ring:pot` | goal.2-e.d | Cook a thunder as small as a cat. | `cool`, until 雷 lies in the lap of the girl (`cat`) |
+| a2e | `hook`, `tail` | goal.2-e.e | Give the small thunder its tail. | `cat`, until 雷 has its tail (`tail`) |
+| a2e | `plug` | goal.2-e.i | Plug the tail into the post. | `tail`, until it sits in the socket (`plug`) |
 | a2e | `sign` | goal.2-e.f | Make the roof say what the post says. | `plug`, until it says でんき (`on`) |
-| a2e | `valley0`, `way`, `valley`, `enough` | goal.2-e.g | Look into the glass globe, or go on. | from the light on (`on`) |
+| a2e | `valley0`, `way`, `valley`, `enough` | goal.2-e.g | Look into the glass valley, or go on. | from the light on (`on`) |
 
 ## II-4 · Where to Breathe
 
