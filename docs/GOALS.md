@@ -295,7 +295,6 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
 | a4s1 | `plate` | goal.4-1.a | Wake the stone. Turn its word over. | from the first moment until ある is いる |
-| a4s1 | `dress` | goal.4-1.a | Wake the stone. Turn its word over. | until he has found the leaf for her |
 | a4s1 | `dress` | goal.4-1.b | Put winter on the tree. | until a season hangs anywhere |
 | a4s1 | `ice` | goal.4-1.c | Freeze the pond. | until the crystal has made 氷 of 水 |
 | a4s1 | `islet` | goal.4-1.d | Take the leaf from the island. | until she has 春 |

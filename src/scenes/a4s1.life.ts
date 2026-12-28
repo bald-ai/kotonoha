@@ -263,7 +263,7 @@ export function help(play: Play): void {
   ];
   for (const l of LIST) {
     const now = (): Need | null => { if (play.over) return null; const n = need(play.s); return l.on.includes(n) ? n : null; };
-    g.hint({ id: l.id, open: () => now() !== null, look: () => { const n = now(); return n ? { at: l.at(n), thing: l.thing(n) } : null; }, ...(l.walk ? { think: () => { const n = now(); if (!n || n === 'go' || (n === 'more')) return null; const [a, aName, b, bName] = l.walk!(n); return { a, aName, b, bName }; } } : {}), sign: () => { const n = now(); return n ? (l.sign?.(n) ?? null) : null; }, show: async () => { const n = now(); if (n) await l.show(n); }, goal: () => { const n = need(play.s); return n === 'hang' && !play.ready ? AIM.plate : n === 'vines' && play.place() === 'N' ? 'goal.4-1.o' : AIM[n]; }, about: l.about });
+    g.hint({ id: l.id, open: () => now() !== null, look: () => { const n = now(); return n ? { at: l.at(n), thing: l.thing(n) } : null; }, ...(l.walk ? { think: () => { const n = now(); if (!n || n === 'go' || (n === 'more')) return null; const [a, aName, b, bName] = l.walk!(n); return { a, aName, b, bName }; } } : {}), sign: () => { const n = now(); return n ? (l.sign?.(n) ?? null) : null; }, show: async () => { const n = now(); if (n) await l.show(n); }, goal: () => { const n = need(play.s); return n === 'vines' && play.place() === 'N' ? 'goal.4-1.o' : AIM[n]; }, about: l.about });
   }
   void YEAR;
 }

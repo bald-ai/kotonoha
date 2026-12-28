@@ -176,8 +176,15 @@ export class Play {
     const id = this.nearLeaf ?? game.held(), leaf = id ? game.bag.glyph(id) : '', mine = YEAR.includes(leaf as Sign);
     for (const q of QUARTERS) {
       const on2 = s.t[q] !== '' || (go && !this.ended && this.reach(HOME[q])); this.plates.awake(q, on2 ? 1 : 0); const e = this.gaps[q], w = on2 && !s.t[q] && this.busy !== q && this.plates.waits(q) && this.hungry(q);
-      if (e.visible !== w) { e.set({ visible: w }); if (w) { e.grow = live ? 0.01 : 1; e.touch(); if (live) void e.growTo(1, 0.45); } } if (w) e.beckon(mine);
-    }
+      this.gape(e, w, live, mine); }
+    // the earth waits, too, as long as she has the seed in her arms
+    this.gape(this.hole ??= this.g.sheets.add({ at: P(AT.bed[0], land(AT.bed[0], AT.bed[2]) + 0.10, AT.bed[2] - 0.55), shape: EMPTY, size: 1.15, face: false, lean: 1.35, visible: false }), this.carrying && !this.bedBusy, live, true);
+  }
+  private hole: Sheet | null = null;
+  /** A place where a leaf is missing: it opens, it calls, it is gone. */
+  private gape(e: Sheet, w: boolean, live: boolean, call: boolean): void {
+    if (e.visible !== w) { e.set({ visible: w }); if (w) { e.grow = live ? 0.01 : 1; e.touch(); if (live) void e.growTo(1, 0.45); } }
+    if (w) e.beckon(call);
   }
   /** The second rule of the garden, shown once, as soon as there is a leaf for it. */
   teach(): void { if (this.ready && this.ever === '') this.g.show('season', { leaf: '冬', to: 'ring:S', until: () => this.ever !== '', after: 1.4 }); }
@@ -286,7 +293,7 @@ export class Play {
     this.tunnel.on = s.fruit === 'eaten'; this.vines.on = seasonOf(s.t, 'N') === '夏';
     // the fruit
     this.hangFruit(live, E, from);
-    if (live && s.fruit === 'eaten' && was.fruit === 'atBear') { this.fruitAt = 'gone'; this.ears.fruit?.('eaten'); }
+    if (live && s.fruit === 'eaten' && was.fruit === 'atBear' && this.fruitAt !== 'moving') { this.fruitAt = 'gone'; this.ears.fruit?.('eaten'); }
     // writing
     if (live && changed && this.ever.length === 1 && !this.g.is('told')) { this.g.mark('told'); c.after(4.5, () => { void this.g.tell('s41.arrive'); }); }
     if (live && changed) {
@@ -505,13 +512,13 @@ export class Play {
   }
   private async snip(): Promise<void> {
     if (this.fruitAt !== 'tree') return; const c = this.ctx, m = this.fruit; this.fruitAt = 'moving';
-    this.ears.fruit?.('snip'); await c.wait(this.s.awake ? 0.7 : 0.3); audio.sfx('snip'); void this.falls();   // it rolls by itself, and nobody has to stand there and watch: but the picture goes with it
+    this.ears.fruit?.('snip'); await c.wait(this.s.awake ? 0.7 : 0.3); audio.sfx('snip'); if (ice(this.s)) this.move({ do: 'fruit' }, null); /* (true at once: whoever closes the game while it rolls finds it at his nose) */ void this.falls();   // it rolls by itself, and nobody has to stand there and watch: but the picture goes with it
   }
   private async falls(): Promise<void> {
     const c = this.ctx, m = this.fruit;
     const y0 = m.position.y, floor = land(FRUIT[0], FRUIT[2]) + 0.60; await c.tween(0.22, (k) => { m.position.y = lerp(y0, floor, k); }, ease.in); audio.sfx('rap', { pitch: -6 });
     await c.wait(0.25);
-    const frozen = ice(this.s), way = curve(frozen ? ROLL : ROLL.slice(0, 4), frozen ? 90 : 40), len = [0]; for (let i = 1; i < way.length; i++) len.push(len[i - 1] + Math.hypot(way[i][0] - way[i - 1][0], way[i][2] - way[i - 1][2]));
+    const frozen = this.s.fruit !== 'tree', way = curve(frozen ? ROLL : ROLL.slice(0, 4), frozen ? 90 : 40), len = [0]; for (let i = 1; i < way.length; i++) len.push(len[i - 1] + Math.hypot(way[i][0] - way[i - 1][0], way[i][2] - way[i - 1][2]));
     const L = len[len.length - 1], at = new Vector3(), last = new Vector3(m.position.x, 0, m.position.z), sec = frozen ? 5.4 : 1.5, spin = new Object3D(); spin.quaternion.copy(m.quaternion);
     const axis = new Vector3(), turn = spin.quaternion.clone();
     audio.sfx('roll'); if (frozen) { c.cam.target = this.fruitPos; void c.cam.play('roll', 1.0); } else this.show('main', 6, 0.8);
@@ -523,7 +530,8 @@ export class Play {
     }, ease.linear);
     if (frozen) {
       m.position.set(...this.bearSide()); this.fruitPos.pos.copy(m.position); audio.sfx('rap', { pitch: -4 });
-      this.fruitAt = 'bear'; this.move({ do: 'fruit' }, null); this.ears.fruit?.('bear'); await c.wait(1.6); c.cam.target = c.player; this.show('main', 2, 1.8);
+      this.fruitAt = 'bear'; this.ears.fruit?.('bear'); if (this.s.fruit === 'eaten') { this.fruitAt = 'gone'; c.cam.target = c.player; this.ears.fruit?.('eaten'); return; } /* (she was quicker than the fruit: it is spring over there already) */
+      await c.wait(1.2); c.cam.target = c.player; if (this.fruitAt === 'bear') this.show('main', 2, 1.8);
     } else {
       // plop. It bobs up once, looks at her, and sinks
       audio.sfx('splash'); c.after(0.5, () => audio.sfx('bubble')); this.ears.fruit?.('plop'); const x = m.position.x, z = m.position.z;
