@@ -119,11 +119,13 @@ export class Story {
   /** The play is over and the stage is hers. When she does nothing with it for a while, or walks to the end of the boards, a warm light sets out along the road of the moon, again and again. */
   private lead(dt: number): void {
     const p = this.ctx.player.pos, { t, glows, river } = this.c, off = (): void => { if (this.leadT > 22 && this.guide >= 0) glows.set(this.guide, 0, -50, 0, 0.1, 0); this.leadT = 0; };
-    if (this.step < 8 || !t.rail.open || t.playing || !this.hands) { off(); return; } if (this.leadT < 22) { this.leadT += dt * (p.x > 7.2 && p.z < 2.6 ? 8 : 1); this.steps_ = 0; if (this.leadT < 22) return; this.leadT = 22.001; }
+    if (this.step < 8 || !t.rail.open || t.playing || !this.hands) { off(); return; } if (this.leadT < 22) { this.leadT += dt * (p.x > 7.2 && p.z < 2.6 ? 8 : this.g.is('over') ? 1 : 6); this.steps_ = 0; if (this.leadT < 22) return; this.leadT = 22.001; if (!this.g.is('over')) this.over(); }
     if (this.guide < 0) this.guide = glows.add(); this.leadT += dt; const u = Math.min(1, (this.leadT - 22) / 3.6), k = Math.sin(u * Math.PI), x = AT.road[0] + 0.4 + (AT.away[0] - AT.road[0]) * u * 0.7, z = AT.road[2] + (AT.away[2] - AT.road[2]) * u * 0.7;
     glows.set(this.guide, x, 0.45, z, 1.5 + u, 0.95 * k, 1.0, 0.66, 0.28); if (Math.floor(u * 6) > this.steps_) { this.steps_ = Math.floor(u * 6); river.ring(x, z, 0.8); fx.sparkle([x, 0.5, z], { size: 0.8 + u, n: 6, quiet: this.steps_ !== 1 }); }
     if (this.leadT > 27.5) { this.leadT = 22.001; this.steps_ = 0; }
   }
+  /** Said once, four seconds after the last curtain: new words lie there and glow like the next riddle, and a tester thought she was stuck when she had finished. The picture opens, the light sets out, the line says it. */
+  private over(): void { const { ctx, g } = this; g.mark('over'); void ctx.cam.play('main', 2.2); void g.tell('s23.over'); ctx.after(6.5, () => { if (this.step >= 8 && !this.c.t.playing && this.hands) this.rest(2.4); }); }
   private inFront = 0;
   /** To her place beside the stage, and the fox in front of her: neither of them stands before a drawer. */
   private async aside(): Promise<void> { if (await this.ctx.player.walkTo([AT.her[0], AT.her[1], AT.her[2]], { face: [0, 0, 0] }) && this.g.fox.here) void this.g.fox.sit([AT.fox[0], AT.fox[1], AT.fox[2]], { look: [0, 2.4, 0] }); }

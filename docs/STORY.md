@@ -352,6 +352,7 @@ s22.wet | Your bag is full of paper. You stay where it is dry.
 s23.arrive | The cat loves the fish. It always ends the same way.
 s23.wood | He wants a forest. He has one tree.
 s23.together | They have dinner together. Nobody knows what they talk about.
+s23.over | The play is over. The moon has left its road on the water.
 s24.arrive | He says everything in one breath. He is turning blue.
 s24.breathe | There is air between the words. Nobody had told him.
 s2f.left | They have powder left, and no words. You have a bag full.
