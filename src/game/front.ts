@@ -32,7 +32,7 @@ export function front(app: App, game: Game, ui: FrontUi, later = false): Promise
 async function run(app: App, game: Game, ui: FrontUi, later: boolean, up: () => void): Promise<never> {
   const has = (id: string) => app.sceneIds.includes(id), wanted = () => new Promise<void>((r) => { bus.once('cover:wanted', () => r()); });
   if (later) await wanted();
-  let quiet = !later && post.waits; // only when she opens the game, not when she comes back to the title
+  let quiet = !later && post.waits && !app.params.has('giver'); // only when she opens the game, not when she comes back to the title
   for (;;) {
     const again = wanted(), home = game.climb() === 'done' && has(HOME), id = home ? HOME : game.where;
     let free: (() => void) | null = null, going: Promise<void> | null = null;
