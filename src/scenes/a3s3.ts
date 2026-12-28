@@ -22,7 +22,8 @@ import { Sounds } from './a3s3.sounds';
 import { Sources } from './a3s3.sources';
 import { land, yard } from './a3s3.yard';
 
-export const NIGHT = { ...MOODS.snowNight, dusk: 0.8, skyLow: '#33457c', skyHigh: '#0f1738', fog: '#3b4d80', light: '#90a4cf', shade: '#33436f', fogNear: 20, fogFar: 90, mist: 0.6, mistTop: -1.5, wind: 0, snowfall: 0.16, sunYaw: -112, sunPitch: 26, disc: 1, discX: 1.045, discY: 0.655, discR: 0.150, horizon: 0.375 };
+/** The last of the evening still lies violet behind the mountains: whatever is grey stands dark and clear before it. */
+export const NIGHT = { ...MOODS.snowNight, dusk: 0.8, skyLow: '#7a6a9c', skyHigh: '#0f1a48', fog: '#7a78ac', light: '#a4b2e0', shade: '#2b3a70', fogNear: 12, fogFar: 62, mist: 0.8, mistTop: 0.4, wind: 0, snowfall: 0.16, sunYaw: -112, sunPitch: 26, disc: 1, discX: 1.045, discY: 0.655, discR: 0.150, horizon: 0.375 };
 interface Here { bough: Mesh; p: Parts; play: Play; mend: Mend }
 const here = new WeakMap<SceneCtx, Here>();
 

@@ -130,9 +130,9 @@ export class Play {
   }
   /** The first word brings the light back: violet shade, warm sun on white paper. Every further one lets a little more colour into it. */
   private get daylight(): number { const { g, ctx } = this; return [0.05, 0.08, 0.11, 0.15, 0.20][[ctx.named('火山'), ctx.named('休火山'), is.t1 || is.t2 || is.t3, is.hayashi].filter(Boolean).length]; }
-  /** And the light between the trunks gets warmer with every word: white on white first, then broad beams of late sun. */
+  /** And the light between the trunks gets warmer with every word: a breath of early gold on white paper first, then broad beams of late sun. */
   private beams(dt: number): void {
-    const { ctx, v } = this, n = [ctx.named('火山'), ctx.named('休火山'), is.t1 || is.t2 || is.t3, is.hayashi].filter(Boolean).length, to = is.mori ? 1 : is.rest ? 0.55 + 0.1 * n : 0, s = v.shafts;
+    const { ctx, v } = this, n = [ctx.named('火山'), ctx.named('休火山'), is.t1 || is.t2 || is.t3, is.hayashi].filter(Boolean).length, to = is.mori ? 1 : is.rest ? 0.55 + 0.1 * n : 0.38, s = v.shafts;
     if (this.up && !is.mori) return; s.warm = this.open ? s.warm + (to - s.warm) * (1 - Math.exp(-dt * 0.8)) : to; s.amount = 1 + 0.5 * s.warm * (is.mori ? 0 : 1);
   }
   /** One more voice in the round for everything that has come back. */
