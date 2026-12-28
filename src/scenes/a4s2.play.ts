@@ -158,7 +158,7 @@ export class Play {
   }
   /** (scene time) when the word is down there */
   private landed = 0;
-  private open(st: Stone): void { this.far = false; this.calm = 0; this.clicked = st; if (!this.here.some((k) => stoneOf(k) === st)) return; this.asking = -1; if (this.near !== st) this.turn(st); }
+  private open(st: Stone): void { this.far = false; this.calm = this.wide = 0; this.clicked = st; if (!this.here.some((k) => stoneOf(k) === st)) return; this.asking = -1; if (this.near !== st) this.turn(st); }
   /**
    * The words can be taken where they are: a click on the pale word of a stone, she goes there, and it is out. A click on the empty recess: the word that fits drops in; if there are several the
    * tray asks which one. (The sentence at the lower edge does the same, with what it means under every word.)
@@ -463,7 +463,7 @@ export class Play {
     const n = ++this.looks, ctx = this.ctx, p = ctx.player, end = ctx.time + sec, x = p.pos.x, z = p.pos.z; if (this.film || this.zone !== 'corner' || p.walking) return;
     this.film = true; void ctx.cam.play({ look, yaw: 0, pitch: 12, fov: FOV, frame: [wide, wide * 0.5625], follow: 0 }, 1.5);
     await ctx.until(() => ctx.time > end || !on() || n !== this.looks || len2(p.pos.x - x, p.pos.z - z) > 0.35); if (n !== this.looks || ctx.gone) return;
-    this.film = false; this.rest(1.2); if (this.s === this.shown) void this.frame(1.8);
+    this.film = false; if (this.calm < ctx.time + 1.2) this.rest(1.2); if (this.s === this.shown) void this.frame(1.8);
   }
   private async wish(job: number): Promise<void> {
     const k = this.kid, ctx = this.ctx, ok = () => job === k.job && !ctx.gone; if (this.s.k > 0 || this.s.A === '大' || small(this.s)) return;
@@ -520,7 +520,7 @@ export class Play {
     void ctx.tween(2.4, (q) => { if (ok()) { k.x = x0 + (KID[to][0] - x0) * q; k.z = z0 + (KID[to][1] - z0) * q; } }, ease.soft); await ctx.wait(2.45); if (!ok()) return; this.kidAt(0, 0.6);
     if (tiny) { this.deliver(); k.body.pose('stand'); k.lookAt(this.her); return; }
     await ctx.wait(0.35); if (!ok()) return; const i = this.free(); await this.sneak(i, 0.3, job, () => { const h = this.local(); if (was.k === 1) { k.face(h[0], h[1] + 1.9); k.lookAt([this.lamp.ox + h[0], h[1] + 3.2]); k.body.pose('fist'); } else { k.lookAt(this.her); k.face(h[0], h[1]); } }); if (!ok()) return;
-    if (was.k === 1 && this.coming.has('中')) { void this.near2([(k.body.pos.x + this.her.pos.x) / 2, 0.62, (k.body.pos.z + this.her.pos.z) / 2], 5.0, 4.4, ok); void this.her.turnTo(k.body.pos); await ctx.wait(1.2); if (!ok()) return; k.body.once('open'); audio.sfx('pop', { pitch: 5 }); await ctx.wait(0.15); if (!ok()) return; void this.hand('中', () => k.hand(v2), 0.17); await ctx.wait(1.9); if (!ok()) return; }
+    if (was.k === 1 && this.coming.has('中')) { void this.near2([(k.body.pos.x + this.her.pos.x) / 2, 0.62, (k.body.pos.z + this.her.pos.z) / 2], 5.0, 4.4, ok); void this.her.turnTo(k.body.pos); await ctx.wait(1.2); if (!ok()) return; k.body.once('open'); audio.sfx('pop', { pitch: 5 }); await ctx.wait(0.15); if (!ok()) return; void this.hand('中', () => k.hand(v2), 0.17); this.wide = ctx.time + 14; this.rest(14); /* what is asked for now stands on the other side of the plateau: the picture shows all of it until she has gone somewhere */ await ctx.wait(1.6); if (!ok()) return; }
     k.body.pose(this.s.A === '高' ? 'proud' : 'stand'); k.lookAt(this.her);
   }
 
