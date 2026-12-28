@@ -8,7 +8,7 @@ import { ease } from '../core/ease';
 import type { SceneCtx } from '../core/scene';
 import type { Stage, Voice } from '../game';
 import type { Tail } from '../lang/till';
-import { became, rung, seen, sent } from './a4d.air';
+import { became, meant, rung, seen, sent } from './a4d.air';
 import { Tanuki } from './a2d.tanuki';
 import { Band, BAR, VERBS, type VerbId } from './a4d.band';
 import type { Guests } from './a4d.guests';
@@ -34,7 +34,7 @@ export class Play {
 
   build(): void {
     const { ctx, g, till } = this; { const tell = g.tell.bind(g); g.tell = (id, o) => tell(id, { high: true, ...o }); } // the till stands where the narrator's sheet would lie
-    till.picked = (stem) => { if (!this.toy) { const at = shotOf(this.s, stem as StemId); if (!this.s.here || at === 'wall') void this.look(stem as StemId); this.come(); if (at === 'wall' && !this.busy) void this.take(); } this.keepWheels(); this.g.progress(); }; till.rung = (stem, tail, who) => { if (who) this.sentence(who, stem as VerbId, tail); else this.ring(stem as StemId, tail); }; till.flip = () => { void this.play(!this.toy); }; till.free = () => !this.busy; for (const v of String(store.get('a4d.did') ?? '').split(' ')) if (v) this.did.add(v); till.met = (v) => (this.toy ? this.did.has(v) : (this.s.how[v as StemId] ?? 'done') !== 'rest'); till.pulled = () => { const h = this.her; if (!this.sitting && !h.walking && Math.hypot(h.pos.x - HER[0], h.pos.z - HER[2]) < 0.9) void h.play('reach'); };
+    let about = ''; till.picked = (stem) => { if (!this.toy) { if (stem !== about) { about = stem; meant(stem as StemId); } const at = shotOf(this.s, stem as StemId); if (!this.s.here || at === 'wall') void this.look(stem as StemId); this.come(); if (at === 'wall' && !this.busy) void this.take(); } this.keepWheels(); this.g.progress(); }; till.rung = (stem, tail, who) => { if (who) this.sentence(who, stem as VerbId, tail); else this.ring(stem as StemId, tail); }; till.flip = () => { void this.play(!this.toy); }; till.free = () => !this.busy; for (const v of String(store.get('a4d.did') ?? '').split(' ')) if (v) this.did.add(v); till.met = (v) => (this.toy ? this.did.has(v) : (this.s.how[v as StemId] ?? 'done') !== 'rest'); till.pulled = () => { const h = this.her; if (!this.sitting && !h.walking && Math.hypot(h.pos.x - HER[0], h.pos.z - HER[2]) < 0.9) void h.play('reach'); };
     for (const k of ['nud.print', 'nud.nud.word']) if (!store.is(k)) store.set(k); // up here nobody needs to be told about the notebook any more, and the slip would lie on the signs
     const line = Array.from({ length: 9 }, (_, i) => { const p = stair(i / 8); return [p[0], p[1], p[2]] as const; }); this.way = ctx.nav.path([[GAP.from[0] - 0.7, 0, GAP.from[2] + 0.1], ...line, [GAP.to[0] + 0.5, 0.8, GAP.to[2]]], 1.0, { on: false });
     ctx.nav.area(LEDGE, 0.8); this.lane = ctx.nav.block([[-3.6, 3.75], [9, 3.75], [9, 5.35], [-3.6, 5.35]], { on: false });

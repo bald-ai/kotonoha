@@ -42,6 +42,8 @@ export function seen(guests: Guests, other: { readonly x: number; readonly y: nu
 const TO: Readonly<Record<StemId, V3>> = { ake: [-5.3, 2.5, 1.0], ochi: [8.6, 3.4, -0.6], waki: [KETTLE.fire[0], 1.5, KETTLE.fire[2] + 0.5], hakobi: [-1.2, 1.0, 0.8], nomi: [TABLE.out[0] + 0.1, 0.95, TABLE.out[2] + 1.0], ki: [15.2, 0.4, -37], yasumi: [TABLE.out[0], 1.5, -0.2] };
 const NEAR = { seconds: 0.42, leaves: 0, quiet: true, width: 0.035, alpha: 0.55, bend: [0, 0.7, 0] as V3 }, FAR = { ...NEAR, seconds: 0.7, width: 0.12, bend: [0, 2.5, 0] as V3 };
 export function sent(stem: StemId, from: V3): void { void magic.wind(from, TO[stem], stem === 'ki' ? FAR : NEAR); }
+/** The wheel stops at a verb: what it is about shines for a moment, before she has turned the crank. */
+export function meant(stem: StemId): void { magic.sparkle(TO[stem], { size: stem === 'ki' ? 3.2 : stem === 'ochi' ? 1.6 : 0.9, n: stem === 'ki' ? 9 : 7, quiet: true, color: '#e0a83a', delay: 0.75 }); }
 /** The bell. */ export function rung(at: { readonly x: number; readonly y: number; readonly z: number }, k: number): void { magic.rays([at.x, at.y + 0.04 * k, at.z + 0.07], { size: 0.17 * k, n: 5, spread: 2.6, quiet: true }); }
 /** The moment in which something has become so. */
 export const became = {

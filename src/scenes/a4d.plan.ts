@@ -69,10 +69,10 @@ export const SHOTS = {
   main: from(1.5, 4.2, 32, { tall: tall(-1.5, 3, 25) }),
   house: from(-6.6, 5.0, 28.5, { tall: tall(-5, 4, 25) }),
   /** (the wheels stand to the right of her bag, the spring is still in the picture) */
-  gap: from(11.5, 4.6, 33, { tall: tall(13, 4, 35) }),
+  gap: from(11.5, 4.6, 33, { tall: tall(11.4, 4, 36) }),
   /** On the other side, at the spring. */
   spring: from(27, 4.6, 21.5, { tall: tall(33, 4, 26) }),
-  path: from(8.2, 5.2, 28, { tall: tall(7, 4, 24) }),
+  path: from(8.2, 5.2, 28, { tall: tall(4.6, 4, 25) }),
   table: from(-0.4, 5.4, 27.5, { tall: tall(-5, 4, 35) }),
   /** Out there. Nobody can see the table from here. */
   way: from(15.4, -0.55, 13, { parallax: 0.5, tall: tall(14.5, -1, 10) }),
