@@ -162,11 +162,11 @@ uniform float uMpp;          // metres per target pixel, one metre away
 uniform vec4 uHer[2];        // the two white figures (she and the fox): their feet, floor(height in cm) + how much
 layout(location = 0) out vec4 oA; layout(location = 1) out vec4 oB;
 uniform vec4 uPeek;          // a hole torn into whatever hides her: her middle in the picture (pixels from the lower left), how far away what hides her may be, half her height in pixels; w = 0: she is to be seen
-// Above 0: here is the hole. A little below: its torn rim, bare paper. Whoever moves by joints stays whole, unless a thing with joints hides her (then z > 0): a cabin, a gate.
-float torn(float dep) {
+// Above 0: here is the hole. A little below: its torn rim, bare paper. What moves by joints stays whole, unless such a thing hides her (then z > 0): then all of it but herself is torn.
+float torn(float dep, vec3 W) {
   float z = abs(uPeek.z);
 #ifdef PUPPET
-  z = uPeek.z - 1.;
+  z = uPeek.z - .2; vec2 own = W.xz - uHer[0].xz; if (dot(own, own) < .19) return -1.;
 #endif
   if (uPeek.w <= 0. || dep > z) return -1.; vec2 d = (gl_FragCoord.xy - uPeek.xy) / uPeek.w; if (d.y < -1.02 || d.y > 1.7 || abs(d.x) > 1.3) return -1.;
   float n = textureLod(uNoise, d * .19, 0.).r + textureLod(uNoise, d * .61, 0.).g * .5 - .75; d.y = max(abs(d.y) - .55, 0.); return .70 + n * .42 - length(d);
@@ -273,7 +273,7 @@ float axe(vec2 p, float seed, float aa, float hair, float few) {
 }
 void main() {
   vec3 W = vWp.xyz, N = normalize(vN); float dep = vWp.w;
-  float rip = torn(dep); if (rip > 0.) discard;
+  float rip = torn(dep, W); if (rip > 0.) discard;
   if (dot(N, normalize(uEye - W)) < -.12) N = -N;
   int kind = int(vAux.z + .5);
   vec3 C = vCol.rgb; float ao = vCol.a, line = vAux.w, emit = 0.;

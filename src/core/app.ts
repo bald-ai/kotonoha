@@ -23,7 +23,7 @@ import { params, type Params } from './params';
 import { Pipeline, TIERS } from './pipeline';
 import { Reveal } from './reveal';
 import { SceneCtx, type SceneDef } from './scene';
-import { beside, covered, hidden, met, strike } from './sight';
+import { beside, covered, hidden, jointed, met, strike } from './sight';
 import { Script } from './script';
 import { FrameStats } from './stats';
 import { store } from './store';
@@ -321,11 +321,8 @@ export class App {
     u.set(this.spot.x * k, U.uRes.value.w - this.spot.y * k, ((at.x - e.x) * f.x + (at.y + 0.6 - e.y) * f.y + (at.z - e.z) * f.z - 0.12) * h[7], 0.6 * p.scale * c.pixelsPerMetre(at.x, at.y, at.z) * k * h[0]);
   }
   private readonly spot = { x: 0, y: 0 };
-  /** Does a thing with joints (a cabin, a boat) stand well in front of her? People and animals are never torn. */
-  private joints(ctx: SceneCtx, p: Vector3): boolean {
-    const e = this.cam.cam.position; d.set(p.x - e.x, p.y + 0.6 - e.y, p.z - e.z); const far = d.length(); d.multiplyScalar(1 / far);
-    for (const a of ctx.actors) if (a !== this.player && !a.greets && a.visible && !this.crew.includes(a) && met(a, e, d, 0.1) < far - 1) return true; return false;
-  }
+  /** Does something or somebody with joints stand before her? Then those are torn as well, all but her and what is close to her body (look.ts). */
+  private joints(ctx: SceneCtx, p: Vector3): boolean { const e = this.cam.cam.position; d.set(p.x - e.x, p.y + 0.6 - e.y, p.z - e.z); const far = d.length(); d.multiplyScalar(1 / far); return jointed(ctx, e, d, far - 0.3, [this.player, ...this.crew]); }
   /** All of her is behind leaves or needles (those are cards, hidden() does not know them). */
   private leafy(p: Vector3): boolean {
     const c = this.ctx!, e = this.cam.cam.position; for (const h of LEAFY) { d.set(p.x - e.x, p.y + h - e.y, p.z - e.z); const far = d.length(), s = strike(c, e, d.multiplyScalar(1 / far)); if (!s || s.kind !== KIND.foliage || Math.hypot(s.x - e.x, s.y - e.y, s.z - e.z) > far - 0.4) return false; } return true;

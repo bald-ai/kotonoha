@@ -13,7 +13,7 @@ import { Matrix4, Vector3, type BufferGeometry, type InstancedMesh, type Materia
 import { KIND, len2, len3 } from '../kit/geo';
 import type { Actor } from './actor';
 import { Path } from './nav';
-import type { Puppet } from './puppet';
+import type { Puppet, Skin } from './puppet';
 import type { SceneCtx } from './scene';
 
 type P3 = { readonly x: number; readonly y: number; readonly z: number };
@@ -61,6 +61,10 @@ function meets(p: Puppet, o: P3, d: P3, more: number): number {
 }
 /** Where the line of sight o + d·t meets somebody, as he is posed right now, grown by `more` metres. Infinity = nowhere. */
 export function met(a: Actor, o: P3, d: P3, more: number): number { let t = Infinity; for (let i = 0; i < a.puppets.length; i++) { const p = a.puppets[i]; if (p.visible) t = Math.min(t, meets(p, o, d, more)); } return t; }
+/** Does anybody or anything that moves by joints stand on this line (o + d·t, d of length 1), nearer than `far`? Not `who`. */
+export function jointed(ctx: SceneCtx, o: P3, d: P3, far: number, who: readonly Actor[]): boolean {
+  for (const a of ctx.actors) if (a.visible && !who.includes(a) && met(a, o, d, 0.1) < far) return true; let hit = false; const f = (x: Object3D): void => { if (hit || !x.visible) return; const m = x as Skin; if (m.puppet && !m.worn && meets(m.puppet, o, d, 0.1) < far) { hit = true; return; } for (const c of x.children) f(c); }; f(ctx.scene); return hit;
+}
 const tallness = new WeakMap<BufferGeometry, number>();
 /** Height and half the width of somebody who stands straight, in metres. */
 export function tallOf(a: Actor): number { const p = a.puppets[0]; if (!p) return a.eyeLevel * 1.2 * a.scale; const g = p.mesh.geometry; let h = tallness.get(g); if (h === undefined) { const b = bodyOf(p); h = 0; for (let k = 4; k < b.length; k += 6) h = Math.max(h, b[k]); tallness.set(g, h); } return h * a.scale; }
@@ -77,11 +81,30 @@ const E = new Vector3(), M = new Matrix4(), I4 = new Matrix4(), v = new Vector3(
 /** The ends of the lines of sight in the world, and in the coordinates of the mesh that is being looked at. */
 const T = new Float64Array(RAYS * 3), L = new Float64Array(RAYS * 3), stopped = new Uint8Array(RAYS);
 let rays = 0, open = 0, limit = 1, girth = 0; const mid = new Vector3();
+const LE = new Float64Array(24 * 3), LL = new Float64Array(24 * RAYS * 3);
 
 function world(o: Object3D): void {
   if (!open || !o.visible) return; const m = o as Mesh;
   if (m.isMesh && !m.userData.fx) { const g = m.geometry; if (g.index && g.getAttribute('aux') && !g.getAttribute('bone') && !g.getAttribute('iPos')) mesh(m, g); }
+  if (m.isMesh && (m as Skin).puppet && !(m as Skin).worn) limbs((m as Skin).puppet!);
   const c = o.children; for (let i = 0; i < c.length; i++) world(c[i]);
+}
+/** A thing with joints (a head of stone, a cabin, a gate): first its boxes, then its triangles as they stand right now. */
+function limbs(p: Puppet): void {
+  let any = false; for (let i = 0; i < rays && !any; i++) { D.set(T[i * 3] - E.x, T[i * 3 + 1] - E.y, T[i * 3 + 2] - E.z); any = !stopped[i] && meets(p, E, D, 0) < limit; } if (!any) return;
+  const g = p.mesh.geometry, P = g.getAttribute('position').array, B = g.getAttribute('bone').array, A = g.getAttribute('aux').array, X = g.index!.array, J = p.joints, n = J.length / 12, e = LE, l = LL;
+  for (let j = 0; j < n; j++) { // the lines of sight, as each joint sees them
+    const o = j * 12; M.set(J[o], J[o + 1], J[o + 2], J[o + 3], J[o + 4], J[o + 5], J[o + 6], J[o + 7], J[o + 8], J[o + 9], J[o + 10], J[o + 11], 0, 0, 0, 1); if (Math.abs(M.determinant()) < 1e-9) { e[j * 3] = NaN; continue; } M.invert(); v.copy(E).applyMatrix4(M); e[j * 3] = v.x; e[j * 3 + 1] = v.y; e[j * 3 + 2] = v.z;
+    for (let i = 0; i < rays; i++) { w.set(T[i * 3], T[i * 3 + 1], T[i * 3 + 2]).applyMatrix4(M); const q = (j * RAYS + i) * 3; l[q] = w.x - v.x; l[q + 1] = w.y - v.y; l[q + 2] = w.z - v.z; }
+  }
+  for (let t = 0; t < X.length; t += 3) {
+    const k = X[t] * 4, j = B[k + 2] > 127 ? B[k + 1] : B[k], ex = e[j * 3]; if (!(ex === ex) || CLEAR.has(A[k + 2])) continue; const ey = e[j * 3 + 1], ez = e[j * 3 + 2];
+    const u = X[t] * 3, p1 = X[t + 1] * 3, p2 = X[t + 2] * 3, x0 = P[u], y0 = P[u + 1], z0 = P[u + 2], e1x = P[p1] - x0, e1y = P[p1 + 1] - y0, e1z = P[p1 + 2] - z0, e2x = P[p2] - x0, e2y = P[p2 + 1] - y0, e2z = P[p2 + 2] - z0, sx = ex - x0, sy = ey - y0, sz = ez - z0, qx = sy * e1z - sz * e1y, qy = sz * e1x - sx * e1z, qz = sx * e1y - sy * e1x, far = e2x * qx + e2y * qy + e2z * qz;
+    for (let i = 0; i < rays; i++) {
+      if (stopped[i]) continue; const o = (j * RAYS + i) * 3, lx = l[o], ly = l[o + 1], lz = l[o + 2], hx = ly * e2z - lz * e2y, hy = lz * e2x - lx * e2z, hz = lx * e2y - ly * e2x, det = e1x * hx + e1y * hy + e1z * hz; if (det < 1e-9 && det > -1e-9) continue;
+      const f = 1 / det, a = f * (sx * hx + sy * hy + sz * hz); if (a < 0 || a > 1) continue; const b = f * (lx * qx + ly * qy + lz * qz); if (b < 0 || a + b > 1) continue; const d = f * far; if (d > 1e-3 && d < limit) { stopped[i] = 1; if (!--open) return; }
+    }
+  }
 }
 /** Is this ball anywhere near the lines of sight? */
 function close(e: ArrayLike<number>, s: { center: Vector3; radius: number }): boolean {
@@ -121,7 +144,7 @@ const D = new Vector3();
 export function hidden(ctx: SceneCtx, x: number, y: number, z: number, who: Actor | null = null, h = 1.08, r = 0.2): number {
   const cam = ctx.cam, side = cam.right; E.copy(cam.cam.position); mid.set(x, y + h * 0.55, z); girth = h * 0.45 + r * 0.3; rays = open = RAYS; const far = mid.distanceTo(E); limit = 1 - 0.16 / far;
   for (let i = 0; i < RAYS; i++) { const a = (POINTS[i * 3] * r) / 0.13 * 0.65; T[i * 3] = x + side.x * a; T[i * 3 + 1] = y + POINTS[i * 3 + 1] * h; T[i * 3 + 2] = z + side.z * a; stopped[i] = 0; }
-  for (const a of ctx.actors) { if (a === who || !a.visible || !a.puppets.length || !open) continue; for (let i = 0; i < RAYS; i++) { if (stopped[i]) continue; D.set(T[i * 3] - E.x, T[i * 3 + 1] - E.y, T[i * 3 + 2] - E.z); if (met(a, E, D, 0) < limit) { stopped[i] = 1; open--; } } }
+  for (const a of ctx.actors) { if (a === who || !a.visible || !a.puppets.length || !open) continue; if (!a.greets && a.name !== 'fox') { for (const p of a.puppets) if (p.visible && open) limbs(p); continue; } for (let i = 0; i < RAYS; i++) { if (stopped[i]) continue; D.set(T[i * 3] - E.x, T[i * 3 + 1] - E.y, T[i * 3 + 2] - E.z); if (met(a, E, D, 0) < limit) { stopped[i] = 1; open--; } } }
   world(ctx.scene);
   let sum = 0; for (let i = 0; i < RAYS; i++) if (stopped[i]) sum += POINTS[i * 3 + 2]; return sum;
 }

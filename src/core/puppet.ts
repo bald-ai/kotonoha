@@ -60,6 +60,8 @@ const W = new Float32Array(JOINTS_MAX * 12); // joint to world, 3 rows of 4
  */
 export class Skin extends Mesh {
   constructor(geometry: BufferGeometry, material: RawShaderMaterial, readonly joints: Float32Array, readonly balls: Float32Array, public plain: RawShaderMaterial | null) { super(geometry, material); }
+  /** Whose skin it is, and who wears it: a thing with joints has nobody (sight.ts). */
+  puppet: Puppet | null = null; worn = false;
 }
 const BALLS = new WeakMap<BufferGeometry, Float32Array>();
 /** (A point between two joints lies on the line between where both of them would put it: it is inside whatever holds both balls.) */
@@ -92,6 +94,7 @@ export class Puppet<N extends string = string> {
     const [mat, depth] = puppetMaterials(this.data, o);
     const b = balls(geometry); this.mesh = new Skin(geometry, mat, this.data, b, o.vert ? null : mat); this.shadow = new Skin(geometry, depth, this.data, b, depth);
     for (const m of [this.mesh, this.shadow]) { m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false; }
+    this.mesh.puppet = this;
     this.place(ZERO, 0, 1);
   }
   get visible(): boolean { return this.mesh.visible; }

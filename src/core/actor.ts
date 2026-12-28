@@ -129,7 +129,7 @@ export class Actor {
   constructor(readonly name: string) { this.root.name = name; this.t = (name.length * 1.7 + name.charCodeAt(0) * 0.13) % 10; }
 
   /** Adds a puppet that follows this actor. */
-  wear(p: Puppet): this { this.puppets.push(p); return this; }
+  wear(p: Puppet): this { this.puppets.push(p); p.mesh.worn = true; return this; }
   set visible(on: boolean) { this.root.visible = on; for (const p of this.puppets) p.visible = on; }
   get visible(): boolean { return this.root.visible; }
 
