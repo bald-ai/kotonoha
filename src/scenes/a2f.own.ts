@@ -139,7 +139,7 @@ export class Own {
   /** The sign goes up. Says when it stands there, and where. */
   private write(c: string, at0: V2): { t: number; spot: V2; size: number } {
     const { p, shots: S } = this, pic = pictureOf(c), first = !!pic && !PLAIN.includes(c), t = S.clock + RISE + 0.03, hue = HUE[c] ?? TEAL, act = ACTS[c], o = act?.(this, [at0[0], at0[1], Z], first ? t + PIC - OLD : t) ?? {}, size = o.size ?? SIZE, at: V3 = [at0[0] + (o.x ?? 0), o.y ?? at0[1], Z], t1 = (first ? t + PIC : t) + (o.late ?? 0);
-    if (!o.low) { audio.sfx('rocket', { gain: 0.5, pan: at0[0] / 24, pitch: 7 }); this.at(t, () => { audio.sfx('giantstep', { gain: 0.45, pan: at0[0] / 24 }); audio.sfx('sparkle', { gain: 0.3, pan: at0[0] / 24 }); }); }
+    if (!o.low) audio.sfx('shot', { pan: at0[0] / 24 }); // it whistles for 0.42 s, as long as RISE, and then it bursts
     if (first) { S.sign(pic, at, t, { size: size * 0.92, known: true, hue, hold: PIC - 0.1, rise: o.low ? 0 : RISE, w: 0.026, life: 0.45 }); S.flower(at, t, { r: size * 0.74, rays: 54, kind: 'ring', rise: 0, hue, life: 1.4, w: 0.075 }); this.at(t, () => { p.burst(at, 6.5, hue); }); }
     S.sign(c, at, t1, { size, known: true, hold: 4.2, rise: first || o.low ? undefined : RISE, w: 0.034, life: 1.7 }); if (!o.soft) { S.flower([at[0], at[1], Z - 3], t1, { r: size * 0.95, rays: 80, rise: 0, hue, hue2: GOLD, life: 2.1, w: 0.1 }); this.at(t1, () => { p.burst(at, Math.max(7.5, size), GOLD); }); }
     return { t: t1, spot: [at[0], at[1]], size };

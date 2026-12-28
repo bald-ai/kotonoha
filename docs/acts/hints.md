@@ -301,33 +301,39 @@ hint2.a2s2.ha-shi-with-a-sign | Spell はし in the big pool and add the leaf �
 hint1.a2s2.this-ha-shi | Wherever you walk, she stands there first. The board says: not on this はし.
 hint2.a2s2.this-ha-shi | はし also means edge. So do not walk along the edge. Walk down the middle.
 
-hint1.a2s3.wood | Two trees on the stage are only dotted lines. Over the stage there are empty frames.
-hint2.a2s3.wood | Put 木 into the frame over the stage, and then once more. One tree, a grove, a forest.
-hint1.a2s3.come | The stage is empty. The dark frame at the right door is for whoever has to come.
-hint2.a2s3.come | Put 来 into the frame at the right door. It means: come.
+hint1.a2s3.wood | Two trees on the stage are only dotted lines. Over the stage there is a golden place.
+hint2.a2s3.wood | Put 木 on the golden place, and then once more. One tree, a grove, a forest.
+hint1.a2s3.come | The stage is empty. The golden place in the right door is for whoever has to come.
+hint2.a2s3.come | Put 来 on the golden place in the right door. It means: come.
+hint1.a2s3.cord | A sentence lies under the stage. Nobody has given the sign to begin.
+hint2.a2s3.cord | Pull the cord beside the stage. Then they play what stands there.
 hint1.a2s3.swap | Look at the two small round signs. が stands behind the one who eats.
-hint2.a2s3.swap | Click が, then を. They change places. Then pull the cord.
-hint1.a2s3.night | By day nobody else comes. One of the signs over the stage makes the time of day.
-hint2.a2s3.night | Put 夜 where 日 is. Then it is night on the stage.
-hint1.a2s3.moon | It is night. The frame at the right door asks: who?
-hint2.a2s3.moon | Put 月 into the frame at the right door.
+hint2.a2s3.swap | Click が. The two signs change places, and then the fish is hungry.
+hint1.a2s3.night | By day nobody else comes. The golden place over the stage makes the time of day.
+hint2.a2s3.night | Put 夜 on the golden place over the stage. Then it is night on the stage.
+hint1.a2s3.moon | It is night. The golden place in the right door asks: who?
+hint2.a2s3.moon | Put 月 on the golden place in the right door.
 hint1.a2s3.eat | A new word lies under the stage: つき, the moon. Nobody has tried yet how it tastes.
-hint2.a2s3.eat | Put つき in front of を. Whatever stands there is eaten. Then pull the cord.
+hint2.a2s3.eat | Click つき, then the word in front of を. Whatever stands there is eaten.
 hint1.a2s3.home | The moon wants to go home. Three hooks are empty, and three frogs hold one sign each.
 hint2.a2s3.home | Click the frogs in this order: か, え, る. It means: to go home.
-hint1.a2s3.and | Read the title over the stage: ねこと さかな. There is a small word between the two.
-hint2.a2s3.and | Put と behind the cat and が behind the fish. Then both of them eat. Pull the cord.
-hint1.a2s3.paint | The last picture is still white. There is a brush in the drawer that says かく.
-hint2.a2s3.paint | Click the drawer かく. Then paint the small word that the two of them needed.
+hint1.a2s3.love | On the left door a sentence has a hole in it. The cat and the fish look at each other.
+hint2.a2s3.love | Put 好 on the golden place on the left door. It means: to like.
+hint1.a2s3.and | The title over the stage says ねこと さかな. と stands between the two.
+hint2.a2s3.and | Click と, then を. They change places, and the two of them eat together.
+hint1.a2s3.paint | One small word is missing. The title over the stage has it: ねこと さかな.
+hint2.a2s3.paint | Click the drawer かく. It means to write, and there is a brush in it.
 hint1.a2s3.road | The play is over. To the right of the theatre the moon has left a road on the water.
 hint2.a2s3.road | Walk to the right, past the theatre, and click the road.
 
 hint1.a2s4.gate | The sign says what the guests have to take off. With the knot in the wrong gap it says clothes.
 hint2.a2s4.gate | はきもの are shoes, きもの are clothes. The knot belongs in front of は.
+hint1.a2s4.enter | They have their shoes in their hands, and the gate is open.
+hint2.a2s4.enter | Click the gate. In you go.
 hint1.a2s4.ribbon | He says everything in one breath. Give him a gap wherever a new word begins.
 hint2.a2s4.ribbon | It begins with にわ, the garden, and it ends with いる. The chicken in between is にわとり.
-hint1.a2s4.ribbon.second-nest | にわ stands there twice. One is the garden. The other one means two birds: two nests.
-hint2.a2s4.ribbon.second-nest | Put 二 on the に and 羽 on the わ, in the middle of the ribbon.
+hint1.a2s4.two | にわ stands there twice. One is the garden. The other one means two birds: two nests.
+hint2.a2s4.two | Click the two nests and the tall stone. Put 二 on the に and 羽 on the わ of the ribbon.
 hint1.a2s4.way | The water is back, and flat stones float on it.
 hint2.a2s4.way | Click the stones. They carry you across.
 
@@ -336,7 +342,7 @@ hint2.a2f.tube | 花 on the left, 火 on the right. The other way round you get 
 hint1.a2f.sounds | Under the two signs there are three round holes. They want the same word again, in sounds.
 hint2.a2f.sounds | Click は, な, ひ, in this order. Then ひ needs two drops of water.
 hint1.a2f.own | There is powder left. Whatever leaf you put on the sky burns up there.
-hint2.a2f.own | Take a leaf and let it go on the sky. Two that belong together make a word.
+hint2.a2f.own | Click any of your leaves. Two that belong together make a word up there.
 ```
 
 ## Act III

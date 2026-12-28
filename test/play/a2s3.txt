@@ -2,7 +2,7 @@
 until open1
 hang 木 stage/beam2          # two of them are a grove
 drag 木 =pencil3             # the next one is brought to the pencilled tree: a wood
-until gift                   # a paper sun, a real one, and the right door opens: in it an empty frame
+until open2                  # a paper sun, a real one, and the right door opens: in it an empty frame, and 来 lies in her hand
 # K1b: come
 hang 来 stage/stand
 until fish
