@@ -739,7 +739,6 @@ export const STRINGS = {
   "hint.ring": "Something belongs into the ring: {thing}. Try a leaf, any leaf.",
   "hint.leaf": "There is a leaf: {thing}. Click it.",
   "hint.stone": "Stand on the {thing} and look.",
-  "hint.start": "Start with the {thing}.",
   "save.title": "Take your climb with you",
   "save.about": "Everything you know, in one small file. It fits into any pocket and into any newer copy of this game.",
   "save.file": "Keep it as a file",
