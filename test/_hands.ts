@@ -3,6 +3,7 @@
  * names as the real one (data-k), takes as long as a reader would, and complains when it is asked to give something away (docs/GATE.md B5).
  */
 import type { App } from '../src/core/app';
+import { bus } from '../src/core/events';
 import type { Game } from '../src/game/game';
 import type { Anchor, BookWord, Card, ChooseAsk, FanAnswer, FanAsk, HoverCard, LeafView, Nudge, ReadCard, Said, SayLine, SignView, SpellAnswer, SpellAsk, Strip, UiPort, WordLabel } from '../src/game/ports';
 import { heardBeats } from '../src/lang';
@@ -20,7 +21,10 @@ export class Hands implements UiPort {
   hovered: HoverCard | null = null;
   /** Where the paper would lie: only when a tool wants to know (tools/labels.mjs, tools/photo.mjs --papers). */
   papers: Papers | null = null;
-  constructor(private readonly app: App, private readonly game: Game) { if ((globalThis as unknown as { process?: { env: Record<string, string | undefined> } }).process?.env.KOTONOHA_PAPERS) this.papers = new Papers(app, game); }
+  constructor(private readonly app: App, private readonly game: Game) { if ((globalThis as unknown as { process?: { env: Record<string, string | undefined> } }).process?.env.KOTONOHA_PAPERS) this.papers = new Papers(app, game); bus.on('book:changed', () => this.photos()); }
+  private readonly nameless = new Set<string>();
+  /** A photo in the notebook whose caption is the name it has in the code ("d2guest"): nobody has written the line for it (test/game-photos.test.mjs says so without playing). */
+  private photos(): void { for (const p of this.game.pictures()) if (/^(?:[a-z][\w.-]*)?$/.test(p.caption) && !this.nameless.has(p.id)) { this.nameless.add(p.id); this.problems.push(`the photo ${p.id} has no caption: "${p.caption}" is only its name. Write pic.${p.caption || p.id}.a in the documents`); } }
 
   buttons(): string[] { return this.open.flatMap((o) => Object.keys(o.keys)); }
   press(k: string): boolean { if (k.startsWith('line:')) { if (!this.buttons().includes('line')) return false; this.written = k.slice(5).trim(); return true; } for (let i = this.open.length - 1; i >= 0; i--) { const f = this.open[i].keys[k]; if (f) { f(); return true; } } return false; }

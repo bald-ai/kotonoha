@@ -75,8 +75,8 @@ export const SHOTS = {
   // the mountain as small as a rice ball, and the whole moon on top of it
   hillrice: { look: [6.0, 0.78, -2.6], yaw: 0, pitch: 11, fov: FOV, frame: [14.6, 8.22], follow: 0.3, dead: [0.3, 0.5], limit: [5.2, -2.6, 6.6, -2.6], tall: { frame: [9, 12.6], follow: 0.9 } },
   // the lake is nearly empty: one looks down into it
-  bowl: { look: [16.6, -1.0, 3.9], yaw: 0, pitch: 25, fov: FOV, frame: [15.4, 8.66], follow: 0, tall: { frame: [10, 14] } },
-  tarn: { look: [17.3, 0.45, 2.4], yaw: 0, pitch: 16, fov: FOV, frame: [18, 10.1], follow: 0, tall: { frame: [10, 14] } },
+  bowl: { look: [16.6, -1.0, 3.9], yaw: 0, pitch: 25, fov: FOV, frame: [15.4, 8.66], follow: 0, tall: { look: [15.3, -1.0, 3.9], frame: [11.6, 16.2] } },
+  tarn: { look: [17.3, 0.45, 2.4], yaw: 0, pitch: 16, fov: FOV, frame: [18, 10.1], follow: 0, tall: { look: [15.3, 0.45, 2.4], frame: [12.4, 17.4] } /* (upright she stands beside the stone, on the left) */ },
   tiny: { look: [-21.2, 2.35, 2], yaw: 0, pitch: 9, fov: FOV, frame: [26.4, 14.85], follow: 0.9, dead: [0.2, 0.4], limit: [-21.8, 1, 8.8, 3], tall: { frame: [22, 30.8], dead: [0.1, 0.4] } },
   giant: { look: [-7.8, 0.75, 2.4], yaw: 0, pitch: 24, fov: FOV, frame: [13.5, 7.6], follow: 0 },
   top: { look: [5.6, PEAK + 0.15, -2.4], yaw: 0, pitch: 7, fov: FOV, frame: [16, 9], follow: 0, tall: { frame: [10.5, 15] } },
