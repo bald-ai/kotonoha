@@ -257,9 +257,11 @@ class Engine {
   /** A leaf has found its place (stage 6, G4): a dry tok at once, and two warm notes of the ladder of the act. n = the how manieth right one in its puzzle, this one included, of = how many there are: every one begins a step higher, and the last one stays open and leads into cue('solved') or cue('colour'), which wait for it by themselves. Without numbers (a puzzle of one leaf) it climbs with the words of the place. */
   yes(n = 0, of = 0, o: { pan?: number; gain?: number; delay?: number } = {}): void {
     const c = this.ctx; if (!c) return; const last = of > 1 && n >= of, k = last ? (of > 4 ? 'b' : 'a') : Math.max(0, Math.min(STEPS - 1, of > 1 || n > 1 ? n - 1 : this.count)), d = o.delay ?? 0;
-    this.sfx('lock', o); this.locked = c.currentTime + d; this.agreed = this.locked + (last ? 0.95 : 0.6);
-    this.perform(`yes/${this.here()}/${k}`, { gain: o.gain ?? 1, pan: (o.pan ?? 0) * 0.5, room: 0.36, delay: d + 0.06, patience: 0.25 + d, music: false, then: (_, at) => { if (at < this.great.until) return; const p = this.duck.gain; p.cancelScheduledValues(at); p.setTargetAtTime(0.5, at, 0.05); p.setTargetAtTime(1, at + (last ? 1.3 : 0.7), 0.4); } });
+    this.sfx('lock', o); this.locked = c.currentTime + d; this.agreed = this.locked + (last ? 0.95 : 0.6); this.dip(0.42, this.locked, last ? 1.35 : 0.75);
+    this.perform(`yes/${this.here()}/${k}`, { gain: o.gain ?? 1, pan: (o.pan ?? 0) * 0.5, room: 0.36, delay: d + 0.06, patience: 0.25 + d, music: false });
   }
+  /** The orchestra lifts its bows for a moment, so that a yes or a no is heard. Not while a cue is playing: then it has stepped back already. */
+  private dip(level: number, at: number, sec: number): void { if (at < this.great.until) return; const p = this.duck.gain; p.cancelScheduledValues(at); p.setTargetAtTime(level, at, 0.025); p.setTargetAtTime(1, at + sec, 0.35); }
   /** When the stone of the last yes fell, and when its notes have been heard: what follows waits for that. */
   private locked = -9; private agreed = -9; private glint = { n: 0, at: -9 };
   private joined = -9; private great = { rank: 0, until: -9 }; private since = -9; private told = { name: '', at: -9 }; private plan: Cue[] = [];
@@ -315,7 +317,7 @@ class Engine {
     if (now < this.agreed) { const w = name === 'flood' ? this.locked + 0.3 - now : name === 'strike' || name === 'card' || name === 'line' ? this.agreed - now : 0; if (w > (o.delay ?? 0)) o = { ...o, delay: w }; }
     if (name === 'glow' && o.take === undefined) { const g = this.glint; g.n = now - g.at > 0.8 ? 0 : (g.n + 1) % m.takes; g.at = now; o = { ...o, take: g.n }; }
     if (name === 'card' && !this.playing) this.perform(`card/${this.here()}`, { gain: o.gain ?? 1, room: 0.3, delay: (o.delay ?? 0) + 0.12, patience: 0.5 + (o.delay ?? 0), music: false });
-    if (now - s.at < m.gap / 1000 && !o.delay) return; const tired = o.band ? 1 : this.tired(k, s, now, o.pitch ?? 0); s.at = now; s.used = now; if (name === 'fuse') this.joined = now + (o.delay ?? 0);
+    if (now - s.at < m.gap / 1000 && !o.delay) return; if (name === 'no') this.dip(0.55, now + (o.delay ?? 0), 0.6); const tired = o.band ? 1 : this.tired(k, s, now, o.pitch ?? 0); s.at = now; s.used = now; if (name === 'fuse') this.joined = now + (o.delay ?? 0);
     const go = (): void => {
       const at = now + (o.delay ?? 0); if (c.currentTime > at + 0.2) return; const have: number[] = []; s.a.forEach((b, i) => { if (b && i !== s.last) have.push(i); }); const i = o.take !== undefined && s.a[o.take] ? o.take : have.length ? have[Math.floor(Math.random() * have.length)] : s.last, b = s.a[i]; if (!b) return; s.last = i;
       const src = c.createBufferSource(), g = c.createGain(), r = c.createGain(), p = c.createStereoPanner(); src.buffer = b; src.playbackRate.value = 2 ** (((o.pitch ?? 0) + (Math.random() * 2 - 1) * m.vary) / 12); g.gain.value = (o.gain ?? 1) * (0.9 + Math.random() * 0.16) * tired; r.gain.value = m.send; p.pan.value = Math.max(-1, Math.min(1, o.pan ?? 0)) * 0.8;

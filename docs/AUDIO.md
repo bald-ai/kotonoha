@@ -14,6 +14,8 @@ audio.mix({ winter: 1, spring: 0.25 }); // the same with a loudness 0..1 for eac
 audio.folk(3);                         // Act I: three of the eight stone people have their word back; each brings one note of the stone tune
 audio.cue('word');                     // a piece in the key of the place; the theme steps back or stops for it. CUES says what happens at which second
 audio.cue('reply', { by: 'river', delay: 1 }); // the same with somebody else's players (here: whoever answers her letter), asked for a second early so that it cannot come late. cue(null): the piece that is playing fades away in a third of a second
+audio.yes(2, 3, { pan });              // a leaf has found its place, the second of three: tok, and two notes one step higher every time; the last one stays open and leads into the finale. A single leaf: audio.yes(). See "The language of yes and no"
+audio.sfx('no', { pan });              // it has not: a wobble, a shrug, and the leaf is back in the hand
 audio.beat('か', gain, pan, delay);     // the note of one kana, for the whole game the same one. A word is a small tune, te-ga-mi is D A B
 audio.tune('アナタへ', 'all');           // a word or a name as music: 'box' = music box, 'all' = everybody, about 0.6 s per sound
 audio.read(i);                         // word i (0..68) of the letter. The letter is one melody, one note per word, at her speed. 'dai' 'suki' 'from' are extra
@@ -79,13 +81,30 @@ Missing a sound? Write to `/home/claude/mail/audio.md`. Files to listen to: `nic
 1. **A tune first.** Copy the theme that is nearest (`src/audio/themes/stone.ts`, `river.ts`, `lantern.ts`, `summit.ts`), keep its chords, patterns and players, and write a new `mel` of eight bars. The first four bars are what she will hum: at most ten notes, one leap, one rest, the third bar like the first. Give the section a name and say so: `tune: ['A1', 'mel']`.
 2. **Enter it** in `themes/index.ts` (`myplace: own(theme, tune, turn, front)`), in `SCENES` (names.ts), with `act: 'river'` in the theme (whose players give its cues), and in the row of the place in `src/game/climb.ts`: then the game starts it by itself. `front` = dB the tune stands before the band, 2 to 4.
 3. **Nothing in `start()`:** the game calls `scene()` and `layers()` with the words of the place. Only a place that counts something else says `audio.layers(n, of)` itself. That is all for the music: the white world tries to remember your tune by itself, every word lets more people play, and the orchestra begins again with the tune.
-4. **When a word comes back:** `audio.cue('word')` plays a little more of your tune each time. The flood of colour: `audio.cue('colour')` with `audio.sfx('flood')`. All done: `audio.cue('solved')`. One of them at a time, two seconds apart.
+4. **When a word comes back:** `audio.yes(n, of)` is the answer to the leaf (the core does it), and the reward follows: `audio.cue('word')` plays a little more of your tune each time. The flood of colour: `audio.cue('colour')` with `audio.sfx('flood')`. All done: `audio.cue('solved')`. One of them at a time, two seconds apart.
 5. **The air:** two or three `audio.loop(name, 0.2 … 0.6)`: river, waterfall, rain, wind, snow, fire, birds, insects, crickets, cicadas, frogs, crowd. Animals, drops and people come with them, left and right, near and far. Wind and snow in the white world, the rest with the colour.
 6. **Touching** needs nothing. If a thing sounds wrong, `touch: 'wood'` in its `ctx.interact({ … })`.
 7. **Effects:** `audio.sfx(name, { pan, gain, pitch, far })`; pan from where it stands on the screen, `gain` 0.4 to 1, `far` for what is behind the houses. A row of notes = the same sound with another `pitch`.
 8. **One silence:** `audio.hush(0, 0.4)` right before the great moment and `audio.hush(1, 1)` after it. More than one or two in a place, and none of them counts.
 9. **Hear it without ears:** `nice -n 15 node tools/audio-hear.mjs myplace`, look at `/tmp/hear/myplace.png`: the blue line in or below the green band, peak under −1 dB, `LOST` empty, `gaps 0`. Then `node tools/audio-needs.mjs` (what must be ready in time) and `node tools/audio-score.mjs` (the score below).
 10. **Test:** `node --test test/audio.test.mjs`. It counts the beats of every bar, makes sure that somebody always has the tune, and looks for carols that nobody wanted to quote. Questions, wishes, a tune you would rather not write yourself: `/home/claude/mail/audio.md`.
+
+## The language of yes and no
+
+Every leaf she hangs is answered at once, everywhere, several hundred times in the game (stage 6). `src/audio/yesno.ts`; the core calls all of it for tags, rings and hollows, a scene only where it answers by itself.
+
+| call | what one hears | how loud (LUFS, 0.4 s) |
+|---|---|---|
+| `sfx('take', { pan })` | the stalk lets go, air, and after 0.3 s the leaf lies in the hand (four) | −33 |
+| `sfx('lift')` · `sfx('near')` | she takes one out of the hand · it snaps into the empty place as a preview: once, when it snaps in | −37 · −38 |
+| `yes(n, of, { pan })` | a go stone on a board of kaya wood (`lock`, six of them), then two notes of a string plucked with the finger, a third or a fourth upwards, with the light of the act on top: ringing stone, jar of water, music box, celesta. Right answer number `n` begins on step `n` of the ladder of the act. The last one is three notes over the dominant and does not come to rest: the finale walks in | −24, the last one −22.5 |
+| `yes()` | a puzzle of one leaf: it climbs with the words of the place instead | |
+| `sfx('no', { pan })` | the sheet wobbles · two shakes of a wooden head and a shrug · a bamboo whistle loses heart · boing; each ends with the leaf in the hand again, 0.75 s | −28 |
+| `sfx('card')` · `sfx('keep', { pan, to })` | the large card: a breath of paper and one low string (the string is left out while a cue is playing) · it flies into the notebook | −35, string −28 · −35 |
+| `sfx('strike')` · `sfx('line')` | the strip ticks off what is done, short and long · the next line writes itself | −35 · −46 |
+| `sfx('glow', { pan, delay: i * 0.1 })` | a place that waits for the leaf in her hand: one glint from where it stands, D E A B in this order | −37 |
+
+The order in time is kept by the engine, whoever calls first: 0 s the stone, 0.06 and 0.2 s the notes, from 0.3 s the colour (`flood`), from 0.6 s the reward (`cue('word')`, `'colour'`, `'solved'`; after the last answer from 0.95 s), the card and the stroke of the strip. The orchestra lifts its bows for a yes and a no (−7.5 and −5 dB for 0.7 s). `yes` replaces `hang`, `right` and `windtest`, `no` replaces `wrong`; a leaf that hangs without yes or no (the first half of a pair) keeps `hang`.
 
 ## Who lives around her
 
