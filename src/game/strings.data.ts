@@ -1224,7 +1224,7 @@ export const STRINGS = {
   "goal.1-d.e": "Finish the big sign on the hill.",
   "goal.1-d.f": "Stop the dog from fetching the line.",
   "goal.1-d.g": "Light the torch.",
-  "goal.1-d.h": "Find a place for the last dot.",
+  "goal.1-d.h": "Put the last dot on the burning sign.",
   "goal.1-d.i": "Walk over the big paw.",
   "goal.1-d.take": "Take the black line from the small stone.",
   "pic.d1hill.a": "It was a hill all day.",
