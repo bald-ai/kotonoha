@@ -154,7 +154,6 @@ set.todo | What to do
 set.todo.always | Always
 set.todo.pause | On the pause page
 td.how | How this works
-nud.stuck | Stuck? Click the fox.
 nud.stuck.touch | Stuck? Touch the fox.
 save.title | Take your climb with you
 save.about | Everything you know, in one small file. It fits into any pocket and into any newer copy of this game.

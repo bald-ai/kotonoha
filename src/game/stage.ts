@@ -564,7 +564,7 @@ export class Stage {
 
   // ───────────────────────────────────────── a new rule
 
-  private rule: RuleId | null = null;
+  private ruleNow: RuleId | null = null;
   /** The place with this name, for the ghost: where a leaf goes, or where one clicks. */
   private named(to: string | Where): { at: Anchor; t?: Target; item?: Interactable; size?: number } | null {
     if (typeof to !== 'string') return { at: 'pos' in to ? { pos: to.pos, lift: to.lift ?? 0 } : to };
@@ -581,20 +581,20 @@ export class Stage {
    *   g.show('walk', { to: [3, 0, 2] })                                        steps run there
    */
   show(rule: RuleId, o: ShowOptions = {}): void {
-    if (doneRule(rule) || this.rule === rule) return; const c = this.ctx, w0 = c.player.walked, leaf = typeof o.leaf === 'string' ? [o.leaf] : o.leaf;
+    if (doneRule(rule) || this.ruleNow === rule) return; const c = this.ctx, w0 = c.player.walked, leaf = typeof o.leaf === 'string' ? [o.leaf] : o.leaf;
     const list = (o.to === undefined ? [] : Array.isArray(o.to) && typeof o.to[0] !== 'number' ? o.to : [o.to]) as readonly (string | Where)[], how = o.how ?? (rule === 'walk' ? 'walk' : rule === 'write' ? 'write' : leaf ? 'put' : 'press');
     const done = o.until ?? ((): boolean => (how === 'walk' ? c.player.walked - w0 > 0.8 : list.length > 0 && list.every((x) => { const n = this.named(x), id = typeof x === 'string' ? x : ''; if (id.startsWith('leaf:')) return game.bag.has(id.slice(5)); if (id.startsWith('look:')) return this.looking !== null; return !n || !!n.t && (n.t.over === true || n.t.current() !== null); })));
-    this.rule = rule;
+    this.ruleNow = rule;
     this.nudge(`rule.${rule}` as StrId, { draw: ({ put: 'drag', press: 'click', walk: 'walk', write: 'hold' } as const)[how], until: done, after: o.after ?? 1.5 });
     void (async () => {
       await c.opened; await c.wait(o.after ?? 1.5);
-      if (!done() && this.rule === rule && !c.gone) {
+      if (!done() && this.ruleNow === rule && !c.gone) {
         const to = list.map((x) => this.named(x)), from = o.from !== undefined ? this.named(o.from)?.at : how === 'walk' ? { pos: c.player.pos } : { pos: c.player.pos, lift: 0.72 };
         learnRule(rule); if (how === 'write' || to.every((x) => x)) game.ui.show?.({ how, to: o.keys ? o.keys.map((k) => ({ k })) : to.map((x) => x!.at), ...(leaf ? { leaf } : {}), ...(from ? { from } : {}), ...(to[0]?.size ? { size: to[0].size } : {}) });
-        await c.until(() => done() || this.rule !== rule || c.gone);
-        if (this.rule === rule) game.ui.show?.(null);
+        await c.until(() => done() || this.ruleNow !== rule || c.gone);
+        if (this.ruleNow === rule) game.ui.show?.(null);
       }
-      if (this.rule === rule) this.rule = null; if (!c.gone && done()) learnRule(rule, true);
+      if (this.ruleNow === rule) this.ruleNow = null; if (!c.gone && done()) learnRule(rule, true);
     })();
   }
   /** She has met a rule that needs no showing (a wrong leaf has come back): from now on it stands on the page. */
