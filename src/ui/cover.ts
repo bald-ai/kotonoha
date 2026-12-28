@@ -73,6 +73,8 @@ export class Cover {
       // In her own copy only #giver is left.
       let typed = '', held = 0; const letGo = () => { clearTimeout(held); };
       if (!isPersonal()) seal.addEventListener('pointerdown', () => { letGo(); held = setTimeout(() => this.giver(), 4000) as unknown as number; }); for (const t of ['pointerup', 'pointerleave', 'pointercancel']) seal.addEventListener(t, letGo);
+      // The first time there is one word and one envelope, and whoever sees a big envelope clicks the envelope (a tester did, and nothing happened): the whole picture opens it.
+      if (state === 'new' && !asks) { root.classList.add('whole'); root.addEventListener('click', (e) => { if (!(e.target as Element).closest('button,.cover-seal,a')) menu.querySelector<HTMLElement>('.first')?.click(); }); }
       const away = state === 'done' ? bus.on('cover:look', () => { if (d.full.lastElementChild === root) go({ go: 'look' }); }) : null; // she has touched the picture behind it
       const off = onKeys((e) => {
         if (d.full.lastElementChild !== root) return false;
