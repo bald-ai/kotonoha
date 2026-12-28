@@ -262,8 +262,9 @@ export class Trailhead {
     const { ctx, g, her } = this, l = this.look[id], at = l.def.at; if (g.looking === l) return;
     if (Math.hypot(her.pos.x - at[0], her.pos.z - at[2]) > 0.35) await her.walkTo([at[0], at[2]], { speed: 3.2 });
     this.clear = false; if (id === 'C') { this.askew(); this.wood.busy = true; audio.hush(0.25, 1.5, 0.4); }      // (busy: its place is to be seen, and takes nothing before the wood is the sign)
-    const go = l.enter(); await ctx.wait(1.3); if (id === 'C') { await this.lineUp(); this.idle(); }
-    if (g.looking === l) await ctx.wait(1.0); this.clear = true; ctx.after(0.3, () => { if (game.held()) g.beckon(true); });
+    const go = l.enter(), hangs = !game.held() && !!l.tag?.over; if (hangs) l.lay(l.def.spells!);      // (pulled there from where it lay: she has not seen it in her hand, so the sign lies over the thing now, as large as for everybody, and stands there for two seconds before the brush comes)
+    await ctx.wait(1.3); if (id === 'C') { await this.lineUp(); this.idle(); }
+    if (g.looking === l) await ctx.wait(hangs ? (id === 'C' ? 1.6 : 2.0) : 1.0); this.clear = true; ctx.after(0.3, () => { if (game.held()) g.beckon(true); });
     if (id === 'A') { audio.hush(1, 3); ctx.after(2.5, () => { if (this.phase === 0 && g.has('山') && !this.mountain.busy && !this.mountain.done && !g.flying) g.show('put', { leaf: '山', to: 'mountain/peak' }); }); }      // one string begins to remember a tune
     await go;
   }
