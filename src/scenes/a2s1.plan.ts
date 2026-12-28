@@ -32,7 +32,7 @@ export const SHOTS = {
   raft: { look: [4.6, 1.8, 7.2], yaw: 4, pitch: 12, fov: 27, frame: [15, 8.44], parallax: 0.6 },
   crab: { look: [12.6, 1.6, 1.0], yaw: 22, pitch: 13, fov: 38, frame: [14.4, 8.1], parallax: 0.5 },
   garden: { look: [12.6, 2.1, -10.6], yaw: 16, pitch: 11, fov: 38, frame: [15.5, 8.7], parallax: 0.5 },
-  moon: { look: [-5.0, 3.5, -12], yaw: 13, pitch: 8.5, fov: 38, frame: [22, 12.4], parallax: 0.4 },
+  moon: { look: [-5.2, 3.6, -12], yaw: 4, pitch: 7, fov: 38, frame: [18.5, 10.4], parallax: 0.4 },
   wani: { look: [-7.3, 1.05, -3.2], yaw: -9, pitch: 12, fov: 38, frame: [14.4, 8.1], parallax: 0.5 },
   /** Close to the four of them and to her, for whoever wants to know who is the most polite. */
   bows: { look: [-6.2, 0.9, -4.0], yaw: -12, pitch: 20, fov: 36, frame: [10.5, 5.91], parallax: 0.5 },

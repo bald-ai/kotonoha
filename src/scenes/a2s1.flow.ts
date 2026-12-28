@@ -99,7 +99,7 @@ export class Flow {
     ctx.nav.area([[-15, 7.95], [-3.4, 7.95], [-3.4, 9.75], [-15, 9.75]], DECK); ctx.nav.area([[-19, 4.6], [-12.2, 6.4], [-12.4, 7.2], [-12.45, 8.3], [-19, 9.4]], DECK); /* (the bank goes right up to the boards: with a notch there she got stuck in it) */
     const s = this.g, at = (a: Actor, lift: number) => ({ pos: a.pos, lift });
     this.say = s.speaker({ id: 'nagi', name: 'Nagi', folk: 'river', at: at(this.nagi, 1.75), beat: (_n, sign) => this.tapped(sign) });
-    this.chorus = s.speaker({ id: 'frogs', name: 'the three frogs', folk: 'river', at: at(this.frogs['え'], 1.3), pitch: 5, beat: (_n, sign) => { const f = this.frogs[sign as FrogSign]; if (f) { void f.play('sing'); this.water.ring(f.pos.x, f.pos.z + 1.2, 0.6); } } });
+    this.chorus = s.speaker({ id: 'frogs', name: 'the three frogs', folk: 'river', at: at(this.frogs['え'], 0.1), pitch: 5, beat: (_n, sign) => { const f = this.frogs[sign as FrogSign]; if (f) { void f.play('sing'); this.water.ring(f.pos.x, f.pos.z + 1.2, 0.6); } } });
     this.toad = s.speaker({ id: 'gama', name: 'Gama', folk: 'river', at: at(this.gama, 1.1), pitch: -5 }); this.actorSays = s.speaker({ id: 'kachi', name: 'Kachi', folk: 'river', at: at(this.kachi, 1.75), pitch: 2 });
     this.bird = s.speaker({ id: 'bird', name: 'somebody behind a small door', folk: 'river', at: [AT.nest[0], AT.nest[1] + 0.8, AT.nest[2]], pitch: 9 });
     ctx.onUpdate((dt) => this.update(dt));
@@ -239,7 +239,7 @@ export class Flow {
     }
     if (n >= 8) turtle.set({ lid: 1 });
     if (n >= 9) { turtle.set({ lid: 1, rise: 1, neck: 1, swim: 0, stone: 1, birds: 1 }); this.ride(); this.plateK = 1; this.tiny.visible = false; water.islet(1, 0, 90, 0.1, 0.1); void h.wake('door', 0); } else { this.plateK = 0; water.islet(1, ISLETS[1].x, ISLETS[1].z, ISLETS[1].rx, ISLETS[1].rz); }
-    this.veil.k = 1; this.veil.snap(); this.umb.snap(); this.crocs.snap(); this.door.snap(); turtle.update(0); this.boards();
+    this.veil.k = n >= 6 ? 0.6 : 1; this.veil.snap(); this.umb.snap(); this.crocs.snap(); this.door.snap(); turtle.update(0); this.boards();
     if (!aboard && n < 6) { ctx.app.rooted = false; this.aboard = false; her.settle('stand'); }
     this.fence.on = n === 0; ctx.nav.touch(); if (n === 0 && her.pos.x > -10) her.place([-12.4, DECK, 8.6], -2.4);
     ctx.cam.cut(n === 0 ? 'tree' : n === 1 ? 'pier' : n === 3 ? 'crank' : aboard ? this.next()!.shot : n === 4 ? 'board' : n === 6 ? 'wani' : n === 7 ? 'kame' : n === 8 ? 'eye' : 'main');
@@ -482,7 +482,7 @@ export class Flow {
   /** The moon rock: what was missing up there. */
   private async at_frogs(): Promise<void> {
     const { ctx, g, sky, water, frogs } = this, b = LAND.moon.board; this.count(); void this.out('frogs').then(() => { for (const f of Object.values(frogs)) f.settle('moon'); }); void ctx.name('つき', [b[0], 1.0, b[2]], { seconds: 1.8, reach: 12 }); g.confirm('つき', 'moon rock', { at: [b[0], 4.0, b[2]] }); audio.layers(6, 6); await ctx.wait(0.7);
-    audio.cue('moon'); this.air(6, 5); void ctx.mood.to(MOONLIT, 3.6); void ctx.tween(3.2, (k) => { sky.moon = Math.max(sky.moon, k); water.moon = Math.max(water.moon, k * k); }, ease.linear).then(() => { sky.moon = water.moon = 1; }); void this.her.play('delight'); await ctx.wait(1.5);
+    audio.cue('moon'); this.air(6, 5); this.veil.k = 0.25; /* the air clears when it comes back */ void ctx.mood.to(MOONLIT, 3.6); void ctx.tween(3.2, (k) => { sky.moon = Math.max(sky.moon, k); water.moon = Math.max(water.moon, k * k); }, ease.linear).then(() => { sky.moon = water.moon = 1; }); void this.her.play('delight'); await ctx.wait(1.5);
     void this.chorus.say({ text: 'る！ か！ え！', romaji: 'ru! ka! e!' }, { now: true }); ctx.after(1.9, () => { for (const f of Object.values(frogs)) void f.play('argue'); }); await ctx.wait(1.0);
   }
   /** Not there. The river has its own way of saying so. */
@@ -501,7 +501,7 @@ export class Flow {
     const { ctx, boat, nagi, crocs, h, g } = this, end = WAY.wani[2]; this.busy = true; this.passed = 6; if (!this.aboard) this.take(); if (!g.is('tour')) g.mark('tour'); for (const id of ['raft', 'crab', 'garden', 'moon', 'kame']) h.rest(id); void h.wake('wani', 0.7);
     crocs.awake = 0; crocs.up = 0.25; LOGS.bar.forEach(([x, z, yaw], i) => Object.assign(crocs.to[i], { x, z, yaw })); crocs.pace = 3.4;
     if (Math.hypot(boat.pos.x - end[0], boat.pos.z - end[1]) > 1) { this.trip = true; audio.sfx('bubble'); this.frame('wani', 2.4); await this.sail(this.stop < 3 ? [...ROUND.slice(this.stop + 1).flatMap((x) => WAY[x.board] as readonly V2[]), ...WAY.wani] : WAY.wani, 4.4, 1.3); this.trip = false; }
-    this.stop = 4; nagi.settle('hatdown'); h.bright = 1e4; h.nod('wani'); this.busy = false; h.refresh(); void this.repeat(6, 5, () => { h.nod('wani'); });
+    this.veil.k = 0.6; this.stop = 4; nagi.settle('hatdown'); h.bright = 1e4; h.nod('wani'); this.busy = false; h.refresh(); void this.repeat(6, 5, () => { h.nod('wani'); });
   }
   /** One bow is enough. But whoever bows again gets a deeper one back, and nobody wants to be the first to stop: the fourth time there is nothing left of them but bubbles. */
   private bowing = false; private again = false;

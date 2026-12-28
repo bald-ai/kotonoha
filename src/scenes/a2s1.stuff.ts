@@ -51,7 +51,7 @@ const VEIL_FRAG = 'precision highp float;' + FX_HIDE + /* glsl */ `
 in vec3 vP; in float vDep; in float vS; uniform sampler2D uNoise; uniform float uTime; uniform float uThick; layout(location = 0) out vec4 o;
 void main() {
   float far = 24. / max(textureLod(tB, gl_FragCoord.xy / uOut * uUse, 0.).x, 1e-4), n = texture(uNoise, vec2(vP.x * .013 + uTime * .0035, vP.y * .30 + vP.z * .13)).r, m = texture(uNoise, vec2(vP.x * .034 - uTime * .0050, vP.y * .55 + vP.z * .21)).g;
-  float a = vS * uThick * smoothstep(0., 2.0, far - vDep) * smoothstep(1., .30, vP.y + (n - .5) * .70) * (.62 + .76 * m); if (a < .004) discard;
+  float a = vS * uThick * smoothstep(0., 2.0, far - vDep) * smoothstep(1., .30, vP.y + (n - .5) * .70) * smoothstep(1., .72, vP.y) * (.62 + .76 * m); if (a < .004) discard;
   o = vec4(mix(vec3(.300, .425, .620), vec3(.420, .555, .735), n) * a, a); }`;
 /** Three planes make a picture deep: this is the air between the middle one and the far one. Soft where something stands in it. */
 export class Veil {
