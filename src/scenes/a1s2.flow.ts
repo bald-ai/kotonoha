@@ -137,10 +137,12 @@ export class Shrine {
     else if (s === 'sand') up('goal.1-2.c', (w === 'day' ? SHADOW.fire : SHADOW.water) as V3); else if (s === 'hour') up(w === 'night' ? 'goal.1-2.c2' : 'goal.1-2.c3', w === 'night' ? h.day : h.night);
     else if (s === 'four') this.g.goal('goal.1-2.d'); else if (s === 'push') up('goal.1-2.e', w === 'night' ? h.day : h.night); else if (s === 'two') up('goal.1-2.f', [0, 10.5, SKY_Z]); else up('goal.1-2.g', [0, SILL + 1.5, BACK]);
   }
-  /** What is new here is shown once: two signs side by side. (Taking and putting she knows from the first place, unless she comes out of an old climb: then these two show themselves here.) */
+  /** What is new here is shown once: every sign is a small picture (at the four), two signs side by side. (Taking and putting she knows from the first place, unless she comes out of an old climb: then these two show themselves here.) */
   rules(): void {
     const { g } = this, s = this.step;
     if (s === 'sun') { if (!g.has('日')) g.show('take', { to: 'leaf:日' }); else g.show('put', { leaf: '日', to: 'ring:sky' }); } else if (s === 'two') g.show('two', { leaf: ['日', '月'], to: ['ring:both/0', 'ring:both/1'], after: 0.8 });
+    // the first real choice of the game: four leaves, four places. The sign of the fire gets up from its leaf and lies down on the flames
+    else if (s === 'four') { const set = g.sets[0]; g.show('picture', { leaf: '火', to: [AT.fire[0], TERRACE + 1.35, AT.fire[2] + 0.6], size: 2.1, after: 1, until: () => set.tags.some((t) => t.fits) }); }
   }
   /** 日 and 月 on the two doors: they are there when it is about the door. */
   private plates(v: number): void { for (const id of ['door.left', 'door.right']) this.g.signs.entry(`sign:${id}`)?.opacity(v); }
