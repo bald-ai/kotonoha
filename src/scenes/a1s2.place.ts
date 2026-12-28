@@ -255,7 +255,8 @@ export async function buildPlace(ctx: SceneCtx): Promise<Place> {
   const ws = ctx.geo(12); ws.ribbon(sp, (v) => 0.26 + 0.3 * v, { color: P.stream, kind: 'water', word: W.water, double: false, up: [0, 0.8, 0.6], line: 'thin' });
   const spill = ctx.prop(ws, { material: waterMaterial('spill'), shadow: false }); spill.visible = false;
 
-  const tips = ([[1.72, 9.12, -0.66, 0.75], [-1.62, 7.45, 0.77, 0.64]] as const).map(([x, z, dx, dz], i) => {
+  // the ends of the two outer legs: there nothing of hers lies over them, the leaves in her hand are in the middle of the lower edge
+  const tips = ([[7.35, 8.95, 0.42, 0.91], [-7.1, 7.5, -0.42, 0.91]] as const).map(([x, z, dx, dz], i) => {
     // along the stroke: a little of it lies flat, the rest is rolled up. Violet on top like the shadow, white underneath
     const q = ctx.geo(50 + i), r0 = 0.40; q.sheet(4, 18, (u, v) => { const k = Math.max(0, v - 0.2) / 0.8, a = k * 4.3, r = r0 * (1 - 0.46 * k); return [v < 0.2 ? (v / 0.2 - 1) * 0.55 : Math.sin(a) * r, 0.012 + (v < 0.2 ? 0 : r0 - Math.cos(a) * r), (u - 0.5) * (1.12 - 0.16 * v)]; }, { color: '#fffdf6', kind: 'paper', line: 'use', word: 63, double: true });
     const m = ctx.prop(q, { shadow: false, material: cornerMaterial() }); m.position.set(x, 0.075, z); m.rotation.y = Math.atan2(-dz, dx); m.visible = false; return m;
