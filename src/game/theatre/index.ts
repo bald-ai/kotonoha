@@ -37,6 +37,8 @@ export const GLOW = 51;
 /** Hangs on a long thread: what would stick out above the roof is cut off. */
 const hung = (o: ReturnType<typeof bitten>): ReturnType<typeof stageLit> => stageLit({ ...o, frag: `if (W.y > 6.6) discard; ${o.frag ?? ''}` });
 
+/** What the theatre is made of besides the stage. */
+export type Part = 'frame' | 'cord' | 'script' | 'names' | 'chest';
 /** One pull on the cord. */
 export interface Play { readonly tiles: readonly string[]; readonly result: SentenceResult; readonly plan?: Plan; /** Same mistake how many times in a row. */ readonly again: number }
 export interface TheatreOptions {
@@ -117,8 +119,8 @@ export class Theatre {
     g.lathe([[0.05, 0], [0.12, -0.08], [0.17, -0.45], [0.19, -0.62], [0.0, -0.60]], { sides: 12, color: '#d8432e' }).move(0, -L - 0.12, 0);
     const m = (this.rope = c.prop(g, { shadow: false })), at = new Vector3(top[0], top[1] - L - 0.35, top[2]); m.position.set(top[0], top[1], top[2]);
     c.onUpdate(() => { const w = this.rail.cord; m.position.y = top[1] + w.y; m.rotation.z = Math.sin(c.time * 1.3) * 0.012 + w.v * 0.02; at.y = top[1] - L - 0.35 + w.y; });
-    for (const [i, y] of [1.35, 2.3].entries()) c.interact({ id: `cord:${i}`, at: { position: new Vector3(top[0], top[1] - y, top[2]) }, r: 0.42, remote: true, quiet: true, priority: 0.35, when: () => this.ropes && (this.rail.open || this.playing), not: () => this.rail.hush?.() ?? null, use: () => { this.tug(); } }); // a rope is a rope all the way up
-    return c.interact({ id: 'cord', at: { position: at }, r: 0.62, remote: true, priority: 0.4, when: () => this.ropes && (this.rail.open || this.playing), not: () => this.rail.hush?.() ?? null, use: () => { this.tug(); } });
+    for (const [i, y] of [1.35, 2.3].entries()) c.interact({ id: `cord:${i}`, at: { position: new Vector3(top[0], top[1] - y, top[2]) }, r: 0.42, remote: true, quiet: true, priority: 0.35, when: () => this.ropes && this.has.cord > 0.9 && (this.rail.open || this.playing), not: () => this.rail.hush?.() ?? null, use: () => { this.tug(); } }); // a rope is a rope all the way up
+    return c.interact({ id: 'cord', at: { position: at }, r: 0.62, remote: true, priority: 0.4, when: () => this.ropes && this.has.cord > 0.9 && (this.rail.open || this.playing), not: () => this.rail.hush?.() ?? null, use: () => { this.tug(); } });
   }
   /** May she touch the cord? */
   ropes = true;
@@ -180,9 +182,22 @@ export class Theatre {
   /** She has moved something: if a play has just ended, back to the start behind the curtain, otherwise they simply walk. */
   private async follow(): Promise<void> { const my = ++this.following; if (this.stale) { await this.fresh(); if (my !== this.following) this.preview(true); } else this.preview(); }
 
-  /** 0 = a cupboard on two thin legs … 1 = a theatre. Whatever is written on it or hangs from it comes last. */
-  unfold(k: number): void {
-    this.box.unfold(k); const on = k > 0.97, e = Math.max(0.001, Math.min(1, (k - 0.72) / 0.2)); this.board.show(on); this.rope.visible = k > 0.55; this.chest.visible = k > 0.72; this.chest.scale.set(1, e, 1);
+  /** 0 = a cupboard on two thin legs … 1 = a theatre. Whatever is written on it comes last. */
+  unfold(k: number): void { this.box.unfold(k); this.board.show(k > 0.97); this.folded = k; this.parts(); }
+  private folded = 1;
+  /** What it has so far, each 0..1. It grows with the evening, one thing at a time, when that thing is needed: the right door with its empty frame, the cord, the left door with his two
+   * lines, the names of the two drawers, the chest full of words. */
+  private readonly has: Record<Part, number> = { frame: 1, cord: 1, script: 1, names: 1, chest: 1 };
+  private parts(): void {
+    const h = this.has, k = this.folded; this.box.wing(1, h.frame); this.box.wing(-1, h.script); this.board.script(Math.max(0, h.script * 4 - 3)); this.board.names(h.names * Math.max(0, h.frame * 4 - 3));
+    this.rope.visible = k > 0.55 && h.cord > 0.01; this.rope.scale.y = Math.max(0.01, h.cord); this.chest.visible = k > 0.72 && h.chest > 0.01; this.chest.scale.set(1, Math.max(0.001, h.chest * Math.min(1, (k - 0.72) / 0.2)), 1);
+  }
+  /** These parts are there, the others are not yet. */
+  dress(parts: readonly Part[]): void { for (const p of Object.keys(this.has) as Part[]) this.has[p] = parts.includes(p) ? 1 : 0; this.parts(); }
+  /** One more part. */
+  async grow(part: Part, seconds = 0.75): Promise<void> {
+    if (this.has[part] >= 1) return; this.has[part] = 0.02; const sound = ({ frame: 'gate', script: 'gate', cord: 'sweep', names: 'chime', chest: 'tray' } as const)[part]; this.show.sfx(sound, { gain: 0.5, pan: part === 'script' ? -0.6 : 0.6, ...(part === 'names' ? { pitch: 5 } : {}) });
+    await this.ctx.tween(seconds, (k) => { this.has[part] = k; this.parts(); }, part === 'names' ? ease.linear : ease.back); this.has[part] = 1; this.parts(); this.ctx.app.shadows.dirty = true;
   }
 
   // ───────────────────────── the curtain

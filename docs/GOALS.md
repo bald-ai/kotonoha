@@ -185,20 +185,23 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
-| a2s4 | `gate` | goal.2-4.a | Move the knot until they dress again. | from the first moment until the knot in the sign is in the right gap (`gate`) |
-| a2s4 | `ribbon` | goal.2-4.b | Show the gardener where to breathe. | until the ribbon is cut in all the right places; again when a cut is undone |
-| a2s4 | `ribbon` | goal.2-4.c | Show him which “niwa” means two birds. | the cuts are right, until 二 and 羽 lie on it |
-| a2s4 | - | goal.2-4.d | Listen to the gardener. | he has sung (`sung`), until the stones float |
-| a2s4 | `way` | goal.2-4.e | Cross the water on the stones. | `afloat`, until she leaves |
+| a2s4 | `gate` | goal.2-4.a | It should say shoes. Move the knot. | from the first moment until the knot in the sign is in the right gap (`dressed`) |
+| a2s4 | `enter` | goal.2-4.f | The gate is open. Go in. | `dressed`, until she goes in (`gate`) |
+| a2s4 | `ribbon` | goal.2-4.b | Show the gardener where to breathe. | `gate`, until all four knots hold. Four small leaves, one for every knot that is right |
+| a2s4 | `two` | goal.2-4.c | Show him which “niwa” means two birds. | the four hold, until 二 and 羽 lie on it. Two small leaves |
+| a2s4 | `way` | goal.2-4.e | Cross the water on the stones. | he has sung (`sung`), until she leaves |
 
 ## II-F · Loud, Then Quiet
 
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
-| a2f | `tube` | goal.2-f.a | Put two leaves on the big tube. | from the first moment until 花 and 火 are in the tube |
-| a2f | `sounds` | goal.2-f.b | Spell the word with the floating lights. | `pictures`, until はなび is spelled and the two drops have fallen |
-| a2f | - | goal.2-f.c | Look up at the sky. | `sounds`, while it is loud, and again from `own` until the evening is over |
-| a2f | `own` | goal.2-f.d | Write your own words on the sky. | `shown`, while there is powder left |
+| a2f | `tube` | goal.2-f.a | Write “fire flower” on the big tube. | from the first moment until 花 and 火 are in the tube. Two small leaves. (Fire first, as in English, are sparks) |
+| a2f | `sounds` | goal.2-f.b | Spell the word with the floating lights. | `pictures`, until は な ひ sit in the round holes. Three small leaves |
+| a2f | `drops` | goal.2-f.e | Make “hi” into “bi” with two drops. | the paper flower hangs its head (`wilted`), until the two drops have fallen |
+| a2f | `fuse` | goal.2-f.f | Light the fuse. | `sounds`, until she has lit it |
+| a2f | `own` | goal.2-f.d | Write your own words on the sky. | the first great flower (`fired`), and as long as she likes |
+| a2f | `spark` | goal.2-f.g | One spark is still up there. Catch it. | the two have said their sentences (`quiet`), until she has it, or it lands on a nose |
+| a2f | `lights` | goal.2-f.h | Follow the lights up the mountain. | the lamps are on (`lamps`), until she leaves |
 
 ## III-1 · One Passenger
 

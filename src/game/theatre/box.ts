@@ -32,7 +32,7 @@ function cloud(g: Geo, x: number, y: number, z: number, s: number, flip: 1 | -1,
   const p: V2[] = curve([[-0.5, -0.12, 0], [-0.42, 0.10, 0], [-0.22, 0.06, 0], [-0.14, 0.24, 0], [0.08, 0.26, 0], [0.18, 0.08, 0], [0.42, 0.12, 0], [0.55, -0.08, 0], [0.2, -0.14, 0]], 26, true).map((q) => [q[0] * s * flip, q[1] * s] as const);
   g.plate(p, 0.04, { color: GOLD, kind: 'gold', joint, line: 'thin' }).move(x, y, z);
 }
-export interface Box { puppet: Puppet; mesh: Mesh; /** 0 = a cupboard on two thin legs … 1 = a theatre */ unfold(k: number): void; dance(b: number, k: number): void; curtain: { open: { value: number }; mesh: Mesh }; screen: Screen; /** How bright the lit paper of the house is, 0..1. */ house: { value: number } }
+export interface Box { puppet: Puppet; mesh: Mesh; /** 0 = a cupboard on two thin legs … 1 = a theatre */ unfold(k: number): void; /** The two doors: 0 = folded back against the side of the stage, 1 = open towards us, something to write on. */ wing(side: -1 | 1, k: number): void; dance(b: number, k: number): void; curtain: { open: { value: number }; mesh: Mesh }; screen: Screen; /** How bright the lit paper of the house is, 0..1. */ house: { value: number } }
 
 /** Lit paper that goes out together with the house. */
 export const houseLit = (house: { value: number }): WorldMaterialOptions => ({ head: 'uniform float uHouse;', uniforms: { uHouse: house }, frag: 'if (kind == 3) { lum *= uHouse; C *= mix(vec3(.20, .24, .40), vec3(1.), mix(1., uHouse, uNight.x)); }' });
@@ -114,8 +114,10 @@ export async function buildBox(ctx: SceneCtx, word: number): Promise<Box> {
     { float u = (wp.x + 4.8) / 9.6, k = uOpen, a = u * 50.27; // it runs behind the left post; two folds stay in sight
       wp.x = mix(-4.8, -7.45, k) + u * 9.6 * mix(1., .35, k); wp.z += sin(a) * mix(.035, .09, k) + sin(u * 11. + uTime * 1.3) * .02 * (1. - k); n = normalize(vec3(-cos(a) * mix(.3, .9, k), 0., 1.)); }` }))) });
   const J1 = p.j as Record<string, import('../../core/puppet').Joint>;
+  let front = 1; const door = [1, 1], doors = (): void => { for (let i = 0; i < 2; i++) { const a = (1 - front) * 2.78 - 1.94 * (1 - door[i]) * front; (i ? J1.wingR : J1.wingL).ry = i ? -a : a; } };
   const box: Box = {
     puppet: p, mesh: p.mesh, screen, house, curtain: { open, mesh: curtain },
+    wing(side, k) { door[side < 0 ? 0 : 1] = k; doors(); p.place(at, 0, 1); ctx.app.shadows.dirty = true; },
     unfold(k) {
       const e = (a: number, b: number) => { const t = Math.max(0, Math.min(1, (k - a) / (b - a))); return t >= 1 ? 1 : t <= 0 ? 0 : 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2; };
       // first the two doors, as with every paper theatre on a bicycle; then it goes on unfolding, twice as wide, twice again, up and up
@@ -123,7 +125,7 @@ export async function buildBox(ctx: SceneCtx, word: number): Promise<Box> {
       for (const q of ['base', 'floor', 'lintel'] as const) J1[q].sx = wide;
       J1.root.sx = J1.root.sy = J1.root.sz = big;
       J1.postL.x = 5 * (1 - wide); J1.postR.x = -5 * (1 - wide);
-      J1.wingL.ry = (1 - wing) * 2.78; J1.wingR.ry = -(1 - wing) * 2.78; J1.wingL.sx = J1.wingR.sx = 0.655 + 0.345 * Math.max(0, Math.min(1, wing));
+      front = wing; doors(); J1.wingL.sx = J1.wingR.sx = 0.655 + 0.345 * Math.max(0, Math.min(1, wing));
       J1.roof.sy = 0.12 + 0.88 * lid; J1.gable.sy = 0.02 + 0.98 * gab; J1.gable.y = (1 - gab) * -0.1; J1.rail.sy = 0.05 + 0.95 * rail; J1.rail.z = (1 - rail) * -0.35;
       p.place(at, 0, 1); ctx.app.shadows.dirty = true;
       const on = wide > 0.985; screen.mesh.scale.set(wide * big, big, big); screen.mesh.visible = true; curtain.scale.set(wide * big, big, big); void on;

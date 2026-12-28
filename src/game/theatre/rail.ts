@@ -126,9 +126,17 @@ export class Rail {
   /** The rail is hers: with a word in her hand a touch below the rail lays it down on the ledge. (In the riddles it only goes back.) */
   loose = false; private low: Interactable | null = null;
   private lay(): void { this.low ??= this.ctx.interact({ id: 'ledge', at: { position: new Vector3(6.6, LEDGE_Y, Z) }, lift: 0, r: 12, /* beside the last word: wherever nothing else is */ remote: true, quiet: true, priority: -0.4, not: false, when: () => this.loose && this.open && this.held !== null && this.held.hook >= 0, use: () => { this.down(); } }); }
+  /** Only these words can be moved now, the others hang there and sleep. null = all of them. */
+  only(ids: readonly string[] | null): void { for (const p of this.plates.values()) p.locked = ids !== null && !ids.includes(p.id); }
   /** This word gives a jerk on its hook: here, please. */
   jolt(id: string): void { for (const p of this.plates.values()) if (p.shown && base(p.id) === id) { p.va += 4; p.moved = true; } }
+  /** These two change places with one click on either of them: the first time she meets them there is only this one thing to do. */
+  pair: readonly [string, string] | null = null;
+  private trade([a, b]: readonly [string, string]): void {
+    const p = this.plates.get(a)!, q = this.plates.get(b)!, i = p.hook, j = q.hook; if (i < 0 || j < 0) return; this.row[i] = b; this.row[j] = a; p.hook = j; q.hook = i; p.va += 5; q.va -= 5; p.pos.y += 0.5; q.pos.y -= 0.4; p.pos.z += 0.3; p.moved = q.moved = true; this.spread(); this.sfx('hang', p.pos.x / 7); this.changed(this.row);
+  }
   tap(p: Plate): void {
+    if (this.pair?.includes(p.id)) { this.trade(this.pair); return; }
     const h = this.held;
     if (!h) { this.held = p; p.lift = 1; this.sfx('unhang', p.pos.x / 7); return; }
     if (h === p) { this.back(); return; }

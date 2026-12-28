@@ -16,13 +16,13 @@ export const FRAME = { at: onWing(-1, -0.55, -0.06, 0.16), size: 0.82, yaw: WING
 /** Kachi's lines, and where they stand on the door. */
 const SCRIPT: readonly (readonly [text: string, x: number, y: number, size: number])[] = [['ねこは', -1.02, 1.62, 0.48], ['さかなが', -1.02, 0.92, 0.48], ['すきです。', -1.02, -0.86, 0.46], ['だから、…', -1.02, -1.56, 0.42]];
 
-export interface Board { /** Every sign, for hovering. */ readonly lines: readonly { text: string; at: V3; w: number }[]; /** The empty frame over すき. */ frame(on: boolean): void; /** The lower lines step aside and make room for it: 0 = no gap, 1 = open. A gap that is there too early looks like something to fill in. */ gap(k: number): void; /** Three big hooks on the rail, for whoever wants to hang there. */ hooks(on: boolean): void; /** All that is written, there or not (while the cupboard is still folded). */ show(on: boolean): void }
+export interface Board { /** Every sign, for hovering. */ readonly lines: readonly { text: string; at: V3; w: number }[]; /** The empty frame over すき. */ frame(on: boolean): void; /** The lower lines step aside and make room for it: 0 = no gap, 1 = open. A gap that is there too early looks like something to fill in. */ gap(k: number): void; /** Three big hooks on the rail, for whoever wants to hang there. */ hooks(on: boolean): void; /** All that is written, there or not (while the cupboard is still folded). */ show(on: boolean): void; /** His lines on the left door, 0..1. */ script(k: number): void; /** かく and よむ on the two drawers, 0..1. */ names(k: number): void }
 export function writeBoard(ctx: SceneCtx, word: number): Board {
   const n = ink.signs(ctx, 40), lines: { text: string; at: V3; w: number }[] = [], yaw = turned(WING_YAW);
   n.text(TITLE, { position: [0, 7.53, 1.835], size: 0.53, advance: 0.94 }); lines.push({ text: TITLE, at: [0, 7.53, 1.84], w: 3.6 });
-  const c = Math.cos(WING_YAW), s = Math.sin(WING_YAW), low: { i: number; x: number; y: number; size: number }[] = [];
+  const written: number[] = [], c = Math.cos(WING_YAW), s = Math.sin(WING_YAW), low: { i: number; x: number; y: number; size: number }[] = [];
   for (const [text, x, y, size] of SCRIPT) {
-    const chars = [...text]; chars.forEach((ch, i) => { const small = ch === '。' || ch === '、' ? 0.8 : 1; const id = n.add(ch, { position: onWing(-1, x + size * 0.5 + i * size * 0.98, y, 0.115), size: size * small, rotation: yaw, hand: i % 2 }); if (y < 0) low.push({ i: id, x: x + size * 0.5 + i * size * 0.98, y, size: size * small }); });
+    const chars = [...text]; chars.forEach((ch, i) => { const small = ch === '。' || ch === '、' ? 0.8 : 1; const id = n.add(ch, { position: onWing(-1, x + size * 0.5 + i * size * 0.98, y, 0.115), size: size * small, rotation: yaw, hand: i % 2 }); written.push(id); if (y < 0) low.push({ i: id, x: x + size * 0.5 + i * size * 0.98, y, size: size * small }); });
     lines.push({ text, at: onWing(-1, x + (chars.length * size) / 2, y, 0.12), w: chars.length * size });
   }
   const w = turned(-WING_YAW), drawers: number[] = [], door = onWing(1, 0, 2.48 - 3.62, 0.17); for (const [text, y] of [['かく', 2.94], ['よむ', 2.02]] as const) [...text].forEach((ch, i) => { drawers.push(n.add(ch, { position: onWing(1, -0.36 + i * 0.52, y - 3.62, 0.17), size: 0.5, rotation: w })); });
@@ -36,7 +36,7 @@ export function writeBoard(ctx: SceneCtx, word: number): Board {
   const frame = ctx.prop(f, { shadow: false }); frame.position.set(...FRAME.at); frame.rotation.y = FRAME.yaw; frame.visible = false;
   const h = new Geo(65); h.paint({ word, kind: 'gold', color: '#e3b653', line: 'use' }); for (const x of [0.95, 2.35, 3.70]) h.tube([[x, 1.50, 0.72], [x, 1.40, 0.76], [x + 0.10, 1.26, 0.80], [x + 0.02, 1.16, 0.84], [x - 0.10, 1.22, 0.84], [x - 0.09, 1.30, 0.84]], 0.035, { sides: 6 });
   const hooks = ctx.prop(h, { shadow: false }); hooks.visible = false;
-  return { lines, gap, frame(on) { frame.visible = on; }, hooks(on) { hooks.visible = on; }, show(on) { n.mesh.visible = on; } };
+  return { lines, gap, frame(on) { frame.visible = on; }, hooks(on) { hooks.visible = on; }, show(on) { n.mesh.visible = on; }, script(k) { for (const i of written) n.setOpacity(i, k); }, names(k) { for (const i of drawers) n.setOpacity(i, k); } };
 }
 /** A little chest beside the stage. Five drawers, five pictures: animals, things, where and how, what happens, the round ones. The sixth is locked. */
 export const DRAWERS = ['who', 'thing', 'where', 'act', 'tag'] as const;
