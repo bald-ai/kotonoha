@@ -12,7 +12,7 @@ const ORDERS = {
   // straight to the word, nobody helps ひ (the river does it by itself), and she never throws anything
   patient: ['a2f', `wait 3 | until met | hang 花 tube/left | hang 火 tube/right | until pictures | use sound:4 | use sound:2 | use sound:0 | until wilted | wait 29 | until sounds | use light | until fired | until shown | until quiet | use spark | until lamps | use lights | expect left`],
   // a volcano, a cough, sparks; wrong sounds; the bucket; and then every leaf she has, one after the other, while the frogs sing
-  clumsy: ['a2f', `until met | hang 山 tube/left | hang 川 tube/right | wait 2 | hang 火 tube/left | hang 山 tube/right | wait 4 | hang 火 tube/left | hang 花 tube/right | wait 6 | hang 火 tube/left | hang 火 tube/right | hang 花 tube/left | until pictures | use nagi | use frog:1 | walk -5.6,0.4 | walk -4.6,-3.4
+  clumsy: ['a2f', `until met | hang 山 tube/left | hang 木 tube/right | wait 2 | hang 火 tube/left | hang 山 tube/right | wait 4 | hang 火 tube/left | hang 花 tube/right | wait 6 | hang 火 tube/left | hang 火 tube/right | hang 花 tube/left | until pictures | use nagi | use frog:1 | walk -5.6,0.4 | walk -4.6,-3.4
     | use sound:1 | use sound:3 | use sound:4 | use sound:1 | use sound:2 | use sound:3 | use sound:0 | until wilted | use drop:bucket | until sounds | use light | until fired | all sky | until shown | until quiet | hang 花 sky | use spark | until lamps | hang 火 sky | use lights | expect left`],
 };
 /** Verbs of this file. all sky: every leaf she has, in the order of her bag, one after the other. */
