@@ -4,6 +4,9 @@ use doll:4                    # one of them has ears. It hopes that nobody has n
 use doll:0
 use doll:2
 use gust                      # not yet: the wind is still too strong
+use far:pot                   # everything answers from afar, long before she can go there
+use far:poster
+use far:globe
 use doll:3
 use doll:5
 use doll:6

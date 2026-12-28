@@ -36,7 +36,7 @@ const ACTS = { pet: pose<GoroAct>((p, t) => { COMMON.sit.f(p as never, t, 1); co
 export class Goro extends Folk<GoroAct> {
   /** 0..1: everything on her head that can stand up, stands up. */ charge = -0;
   constructor(o: FolkOptions = {}) { super('goro', GIRL, (r) => girl(r, o.word).bake(), ACTS as never, folkRig(GIRL)); this.scale = o.scale ?? 1; this.speed = 1.6; this.stride = 0.20; this.spring(13, 0.6, 'head'); this.spring(9, 0.24, 'x1', 'x2'); this.greets = false; }
-  protected override after(dt: number): void { super.after(dt); const k = this.charge, j = this.body.j, s = 1 + 0.75 * k; if (k > 0.001) { j.x1.sx = j.x1.sy = s; j.x2.sx = j.x2.sy = s; j.x1.rz += 0.45 * k; j.x2.rz -= 0.45 * k; j.hat.sy = 1 + 0.5 * k; j.head.sx = 1 + 0.03 * k; } else { j.x1.sx = j.x1.sy = j.x2.sx = j.x2.sy = j.hat.sy = j.head.sx = 1; } }
+  protected override after(dt: number): void { super.after(dt); const k = this.charge, j = this.body.j, s = 1 + 0.75 * k; if (k > 0.001) { j.x1.sx = j.x1.sy = s; j.x2.sx = j.x2.sy = s; j.x1.rz += 0.45 * k; j.x2.rz -= 0.45 * k; j.hat.sy = 1; /* (the horns stay where they grow: lifted, they hung in the air) */ j.head.sx = 1 + 0.03 * k; } else { j.x1.sx = j.x1.sy = j.x2.sx = j.x2.sy = j.hat.sy = j.head.sx = 1; } }
 }
 
 /** Somebody is under there. */
