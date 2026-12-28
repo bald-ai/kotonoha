@@ -1,12 +1,12 @@
 # III-2 Strong Coffee: four signs, four parcels, the person in the tree, the gate
 until arrived
-use board:カメラ
+use board:カメラ &
 use shop:camera
-use board:ピアノ
+use board:ピアノ &
 use shop:piano
-use board:コーヒー
+use board:コーヒー &
 use shop:coffee
-use board:ホテル
+use board:ホテル &
 use shop:hotel
 until lower
 until cup
