@@ -42,7 +42,7 @@ export function small(ctx: SceneCtx, g: Stage, play: Play): void {
       if (q) { at[0] = q.x; at[1] = q.y + (a.lift ?? 0); at[2] = q.z; } a.act(); const h = ctx.player, m = ++mine; if (!h.walking) h.lookAt(at); g.fox.look(at); void ctx.wait(1.8).then(() => { if (m === mine && !ctx.gone) h.lookAt(null); }); const l = a.line?.(); if (l) void g.tell(l);
     } });
   };
-  says({ id: 'hare', at: { position: p.hare.position }, lift: 0.35, r: 0.5, low: 0.1, when: () => s.how.ochi !== 'done', line: () => (s.how.ochi === 'held' ? 'd4.hare' : null), act: () => { sfx('boing', 8, 0.35, 4); verbs.fright = 1; } });
+  says({ id: 'hare', at: { position: p.hare.position }, lift: 0.35, r: 0.5, low: 0.1, when: () => s.how.ochi !== 'done', line: () => (s.how.ochi === 'held' ? 'd4.hare' : s.how.ochi === 'now' || s.how.ochi === 'both' ? 'd4.k.hare' : null), act: () => { sfx('boing', 8, 0.35, 4); verbs.fright = 1; } });
   says({ id: 'bird', at: { position: p.bird.position }, r: 0.4, low: 0.1, when: () => p.bird.visible, line: () => 'd4.bird', act: () => { sfx('flutter', -5, 0.35, 5); } });
   says({ id: 'nest', at: { position: p.nest.position }, lift: 0.1, r: 0.34, low: 0.05, when: () => p.nest.visible, act: () => { const n = p.nest.position; for (let k = 0; k < 3; k++) { audio.sfx('say', { who: 'river', gain: 0.3, pan: -0.5, pitch: 17 + ((k * 5) % 4), delay: k * 0.11 }); magic.note([n.x - 0.15 + k * 0.15, n.y + 0.3, n.z + 0.1], k * 2, { size: 0.10, quiet: true, delay: k * 0.11 }); } } });
   // the house
@@ -51,7 +51,9 @@ export function small(ctx: SceneCtx, g: Stage, play: Play): void {
   says({ id: 'window', at: inHouse(0.98, F + 1.28, -HOUSE.d / 2 + 0.1), r: 0.6, low: 0.35, when: () => s.how.ake === 'done' || s.how.ake === 'both', act: () => { sfx('rin', -5, 0.4, 7); magic.sparkle(inHouse(0.98, F + 1.3, -HOUSE.d / 2 + 0.3), { size: 0.6, n: 5, quiet: true }); } });
   says({ id: 'roof', at: inHouse(-0.6, F + HOUSE.wall + 1.1, 1.6), r: 1.5, low: 0.45, act: () => { sfx('snowfall', -6, 0.6); for (let i = 0; i < 4; i++) magic.dust(inHouse(-2.2 + i * 1.3, F + HOUSE.wall - 0.1, HOUSE.d / 2 + 1.05), 'snow', { size: 0.20, n: 4, delay: i * 0.09 }); } });
   says({ id: 'pine', at: [-9.6, 4.8, -3.0], r: 1.3, low: 0.45, act: () => { sfx('snowfall', -9, 0.6, 3); for (let i = 0; i < 3; i++) magic.dust([-9.9 + i * 0.9, 4.6 - i * 0.3, -2.4], 'snow', { size: 0.24, n: 5, delay: i * 0.1 }); } });
-  says({ id: 'rabbits', at: [-3.95, 0.25, 5.05], r: 0.55, line: () => 'd4.k.rabbit', act: () => { sfx('pof', -4, 0.3, 5); for (const [x, z] of [[-4.30, 5.0], [-3.86, 5.2], [-3.55, 5.05]] as const) magic.sparkle([x, 0.35, z], { size: 0.25, n: 3, quiet: true }); } });
+  let hops = 0; says({ id: 'rabbits', at: [-3.95, 0.25, 5.05], r: 0.62, low: -0.1, line: () => 'd4.k.rabbit', act: () => { // they are made of snow. One of them forgets it for a moment
+    const me = ++hops, R = p.rabbits; sfx('pof', -4, 0.4, 5); sfx('pof', -4, 0.3, 9, 0.34); for (const [x, z] of [[-4.30, 5.0], [-3.86, 5.2], [-3.55, 5.05]] as const) magic.dust([x, 0.1, z + 0.2], 'snow', { size: 0.12, n: 3 });
+    void ctx.tween(0.72, (k) => { if (me !== hops) return; const u = Math.min(1, k * 1.5), v = Math.max(0, k * 3 - 2); R.position.y = 0.26 * Math.sin(u * Math.PI) + 0.09 * Math.sin(v * Math.PI); R.rotation.y = 0.10 * Math.sin(k * Math.PI * 2); R.scale.y = 1 + 0.12 * Math.sin(k * Math.PI * 3); }); } });
   // the table and what belongs to it
   says({ id: 'table', at: { position: p.table.position }, lift: TABLE.h, r: 0.9, low: 0.4, when: () => !s.here && (s.open || s.out), line: () => (s.how.hakobi === 'done' || s.how.hakobi === 'both' ? 'd4.k.cups' : null), act: () => { const x = p.table.position.x; for (let k = 0; k < 4; k++) sfx('glass', x, 0.3, [0, 4, -3, 2][k], k * 0.07); verbs.jolt(0.05, 6); } });
   says({ id: 'cushion', at: { position: p.cushion.position }, lift: 0.1, r: 0.42, low: 0.05, when: () => p.cushion.visible && !s.cheers, line: () => 'd4.k.seat', act: () => { const c = p.cushion.position; sfx('pof', 0, 0.35, 3); magic.puff([c.x, c.y + 0.2, c.z + 0.1], { size: 0.22, n: 5, quiet: true }); } });
@@ -60,6 +62,7 @@ export function small(ctx: SceneCtx, g: Stage, play: Play): void {
   for (const x of guests.list) if (x.id !== 'karel') says({ id: `sleeper:${x.id}`, at: { pos: x.body.pos }, lift: 0.7, r: 0.4, low: 0.1, when: () => guests.shown && !play.toy, line: () => (guests.asleep() ? 'd4.k.sleep' : s.how.yasumi === 'done' ? 'd4.k.guest' : null), act: () => { if (guests.asleep()) { audio.sfx('snore', { gain: 0.5, pitch: x.pitch * 0.5, pan: PAN(x.at[0]) }); x.body.hop(0.03); } else { guests.deed(x, 'nod'); guests.say(x, 0.5); } } });
   // on the right: the slope, the spring, the way up
   says({ id: 'pile', at: [STONES.top[0], STONES.top[1] + 0.5, STONES.top[2] + 1], r: 1.3, low: 0.35, when: () => s.how.ochi === 'rest' || s.how.ochi === 'not', line: () => 'd4.k.pile', act: () => { sfx('gravel', 10, 0.5, 3); magic.dust([STONES.top[0] - 0.8, STONES.top[1] - 0.2, STONES.top[2] + 1.8], 'snow', { size: 0.22, n: 6 }); } });
+  says({ id: 'rain', at: [9.6, 4.2, -0.6], r: 2.3, low: 0.38, when: () => s.how.ochi === 'now' || s.how.ochi === 'both', line: () => 'd4.k.hare', act: () => { sfx('whoosh', 9, 0.3, 3); verbs.fright = 1; } });
   says({ id: 'gap', at: [8.7, 0.8, 0.4], r: 1.5, low: 0.35, when: () => !s.over && !bridge(s), line: () => (s.how.ochi === 'now' || s.how.ochi === 'both' ? 'd4.k.fall' : 'd4.k.gap'), act: () => { sfx('whoosh', 8, 0.3, -4); } });
   says({ id: 'pool', at: [SPRING[0], SPRING[1] + 0.35, SPRING[2]], r: 0.9, low: 0.1, when: () => (!s.over && !bridge(s) && !play.far) || s.over, line: () => (s.over ? null : 'd4.k.gap'), act: () => { sfx('plip', 12, 0.5); magic.ring([SPRING[0], SPRING[1] + 0.46, SPRING[2]], { size: 0.4, quiet: true }); } });
   says({ id: 'walker', at: { position: p.walker.position }, lift: 0.5, r: 1.5, low: 0.05, when: () => p.walker.visible, line: () => 'd4.k.far', act: () => { sfx('say', 12, 0.18, 9); } });
@@ -67,5 +70,5 @@ export function small(ctx: SceneCtx, g: Stage, play: Play): void {
   // the mountain far away: it says the same thing, only later
   says({ id: 'mountain', at: [-2.6, 6.2, -71], r: 9, low: 0.6, line: () => 'd4.k.echo', act: () => { for (let k = 0; k < 4; k++) audio.sfx('tok', { gain: 0.5 * 0.5 ** k, pan: (k % 2 ? 0.4 : -0.3) * (k ? 1 : 0), pitch: -5, delay: k * 0.42 + (k ? 0.25 : 0) }); } });
   says({ id: 'drawer', at: [TILL.at[0], 0.22, TILL.at[2] + 0.6], r: 0.42, low: 0.2, line: () => 'd4.k.drawer', act: () => { sfx('clank', 0, 0.35, 2); sfx('coin', 0, 0.2, -6, 0.12); } });
-  says({ id: 'onward', at: [EXIT[0], 0.6, EXIT[2]], r: 0.9, low: 0.1, when: () => !s.cheers, line: () => (s.here ? 'd4.k.on2' : 'd4.k.on'), act: () => { sfx('step', -5, 0.4); } });
+  says({ id: 'onward', at: [EXIT[0] - 0.7, 0.8, EXIT[2] - 0.6], r: 0.8, low: 0.4, when: () => !s.cheers, line: () => (s.here ? 'd4.k.on2' : 'd4.k.on'), act: () => { sfx('step', -5, 0.4); } });
 }

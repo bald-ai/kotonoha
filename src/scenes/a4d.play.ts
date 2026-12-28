@@ -100,7 +100,8 @@ export class Play {
   /** Whoever tries things that solve nothing gets an answer, too. Each of them once. */
   private remark(stem: StemId, tail: Tail, how: How): void {
     const id = ({ 'ake:not': 'd4.closed', 'ake:both': 'd4.both', 'ochi:done': 'd4.bald', 'ochi:both': 'd4.pair', 'waki:not': 'd4.cold', 'waki:now': 'd4.boil', 'hakobi:now': 'd4.pull', 'hakobi:not': 'd4.stay', 'hakobi:both': 'd4.ends', 'yasumi:now': 'd4.doze', 'ki:both': 'd4.wave', 'yasumi:not': 'd4.awake', 'yasumi:both': 'd4.nap' } as const)[`${stem}:${how}` as 'ake:not']; if (id) void this.ctx.wait(1.6).then(() => { if (!this.ctx.gone && this.s.how[stem] === how) void this.g.tell(id); });
-    if (stem === 'nomi' && how === 'not' && !this.s.here) void this.g.tell('d4.no'); void tail;
+    if (stem === 'nomi' && how === 'not' && !this.s.here) void this.g.tell('d4.no'); void tail; if (stem === 'ochi' && how === 'now') void this.ctx.wait(5).then(() => { if (!this.ctx.gone && !this.busy && this.s.how.ochi === 'now' && this.shot === 'gap') void this.g.tell('d4.rain'); });
+    if (stem === 'ake' && how === 'now' && this.s.open) void this.ctx.wait(3.2).then(() => { if (!this.ctx.gone && this.s.how.ake === 'now') void this.g.tell('d4.again'); });
   }
   /** The music comes back with the words, one part after another. While she plays the table herself it is silent. */
   tune(): void { const s = this.s, n = [s.open, s.hung, s.over, s.boiled, s.out, s.two, s.here, s.cheers].filter(Boolean).length; audio.layers(n, 8); this.quiet(); }
@@ -153,7 +154,7 @@ export class Play {
       audio.sfx('bubble', { gain: 0.6, pan: 0.6, pitch: 2 }); void kettle.play('yes'); await ctx.wait(1.4); this.s.over = true; this.g.mark('over'); void this.view('gap', 1.6); this.verbs.home(true); await this.her.walkTo([GAP.from[0] - 1.2, 0, GAP.from[2] + 1.6]);
     } finally { this.busy = false; } this.news('over');
   }
-  private async greet(): Promise<void> { const k = this.kettle; k.lookAt(this.her); await k.play(this.s.how.waki === 'done' ? 'yes' : 'nod'); k.lookAt(null); }
+  private async greet(): Promise<void> { const k = this.kettle; k.lookAt(this.her); k.hop(0.16); audio.sfx('clank', { gain: 0.35, pan: Math.max(-0.7, Math.min(0.7, k.pos.x / 8)), pitch: 4 }); void this.g.tell('d4.k.kettle'); await k.play(this.s.how.waki === 'done' ? 'yes' : 'nod'); k.lookAt(null); }
 
   /** 来ました. Nothing. Nobody. And then a cup clinks, behind her. */
   private async arrive(): Promise<void> {
@@ -247,7 +248,7 @@ export class Play {
   pose(facts: string, how: Partial<Record<StemId, How>> = {}, front?: StemId, tail: Tail = 'ます'): void { const f = new Set(facts.split(',')), m: Record<string, string | boolean> = {}; for (const x of f) m[x] = true; for (const k in how) m[`how.${k}`] = how[k as StemId]!; this.verbs.how.ki = this.verbs.how.hakobi = 'rest'; this.restore((k) => m[k]); if (front) this.till.lay(front, tail); }
   /** The picture that belongs to the wheel, at once. The first time: from far away, and then closer. */
   first(): void { this.ctx.cam.cut(this.g.is('card') ? this.shot : 'vista'); if (store.get('a4d.sit') === true || (this.shot === 'wall' && this.her.pos.z > 3)) this.sit(true); }
-  async arriveHere(): Promise<void> { const { ctx, g } = this; if (g.is('card')) return; g.mark('card'); void this.her.walkTo([3.9, 0, 7.2], { face: [0, 0, -1] }); await g.card(); void g.tell('d4.arrive'); if (this.shot === 'main') await ctx.cam.play('main', 4.2, ease.inOut); /* she may have been at the wheels already */ if (!this.till.touched) g.nudge('nud.till', { draw: 'click', at: [TILL.at[0] + TILL.tail, TILL.cy + 0.3, TILL.at[2] + 0.6], until: () => this.till.touched, after: 2 }); }
+  async arriveHere(): Promise<void> { const { ctx, g } = this; if (g.is('card')) return; g.mark('card'); void this.her.walkTo([3.9, 0, 7.2], { face: [0, 0, -1] }); await g.card(); void g.tell('d4.arrive'); if (this.shot === 'main') await ctx.cam.play('main', 4.2, ease.inOut); /* she may have been at the wheels already */ if (!this.till.touched) g.nudge('nud.till', { draw: 'click', at: [TILL.at[0], TILL.cy + 1.35, TILL.at[2]], until: () => this.till.touched, after: 2 }); }
 }
 /** Where one sees what a verb does. Tea and rest are seen from near: the same picture, first with her alone at a table for fifteen, and then with everybody. */
 const shotOf = (s: State, stem: StemId): ShotId => (s.out && (stem === 'nomi' || stem === 'yasumi') ? 'wall' : STEM_SHOT[stem]);

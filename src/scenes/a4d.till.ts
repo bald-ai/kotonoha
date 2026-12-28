@@ -54,7 +54,10 @@ class Wheel {
   }
   /** Draw it again, whether it has moved or not. */ stale(): void { this.drawn = NaN; }
   /** Lets go with this speed, in faces per second. */
-  let(speed: number): void { this.held = false; this.v = clamp(speed, -14, 14); this.to = Math.round(this.k + clamp(speed, -14, 14) * 0.16); }
+  let(speed: number, from: number): void {
+    const way = this.k - from, start = Math.round(from); this.held = false; this.v = clamp(speed, -14, 14); this.to = Math.round(this.k + clamp(speed, -14, 14) * 0.16);
+    if (Math.abs(way) > 0.15 && (this.to - start) % this.n === 0) this.to += this.to === start ? Math.sign(way) : -Math.sign(way); // with two faces a long pull went once round, and nothing had changed
+  }
   private draw(): void {
     const n = this.n, S = this.signs, f0 = Math.round(this.k); if (this.mesh) this.mesh.rotation.x = this.k * T.step;
     for (let q = f0 - 1; q <= f0 + 1; q++) {
@@ -180,7 +183,7 @@ export class Till {
     const d = this.drag; if (!d) return; const n = this.ctx.app.input, w = this.wheel(d.on), s = this.spots[d.on], px = this.ctx.cam.pixelsPerMetre(s.x, s.y, s.z) * T.r * at.k * T.step;
     if (n.down) { const y = n.y; if (Math.abs(y - d.y) > 7) d.moved = true; if (d.moved) { w.held = true; w.k = d.k + (y - d.y) / px; if (dt > 0) d.speed += ((y - d.last) / px / dt - d.speed) * Math.min(1, dt * 18); } d.last = y; return; }
     this.drag = null; const before = w.now;
-    if (d.moved) w.let(d.speed); else { const p = this.mid; this.ctx.cam.project(s.x, s.y, s.z, p); w.step(d.y > p.y + px * 0.55 ? -1 : 1); }
+    if (d.moved) w.let(d.speed, d.k); else { const p = this.mid; this.ctx.cam.project(s.x, s.y, s.z, p); w.step(d.y > p.y + px * 0.55 ? -1 : 1); }
     d.done(); this.after(d.on, before);
   }
   /** What one reads when one points at a wheel: how it sounds; and what a verb means as soon as she has seen it happen. Then it has its small picture on the wheel, too. */
