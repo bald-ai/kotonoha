@@ -40,6 +40,14 @@ picture and in every close view, and nothing else ever looks like it.** It is go
 - In a close view the way out, the bag and the notebook stand beside the rest mark. Settings: “What to do: always / on the pause page”.
 - Pictures without a browser: `node tools/photo.mjs a1s2 --until 2 --cam as-is --papers`. In the lab: `uishot.mjs todo --hash "line=…&of=4&done=1&how=…&next=…"`.
 
+## 1c. How to play: every rule of the game, shown once, and then on one sheet
+
+The words are in `docs/acts/rules.md` (one plain sentence each, at most twelve words), the list with act and place in `src/game/rules.ts`.
+- **Shown** (`src/ui/show.ts`): a place says `g.show('put', { leaf: '山', to: 'mountain/peak' })`. The ribbon writes the sentence with the moving scene of the rule beside it, and a ghost does it in the picture: a golden leaf goes from her hand (or from where it lies) to its place, a paper hand presses, steps run, the sign rises from its leaf and lies down on the thing it shows, a hand draws the stroke. Again after 6 s, three times at most; gone when she presses anywhere, and for good when she has done it.
+- **The sheet** (`src/ui/howto.ts`): the pause page, the key `?`, the small ? beside the pause, a click on the small drawing in the ribbon. Take and put stand there from the first second, everything else when she has met it. Up to fifteen rules of an act fit on 1280 x 720 without scrolling (`layout()`, tested); a phone scrolls.
+- **The scenes** (`src/ui/howto.draw.ts`): `ruleDrawing(id, width)` is a canvas that plays as long as it is on the page. Each is one function of time in a box of 160 x 120, from the same few parts (leaf, golden place, paper hand, girl, lamp, board …). Leaves point down, as they hang in the world. All of them as film strips: `uishot.mjs draws --hash "only=put,wrong&w=200"`; the page for somebody far along: `uishot.mjs how --hash "far=a4s3&act=2"`; the ghost: `uishot.mjs show --hash "how=put|two|press|walk|write|lay"`.
+- **Bag, Notebook**: their names stand under the two buttons until each has been opened three times (`opened.*` in the save), after that when she points at them.
+
 ## 2. For scene builders
 
 ```ts

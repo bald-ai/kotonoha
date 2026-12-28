@@ -10,9 +10,9 @@
  * `busy`: it is just writing something new; the narrator waits for that (index.ts).
  */
 import { addDrawing, End, Start, type StrokeDef } from '../ink';
+import type { RuleId } from '../game/rules';
 import { str } from '../game/strings';
 import type { GoalMore, Nudge } from '../game/ports';
-import type { RuleId } from '../game/rules';
 import { InkWriter } from './brush';
 import { sealPath } from './cut';
 import type { Desk } from './desk';
@@ -111,7 +111,7 @@ export class Todo {
   }
   private raise(n: Nudge): void {
     this.nowHow = n; this.howT = 0; const finger = this.desk.stage.input.touch || (typeof matchMedia !== 'undefined' && matchMedia('(hover: none)').matches), draw = finger && n.draw === 'click' ? 'hold' : finger && n.draw === 'keys' ? undefined : n.draw, text = finger && n.touch ? n.touch : n.text, e = this.low;
-    const rule = /^rule\.(\w+)/.exec(n.id ?? '')?.[1], pic = rule && rule in PLAYS ? ruleDrawing(rule as RuleId, 62) : draw ? picture(draw) : null; pic?.classList.add('tell-draw'); e.replaceChildren(el('i', 'td-shade'), pic && rule ? button('td-pic', str('td.how'), () => this.open(rule), pic) : pic ?? '', button('td-how-text', text, () => this.seek(true), written(text))); this.snug(e.lastChild as HTMLElement); e.classList.remove('up'); void e.offsetWidth; e.classList.add('up');
+    const rule = /^rule\.(\w+)/.exec(n.id ?? '')?.[1], pic = rule && rule in PLAYS ? ruleDrawing(rule as RuleId, rem() * 4.7) : draw ? picture(draw) : null; /* a rule moves: it is the scene from the page HOW TO PLAY, small */ e.replaceChildren(el('i', 'td-shade'), pic && rule ? button('td-pic', str('td.how'), () => this.open(rule), pic) : pic ?? '', button('td-how-text', text, () => this.seek(true), written(text))); this.snug(e.lastChild as HTMLElement); e.classList.remove('up'); void e.offsetWidth; e.classList.add('up');
     if (!n.quiet) { this.box.classList.remove('td-blink'); void this.box.offsetWidth; this.box.classList.add('td-blink'); } this.desk.sfx('line'); n.shown?.();
   }
   private lower(): void { this.nowHow = null; this.low.classList.remove('up'); }

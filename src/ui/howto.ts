@@ -21,6 +21,9 @@ export function layout(n: number, wide: boolean, low: boolean): { cols: number; 
   return { cols, draw, under } as { cols: number; draw: number; under: boolean };
 }
 
+/** The pointer with the two red chevrons, as it looks over a film (--cur-watch). */
+const HURRY = '<path class="hh-a" d="M4 3L24.400 18 15.600 19.500 20.800 28.200 16.200 30.800 11.200 21.900 4.800 28.200Z"/><path class="hh-c" d="M28.500 21.500l5 5-5 5M35 21.500l5 5-5 5"/>';
+
 export class HowTo {
   private root: HTMLElement | null = null; private shut: (() => void) | null = null;
   constructor(private readonly desk: Desk, private readonly game: GamePort) {}
@@ -42,7 +45,7 @@ export class HowTo {
     };
     if (acts.length > 1) for (const a of acts) { const b = button('how-tab', str(`how.act${a}` as StrId), () => { if (act !== a) { act = a; fill(); } }, words(str(`how.act${a}` as StrId))); b.dataset.k = `option:act${a}`; tabs.append(b); }
     const key = (k: string): HTMLElement => el('kbd', 'how-key', k), item = (id: StrId, ...k: (Node | null)[]): HTMLElement => el('span', 'how-do', ...k, words(str(id)));
-    const foot = el('footer', 'how-foot', item(finger ? 'how.keys.walk.touch' : 'how.keys.walk'), item('how.keys.drag'), item(finger ? 'how.keys.fox.touch' : 'how.keys.fox'), ...(finger ? [] : [item('how.keys.book', key('B')), item('how.keys.menu', key('Esc'))]));
+    const foot = el('footer', 'how-foot', item(finger ? 'how.keys.walk.touch' : 'how.keys.walk'), item('how.keys.drag'), item(finger ? 'how.keys.fox.touch' : 'how.keys.fox'), item(finger ? 'how.keys.hurry.touch' : 'how.keys.hurry', svg('0 0 44 36', HURRY, 'how-hurry')), ...(finger ? [] : [item('how.keys.book', key('B')), item('how.keys.menu', key('Esc'))]));
     const close = button('how-close', str('close'), () => this.close(), knows(this.game, '閉') ? inkGlyph('閉', rem() * 1.8, { weight: 1.1 }) : svg('0 0 40 40', '<path d="M10 9c7 6 13 13 20 22M30 9C23 16 17 23 10 31"/>')); close.dataset.k = 'close';
     const go = button('btn how-go', str('pause.go'), () => this.close(), words(str('pause.go'))); go.dataset.k = 'option:go';
     sheet.append(el('div', 'how-in', el('header', 'how-head', words(str('how.title'), 'how-title'), words(str('how.game'), 'how-game')), grid, el('div', 'how-low', foot, go))); root.append(el('div', 'how-frame', tabs, sheet, close)); fill(true); d.full.append(root); d.show(root); d.sfx('open'); d.sfx('page', { delay: 0.2 });

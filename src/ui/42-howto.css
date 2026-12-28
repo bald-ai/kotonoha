@@ -11,8 +11,9 @@
 .how-rule.this .how-draw::after{content:"";position:absolute;left:12%;right:12%;bottom:-.25rem;height:.24rem;background:var(--shu);clip-path:polygon(0 45%,8% 12%,40% 0,74% 18%,100% 40%,93% 62%,66% 74%,30% 96%,6% 80%)}
 .how-first{grid-column:1/-1;margin:0;text-align:center;font-size:var(--t3);color:var(--sumi-2)}
 .how-low{display:flex;align-items:center;justify-content:space-between;gap:1.6rem;padding-top:.5rem;border-top:.09rem solid rgb(90 81 87/.32)}
-.how-foot{display:flex;flex-wrap:wrap;gap:.2rem 1.7rem;font-size:var(--t1);line-height:1.3;color:var(--sumi-2)} .how-do{display:inline-flex;align-items:center;gap:.5rem;white-space:nowrap}
+.how-foot{display:flex;flex-wrap:wrap;gap:.2rem 1.45rem;font-size:var(--t1);line-height:1.3;color:var(--sumi-2)} .how-do{display:inline-flex;align-items:center;gap:.5rem;white-space:nowrap}
 .how-key{display:inline-grid;place-items:center;min-width:1.7rem;height:1.6rem;padding:0 .45rem .06rem;font:inherit;font-size:1.02rem;line-height:1;color:var(--fibre);background:var(--sumi);clip-path:polygon(4% 8%,52% 2%,96% 5%,99% 50%,95% 95%,46% 99%,5% 94%,0 48%)}
+.how-hurry{width:1.75rem;height:1.43rem;overflow:visible} .hh-a{fill:var(--fibre);stroke:var(--sumi);stroke-width:2.6;stroke-linejoin:round} .hh-c{fill:none;stroke:var(--shu);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
 .how-go{flex:none;margin-right:-.4rem!important}
 .how-close{position:absolute!important;z-index:2;right:1.5rem;top:1.3rem;width:3rem;height:3rem;padding:.62rem!important;transition:transform .2s} .how-close svg{display:block;width:100%;height:100%} .how-close path{fill:none;stroke:var(--sumi);stroke-width:4;stroke-linecap:round} .how-close:hover,.how-close:focus-visible{transform:rotate(-8deg) scale(1.08)} .how-close:focus-visible path{stroke:var(--shu)} .how-close .ink-glyph{margin:0!important;width:100%!important;height:100%!important}
 /* the acts, as slips behind the upper edge */
@@ -31,5 +32,7 @@
 /* what the two buttons at the lower left are called: until she has opened each of them three times, then when she points at it */
 .mark-name{position:absolute;left:50%;top:calc(100% + .12rem);translate:-50% 0;padding:.04rem .55rem .16rem;font-size:var(--t1);line-height:1.15;white-space:nowrap;color:var(--sumi);opacity:0;transition:opacity .2s;pointer-events:none;z-index:1}
 .mark-name::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--fibre);clip-path:polygon(2% 12%,34% 0,71% 7%,99% 2%,100% 88%,66% 100%,30% 94%,0 98%)}
-.mark.named .mark-name,.mark:hover .mark-name,.mark:focus-visible .mark-name{opacity:1} .marks-low:has(.named:not(.none)){bottom:calc(2.5rem + env(safe-area-inset-bottom))}
-@media (max-width:640px){.marks-low:has(.named:not(.none)){bottom:calc(2rem + env(safe-area-inset-bottom))}}
+.mark.named .mark-name,.mark:hover .mark-name,.mark:focus-visible .mark-name{opacity:1} .play:not(.close) .marks-low:has(.named:not(.none)){bottom:calc(2.5rem + env(safe-area-inset-bottom))}
+@media (max-width:640px){.play:not(.close) .marks-low:has(.named:not(.none)){bottom:calc(2rem + env(safe-area-inset-bottom))}}
+/* the same scene, small, beside the sentence on the ribbon */
+.td-how:has(.rule-draw){min-height:4.3rem;padding-top:.42rem;padding-bottom:.42rem;gap:.9rem} .td-pic .rule-draw{margin:-.1rem 0}

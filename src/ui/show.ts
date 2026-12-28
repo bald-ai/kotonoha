@@ -28,7 +28,7 @@ const soft = (t: number, a: number, b: number): number => { const k = clamp((t -
 const glide = (t: number, a: number, b: number): number => { const k = clamp((t - a) / (b - a)); return k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2; };
 interface P { x: number; y: number }
 type Place = Shown['to'][number];
-interface Part { readonly e: HTMLElement; readonly from: P; s0: number }
+interface Part { readonly e: HTMLElement; readonly from: P; s0: number; /** the leaf without its sign */ readonly blade: SVGElement | null; /** it hangs with its tip down already */ readonly hung: boolean }
 
 export class Ghost {
   private readonly root = el('div', 'ghost');
@@ -38,12 +38,15 @@ export class Ghost {
   private ask: Shown | null = null;
   private leaves: Part[] = []; private steps: HTMLElement[] = [];
   /** Seconds into this showing; below 0 = it waits. */ private t = 0;
-  private times = 0; private on = false; private lit = false; private S = 80; private R = 16;
+  private times = 0; private on = false; private lit = false; /** seconds until her pointer has been still for long enough */ private stir = 0; private S = 80; private R = 16;
   private readonly a: P = { x: 0, y: 0 }; private readonly b: P = { x: 0, y: 0 };
   /** `busy`: something else has the picture now. `pen`: the stroke she is asked for, as points on the page (src/ink/pad.ts). */
   constructor(private readonly desk: Desk, private readonly game: GamePort, private readonly busy: () => boolean, private readonly pen: () => number[] | null = () => null) {
     this.root.setAttribute('aria-hidden', 'true'); this.root.append(this.aim, this.ring, this.hand); desk.play.append(this.root);
     desk.stage.late.push((dt) => { if (this.ask) this.step(dt); });
+    // The moment she does something herself there is only her own hand to be seen. It comes back a little later when it was something else.
+    window.addEventListener('pointermove', () => { this.stir = 0.9; }, { passive: true });
+    window.addEventListener('pointerdown', () => { if (this.on && this.ask?.how !== 'write') { this.end(); this.t = -3.5; } }, { capture: true, passive: true });
   }
   /** What is being shown, for tests. */
   get now(): string | null { return this.on ? this.ask!.how : null; }
@@ -54,11 +57,12 @@ export class Ghost {
     if (!this.on) return; this.on = false; this.root.classList.remove('on', 'still'); this.light(false);
     for (const l of this.leaves) l.e.remove(); for (const s of this.steps) s.remove(); this.leaves = []; this.steps = [];
   }
+  private idOf(sign: string): string { return this.game.leaves().find((l) => l.glyph === sign)?.id ?? sign; }
   private light(on: boolean): void { if (this.lit !== on) { this.lit = on; this.root.classList.toggle('down', on); } }
 
-  /** Where the leaf with this sign lies on the page, if it does. */
+  /** Where the leaf with this sign lies on the page, if it does: at her pointer when it is in her hand, else at the lower edge. */
   private lying(sign: string): DOMRect | null {
-    const id = this.game.leaves().find((l) => l.glyph === sign)?.id ?? sign;
+    const id = this.idOf(sign); if (this.game.held() === id) { const r = this.desk.play.querySelector('.in-hand.on')?.firstElementChild?.getBoundingClientRect(); if (r && r.width > 8) return r; }
     for (const e of this.desk.play.querySelectorAll<HTMLElement>(`[data-k="leaf:${CSS.escape(id)}"]`)) { const r = e.getBoundingClientRect(); if (r.width > 8 && r.top < innerHeight - 8 && getComputedStyle(e).visibility !== 'hidden') return r; }
     return null;
   }
@@ -72,7 +76,7 @@ export class Ghost {
       const lies = this.lying(sign); let s0 = 0.72;
       if (lies) { from.x = lies.left + lies.width / 2; from.y = lies.top + lies.height / 2; s0 = lies.width / this.S; } else if (!s.from || !d.pins.where(s.from, from)) { from.x = d.stage.width * (0.46 + i * 0.08); from.y = d.stage.height - R * 4; s0 = 1; }
       if (s.how === 'lay') { const big = Math.max(R * 4, Math.min(d.stage.height * 0.62, (s.size ?? 1.6) * this.ppm(s.to[0]))); e.replaceChildren(inkGlyph(sign, big, { color: '#c1301f', weight: 1.05 })); e.className = 'gh-sign'; e.style.width = e.style.height = `${big}px`; e.style.margin = `${-big / 2}px`; s0 = (this.S * s0 * 0.5) / big; }
-      this.root.insertBefore(e, this.ring); this.leaves.push({ e, from, s0 });
+      this.root.insertBefore(e, this.ring); this.leaves.push({ e, from, s0, blade: e.querySelector<SVGElement>('.leaf-art'), hung: !lies });
     });
     if (s.how === 'walk' && s.from) for (let i = 0; i < 7; i++) { const e = el('div', 'gh-step', svg('0 0 26 40', STEP)); this.root.insertBefore(e, this.ring); this.steps.push(e); }
     this.root.dataset.how = s.how; this.root.classList.toggle('still', settings.calm); void this.root.offsetWidth; this.root.classList.add('on'); return true;
@@ -80,9 +84,10 @@ export class Ghost {
 
   private step(dt: number): void {
     const s = this.ask!;
-    // Her own hand is at work, or the picture belongs to somebody else: then there is only one leaf to be seen, hers.
-    if ((s.how !== 'write' && this.busy()) || this.game.held() || document.querySelector('.fan-leaf.held')) { if (this.on) { this.end(); this.times = Math.max(0, this.times - 1); } this.t = -1.4; return; }
+    // Her own hand is at work, or the picture belongs to somebody else: then there is only one leaf to be seen, hers. (The leaf that this is about may be in her hand: then it starts there.)
+    const held = this.game.held(); if ((s.how !== 'write' && this.busy()) || (held !== null && !s.leaf?.some((x) => this.idOf(x) === held)) || document.querySelector('.fan-leaf.held,.dragging')) { if (this.on) { this.end(); this.times = Math.max(0, this.times - 1); } this.t = -1.4; return; }
     this.t += dt; if (this.t < 0) return;
+    if (!this.on && held !== null && this.stir > 0) { this.stir -= dt; return; } // (she is on her way with it)
     if (!this.on) { if (this.times >= TIMES) { this.ask = null; return; } this.t = 0; if (!this.begin(s)) { this.t = -0.5; return; } }
     const over = settings.calm ? this.quiet(s) : s.how === 'put' ? this.put(s) : s.how === 'walk' ? this.walk(s) : s.how === 'write' ? this.write() : s.how === 'lay' ? this.lay(s) : this.press(s);
     if (over) { this.end(); this.t = -AGAIN; }
@@ -115,6 +120,7 @@ export class Ghost {
       a.x = l.from.x; a.y = l.from.y;
       const far = Math.hypot(b.x - a.x, b.y - a.y), s1 = this.scale(s, i), size = l.s0 + (s1 - l.s0) * k, x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k - Math.sin(k * Math.PI) * Math.min(far * 0.12, this.R * 5), snap = soft(u, 1.95, 2.1) * (1 - soft(u, 2.1, 2.35));
       this.move(l.e, x, y, size * (1 + 0.12 * snap - 0.06 * soft(u, 0.5, 0.66) * (1 - soft(u, 0.7, 0.9))), Math.sin(k * Math.PI) * (b.x > a.x ? 7 : -7), 0.86 * soft(u, 0.1, 0.45) * (1 - soft(t, (n - 1) * late + 2.7, (n - 1) * late + 3.25)));
+      if (l.blade) l.blade.style.transform = `rotate(${(l.hung ? 180 : 180 * k).toFixed(1)}deg)`;
       if (u >= 0 && (i === n - 1 || u < late)) { const tipX = x + this.S * size * 0.12, tipY = y + this.S * size * 0.3; this.finger(tipX, tipY, 1 - soft(u, 0.05, 0.5) + soft(u, 2.1, 2.5), soft(u, 0.05, 0.4) * (1 - soft(u, 2.25, 2.6))); this.light(u > 0.5 && u < 2.05); this.wave(this.ring, tipX, tipY, clamp((u - 0.5) / 0.6), 1); }
       if (u > 1.9) this.wave(this.aim, b.x, b.y, clamp((u - 1.95) / 0.9), Math.max(1, (s1 * this.S) / (this.R * 3.4)));
     });
@@ -142,7 +148,7 @@ export class Ghost {
   /** Less movement: everything stands where it should be in the end, for three seconds. */
   private quiet(s: Shown): boolean {
     const t = this.t, o = soft(t, 0, 0.3) * (1 - soft(t, 3, 3.4)), { b } = this, p = s.how === 'write' ? this.pen() : null; if (p) { b.x = p[0]; b.y = p[1]; } else if (s.how === 'write' || !this.where(s.to[0], b)) return true;
-    this.leaves.forEach((l, i) => { const at = s.to[Math.min(i, s.to.length - 1)], q = { x: 0, y: 0 }; if (this.where(at, q)) this.move(l.e, q.x, q.y, s.how === 'lay' ? 1 : this.scale(s, i), 0, 0.8 * o); });
+    this.leaves.forEach((l, i) => { const at = s.to[Math.min(i, s.to.length - 1)], q = { x: 0, y: 0 }; if (this.where(at, q)) this.move(l.e, q.x, q.y, s.how === 'lay' ? 1 : this.scale(s, i), 0, 0.8 * o); if (l.blade) l.blade.style.transform = 'rotate(180deg)'; });
     if (s.how === 'lay') return t > 3.5; this.finger(b.x + (this.leaves.length ? this.S * 0.1 : 0), b.y + (this.leaves.length ? this.S * 0.28 : 0), 0, o); if (!this.leaves.length) this.move(this.ring, b.x, b.y, 1.2, 0, 0.8 * o); return t > 3.5;
   }
 }

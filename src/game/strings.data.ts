@@ -1803,6 +1803,8 @@ export const STRINGS = {
   "how.keys.drag": "Drag a leaf",
   "how.keys.fox": "Click the fox for help",
   "how.keys.fox.touch": "Touch the fox for help",
+  "how.keys.hurry": "Click twice to skip a scene",
+  "how.keys.hurry.touch": "Touch twice to skip a scene",
   "how.keys.book": "Notebook",
   "how.keys.menu": "Pause",
   "how.act1": "Stone",
