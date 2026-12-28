@@ -35,12 +35,12 @@ async function run(app: App, game: Game, ui: FrontUi, later: boolean, up: () => 
   if (later) await wanted();
   let quiet = !later && post.waits && !app.params.has('giver'); // only when she opens the game, not when she comes back to the title
   for (;;) {
-    const again = wanted(), home = game.climb() === 'done' && has(HOME) && !game.upThere, id = home ? HOME : game.where;
+    const again = wanted(), above = game.upThere && !quiet /* an answer comes before breakfast, also when she closed the game up there */, home = game.climb() === 'done' && has(HOME) && !above, id = home ? HOME : game.where;
     let free: (() => void) | null = null, going: Promise<void> | null = null;
     // The title comes up while the ink opens over the picture, not after it.
     if (app.ctx?.id === id) free = app.input.lock('title'); else { const there = new Promise<void>((r) => { bus.once('scene:ready', () => r()); }); going = app.go(id, undefined, { backdrop: true }); await Promise.race([there, going]); }
     if (quiet && home && going) { quiet = false; const all = going; void all.then(() => up()); await all; app.begin(); await again; continue; } quiet = false;
-    const choice = ui.cover({ extras: home && has(LETTER), going: game.upThere }); up();
+    const choice = ui.cover({ extras: home && has(LETTER), going: above }); up();
     if (!home) audio.over('title'); // (heard from her first click or key on; the window after the end has a music of its own)
     const c = await choice; audio.over(null, 3);
     free?.(); app.hasten(); await app.settled;
