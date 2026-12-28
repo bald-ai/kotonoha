@@ -178,7 +178,7 @@ export class App {
     if (!this.held.size || this.frames < 2) {
       if (!this.rushing) for (let n = Math.max(1, Math.ceil((dt * k) / 0.05 - 1e-6)), i = 0; i < n; i++) this.live((dt * k) / n); // (never a longer step than on a slow computer)
       for (let i = 0; i < this.over.length; i++) this.over[i].update(dt);
-      if (draw) this.draw();
+      if (draw && (!this.rushing || this.showing)) this.draw();
     } else {
       // The world holds its breath: print the last picture again (one pass), and only when something in front of it has changed.
       let fresh = false;
@@ -247,7 +247,8 @@ export class App {
   }
 
   private skipping: Promise<void> | null = null;
-  private rushing = false;
+  /** The film flies to its end; and now somebody should see it (between two of its steps the browser may ask for a picture: that would be one step per picture on a slow computer). */
+  private rushing = false; private showing = false;
   /** Engine: a cutscene that app.skip() may run to its end. */
   skippable(p: Promise<void>): void {
     this.skipping = p; bus.emit('cutscene', { on: true });
@@ -262,9 +263,9 @@ export class App {
     if (!this.input.film || this.rushing) return;
     this.rushing = this.hurried_ = true; this.tell(30); const c = this.ctx;
     try {
-      for (let i = 0, n = 0, k = 5, t = performance.now(); this.input.film && this.ctx === c && !this.held.size && i < 9000; i++) {
+      for (let i = 0, n = 0, k = 5, most = 14, t = performance.now(), last = t + 900; this.input.film && this.ctx === c && !this.held.size && i < 9000; i++) {
         this.script.update(1 / 30); this.live(1 / 30, i % 4 === 3); await macro();
-        if (++n >= k || performance.now() - t > 14) { n = 0; k = Math.min(30, k + 3); await this.nextFrame(); t = performance.now(); }
+        if (t < last && (++n >= k || performance.now() - t > most)) { const t1 = performance.now(); n = 0; k = Math.min(30, k + 3); this.showing = true; await this.nextFrame(); this.showing = false; t = performance.now(); most = clamp((t - t1) * 0.8, 14, 300); } // (where a picture takes long, more of the film passes between two; and after a second nobody waits for pictures any more)
       }
     } finally { this.rushing = false; this.fast = this.pace = 1; }
   }
