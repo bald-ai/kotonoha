@@ -75,6 +75,7 @@ test('hint ladder: waits, climbs, starts again after progress; the answer is her
   l.progress(); l.idle = 69; l.busy(); assert.equal(l.tick(1), 0, 'trying something buys time');
   const lost = new Ladder(2); let first = 0; for (let t = 1; t < 60 && !first; t++) if (lost.tick(1, 0)) first = t; assert.equal(first, 45, 'whoever has not clicked anything at all gets the first small sign after 45 s');
   const plays = new Ladder(2); first = 0; for (let t = 1; t < 90 && !first; t++) if (plays.tick(1, Math.floor(t / 20))) first = t; assert.equal(first, 70, 'whoever tries things is left alone for 70 s');
+  const tries = new Ladder(2); first = 0; for (let t = 1; t < 400 && !first; t++) { if (tries.tick(1, t)) first = t; if (t % 5 === 0) tries.busy(12); } assert.ok(first > 70 && first <= 131, `whoever tries something every five seconds is stuck after two minutes, not after ten (${first})`);
   const shy = new Ladder(1), talks = new Ladder(3); let s3 = 0, t3 = 0; for (let t = 0; t < 900; t++) { if (shy.tick(1) === 3) s3++; if (talks.tick(1) === 3) t3++; }
   assert.equal(s3, 0, '"a little" never shows the answer unasked'); assert.equal(t3, 1, '"it cannot keep a secret" does');
 });

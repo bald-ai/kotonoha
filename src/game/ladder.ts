@@ -21,10 +21,12 @@ export class Ladder {
   asked = 0;
   /** Seconds in which she has not clicked anything at all (default setting only): then the first small sign comes after 45, she may not know that she can do something. */
   private still = 0; private presses = -1;
+  /** How much time trying things has bought so far at this step: a minute at most. Who tries one thing after the other for minutes is stuck (Jonas: "silent for five minutes, just when I am stuck"). */
+  private lent = 0;
   constructor(public level: 1 | 2 | 3 = 2) {}
-  progress(): void { this.idle = this.still = 0; this.step = 0; this.asked = 0; }
+  progress(): void { this.idle = this.still = this.lent = 0; this.step = 0; this.asked = 0; }
   /** She did something, though it changed nothing (looked at a clue, tried a leaf): give her a little more time. */
-  busy(seconds = 8): void { const t = PATIENCE[this.level][this.step] ?? Infinity; this.idle = Math.max(0, Math.min(this.idle, t - seconds)); this.still = Math.min(this.still, 45 - seconds); }
+  busy(seconds = 8): void { const t = PATIENCE[this.level][this.step] ?? Infinity, d = Math.min(Math.max(0, this.idle - (t - seconds)), this.idle, 60 - this.lent); this.lent += d; this.idle -= d; this.still = Math.min(this.still, 45 - seconds); }
   tick(dt: number, presses = this.presses): 0 | Step {
     if (presses !== this.presses) { this.presses = presses; this.still = 0; } this.idle += dt; this.still += dt;
     return this.step < 3 && this.idle >= PATIENCE[this.level][this.step] || this.step === 0 && this.level === 2 && presses >= 0 && this.still >= 45 ? this.up() : 0;
@@ -34,5 +36,5 @@ export class Ladder {
     if (this.step >= 2 && this.asked < 3 && this.level < 3) { this.taken++; return 2; } // once more, in other words
     const s = this.up(); this.idle = Math.max(this.idle, Number.isFinite(p[s - 1]) ? p[s - 1] : 0); return s;
   }
-  private up(): Step { this.step = Math.min(3, this.step + 1) as Step; this.taken++; return this.step; }
+  private up(): Step { this.lent = 0; this.step = Math.min(3, this.step + 1) as Step; this.taken++; return this.step; }
 }
