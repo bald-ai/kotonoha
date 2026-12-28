@@ -185,6 +185,8 @@ const STUFF: Record<number, Stuff> = { [KIND.matte]: 'stone', [KIND.foliage]: 't
 const KINDS = Object.fromEntries(Object.entries(KIND).map(([k, v]) => [v, k])) as Record<number, Kind>;
 const t1 = new Vector3(), t2 = new Vector3(), spot = { x: 0, y: 0 };
 
+/** An instruction while it is needed. left: a rule of the game, so many seconds more. */
+type How = { -readonly [K in keyof Nudge]: Nudge[K] } & { until: () => boolean; left?: number };
 const NONE: Signs['painted'] = [], NO_ROW: readonly string[] = [];
 export class Stage {
   readonly sheets: Sheets;
@@ -558,19 +560,21 @@ export class Stage {
   /** A remark beside the story, said again after a while: several take turns. Silent while anybody else is telling something (asleep.ts). For the lines of docs/acts/answers.md. */
   remark(...say: StrId[]): boolean { return game.asleep.remark(say); }
   /** Instructions that are still needed; the newest one stands on the ribbon. */
-  private readonly hows: (Nudge & { until: () => boolean; /** a rule: so many seconds more */ left?: number })[] = [];
+  private readonly hows: How[] = [];
   /** HOW she does it: the second line of the ribbon, with a small drawing. Comes `after` seconds (1.5) when it is still needed, stays until `until` is true, and never again in this climb. */
   nudge(id: StrId, o: { draw?: Nudge['draw']; /** what it is about: a click on the ribbon looks there */ at?: Where; until: () => boolean; after?: number; /** runs in the moment in which it begins to write itself */ shown?: () => void; /** (gone: a remark that teaches nothing, without a drawing, is not said any more) */ seconds?: number }): void {
-    if (store.is(`nud.${id}`) || (o.seconds && !o.draw)) return;
+    if (store.is(`nud.${id}`) || this.asked_.has(id) || (o.seconds && !o.draw)) return; this.asked_.add(id); // (a place may ask at every visit of the pool: it is still the same one)
     void (async () => {
       const c = this.ctx; await c.opened; await c.wait(o.after ?? 1.5); if (c.gone) return;
       if (!o.until()) {
-        const t = `${id}.touch`, n = { id, text: str(id), ...(hasStr(t) ? { touch: str(t) } : {}), ...(o.draw ? { draw: o.draw } : {}), ...(o.at ? { at: o.at } : {}), ...(o.shown ? { shown: o.shown } : {}), until: o.until }; this.hows.push(n); this.tellHow();
+        // The first time it is news: the box blinks, and `shown` runs. When it only comes back from under a newer one it is there without a word.
+        const t = `${id}.touch`, n: How = { id, text: str(id), ...(hasStr(t) ? { touch: str(t) } : {}), ...(o.draw ? { draw: o.draw } : {}), ...(o.at ? { at: o.at } : {}), shown: () => { if (n.quiet) return; n.quiet = true; o.shown?.(); }, until: o.until }; this.hows.push(n); this.tellHow();
         await c.until(() => o.until()); const i = this.hows.indexOf(n); if (i >= 0) this.hows.splice(i, 1); if (c.gone) return; this.tellHow();
       }
-      store.set(`nud.${id}`);
+      store.set(`nud.${id}`); this.asked_.delete(id);
     })();
   }
+  private readonly asked_ = new Set<string>();
   private readonly offered_ = new Set<string>(); private asks = 0;
   /**
    * STUCK. Nobody helps unasked: once per puzzle one quiet line hangs on the ribbon, "Stuck? Click the fox.", and the fox looks up at her. It goes when she has asked or when something useful
@@ -599,7 +603,7 @@ export class Stage {
    * seconds as she can see it (films do not count), or until she has done something useful: then she does not need it. What she is to do goes on standing above it.
    */
   rule(id: StrId, seconds = 7): Promise<void> {
-    if (this.left || store.is(`nud.${id}`)) return Promise.resolve(); store.set(`nud.${id}`); const c = this.ctx, u = this.useful, n = { id, text: str(id), rule: true, left: seconds, until: (): boolean => n.left <= 0 || (this.useful !== u && n.left < seconds - 2.5) };
+    if (this.left || store.is(`nud.${id}`)) return Promise.resolve(); store.set(`nud.${id}`); const c = this.ctx, u = this.useful, n: How & { left: number } = { id, text: str(id), rule: true, left: seconds, until: () => n.left <= 0 || (this.useful !== u && n.left < seconds - 2.5) };
     this.hows.push(n); this.tellHow(); return c.until(() => n.until()).then(() => { const i = this.hows.indexOf(n); if (i >= 0) this.hows.splice(i, 1); if (!c.gone) this.tellHow(); });
   }
   private useful = 0;
@@ -814,7 +818,7 @@ export class Stage {
     if (!a.input.locked && !a.input.axis.x && !a.input.axis.y && c.time > 2) { const s = this.ladder.tick(dt, a.input.presses); if (s === 'stuck') this.stuck(); else if (s) void this.help(s); }
     if (this.looking) this.looking.update(dt); else if (a.input.over && !a.input.touch && game.held()) this.prick(a.input.x, a.input.y);
     this.seeT -= dt;
-    if (this.seeT <= 0) { const t = 0.4 - this.seeT; this.note(t); this.seeT = 0.4; this.written?.watch(); const h = this.how as { left?: number } | null; if (h?.left !== undefined && !a.input.locked) h.left -= t; this.aim(); }
+    if (this.seeT <= 0) { const t = 0.4 - this.seeT; this.note(t); this.seeT = 0.4; this.written?.watch(); const h = this.hows[this.hows.length - 1]; if (h?.left !== undefined && !a.input.locked) h.left -= t; this.aim(); }
   }
   /** Called once when the place opens. */
   open(): void {

@@ -83,7 +83,7 @@ export class Ui implements UiPort {
     bus.on('scene:leave', () => { this.speech.closeAll(); this.teller.hush(); this.playing = false; this.refresh(); });
     // Paper goes warm at night; the marks step back while the game holds the picture (cutscenes, the writing leaf).
     app.late.push(() => { const n = app.mood.num('night') > 0.5; if (n !== this.night) { this.night = n; app.ui.classList.toggle('night', n); } this.watch(); });
-    app.late.push((dt) => { this.todo.update(dt, (this.shown || (this.playing && this.todo.helping && app.input.holds('write') && !this.desk.full.childElementCount)) && settings.get().todo !== 'pause', this.teller.told, !this.shown); this.quietly(dt); });
+    app.late.push((dt) => { this.todo.update(dt, (this.shown || (this.playing && this.todo.helping && app.input.holds('write') && !this.desk.full.childElementCount)) && settings.get().todo !== 'pause', Math.min(this.teller.told, app.script.time - this.named), !this.shown); this.quietly(dt); });
     // A page holds the world the moment before it appears, and then no frame comes any more: so look again when a page comes or goes.
     new MutationObserver(() => this.watch()).observe(this.desk.full, { childList: true });
     app.report('ui', () => ({ open: this.busy ? 'page' : this.hand.open ? 'question' : this.sentence.open ? 'strip' : null, marks: this.shown, todo: this.todo.report(), ghost: this.ghost.now }));
@@ -115,10 +115,10 @@ export class Ui implements UiPort {
   choose(a: ChooseAsk): Promise<string | null> { return this.hand.choose(a); }
   dismiss(): void { this.hand.dismiss(); }
   say(at: Anchor, line: SayLine): Said { return this.speech.say(at, line); }
-  /** Never while the ribbon writes something new: the narrator waits until it has been read (at most four seconds). */
+  /** Never while the ribbon writes something new: the narrator waits until it has been read (at most seven seconds). */
   narrate(text: string, o?: { hold?: number; high?: boolean }): Promise<void> {
     if (!this.todo.busy) return this.teller.narrate(text, o); const n = ++this.next, t = this.app.script.time;
-    return (async () => { while (this.todo.busy && this.app.script.time - t < 4) await this.desk.wait(0.1); if (n === this.next) await this.teller.narrate(text, o); })();
+    return (async () => { while (this.todo.busy && this.app.script.time - t < 7) await this.desk.wait(0.1); if (n === this.next) await this.teller.narrate(text, o); })();
   }
   private next = 0;
   hush(): void { this.next++; this.teller.hush(); }
@@ -131,7 +131,9 @@ export class Ui implements UiPort {
   hint(text: string, _step: 1 | 2 | 3, at?: readonly Anchor[], aim?: string): void { this.teller.hint(text, at, settings.get().todo === 'pause' ? aim : undefined); }
   goal(text: string | null, o?: GoalMore): void { this.todo.goal(text, o); }
   strip(s: Strip | null): void { this.sentence.set(s); }
-  card(c: Card): Promise<string | void> { return card(this.desk, c, (p) => this.menu.show(p)); }
+  /** The name of the place comes first, and alone; what to do follows when it has been read (todo.ts: told), and then the narrator. */
+  card(c: Card): Promise<string | void> { if (c.kind === 'scene') this.named = this.app.script.time; return card(this.desk, c, (p) => this.menu.show(p)); }
+  private named = -99;
   readCard(c: ReadCard | null): void { this.teller.readCard(c); }
   caption(text: string | readonly [string, string] | null): void { this.teller.caption(text); }
   wayOut(on: boolean): void { this.marks.wayOut(on); }

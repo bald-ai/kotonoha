@@ -35,6 +35,7 @@ picture and in every close view, and nothing else ever looks like it.** It is go
 
 - Done: the box is ticked with one stroke of the brush, 0.7 s later the ribbon goes back into the edge and comes out with the next line, which writes itself. A line that has stood there before comes back
   without a tick. What happens behind a film is told when the picture is hers again. `g.rule(id, 7)` puts a rule of the game (no instruction) on the second line, with a gold leaf: for seven seconds, or until she has done something useful.
+- She arrives: the name of the place comes first and alone (3 s), then what to do, then how, then the narrator.
 - Narrator and ribbon never say something new in the same moment: the narrator waits (`Todo.busy`), and a new line waits until his has been out for two seconds.
 - A click on it looks at the thing it is about (`Stage.seek`: `at` of the instruction, `at` of the goal, or what the fox would look at). A click on the small drawing of a rule opens HOW TO PLAY.
 - In a close view the way out stands beside the rest mark, and notebook and bag are gone. While she writes, only the instruction stands there. Settings: “What to do: always / on the pause page”.
