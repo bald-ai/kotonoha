@@ -48,6 +48,15 @@ The words are in `docs/acts/rules.md` (one plain sentence each, at most twelve w
 - **The scenes** (`src/ui/howto.draw.ts`): `ruleDrawing(id, width)` is a canvas that plays as long as it is on the page. Each is one function of time in a box of 160 x 120, from the same few parts (leaf, golden place, paper hand, girl, lamp, board …). Leaves point down, as they hang in the world. All of them as film strips: `uishot.mjs draws --hash "only=put,wrong&w=200"`; the page for somebody far along: `uishot.mjs how --hash "far=a4s3&act=2"`; the ghost: `uishot.mjs show --hash "how=put|two|press|walk|write|lay"`.
 - **Bag, Notebook**: their names stand under the two buttons until each has been opened three times (`opened.*` in the save), after that when she points at them.
 
+## 1d. The hand: the leaves of this place, always to be seen (`src/ui/hand.ts`, `30-hand.css`)
+
+- **The row** (`Hand.row`): the leaves of this place lie half under the lower edge and come up when the pointer is near; with a finger they always stand up. Same leaf, same way: whatever is picked up comes up large for a moment and goes down into the row (`gained`); a click hurries it. A wrong leaf flies back to its own place there, and so does one that is put away. Never more than seven; everything else is in the bag. What nothing needs now lies in front, lower and paler (`LeafView.rest`); a leaf that hangs and is not answered yet leaves its place empty (`away`).
+- **Take**: press and drag, or click and click again. A leaf in her hand follows the mouse; the golden places light up, the rest of the picture steps back. Over a place it snaps in, and letting go beside it counts (1.6 times its size, 2.1 times with a finger).
+- **One click, one deed**: with a leaf in her hand a click on a place puts it there at once, wherever she stands. With nothing in her hand: see SYSTEMS.md §2.1.
+- **The question** (several leaves could be meant): the row comes up and asks, no window over the picture. The bag answers the same question (`widen`).
+- **The card** of a right answer (`label()` in `tell.ts`): sign, sound and meaning, large, about two seconds beside the thing, never on it; then it flies into the notebook's button.
+- The row costs no draw call (HTML), and nothing is laid out while nothing changes (`lay()` runs only when the game says so).
+
 ## 2. For scene builders
 
 ```ts
