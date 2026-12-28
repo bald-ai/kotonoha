@@ -33,7 +33,7 @@ export class Ring {
     const lamp = (c: string): Lamp => letters.add(c, { at: [0, -40, 0], size: LAMP, word: C.far, color: HUE.far, lit: 1, tag: 'deer' }).hide(); this.na = lamp('ナ'); this.ra = lamp('ラ');
     for (let i = 1; i <= N; i++) { const a = this.spot(((i - 1) / N) * Math.PI * 2, A).clone(), b = this.spot((i / N) * Math.PI * 2, B); this.way[i] = this.way[i - 1]! + a.distanceTo(b); } this.long = this.way[N]!;
     // all of it is the deer: the body with the two lamps, and the head with everything that grows on it
-    for (const [id, at, lift, r, quiet] of [['deer', d.pos, 1.0, 0.85, false], ['deer:head', this.head, 0, 0.82, true]] as const) ctx.interact({ id, at: { pos: at }, lift, r, remote: true, quiet, sign: 'ナラ', when: () => this.here && p.up && !this.on && !p.leaving && !p.busy, use: () => { p.tidy(); void p.run(() => this.play()); } });
+    for (const [id, at, lift, r, quiet] of [['deer', d.pos, 1.0, 0.85, false], ['deer:head', this.head, 0, 0.82, true]] as const) ctx.interact({ id, at: { pos: at }, lift, r, remote: true, quiet, sign: 'ナラ', under: true, when: () => this.here && p.up && !this.on && !p.leaving && !p.busy, use: () => { p.tidy(); void p.run(() => this.play()); } });
   }
   private spot(a: number, out: Vector3): Vector3 { return out.set(RING.x + RING.rx * Math.cos(a), RING.y, RING.z + RING.rz * Math.sin(a)); }
   /** Angle after so many metres. */
