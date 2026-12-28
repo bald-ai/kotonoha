@@ -174,7 +174,7 @@ export class Play {
   // ═══════════════════════════════════════════════════════════════ begin, or go on
   async start(): Promise<void> {
     const { ctx } = this; audio.loop('insects', 0.3); audio.loop('wind', 0.12); ctx.own({ dispose: () => { for (const l of ['insects', 'wind'] as const) audio.loop(l, 0); audio.hold(false); audio.hush(1, 0.2); } });
-    this.restore(); ctx.cam.cut(this.home); await ctx.opened; this.free(); if (this.step === 'kasa') this.first.begin(); else if (this.step === 'toy') { this.drums(); this.toy.begin(); }
+    this.restore(); ctx.cam.cut(this.home); await ctx.opened; this.free(); if (this.step === 'kasa') this.first.begin(); else if (this.step === 'toy') { this.drums(); this.toy.begin(); } else if (ctx.cam.shot === ctx.cam.shots.main) void ctx.cam.play(this.home, 1.6); /* she had stood in the wood, and it was not open yet when the game put her somewhere: it does it a second time, and then takes the widest picture (game.ts, entered) */
   }
   /** What it says, large, beside the thing: also when she has known the word for a long time. */
   card(word: string, where: string, at: V3): void { const had = this.g.knows(word), m = had ? game.lookup(word)?.meaning : ''; this.g.confirm(word, where, { at }); if (m) game.ui.label({ at, kana: word, meaning: m, seconds: 3.4 }); }
