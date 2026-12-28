@@ -299,7 +299,7 @@ export class Play {
   private async staffFalls(): Promise<void> {
     const { ctx, g, v } = this, b = v.guard; v.staff.lean(); audio.sfx('breathe', { pitch: -12 }); await ctx.wait(1.1); audio.hush(0.35, 0.5);
     await v.staff.slide((h) => { audio.sfx('clap', { gain: 0.5 * h, pitch: -4 }); audio.sfx('pole', { gain: 0.6 * h }); });
-    await ctx.wait(0.7); v.asleep(); audio.sfx('snore', { pitch: -5, gain: 0.5 }); v.snore(); audio.hush(1, 1.2); g.keep('rest', 'rest', { at: { pos: b.pos, lift: 1.2 }, r: 2.4 }); void g.tell('s13.rest');
+    await ctx.wait(0.7); v.asleep(); audio.sfx('snore', { pitch: -5, gain: 0.5 }); v.snore(); audio.hush(1, 1.2); g.keep('rest', 'rest', { at: { pos: b.pos, lift: 1.2 }, r: 2.4 });
   }
 
   // ───────────────────────────────────────────────────────────── the hill

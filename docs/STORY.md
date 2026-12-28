@@ -336,7 +336,7 @@ s12.arrive | Two stones live here. One of them is always asleep.
 s12.miss | They have never met.
 s12.meet | They have a lot to say. They do not say it.
 s13.arrive | The guard is not tired. He says so in his sleep.
-s13.rest | Nobody wakes him.
+s13.rest | Nobody wakes him.   # not said any more (stage 6): one sees it
 s13.echo | This looks familiar.   # the old milestone, §5. Only here. After this her scarf says it
 s14.arrive | He is stuck. She is holding the wall. The child is somewhere.
 s14.plough | A field and a plough. The strength is borrowed.   # not said any more (stage 6): it explained 男 in a riddle just when there was something to do
