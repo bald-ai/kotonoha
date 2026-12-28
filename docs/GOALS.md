@@ -210,39 +210,44 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
-| a3s1 | `ring:chika` | goal.3-1.a | Light the girl with the cap. | from the first moment until 火 burns in her |
-| a3s1 | `car` | goal.3-1.b | Click what the girl points at. | she has the badge (`badge`), until the car starts |
-| a3s1 | `car` | goal.3-1.c | Stop at the next station. | `go`, until the car stands still (`stop`) |
-| a3s1 | `car` | goal.3-1.out | Open the door and get out. | `stop`, until she stands on the station (`out`) |
-| a3s1 | `soup` | goal.3-1.d | Bring the frozen man something hot. | until he has his soup (`soup`) |
-| a3s1 | - | goal.3-1.e | Get into the next cable car. | the stamp is in the book (`round2`), until she is in the second car |
-| a3s1 | `car2` | goal.3-1.f | Start this cable car, too. | in the second car, until it starts |
-| a3s1 | - | goal.3-1.g | Look out of the window. | `go2`, until she arrives |
+| a3s1 | `sign` | goal.3-1.sign | Click a word on the board. | from the first moment until she has clicked one, or goes into the car |
+| a3s1 | `ring:chika` | goal.3-1.lamp | The girl with the cap is a lamp. Light her. | until 火 burns in her (`lit`) |
+| a3s1 | `car` | goal.3-1.car | Read the word that glows, then click it. | she has the badge (`badge`), until the car starts: ドア, ベル, ライト, スタート, four small leaves |
+| a3s1 | `calls` | goal.3-1.look | She calls three things. Click them outside. | `go`, until カワ, ツキ and ヤマ are found (`yama`) |
+| a3s1 | `car` | goal.3-1.car | Read the word that glows, then click it. | at the upper station: ストップ, ドア, two small leaves, until she stands outside (`out`) |
+| a3s1 | `soup` | goal.3-1.soup | Give the frozen man what he asks for. | until he has his soup (`soup`) |
+| a3s1 | `soup` | goal.3-1.hot | The soup is frozen. Make the machine hot. | something frozen has come out (`cold`), as long as the lever stands on 水 |
+| a3s1 | - | goal.3-1.next | Get into the next cable car. | `round2`, until she is in the second car |
+| a3s1 | `car2` | goal.3-1.again | Get this one going, too. You can read it. | in the second car, until it starts, three small leaves |
 
 ## III-c · One Cat, Flat (the long way round behind III-1)
 
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
-| a3c | `door`, `enter` | goal.3-c.a | Get into the locked house. | from the first moment until she stands in the hall |
-| a3c | `over` | goal.3-c.b | Cross the gap above the stove. | until she has walked over the cat (`over`) |
-| a3c | `pour` | goal.3-c.c | Get the handle out of the stove pipe. | until the stove burns (`handle`) |
-| a3c | `up` | goal.3-c.d | Get up to the shutter under the roof. | until the rabbit has carried her up (`up`) |
-| a3c | `staff` | goal.3-c.e | Open the shutter. It says: staff only. | until the shutter is open (`staff`) |
-| a3c | `fly` | goal.3-c.f | Count the umbrellas. Then they fly home. | until the umbrellas are gone (`flown`) |
-| a3c | `one`, `two`, `cat` | goal.3-c.g | Count the people, and then the cat. | `flown`, until the cat has been counted (`end`) |
-| a3c | - | goal.3-c.h | Look what the chute brings, or go on. | `end`, for ever: the toy |
+| a3c | `door` | goal.3-c.door | Get the cat under the door. | from the first moment until the door is open (`in`) |
+| a3c | `enter` | goal.3-c.enter | The door is open. Go in. | until she stands in the hall |
+| a3c | `climb` | goal.3-c.climb | Climb up to the cat. | on the floor of the hall, until she is on the gallery |
+| a3c | `over` | goal.3-c.over | Make the cat as long as the gap. | until the cat is 本 |
+| a3c | `walk` | goal.3-c.walk | Walk over the cat. | until she is on the other side (`over`) |
+| a3c | `pour` | goal.3-c.pour | Get the cat through the pipe. | until the stove burns (`handle`) |
+| a3c | `up` | goal.3-c.up | Make the rabbit carry you up. | until the rabbit has carried her up (`up`) |
+| a3c | `staff` | goal.3-c.staff | Only staff may open it. Make the cat staff. | until the shutter is open (`staff`) |
+| a3c | `fly` | goal.3-c.fly | Let the umbrellas fly home. | until the umbrellas open |
+| a3c | `aloft` | goal.3-c.aloft | Hold on to the rabbit. Go with them. | while they fly out through the roof, until she is out there, too (`flown`) |
+| a3c | `one` | goal.3-c.one | Count the man, too. | until he is 一人 (`one`) |
+| a3c | `two` | goal.3-c.two | He is not alone. Change his number. | until they are 二人 (`two`) |
+| a3c | `cat` | goal.3-c.cat | Count the cat once more, as what it is. | until the cat is 匹 (`end`) |
+| a3c | - | goal.3-c.toy | Count what comes, or go on through the door. | `end`, for ever: the toy |
 
 ## III-2 · Strong Coffee
 
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
-| a3s2 | `lower` | goal.3-2.a | Take each sign to its shop. | from the first moment until all four hooks have a sign |
-| a3s2 | `lower` | goal.3-2.b | Pull the big switch. | all four are taken, right or not, until the big switch has turned the light on (`lower`) |
-| a3s2 | `upper` | goal.3-2.c | Take each parcel to its shop, upstairs. | from there, through the coffee, until every shop has a parcel |
-| a3s2 | `upper` | goal.3-2.d | Pull the switch up here, too. | every shop has one, until the light is on (`upper`) |
-| a3s2 | `gate` | goal.3-2.e | Fill the hole in the gate’s sign. | `upper`, until ラ is in the sign of the gate |
-| a3s2 | `hut` | goal.3-2.f | Fill the hole in the toilet sign. | until イ is in トイレ (`relief`). If she does this first, the line of the gate stays |
-| a3s2 | `out` | goal.3-2.g | Go through the big gate. | `out`, until she leaves |
+| a3s2 | `lower` | goal.3-2.shops | Put each sign over its shop. | from the first moment until all four are right (`lower`), four small leaves |
+| a3s2 | `upper` | goal.3-2.parcels | Take each parcel to its shop. | from the cup of coffee (`cup`) until everybody upstairs has his thing (`upper`), one small leaf for each |
+| a3s2 | `hut` | goal.3-2.hut | The little house has lost a lamp. Find it. | until イ is in トイレ (`relief`) |
+| a3s2 | `gate` | goal.3-2.gate | The gate has lost a lamp, too. Find it. | until ラ is in スライド (`la`) |
+| a3s2 | `out` | goal.3-2.out | Go through the gate. | `out`, until she leaves |
 
 ## III-3 · It Used to Know Everybody
 
