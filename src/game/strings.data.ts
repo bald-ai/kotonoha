@@ -1151,7 +1151,7 @@ export const STRINGS = {
   "pic.d1hill.a": "It was a hill all day.",
   "pic.d1eye.a": "They had one line over.",
   "scene.3-d": "Nothing Begins with N",
-  "d3.arrive": "The night train has been ready for a hundred years. It only has to be put in the right order.",
+  "d3.arrive": "The night train is ready. It only has to be put in the right order.",
   "d3.name": "Its name is Train. So far it is only an engine.",
   "d3.cart": "A cart, seen from above. Somebody has stood it on its end to make room.",
   "d3.same": "The same sign on both sides. Now they do not want to let go.",

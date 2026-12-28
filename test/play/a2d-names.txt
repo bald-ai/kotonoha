@@ -1,5 +1,6 @@
 # "And me?" (a2d.guest.ts): from an old climb that has read the envelope. They write her name; he puts an empty plate into the grass; any name goes.
-#   node tools/dry.mjs --steps a2d-names --load test/saves-whole/a4s4.json          (--reload: F5 after every step)
+#   node tools/dry.mjs --steps a2d-names --load test/saves-names/a4s4.json          (--reload: F5 after every step)
+# In a browser, without a climb: node tools/play.mjs start --name x --scene "$(cat test/names-scene.txt)"
 visit a2d
 until a2d.guest
 wait 6
