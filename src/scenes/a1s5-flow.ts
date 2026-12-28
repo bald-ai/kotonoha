@@ -38,7 +38,7 @@ export interface Parts {
   gate: Gate; hands: readonly [Hand, Hand]; stones: readonly [DoorStone, DoorStone]; slabs: Slabs; valley: Valley; peep: Peep; dust: Dust; blade: Blade; flock: Flock; bar: Mesh;
   child: Child; cat: Cat; crowd: readonly (Actor & { settle(pose: never): unknown })[];
   /** Middle of the writing: on the signpost, and on the board of the small gate. */
-  signpost: V3; toy: V3;
+  signpost: V3; toy: V3; /** The small gate itself. */ small: Mesh;
 }
 /** What the gate becomes with this in its middle. Only what is ONE real sign: gold never lies. The list is closed (jareview, 27 December: other signs inside 門 are rude or sad). 水 never stands inside it, not for a blink: that is 閖, a name with a flood in it. 水門 is written from top to bottom: 水 stands over 門 on its name board. */
 const COMES: Readonly<Record<string, string>> = { 口: '問', 耳: '聞', 日: '間', 月: '間', 人: '閃', 木: '閑', 山: '閊', 手: '開' };
@@ -104,7 +104,7 @@ export class Flow {
     // ---- clues
     const S = p.signpost;
     g.sign({ id: 'signpost', text: '門', at: S, size: 0.62, style: 'paint', color: '#fbf3dc', notice: 9 });
-    g.sign({ id: 'toy', text: '門', at: p.toy, size: 0.5, lean: -0.07, style: 'ink', notice: 8, use: async () => { audio.sfx('knock', { pan: 0.3, pitch: 7 }); await ctx.wait(0.2); } });
+    this.toy = g.sign({ id: 'toy', text: '門', at: p.toy, size: 0.5, lean: -0.07, style: 'ink', notice: 8, use: async () => { audio.sfx('knock', { pan: 0.3, pitch: 7 }); await ctx.wait(0.2); } });
     this.post = g.sign({ id: 'palms', text: '手', at: [M.post + 0.02, 3.85, HOME.gate[2] + 0.9], size: 0.92, style: 'paint', color: '#fff8e4', notice: 5, when: () => !this.turned && !this.hold });
 
     // ---- one ring, many words
@@ -140,14 +140,14 @@ export class Flow {
     ctx.interact({ id: 'face', at: [0, 11.6, HOME.gate[2] + 1.1], r: 3.6, remote: true, priority: -0.3, touch: 'wood', label: 'A gate with a face', when: () => !this.hold && !this.reading && !this.turned && !this.ring.busy, given: (c) => { void g.bring(this.ring.slots[0], c); return true; }, use: () => this.knock() });
     for (const i of [0, 1] as const) {
       ctx.interact({ id: `hand.${i}`, at: { pos: p.hands[i].pos }, lift: 2.6, r: 1.9, remote: true, priority: -0.2, touch: 'stone', label: 'A hand as tall as a house', when: () => !this.hold && !this.turned, given: (c) => { void this.greet(i, game.bag.glyph(c)); return true; }, use: () => this.greet(i) });
-      ctx.interact({ id: `stone.${i}`, at: { pos: p.stones[i].pos }, lift: 1.7, r: 1.4, remote: true, priority: -0.2, touch: 'stone', label: i ? 'A stone that listens' : 'A stone that shouts', when: () => !this.hold && !this.turned && g.has(i ? '耳' : '口'), use: () => { p.stones[i].hop(2.6); p.stones[i].bump(1); audio.sfx('say', { who: 'stone', pitch: i ? 3 : -3, pan: i ? 0.5 : -0.5 }); } });
+      ctx.interact({ id: `stone.${i}`, at: { pos: p.stones[i].pos }, lift: 1.7, r: 1.4, remote: true, priority: -0.2, touch: 'stone', label: i ? 'A stone that listens' : 'A stone that shouts', when: () => !this.hold && !this.turned && g.has(i ? '耳' : '口'), use: () => { ctx.app.lens.wide(2.5); p.stones[i].hop(2.6); p.stones[i].bump(1); audio.sfx('say', { who: 'stone', pitch: i ? 3 : -3, pan: i ? 0.5 : -0.5 }); } });
     }
     ctx.interact({ id: 'prints', at: [M.post, 1.9, HOME.gate[2] + 1.0], r: 1.3, stand: [M.post - 0.4, -4.6], priority: 0.15, touch: 'wood', label: 'Everybody has touched it once', when: () => !this.hold && !this.turned, given: () => { void this.tickle(); return true; }, use: () => this.tickle() });
     ctx.interact({ id: 'bar', at: [-7.4, M.bar, HOME.gate[2] + 1.8], r: 1.1, remote: true, label: 'A long wooden bar', when: () => this.awake && !this.hold && !this.turned && !this.sign, use: () => this.tapBar() });
     ctx.interact({ id: 'child', at: { get pos() { return p.child.pos; } }, r: 0.7, stand: [-8.2, -3.6], label: 'A small stone person', when: () => !this.hold && !this.turned, use: async () => { audio.sfx('say', { who: 'child', pan: -0.4 }); void p.child.play('好'); await p.slabs.say(SLAB.child, '好'); game.lex.see('好', `${g.place}:child`); } });
     ctx.interact({ id: 'cat', at: { get pos() { return p.cat.pos; } }, lift: 0.3, r: 0.6, stand: [4.6, 0.2], label: 'A cat', use: async () => { audio.sfx('purr', { pan: 0.25 }); await p.cat.play('one'); } });
   }
-  private post!: { opacity(k: number): void };
+  private post!: { opacity(k: number): void }; private toy!: { opacity(k: number): void };
   /** A door stone, a hand: what they hold is what they are for. She takes it out, and for the first time in a hundred years they rest. */
   private leaves(sign: '口' | '耳' | '手'): void {
     const { g, p, ctx } = this, [mouth, ear] = p.stones, it = (pos: Vector3) => ({ pos }), see = (where: string) => game.lex.see(sign, `${g.place}:${where}`);
@@ -187,6 +187,7 @@ export class Flow {
     const { gate, slabs, child, blade } = this.p, { ctx } = this;
     this.track();
     this.gild(dt); this.write(dt);
+    { const m = this.p.small, on = ctx.cam.cam.position.z > 24; if (m.visible !== on) { m.visible = on; this.toy.opacity(on ? 1 : 0); } } // when the picture goes near, the lens would fly through its roof
     if (this.awake && !this.hold && !this.reading && !this.g.looking && !this.leaving && this.view() !== this.at) void this.home();
     // the child rides on the leg of the gate
     if (!this.childFree) { gate.body.point('legL', ON.leg, v); child.pos.copy(v); child.pos.y = Math.max(0, v.y); child.yaw = gate.yaw + 1.25; }
@@ -481,7 +482,8 @@ export class Flow {
   /** Her hand on the post, where everybody has touched it once. It is a leg, and it tickles. */
   private async tickle(): Promise<void> {
     const { gate, hands } = this.p, c = this.ctx, asleep = !this.awake, eyes = { ...gate.goal }; void (c.player as Courier).play('pat'); audio.sfx('clap', { pitch: -2, gain: 0.5, pan: 0.35 }); await c.wait(0.25);
-    if (asleep) { gate.shock(0.6); this.shed(4); gate.wink = 0.6; await c.wait(0.7); gate.wink = 0; return; }
+    c.app.lens.wide(3.2); // it is up there that somebody laughs
+    if (asleep) { await c.wait(0.5); gate.shock(0.6); this.shed(4); gate.wink = 0.6; await c.wait(0.7); gate.wink = 0; return; }
     if (this.hold || this.ring.busy || this.reading) { gate.shock(0.4); return; }
     gate.goal.cheek = 0.5; gate.goal.brow = 0.8; gate.goal.hat = 0.4; for (const h of hands) h.set({ wave: 2.6 });
     for (let i = 0; i < 4; i++) { this.voice(2, 0.28); gate.shock(0.3); gate.goal.lean = i % 2 ? 0.012 : -0.012; await c.wait(0.17); }
@@ -490,7 +492,7 @@ export class Flow {
   /** The big hand: she waves and it waves back; with 手 in her hand they clap each other, with anything else it feels how heavy that is. */
   private busyHand = false;
   private async greet(i: 0 | 1, leaf = ''): Promise<void> {
-    const h = this.p.hands[i], c = this.ctx, her = c.player as Courier, s = i ? 0.5 : -0.5; if (this.busyHand || this.hold) return; this.busyHand = true;
+    const h = this.p.hands[i], c = this.ctx, her = c.player as Courier, s = i ? 0.5 : -0.5; if (this.busyHand || this.hold) return; this.busyHand = true; c.app.lens.wide(3.5); // she stands where she is: both of them in one picture
     if (leaf && leaf !== '手') { h.set({ curl: 0.75, thumb: 0.8 }); audio.sfx('leaf', { pan: s }); await c.wait(0.7); h.set({ curl: 0.1, tilt: 0.4 }); await c.wait(0.35); }
     else {
       void her.play('wave'); if (leaf) { h.set({ nod: 0.85, spread: 0.3 }); audio.sfx('whoosh', { pitch: -4, pan: s, gain: 0.5 }); await c.wait(0.34); audio.sfx('clap', { pitch: -7, pan: s }); her.hop(0.5); c.cam.shake(0.12, 0.2); this.p.stones[i].hop(2.4); this.p.dust.puff(h.pos.x, 0.1, h.pos.z + 1.2); await c.wait(0.2); }
@@ -648,7 +650,7 @@ export class Flow {
     for (let i = 0; i < 4; i++) { gate.goal.open = i % 2 ? 0 : 0.35; audio.sfx('crunch', { pitch: -6 + i, gain: 0.8 }); await c.wait(0.17); }
     gate.goal.brow = -0.5; await c.wait(0.45); gate.goal.open = 1; audio.sfx('pof', { pitch: -5 }); gate.shock(0.6); fx.scraps([0, 4.4, -5.8], { size: 1.6, n: 14, floor: 0.1, quiet: true }); this.ring.pop(); gate.feel('ask', { open: 1, ring: 0 }); await c.wait(0.35); this.rest(); return true;
   }
-  private async tapBar(): Promise<void> { const { gate, bar } = this.p; this.say('閂'); audio.sfx('knock', { pitch: -8 }); await this.ctx.tween(0.4, (k) => { bar.position.y = M.bar + 0.14 * Math.sin(k * Math.PI * 3) * (1 - k); }, ease.linear); gate.shock(0.3); game.lex.see('閂', `${this.g.place}:bar`); await this.ctx.wait(1.4); if (!this.sign && !this.turned) this.say('門'); }
+  private async tapBar(): Promise<void> { const { gate, bar } = this.p; this.say('閂'); audio.sfx('rap', { pitch: -8 }); await this.ctx.tween(0.4, (k) => { bar.position.y = M.bar + 0.14 * Math.sin(k * Math.PI * 3) * (1 - k); }, ease.linear); gate.shock(0.3); game.lex.see('閂', `${this.g.place}:bar`); await this.ctx.wait(1.4); if (!this.sign && !this.turned) this.say('門'); }
 
   // ───────────────────────────────────────── 9 to 12: it opens, it turns round
 

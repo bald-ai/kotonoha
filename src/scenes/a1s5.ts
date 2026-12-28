@@ -53,8 +53,9 @@ export default defineScene({
     const ledges = await buildLand(ctx, (g) => {
       hooks(g);
       const a = place(signpost(g, { arms: [{ to: 'up', y: 0.72 }], height: 0.95, size: 0.95, word: W.gate }), HOME.signpost).faces.arm0.at;
-      sign = [a[0], a[1], a[2] + 0.02]; toy = toyGate(g, HOME.toy, -0.12, W.gate);
+      sign = [a[0], a[1], a[2] + 0.02];
     });
+    const tg = ctx.geo(64); toy = toyGate(tg, HOME.toy, -0.12, W.gate); const small = ctx.add(tg);
     await dress(ctx, ledges);
     await ctx.breathe();
     const gate = await Gate.make(ctx, { word: W.gate, mouth: ctx.ch('問'), ears: ctx.ch('聞') });
@@ -75,7 +76,7 @@ export default defineScene({
     ctx.reveal.set(40, 1);
     await ctx.breathe();
 
-    const parts = { gate, hands, stones, slabs, valley, peep, dust, blade, flock, bar, child, cat, crowd, signpost: sign, toy };
+    const parts = { gate, hands, stones, slabs, valley, peep, dust, blade, flock, bar, child, cat, crowd, signpost: sign, toy, small };
     const f = (flow = new Flow(ctx, parts)); f.build();
     ctx.onUpdate((dt) => {
       f.update(dt);
