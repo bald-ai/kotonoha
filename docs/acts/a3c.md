@@ -95,14 +95,20 @@ d3c.also | That is right, too. He would like that to stop.
 d3c.done | Nobody is missing anything tonight. It is very bright down there.
 d3c.out | He counts everybody who goes out. The fox has never been so proud.
 d3c.moonrabbit | So that is where it belongs.
-goal.3-c.a | Get into the locked house.
-goal.3-c.b | Cross the gap above the stove.
-goal.3-c.c | Get the handle out of the stove pipe.
-goal.3-c.d | Get up to the shutter under the roof.
-goal.3-c.e | Open the shutter. It says: staff only.
-goal.3-c.f | Count the umbrellas. Then they fly home.
-goal.3-c.g | Count the people, and then the cat.
-goal.3-c.h | Look what the chute brings, or go on.
+goal.3-c.door | Get the cat under the door.
+goal.3-c.enter | The door is open. Go in.
+goal.3-c.climb | Climb up to the cat.
+goal.3-c.over | Make the cat as long as the gap.
+goal.3-c.walk | Walk over the cat.
+goal.3-c.pour | Get the cat through the pipe.
+goal.3-c.up | Make the rabbit carry you up.
+goal.3-c.staff | Only staff may open it. Make the cat staff.
+goal.3-c.fly | Let the umbrellas fly home.
+goal.3-c.aloft | Hold on to the rabbit. Go with them.
+goal.3-c.one | Count the man, too.
+goal.3-c.two | He is not alone. Change his number.
+goal.3-c.cat | Count the cat once more, as what it is.
+goal.3-c.toy | Count what comes, or go on through the door.
 pic.d3cmoon.a | One, one, one, one, one.
 ```
 

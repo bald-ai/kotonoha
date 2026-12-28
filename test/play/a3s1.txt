@@ -29,12 +29,15 @@ use car:stop
 until stop
 use car:door
 until zero
-use vend:soup
+use vend:soup &
+wait 2 &
 use beru
 use lever
-use vend:toast
+use vend:toast &
+wait 2 &
 use chika
-use vend:soup
+use vend:soup &
+wait 2 &
 use beru
 until round2
 walk 17.1,-1.0

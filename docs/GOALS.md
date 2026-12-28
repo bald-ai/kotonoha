@@ -223,14 +223,20 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
-| a3c | `door`, `enter` | goal.3-c.a | Get into the locked house. | from the first moment until she stands in the hall |
-| a3c | `over` | goal.3-c.b | Cross the gap above the stove. | until she has walked over the cat (`over`) |
-| a3c | `pour` | goal.3-c.c | Get the handle out of the stove pipe. | until the stove burns (`handle`) |
-| a3c | `up` | goal.3-c.d | Get up to the shutter under the roof. | until the rabbit has carried her up (`up`) |
-| a3c | `staff` | goal.3-c.e | Open the shutter. It says: staff only. | until the shutter is open (`staff`) |
-| a3c | `fly` | goal.3-c.f | Count the umbrellas. Then they fly home. | until the umbrellas are gone (`flown`) |
-| a3c | `one`, `two`, `cat` | goal.3-c.g | Count the people, and then the cat. | `flown`, until the cat has been counted (`end`) |
-| a3c | - | goal.3-c.h | Look what the chute brings, or go on. | `end`, for ever: the toy |
+| a3c | `door` | goal.3-c.door | Get the cat under the door. | from the first moment until the door is open (`in`) |
+| a3c | `enter` | goal.3-c.enter | The door is open. Go in. | until she stands in the hall |
+| a3c | `climb` | goal.3-c.climb | Climb up to the cat. | on the floor of the hall, until she is on the gallery |
+| a3c | `over` | goal.3-c.over | Make the cat as long as the gap. | until the cat is 本 |
+| a3c | `walk` | goal.3-c.walk | Walk over the cat. | until she is on the other side (`over`) |
+| a3c | `pour` | goal.3-c.pour | Get the cat through the pipe. | until the stove burns (`handle`) |
+| a3c | `up` | goal.3-c.up | Make the rabbit carry you up. | until the rabbit has carried her up (`up`) |
+| a3c | `staff` | goal.3-c.staff | Only staff may open it. Make the cat staff. | until the shutter is open (`staff`) |
+| a3c | `fly` | goal.3-c.fly | Let the umbrellas fly home. | until the umbrellas open |
+| a3c | `aloft` | goal.3-c.aloft | Hold on to the rabbit. Go with them. | while they fly out through the roof, until she is out there, too (`flown`) |
+| a3c | `one` | goal.3-c.one | Count the man, too. | until he is 一人 (`one`) |
+| a3c | `two` | goal.3-c.two | He is not alone. Change his number. | until they are 二人 (`two`) |
+| a3c | `cat` | goal.3-c.cat | Count the cat once more, as what it is. | until the cat is 匹 (`end`) |
+| a3c | - | goal.3-c.toy | Count what comes, or go on through the door. | `end`, for ever: the toy |
 
 ## III-2 · Strong Coffee
 

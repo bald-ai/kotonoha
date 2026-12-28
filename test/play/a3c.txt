@@ -1,9 +1,10 @@
 # One Cat, Flat: under the door, over the gap, through the pipe, up with the rabbit, staff only, the umbrellas, one, two, a cat
-until stamps
+until first
 put 枚 cat
 use door
 until page
 use ladder
+until stamps
 put 本 cat
 use catwalk
 until over
@@ -13,7 +14,8 @@ put 羽 rabbit
 until up
 put 人 cat
 until staff
-put 羽 kasa
+put 羽 kasa &
+use aloft
 until flown
 put 人 beru
 until one

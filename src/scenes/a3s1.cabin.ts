@@ -256,7 +256,7 @@ export class Cabin {
   /** She says who she is, and pins a badge on whoever has woken her. It has room for a name. */
   private async hello(): Promise<void> {
     const { m } = this, { ctx, chika: c, her, car } = m; void ctx.cam.play('round', 1.2); void c.play('yoshi'); audio.sfx('whistle', { gain: 0.45 }); void m.say('chika', 'ch.self', { hold: 0.5 }); await ctx.wait(1.35);
-    void ctx.cam.play('pin', 1.2); const p = her.pos, sx = Math.sign(c.pos.x - p.x) || 1; void c.turnTo(her); await c.walkTo([p.x + sx * 0.52, p.y, p.z + 0.02], { near: 0.05, speed: 1.6 }); void c.play('reach'); audio.sfx('stamp', { gain: 0.5 }); her.scarf.mood = 'up'; await ctx.wait(0.5); her.badge = true; m.mark('badge'); audio.sfx('sparkle', { gain: 0.3 }); void m.say('chika', 'ch.you', { hold: 0.8 }); m.print('a3s1.chika', str('pic.chika.a')); await ctx.wait(0.9); her.scarf.mood = 'free';
+    void ctx.cam.play('pin', 1.2); const p = her.pos, sx = Math.sign(c.pos.x - p.x) || 1; void c.turnTo(her); await c.walkTo([p.x + sx * 0.52, p.y, p.z + 0.02], { near: 0.05, speed: 1.6 }); void c.play('reach'); audio.sfx('stamp', { gain: 0.5 }); her.scarf.mood = 'up'; await ctx.wait(0.5); her.badge = true; m.mark('badge'); audio.sfx('sparkle', { gain: 0.3 }); void m.say('chika', 'ch.you', { hold: 0.8 }); await ctx.wait(0.9); her.scarf.mood = 'free';
   }
   /** Said once, and pointed at: these she knows from the river, only the letters were round there. */
   private greeted(): void { if (this.met) return; this.met = true; for (const w of ['テガミ', 'アナタ', 'ヨシ']) this.m.confirm(w, 'round'); }
@@ -295,7 +295,11 @@ export class Cabin {
         night.set(true); this.appear(true, true); ctx.reveal.set(C.ground, 1); audio.loop('snow', 0.22); audio.loop('wind', 0.30); c.flame = 1; m.g.confirm('ライト', 'works.ライト', { at: [-13.5, 7.2, -3] }); await ctx.wait(1.5);
       }, { skip: true });
     } finally { this.nightfall(); m.busy = false; }
-    c.settle('stand'); void ctx.cam.play('cabin', 2.0); await m.good('ライト'); await ctx.wait(0.4); void this.wants();
+    c.settle('stand'); void ctx.cam.play('cabin', 2.0); await m.good('ライト'); await this.post(); if (!m.is('go')) void this.wants();
+  }
+  /** The last thing she checks before she lets the car go. The post is on board. (A seed: docs/STORY.md §1.4, 12. It is said whatever else happens: go() asks for it, too.) */
+  private async post(): Promise<void> {
+    const { m } = this, { ctx, chika: c } = m, f = m.g.fox; if (m.is('tegami')) return; m.mark('tegami'); await c.turnTo([f.at.x, f.at.z]); void c.play('point'); audio.cue('tegami'); void m.say('chika', 'ch.tegami', { hold: 1.4 }); await ctx.wait(0.5); if (f.here) void f.do('nod'); m.print('a3s1.chika', str('pic.chika.a')); await ctx.wait(1.3); c.lookAt(m.her);
   }
   /** How the world is once there is a night. */
   nightfall(): void {
@@ -317,7 +321,7 @@ export class Cabin {
     r.start(); audio.sfx('clank'); audio.loop('cablecar', 0.5);
     if (m.is('go')) return; this.yes('start', m.car.to3([m.car.x.start, 2.35, -0.6]), 4, 4); this.board.want = null;
     m.mark('go'); m.mark('u', 0.02); this.floor(); this.aboard(); void m.give('スタート', m.car.to3([0, 3.8, 0]), { seconds: 2.4, reach: 9 }); void this.foxToBed();
-    void ctx.wait(0.9).then(() => this.shed()); await ctx.wait(0.4); void m.good('スタート'); void this.board.advertise(0); void ctx.wait(1.2).then(() => ctx.tween(2.5, (k) => { this.board.advertise(k); })); void this.trip();
+    void ctx.wait(0.9).then(() => this.shed()); await ctx.wait(0.4); void m.good('スタート').then(() => this.post()); void this.board.advertise(0); void ctx.wait(1.2).then(() => ctx.tween(2.5, (k) => { this.board.advertise(k); })); void this.trip();
   }
   /** The snow on the roof stays behind. */
   private async shed(): Promise<void> { const { ctx, car } = this.m; audio.sfx('sweep'); await ctx.tween(1.5, (k) => { car.slid = k; }, ease.in); car.slid = 1; audio.sfx('snowfall', { gain: 0.5 }); }
