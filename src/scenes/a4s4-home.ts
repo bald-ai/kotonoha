@@ -84,7 +84,7 @@ class Home {
 
   // ───────────────────────────────────────── coming home
   async run(): Promise<void> {
-    const { ctx } = this; ctx.player.visible = false; ctx.own({ dispose: () => { ctx.player.visible = true; } }); here(ctx, 'a4s4-home', 'home'); ctx.app.input.lock('cutscene');
+    const { ctx } = this; ctx.player.visible = false; ctx.own({ dispose: () => { ctx.player.visible = true; } }); here(ctx, 'a4s4-home', 'home'); ctx.app.input.lock('cutscene'); ctx.app.input.answers();
     if (last.phase !== 'window') { this.settle(); return; }
     this.now = 'window'; this.p.sleeper.visible = false; this.p.fox.visible = false; ctx.cam.cut(this.frame(0));
     audio.scene('letter'); // it began on the summit and never stops: over the world with her, behind the window while the fox lies down, and then for all the names

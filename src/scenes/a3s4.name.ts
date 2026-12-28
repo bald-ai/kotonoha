@@ -182,7 +182,7 @@ export class Name {
    * seconds, and wherever the glow is the paper browns a little at once. Resolves when all of them are there.
    */
   private async warming(o: { sign: (i: number) => void; flame: (k: number) => void }): Promise<void> {
-    const { ctx, close } = this.m, paper = close.paper, input = ctx.app.input, cam = ctx.cam, n = paper.signs.length, asp = paper.mesh.scale.x / paper.mesh.scale.y; let next = 0, x = 0.5, y = 1.05, k = 0, still = 0, idle = 0, lx = input.x, ly = input.y, kx = 0.5, ky = 0.9, keys = 0, rest = 0.5, t = 0, begun = -1, rub = 0; const most = Math.max(8.5, n * 1.5) / n;
+    const { ctx, close } = this.m, paper = close.paper, input = ctx.app.input, mine = input.answers(), cam = ctx.cam, n = paper.signs.length, asp = paper.mesh.scale.x / paper.mesh.scale.y; let next = 0, x = 0.5, y = 1.05, k = 0, still = 0, idle = 0, lx = input.x, ly = input.y, kx = 0.5, ky = 0.9, keys = 0, rest = 0.5, t = 0, begun = -1, rub = 0; const most = Math.max(8.5, n * 1.5) / n;
     const c = new Vector3(), r = new Vector3(), d = new Vector3(), pc = { x: 0, y: 0 }, pr = { x: 0, y: 0 }, pd = { x: 0, y: 0 };
     const off = ctx.onUpdate((dt) => {
       if (next >= n) return; t += dt; const a = paper.at(next);
@@ -199,7 +199,7 @@ export class Name {
       paper.heat(x, y, k); o.flame(k); close.pose(1, Math.sin(t * 1.3));
       if (paper.done[next] >= 1) { o.sign(next); next++; rest = 0.35; }
     });
-    await ctx.until(() => next >= n); off(); const hx = x, hy = y; void ctx.tween(1.5, (q) => { paper.heat(hx + (0.5 - hx) * q, hy + (0.46 - hy) * q, k + (1.85 - k) * q); });       // all of it is there: the light goes through the whole sheet
+    await ctx.until(() => next >= n); off(); mine(); const hx = x, hy = y; void ctx.tween(1.5, (q) => { paper.heat(hx + (0.5 - hx) * q, hy + (0.46 - hy) * q, k + (1.85 - k) * q); });       // all of it is there: the light goes through the whole sheet
   }
 
   /** The seller's slip: a small rehearsal with the word-seller's fire. */
@@ -290,7 +290,7 @@ export class Name {
   }
   /** It stays until she clicks. For a while nothing else is in the picture, no notebook, no bag; when they come back, she may go on. */
   private async lookUp(): Promise<void> {
-    const m = this.m, { ctx } = m, input = ctx.app.input; let go = false, pure = true; const off = bus.on('action', () => { go = true; }), unlock = input.lock('cutscene'), free = (): void => { if (pure) { pure = false; unlock(); } }; ctx.own({ dispose: free }); void ctx.wait(17).then(() => { if (pure) audio.hush(0.6, 5); free(); }); await ctx.wait(1.5); const n = input.presses; await ctx.until(() => go || input.down || input.presses !== n || input.axis.x !== 0 || input.axis.y !== 0); off(); free(); for (const id of CROWD) m.cast[id].lookAt(null); m.her.lookAt(null); m.giant?.look(null); audio.hush(1, 2.0); void ctx.mood.to({ disc: 1, discX: 0.5, discY: 0.885 }, 3.0); await this.way();
+    const m = this.m, { ctx } = m, input = ctx.app.input; let go = false, pure = true; const off = bus.on('action', () => { go = true; }), unlock = input.lock('cutscene'), free = (): void => { if (pure) { pure = false; unlock(); } }; ctx.own({ dispose: free }); void ctx.wait(17).then(() => { if (pure) audio.hush(0.6, 5); free(); }); await ctx.wait(1.5); const n = input.presses, mine = input.answers(); await ctx.until(() => go || input.down || input.presses !== n || input.axis.x !== 0 || input.axis.y !== 0); mine(); off(); free(); for (const id of CROWD) m.cast[id].lookAt(null); m.her.lookAt(null); m.giant?.look(null); audio.hush(1, 2.0); void ctx.mood.to({ disc: 1, discX: 0.5, discY: 0.885 }, 3.0); await this.way();
   }
 
   // ───────────────────────────────────────── M9: go, and come back

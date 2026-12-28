@@ -101,11 +101,12 @@ export class App {
     this.mark('pipeline');
     this.input = new Input(canvas);
     this.input.onPress = (x, y) => this.press(x, y);
-    this.input.onBusy = (x, y) => this.later(x, y);
+    this.input.onFilm = (x, y) => { this.later(x, y); this.hurryOn(); };
     window.addEventListener('resize', () => { this.sizeDirty = true; });
     document.addEventListener('visibilitychange', () => (document.hidden ? this.pause() : this.resume()));
     window.addEventListener('pagehide', () => store.save());
-    bus.on('action', (e) => { if (e.name === 'use') this.useNearest(); else if (e.name === 'skip') void this.skip(); });
+    bus.on('action', (e) => { if (e.name === 'use') { if (this.input.film) this.hurryOn(); else this.useNearest(); } else if (e.name === 'skip') void this.skip(); });
+    bus.on('word:named', () => this.beat());
     this.pipe.onRestored = () => { this.moodSeen = 0; this.shadows.dirty = true; };
     this.resize();
   }
@@ -172,9 +173,10 @@ export class App {
     this.input.update(dt);
     if (this.waiters.length) { const w = this.waiters; this.waiters = []; for (const f of w) f(); }
     this.sliceStart = t0;
-    this.script.update(real);
+    const k = this.tempo(real);
+    if (!this.rushing) this.script.update(real * k);
     if (!this.held.size || this.frames < 2) {
-      if (!this.rushing) this.live(dt);
+      if (!this.rushing) for (let n = Math.max(1, Math.ceil((dt * k) / 0.05 - 1e-6)), i = 0; i < n; i++) this.live((dt * k) / n); // (never a longer step than on a slow computer)
       for (let i = 0; i < this.over.length; i++) this.over[i].update(dt);
       if (draw) this.draw();
     } else {
@@ -186,8 +188,8 @@ export class App {
     this.frames++;
     this.busyMs = performance.now() - t0;
   }
-  /** Move the world on by dt. */
-  private live(dt: number): void {
+  /** Move the world on by dt. seen: somebody will look at it now, so the papers of the interface take their places. */
+  private live(dt: number, seen = true): void {
     const n = this.input;
     this.time += dt;
     this.control(dt);
@@ -198,8 +200,10 @@ export class App {
     if (this.ctx) this.ctx.reveal.update(dt);
     this.mood.update(dt); this.drops.update(dt);
     this.hovering(); this.touch.update(dt);
-    for (let i = 0; i < this.late.length; i++) this.late[i](dt);
+    this.owed += dt; if (!seen) return; const t = this.owed; this.owed = 0; for (let i = 0; i < this.late.length; i++) this.late[i](t);
   }
+  /** Time that has passed since the papers were told. */
+  private owed = -0;
   /** Resolves on the next frame. */
   nextFrame(): Promise<void> { return new Promise((r) => { this.waiters.push(r); }); }
   private sliceStart = -0;
@@ -216,6 +220,32 @@ export class App {
     t.stop(); return this.turn().then(() => t.start()); // the wait is not work
   }
 
+  // ---------------------------------------------------------------- films
+  /**
+   * One rule for everything that plays by itself (Input.film: cutscenes, rides, things that take their time to answer): a click, or the use key, and it goes on three times as fast, the world,
+   * the papers and the sounds of both, until something new begins that is to be read or seen (`beat`: a line, a bubble, a card, a flood). A second click goes to the end of the film. The script
+   * is the same, step by step, so the end is the same; no scene has to do anything for it, and none may ask whether somebody was in a hurry.
+   */
+  hurryOn(): void {
+    if (!this.input.film || this.rushing || this.held.size || this.wall - this.filmAt < 0.35) return; // (a double click on a thing: the second one still means the thing)
+    if (this.fast < 2) { this.fast = 3; this.fastAt = this.wall; this.hurried_ = true; this.tell(3); } else if (this.wall - this.fastAt > 0.3) { if (this.wish && !this.wish.i) this.wish = null; void this.skip(); }
+  }
+  /** Something new begins: whoever has hurried on sees it at its own pace. */
+  beat(): void { if (this.rushing || this.fast < 2) return; this.fast = 1; this.tell(1); }
+  /** How fast the film should run, and how fast it does. */
+  private fast = 1; private pace = 1;
+  /** How fast it goes now, for the sound (audio.hurry): 1 again at a beat, and `over` when the film that somebody has hurried is over. */
+  onPace: ((k: number, over: boolean) => void) | null = null; private told = 1;
+  private tell(k: number, over = false): void { if (k === this.told && !over) return; this.told = k; this.onPace?.(k, over); }
+  /** Seconds on the wall clock; when the film began, when she hurried it on, and whether one is running. */
+  private wall = 0.5; private filmAt = 0.5; private fastAt = 0.5; private filming = false; private hurried_ = false;
+  private tempo(real: number): number {
+    this.wall += real; if (this.rushing) return 1; const f = this.input.film;
+    if (f !== this.filming) { this.filming = f; if (f) { this.filmAt = this.wall; this.hurried_ = false; } else { this.fast = 1; if (this.hurried_) this.tell(1, true); this.granted(); } }
+    if (this.pace !== this.fast) { this.pace = Math.abs(this.pace - this.fast) < 0.04 ? this.fast : damp(this.pace, this.fast, this.fast > this.pace ? 14 : 9, real); if (!f && this.pace > 1.5) this.pace = 1.5; }
+    return this.pace;
+  }
+
   private skipping: Promise<void> | null = null;
   private rushing = false;
   /** Engine: a cutscene that app.skip() may run to its end. */
@@ -224,12 +254,19 @@ export class App {
     const end = () => { if (this.skipping === p) { this.skipping = null; bus.emit('cutscene', { on: false }); } };
     p.then(end, end);
   }
-  /** Run the cutscene that is playing to its end, now: same script, same result, only without watching. */
+  /**
+   * Run the film to its end, now: same script, same result. What is left of it flies past, faster and faster, up to a second of it in one picture. It stops where she has something to do in the
+   * middle of it, at the ink, and after five minutes (somebody waits for something that only she can do).
+   */
   async skip(): Promise<void> {
-    const p = this.skipping; if (!p || this.rushing) return;
-    let done = false; const end = () => { done = true; }; p.then(end, end);
-    this.rushing = true;
-    try { for (let i = 0; !done && this.skipping === p && i < 9000; i++) { this.live(1 / 30); await macro(); if (i % 40 === 39) await this.nextFrame(); } } finally { this.rushing = false; }
+    if (!this.input.film || this.rushing) return;
+    this.rushing = this.hurried_ = true; this.tell(30); const c = this.ctx;
+    try {
+      for (let i = 0, n = 0, k = 5, t = performance.now(); this.input.film && this.ctx === c && !this.held.size && i < 9000; i++) {
+        this.script.update(1 / 30); this.live(1 / 30, i % 4 === 3); await macro();
+        if (++n >= k || performance.now() - t > 14) { n = 0; k = Math.min(30, k + 3); await this.nextFrame(); t = performance.now(); }
+      }
+    } finally { this.rushing = false; this.fast = this.pace = 1; }
   }
   /** Test clock: advance by hand. Promises that become due run between the steps. */
   async step(seconds: number, o2: { dt?: number; draw?: boolean } = {}): Promise<void> {
@@ -419,16 +456,21 @@ export class App {
     return best && !covered(c, o, d, bt) ? best : null;
   }
   /** A click while she is still busy with something is not lost: it counts as soon as she is free again. The last one wins; the thing she is busy with, and clicks in a cutscene, don't count. */
-  private wish: { i: Interactable | null; x: number; y: number; to: Vector3 | null; t: number } | null = null;
+  private wish: { i: Interactable | null; x: number; y: number; to: Vector3 | null; t: number; film: boolean } | null = null;
+  /**
+   * The same in a film: what she clicks there hurries the film on and is not lost for the world. A thing (one that sleeps now, too: it may wake with the end of the film) is used if the film is over
+   * soon after; a piece of ground only if it ends at once, because most clicks on the ground mean "go on". The thing the film began with is no wish: that is where her pointer still lies.
+   */
   private later(x: number, y: number): void {
-    const c = this.ctx; if (!c || this.held.size || !this.using) return;
-    const i = c.items.pick(x, y, this.cam, this.input.touch); if (i === this.using) return;
-    let to: Vector3 | null = null; if (!i) { this.cam.ray(x, y, o, d); if (this.rooted || !c.nav.pick(o, d, this.player.pos, hit)) return; to = hit.clone(); this.drops.add(hit.x, hit.y + 0.02, hit.z, 0.42, false); } else this.drops.add(i.pos.x, i.pos.y, i.pos.z, 0.35, true);
-    this.wish = { i, x, y, to, t: this.time };
+    const c = this.ctx, film = !this.input.only('use'); if (!c || this.held.size || (!film && !this.using)) return; this.wish = null;
+    const i = c.items.pick(x, y, this.cam, this.input.touch) ?? c.items.sleeping(x, y, this.cam, this.input.touch)[0] ?? null; if (i && (i === this.using || i === this.lastUsed)) return;
+    let to: Vector3 | null = null; if (!i) { this.cam.ray(x, y, o, d); if (this.rooted || !c.nav.pick(o, d, this.player.pos, hit)) return; to = hit.clone(); if (!film) this.drops.add(hit.x, hit.y + 0.02, hit.z, 0.42, false); } else if (i.on) this.drops.add(i.pos.x, i.pos.y, i.pos.z, 0.35, true);
+    this.wish = { i, x, y, to, t: this.wall, film };
   }
+  private lastUsed: Interactable | null = null;
   private granted(): void {
     const w = this.wish; this.wish = null;
-    if (!w || this.input.locked || this.using || this.held.size || this.time - w.t > 9) return;
+    if (!w || this.input.locked || this.using || this.held.size || this.wall - w.t > (!w.film ? 9 : w.i ? 2.5 : 0.8)) return;
     if (w.i) { if (w.i.active && !this.onClick?.(w.i, w.x, w.y)) void this.useIt(w.i); } else if (w.to && !this.rooted) void this.player.walkTo(w.to);
   }
   /** Where a click on the ground there would send her. */
@@ -460,7 +502,7 @@ export class App {
   private async useIt(i: Interactable): Promise<void> {
     const f = i.def, p = this.player, c = this.ctx;
     if (!c || !i.active || this.using === i) return; // (a double click: she is on her way already)
-    this.using = i; this.touch.press(i, this.cam); if (this.hover !== i) this.touch.hover(null, this.cam);
+    this.using = this.lastUsed = i; this.touch.press(i, this.cam); if (this.hover !== i) this.touch.hover(null, this.cam);
     if (!f.quiet) this.drops.add(i.pos.x, i.pos.y, i.pos.z, Math.min(Math.max(0.35, (f.r ?? 0.7) * 1.1), 70 / Math.max(1, this.cam.pixelsPerMetre(i.pos.x, i.pos.y, i.pos.z))), true);
     bus.emit('use:start', { id: i.id });
     if (!f.remote) {
@@ -503,7 +545,7 @@ export class App {
     if (h !== this.hover) { this.hover = h; this.touch.hover(h, this.cam); bus.emit('hover', { id: h ? h.id : null }); }
     const w = !h && n.over && !n.touch && this.onSomeone && this.ctx && !n.locked && !this.held.size && !this.rooted ? this.someone(n.x, n.y) : null;
     if (w !== this.pointed) { this.pointed = w; if (w) this.onNotice?.(w); }
-    n.cursor((h || w) && n.over ? 'pointer' : 'default');
+    n.cursor((h || w) && n.over ? 'pointer' : n.film ? 'watch' : 'default');
   }
 
   // ---------------------------------------------------------------- scenes
@@ -568,7 +610,7 @@ export class App {
     if (this.busy) return;
     this.busy = true;
     const unlock = this.input.lock('scene'), from = this.ctx?.id ?? null, w = this.pipe.P.uWipe.value, cut = how.cut || params.cut;
-    this.using = null; this.player.stop();
+    this.using = this.lastUsed = this.wish = null; this.player.stop();
     try {
       if (from) bus.emit('scene:leave', { id: from, to: id, cut: !!cut || !!how.backdrop });
       w.z = how.ink ?? (this.mood.num('night') > 0.5 ? 1 : 0); w.y = 0.5 + (this.frames % 7) * 0.9; w.w = (this.frames % 13) * 0.077;

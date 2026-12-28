@@ -274,14 +274,14 @@ class Engine {
   private dip(level: number, at: number, sec: number): void { if (at < this.great.until) return; const p = this.duck.gain; p.cancelScheduledValues(at); p.setTargetAtTime(level, at, 0.025); p.setTargetAtTime(1, at + sec, 0.35); }
   /** When the stone of the last yes fell, and when its notes have been heard: what follows waits for that. */
   private locked = -9; private agreed = -9; private glint = { n: 0, at: -9 };
-  /** A click hurries a film on: `speed` = how many times as fast it runs now, 1 = it is over. What the film says with a delay comes sooner by as much, and a long piece that belongs to it takes its leave with it (one that has only just begun stays). */
-  hurry(speed = 1): void {
-    const was = this.pace, now = this.ctx?.currentTime ?? 0, m = this.missed; this.pace = Math.max(1, speed); if (this.pace >= RUSH) { if (was < RUSH) { this.missed = undefined; this.leave(0.8); } return; }
-    if (was >= RUSH) { this.missed = undefined; if (m && now - m.at < 2 / was) this.cue(m.name, m.o); } else if (was > 1 && this.pace === 1 && now - this.since >= 2) this.leave(1.6);
+  /** A click hurries a film on: `speed` = how many times as fast it runs now, 1 = it is over. What the film says with a delay comes sooner by as much, and a long piece that belongs to it takes its leave with it (one that has only just begun stays). over = false: only the pace is as before, the film goes on (something new begins that is to be seen). */
+  hurry(speed = 1, over = speed <= 1): void {
+    const was = this.pace, now = this.ctx?.currentTime ?? 0, m = this.missed; this.pace = Math.max(1, speed); if (this.pace > 1) this.rushed = true; if (this.pace >= RUSH) { if (was < RUSH) { this.missed = undefined; this.leave(0.8); } return; }
+    if (was >= RUSH) { this.missed = undefined; this.rushed = false; if (m && now - m.at < 2 / was) this.cue(m.name, m.o); } else if (over && this.rushed) { this.rushed = false; if (now - this.since >= 2) this.leave(1.6); }
   }
   private leave(sec: number): void { if (!this.playing) return; const now = this.ctx!.currentTime, p = this.duck.gain; this.to(this.playing.gain, 0, sec); this.playing = undefined; this.great.until = -9; p.cancelScheduledValues(now); p.setTargetAtTime(1, now, 0.5); }
   /** From RUSH on the rest of a film flies past in a second: nobody makes a sound, and only the reward that was asked for last, at the very end, is still given. */
-  private pace = 1; private missed?: { name: Cue; o: { by?: 'stone' | 'river' | 'lantern' | 'summit' | 'home'; delay?: number }; at: number };
+  private pace = 1; private rushed = false; private missed?: { name: Cue; o: { by?: 'stone' | 'river' | 'lantern' | 'summit' | 'home'; delay?: number }; at: number };
   /** How many leaves she has found: the three notes of a find come in four ways. */ private finds = 0;
   private joined = -9; private great = { rank: 0, until: -9 }; private since = -9; private told = { name: '', at: -9 }; private plan: Cue[] = [];
   /** by = whose players (else those of the place); delay = seconds from now, for a quiet moment that must not come late: ask early. cue(null): the piece that is playing fades away. */

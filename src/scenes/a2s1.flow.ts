@@ -493,12 +493,12 @@ export class Flow {
    *  heard, and at the fourth somebody opens. Whoever does not touch anything is not kept waiting: he was at the door anyway. */
   private atDoor = false;
   private async knocking(): Promise<void> {
-    const { ctx, h } = this, b = h.boards.get('door')!, input = ctx.app.input; this.atDoor = true;
+    const { ctx, h } = this, b = h.boards.get('door')!, input = ctx.app.input, mine = input.answers(); this.atDoor = true;
     for (let i = 0; i < 4; i++) {
       const n = input.presses; let left = i ? 3.4 : 2.8, blink = 0; await ctx.until(() => { if ((blink -= this.dt) <= 0) { blink = 0.8; h.blink(b, i); } return input.presses > n || (left -= this.dt) <= 0; });
       if (input.presses === n) break; h.blink(b, i, true); audio.sfx('tok', { gain: 0.75, pitch: i === 0 || i === 3 ? 6 : 1, pan: -0.35 }); await ctx.wait(0.12);
     }
-    this.atDoor = false; h.refresh(); await ctx.wait(0.25);
+    this.atDoor = false; mine(); h.refresh(); await ctx.wait(0.25);
   }
   /** One bow is enough. But whoever bows again gets a deeper one back, and nobody wants to be the first to stop: the fourth time there is nothing left of them but bubbles. */
   private bowing = false; private again = false;

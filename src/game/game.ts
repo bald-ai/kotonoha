@@ -94,8 +94,9 @@ export class Game implements GamePort {
     bus.on('action', (e) => { if (e.name === 'hint') this.askHelp(); });
   }
   attach(ui: UiPort): void {
-    this.ui = ui; const say = ui.narrate.bind(ui), hint = ui.hint.bind(ui); this.quietly = say;
-    ui.narrate = (t, o) => { this.lines++; const end = (): void => { this.lines--; }; const p = say(t, o); p.then(end, end); return p; };
+    this.ui = ui; const say = ui.narrate.bind(ui), hint = ui.hint.bind(ui), speak = ui.say.bind(ui), card = ui.card.bind(ui), app = this.app; this.quietly = say;
+    ui.say = (a, l) => { app.beat(); return speak(a, l); }; ui.card = (c) => { app.beat(); return card(c); }; // (something to read: a film that she has hurried on goes at its own pace again)
+    ui.narrate = (t, o) => { app.beat(); this.lines++; const end = (): void => { this.lines--; }; const p = say(t, o); p.then(end, end); return p; };
     ui.hint = (t, s, at, aim) => { this.hinted = this.app.time + 6; hint(t, s, at, aim); };
   }
   private quietly: UiPort['narrate'] = () => Promise.resolve();
@@ -475,7 +476,7 @@ export class Game implements GamePort {
 /** Set by installGame(), before the first scene is built. */
 export let game!: Game;
 export function installGame(app: App): Game {
-  game = new Game(app);
+  game = new Game(app); app.onPace = (k, over) => { audio.hurry(k, over); };
   app.report('game', () => game.report());
   if (app.params.scene && !store.scene) game.prepare(app.params.scene);
   return game;

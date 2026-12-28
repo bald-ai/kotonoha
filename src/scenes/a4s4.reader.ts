@@ -26,13 +26,13 @@ export class Reader {
   private waiting: (() => void) | null = null;
   private lastAt = 9; private down = false; private x0 = 0; private hot: Word | null = null; private hotAt = 0; private cardOf: Word | null = null; private pinned = false; private readonly free: () => void;
   constructor(readonly ctx: SceneCtx, readonly page: LetterPage, readonly over: Overlay) {
-    const el = ctx.app.canvas, unlock = ctx.app.input.lock('cutscene');
+    const el = ctx.app.canvas, unlock = ctx.app.input.lock('cutscene'), mine = ctx.app.input.answers();
     const on = (k: 'pointerdown' | 'pointermove' | 'pointerup' | 'pointercancel', f: (e: PointerEvent) => void) => { el.addEventListener(k, f, { passive: true }); return () => el.removeEventListener(k, f); };
     const offs = [
       on('pointerdown', (e) => { if (e.button !== 0) return; this.down = true; this.press(e.clientX, e.clientY); }),
       on('pointermove', (e) => this.move(e.clientX, e.clientY)), on('pointerup', () => { this.down = false; }), on('pointercancel', () => { this.down = false; }),
     ];
-    this.free = () => { for (const f of offs) f(); unlock(); el.classList.remove('fin-touch'); };
+    this.free = () => { for (const f of offs) f(); unlock(); mine(); el.classList.remove('fin-touch'); };
     ctx.on('action', (e) => { if (e.name === 'use') this.go(null, null); });
     ctx.own({ dispose: () => this.free() });
     ctx.onUpdate((dt) => { this.lastAt += dt; if (this.hot) { this.hotAt += dt; if (this.hotAt > 0.32 && this.cardOf !== this.hot && this.cards && !ctx.app.input.touch && this.known(this.hot)) this.show(this.hot, false); } });

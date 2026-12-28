@@ -25,7 +25,7 @@ export class Touch {
     const up = (): void => { if (this.down) { this.down = false; this.last = this.t; } }; on('pointerup', up); on('pointerup', up, cv); on('pointercancel', up); on('pointercancel', up, cv); on('blur', () => { this.down = this.key = false; });
     on('keydown', (e) => { if (!/^(Space|Enter|NumpadEnter|KeyE)$/.test(e.code) || e.altKey || e.ctrlKey || e.metaKey) return; if (typeof HTMLButtonElement !== 'undefined' && document.activeElement instanceof HTMLButtonElement) return; this.last = this.t; if (e.code === 'Space' || e.code === 'KeyE') this.key = true; if (!e.repeat) this.press(); });
     on('keyup', (e) => { if (e.code === 'Space' || e.code === 'KeyE') this.key = false; });
-    ctx.onUpdate((dt) => this.update(dt)); ctx.own({ dispose: () => { for (const f of offs) f(); this.paint(''); } });
+    ctx.onUpdate((dt) => this.update(dt)); ctx.own({ dispose: () => { for (const f of offs) f(); this.paint(''); this.mine?.(); } });
   }
   get held(): boolean { return this.down || this.key; }
   /** Seconds since she did anything at all. */
@@ -45,8 +45,9 @@ export class Touch {
   private take(): void { const s = this.spot; if (!s) return; if (this.over) s.near?.(false); this.spot = null; this.over = false; s.done(); }
   private hit(x: number, y: number): void { if (this.any) { const f = this.any; this.any = null; f(); return; } if (this.inside(x, y)) this.take(); else if (this.spot) this.miss?.(x, y, ++this.misses); }
   private press(): void { if (this.any) { const f = this.any; this.any = null; f(); return; } this.take(); }
+  /** Held while there is something to touch: then a click means that. The rest of the time it hurries the evening on, like every film (core/app.ts). */ private mine: (() => void) | null = null;
   private update(dt: number): void {
-    this.t += dt;
+    this.t += dt; const wants = !!(this.spot || this.any || this.cursor); if (wants && !this.mine) this.mine = this.ctx.app.input.answers(); else if (!wants && this.mine) { this.mine(); this.mine = null; }
     if (this.px >= 0 && dt > 0) { const v = Math.hypot(this.x - this.px, this.y - this.py) / dt; this.speed += (v - this.speed) * (1 - Math.exp(-dt / 0.15)); } this.px = this.x; this.py = this.y;
     // the place is looked for again when the hand moves, and now and then because the thing may have moved
     const s = this.spot; let o = this.over; if (!s) o = false; else if (this.x !== this.lx || this.y !== this.ly || (++this.n & 7) === 0) { this.lx = this.x; this.ly = this.y; o = this.inside(this.x, this.y); } if (o !== this.over) { this.over = o; s?.near?.(o); }
