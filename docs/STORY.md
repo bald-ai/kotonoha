@@ -421,7 +421,7 @@ end.2 | The other one is mine.   # three seconds after end.1. The only "mine" in
 ```strings
 # Prologue
 goal.p.open | Open the envelope.
-goal.p.page | Try to read the letter.
+goal.p.page | Read the letter.
 goal.p.a | Ask at the window with the light.
 goal.p.b | Follow the letter up the mountain.
 # I-1
@@ -627,8 +627,6 @@ nud.wind | Put a leaf on every golden place.
 nud.write | Hold the button and follow the light.
 nud.side | Move the mouse left and right.   # I-1, the view of the four pieces of wood: her head follows the pointer
 nud.side.touch | Move your finger left and right.
-nud.page | Click the page to turn it.   # prologue: a page of signs, and nothing on it shines
-nud.page.touch | Touch the page to turn it.
 nud.side.touch | Move your finger left and right.
 nud.fuse | Put one leaf on another to join them.
 nud.word | Put a leaf on anything. It obeys for a moment.
