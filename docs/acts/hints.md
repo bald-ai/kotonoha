@@ -222,6 +222,8 @@ hint1.a2d.party | All of them have a belly like a drum.
 hint2.a2d.party | Click a belly.
 hint1.a2d.more | They would like to play again. They always would.
 hint2.a2d.more | Count at the old stem, or take the path by the lamp.
+hint1.a2d.way | They would like to play again. They always would. But the path goes on.
+hint2.a2d.way | Take the path on the right. The old stem will still be here.
 hint1.a2d.round | They are hiding again. Every wrong word is one of them.
 hint2.a2d.round | Click a word that has one た too many, or one too few.
 hint1.a2d.hide | They are counting. This time it is you who hides.

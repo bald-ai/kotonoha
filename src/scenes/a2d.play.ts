@@ -467,6 +467,7 @@ export class Play {
     row('dig', 'dig', () => this.rows.fire, 'plate before the fireflies', [AT.chestHim[0], 1.0, AT.chestHim[2]], 'tired one');
     g.hint({ id: 'lid', open: open('lid'), about: { verb: 'add', needs: 'た before から', funny: 'からた: the frogs argue what that is' }, look: () => ({ at: { pos: this.rows.lid.slots[0].pos }, thing: 'empty hook in front' }), think: () => ({ a: { pos: this.her.pos, lift: 0.5 }, aName: 'plates on your scarf', b: { pos: this.rows.lid.slots[0].pos }, bName: 'empty hook' }), show: () => this.hook(this.rows.lid, 0) });
     g.hint({ id: 'party', open: () => this.party, look: () => ({ at: [SEATS[8][0], land(SEATS[8][0], SEATS[8][2]) + 0.6, SEATS[8][2]], thing: 'round belly on the hill' }), show: () => this.tap(8) });
+    g.hint({ id: 'way', open: () => this.hands && this.toy.ringOn && !this.party && g.num('round') > 0, look: () => ({ at: AT.exit, thing: 'path beside the wood' }), show: () => this.leave() });
     g.hint({ id: 'board', open: open('board'), look: () => ({ at: { pos: this.rows.board.slots[3].pos }, thing: 'empty hook on the old board' }), show: () => this.hook(this.rows.board, 3) });
   }
   private use(id: string): void { const i = this.ctx.items.get(id); if (i) void this.ctx.app.use(i); }

@@ -168,7 +168,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a2d | `lid` | goal.2-d.g | Put one of your signs in front of から. | the chest is there (`dug`), until it says たから |
 | a2d | `board` | goal.2-d.h | Put your last sign on the old board. | `treasure`, until the last plate hangs on the old board |
 | a2d | `party` | goal.2-d.n | Drum with them. Click a belly. | all of them are found (`found`), while they climb the hill, drum and write |
-| a2d | `more` | goal.2-d.i | Play again at the old stem, or go on. | afterwards (`wrote`) |
+| a2d | `more`, `way` | goal.2-d.i | Play again at the old stem, or go on. | afterwards (`wrote`) |
 | a2d | `round` | goal.2-d.o | Click every wrong name. | a round of the game that never ends |
 | a2d | `hide` | goal.2-d.l | Hide. Click a stump. | all twenty sit on the hill again, until she stands on a stump |
 
