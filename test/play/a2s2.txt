@@ -1,33 +1,19 @@
-# II-2 Ask the Water Nicely
+# II-2 Ask the Water Nicely. Three small wishes at the small bowl, one after the other, all in one picture; then the big one
 wait 3
-take 雨
 use cup
-spell あめ              # candy, as often as she likes
-spell あめ+雨           # the little cloud
+spell あめ              # whole: the water answers by itself
+until ame
+spell あめ              # the flat one wants the other a-me. Without the leaf it is candy again
+spell あめ+雨           # he has brought the leaf: the little cloud
 until rain1
-press Escape           # Kachi comes to the pool and says it: み falls in
-wait 16
-use cup
 spell かみ              # hair
-spell かみ              # a small god
-press Escape
-take 紙
-use cup
 spell かみ+紙
 until kami
-press Escape
-until note              # Kachi reads the note
-take 花                 # the tag beside it says how it sounds: は and な come up in the water
-use cup
-spell はな+花
-until hana
-press Escape
-use cup
-spell はし              # a pair to eat with
-press Escape
+wait 3                 # the picture opens: there is a second bowl
 use moon
 spell て
 until hand
+until note              # Kachi reads the note
 spell はし
 until sticks
 walk 12.6,1.0
@@ -42,9 +28,15 @@ until kasa
 take 喬
 walk -8.2,-4.0
 put 喬 bridge
-use cup
+take 花                 # the tag beside it says how it sounds: は and な come up in the water
+until heardOri         # Kachi folds a ball, and says what he would like
+use cup                 # two drops fall on か
+until drops
+spell はな+花
+until hana
 spell おりがみ
 until origami
+spell はし              # a pair to eat with
 press Escape
 use moon
 spell はし+橋

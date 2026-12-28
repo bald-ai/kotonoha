@@ -16,6 +16,7 @@ import { ease, type Ease } from '../../core/ease';
 import { JOINTS_MAX, U } from '../../core/materials';
 import type { SceneCtx } from '../../core/scene';
 import type { V2, V3 } from '../../kit/geo';
+import { toBeatRomaji } from '../../lang';
 import { ECHO } from '../../lang/echo';
 import { game } from '../game';
 import type { LeafView, SignView, SpellAnswer } from '../ports';
@@ -54,6 +55,11 @@ export interface PoolOptions {
   show?: string;
   /** The stones she owns. Default: every hiragana she knows. */
   stones?: () => Iterable<string>;
+  /** The few of them that lie before her now, the needed ones among them. null = all. With `more` a last key, …, turns over the whole bag. */
+  tray?: () => readonly string[] | null;
+  more?: () => boolean;
+  /** What somebody waits for now: so many empty rings lie on the water, and when the word is whole (and the leaf beside it, if it needs one) the water answers by itself. */
+  wish?: () => { readonly text: string; readonly leaf: string | null } | null;
   /** Where she stands while she spells. */
   stand: () => V2;
   /** Which shot comes after. */
@@ -63,6 +69,8 @@ export interface PoolOptions {
 /** What she has let go: a word, and maybe a picture beside it. */
 export type Asked = SpellAnswer;
 const v = new Vector3(), dirV = new Vector3(), ray = new Vector3();
+/** The last key of a small tray. */
+const MORE = '…';
 const RAIN: Readonly<Record<string, string>> = Object.fromEntries([...'かきくけこさしすせそたちつてとはひふへほ'].map((c, i) => [c, 'がぎぐげござじずぜぞだぢづでどばびぶべぼ'[i]]));
 const BUBBLE: Readonly<Record<string, string>> = Object.fromEntries([...'ばびぶべぼ'].map((c, i) => [c, 'ぱぴぷぺぽ'[i]]));
 
@@ -83,6 +91,7 @@ export class EchoPool {
   /** Asleep: the stones only float, nothing answers. */
   asleep: (() => boolean) | null = null;
   open = false; busy = false;
+  /** She has asked for the whole bag. */ wide = false; private whole = 0;
   /** 3 while she is impatient. */
   rate = 1;
   private now = 0; private leafSheet: Sheet | null = null; private laid: string | null = null; private text = '';
@@ -142,16 +151,22 @@ export class EchoPool {
   /** Ends the visit from outside, after the present answer. */
   leave(): void { this.leaving = true; if (this.asking) game.ui.dismiss(); }
   private over: (() => void) | null = null;
-  private close(): void { const w = this.o.water; this.open = false; this.over?.(); this.over = null; this.text = ''; this.stones.clear(); this.dropLeaf(); w.stir = 0; w.glow = 0; this.bub = 0; if (this.hand.up > 0.01 && !this.busy) void this.hand.sink(); const h = this.o.home; void this.ctx.cam.play(typeof h === 'function' ? h() : (h ?? 'main'), 1.4); audio.sfx('close', { gain: 0.5 }); this.closed?.(); this.g.progress(); }
+  private close(): void { const w = this.o.water; this.open = false; this.over?.(); this.over = null; this.text = ''; this.stones.clear(); this.stones.rings(0); this.wide = false; this.dropLeaf(); w.stir = 0; w.glow = 0; this.bub = 0; if (this.hand.up > 0.01 && !this.busy) void this.hand.sink(); const h = this.o.home; void this.ctx.cam.play(typeof h === 'function' ? h() : (h ?? 'main'), 1.4); audio.sfx('close', { gain: 0.5 }); this.closed?.(); this.g.progress(); }
 
-  private signs(): SignView[] { const out: SignView[] = []; for (const s of this.o.stones?.() ?? game.lex.kana().hira) out.push(game.lookup(s) ?? { glyph: s, script: 'hira', state: 'seen' }); return out; }
+  /** Every one of them says how it sounds: here she spells, she does not guess. */
+  private signs(): SignView[] {
+    const own = [...(this.o.stones?.() ?? game.lex.kana().hira)], few = this.wide ? null : (this.o.tray?.() ?? null), on = few ? own.filter((s) => few.includes(s)) : own, out: SignView[] = on.map((s) => ({ ...(game.lookup(s) ?? { glyph: s, script: 'hira' as const, state: 'seen' as const }), sound: toBeatRomaji(s) }));
+    if (few && own.length > on.length && this.o.more?.()) out.push({ glyph: MORE, script: 'hira', state: 'seen', sound: '' }); return out;
+  }
+  /** Something new lies before her: the tray is laid again, and the word on the water stays. */
+  refresh(): void { if (!this.asking) return; this.again = { text: this.text, leaf: this.laid }; this.goNow = false; game.ui.dismiss(); }
   private async ask(): Promise<Asked | null> {
     let start: Asked = this.again ?? { text: '', leaf: null }; this.again = null;
     for (;;) {
       this.asking = true; this.goNow = false; this.ctl = null; const have = new Set(this.signs().map((s) => s.glyph));
       const got = await game.ui.spell({
         signs: this.signs(), marks: this.marks ? ['rain', 'bubble'] : [], max: 10, bare: true, start, leaves: this.leaves(), rings: (l) => (l ? Math.max(1, soundsOf(this.glyph(l))) : 10), control: (c) => { this.ctl = c; },
-        changed: (text, leaf, from) => { this.changed(text, leaf, have, from); },
+        changed: (text, leaf, from) => { if (text.includes(MORE)) { this.wide = true; this.again = { text: text.replace(MORE, ''), leaf }; audio.sfx('leaves', { gain: 0.5 }); game.ui.dismiss(); return; } this.changed(text, leaf, have, from); },
       });
       this.asking = false; const re = this.again as Asked | null;
       if (re) { this.again = null; start = re; if (this.goNow) return re; continue; }
@@ -169,6 +184,9 @@ export class EchoPool {
     const p = this.asleep?.() && text !== 'て' ? 0 : promising(text, have); this.bub = p; w.glowAt(w.at[0], w.at[2] - w.r * 0.12, w.r * 0.42); w.glow = p === 2 ? 0.8 : p === 1 ? 0.34 : 0.0; w.stir = text ? 0.55 : 0.35;
     // a word that exists: the fingertips come up and listen
     if (!leaf && !this.busy) { if (p === 2 && text !== 'て' && !this.asleep?.()) this.peep(true); else this.peep(false); }
+    // empty rings for a word somebody waits for, and no button to press when it is whole
+    const wish = this.o.wish?.() ?? null, mine = ++this.whole; if (this.busy || !this.asking) return; if (wish && !leaf) this.stones.rings([...wish.text].length);
+    if (wish && text === wish.text && (leaf ? this.glyph(leaf) : null) === wish.leaf) void this.ctx.wait(leaf ? 1.3 : 0.8).then(() => { if (mine === this.whole && this.asking && !this.busy) this.letGo(); });
   }
   private peeping = false;
   private peep(on: boolean): void { if (on === this.peeping) return; this.peeping = on; const h = this.hand; if (on) { h.settle('rest'); h.visible = true; h.stand = -0.42; void h.rise(0.5); } else { void h.sink(0.3).then(() => { h.stand = 0.42; }); } }

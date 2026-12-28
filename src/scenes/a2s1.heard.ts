@@ -279,7 +279,7 @@ export class Heard {
   /** Its turn: the brush writes its signs, one after the other, and under each of them hangs an empty light. `sec` = 0: it has been awake for a while. */
   async wake(id: string, sec = 0.7): Promise<void> {
     const b = this.boards.get(id)!, n = b.slots.length, set = (k: number): void => { for (let i = 0; i < n; i++) this.signs.setProgress(b.first + i, Math.max(0, Math.min(1, k * n - i))); };
-    if (b.shown > 0.5 && b.ready) { if (sec) this.nod(b); return; } b.low = false; b.ready = sec <= 0; this.show(b, 1); if (sec <= 0) { set(1); this.refresh(); return; }
+    if (b.shown > 0.5 && b.ready) { this.rest(id, false); if (sec) this.nod(b); return; } b.low = false; b.ready = sec <= 0; this.show(b, 1); if (sec <= 0) { set(1); this.refresh(); return; }
     set(0); for (let i = 0; i < n; i++) audio.sfx('brushdown', { delay: (i * sec) / n, gain: 0.5, pan: this.pan(b.pos.x, b.pos.y, b.pos.z) });
     await this.ctx.tween(sec, set, ease.linear); if (b.shown < 0.5) return; b.ready = true; this.refresh();
   }
@@ -507,7 +507,7 @@ export class Heard {
         if (target) { const o = target.slots[Math.min(i, target.slots.length - 1)]; this.under(l, o, target.lightSize, (i - Math.min(i, target.slots.length - 1)) * target.lightSize * 0.5); l.sizeTo = target.lightSize * 0.94; l.link = 0; continue; }
         l.cord = 0; l.hook = null; l.link = i + 1 < n ? 1 : 0;
         l.to(x + (i - (n - 1) / 2) * gap, y + Math.sin(t * 1.25 + i * 1.1 + w.def.id.length) * 0.05, z);
-        if (l.size < 0.03) { l.x = l.tx; l.y = l.ty - 0.35; l.z = l.tz; l.vx = l.vy = l.vz = 0; l.hue = l.hueTo; }
+        if (l.size < 0.03) { if (w.def.who) { l.x = who[0]; l.y = who[1] + 0.5; l.z = who[2]; } else { l.x = l.tx; l.y = l.ty - 0.35; l.z = l.tz; } l.vx = l.vy = l.vz = 0; l.hue = l.hueTo; } // (it comes out of the mouth of whoever says it)
       }
     }
     this.move(dt);
