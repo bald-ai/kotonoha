@@ -48,7 +48,7 @@ export class Pin {
       x = Math.max(k, Math.min(s.width - w - k, x)); y = Math.max(head, Math.min(foot, y));
       if (all.marks) { // notebook and bag at the lower left, the rest mark at the upper right
         if (all.ribbon.b && x < all.ribbon.r + 0.4 * rem && y < all.ribbon.b + 0.4 * rem) y = all.ribbon.b + 0.4 * rem;
-        const tall = s.width < 40 * rem, away = tall ? 5.4 : all.close ? 20.8 : 8.6, deep = tall ? (all.close ? 20.3 : 8.6) : 5.2;
+        const tall = s.width < 40 * rem, away = tall ? 5.4 : all.close ? 12 : 8.6, deep = tall ? (all.close ? 11.4 : 8.6) : 5.2;
         if (!all.close && x < 11.6 * rem && y + h > s.height - 6.4 * rem) y = s.height - 6.4 * rem - h;
         if (x + w > s.width - away * rem && y < deep * rem) y = deep * rem;
       }
@@ -112,7 +112,7 @@ export class Pins {
   /** How much of the lower edge is taken (fan, sentence strip, spelling board), in rem: pins stay above it. */ foot = 0;
   /** The same for the upper edge. */ head = 0;
   /** The three marks are on the picture. */ marks = false;
-  /** A close view: they stand at the upper right, beside the way out. */ close = false;
+  /** A close view: notebook and bag are gone, the way out stands beside the rest mark. */ close = false;
   /** The ribbon "what to do" (todo.ts) comes out of the left edge at the top: its right and lower edge in pixels, 0 = it is not there. */ readonly ribbon = { r: 0, b: 0 };
   private readonly sizes: ResizeObserver | null;
   private rem = 16;
@@ -136,8 +136,8 @@ export class Pins {
     for (const p of this.list) { if (p === me) { before = false; continue; } const q = p.o.rank ?? 3; if (!p.hidden && p.w && p.o.keep !== false && (q > mine || (q === mine && before))) b.add(p.x, p.y, p.x + p.w, p.y + p.h, 1); }
     before = true; for (const p of this.papers) { if (p === me) { before = false; continue; } if (p.w && (before || p.still || !(me instanceof Loose))) b.add(p.l, p.t, p.l + p.w, p.t + p.h, 1); }
     if (this.ribbon.b) b.add(0, 0, this.ribbon.r, this.ribbon.b, 8); // (that corner belongs to it, whatever else has to be covered)
-    if (this.marks) { // notebook and bag at the lower left, the rest mark at the upper right; in a close view all of them there, beside the way out (on a narrow screen one under the other)
-      if (!this.close) b.add(0, s.height - 6.4 * rem, 11.6 * rem, s.height, 1); const tall = s.width < 40 * rem; b.add(s.width - (tall ? 5.4 : this.close ? 20.8 : 8.6) * rem, 0, s.width, (tall ? (this.close ? 20.3 : 8.6) : 5.2) * rem, 1);
+    if (this.marks) { // notebook and bag at the lower left, the rest mark at the upper right; in a close view the way out beside it (on a narrow screen under it), and nothing at the lower left
+      if (!this.close) b.add(0, s.height - 6.4 * rem, 11.6 * rem, s.height, 1); const tall = s.width < 40 * rem; b.add(s.width - (tall ? 5.4 : this.close ? 12 : 8.6) * rem, 0, s.width, (tall ? (this.close ? 11.4 : 8.6) : 5.2) * rem, 1);
     }
     return b;
   }

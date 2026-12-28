@@ -52,7 +52,7 @@ export class Marks {
     this.bag.classList.toggle('none', !leaves.length && !this.had); this.book.classList.toggle('none', !this.game.book().some((p) => p.words.length)); this.had ||= leaves.length > 0; this.bag.classList.toggle('new', leaves.some((l) => l.isNew));
     this.printed();
   }
-  /** In a close view all marks stand in one row at the upper right, with the way out. */
+  /** In a close view the way out stands beside the rest mark, and notebook and bag are gone. */
   wayOut(on: boolean): void { this.out.classList.toggle('none', !on); this.out.disabled = !on; this.desk.play.classList.toggle('close', on); this.desk.pins.close = on; }
   show(on: boolean): void { this.root.classList.toggle('on', on); this.desk.pins.marks = on; if (on) this.printed(); }
   /** A sheet has come from the printer (src/ui/print): the notebook stirs, once for each. Never in a scene, least of all in the last one: it waits until the marks are back. */
@@ -79,7 +79,7 @@ export class Marks {
    */
   async print(src: string): Promise<void> {
     if (this.book.classList.contains('none')) return; /* the first evening: there is no notebook yet */ const d = this.desk, from = d.stage.script.time, mine = this.place; this.flying = this.flying.then(async () => {
-      for (let calm = 0; calm < 0.5 && d.stage.script.time - from < 25 && mine === this.place; calm = this.root.classList.contains('on') ? calm + 0.1 : 0) await d.wait(0.1); if (mine !== this.place || !this.root.classList.contains('on')) { this.book.classList.add('new'); return; }
+      for (let calm = 0; calm < 0.5 && d.stage.script.time - from < 25 && mine === this.place; calm = this.root.classList.contains('on') && !d.pins.close ? calm + 0.1 : 0) await d.wait(0.1); if (mine !== this.place || !this.root.classList.contains('on')) { this.book.classList.add('new'); return; }
       const im = el('img'); im.src = src; im.alt = ''; try { await im.decode(); } catch { return; } const f = el('i', 'new-print', im); d.play.append(f);
       const w = f.offsetWidth, h = f.offsetHeight, b = this.book.getBoundingClientRect(), x = d.stage.width / 2 - w / 2, y = d.stage.height * 0.4 - h / 2, x1 = b.left + b.width / 2 - w / 2, y1 = b.top + b.height / 2 - h / 2, at = (p: number, q: number, turn: number, k: number): string => `translate(${p}px,${q}px) rotate(${turn}deg) scale(${k})`, calm = settings.calm; d.sfx('click', { pitch: 5, gain: 0.8 });
       const a = f.animate(calm ? [{ transform: at(x1, y1 - h * 0.4, 0, 0.6), opacity: 0 }, { transform: at(x1, y1 - h * 0.4, 0, 0.6), opacity: 1, offset: 0.3 }, { transform: at(x1, y1 - h * 0.4, 0, 0.6), opacity: 0 }] : [{ transform: at(x, y, -2, 1.22), opacity: 0 }, { transform: at(x, y, -3, 1), opacity: 1, offset: 0.12, easing: 'linear' }, { transform: at(x, y + 2, -3.4, 1), opacity: 1, offset: 0.42, easing: 'cubic-bezier(.45,0,.75,.55)' }, { transform: at(x1, y1, 14, 0.2), opacity: 0.7 }], { duration: 1150, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'both' });
