@@ -41,11 +41,11 @@ export async function giant(p: Play): Promise<void> {
       if (kid) void runs(p);
       // like a balloon that somebody has let go
       her.timeScale = 1; her.lookAt(null); audio.sfx('whistle', { gain: 0.35, pitch: -4 }); void ctx.cam.play(low ? p.close([at.x, at.y + 0.85, at.z]) : view, 0.95);
-      await ctx.tween(0.75, (k) => { her.scale = G - (G - 1) * k + 0.16 * Math.sin(k * 26) * (1 - k); her.yaw = 0.2 + 0.5 * Math.sin(k * 19) * (1 - k); }, ease.in); her.scale = 1; audio.sfx('pop', { pitch: 4 }); fx.smoke([at.x, at.y + 0.5, at.z], { size: 0.5, n: 4 }); her.hop(0.35); await ctx.wait(0.45); void her.play('stumble'); await ctx.wait(0.7);
+      await ctx.tween(0.75, (k) => { her.scale = G - (G - 1) * k + 0.16 * Math.sin(k * 26) * (1 - k); her.yaw = 0.2 + 0.5 * Math.sin(k * 19) * (1 - k); }, ease.in); her.scale = 1; audio.sfx('pop', { pitch: 4 }); fx.smoke([at.x, at.y + 0.5, at.z], { size: 0.5, n: 4 }); her.hop(0.35); await ctx.wait(0.45); void her.play('stumble');
     }, { skip: true });
   } finally { her.scale = 1; her.timeScale = 1; her.lookAt(null); for (const x of all) x.lookAt(null); p.ends(); if (kid && g.fox.here) g.fox.follow(); }
   // … and the small one, who hugs everything, has only now caught up with the boot
-  if (kid) { p.ringFrom = ctx.time + 4.5; void cast.meetChild(true); await ctx.wait(2.6); } void p.home(1.6);
+  if (kid) { p.ringFrom = ctx.time + 3.0; void cast.meetChild(true); } void p.home(1.6);
 }
 
 /** She has tried it with her small hands. Now with two fingers. */
@@ -54,7 +54,7 @@ async function plough(p: Play, her: Courier, thud: (k: number) => void, print: (
   if (len2(her.pos.x - to[0], her.pos.z - to[1]) > 1.2) { const steps = ctx.every(0.36, () => { thud(0.7); print(); }); try { await her.walkTo([to[0], to[1]], { speed: 7.5 }); } finally { steps(); } }
   await her.turnTo(-0.75); her.lookAt([m.x, 0, m.z]); void her.play('reach'); await ctx.wait(0.75); audio.sfx('creak', { gain: 0.7, pitch: -5 }); const x0 = m.x;
   await ctx.tween(1.2, (k) => { m.x = x0 + 0.10 * Math.sin(k * Math.PI) + 0.016 * Math.sin(k * 60); }, ease.linear); m.x = x0;
-  audio.sfx('boing', { gain: 0.6, pitch: -9 }); void her.play('stumble'); await ctx.wait(0.7); thud(1.5); audio.sfx('drum', { gain: 0.9 }); her.lookAt(null); void cast.laugh([her.pos.x, 5, her.pos.z]); await ctx.wait(0.35); void her.play('think'); await ctx.wait(1.0);
+  audio.sfx('boing', { gain: 0.6, pitch: -9 }); void her.play('stumble'); await ctx.wait(0.7); thud(1.5); audio.sfx('drum', { gain: 0.9 }); her.lookAt(null); void cast.laugh([her.pos.x, 5, her.pos.z]); await ctx.wait(0.7);
 }
 
 /** Paper, and boots of that size: it runs as far as the scarecrow and looks round its leg. */

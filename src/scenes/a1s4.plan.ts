@@ -92,6 +92,10 @@ const lens = { fov: 26, yaw: -4 } as const;
 export const SHOTS = {
   /** The whole valley. It opens here; the big moments are seen from here. */
   main: { ...lens, look: [-1.1, 3.6, -3.4], pitch: 15, frame: [36.6, 20.6], parallax: 0.7, tall: { look: [-0.4, 5.6, -3.4], pitch: 20.5, frame: [32.5, 50] } },
+  /** Where it begins: she at the left edge, and the man in the mud in the middle, large enough to see that he is stuck. */
+  first: { ...lens, look: [-4.6, 1.9, -1.6], pitch: 16, frame: [20.6, 11.6], parallax: 0.7, tall: { look: [-5.4, 3.2, -1.6], frame: [16.5, 27] } },
+  /** The last stone in the wall, the two beside it, and she below them on the bank. */
+  stone: { ...lens, yaw: -11, look: [7.3, 3.15, -6.8], pitch: 14, frame: [15.6, 8.8], parallax: 0.6, tall: { look: [7.6, 4.2, -6.8], frame: [12.6, 21] } },
   /** From the flat stones: father to mother, mother to child, and down through the kite. */
   her: { eye: [CROSS[0] + 0.9, 1.45, CROSS[1] + 0.35], look: [her[0], Y.ledge + 0.72, her[1]], fov: 13, parallax: 0 },
   kid: { eye: [her[0] + 0.25, Y.ledge + 1.32, her[1] + 0.62], look: [AT.child[0], 0.52, AT.child[2]], fov: 4.8, parallax: 0 },
