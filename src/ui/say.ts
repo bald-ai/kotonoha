@@ -86,13 +86,13 @@ export class Speech {
     if (best < max) body.style.width = `${Math.ceil(best) + 1}px`;
   }
 
-  /** Point at a word (or tap it) and see what she knows about it: the meaning, her own pencil note, or an empty line. Never tested, always there. */
+  /** Point at a word (or tap it) and see what she knows about it: the meaning, or her own pencil note. When there is nothing to say, no paper comes. */
   private point(w: HTMLElement, word: string, who: SayLine['who']): void {
     let made = false;
     const make = () => {
       if (made) return; made = true; const g = this.desk.game;
       const s = g.lookup(word) ?? (word.length > 1 && /[はがをにのともへで]$/.test(word) ? g.lookup([...word].slice(0, -1).join('')) : null);
-      if (!s || (!(s.state === 'known' && s.meaning) && !s.guess && s.script !== 'kanji')) return;
+      if (!s || (!(s.state === 'known' && s.meaning) && !s.guess)) return;
       w.append(el('span', 'say-gloss paper t', el('i', 'shade'), signGloss({ ...s, glyph: '', ...(who === 'stone' ? {} : { sound: undefined }) }, 0)));
     };
     w.addEventListener('pointerenter', make);

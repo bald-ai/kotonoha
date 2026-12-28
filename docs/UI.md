@@ -72,7 +72,7 @@ bus.emit('picture', { id: 'nagi' })                           // keeps a small p
   From where it likes to lie it slides until it is free, and the cheapest spot wins; where nothing is free, the one that hides least. What is in the way comes from `src/game/onscreen.ts`: every
   `ink.signs`, every leaf, every `sign({ drawn: false })`, she, the heads of the others. (Signs that are only modelled: give them a `sign({ drawn: false })`.) A word that stands there
   already is not written a second time on the label. Proof: `node tools/labels.mjs a1d` (points at everything), `--play` (watches all paper while the place is played).
-- She can point at (or tap) every word somebody says and sees what she knows about it: the meaning, her own pencil note, or an empty line.
+- She can point at (or tap) every word somebody says, and every sign that stands somewhere, and sees what she knows about it: the meaning, or her own pencil note. Where there is nothing to say yet, no paper comes (a slip with dots and no word: “useless”, a tester).
 - When she walks with the keys, the slip next to a thing also shows the key that uses it (E).
 - **The page of a place says everything that stands there**: its own words with a stamp, and under them, in pencil, up to eight signs from earlier places that she has met here again (`book.ts`, place()), in the rows that are free, never a page more. For whoever opens the game again after three days, and because a beginner looked for つき in II-1 and found nothing: it stood in I-2.
 - A known word in the notebook shows its little brush picture (`src/game/doodles.ts`), what it is made of and what it has made with others (人 + 木 = 休, only signs she knows).
