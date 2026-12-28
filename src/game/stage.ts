@@ -179,6 +179,8 @@ export class Stage {
   private readonly ladder = new Ladder(game.prefs.help);
   /** Something is being shown for so many seconds: the fox keeps its hint to itself at least as long. */
   showing(seconds = 8): void { this.ladder.busy(seconds); }
+  /** What she has just tried did not help, and she can not know why: the fox comes so much earlier. */
+  hasten(seconds = 25): void { this.ladder.idle += seconds; }
   private written: Signs | null = null;
   private asking = 0;
   /** The fan is open for this one: which leaf? */

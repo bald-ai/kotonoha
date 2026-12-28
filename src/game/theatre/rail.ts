@@ -126,6 +126,8 @@ export class Rail {
   /** The rail is hers: with a word in her hand a touch below the rail lays it down on the ledge. (In the riddles it only goes back.) */
   loose = false; private low: Interactable | null = null;
   private lay(): void { this.low ??= this.ctx.interact({ id: 'ledge', at: { position: new Vector3(6.6, LEDGE_Y, Z) }, lift: 0, r: 12, /* beside the last word: wherever nothing else is */ remote: true, quiet: true, priority: -0.4, not: false, when: () => this.loose && this.open && this.held !== null && this.held.hook >= 0, use: () => { this.down(); } }); }
+  /** This word gives a jerk on its hook: here, please. */
+  jolt(id: string): void { for (const p of this.plates.values()) if (p.shown && base(p.id) === id) { p.va += 4; p.moved = true; } }
   tap(p: Plate): void {
     const h = this.held;
     if (!h) { this.held = p; p.lift = 1; this.sfx('unhang', p.pos.x / 7); return; }

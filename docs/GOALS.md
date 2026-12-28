@@ -121,7 +121,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
 | a2s3 | `wood` | goal.2-3.a | The theatre needs a forest. So far it has one tree. | from the first moment until 森 stands on the stage |
-| a2s3 | `come` | goal.2-3.b | The stage is ready. Call the actors. | the stage is empty (`open2`), until cat and fish have come |
+| a2s3 | `come` | goal.2-3.b | The stage is ready. Call the actors. | the forest stands (`forest`), until cat and fish have come |
 | a2s3 | `swap` | goal.2-3.c | The cat always eats the fish. Give the story another ending. | the old ending has been played (`open3`), until the fish has eaten the cat, too |
 | a2s3 | `night` | goal.2-3.d | The cat needs something else to eat. By day nobody comes. | `open4`, until 夜 hangs over the stage |
 | a2s3 | `moon` | goal.2-3.e | It is night on the stage now. Call somebody. | it is night, until the moon has come |
