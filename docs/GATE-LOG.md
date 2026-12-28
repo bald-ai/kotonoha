@@ -518,3 +518,18 @@ File `/home/claude/strangers/main-40862fe9.html`, 6,839,527 bytes. The machine h
 **The answer to her letter:** read (all entries of the table in `replies.ts`) and seen in pictures. It promises nothing in his name. Yes.
 
 **Story, open:** IV-D stands between IV-2 and IV-3. Guests of all three peoples drink tea at one table there, and one place later three of them have not spoken for years. That takes the best moment of IV-3 away.
+
+## 2026-12-28 02:52 · Entry 16 · Second look at main (8a6ba8ed), no handoff requested
+
+File `/home/claude/strangers/main-8a6ba8ed.html`, 6,901,132 bytes. By hand, in short pieces, 0 errors:
+- **I-5, the bag:** down while a leaf is in her hand, the gold stands free, closed once it is laid. Cured.
+- **I-4, the warm stone:** seen from the first second; one click from the bottom of the picture takes her up and 力 falls out. Cured (Petra had needed 12 clicks).
+- **II-D, names: YES.** I typed Honza: ホ, ン, ザ before the moon, twenty shout it, the plates and a picture stay.
+- **II-E, Two Drops: YES** for the gift, if the proofs of the candidate hold. By hand only the first dolls; the rest from Nora's report and pictures. She needed no last hint and read three words in the globe from their sounds.
+- **III-C, One Cat, Flat: YES** from Emil's report and pictures; the cures after him I have not seen.
+
+**Changed against entry 15:** "at most two new places tonight" now means two on the road (III-C, II-E). IV-D stands behind the end and is not counted; it needs its own proof.
+
+**Still in the way of a good picture:** the slip "Something new lies in your notebook" lay on her in I-4 and across the face of the gate in I-5 while the bag was open; Nora lost the first hole in the sky to it.
+
+**A landing took 30 files back tonight and the tests said nothing.** Before the candidate is built somebody compares the files of every landing since 886bca56 with main, and the list goes into the request.
