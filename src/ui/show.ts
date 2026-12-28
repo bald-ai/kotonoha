@@ -50,7 +50,7 @@ export class Ghost {
   }
   /** What is being shown, for tests. */
   get now(): string | null { return this.on ? this.cur!.how : null; }
-  set(s: Shown | null): void { this.end(); this.ask = s; this.times = 0; this.heard = -1; this.t = s ? -0.05 : 0; }
+  set(s: Shown | null): void { this.end(); this.ask = s; this.times = 0; this.heard = -1; this.late = 0; this.t = s ? -0.05 : 0; }
 
   /** Takes the ghost off the page. */
   private end(): void {
@@ -66,8 +66,11 @@ export class Ghost {
     for (const e of this.desk.play.querySelectorAll<HTMLElement>(`[data-k="leaf:${CSS.escape(id)}"]`)) { const r = e.getBoundingClientRect(); if (r.width > 8 && r.top < innerHeight - 8 && getComputedStyle(e).visibility !== 'hidden') return r; }
     return null;
   }
+  /** The leaves at the lower edge are away for a moment (a film, a page): the ghost waits until they lie there again, four seconds at most. It starts where HER leaf lies, not somewhere in the picture. */
+  private late = 0;
+  private away(s: Shown): boolean { return this.late < 4 && !!s.leaf?.some((x) => !this.lying(x) && this.desk.play.querySelector(`.fan.row [data-k="leaf:${CSS.escape(this.idOf(x))}"]`)); }
   private begin(s: Shown): boolean {
-    const d = this.desk, R = (this.R = rem()); this.S = R * 5.2;
+    const d = this.desk, R = (this.R = rem()); this.S = R * 5.2; if (this.away(s)) { this.late += 0.5; return false; } this.late = 0;
     if (s.how === 'write') { if (!this.pen()) return false; } else if (!this.where(s.to[0], this.b) || !this.seen(this.b)) return false;
     this.on = true; this.times++;
     (s.leaf ?? []).forEach((sign, i) => {
@@ -88,7 +91,7 @@ export class Ghost {
     const held = this.game.held(); if ((s.how !== 'write' && this.busy()) || (held !== null && !s.leaf?.some((x) => this.idOf(x) === held)) || document.querySelector('.fan-leaf.held,.dragging')) { if (this.on) { this.end(); this.times = Math.max(0, this.times - 1); } this.t = -1.4; return; }
     this.t += dt; if (this.t < 0) return;
     if (!this.on && held !== null && this.stir > 0) { this.stir -= dt; return; } // (she is on her way with it)
-    if (!this.on) { if (this.times >= TIMES) { this.ask = null; return; } this.t = 0; this.cur = s; if (!this.begin(s)) { if (!this.bagged(s)) { this.t = -0.5; return; } this.cur = { how: 'press', to: [{ k: 'bag' }] }; if (!this.begin(this.cur)) { this.t = -0.5; return; } } }
+    if (!this.on) { if (this.times >= TIMES) { this.ask = null; return; } this.t = 0; this.cur = s; if (!this.begin(s)) { if (this.late > 0 || !this.bagged(s)) { this.t = -0.5; return; } this.cur = { how: 'press', to: [{ k: 'bag' }] }; if (!this.begin(this.cur)) { this.t = -0.5; return; } } }
     const c = this.cur!, over = settings.calm ? this.quiet(c) : c.how === 'put' ? this.put(c) : c.how === 'walk' ? this.walk(c) : c.how === 'write' ? this.write() : c.how === 'lay' ? this.lay(c) : this.press(c);
     if (over) { this.end(); this.t = -AGAIN; }
   }
@@ -122,6 +125,7 @@ export class Ghost {
     const t = this.t, n = this.leaves.length, { a, b } = this, late = 1.15; let last = 0;
     this.leaves.forEach((l, i) => {
       const t0 = i * late, u = t - t0, k = glide(u, 0.7, 1.95); if (!this.where(s.to[Math.min(i, s.to.length - 1)], b)) return; last = t0;
+      if (u < 0.65) { const r = this.lying(s.leaf![i]); if (r) { l.from.x = r.left + r.width / 2; l.from.y = r.top + r.height / 2; } } // (they may still be sliding in)
       a.x = l.from.x; a.y = l.from.y;
       const far = Math.hypot(b.x - a.x, b.y - a.y), s1 = this.scale(s, i), size = l.s0 + (s1 - l.s0) * k, x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k - Math.sin(k * Math.PI) * Math.min(far * 0.12, this.R * 5), snap = soft(u, 1.95, 2.1) * (1 - soft(u, 2.1, 2.35));
       this.move(l.e, x, y, size * (1 + 0.12 * snap - 0.06 * soft(u, 0.5, 0.66) * (1 - soft(u, 0.7, 0.9))), Math.sin(k * Math.PI) * (b.x > a.x ? 7 : -7), 0.86 * soft(u, 0.1, 0.45) * (1 - soft(t, (n - 1) * late + 2.7, (n - 1) * late + 3.25)));
