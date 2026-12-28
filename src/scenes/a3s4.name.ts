@@ -274,7 +274,7 @@ export class Name {
   /** The letters of her name come loose from the signs and gather over her head. And then she lets them go: every click one more, up into the sky. */
   private async rise(): Promise<void> {
     const m = this.m, { ctx } = m, n = this.letters.length, S = this.big, st = S * 1.12, v = new Vector3(), at = SPOT; audio.hush(0.12, 1.2);
-    void ctx.cam.play({ look: [m.her.pos.x, 1.75, m.her.pos.z], frame: [8.4, 4.73], yaw: 0, pitch: 7, fov: 30, follow: 0 }, 1.5); void at; for (const id of CROWD) m.cast[id].lookAt(m.her);
+    void ctx.cam.play({ look: [m.her.pos.x, 1.75, m.her.pos.z], frame: [8.4, 4.73], yaw: 0, pitch: 7, fov: 30, follow: 1, dead: [0.15, 0.15] }, 1.5); void at; for (const id of CROWD) m.cast[id].lookAt(m.her);
     const come: Promise<void>[] = []; for (let i = 0; i < n; i++) { const l = this.sky[i], a = this.start(this.letters[i], i); l.pos.set(...a); l.size = 0.42; l.lit = 1.1; l.show(); audio.sfx('whoosh', { gain: 0.16, pitch: 4 + i }); come.push(ctx.tween(1.15, (k) => { const z = this.arc(i, v); l.pos.set(a[0] + (v.x - a[0]) * k, a[1] + (v.y - a[1]) * k + Math.sin(k * Math.PI) * 0.9, a[2] + (v.z - a[2]) * k); l.size = 0.42 + (z - 0.42) * k; l.touch(); }, ease.inOut).then(() => { this.way1[i] = 1; audio.beat(l.char, 0.7); })); await ctx.wait(Math.min(0.2, 1.2 / n)); }
     const taps = m.taps(), each = Math.ceil(n / 4); m.mark('fly'); await Promise.all(come); // a long name goes by twos and threes
     const all: Promise<void>[] = []; for (let i = 0, k = 1; i < n; k++) {

@@ -178,7 +178,7 @@ export class Gifts {
     // Chika stands to attention, for somebody half her size
     void c.walkTo([n.pos.x + 0.98, 0, n.pos.z + 0.35], { speed: 3.4 }).then(async () => { await c.turnTo(n); c.settle('salute'); void m.say('chika', 'ノエル、ヨシ！', { hold: 1.4 }); }); await ctx.wait(0.7); await w.hop([n.pos.x, n.pos.y + 0.53 * n.scale + 0.12, n.pos.z], 0.5, 0.2, { size: 0.42 }); w.hide(); await ctx.wait(0.5);
     n.settle('stand'); audio.hush(0.35, 0.4); void n.play('puff'); await ctx.wait(1.1); audio.sfx('light', { gain: 0.7, pitch: 7 }); for (const k of [0.25, 0.08, 0.5, 0.3, 0.8]) { n.flame = k; await ctx.wait(0.1); } audio.hush(1, 1.4);
-    m.lamp(C.litNoel, true, [n.pos.x, 0.4, n.pos.z]); void m.give('ノエル', [n.pos.x, 0.4, n.pos.z], { seconds: 1.6, reach: 3 }); void ctx.tween(1.2, (k) => { n.flame = 0.8 + 0.2 * k; }); void n.play('jump'); m.called.yes('noel'); await ctx.wait(0.7); free(); void m.stay(3.2); c.settle('stand');
+    m.lamp(C.litNoel, true, [n.pos.x, 0.4, n.pos.z]); void m.give('ノエル', [n.pos.x, 0.4, n.pos.z], { seconds: 1.6, reach: 3 }); void ctx.tween(1.2, (k) => { n.flame = 0.8 + 0.2 * k; }); void n.play('jump'); m.called.yes('noel'); await ctx.wait(0.35); free(); void m.stay(3.2); c.settle('stand');
     await ctx.wait(0.4); for (const id of ['kidA', 'kidB', 'kidC', 'she', 'girl', 'chika'] as const) void m.cast[id].play('clap'); audio.sfx('clap', { gain: 0.6 }); void m.say('noel', 'ノエル！', { act: 'laugh', hold: 0.9 }); this.untag(); await ctx.wait(1.6);
   }
 
