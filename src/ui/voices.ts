@@ -2,7 +2,7 @@
  * Both voices of a kanji, for the eye: under the meaning on the large card, in the moment in which she learns it, and on its page in the notebook. (28 December, his wish: "both readings".)
  * What it says stands in src/lang/voices.ts. No puzzle asks for it. A word of several signs (火山) has one reading, its own.
  */
-import { isKanji, isKata, toRomaji, voicesOf, WORDS, type Voice, type VoiceWord, type Word } from '../lang';
+import { isKanji, isKata, toHira, toRomaji, voicesOf, WORDS, type Voice, type VoiceWord, type Word } from '../lang';
 import { str } from '../game/strings';
 import { curly, el, ja } from './dom';
 
@@ -11,7 +11,8 @@ interface Said { readonly where: Voice['where'] | ''; readonly romaji: string; r
 const oneSign = (text: string): string => { const l = [...text].filter(isKanji); return l.length === 1 ? l[0] : ''; };
 /** How a written word is read, when it is no secret: 火山, 天の川. (手紙 and 大好き stay silent: docs/LANGUAGE.md §3.) */
 export const readingOf = (text: string): Word | undefined => WORDS.find((w) => w.kanji === text && !w.secret);
-const alike = (v: Voice, kana: string): boolean => v.kana + v.tail === kana;
+/** (門 is モン here and もん in the pools: the same sound.) */
+const alike = (v: Voice, kana: string): boolean => toHira(v.kana) + v.tail === kana;
 
 /** What stands under the meaning. `kana` is what is being taught just now: when it is none of the two voices (来ました, a name in katakana), it stands there, too, or alone. */
 export function sayings(kanji: string | undefined, kana: string | undefined): readonly Said[] {

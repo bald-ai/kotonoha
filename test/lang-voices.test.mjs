@@ -53,6 +53,18 @@ test('the secret: nothing here says or explains tegami and daisuki', () => {
   for (const { w } of words) { assert.ok(!(w.word.includes('手') && w.word.includes('紙')) && !(w.word.includes('大') && w.word.includes('好')), w.word); assert.doesNotMatch(`${w.kana} ${w.romaji} ${w.meaning} ${w.note ?? ''}`, /てがみ|だいすき|tegami|daisuki|\bletter\b|\blove\b/i); }
 });
 
+test('the card: both voices, the one reading of a word, and nothing twice', async () => {
+  const { build } = await import('esbuild'), { mkdtempSync, rmSync } = await import('node:fs'), { tmpdir } = await import('node:os'), { pathToFileURL } = await import('node:url');
+  const dir = mkdtempSync(path.join(tmpdir(), 'kotonoha-voices-')), file = path.join(dir, 'v.mjs'); await build({ entryPoints: [path.join(root, 'src/ui/voices.ts')], bundle: true, format: 'esm', outfile: file, logLevel: 'silent', charset: 'utf8' });
+  const V = await import(pathToFileURL(file).href); rmSync(dir, { recursive: true, force: true }); const said = (...a) => V.sayings(...a).map((s) => `${s.where} ${s.romaji} ${s.kana}${s.tail}`.trim());
+  assert.deepEqual(said('山'), ['alone yama やま', 'company san サン']); assert.deepEqual(said('山', 'やま'), ['alone yama やま', 'company san サン']);
+  assert.deepEqual(said('峠'), ['alone touge とうげ']); assert.deepEqual(said('火山'), ['kazan かざん']); assert.deepEqual(said('天の川'), ['amanogawa あまのがわ']); assert.deepEqual(said(undefined, 'かに'), ['kani']);
+  assert.deepEqual(said('茶', 'ちゃ'), ['both cha チャ']); assert.deepEqual(said('門', 'もん'), ['both mon モン']); assert.deepEqual(said('来ました'), ['kimashita きました', 'alone kuru くる', 'company rai ライ']); assert.deepEqual(said('山', 'ヤマ'), ['yama ヤマ']);
+  // the secret has no voice of its own, and says one only when the game itself gives it
+  assert.deepEqual(said('手紙'), []); assert.deepEqual(said('大好き'), []); assert.deepEqual(said('手紙', 'てがみ'), ['tegami てがみ']);
+  for (const k of L.KANJI) { const e = L.WORDS.find((w) => w.kanji === k.char || (w.kanji?.startsWith(k.char) && ![...w.kanji].slice(1).some(L.isKanji))); const s = V.sayings(k.char, e?.kana); assert.ok(s.length <= 3, k.char); assert.equal(new Set(s.map((x) => x.romaji)).size, s.length, `${k.char} says the same twice: ${s.map((x) => x.romaji)}`); }
+});
+
 test('no place and no rule of the game asks for a voice: only the card and the notebook read them', () => {
   const files = (d) => readdirSync(d).flatMap((f) => { const p = path.join(d, f); return statSync(p).isDirectory() ? files(p) : [p]; });
   const users = files(path.join(root, 'src')).filter((f) => f.endsWith('.ts') && /\b(voicesOf|VOICE_WORDS)\b/.test(readFileSync(f, 'utf8'))).map((f) => path.relative(root, f)).sort();

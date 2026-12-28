@@ -99,7 +99,7 @@ export class Teller {
    * It stays for two seconds (0.6 longer with both voices; it never ties her hands), then it flies into the notebook: that is how one understands what the notebook is.
    */
   label(l: WordLabel): void {
-    const d = this.desk, r = rem(), k = innerHeight <= 480 ? 0.72 : 1, e = el('div', 'label'), card = el('div', 'card paper s', el('i', 'shade')), sign = el('span', 'label-sign'), text = el('span', 'label-text'), big = l.kanji ?? l.kana ?? '';
+    const d = this.desk, r = rem(), k = innerHeight <= 480 ? 0.72 : innerWidth <= 560 ? 0.8 : 1, e = el('div', 'label'), card = el('div', 'card paper s', el('i', 'shade')), sign = el('span', 'label-sign'), text = el('span', 'label-text'), big = l.kanji ?? l.kana ?? '';
     for (const [i, c] of [...big].entries()) sign.append(inkGlyph(c, r * k * (big.length > 3 ? 3 : big.length > 1 ? 4 : 5), { seed: i + 3 }));
     const says = cardSays(l.kanji, l.kana), two = !!says && !says.classList.contains('one');
     text.append(el('span', 'label-mean', curly(l.meaning)), ...(says ? [says] : [])); card.append(sign, text); e.append(card);
