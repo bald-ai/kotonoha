@@ -208,7 +208,7 @@ export class CameraRig {
   shake(amount: number, seconds = 0.5): void { this.still = false; this.quake = Math.max(this.quake, amount); this.quakeT = seconds; }
 
   /** The picture breathes in once: a little closer, and back. 1 = a word is right. Below 0 = a step back. */
-  breathe(k = 1): void { this.still = false; this.breathV += k * 0.16; }
+  breathe(k = 1): void { this.still = false; this.breathV = k > 0 ? Math.min(Math.max(this.breathV, 0.2), this.breathV + k * 0.16) : this.breathV + k * 0.16; }
   private breath = -0; private breathV = -0;
 
   resize(w: number, h: number): void { this.still = false; this.w = w; this.h = h; const tall = this.aspect < 0.85; this.aspect = w / h; if (this.moving) this.write(this.b, this.shot); else if (tall !== this.aspect < 0.85 || this.shot.eye) this.write(this.s, this.shot); }

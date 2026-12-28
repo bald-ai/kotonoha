@@ -72,6 +72,7 @@ export class Game implements GamePort {
     const changed = () => { this.dirty = true; };
     this.lex = new Lexicon(store, changed); this.lex.around = (sign) => this.stage?.offered(sign) ?? [];
     this.bag = new Bag(store, changed);
+    audio.agrees = () => { if (app.lens.on) app.cam.breathe(1); }; // (every yes of the game, whoever says it: the picture breathes in by two per cent)
     // Many small changes in one frame are one message.
     app.late.push(() => { if (this.dirty) { this.dirty = false; bus.emit('book:changed'); } });
     bus.on('scene:enter', (e) => this.entered(e.id, e.from));

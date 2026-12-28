@@ -28,6 +28,7 @@ import { game } from './game';
 import { Hollows, newHollow, type HollowSave } from './hollows';
 import { EMPTY, LEAF, type Sheet } from './sheets';
 import { safely } from './safely';
+import { crumb, joy } from './joy';
 import { v3, whereTo, type Puzzle, type Stage, type Target, type Where } from './stage';
 
 export interface RingAct { /** false right after a reload: jump to the end, no show. */ readonly live: boolean; readonly ring: Ring; readonly sign: string }
@@ -182,14 +183,14 @@ export class Ring implements Puzzle {
   async put(slot: Slot, glyph: string, s: Sheet): Promise<void> {
     const mine = this.def.own?.indexOf(glyph) ?? -1; if (mine >= 0 && mine !== slot.n && !this.slots[mine].current()) { slot = this.slots[mine]; await s.fly(slot.knot(), 0.45, { size: slot.size }); }
     const c = this.stage.ctx, situation = `${this.stage.place}:${this.def.id}`, old = this.hollows.put(slot.n, glyph);
-    s.free(); slot.show(glyph); c.app.touch.pop(slot.pos, 0.9, c.cam); c.app.ripple(slot.pos.x, slot.pos.y, slot.pos.z, 0.5);
+    s.free(); slot.show(glyph); void slot.sheet.land(); c.app.touch.pop(slot.pos, 0.9, c.cam); c.app.ripple(slot.pos.x, slot.pos.y, slot.pos.z, 0.5);
     if (old) { const o = this.stage.sheets.add({ at: slot.knot(), glyph: old, size: slot.size }); void this.stage.home(o); }
     game.lex.see(glyph, situation);
     this.stage.progress();
     this.def.put?.(glyph, this);
     const m = this.hollows.result();
     if (!m) {
-      if (!this.hollows.full && this.fits()) { void slot.sheet.gild(); audio.yes(1, this.slots.length, { pan: this.stage.pan(v3(slot.pos)) }); this.stage.beckon(game.held() !== null); return; } // it waits for its other half
+      if (!this.hollows.full && this.fits()) { void slot.sheet.gild(); joy(this.stage, v3(slot.pos), { size: slot.size, color: game.tint(glyph) }); audio.yes(1, this.slots.length, { pan: this.stage.pan(v3(slot.pos)) }); this.stage.beckon(game.held() !== null); return; } // it waits for its other half
       await this.refuse(slot, glyph);
       return;
     }
@@ -203,7 +204,7 @@ export class Ring implements Puzzle {
     this.busy = true; if (!this.def.mute && yes) void slot.sheet.gild(0.5);
     if (joined && this.slots.length > 1) await this.melt(m.parts, m.char);
     else if (!this.def.mute && joined) audio.sfx('fuse');
-    if (!this.def.mute) { const n = this.slots.length, pan = this.stage.pan(v3(slot.pos)); if (yes) { if (n > 1) audio.yes(n, n, { pan }); else audio.yes(0, 0, { pan }); } else audio.sfx('hang', { pan }); }
+    if (!this.def.mute) { const n = this.slots.length, pan = this.stage.pan(v3(slot.pos)); if (yes) { joy(this.stage, v3(slot.pos), { size: slot.size, color: game.tint(m.char) }); if (n > 1) audio.yes(n, n, { pan }); else audio.yes(0, 0, { pan }); } else audio.sfx('hang', { pan }); }
     this.hollows.made(m.char);
     if (joined && !m.parts.includes(m.char)) game.lex.made(m.char, m.parts, situation);
     // A sign without a tag in this place is confirmed by the first real thing it does.
@@ -229,7 +230,7 @@ export class Ring implements Puzzle {
     this.busy = true;
     const used = !!this.def.other && (await safely(`${this.id} other`, () => this.def.other!(glyph, false))) === true;
     if (!used) {
-      audio.sfx('no', { pan: this.stage.pan(v3(slot.pos)) }); this.stage.met('wrong'); this.stage.fox.shrug(); if (game.gag && game.lex.knows(glyph)) void game.gag(glyph, { at: v3(slot.pos), size: 0.8, ctx: c });
+      audio.sfx('no', { pan: this.stage.pan(v3(slot.pos)) }); this.stage.met('wrong'); this.stage.fox.shrug(); crumb(this.stage, v3(slot.pos), slot.size); if (game.gag && game.lex.knows(glyph)) void game.gag(glyph, { at: v3(slot.pos), size: 0.8, ctx: c });
       await slot.sheet.shudder(0.55); if (c.gone) return;
     }
     this.busy = false;

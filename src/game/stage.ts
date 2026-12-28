@@ -23,7 +23,7 @@ import { store } from '../core/store';
 import { fx } from '../fx';
 import { under } from '../fx/matter';
 import { nodIf } from './greet';
-import { KIND, type Kind, type V2, type V3 } from '../kit/geo';
+import { KIND, type Col, type Kind, type V2, type V3 } from '../kit/geo';
 import { ink } from '../ink/app';
 import type { InkWrite } from '../ink/app';
 import type { Item } from './bag';
@@ -34,6 +34,7 @@ import { game } from './game';
 import { Flame, type FlameDef } from './flame';
 import { GOALS, type Goal } from './goals';
 import { TagSet, type SetDef } from './hang';
+import { joy } from './joy';
 import { Ladder, type Step } from './ladder';
 import { Look, type LookDef } from './look';
 import { obey, room, type Asked, type Stuff } from './obey';
@@ -320,7 +321,9 @@ export class Stage {
   readonly stones: Steles[] = [];
 
   /** She has understood it, outside a set: the thing itself has shown her. '木', 'かわ', 'か'. `at` shows the label there; quiet = no stamp, no label. */
-  confirm(texts: string | readonly string[], where: string, o: { at?: V3; quiet?: boolean; /** a present, not a riddle: many signs at once, told and not found out */ gift?: boolean } = {}): void { const l = typeof texts === 'string' ? [texts] : texts, s = `${this.place}:${where}`; if (o.gift) game.lex.gift(l, s); game.confirm(l, s, o.at, o.quiet); this.progress(); if (o.at && !o.quiet) this.ctx.app.lens.look(o.at, 1.8); }
+  confirm(texts: string | readonly string[], where: string, o: { at?: V3; quiet?: boolean; /** a present, not a riddle: many signs at once, told and not found out */ gift?: boolean } = {}): void { const l = typeof texts === 'string' ? [texts] : texts, s = `${this.place}:${where}`; if (o.gift) game.lex.gift(l, s); const news = !o.quiet && !!o.at && l.some((t) => !game.lex.knows(t)); game.confirm(l, s, o.at, o.quiet); this.progress(); if (o.at && !o.quiet) this.ctx.app.lens.look(o.at, 1.8); if (news) this.joy(o.at!, { color: game.tint(l[0]) }); }
+  /** She has got something right here, in a puzzle of the place itself: a ring of light, flecks in the colour of the word, the picture breathes in (joy.ts). Tags, rings and confirm({ at }) do it by themselves; the sound is audio.yes(). */
+  joy(at: Where, o: { size?: number; color?: Col; thing?: Vector3; r?: number } = {}): void { joy(this, v3(whereTo(at, t1)), o); }
   /** Somebody called a picture by its name (yo-ru! at 夜): the sound slot of the leaf fills. */
   sound(text: string, where: string): void { if (game.lex.sound(text, `${this.place}:${where}`)) { const w = game.lex.pageOf(text); if (w) game.ui.wordConfirmed(w); this.progress(); } }
   /** Something Japanese was in front of her without a sign object: a shadow on the sand, a puppet play. */
@@ -566,10 +569,10 @@ export class Stage {
   private leave(id: string, by: 1 | -1): void { const n = (this.away.get(id) ?? 0) + by; if (n > 0) this.away.set(id, n); else this.away.delete(id); game.ui.hands?.(by < 0 ? id : undefined); }
   /** Back into her hand: into its place in the row at the lower edge, or, when that is not to be seen, to herself. quiet: its sound has been made already (the no of a wrong leaf). */
   async home(s: Sheet, quiet = false): Promise<void> {
-    const id = s.glyph, c = this.ctx, cam = c.cam, at = game.ui.lies?.(id); if (!quiet) audio.sfx('take', { gain: 0.6 }); this.leave(id, 1);
+    const id = s.glyph, c = this.ctx, cam = c.cam, at = game.ui.lies?.(id), over = quiet && c.app.lens.on ? 1 : 0; if (!quiet) audio.sfx('take', { gain: 0.6 }); this.leave(id, 1); // (a wrong one turns over once on its way)
     try {
-      if (at) { const o = new Vector3(), d = new Vector3(); cam.ray(at.x, at.y, o, d); o.addScaledVector(d, Math.max(2, cam.dist * 0.55)); const size = at.size / Math.max(1, cam.pixelsPerMetre(o.x, o.y, o.z)); await s.fly([o.x, o.y + size * 0.44, o.z], 0.55, { size, up: o.distanceTo(s.pos) * 0.12 }); }
-      else await s.fly(this.hand(), 0.6, { size: 0.14, up: 0.6 });
+      if (at) { const o = new Vector3(), d = new Vector3(); cam.ray(at.x, at.y, o, d); o.addScaledVector(d, Math.max(2, cam.dist * 0.55)); const size = at.size / Math.max(1, cam.pixelsPerMetre(o.x, o.y, o.z)); await s.fly([o.x, o.y + size * 0.44, o.z], 0.55, { size, up: o.distanceTo(s.pos) * 0.12, over }); }
+      else await s.fly(this.hand(), 0.6, { size: 0.14, up: 0.6, over });
     } finally { this.leave(id, -1); }
     s.free(); audio.sfx('caught');
   }
