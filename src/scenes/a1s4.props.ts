@@ -93,10 +93,13 @@ export class Plug {
   }
   /** Something moved behind it. */
   shake(): void { this.shiver = 1; }
+  /** The water behind it has pushed it half out of its hole: 0 = it sits, 1 = it hangs by a hair. */
+  loose(k: number): void { if (this.gone) return; this.pushed = k; this.mesh.scale.setScalar(1 + 0.45 * k); this.rests(0); } private pushed = 0;
+  private rests(s: number): void { const p = this.mesh.position, d = 0.10 * this.pushed + 0.05 * s * (1 + Math.sin(this.t * 40)); p.set(this.rest[0] + this.out[0] * d, this.rest[1] - 0.02 * this.pushed + 0.012 * s * Math.sin(this.t * 31), this.rest[2] + this.out[1] * d); }
   /** It flies in a bow, turning, and lands in the mud with a thump. */
-  async fly(to: V3, seconds: number): Promise<void> { this.gone = true; const m = this.mesh, [x, y, z] = this.rest; await this.ctx.tween(seconds, (k) => { m.position.set(lerp(x, to[0], k), lerp(y, to[1], k) + 3.4 * k * (1 - k) * 1.6, lerp(z, to[2], k)); m.rotation.x = k * 9; m.rotation.z = k * 5; }, (t) => t); }
-  lie(at: V3): void { this.gone = true; this.mesh.position.set(...at); }
-  update(dt: number): void { if (this.gone || this.shiver <= 0) return; this.shiver = Math.max(0, this.shiver - dt * 0.8); this.t += dt; const s = this.shiver * this.shiver, p = this.mesh.position; p.x = this.rest[0] + this.out[0] * 0.05 * s * (1 + Math.sin(this.t * 40)); p.z = this.rest[2] + this.out[1] * 0.05 * s * (1 + Math.sin(this.t * 40)); p.y = this.rest[1] + 0.012 * s * Math.sin(this.t * 31); }
+  async fly(to: V3, seconds: number): Promise<void> { this.gone = true; this.mesh.scale.setScalar(1); const m = this.mesh, [x, y, z] = this.rest; await this.ctx.tween(seconds, (k) => { m.position.set(lerp(x, to[0], k), lerp(y, to[1], k) + 3.4 * k * (1 - k) * 1.6, lerp(z, to[2], k)); m.rotation.x = k * 9; m.rotation.z = k * 5; }, (t) => t); }
+  lie(at: V3): void { this.gone = true; this.mesh.scale.setScalar(1); this.mesh.position.set(...at); }
+  update(dt: number): void { if (this.gone || this.shiver <= 0) return; this.shiver = Math.max(0, this.shiver - dt * 0.8); this.t += dt; this.rests(this.shiver * this.shiver); }
 }
 
 /** 力, worn: the end of the scarf round her head, a knot over one ear, two short ends that fly. */

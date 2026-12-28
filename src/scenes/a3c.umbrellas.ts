@@ -4,6 +4,7 @@
  * then they cross the moon.
  *
  *   uK.x  seconds of the flight (0 = lying there)       uK.y  which picture: 0 the hall, 1 over the roof       uK.z  another way of lying there (本 枚 杯 匹)       uK.w  how strong that is
+ *   uO    the clearing in the swarm (x, y, radius): nobody flies in front of her while she reaches for the rabbit. The others make room, and stand round her like a wreath
  */
 import { InstancedBufferAttribute, type InstancedMesh } from 'three';
 import { INK, PIGMENT as Q } from '../core/look-palette';
@@ -24,7 +25,7 @@ const LEGS: V3[][] = [[[H[0] + 0.1, H[1] - 0.2, H[2] - 1.2], [-7.3, 21.5, -9.5],
 const v3 = (p: V3): string => `vec3(${p.map((x) => x.toFixed(2)).join(', ')})`;
 /** ibro: x order of taking off 0..1, y side/lane -1..1, z height/lane 0..1, w stripes. The canopy is made of (uv.x = 0 stick .. 1 rim, uv.y = rib). */
 const DECL = /* glsl */ `
-in vec4 ibro; uniform vec4 uK;
+in vec4 ibro; uniform vec4 uK, uO;
 const float TAU2 = 6.2831853;
 vec2 rot2(vec2 p, float a) { float c = cos(a), s = sin(a); return vec2(p.x * c - p.y * s, p.x * s + p.y * c); }
 /** Where it hangs in the cupboard: by its handle. Twenty big ones in front, as tall as the cupboard; behind them the others, two rows, three deep. */
@@ -34,7 +35,8 @@ float big(float i) { return i < 19.5 ? 2.35 : 1.15; }
 vec3 hallWay(vec4 b, float i, float t) {
   vec3 a = lies(b, i); float u = clamp(t / 6.2, 0., 1.), an = 1.9 + b.y * .6 + u * 10.5 * (i - 2. * floor(i * .5) < .5 ? 1. : -1.), R = mix(5.6, 1.1, smoothstep(.45, 1., u)) * (.72 + .5 * b.z);
   vec3 c = vec3(sin(an) * R, mix(8.4, 2.6 + 3.4 * b.z, smoothstep(0., .38, u)) + 9.8 * smoothstep(.42, 1., u), ${S[2].toFixed(2)} + cos(an) * R * .34 + .9);
-  vec3 p = mix(a + vec3(0., 0., 1.6 * min(t, 1.)), c, smoothstep(.0, .22, u)); p.x *= 1. - smoothstep(.75, 1., u) * .55; return p + vec3(0., 6. * max(0., t - 6.2), 0.);
+  vec3 p = mix(a + vec3(0., 0., 1.6 * min(t, 1.)), c, smoothstep(.0, .22, u)); p.x *= 1. - smoothstep(.75, 1., u) * .55; p.y += 6. * max(0., t - 6.2);
+  { vec2 o = p.xy - uO.xy; float l = max(length(o), .02); p.xy = uO.xy + o / l * sqrt(l * l + uO.z * uO.z); } return p;
 }
 /** Over the roof. t = seconds since its group left the hatch. */
 vec3 bz(vec3 a, vec3 b, vec3 c, vec3 d, float u) { float v = 1. - u; return v * v * v * a + 3. * v * v * u * b + 3. * v * u * u * c + u * u * u * d; }
@@ -68,7 +70,7 @@ const VERT = /* glsl */ `
 const FRAG_COL = /* glsl */ `if (vUv.x >= 0.  && vAux.y < .002) { float st = vBro.w, r = vUv.x, a = vUv.y; if (st > .5 && st < 1.5) C = mix(C, vec3(.98, .95, .88), step(.5, fract(r * 2.5))); else if (st > 1.5 && st < 2.5) C = mix(C, vec3(.98, .95, .88), step(.5, fract(a * .5))); else if (st > 2.5 && st < 3.5) C = mix(C, vec3(.98, .95, .88), step(.80, r)); else if (st > 3.5) { vec2 q = vec2(fract(a) - .5, (r - .62) * 2.2); C = mix(C, vec3(.42, .62, .33), step(length(q * vec2(1., 1.3)), .28)); C = mix(C, vec3(.98), step(length(vec2(abs(q.x) - .13, q.y - .20)), .10)); C = mix(C, vec3(.08), step(length(vec2(abs(q.x) - .13, q.y - .20)), .05)); } } vBroC = C;`;
 
 export class Umbrellas {
-  readonly u = { uK: { value: new Float32Array([0, 0, 0, 0]) } };
+  readonly u = { uK: { value: new Float32Array([0, 0, 0, 0]) }, uO: { value: new Float32Array([0, 0, 0, 0]) } };
   readonly mesh: InstancedMesh;
   constructor(ctx: SceneCtx) {
     const g = new Geo(240); g.paint({ kind: 'cloth', word: CH_ALWAYS, line: 'normal', color: '#ffffff' });
@@ -94,6 +96,8 @@ export class Umbrellas {
   mode(n: number, k: number): void { this.u.uK.value[2] = n; this.u.uK.value[3] = k; }
   /** Over the roof: 1 = whoever is as far away as the moon has flown on. */
   clear(k: number): void { this.u.uK.value[3] = k; }
+  /** The clearing in the swarm: where, and how wide (0 = none). */
+  room(x: number, y: number, r: number): void { const o = this.u.uO.value; o[0] = x; o[1] = y; o[2] = r; }
   fly(t: number, over: boolean): void { this.u.uK.value[0] = t; this.u.uK.value[1] = over ? 1 : 0; }
   set visible(on: boolean) { this.mesh.visible = on; }
 }

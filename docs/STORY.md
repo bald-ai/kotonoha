@@ -336,7 +336,7 @@ s12.arrive | Two stones live here. One of them is always asleep.
 s12.miss | They have never met.
 s12.meet | They have a lot to say. They do not say it.
 s13.arrive | The guard is not tired. He says so in his sleep.
-s13.rest | Nobody wakes him.
+s13.rest | Nobody wakes him.   # not said any more (stage 6): one sees it
 s13.echo | This looks familiar.   # the old milestone, §5. Only here. After this her scarf says it
 s14.arrive | He is stuck. She is holding the wall. The child is somewhere.
 s14.plough | A field and a plough. The strength is borrowed.   # not said any more (stage 6): it explained 男 in a riddle just when there was something to do
@@ -360,6 +360,7 @@ s24.breathe | There is air between the words. Nobody had told him.
 s2f.left | They have powder left, and no words. You have a bag full.
 s2f.ne | She puts one small sound at the end. It means: you see it too.
 s2f.ask | She asks if Tegami has read it. The fox finds the sky interesting.
+s31.three | One word, written three ways. The third way is new.   # III-1, the board: the first word she has clicked
 s31.arrive | The timetable is a hundred years old. You are the first passenger.
 s31.check | She points at things and says what they are. It is her job.
 s31.badge | The badge has room for a name. It is empty.
@@ -457,6 +458,7 @@ goal.1-4.a | Get the man out of the mud.
 goal.1-4.b | Find a leaf that makes you strong.
 goal.1-4.c | Pull the plough through the field.
 goal.1-4.d | Give the three people their words.
+goal.1-4.stone | Pull the loose stone out of the wall.
 goal.1-4.e | Bring mother and child together.
 goal.1-4.f | Climb the wall. The road goes on up there.
 goal.1-4.man | Make a leaf for the man out of two others.
@@ -521,22 +523,20 @@ goal.2-f.f | Light the fuse.
 goal.2-f.g | One spark is still up there. Catch it.
 goal.2-f.h | Follow the lights up the mountain.
 # III-1
-goal.3-1.a | Light the girl with the cap.
-goal.3-1.b | Click what the girl points at.
-goal.3-1.c | Stop at the next station.
-goal.3-1.d | Bring the frozen man something hot.
-goal.3-1.e | Get into the next cable car.
-goal.3-1.f | Start this cable car, too.
-goal.3-1.g | Look out of the window.
-goal.3-1.out | Open the door and get out.
+goal.3-1.sign | Click a word on the board.
+goal.3-1.lamp | The girl with the cap is a lamp. Light her.
+goal.3-1.car | Read the word that glows, then click it.   # four small leaves: ドア ベル ライト スタート, one after the other; at the upper station two more: ストップ ドア
+goal.3-1.look | She calls three things. Click them outside.   # during the ride: カワ ツキ ヤマ, the three words of the board
+goal.3-1.soup | Give the frozen man what he asks for.
+goal.3-1.hot | The soup is frozen. Make the machine hot.   # while the lever stands on 水 and something frozen has come out
+goal.3-1.next | Get into the next cable car.
+goal.3-1.again | Get this one going, too. You can read it.
 # III-2
-goal.3-2.a | Take each sign to its shop.
-goal.3-2.b | Pull the big switch.   # all four hang: only the big switch is left
-goal.3-2.c | Take each parcel to its shop, upstairs.
-goal.3-2.d | Pull the switch up here, too.
-goal.3-2.e | Fill the hole in the gate’s sign.
-goal.3-2.f | Fill the hole in the toilet sign.
-goal.3-2.g | Go through the big gate.
+goal.3-2.shops | Put each sign over its shop.   # four small leaves; every sign is answered at once
+goal.3-2.parcels | Take each parcel to its shop.
+goal.3-2.hut | The little house has lost a lamp. Find it.   # ト_レ, and イ hangs beside it: the first lamp she moves
+goal.3-2.gate | The gate has lost a lamp, too. Find it.   # ス_イド; ラ sits loose in カメラ
+goal.3-2.out | Go through the gate.
 # III-3
 goal.3-3.a | Wake the robot up.
 goal.3-3.b | Clear the snow away from the shed.

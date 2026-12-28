@@ -474,7 +474,7 @@ export class App {
   private granted(): void {
     const w = this.wish; this.wish = null;
     if (!w || this.input.locked || this.using || this.held.size || this.wall - w.t > (!w.film ? 9 : w.i ? 2.5 : 0.8)) return;
-    if (w.i) { if (w.i.active && !this.onClick?.(w.i, w.x, w.y)) void this.useIt(w.i); } else if (w.to && !this.rooted) void this.player.walkTo(w.to);
+    if (w.i) { if (w.i.active && !this.onClick?.(w.i, w.x, w.y)) void this.useIt(w.i); } else if (w.to && !this.rooted) { void this.player.walkTo(w.to); this.legs(); }
   }
   /** Where a click on the ground there would send her. */
   walkTowards(x: number, y: number, tell: boolean, thing: readonly [number, number, number] | null = null): void {
@@ -488,7 +488,7 @@ export class App {
       if (thing && len2(thing[0] - hit.x, thing[2] - hit.z) > 4) thing = null; // (a roof behind the hill: she only goes that way)
       this.drops.add(hit.x, hit.y + 0.02, hit.z, 0.42, false); p.regard({ pos: thing ? new Vector3(thing[0], thing[1], thing[2]) : hit.clone(), eyeLevel: 0 }, thing ? 1.4 : 0.7); bus.emit('walk:click', thing ? { x: hit.x, y: hit.y, z: hit.z, thing } : { x: hit.x, y: hit.y, z: hit.z });
     }
-    const there = p.walkTo(hit); if (thing) { const [tx, , tz] = thing; void there.then((ok) => { if (ok && !this.using && this.ctx === c && len2(tx - p.pos.x, tz - p.pos.z) > 0.25) void p.turnTo([tx, tz]); }); } // (from where she stands then, not from where she set out)
+    const again = p.walking && len2(hit.x - this.bound.x, hit.z - this.bound.z) < 1.2; this.bound.copy(hit); const there = p.walkTo(hit); this.legs(tell && again); if (thing) { const [tx, , tz] = thing; void there.then((ok) => { if (ok && !this.using && this.ctx === c && len2(tx - p.pos.x, tz - p.pos.z) > 0.25) void p.turnTo([tx, tz]); }); } // (from where she stands then, not from where she set out)
   }
   private useNearest(): void {
     if (this.input.locked || !this.ctx || this.held.size) return;
@@ -512,7 +512,7 @@ export class App {
       const near = f.stand ? 0.05 : (f.near ?? (f.r ?? 0.7) + 0.5);
       const flat = len2(i.pos.x - p.pos.x, i.pos.z - p.pos.z), side = f.stand ? null : beside(c, p, i.pos, near); // where she can be seen
       if (f.stand || side || flat > near + 0.05) {
-        const ok = await p.walkTo(f.stand ?? side ?? [i.pos.x, p.pos.y, i.pos.z], { near: side ? 0.05 : near });
+        const there = p.walkTo(f.stand ?? side ?? [i.pos.x, p.pos.y, i.pos.z], { near: side ? 0.05 : near }); this.legs(); const ok = await there;
         if (this.using !== i || c.gone) return;
         if (!ok && len2(i.pos.x - p.pos.x, i.pos.z - p.pos.z) > near + 1.5) { this.using = null; return; }
       }
@@ -522,8 +522,20 @@ export class App {
     const ok = i.active, unlock = this.input.lock('use'); // asked before the lock: many things say "not while the input is locked"
     try { if (ok) await f.use(); } catch (err) { console.error(`use "${i.id}"`, err); } finally { unlock(); if (this.using === i) this.using = null; if (!c.gone) this.granted(); else this.wish = null; }
   }
+  /**
+   * For anything more than a few steps away she runs, the faster the farther it is: the places are up to fifty metres wide. A second click on the same spot, and she runs there even when it is near.
+   * Only where she is sent by a hand; a scene that sends her somewhere says how fast itself. With the keys she gets faster when one is held down for a while.
+   */
+  private legs(now = false): void {
+    const p = this.player, m = p.mo, v = m.speed, far = p.remaining * m.walkSpeed; if (!p.walking || m.walkSpeed !== v) return; // (a scene has a pace of its own for her: src/scenes/a3s2.crew.ts)
+    if (far > 4 * m.scale || now) { m.walkSpeed = v * Math.min(2.2, 1.45 + 0.04 * (far / m.scale)); this.run_(true); } else this.run_(false);
+  }
+  /** Where the last click has sent her. */
+  private readonly bound = new Vector3(0, -99, 0); private runs = false; private keyed = -0;
+  private run_(on: boolean): void { if (on === this.runs) return; this.runs = on; const p = this.player as Actor & { running?: boolean }; if (p.running !== undefined) p.running = on; }
   private control(dt: number): void {
-    const n = this.input, p = this.player;
+    const n = this.input, p = this.player, held = !n.locked && !!(n.axis.x || n.axis.y); this.keyed = held ? Math.min(1.6, this.keyed + dt) : 0; p.mo.haste = 1 + 0.85 * ease.soft(Math.max(0, this.keyed - 0.6));
+    if (held) this.run_(this.keyed > 1.1); else if (this.runs && !p.walking) this.run_(false);
     if (n.locked || !this.ctx) { p.steer(0, 0); return; }
     if (n.axis.x || n.axis.y) {
       this.using = null;

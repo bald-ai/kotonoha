@@ -76,6 +76,8 @@ export interface Target {
   /** The puzzle it belongs to is solved. */
   readonly over?: boolean;
   active(): boolean;
+  /** It takes leaves, for the fun of it, but nothing here waits for one now: it does not glow, and does not call when she holds one. */
+  idle?(): boolean;
   /** Busy for a moment only: a leaf waits in front of it. */
   soon?(): boolean;
   /** What is written on it now. */
@@ -309,7 +311,7 @@ export class Stage {
   addTarget(t: Target): Target {
     this.targets.push(t); this.things.set(t.id, t); if (t.foot) this.alias(`${t.id}:foot`, t);
     const asleep: { not?: InteractDef['not'] } = !('not' in t) ? { not: false } : t.not !== undefined ? { not: t.not } : {}; // (undefined on purpose: something is standing there)
-    this.ctx.interact({ id: t.id, at: t, lift: 0, r: t.r ?? 0.55, remote: true, priority: 0.2, ...(t.stand ? { stand: t.stand } : {}), when: () => t.active(), ...asleep, use: () => { this.touch(t); } }); // stand: with the keys it can be meant from there, too (interact.ts, nearest)
+    this.ctx.interact({ id: t.id, at: t, lift: 0, r: t.r ?? 0.55, remote: true, get quiet(): boolean { return t.idle?.() ?? false; }, priority: 0.2, ...(t.stand ? { stand: t.stand } : {}), when: () => t.active(), ...asleep, use: () => { this.touch(t); } }); // stand: with the keys it can be meant from there, too (interact.ts, nearest)
     if (t.foot) this.ctx.interact({ id: `${t.id}:foot`, at: { pos: t.foot.pos }, lift: 0, r: t.foot.r, remote: true, pointer: true, quiet: true, priority: 0.1, when: () => t.active(), ...asleep, use: () => { this.touch(t); } });
     return t;
   }
@@ -349,9 +351,9 @@ export class Stage {
   joined(char: string, parts: readonly string[]): boolean { let yes = false; for (const f of this.joinHooks) if (f(char, parts)) yes = true; return yes; }
   handChanged(id: string | null): void { this.looking?.lay(id ? game.bag.glyph(id) : ''); }
   /** A leaf is in her hand, or she drags one over the picture: every place that could take one lights up, one glint after the other, and the rest of the picture steps back. */
-  lifted(id: string | null): void { if (!id) this.snap(null, null); if (this.up !== (id !== null)) { this.up = id !== null; this.beckon(this.up); if (this.up) { let i = 0; for (const t of this.targets) if (t.beckon && t.active() && !t.current() && i < 5 && this.ctx.cam.project(t.pos.x, t.pos.y, t.pos.z, spot)) audio.sfx('glow', { pan: this.pan(v3(t.pos)), delay: 0.12 + 0.1 * i++ }); } } }
+  lifted(id: string | null): void { if (!id) this.snap(null, null); if (this.up !== (id !== null)) { this.up = id !== null; this.beckon(this.up); if (this.up) { let i = 0; for (const t of this.targets) if (t.beckon && t.active() && !t.current() && !t.idle?.() && i < 5 && this.ctx.cam.project(t.pos.x, t.pos.y, t.pos.z, spot)) audio.sfx('glow', { pan: this.pan(v3(t.pos)), delay: 0.12 + 0.1 * i++ }); } } }
   private up = false;
-  beckon(on: boolean): void { let any = false; for (const t of this.targets) { const yes = on && t.active() && !t.current(); t.beckon?.(yes); any ||= yes && !!t.beckon; } this.ctx.app.hush = any ? 1 : 0; }
+  beckon(on: boolean): void { let any = false; for (const t of this.targets) { const yes = on && t.active() && !t.current() && !t.idle?.(); t.beckon?.(yes); any ||= yes && !!t.beckon; } this.ctx.app.hush = any ? 1 : 0; }
   private snapped: Target | null = null;
   /** Over an empty place the leaf snaps in, as if it hung there already. Returns whether it does. */
   snap(t: Target | null, item: string | null): boolean {

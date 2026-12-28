@@ -102,8 +102,10 @@ hint1.a1s4.man | Look at the kite: his sign is two signs, one above the other.
 hint2.a1s4.man | A field above, strength below. Put 力 on 田.
 hint1.a1s4.set-family | Three people, three leaves. Each of them was holding the leaf of somebody else.
 hint2.a1s4.set-family | Arms spread wide: 女. A big head and open arms: 子. Field and strength: 男.
-hint1.a1s4.gap | Mother and child cannot reach each other. Two of your leaves can.
-hint2.a1s4.gap | Put 女 and 子 together. The child has been saying that word all day.
+hint1.a1s4.stone | He holds the wall now. One stone in it shakes and drips.
+hint2.a1s4.stone | Click the loose stone beside the man. It is wet behind it.
+hint1.a1s4.ring-gap | Mother and child cannot reach each other. Two of your leaves can.
+hint2.a1s4.ring-gap | Put 女 and 子 side by side. The child has been saying that word all day.
 hint1.a1s4.on | The road goes on up there, behind the wall, where the kite hangs.
 hint2.a1s4.on | Go up the stairs and past the man. He breathes in for you.
 
