@@ -47,7 +47,7 @@ const [rx, , rz] = P.robot, S = P.robotS;
 export const shots: { main: Shot } & Record<string, Shot> = {
   main: { look: [2.7, 5.7, -3.2], yaw: 6, pitch: 5.5, fov: 20, frame: [29.6, 16.65], tall: { frame: [15.5, 24], look: [2.2, 5.4, -3.2] } },
   /** The first look: he is asleep before the moon, and far to the left somebody small comes in with somebody who carries the only light. */
-  first: { look: [-0.7, 5.75, -3.2], yaw: 6, pitch: 5.5, fov: 20, frame: [29.6, 16.65], tall: { frame: [15.5, 24], look: [0.6, 5.4, -3.2] } },
+  first: { look: [-0.7, 5.75, -3.2], yaw: 6, pitch: 5.5, fov: 20, frame: [29.6, 16.65], tall: { frame: [17.5, 27], look: [-4.2, 5.4, -3.2] } },
   walk: { look: [1, 2.55, -1.2], yaw: 6, pitch: 12, fov: 20, frame: [17.4, 9.8], follow: 1, limit: [-11.4, -3.8, 12.2, 1.4], tall: { frame: [10, 15], limit: [-14, -4, 16, 3] } },
   /** The tin dog, and two words side by side in the snow: they must be easy to read here, because here the rule is learned. */
   dog: { look: [-5.5, 1.75, 1.0], yaw: 4, pitch: 10, fov: 20, frame: [11.6, 6.55], tall: { frame: [7.6, 11.4] } },
