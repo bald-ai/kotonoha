@@ -345,7 +345,7 @@ s15.arrive | It has stood here for a hundred winters. Nobody has ever knocked.
 s15.hear | It listens for a long time. There is so much to hear.
 s21.arrive | She rows because there is no bridge. Do not ask.
 s21.bag | The bag is not empty any more.
-s22.arrive | The water gives you what you ask for. That is the problem.
+s22.arrive | The water gives you what you ask for. That is the problem.   # when she has asked for paper and got hair
 s22.sticks | You asked for a bridge. You got chopsticks. This has happened before.
 s22.big | Somebody small was very proud of these.
 s22.quarrel | Somebody should have laughed. Nobody did.
@@ -479,17 +479,18 @@ goal.2-1.a | Take the light “ki” to its board.
 goal.2-1.b | Take the lights “ka wa” to their board.
 goal.2-1.c | Turn the crank to pull up the anchor.
 goal.2-1.d | Take each passenger’s word to its board.
-goal.2-1.e | Greet the four logs. They block the way.
-goal.2-1.f | Take both words to the white island.
+goal.2-1.e | Click the new board. You can read it now.
+goal.2-1.f | Take “ka me” to the board on the island.
 goal.2-1.g | Go up the river, towards the mountain.
 # II-2
-goal.2-2.a | Ask the small pool for what the frogs want.
+goal.2-2.a | The frog calls “a-me”. Ask the pool for it.
 goal.2-2.b | Get paper for the man’s empty drawer.
 goal.2-2.c | Wake the big pool. Ask it for a hand.
 goal.2-2.d | Ask the big pool for a bridge.
 goal.2-2.e | Cross the pool on the chopsticks.
 goal.2-2.f | Make it rain for the dry frogs.
 goal.2-2.g | Ask the pool for an umbrella.   # she does not set foot on the bridge without an umbrella
+goal.2-2.half | Take the leaf from the far rock.
 goal.2-2.h | Put the two halves of the sign together.
 goal.2-2.i | Ask the big pool for a real bridge.
 goal.2-2.j | Get past the woman on the bridge.
@@ -627,7 +628,7 @@ fox.between | The fox sits down between the two. It is comfortable there.   # �
 fox.tag | It does not want to be that.   # any leaf on its tag before IV-3
 pool.tegami | The pool looks at the fox. The fox shakes its head.   # she spells てがみ before IV-3
 acc.1 | The fox pushes a leaf towards you. By accident.   # I-1, the very first leaf
-acc.2 | The fox shakes two drops off a branch. By accident.   # II-2, か becomes が
+acc.2 | The fox shakes two drops off a branch. By accident.   # II-2, か becomes が. IV-3 shows this moment again
 acc.3 | The fox has stepped on a button. By accident.   # III-1
 acc.4 | The fox sits down on one of the words. By accident.   # IV-1, the word that can be changed
 ```

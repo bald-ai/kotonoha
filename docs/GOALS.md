@@ -116,16 +116,16 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a2s1 | `ki` | goal.2-1.a | Take the light “ki” to its board. | from the first moment until “ki” hangs under 木 |
 | a2s1 | `kawa` | goal.2-1.b | Take the lights “ka wa” to their board. | “ki” hangs under 木, until “ka-wa” hangs under 川 |
 | a2s1 | `crank` | goal.2-1.c | Turn the crank to pull up the anchor. | the river runs, until the anchor is up (`up`) |
-| a2s1 | `four` | goal.2-1.d | Take each passenger’s word to its board. | the passengers queue, until the four are home (`tour`) |
-| a2s1 | `wani` | goal.2-1.e | Greet the four logs. They block the way. | after the tour, until the crocodiles have bowed (`wani`) |
-| a2s1 | `kame` | goal.2-1.f | Take both words to the white island. | before the white island, until it has its name and is awake (`risen`) |
+| a2s1 | `four` | goal.2-1.d | Take each passenger’s word to its board. | the anchor is up (`up`), until the four are home (`tour`); four small leaves behind the line, one for each who is home |
+| a2s1 | `wani` | goal.2-1.e | Click the new board. You can read it now. | the four are home, until the crocodiles have bowed (`wani`) |
+| a2s1 | `kame` | goal.2-1.f | Take “ka me” to the board on the island. | before the white island, until it has its name and is awake (`risen`) |
 | a2s1 | `way` | goal.2-1.g | Go up the river, towards the mountain. | the boat stands on the turtle, until 川上 |
 
 ## II-2 · Ask the Water Nicely
 
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
-| a2s2 | `two wishes` | goal.2-2.a | Ask the small pool for what the frogs want. | from the first moment until the first sweet has come (`ame`) |
+| a2s2 | `two wishes` | goal.2-2.a | The frog calls “a-me”. Ask the pool for it. | from the first moment until the first sweet has come (`ame`) |
 | a2s2 | `two wishes` | goal.2-2.rain | One frog wants rain. Ask the pool for it. | `ame`, until it rains on the one frog (`rain1`) |
 | a2s2 | `three presents` | goal.2-2.b | Get paper for the man’s empty drawer. | until the drawer is full of paper (`kami`) |
 | a2s2 | `wake it` | goal.2-2.c | Wake the big pool. Ask it for a hand. | until the big hand has come up (`hand`) |
@@ -133,6 +133,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a2s2 | `big rain` | goal.2-2.e | Cross the pool on the chopsticks. | until she has been on the other side (`crossed`) |
 | a2s2 | `big rain` | goal.2-2.f | Make it rain for the dry frogs. | from then until the great rain (`rain`) |
 | a2s2 | `umbrella` | goal.2-2.g | Ask the pool for an umbrella. | while she is wet, until the hand has given her an umbrella (`kasa`) |
+| a2s2 | `leaf:喬` | goal.2-2.half | Take the leaf from the far rock. | she has an umbrella (`kasa`), until she has 喬 |
 | a2s2 | `ring:bridge` | goal.2-2.h | Put the two halves of the sign together. | until 木 and 喬 are 橋 |
 | a2s2 | `ha-shi with a sign` | goal.2-2.i | Ask the big pool for a real bridge. | she has 橋, until the bridge stands (`bridge`) |
 | a2s2 | `this ha-shi` | goal.2-2.j | Get past the woman on the bridge. | until she has walked down the middle (`passed`) |
