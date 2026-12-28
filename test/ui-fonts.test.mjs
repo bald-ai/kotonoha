@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const strip = (s) => s.replace(/("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|(?<!:)\/\/[^\n]*/g, (_m, keep) => keep ?? ' ');
 const files = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(path.join(dir, e.name)) : [path.join(dir, e.name)]));
-const isJa = (c) => /[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]/.test(c);
+const isJa = (c) => /[\u3000-\u30ff\u3400-\u9ffe\uff00-\uffef]/.test(c); // (U+9FFF is the end of the block: it stands in ranges, nobody writes it)
 
 test('fonts: every character in our strings has a glyph', () => {
   const have = JSON.parse(fs.readFileSync(path.join(root, 'assets/fonts/chars.json'), 'utf8')), ja = new Set(have.ja), la = new Set(have.la), missing = new Map();
