@@ -59,6 +59,8 @@ export class Bag {
   /** Back in the place where they belong: what leave() has kept there. */
   bring(things: readonly Rec[]): void { const l = this.list, more = things.filter((r) => !this.rec(r.i)); if (more.length) { l.push(...more); this.touch(); } }
 
+  /** The same leaves in the order in which she found them. */
+  order(l: readonly LeafView[]): LeafView[] { const at = new Map(this.list.map((r, i) => [r.i, i])); return [...l].sort((a, b) => (at.get(a.id) ?? 0) - (at.get(b.id) ?? 0)); }
   /**
    * What she can choose from right now, in the order she found it. `on` tells where a sign hangs at the moment, `known` whether the wind has agreed.
    * only: ids or signs this puzzle takes (a recess that only takes seasons). Things that lie somewhere are left out unless they lie on `at`.
@@ -69,7 +71,7 @@ export class Bag {
       if (o.only && !o.only.includes(r.i) && !(r.g && o.only.includes(r.g))) continue;
       if (r.o && r.on && r.on !== o.at) continue;
       const g = r.g ?? '', where = r.o ? r.on : on(r.i);
-      out.push({ id: r.i, kind: r.k ?? (g ? 'leaf' : 'thing'), glyph: g, script: scriptOfText(g), ...(r.p ? { pic: r.p } : {}), ...(r.l ? { label: r.l } : {}), ...(r.at === place || (g && !known(g)) ? { here: true } : {}), ...(r.n ? { isNew: true } : {}), ...(where ? { on: where } : {}) });
+      out.push({ id: r.i, kind: r.k ?? (g ? 'leaf' : 'thing'), glyph: g, script: scriptOfText(g), ...(r.p ? { pic: r.p } : {}), ...(r.l ? { label: r.l } : {}), ...(r.at === place || (g && !known(g)) ? { here: true } : {}), ...(r.at === place ? { found: true } : {}), ...(r.n ? { isNew: true } : {}), ...(where ? { on: where } : {}) });
     }
     return out;
   }

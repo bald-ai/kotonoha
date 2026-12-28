@@ -49,6 +49,10 @@ export interface LeafView {
   readonly label?: string;
   /** Found in this place, or not known yet: show these first and biggest. */
   readonly here?: boolean;
+  /** Found in this place. */
+  readonly found?: boolean;
+  /** Nothing here needs it now: it lies further back in her hand, and paler. */
+  readonly rest?: boolean;
   /** She has not looked at it yet. */
   readonly isNew?: boolean;
   /** Hangs on this tag or lies in this slot right now (a copy of a leaf, or the thing itself). */
@@ -85,7 +89,8 @@ export interface FanAsk {
   /** hang = on a tag · set = into a gate, inkstone, socket · give = to somebody · change = a word on a stele */
   readonly purpose: 'hang' | 'set' | 'give' | 'change';
 }
-export type FanAnswer = { readonly leaf: string } | { readonly takeBack: true } | null;
+/** sent: the interface has already sent the leaf on its way over the page; it arrives there in so many seconds. */
+export type FanAnswer = { readonly leaf: string; readonly sent?: number } | { readonly takeBack: true } | null;
 
 export type JoinAnswer = { readonly char: string; readonly meaning?: string } | { readonly reason: string } | null;
 /** The sentence of a stele or of the paper theatre, large, along the lower edge of the picture, with the loose words under it. */
@@ -365,6 +370,12 @@ export interface AlbumPage { readonly id: string; readonly place: SceneId; reado
 export interface GamePort {
   // ── what she carries
   leaves(): readonly LeafView[];
+  /** The few that lie visibly at the lower edge: what she has found here and what this place can use now, the newest last. Everything else is in the bag. */
+  lying?(): readonly LeafView[];
+  /** She drags this leaf over the picture (null = not any more): the places that could take one light up. */
+  drags?(id: string | null): void;
+  /** These two make a new sign. */
+  joins?(ids: readonly string[]): boolean;
   /** Take a leaf into her hand, or put it away (null). */
   hold(id: string | null): void;
   /** The leaf in her hand. */
@@ -373,8 +384,8 @@ export interface GamePort {
   over(x: number, y: number): string | null;
   /** The thing itself that would take a leaf there (it is what chooseLeaf() was asked for with `at`), or null. */
   taker?(x: number, y: number): unknown;
-  /** The same, but where in the picture the thing is that would take the leaf: it swells, and the leaf is drawn to it. Outside of the picture: let it be flat again. */
-  aim?(x: number, y: number): { readonly x: number; readonly y: number } | null;
+  /** The same for the leaf she holds or drags, and where in the picture the thing is that would take it: it swells, and the leaf is drawn to it. snapped: the leaf lies in its place already, as a preview: hide the one at the pointer. Outside of the picture: let it be flat again. */
+  aim?(x: number, y: number): { readonly x: number; readonly y: number; readonly snapped?: boolean } | null;
   /** The last drop was play, and no answer to anything: keep the bag open. */
   readonly played?: boolean;
   /** Let go of a leaf over the picture. */

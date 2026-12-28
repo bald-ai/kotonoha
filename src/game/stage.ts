@@ -37,7 +37,7 @@ import { TagSet, type SetDef } from './hang';
 import { Ladder, type Step } from './ladder';
 import { Look, type LookDef } from './look';
 import { obey, room, type Asked, type Stuff } from './obey';
-import type { Anchor, Nudge, SayLine, Shown } from './ports';
+import type { Anchor, LeafView, Nudge, SayLine, Shown } from './ports';
 import { Ring, type RingDef } from './ring';
 import { doneRule, learnRule, type RuleId } from './rules';
 import { safely } from './safely';
@@ -93,6 +93,8 @@ export interface Target {
   flutter?(): void;
   /** She has a leaf in her hand (or not any more): an empty place lights up. */
   beckon?(on: boolean): void;
+  /** The leaf over it snaps in, as if it hung there already ('' = it is gone again). */
+  preview?(sign: string): void;
   /** The thing that has lost its word. She asks an empty place with nothing in her hand: then the picture goes there first. Default: the place itself. */
   thing?(): Where | undefined;
 }
@@ -132,8 +134,10 @@ export interface LeafDef {
   cord?: number;
   stand?: V2;
   when?: () => boolean;
-  /** Your own way of picking it up (peeled off the sand, pulled out of a hand). The default flight to her bag follows unless you return true. */
-  pick?: (sheet: Sheet) => boolean | void | Promise<boolean | void>;
+  /** Before it comes off: peeled off the sand, pulled out of a hand. Then it does what every leaf does: up, large for a moment, down into the visible hand. */
+  pick?: (sheet: Sheet) => unknown;
+  /** It is THE next thing: gold round its edge, and it swings. */
+  next?: boolean;
   /** Runs when she has taken it. */
   taken?: () => void | Promise<void>;
   /** 'the reeds', for the fox. */
@@ -214,7 +218,7 @@ export class Stage {
   helpNow: { step: 0 | 1 | 2 | 3; text: string } | null = null;
 
   constructor(readonly ctx: SceneCtx, readonly o: StageOptions) {
-    this.place = game.placeId(ctx);
+    this.place = game.placeId(ctx); ctx.app.hush = 0;
     this.sheets = new Sheets(ctx, ink.atlas, o.sheets ?? 40);
     ctx.onUpdate((dt) => this.update(dt));
     // The fox answers when one clicks on it (or on her bag, while it rides there), like the key H. When there is nothing to help with, it only keeps its distance.
@@ -232,16 +236,15 @@ export class Stage {
     const id = d.id ?? d.sign, c = this.ctx, s = this.sheets.add({ at: v3(whereTo(d.at, t1)), glyph: d.sign, size: d.size ?? 0.42, lean: d.lean ?? 0.25, cord: d.cord ?? 0 });
     if ('pos' in d.at) { s.follow = d.at; s.offset.set(d.at.offset?.[0] ?? 0, (d.at.lift ?? 0) + (d.at.offset?.[1] ?? 0), d.at.offset?.[2] ?? 0); }
     const free = () => !game.bag.has(d.sign) && (d.when?.() ?? true), pos = new Vector3();
-    s.visible = free();
-    c.onUpdate(() => { if (s.glyph !== d.sign) return; const f = free(); if (f !== s.visible) { s.visible = f; if (f) { s.grow = 0.01; void s.growTo(1); } } if (f) this.sheets.middle(s, pos); });
-    c.interact({ id: `leaf:${id}`, at: { pos }, lift: 0, r: 0.5, sign: d.sign, stand: d.stand, near: 1.1, priority: 0.3, when: free, not: false, use: async () => {
-      if (game.bag.has(d.sign)) return;
-      audio.sfx('leaf');
+    s.visible = free(); if (d.next) s.gilt = 1;
+    c.onUpdate(() => { if (s.glyph !== d.sign) return; if (d.next && s.visible) { s.swing = 0.05 + 0.05 * Math.sin(c.time * 2.2); s.touch(); } const f = free(); if (f !== s.visible) { s.visible = f; if (f) { s.grow = 0.01; void s.growTo(1); } } if (f) this.sheets.middle(s, pos); });
+    c.interact({ id: `leaf:${id}`, at: { pos }, lift: 0, r: 0.5, sign: d.sign, stand: d.stand, near: 1.1, priority: 0.3, remote: true, when: free, not: false, use: async () => { // one click, one deed: it comes at once, wherever she stands, and she goes where it was
+      if (game.bag.has(d.sign)) return; this.after(pos, d.stand);
+      audio.sfx('take', { pan: this.pan(v3(pos)) });
       s.follow = null;
-      const own = d.pick ? await d.pick(s) : false;
-      this.take(d.sign, v3(pos));
-      if (own !== true) await s.fly([c.player.pos.x, c.player.pos.y + 0.75, c.player.pos.z], 0.45, { size: 0.2, up: 0.35 });
-      s.free();
+      await d.pick?.(s);
+      this.take(d.sign, v3(pos)); // up it goes, large for a moment, and down into her hand: the same for every leaf (src/ui/hand.ts, gained)
+      await s.growTo(0, 0.12); s.free();
       await d.taken?.();
     } });
     if (d.thing) this.hint({ id: `leaf:${id}`, open: free, look: () => ({ at: d.at, thing: d.thing! }), show: () => { const i = c.items.get(`leaf:${id}`); if (i) void c.app.use(i); } });
@@ -320,7 +323,16 @@ export class Stage {
   spotOf(item: string): string | null { for (const t of this.targets) if (t.current() === item) return t.id; return null; }
   targetAt(x: number, y: number, item = game.held()): Target | null {
     const c = this.ctx, i = c.items.pick(x, y, c.cam, c.app.input.touch), t = i && this.things.get(i.id), own = item && !this.looking ? this.catch?.(game.bag.glyph(item), x, y, t ?? null) : null;
-    return own ? own : t && (t.active() || t.soon?.()) ? t : (this.looking?.tag && this.looking.tag.active() && this.looking.covers(x, y) ? this.looking.tag : null);
+    return own ? own : t && (t.active() || t.soon?.()) ? t : this.beside(x, y, item) ?? (this.looking?.tag && this.looking.tag.active() && this.looking.covers(x, y) ? this.looking.tag : null);
+  }
+  /** Letting go a little beside an empty place counts: 1.6 times its size, and more for a finger, which hides what it aims at. The nearest one. */
+  private beside(x: number, y: number, item: string | null): Target | null {
+    if (!item || this.looking) return null; const cam = this.ctx.cam, touch = this.ctx.app.input.touch; let best: Target | null = null, d = 1;
+    for (const t of this.targets) {
+      if (!t.beckon || !t.active() || t.current() || !cam.project(t.pos.x, t.pos.y, t.pos.z, spot)) continue;
+      const half = Math.max(25, t.size * cam.pixelsPerMetre(t.pos.x, t.pos.y, t.pos.z) * 0.5), r = Math.max(touch ? 72 : 52, half * (touch ? 2.1 : 1.6)), q = Math.hypot(spot.x - x, spot.y - y) / r; if (q < d) { d = q; best = t; }
+    }
+    return best;
   }
   /**
    * Set by a place where a leaf belongs to something large: "let go anywhere in the sky, and it is the sky's". Asked for every leaf that is over the picture, before anything else is:
@@ -335,20 +347,47 @@ export class Stage {
   /** Signs joined in the hand. Return true when this place was waiting for it (then no other effect plays). */
   onJoin(fn: (char: string, parts: readonly string[]) => boolean | void): void { this.joinHooks.push(fn); }
   joined(char: string, parts: readonly string[]): boolean { let yes = false; for (const f of this.joinHooks) if (f(char, parts)) yes = true; return yes; }
-  handChanged(id: string | null): void { this.beckon(id !== null); this.looking?.lay(id ? game.bag.glyph(id) : ''); }
-  /** A leaf is in her hand, or on its way over the picture: every place that could take one calls. */
-  beckon(on: boolean): void { for (const t of this.targets) t.beckon?.(on && t.active()); }
+  handChanged(id: string | null): void { this.looking?.lay(id ? game.bag.glyph(id) : ''); }
+  /** A leaf is in her hand, or she drags one over the picture: every place that could take one lights up, one glint after the other, and the rest of the picture steps back. */
+  lifted(id: string | null): void { if (!id) this.snap(null, null); if (this.up !== (id !== null)) { this.up = id !== null; this.beckon(this.up); if (this.up) { let i = 0; for (const t of this.targets) if (t.beckon && t.active() && !t.current() && i < 5 && this.ctx.cam.project(t.pos.x, t.pos.y, t.pos.z, spot)) audio.sfx('glow', { pan: this.pan(v3(t.pos)), delay: 0.12 + 0.1 * i++ }); } } }
+  private up = false;
+  beckon(on: boolean): void { let any = false; for (const t of this.targets) { const yes = on && t.active() && !t.current(); t.beckon?.(yes); any ||= yes && !!t.beckon; } this.ctx.app.hush = any ? 1 : 0; }
+  private snapped: Target | null = null;
+  /** Over an empty place the leaf snaps in, as if it hung there already. Returns whether it does. */
+  snap(t: Target | null, item: string | null): boolean {
+    const to = t && item && t.preview && t.active() && !t.current() ? t : null; if (to === this.snapped) return to !== null;
+    this.snapped?.preview!(''); this.snapped = to; if (to) { to.preview!(game.bag.glyph(item!)); audio.sfx('near', { pan: this.pan(v3(to.pos)) }); } return to !== null;
+  }
+  /** This place works with signs from earlier ones: from the first moment on, and to its end. */
+  private mixed = false;
+  /**
+   * What lies visibly in her hand (src/ui/hand.ts, the row): what she has found here, and what the open places of this place ask for. When that comes from earlier places, a few others lie beside it,
+   * the ones this place would make a joke of first, so that nothing is given away. What hangs where it belongs is not in her hand any more. The newest last.
+   */
+  lying(most = 7): LeafView[] {
+    if (!this.targets.length) return [];
+    const all = game.leaves(), want = new Set<string>(), use = new Set<string>(), gone = new Set<string>();
+    for (const s of this.sets) { if (s.usable) for (const t of s.tags) if (!t.fits) for (const g of t.right) want.add(g); for (const t of s.tags) if (t.fits && t.current()) gone.add(t.current()!); }
+    for (const r of this.rings) { if (r.waits) for (const g of r.asks) want.add(g); if (r.usable) for (const g of r.obeys) use.add(g); }
+    for (const t of this.targets) if (t.active() && t.only) for (const g of t.only) use.add(g);
+    const sign = this.current()?.sign?.(); if (sign) want.add(sign);
+    const wanted = (l: LeafView): boolean => want.has(l.glyph) || want.has(l.id), old = (this.mixed ||= all.some((l) => !l.found && (wanted(l) || this.sets.some((s) => s.tags.some((t) => t.right.includes(l.glyph))))));
+    const rank = (l: LeafView, i: number): number => (wanted(l) ? 100 : 0) + (l.found && !gone.has(l.id) ? 40 : 0) + (old && !gone.has(l.id) && !l.found ? (use.has(l.glyph) ? 12 : 4) + (6 * i) / all.length : 0), in_ = game.bag.order(all).map((l, i) => ({ l, r: rank(l, i), i })).filter((x) => x.r > 0).sort((a, b) => b.r - a.r);
+    // What nothing needs now lies further back, and paler: "strange, I used it already". (Not where others lie there only so that nothing is given away.)
+    const sure = in_.filter((x) => x.r >= 40).length, n = Math.min(most, Math.max(sure, old ? 5 : 0)), idle = (l: LeafView): boolean => !old && !wanted(l) && l.glyph !== '' && this.knows(l.glyph);
+    return in_.slice(0, n).sort((a, b) => Number(idle(b.l)) - Number(idle(a.l)) || a.i - b.i).map((x) => (idle(x.l) ? { ...x.l, rest: true } : x.l));
+  }
 
   /** App.onClick: first say in every click on the picture. */
   click(i: Interactable | null, x: number, y: number): boolean {
-    const held = game.held(), t = i ? this.things.get(i.id) : undefined;
+    const held = game.held(), t = held && x >= 0 ? this.targetAt(x, y, held) ?? undefined : i ? this.things.get(i.id) : undefined;
     if (i && this.light?.there && !this.looking && (i.id === 'flame' || (!held && (this.light.claims(i.id) || this.light.under(x, y))))) { this.light.touched(); return true; }
     const asked = this.asking > 0;
     if (asked && !t) game.ui.dismiss();
     const view = this.looking?.tag;                       // the use key on a looking stone means the one tag in that view, whatever stands next to her
     if (x < 0 && view?.active()) { if (held) { game.hold(null); void this.bring(view, held); } else if (!this.asking) void this.choose(view); return true; }
     if (held) {
-      if (t && (t.active() || t.soon?.())) { game.hold(null); void this.bring(t, held); return true; } // (soon: it waits in front of it)
+      if (t && (t.active() || t.soon?.())) { void this.bring(t, held, 0); game.hold(null); return true; } // one click, one deed: it is there at once, she comes after it (soon: it waits in front of it)
       if (i?.def.given?.(held)) return true;              // it has answered: "no, not me". The leaf is still in her hand
       const only = this.looking?.tag;
       // In a view with one tag the thing she looks at means the tag, too: where the sign lies. Anywhere else nobody guesses for her: the leaf stays in her hand, the tag stirs.
@@ -433,9 +472,11 @@ export class Stage {
    * the sign in grey over the thing; else the picture goes to the thing, and the thing stirs. Then: which leaf? She keeps walking there meanwhile.
    */
   async choose(t: Target): Promise<void> {
-    const leaves = game.leaves({ only: t.only, at: t.id }), current = t.current();
+    let leaves: readonly LeafView[] = game.leaves({ only: t.only, at: t.id }); const current = t.current();
     game.ui.dismiss();
     if (!current && !this.looking) { const view = this.looks.find((l) => l.tag === t && l.ready); if (view) { await view.enter(); if (this.looking !== view || !t.active()) return; } else this.regard(t); }
+    // Only one leaf lies in her hand that this could be: then she means that one. One click, one deed. (Petra, 28 December: "I clicked it and it does NOT go in. She only walks.")
+    if (!current && t.beckon) { const l = this.lying().filter((x) => !x.rest); if (l.length === 1 && leaves.some((x) => x.id === l[0].id)) leaves = l; }
     this.approach(t);
     if (!leaves.length && !current) { t.flutter?.(); audio.sfx('leaf'); return; }
     this.asking++; this.asked = t; this.ladder.busy();
@@ -443,7 +484,7 @@ export class Stage {
       const a = await game.ui.chooseLeaf({ leaves, at: t, ...(current ? { current } : {}), purpose: t.purpose });
       if (!a || !(t.active() || t.soon?.())) return;
       if ('takeBack' in a) { t.back?.(); audio.sfx('unhang'); return; }
-      await this.bring(t, a.leaf);
+      await this.bring(t, a.leaf, a.sent);
     } finally { this.asking--; if (this.asked === t) this.asked = null; }
   }
   /** The thing that has lost its word: the picture goes there for a moment, it stirs, and the empty place calls. */
@@ -453,30 +494,28 @@ export class Stage {
     t.flutter?.(); t.beckon?.(true); c.after(2.4, () => { if (!game.held() && this.asked !== t) t.beckon?.(false); });
   }
   private toward: Target | null = null;
-  private approach(t: Target): void {
-    const p = this.ctx.player, d = Math.hypot(t.pos.x - p.pos.x, t.pos.z - p.pos.z);
-    if (this.looking) return;
-    if (p.walking && this.toward === t) return; // she is on her way there
-    const face = v3(t.pos), go = (to: V2 | V3, near = 0): void => { this.toward = t; void p.walkTo(to, { near, face }).then(() => { if (this.toward === t) this.toward = null; }); };
-    if (t.stand) { if (Math.hypot(t.stand[0] - p.pos.x, t.stand[1] - p.pos.z) > 0.3) go(t.stand); return; }
-    const side = beside(this.ctx, p, t.pos, 1.5, 2.4); // where she can be seen
-    if (side) go(v3(side), 0.05); else if (d > 2.4) go([t.pos.x, p.pos.y, t.pos.z], 1.5); else void p.turnTo([t.pos.x, t.pos.z]);
+  private approach(t: Target): void { if (!this.looking && !(this.ctx.player.walking && this.toward === t)) this.after(t.pos, t.stand, t); } // (she is on her way there)
+  /** The leaf is quicker than she is: she comes after it. */
+  private after(at: Vector3, stand?: V2, t: Target | null = null): void {
+    const p = this.ctx.player, d = Math.hypot(at.x - p.pos.x, at.z - p.pos.z), face = v3(at), go = (to: V2 | V3, near = 0): void => { this.toward = t; void p.walkTo(to, { near, face }).then(() => { if (this.toward === t) this.toward = null; }); };
+    if (stand) { if (Math.hypot(stand[0] - p.pos.x, stand[1] - p.pos.z) > 0.3) go(stand); return; }
+    const side = beside(this.ctx, p, at, 1.5, 2.4); // where she can be seen
+    if (side) go(v3(side), 0.05); else if (d > 2.4) go([at.x, p.pos.y, at.z], 1.5); else void p.turnTo([at.x, at.z]);
   }
   /** Her hand. */
   hand(): V3 { const p = this.ctx.player; return [p.pos.x + Math.sin(p.yaw) * 0.25, p.pos.y + 0.72, p.pos.z + Math.cos(p.yaw) * 0.25]; }
   /** Leaves on their way right now. */
   flying = 0;
-  /** The leaf flies from her hand to the target. */
-  async bring(t: Target, item: string): Promise<void> { this.flying++; try { await this.carry(t, item); } finally { this.flying--; } }
-  private async carry(t: Target, item: string): Promise<void> {
+  /** The leaf flies from her hand to the target. sent: it is on its way over the page already and arrives in so many seconds; 0 = it has been let go right there. */
+  async bring(t: Target, item: string, sent?: number): Promise<void> { this.flying++; try { await this.carry(t, item, sent); } finally { this.flying--; } }
+  private async carry(t: Target, item: string, sent?: number): Promise<void> {
     if (!t.active() && !t.soon?.()) return;
     this.approach(t); this.ladder.busy();
     game.quiet(t.id); game.bag.look(item);
     if (this.looking?.tag === t) this.looking.dwell(game.bag.glyph(item));
+    if (sent) await this.ctx.wait(sent);
     const s = this.sheets.add({ at: this.hand(), glyph: game.bag.glyph(item), size: 0.16 }), k = this.front(t.knot()), d = Math.hypot(k[0] - s.pos.x, k[1] - s.pos.y, k[2] - s.pos.z);
-    audio.sfx('flutter');
-    fx?.trail(s, { kind: this.ctx.reveal.strength(0) > 0.5 ? 'leaf' : 'ink', every: Math.max(0.2, d / 14) });
-    await s.fly(k, Math.min(1.1, 0.45 + d * 0.05), { size: t.size, cord: t.cord });
+    if (sent === undefined) { audio.sfx('flutter'); fx?.trail(s, { kind: this.ctx.reveal.strength(0) > 0.5 ? 'leaf' : 'ink', every: Math.max(0.2, d / 14) }); await s.fly(k, Math.min(0.9, 0.4 + d * 0.04), { size: t.size, cord: t.cord }); } else s.set({ at: k, size: t.size, cord: t.cord });
     while (!t.active() && t.soon?.() && !this.ctx.gone) await this.ctx.wait(0.2);
     if (!t.active()) { await this.home(s); return; }
     await t.take(item, s);
@@ -485,7 +524,7 @@ export class Stage {
   /** A hand's breadth in front of it, seen from the camera: an arriving leaf never slides behind the paper that is there. */
   private front(k: V3): V3 { const e = this.ctx.cam.cam.position, l = Math.hypot(e.x - k[0], e.y - k[1], e.z - k[2]) || 1; return [k[0] + ((e.x - k[0]) / l) * 0.06, k[1] + ((e.y - k[1]) / l) * 0.06, k[2] + ((e.z - k[2]) / l) * 0.06]; }
   /** Back into her hand. quiet: its sound has been made already (the no of a wrong leaf). */
-  async home(s: Sheet, quiet = false): Promise<void> { if (!quiet) audio.sfx('take', { gain: 0.6 }); await s.fly(this.hand(), 0.6, { size: 0.14, up: 0.6 }); s.free(); }
+  async home(s: Sheet, quiet = false): Promise<void> { if (!quiet) audio.sfx('take', { gain: 0.6 }); await s.fly(this.hand(), 0.6, { size: 0.14, up: 0.6 }); s.free(); audio.sfx('caught'); }
 
   // ───────────────────────────────────────── writing
 
@@ -791,6 +830,6 @@ export class Stage {
   }
   report(): Record<string, unknown> {
     const p = this.current();
-    return { looking: this.looking?.def.id ?? null, flying: this.flying, sets: this.sets.map((s) => s.report()), rings: this.rings.map((r) => r.report()), ...(this.stones.length ? { stones: this.stones.map((s) => s.report()) } : {}), ...(this.light ? { flame: this.light.report() } : {}), puzzle: p?.id ?? null, open: this.puzzles.filter((x) => x.open()).map((x) => x.id), idle: Math.round(this.ladder.idle), hintStep: this.ladder.step, fox: this.fox.report() };
+    return { looking: this.looking?.def.id ?? null, flying: this.flying, asked: this.asked?.id ?? null, lying: this.lying().filter((l) => !l.rest).map((l) => l.id), sets: this.sets.map((s) => s.report()), rings: this.rings.map((r) => r.report()), ...(this.stones.length ? { stones: this.stones.map((s) => s.report()) } : {}), ...(this.light ? { flame: this.light.report() } : {}), puzzle: p?.id ?? null, open: this.puzzles.filter((x) => x.open()).map((x) => x.id), idle: Math.round(this.ladder.idle), hintStep: this.ladder.step, fox: this.fox.report() };
   }
 }

@@ -44,6 +44,7 @@ export class Hands implements UiPort {
   chooseLeaf(a: FanAsk): Promise<FanAnswer> {
     if (!a.leaves.length && !a.current) this.problems.push('an empty fan was opened');
     for (const l of a.leaves) { const s = this.game.lookup(l.glyph); if (s) this.fair(s, 'the fan'); }
+    if (a.leaves.length === 1 && !a.current) return Promise.resolve({ leaf: a.leaves[0].id }); // as in src/ui/hand.ts: she can only mean this one
     return this.ask<NonNullable<FanAnswer>>('fan', (done) => ({ ...Object.fromEntries(a.leaves.map((l) => [`leaf:${l.id}`, () => done(l.id === a.current ? null : { leaf: l.id })])), ...(a.current ? { back: () => done({ takeBack: true }) } : {}) }));
   }
   spell(a: SpellAsk): Promise<SpellAnswer | null> {

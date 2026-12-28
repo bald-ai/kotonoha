@@ -491,7 +491,7 @@ uniform vec4 uRes;       // xy = target size, zw = used part, all in target pixe
 uniform vec2 uUse; uniform vec2 uOut;   // uOut = size of what we draw into
 uniform float uPx;       // target pixels per paper pixel
 uniform float uAspect; uniform vec4 uPan; uniform vec4 uNight; uniform float uTime;
-uniform vec3 uPaper; uniform vec3 uInk; uniform float uMargin; uniform float uAllNamed; uniform float uDusk;
+uniform vec3 uPaper; uniform vec3 uInk; uniform float uMargin; uniform float uAllNamed; uniform float uDusk; uniform float uHush;
 uniform vec4 uRim; uniform vec3 uRimC;      // xy = towards the light on the picture, z = how much of a lit outline is painted with light, w = how much thinner it is
 uniform vec4 uWave;      // w > -1000: a flood is on its way
 in vec2 vUv; out vec4 o;
@@ -552,6 +552,9 @@ void main() {
   col = mix(col, ic, sat(ink * (1. - .12 * wet))); col *= 1. - .16 * breath * wet;
   col += smoothstep(.56, .74, nz.g + gr * .4) * wet * pig * (1. - settle) * .07;
   if (uNight.x > 0.) col += vec3(.80, .40, .13) * max(S.r - S.b - .18, 0.) * .60 * uNight.x * pig;            // warm light creeps through the wet sheet
+  if (uHush > 0.) {                                                               // she has a leaf in her hand: the picture steps back a little, and only the places that could take it stay as they are
+    float k = uHush * (1. - max(step(.5, e0.b), sat(halo * 2.4))), g = dot(col, vec3(.3, .59, .11)); vec3 dim = mix(vec3(g), col, .66); col = mix(col, mix(mix(dim, paper * .97, .28), dim * .62, uNight.x), k);
+  }
   // the sheet itself: paint and line stop short of the edge. This edge belongs to the screen, it does not move.
   if (uMargin > 0.) {
     vec2 ed = min(S0, vec2(uAspect, 1.) * 900. - S0); float e = min(ed.x, ed.y) - uMargin + (pap.g - .5) * uMargin * 1.5 + (nz.r - .5) * uMargin * .8;

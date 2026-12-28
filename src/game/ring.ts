@@ -128,11 +128,14 @@ class Slot implements Target {
   take(item: string, s: Sheet): Promise<void> { return this.ring.put(this, game.bag.glyph(item) || item, s); }
   back(): void { this.ring.takeOut(this); }
   touch(): void { const g = this.current(); if (g && this.ring.def.tap?.(g, this.ring)) { audio.sfx('click'); return; } void this.ring.stage.choose(this); }
-  show(glyph: string | null): void { const p = this.sheet; p.gilt = p.tint = 0; p.set({ glyph: glyph ?? '', shape: glyph ? LEAF : EMPTY }); if (glyph) p.grow = 1; else if (!this.ring.waits) p.grow = 0; p.touch(); }
+  show(glyph: string | null): void { const p = this.sheet; this.shown = false; p.gilt = p.tint = 0; p.set({ glyph: glyph ?? '', shape: glyph ? LEAF : EMPTY }); if (glyph) p.grow = 1; else if (!this.ring.waits) p.grow = 0; p.touch(); }
   flutter(): void { void this.sheet.push(0.5, 1.2); }
   beckon(on: boolean): void { this.sheet.beckon((on || this.ring.half) && !this.current()); }
+  preview(glyph: string): void { if (this.current()) return; this.sheet.set({ glyph, shape: glyph ? LEAF : EMPTY }); this.shown = glyph !== ''; if (glyph) { this.sheet.grow = 1; this.sheet.touch(); } }
+  /** A leaf lies here as a preview. */
+  private shown = false;
   /** Every frame: the empty place is there while the ring waits for a word. (One that can be used, but only for fun, takes leaves without asking for any.) */
-  watch(): void { if (this.current()) return; const p = this.sheet, on = this.ring.waits; if (p.visible !== on) { p.grow = on ? 0.01 : 0; p.touch(); if (on) void p.growTo(1, 0.45); } }
+  watch(): void { if (this.current() || this.shown) return; const p = this.sheet, on = this.ring.waits; if (p.visible !== on) { p.grow = on ? 0.01 : 0; p.touch(); if (on) void p.growTo(1, 0.45); } }
 }
 
 export class Ring implements Puzzle {
@@ -153,6 +156,9 @@ export class Ring implements Puzzle {
   get usable(): boolean { return !this.busy && (this.def.when?.() ?? true); }
   /** It waits for a word now: `wants` names one, or there is no `wants`. */
   get waits(): boolean { return this.usable && (this.def.wants === undefined || this.wants() !== null); }
+  /** The signs it waits for, and those the world obeys here. */
+  get asks(): readonly string[] { return this.wants() ?? []; }
+  get obeys(): readonly string[] { return Object.keys(this.def.signs ?? {}); }
   /** The character it shows now, or null. */
   get value(): string | null { return this.hollows.result()?.char ?? null; }
 

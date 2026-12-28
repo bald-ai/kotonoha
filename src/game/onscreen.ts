@@ -8,6 +8,7 @@ import { tallOf, wideOf } from '../core/sight';
 import { ink } from '../ink/app';
 import type { Boxes } from '../ui/room';
 import { game } from './game';
+import { EMPTY } from './sheets';
 
 const v = new Vector3(), e = new Euler(0, 0, 0, 'YXZ'), q = new Quaternion(), one = new Float32Array(10), p = { x: 0, y: 0 };
 
@@ -28,7 +29,7 @@ export function onScreen(a: App, to: Boxes): void {
   const c = a.ctx; if (!c) return; const her = a.player;
   if (her.visible) upright(a, her.pos.x, her.pos.y, her.pos.z, tallOf(her) * 1.04, wideOf(her) * 1.15, to, 3);
   for (const x of c.actors) { if (x === her || !x.visible) continue; const h = tallOf(x), s = h * 0.2, y = Math.min(h - s, x.eyeLevel * x.scale); upright(a, x.pos.x, x.pos.y + y - s, x.pos.z, s * 2.1, s * 1.1, to); }
-  const sheets = game.stage?.sheets; if (sheets) for (const s of sheets.all) { if (!s.glyph || s.grow < 0.3) continue; sheets.middle(s, v); const k = Math.max(s.size * s.grow, sheets.minPx / Math.max(1, a.cam.pixelsPerMetre(v.x, v.y, v.z))) * 0.5; upright(a, v.x, v.y - k, v.z, k * 2, k * 0.9, to); }
+  const sheets = game.stage?.sheets; if (sheets) for (const s of sheets.all) { if ((!s.glyph && s.shape !== EMPTY) || s.grow < 0.3) continue; /* a leaf, or the place that waits for one: the very thing the paper talks about */ sheets.middle(s, v); const k = Math.max(s.size * s.grow, sheets.minPx / Math.max(1, a.cam.pixelsPerMetre(v.x, v.y, v.z))) * 0.5; upright(a, v.x, v.y - k, v.z, k * 2, k * 0.9, to); }
   for (const s of game.stage?.painted ?? []) { const d = s.def; if (d.when && !d.when()) continue; const k = d.size * 0.5, n = [...d.text].length * (d.advance ?? 1); e.set(-(d.lean ?? 0), d.yaw ?? 0, 0); q.setFromEuler(e); flat(a, s.pos.x, s.pos.y, s.pos.z, q.x, q.y, q.z, q.w, d.vertical ? k : k * n, d.vertical ? k * n : k, to); }
   // a ring that waits for its sign: paper on it hides the very thing it talks about ("put two signs together" lay on the gold ring of I-3)
   for (const g of game.stage?.rings ?? []) if (g.open()) { const k = g.def.r ?? 0.42; for (const s of g.slots) upright(a, s.pos.x, s.pos.y - k, s.pos.z, k * 2, k, to, 1); }

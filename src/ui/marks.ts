@@ -4,13 +4,12 @@
  */
 import { bus } from '../core/events';
 import { store } from '../core/store';
-import type { Anchor, GamePort, LeafView } from '../game/ports';
+import type { GamePort } from '../game/ports';
 import { str } from '../game/strings';
 import { inkGlyph } from './brush';
 import { leafShape, sealPath } from './cut';
 import type { Desk } from './desk';
 import { button, el, rem, svg } from './dom';
-import { flyLeaf, leafFace } from './hand';
 import { fresh, ready } from './print/prints';
 import { knows } from './learn';
 import { settings } from './settings';
@@ -39,7 +38,7 @@ export class Marks {
     this.book.append(el('span', 'mark-name', str('how.book'))); this.bag.append(el('span', 'mark-name', str('how.bag')));
     this.root.append(this.out, el('div', 'marks-low', this.book, this.bag), this.how, this.menu); desk.play.append(this.root);
     bus.on('book:changed', () => this.refresh()); bus.on('climb:loaded', () => this.named()); bus.on('rule:learned', () => { this.desk.after(1.1, () => { if (this.root.classList.contains('on')) this.bump(this.how); }); }); // (that is where it stands from now on: the small ? nods, once, and says nothing)
-    this.refresh(); this.named();
+    this.refresh(); this.named(); desk.kept = () => this.bump(this.book);
   }
   /** What is it called? It stands under it until she has opened it a few times; after that it is there when she points at it. */
   private named(): void { for (const [b, id] of [[this.book, 'book.title'], [this.bag, 'hud.bag']] as const) b.classList.toggle('named', store.num(`opened.${id}`) < NAMED); }
@@ -65,15 +64,6 @@ export class Marks {
   private glint(): void { this.shine.classList.remove('go'); void this.shine.offsetWidth; this.shine.classList.add('go'); }
   private readonly shine = el('i', 'mk-shine', el('i'));
   private bump(b: HTMLElement): void { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }
-  /** A leaf comes out of the world and goes into the bag. */
-  async gained(leaf: LeafView, from?: Anchor): Promise<void> {
-    const d = this.desk, p = { x: d.stage.width / 2, y: d.stage.height * 0.45 }, r = this.bag.getBoundingClientRect(), size = rem() * 7.3;
-    if (from) d.pins.where(from, p);
-    d.sfx('leaf');
-    const face = leafFace(leaf, this.game.lookup(leaf.glyph), size);
-    await flyLeaf(d, face, size, p.x, p.y, r.left + r.width / 2, r.top + r.height * 0.3, 0.35, 0.34, 980);
-    this.bump(this.bag); this.refresh();
-  }
   /**
    * She has a new picture: the shutter, and a small print of it flies into the notebook. No slip, no words: the caption stands in the album. It comes as soon as the marks are to be seen (most pictures are
    * taken in the middle of a film); when that takes too long, or she has walked on to another place, the notebook only stirs.
@@ -89,8 +79,7 @@ export class Marks {
   }
   private flying: Promise<void> = Promise.resolve();
   /** Counts the places: what was taken in the last one does not fly here. */ place = 0;
-  /** A word has come back. Its card stands beside the thing for four seconds; when that goes, the notebook has it: a small page, and the mark stirs. (No stamp at once: that thud fell into the two notes of the yes.) */
-  confirmed(): void { this.book.classList.add('new'); const d = this.desk, t = d.stage.script.time; if (t - this.kept < 0.8 && t >= this.kept) return; this.kept = t; d.after(4.3, () => { d.sfx('keep', { pan: 0.2, to: 0.8 }); this.bump(this.book); }); }
-  private kept = -9;
+  /** A word has come back: the notebook has it. Its card flies there (tell.ts, label), and then the mark stirs. */
+  confirmed(): void { this.book.classList.add('new'); }
   read(): void { this.book.classList.remove('new'); }
 }

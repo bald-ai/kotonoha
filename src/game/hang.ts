@@ -122,6 +122,7 @@ class Tag implements Target {
   back(): void { this.owner.takeDown(this); }
   flutter(): void { void this.sheet.push(0.5, 1.2); }
   beckon(on: boolean): void { this.sheet.beckon(on && !this.current()); }
+  preview(glyph: string): void { if (this.current()) return; this.dress(glyph); if (glyph) void this.sheet.push(0.18, 0.7); }
   thing(): Where | undefined { const j = this.def.of ?? this.def.joke; return typeof j === 'function' ? j() : j; }
   /** For pointing at it once it is right: only its card, no gold line. */
   readonly page: Interactable;
@@ -246,7 +247,7 @@ export class TagSet implements Puzzle {
     if (this.def.right) await safely(`${this.id} right`, () => this.def.right!(this));
     const left = this.tags.filter((t) => !t.given); // their labels must not lie on top of each other
     for (const t of left) { void this.give(t.def.id, { label: t === left[left.length - 1] ? 4 : 1.7 }); await c.wait(1.2); }
-    audio.cue('solved');
+    if (this.tags.length > 1) audio.cue('solved');
     this.stage.progress();
     if (this.def.done) await safely(`${this.id} done`, () => this.def.done!());
     this.set.told(); store.save(); this.busy = false;
