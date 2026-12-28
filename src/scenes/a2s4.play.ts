@@ -40,6 +40,8 @@ import { Tube } from './a2f.things';
 import { easy, Haniwa, Small, Wardrobe, type Guest } from './a2s4.things';
 
 export const NIGHT = { ...MOODS.moonNight, disc: 0, light: '#d0daf2', shade: '#2a3f74', fog: '#8ea8cc', fogNear: 16, fogFar: 95, mist: 0.5, mistTop: 0.2, wind: 0.24, windYaw: 95, sunYaw: 158, sunPitch: 24, horizon: 0 };
+/** As long as the garden has no word the paper is the pale blue mist of the evening, so that every lamp in it is a light. With にわ it is white again (what has no name yet lies in the moonlight then, mood.dusk). */
+const MISTY = '#c9d6e4', WHITE = '#fbf7ed';
 /** Outside, the light comes over her shoulder: the wall is a clean sheet of paper. */
 /** Outside: the light comes low from the side, along the wall (from the front it threw torn shadows over the signs of the ribbon), and the garden behind it is still in the mist. Whoever looks over the ribbon sees a pine and a ring, no more. */
 const STREET = { sunYaw: -100, sunPitch: 16, fogNear: 4, fogFar: 34, mist: 1, mistTop: 2.6 };
@@ -331,7 +333,7 @@ export class Play {
       void her.walkTo([x, 7.2], { speed: 3.0 }).then(() => her.walkTo([-2.3, 5.9], { speed: 2.4 })); this.seats(false); gama.place(AT.gama, 0.55); void ctx.cam.play('main', 2.6); await ctx.wait(0.25); audio.sfx('page', { gain: 0.8 }); void ctx.mood.to(INSIDE, 1.4); ctx.after(0.7, () => { void gama.play('breath', { speed: 1.4 }); audio.sfx('breathe'); gama.wind = 1; }); await ctx.tween(1.15, (k) => { this.fold = k; for (const q of this.within) q.opacity(k); }, ease.in ?? ease.soft); audio.sfx('flutter');
       this.indoors(); this.mouthAt.set(gama.pos.x + 0.6, gama.pos.y + 1.5, gama.pos.z); gama.settle('stand'); await this.oneBreath(2.1); void R;
     }, { skip: true });
-    this.fold = 1; this.indoors(); ctx.mood.set(NIGHT); this.gama.place(AT.gama, 0.55); if (her.pos.z > 7.6) her.place([-2.3, G, 5.9], 2.6); g.mark('hung'); await this.run1();
+    this.fold = 1; this.indoors(); ctx.mood.set({ ...NIGHT, paper: MISTY }); this.gama.place(AT.gama, 0.55); if (her.pos.z > 7.6) her.place([-2.3, G, 5.9], 2.6); g.mark('hung'); await this.run1();
   }
   /** Everything in one breath: thirteen cloths out of one mouth, and he turns blue. */
   private async oneBreath(seconds: number): Promise<void> {
@@ -356,7 +358,7 @@ export class Play {
   }
   /** The first garden: colour, night, and the moon behind torn clouds. */
   private async bloom(from: V3): Promise<void> {
-    const { ctx, sky, water } = this; audio.cue('colour'); audio.sfx('flood'); audio.loop('insects', 0.30, 4); this.learn('にわ', [this.cloths[0].x + 0.6, 6.4, -3]); void ctx.name('にわ', from, { seconds: 3.4, reach: 46 }); void ctx.tween(2.4, (k) => { water.speed = k; }); void ctx.mood.to({ dusk: 0.7 }, 4.2); void ctx.tween(4.2, (k) => { sky.night = k; }, ease.linear); void ctx.wait(1.6).then(() => ctx.tween(4.5, (k) => { sky.moon = Math.max(sky.moon, k); water.moon = Math.max(water.moon, k * k); }, ease.linear)); void this.her.play('delight'); await ctx.wait(0.4);
+    const { ctx, sky, water } = this; audio.cue('colour'); audio.sfx('flood'); audio.loop('insects', 0.30, 4); this.learn('にわ', [this.cloths[0].x + 0.6, 6.4, -3]); void ctx.name('にわ', from, { seconds: 3.4, reach: 46 }); void ctx.tween(2.4, (k) => { water.speed = k; }); void ctx.mood.to({ dusk: 0.7, paper: WHITE }, 4.2); void ctx.tween(4.2, (k) => { sky.night = k; }, ease.linear); void ctx.wait(1.6).then(() => ctx.tween(4.5, (k) => { sky.moon = Math.max(sky.moon, k); water.moon = Math.max(water.moon, k * k); }, ease.linear)); void this.her.play('delight'); await ctx.wait(0.4);
   }
 
   // ═══════════════════════════════════════════════════════════════ 2: his first full breath
@@ -440,7 +442,7 @@ export class Play {
     for (const i of R.knotList()) R.knot(i, false); for (const s of R.stones) s.on = false; R.hidden = !(n > 1 || g.is('hung'));
     const saved = String(ctx.flags.get(`${ctx.id}.knots`) ?? ''), st = String(ctx.flags.get(`${ctx.id}.stones`) ?? ''); if (n >= 1) { for (const q of saved.split(',').filter(Boolean)) R.knot(Number(q), true); for (const q of st.split(',').filter(Boolean)) { const m = /^(\d+)(.)$/.exec(q); if (m) R.stone(Number(m[1]), m[2], STONE_KANA[m[2]]?.length ?? 1); } }
     this.open = n > 0 ? 1 : 0; this.fold = n > 0 ? 1 : 0; for (const [i, k] of (['ka', 'e', 'ru', 'kachi'] as const).entries()) { wear.towels(k, n === 0); wear.kimono(k, n > 0); const p = AT.guests[k]; wear.sandal(i, [p[0], p[1] + 0.02, p[2] + 0.05], this.garden.shelf[i < 3 ? i : 3]); } wear.sandal(4, [AT.guests.god[0], G + 0.02, AT.guests.god[2] + 0.05], this.garden.shelf[4]);
-    const night = ctx.named('にわ'); ctx.mood.pin({ dusk: night ? 0.7 : 0 }); sky.night = night ? 1 : 0; sky.moon = water.moon = night ? 1 : 0; water.speed = night ? 1 : 0; for (const h of this.hens) h.timeScale = 0.0001; this.bird.timeScale = 0.0001;
+    const night = ctx.named('にわ'); ctx.mood.pin({ dusk: night ? 0.7 : 0, paper: night ? WHITE : MISTY }); sky.night = night ? 1 : 0; sky.moon = water.moon = night ? 1 : 0; water.speed = night ? 1 : 0; for (const h of this.hens) h.timeScale = 0.0001; this.bird.timeScale = 0.0001;
     if (n === 0) { this.inside = false; for (const q of this.within) q.opacity(0); this.mouthAt.set(-8.0, 6.35, 9.6); this.readAt.set(-0.3, 6.35, 9.6); this.plums.restore(); for (const l of this.garden.gateLights) l.power = 1; this.walk('street'); ctx.cam.cut('gate'); this.gama.place([-1.9, G, 7.4], Math.PI); } else { this.indoors(); this.seats(true); ctx.cam.cut(n === 4 ? 'out' : 'main'); gama.place(AT.gama, 0.55); this.mouthAt.set(gama.pos.x + 0.6, gama.pos.y + 1.5, gama.pos.z); if (this.her.pos.z > 8) this.her.place([-2.3, G, 5.9], 2.6); }
     this.blue.value = n === 1 ? 1 : 0; this.blueTo = this.blue.value;
     if (n >= 1) { const p = this.pieces; this.now = { ...NOTHING }; if (n > 1) { for (const x of p) void this.answers(x, true); this.now.there = true; this.wakes(true); for (const c of [CH_LIGHT, CH_CROC, CH_CLAY, CH_BIRD, CH_HEN]) ctx.reveal.set(c, 1); const [a, b] = this.hens; a.place([AT.nest1[0], G + 0.28, AT.nest1[2]], 0.35); b.place([AT.nest2[0], G + 0.28, AT.nest2[2]], -0.35); a.visible = b.visible = true; R.lit.fill(1); for (const l of R.lamps) { l.hueTo = 1; l.litTo = 1; } } }
