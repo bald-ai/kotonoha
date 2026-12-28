@@ -589,13 +589,19 @@ goal.4-2.j | Make the sun rise.
 goal.4-2.k | The valley is dry. Make the river big again.
 goal.4-2.l | Go on over the clouds.
 # IV-3
-goal.4-3.a | They are all cold. Get the fire going.
-goal.4-3.b | Two presents, and each label has lost a sign. Find both signs.
-goal.4-3.c | Lay the long board across the water. It has to stay there.
-goal.4-3.d | Nobody wants to speak first. Make some tea.
-goal.4-3.e | They all want to say something. Find the word for it.
-goal.4-3.f | Almost. The word does not sound right yet.
-goal.4-3.g | One tag is left. Find out how to write the fox’s name.
+goal.4-3.a | Say hello to the three people.
+goal.4-3.b | Put the word fire on the stand three times.   # 火 ひ ヒ: three small leaves
+goal.4-3.c | Carry the old lady to the warm water.
+goal.4-3.d | Now carry her to the man with the hammer.
+goal.4-3.e | Each box has lost a sign. Put them back.   # め and メ
+goal.4-3.f | Put a stone under each end of the board.
+goal.4-3.g | Now lay the board over the water.
+goal.4-3.h | The kettle sings. Make some tea.
+goal.4-3.i | Pour tea for all three of them.
+goal.4-3.j | Put the leaf from your cup beside the stone.
+goal.4-3.k | The last sign needs two drops. Look up.
+goal.4-3.l | Take the two drops off the middle sign.
+goal.4-3.m | Put two stones below that say the same.   # 手 紙
 ```
 
 ### The fox
