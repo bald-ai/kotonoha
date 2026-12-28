@@ -40,7 +40,7 @@ export class Upper {
     const { t, s } = this, { ctx } = t, w = t.goodsOf.words; this.lever = makeKnife(t, P.switch2, 0.1);
     this.order.forEach((k, i) => { const cs = [...w[k].kata].length, p = SHOPS[4 + i], room = (p.cart ? 2.1 : 2.86) - 0.2, size = Math.min(p.cart ? 0.44 : 0.52, room / (cs * 1.04 + 0.92)); const b = s.make(w[k].kata, size, p.word, { at: s.hook(4 + i).at }, { mark: markOf(w[k].tags), hue: ['#ffb45e', '#ff9ab4', '#ffc46a', '#f7a0c8', '#ffb45e', '#ff9ab4'][i] }); b.where = 4 + i; this.signs.push(b); });
     // where a parcel is missing
-    { const pl = new Places(t, 'parcel', 79, 0.74, 0.54); for (let k = 0; k < this.n; k++) { const i = 4 + k, d = this.door(i); pl.add([d[0], d[1] + 0.29, d[2]], () => this.open && !this.set.isRight(String(i)) && !this.trying.has(i)); } }
+    { const pl = new Places(t, 'parcel', 0.8); for (let k = 0; k < this.n; k++) { const i = 4 + k, p = SHOPS[i]; pl.add(onShop(i, p.win.x, p.win.y + p.win.h * 0.5, p.cart ? 0.3 : 0.22), () => this.open && !this.set.isRight(String(i)) && !this.trying.has(i)); } }
     // the parcels in another order: nobody carries them past in the right one
     const pack = shuffled(this.n, t.env.name, 11); pack.forEach((k, i) => { const p = t.goods.parcel(w[k].kata, w[k].id, false, { w: Math.min(0.68, STEP[this.n] - 0.045), h: LAYER, d: 0.5 }); this.boxes.push({ p, id: w[k].id, word: w[k].kata, where: 'sled' }); this.low.load.push({ p, at: deck(i, this.n) }); });
     this.low.loaded = (p) => this.boxes.find((b) => b.p === p)?.where === 'sled';

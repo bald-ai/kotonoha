@@ -54,7 +54,7 @@ export class Lower {
       k.box(0.31, 0.31, 0.035, { color: '#2c2f35', kind: 'matte', bevel: 0.01, line: 'use' }).move(sx + x, 0.235, sz + 0.075); for (const e of [-1, 1]) k.rod([sx + x + e * 0.1, 0.54, sz + 0.075], [sx + x + e * 0.1, 0.62, sz + 0.05], 0.008, { color: Q.goldLeaf, kind: 'metal', line: 'thin' }); t.g.sign({ id: `size${i}`, text: '大中小'[i], at: [sx + x, 0.39, sz + 0.097], size: 0.25, style: 'paint', color: '#f0c65c', notice: 2.5, use: () => { audio.sfx('ding', { pitch: [-9, -2, 7][i], gain: 0.5 }); t.ctx.after(0.35, () => { audio.sfx('ding', { pitch: [-9, -2, 7][i], gain: 0.3 }); }); } }); // a big cup sounds deep, a small one high
     } ctx.add(k, { shadow: false });
     // where a sign is missing
-    { const pl = new Places(t, 'board', 77, 2.42, 0.76); for (let i = 0; i < 4; i++) pl.add(s.hook(i).at, () => !this.solved && !s.at(i)); }
+    { const pl = new Places(t, 'board', 0.92); for (let i = 0; i < 4; i++) pl.add(s.hook(i).at, () => !this.solved && !s.at(i)); }
     // ── hands on
     for (const b of this.signs) ctx.interact({ id: `board:${b.word}`, at: { pos: b.board.pos }, lift: 0, r: 0.62, near: 1.15, sign: b.word, priority: 0.2, when: () => b.where === 'home' && !this.solved && !t.busy, use: () => { void this.lift(b); } });
     SHOPS.slice(0, 4).forEach((p, i) => ctx.interact({ id: `shop:${['camera', 'piano', 'coffee', 'hotel'][i]}`, at: onShop(i, p.win.x * 0.4, 1.95, 0.2), r: 1.38, /* the window and the beam over it, where the sign will hang */ stand: [p.at[0], 0.85], when: () => !t.busy && t.hand?.kind !== 'parcel' && t.hand?.kind !== 'lamp' && !this.trying.has(i) && !(this.solved && !t.is('out')), not: () => (this.solved ? (this.greet(i), true) : null), use: () => this.at(i) }));
