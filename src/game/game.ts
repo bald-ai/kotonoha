@@ -287,7 +287,7 @@ export class Game implements GamePort {
   }
   drop(id: string, x: number, y: number): boolean {
     this.app.lens.still = 0; this.app.lens.grip = this.app.lens.takes = false;
-    const s = this.stage, t = s?.targetAt(x, y, id); this.played = false;
+    const s = this.stage, t = s?.targetAt(x, y, id) ?? s?.onThing(x, y, id); this.played = false;
     if (s && !t && this.bag.has(id) && s.answers(id, x, y)) return true; // it has answered in its own way, and the leaf is back in the bag
     if (s && !t && this.bag.has(id) && s.call(id, this.app.ctx?.items.pick(x, y, this.app.cam, this.app.input.touch) ?? null, x, y)) { this.played = true; return true; } // no puzzle there: any word works on any thing all the same, for three seconds
     if (!s || !t || !this.bag.has(id)) return false;

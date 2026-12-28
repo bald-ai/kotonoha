@@ -368,6 +368,18 @@ export class Stage {
     return best;
   }
   /**
+   * The right leaf let go on the thing itself, whose empty place hangs beside it, is in as well: "I dropped the child's leaf right on the child, and it flew back without a word" (Lukas, 28 December).
+   * Not while it is only held over it (that would be a way to find out without a try); and any other word does there what words do on things: it plays.
+   */
+  onThing(x: number, y: number, item: string | null): Target | null {
+    if (!item || this.looking || x < 0) return null; const c = this.ctx, g = game.bag.glyph(item) || item; let best: Target | null = null, d = 1;
+    for (const t of this.targets) {
+      if (!t.thing || !t.active() || t.current() || !t.needs?.()?.includes(g)) continue; const at = t.thing(); if (!at) continue; const p = whereTo(at, t1); if (!c.cam.project(p.x, p.y, p.z, spot)) continue;
+      const q = Math.hypot(spot.x - x, spot.y - y) / Math.max(c.app.input.touch ? 60 : 42, 0.8 * c.cam.pixelsPerMetre(p.x, p.y, p.z)); if (q < d) { d = q; best = t; }
+    }
+    return best;
+  }
+  /**
    * Set by a place where a leaf belongs to something large: "let go anywhere in the sky, and it is the sky's". Asked for every leaf that is over the picture, before anything else is:
    * sign, where on the page, and the empty place right under it, if there is one. What it returns takes the leaf (and lights up); null = the usual.
    */
@@ -413,7 +425,7 @@ export class Stage {
 
   /** App.onClick: first say in every click on the picture. */
   click(i: Interactable | null, x: number, y: number): boolean {
-    const held = game.held(), t = held && x >= 0 ? this.targetAt(x, y, held) ?? undefined : i ? this.things.get(i.id) : undefined;
+    const held = game.held(), t = held && x >= 0 ? this.targetAt(x, y, held) ?? this.onThing(x, y, held) ?? undefined : i ? this.things.get(i.id) : undefined;
     if (i && this.light?.there && !this.looking && (i.id === 'flame' || (!held && (this.light.claims(i.id) || this.light.under(x, y))))) { this.light.touched(); return true; }
     const asked = this.asking > 0;
     if (asked && !t) game.ui.dismiss();
