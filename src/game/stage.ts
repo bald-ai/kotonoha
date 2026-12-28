@@ -247,12 +247,25 @@ export class Stage {
       audio.sfx('take', { pan: this.pan(v3(pos)) });
       s.follow = null;
       await d.pick?.(s);
-      this.take(d.sign, v3(pos)); // up it goes, large for a moment, and down into her hand: the same for every leaf (src/ui/hand.ts, gained)
+      this.take(d.sign, v3(pos)); this.pull(d.sign); // up it goes, large for a moment, and down into her hand: the same for every leaf (src/ui/hand.ts, gained)
       await s.growTo(0, 0.12); s.free();
       await d.taken?.();
     } });
     if (d.thing) this.hint({ id: `leaf:${id}`, open: free, look: () => ({ at: d.at, thing: d.thing! }), show: () => { const i = c.items.get(`leaf:${id}`); if (i) void c.app.use(i); } });
     return s;
+  }
+  /**
+   * Pressed where it lies, pulled, and let go over its place: one movement, and the leaf is in ("I have to drag a second time from the bottom": Tomas, 28 December). While the finger is down it hangs at the
+   * pointer like one out of the row, and she does not run after it. Not pulled: it goes into her hand, as after every click.
+   */
+  private pull(id: string): void {
+    const c = this.ctx, n = c.app.input, k = n.presses, x = n.x, y = n.y; if (!n.down) return; let on = false;
+    const end = (): void => { off(); if (n.onRelease === go) n.onRelease = null; }, go = (u: number, v: number): void => { end(); if (n.presses !== k || !game.bag.has(id) || (!on && Math.hypot(u - x, v - y) <= 16)) return; game.drop(id, u, v); if (game.held() === id) game.hold(null); };
+    const off = c.onUpdate(() => {
+      if (n.presses !== k || !n.down) { end(); if (on && game.held() === id) game.hold(null); return; }
+      n.held = 0; if (!on && !n.locked && game.bag.has(id) && Math.hypot(n.x - x, n.y - y) > 16) { on = true; game.hold(id); game.ui.pulled?.(id); }
+    });
+    n.onRelease = go;
   }
   /** Give her something at once. */
   take(item: string | Item, from?: V3): boolean { const got = game.gain(item, from ? { at: from } : undefined); if (got) this.progress(); return got; }
