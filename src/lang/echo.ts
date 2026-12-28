@@ -332,6 +332,14 @@ export function echo(kana: string, kanji?: string, times = 0): { result: EchoRes
   return pick ? { result: pick, stoneIgnored: kanji !== undefined } : undefined;
 }
 
+/** When the same thing rises from the same pool again. In turn. (はし keeps its own line: it says already that this has happened before.) */
+export const ECHO_AGAIN: readonly string[] = [
+  'The same word, the same thing. The pool is very strict about that.',
+  'Again. The pool can do this all night.',
+  'One more. Somebody is starting a collection.',
+  'It was a good word the first time, too.',
+];
+
 /** When nothing in the dictionary matches. No word is ever called wrong: the pool is just being itself. */
 export const ECHO_NOTHING: readonly string[] = [
   'The pool thinks about it. Nothing comes up.',
