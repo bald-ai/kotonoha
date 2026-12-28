@@ -141,7 +141,7 @@ export const stone: Theme = {
     hi: { in: 'koto', lay: 6, vol: -4.5, pan: 0.3, send: -8 }, low: { in: 'bass', lay: 6, vol: -4, pan: -0.25, send: -12 },
     letter: { in: 'ishi', lay: 1, vol: -11, pan: -0.15, send: -6, folk: true },
     line: { in: 'ishi', lay: 1, vol: -4.5, pan: 0.05, send: -5, tag: 'line' },
-    day: { in: 'bue', lay: 1, vol: -5, pan: 0.2, send: -6 }, night: { in: 'koto', lay: 1, vol: -3, pan: -0.2, send: -7 }, tree1: { in: 'koto', lay: 4, vol: -3, pan: -0.2, send: -8 }, tree3: { in: 'koto', lay: 6, vol: -6, pan: 0.35, send: -7, soft: 0.3 },
+    day: { in: 'bue', lay: 1, vol: -5, pan: 0.2, send: -6 }, night: { in: 'koto', lay: 1, vol: -1.6, pan: -0.2, send: -7 }, tree1: { in: 'koto', lay: 4, vol: -3, pan: -0.2, send: -8 }, tree3: { in: 'koto', lay: 6, vol: -6, pan: 0.35, send: -7, soft: 0.3 },
     bell: { in: 'bonsho', lay: 6, vol: -5, send: -8 },
   },
   form: 'A A2 B K A C B A2', void: '? V1 V2 V3 V4 V5 V6',
