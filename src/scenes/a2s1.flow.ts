@@ -168,6 +168,7 @@ export class Flow {
     // the island with the open eye: it blinks, very slowly, and something in there hums
     ctx.interact({ id: 'kame.up', at: [ISLE.at[0], 4.4, ISLE.at[2]], r: 3.4, remote: true, quiet: true, priority: -0.3, when: can(9, 9), use: async () => { const t = this.turtle; audio.sfx('purr', { pitch: -14 }); t.tilt = 0.14; t.lid = 0.1; await ctx.wait(0.8); t.lid = 1; await ctx.wait(0.5); t.tilt = 0; } });
     ctx.interact({ id: 'way.up', at: [AT.up[0], 2.0, AT.up[2]], r: 1.7, remote: true, priority: 0.3, sign: '川上', when: can(9, 9), use: () => this.upstream() });
+    ctx.interact({ id: 'way.hill', at: [4.6, 5, -40], r: 5, remote: true, quiet: true, priority: -0.4, when: can(9, 9), use: () => this.upstream() }); // "towards the mountain": then a click on the mountain is the way, too
     ctx.interact({ id: 'way.down', at: [AT.down[0], 0.85, AT.down[2]], r: 1.0, remote: true, priority: 0.3, sign: '川下', when: can(9, 9), use: () => this.downstream() });
   }
   private help(): void {
@@ -418,7 +419,7 @@ export class Flow {
         g.confirm('上', 'crank', { at: [crank.hub[0], crank.hub[1] + 0.5, crank.hub[2]] });
         if (first) { // the ferry shoots off like a cork, and comes back for the others
           crank.rope.visible = false; nagi.lookAt(crab); void nagi.play('surprise'); void this.say.say('n.crab', { now: true }); await ctx.wait(0.55); audio.sfx('whoosh', { gain: 0.6 }); this.frame('board', 1.8);
-          boat.bump(-0.08, -0.05); void nagi.play('sitHard'); void ctx.wait(0.26).then(() => audio.sfx('thud')); const x0 = boat.pos.x; await ctx.tween(0.7, (k) => { boat.pos.x = x0 + (AT.boat[0] + 2.3 - x0) * k; }, ease.out ?? ease.soft); this.water.ring(boat.pos.x + 3.4, boat.pos.z, 1); await ctx.wait(0.25); await ctx.tween(1.3, (k) => { boat.pos.x = AT.boat[0] + 2.3 * (1 - k); }); nagi.lookAt(null); nagi.settle('ride'); this.holding = false; await this.run(4);
+          boat.bump(-0.08, -0.05); void nagi.play('sitHard'); void ctx.wait(0.26).then(() => audio.sfx('thud')); const x0 = boat.pos.x; await ctx.tween(0.7, (k) => { boat.pos.x = x0 + (AT.boat[0] + 2.3 - x0) * k; }, ease.out ?? ease.soft); this.water.ring(boat.pos.x + 3.4, boat.pos.z, 1); await ctx.wait(0.15); await ctx.tween(1.0, (k) => { boat.pos.x = AT.boat[0] + 2.3 * (1 - k); }); nagi.lookAt(null); nagi.settle('ride'); this.holding = false; await this.run(4);
         }
       } else {
         audio.sfx('creak', { pitch: -3 }); await ctx.tween(0.35, (k) => crank.set(1 - k), ease.in ?? ease.soft); audio.sfx('splash'); this.drops.splash(AT.davit[0], 0.1, AT.davit[2], 40, 1.25); boat.bump(0.12, 0.14); nagi.lookAt(null); void nagi.play('splash'); ctx.after(0.28, () => { g.keep('dive', 'dive', { at: { pos: nagi.pos, lift: 1 }, r: 2.4 }); });
@@ -440,14 +441,14 @@ export class Flow {
     const { ctx, g, kachi, crab, nagi } = this, key = `${ctx.id}.queue`; this.passed = 4; audio.layers(2 + this.four.count, 6); this.busy = true;
     if (!ctx.flags.is(key)) {
       if (!this.coming) { this.frame('board', 1.2); void this.come(); await ctx.wait(2.4); } if (crab.pos.y < 0) crab.place(this.crank.hook); const R = this.riders; void this.board(R.get('crab')!); await ctx.wait(0.25); void this.board(R.get('gama')!); await ctx.wait(0.3); void this.board(R.get('frogs')!); void this.climb(); await ctx.wait(0.45); await this.board(R.get('kachi')!); await ctx.until(() => this.aboard && [...R.values()].every((r) => r.in));
-      ctx.flags.set(key, true); g.progress(); this.coming = false; kachi.lookAt(this.her); this.her.nose = 1; void this.actorSays.say({ text: 'てがみが いる！', romaji: 'tegami ga iru!' }, { now: true }); void kachi.play('surprise'); nagi.lookAt(this.her); await ctx.wait(0.9); ctx.after(0.8, () => { kachi.lookAt(null); nagi.lookAt(null); }); void g.tell('fox.name');
+      ctx.flags.set(key, true); g.progress(); this.coming = false; kachi.lookAt(this.her); this.her.nose = 1; void this.actorSays.say({ text: 'てがみが いる！', romaji: 'tegami ga iru!' }, { now: true }); void kachi.play('surprise'); nagi.lookAt(this.her); await ctx.wait(0.6); ctx.after(1.1, () => { kachi.lookAt(null); nagi.lookAt(null); }); void g.tell('fox.name');
     }
     await this.ask();
   }
   /** The next one says where he wants to go; out there the boards that could be meant remember their signs, and the sounds she knows light up on them. */
   private async ask(): Promise<void> {
     const { ctx, h, g } = this, r = this.next(); if (!r) return; const w = h.words.get(r.id)!, i = ROUND.indexOf(r), gone = (): boolean => ctx.gone || this.state !== 4;
-    this.frame(r.shot, 1.8); await ctx.wait(0.3); if (gone()) return; this.turn = r.id; const line = ({ kachi: null, crab: [this.say, 'n.kani'], gama: [this.toad, 'n.niwa'], frogs: [this.say, 'n.tsuki'] } as const)[r.id]; if (line) void line[0].say(line[1], { now: true }); /* (Kachi is still looking at the bag: his lights say it) */ h.speak(w); w.def.say?.();
+    this.frame(r.shot, 1.8); await ctx.wait(0.2); if (gone()) return; this.turn = r.id; const line = ({ kachi: null, crab: [this.say, 'n.kani'], gama: [this.toad, 'n.niwa'], frogs: [this.say, 'n.tsuki'] } as const)[r.id]; if (line) void line[0].say(line[1], { now: true }); /* (Kachi is still looking at the bag: his lights say it) */ h.speak(w); w.def.say?.();
     if (r.id === 'frogs') this.carve(['tsuki'], 0.8); const boards = ROUND.slice(0, i + 1).flatMap((x) => x.wakes).filter((b) => !ROUND.some((x) => x.board === b && this.four.right(x.id))); await Promise.all(boards.map(async (b, k) => { await ctx.wait(0.12 + k * 0.22); await h.wake(b, 0.6); })); if (gone()) return;
     this.busy = false; h.refresh(); if (i === 0) g.show('same', { to: [`word:${r.id}`, `board:${r.board}`], until: () => this.four.right(r.id) || this.state !== 4 }); void this.repeat2(r.id);
   }

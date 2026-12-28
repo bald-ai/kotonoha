@@ -488,6 +488,7 @@ goal.2-2.d | Ask the big pool for a bridge.
 goal.2-2.e | Cross the pool on the chopsticks.
 goal.2-2.f | Make it rain for the dry frogs.
 goal.2-2.g | Ask the pool for an umbrella.   # she does not set foot on the bridge without an umbrella
+goal.2-2.half | Take the leaf from the far rock.
 goal.2-2.h | Put the two halves of the sign together.
 goal.2-2.i | Ask the big pool for a real bridge.
 goal.2-2.j | Get past the woman on the bridge.

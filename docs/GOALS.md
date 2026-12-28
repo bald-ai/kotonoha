@@ -132,6 +132,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a2s2 | `big rain` | goal.2-2.e | Cross the pool on the chopsticks. | until she has been on the other side (`crossed`) |
 | a2s2 | `big rain` | goal.2-2.f | Make it rain for the dry frogs. | from then until the great rain (`rain`) |
 | a2s2 | `umbrella` | goal.2-2.g | Ask the pool for an umbrella. | while she is wet, until the hand has given her an umbrella (`kasa`) |
+| a2s2 | `leaf:喬` | goal.2-2.half | Take the leaf from the far rock. | she has an umbrella (`kasa`), until she has 喬 |
 | a2s2 | `ring:bridge` | goal.2-2.h | Put the two halves of the sign together. | until 木 and 喬 are 橋 |
 | a2s2 | `ha-shi with a sign` | goal.2-2.i | Ask the big pool for a real bridge. | she has 橋, until the bridge stands (`bridge`) |
 | a2s2 | `this ha-shi` | goal.2-2.j | Get past the woman on the bridge. | until she has walked down the middle (`passed`) |

@@ -72,6 +72,7 @@ export class PoolStones {
   }
   /** Empty places wait on the water for n signs. 0 = none. */
   rings(n: number): void { this.ringsShown = n; this.place(); }
+  get ringed(): number { return this.ringsShown; }
   private place(): void {
     const n = Math.max(this.ringsShown, this.row.length), on = this.ringsShown > 0; this.ringMesh.visible = on; if (!on) return;
     for (let i = 0; i < RINGS; i++) { const show = i < this.ringsShown && i >= this.row.length; if (show) this.spot(i, n); else sv.set(0, -99, 0); const y = sv.y - 0.015 * this.o.r, k = this.size; m4.makeScale(k, k, k); m4.setPosition(sv.x, y, sv.z); m4.toArray(this.ringMesh.instanceMatrix.array, i * 16); }

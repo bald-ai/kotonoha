@@ -126,10 +126,12 @@ export class EchoPool {
     // the wrist stands in foam, and water runs off everything that has just come up
     const h0 = this.hand, w0 = this.o.water, u = h0.visible ? Math.max(0, Math.min(1, h0.up * 1.6)) : 0; w0.collar(h0.pos.x, h0.pos.z, 0.185 * h0.scale, u);
     if (u > 0.3) { this.wetT += dt; if ((this.dripT -= dt) < 0) { this.dripT = this.wetT < 1.6 ? 0.07 : 0.32; h0.hold(this.wetT % 0.5 < 0.25 ? 'palm' : 'top', v); const k = this.o.handSize; this.tools.drops.drop([v.x + Math.sin(this.now * 41) * 0.22 * k, v.y - 0.12 * k, v.z + Math.cos(this.now * 37) * 0.12 * k], [0, -0.2, 0], 0.020 * Math.pow(k, 0.75), w0.at[1]); } if ((this.ringT -= dt) < 0) { this.ringT = 0.55; w0.ring(h0.pos.x, h0.pos.z, 0.42); } } else this.wetT = 0;
+    // somebody waits for a word: its empty rings lie on the water long before she leans over it
+    if (!this.open && !this.busy && (this.waitT -= dt) < 0) { this.waitT = 0.4; const w = this.o.wish?.() ?? null, n = w ? [...w.text].length : 0; if (this.stones.ringed !== n) this.stones.rings(n); }
     // bubbles while she spells: the water knows something
     if (this.open && this.bub > 0 && (this.bubT -= dt) < 0) { this.bubT = this.bub === 2 ? 0.22 : 0.7; const w = this.o.water, a = this.now * 7.3; w.ring(w.at[0] + Math.sin(a) * w.r * 0.3, w.at[2] - w.r * 0.2 + Math.cos(a * 1.7) * w.r * 0.2, 0.25); if (this.bub === 2) audio.sfx('bubble', { gain: 0.25, pitch: this.o.size > 2 ? -8 : 2 }); }
   }
-  private bubT = 0; private dripT = 0; private wetT = 0; private ringT = 0;
+  private bubT = 0; private waitT = 0; private dripT = 0; private wetT = 0; private ringT = 0;
   pause(s: number): Promise<void> { const end = this.now + s; return this.ctx.until(() => this.now >= end); }
   tween(s: number, f: (k: number) => void, e: Ease = ease.inOut): Promise<void> { const t0 = this.now; return this.ctx.until(() => { const k = Math.min(1, (this.now - t0) / s); f(e(k)); return k >= 1; }); }
 
@@ -187,7 +189,7 @@ export class EchoPool {
     if (!leaf && !this.busy) { if (p === 2 && text !== 'て' && !this.asleep?.()) this.peep(true); else this.peep(false); }
     // empty rings for a word somebody waits for, and no button to press when it is whole
     const wish = this.o.wish?.() ?? null, mine = ++this.whole; if (this.busy || !this.asking) return; if (wish && !leaf) this.stones.rings([...wish.text].length);
-    if (wish && text === wish.text && (leaf ? this.glyph(leaf) : null) === wish.leaf) void this.ctx.wait(leaf ? 1.3 : 0.8).then(() => { if (mine === this.whole && this.asking && !this.busy) this.letGo(); });
+    if (wish && text === wish.text && (leaf ? this.glyph(leaf) : null) === wish.leaf) { void this.ctx.wait(0.3).then(() => { if (mine === this.whole && !this.busy) audio.yes(); }); void this.ctx.wait(leaf ? 1.4 : 0.95).then(() => { if (mine === this.whole && this.asking && !this.busy) this.letGo(); }); }
   }
   private peeping = false;
   private peep(on: boolean): void { if (on === this.peeping) return; this.peeping = on; const h = this.hand; if (on) { h.settle('rest'); h.visible = true; h.stand = -0.42; void h.rise(0.5); } else { void h.sink(0.3).then(() => { h.stand = 0.42; }); } }
