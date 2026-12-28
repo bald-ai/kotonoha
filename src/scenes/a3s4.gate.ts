@@ -56,7 +56,7 @@ export class Gate {
     m.mark('arch'); l.hide(); arch[3].ink = 1; arch[3].lit = 1.2; arch[3].touch(); audio.yes(1, 1);
     audio.sfx('light'); m.L.set(G.arch, 0); void m.L.fade(G.arch, 1, 1.2, 'climb'); m.lamp(C.litArch, true, at);
     void m.chika.play('yoshi'); void m.say('chika', 'クリスマス、ヨシ！', { hold: 0.9, romaji: 'kurisumasu, yoshi!' }); void m.give('クリスマス', at, { seconds: 2.0, reach: 12 }); m.g.confirm('クリスマス', 'arch', { at });
-    await ctx.wait(0.45); void this.opening.rollUp(1.5); await ctx.wait(0.55); if (this.bar) this.bar.on = false; this.aside(); void ctx.cam.play('main', 2.8); const row = this.opened, there = m.goTo(row ? [-4.7, 0, -4.75] : [-8.4, 0, 3.3]); free();
+    await ctx.wait(0.45); void this.opening.rollUp(1.5); await ctx.wait(0.55); if (this.bar) this.bar.on = false; this.aside(); void ctx.cam.play('main', 2.8); const row = this.opened, there = m.goTo(row ? [-4.7, 0, -4.75] : [-8.4, 0, 3.3], undefined, 4.2); free();
     void this.chikaIn(); void m.g.tell('s34.arrive'); const k = m.giant; if (m.full && k) void ctx.wait(2.6).then(() => { k.look([-5, 3.6, -8]); k.say('ヨシ！'); k.cheer(); void m.g.tell('s34.signs'); });
     const came = await Promise.all([there, ctx.wait(2.8)]).then((r) => r[0]); if (ctx.gone || ctx.app.input.locked || ctx.cam.shot !== ctx.cam.shots.main) return; if (row && came) row(); else void ctx.cam.play(m.picture ?? 'walk', 2.0);
   }
