@@ -17,7 +17,7 @@ export const SHOTS = {
   /** The whole place: the line of dolls against the storm, the house, the first poles. (Never nearer: a doll and its hole in the clouds are one picture, and she stands below them.) */
   main: { look: [-0.35, 4.05, 0], yaw: 0, pitch: 3.2, fov: 24, frame: [23.6, 13.28], parallax: 0.5, near: false, tall: { look: [-3.1, 7.8, 0], frame: [16.8, 26] } },
   /** Pot, room, window, socket and roof sign in one: everything one has to compare. */
-  house: { look: [0.1, 3.2, 0], yaw: 0, pitch: 4.5, fov: 24, frame: [18.5, 10.4], parallax: 0.45, tall: { look: [0.85, 6.4, 0], frame: [14.9, 22.6] } },
+  house: { look: [0.1, 3.2, 0], yaw: 0, pitch: 4.5, fov: 24, frame: [18.5, 10.4], parallax: 0.45, tall: { look: [0.95, 6.4, 0], frame: [17.4, 26.4] } },
   yard: { look: [-4.4, 2.05, 1.5], yaw: 0, pitch: 8, fov: 24, frame: [9.4, 5.3], parallax: 0.4, tall: { look: [-3.8, 3.0, 1.5], frame: [6.6, 10] } },
   room: { look: [2.05, 4.55, -0.8], yaw: 0, pitch: 5, fov: 24, frame: [8.7, 4.9], parallax: 0.4, tall: { look: [2.6, 4.9, -0.8], frame: [6.2, 9.4] } },
   bed: { look: [3.6, 4.38, -0.8], yaw: 0, pitch: 5, fov: 24, frame: [5.4, 3.04], parallax: 0.3, tall: { look: [3.5, 4.4, -0.8], frame: [3.8, 5.6] } },
