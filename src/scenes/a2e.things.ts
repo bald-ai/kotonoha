@@ -67,6 +67,8 @@ export class Lid {
     this.mesh = ctx.prop(g, { shadow: 'live' }); this.mesh.position.set(...AT.lid); this.n = ink.add('雨', { position: [...AT.lid], size: 0.94, style: 'paint', color: [0.94, 0.74, 0.34] }); ctx.onUpdate((dt) => { const t = (this.t += dt); this.vel += (-this.k * 60 - this.vel * 3.2) * dt; this.k += this.vel * dt; const a = this.k + 0.012 * Math.sin(t * 1.3), x = AT.lid[0], y = AT.lid[1], z = AT.lid[2], cx = x + Math.sin(a) * 0.8, cy = y + 0.8 - Math.cos(a) * 0.8; this.mesh.position.set(cx, cy, z); this.mesh.rotation.z = a; lay(this.ink, this.n, cx, cy - 0.01, z + 0.03, 0.94, a); });
   }
   clap(k = 1): void { this.vel += 1.5 * k; }
+  /** What is written on it now: 雨, or what 雨 becomes with the leaf she is touching. */ sign = '雨';
+  wear(c: string): void { if (c === this.sign) return; this.sign = c; this.ink.setChar(this.n, c); if (c !== '雨') this.clap(0.22); }
 }
 
 export class Drum {

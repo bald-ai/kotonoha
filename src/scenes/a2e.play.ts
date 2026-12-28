@@ -207,7 +207,14 @@ export class Play {
     g.ring({ id: 'pot', at: AT.hollow, fixed: ['雨'], layout: 'tb', drawn: false, r: 0.40, stand: this.cookAt as unknown as V2, foot: { at: AT.pot, r: 0.75 }, thing: 'pot with the lid', wants: () => { const n = need(); return n && g.has(n) ? [n] : null; }, when: () => this.hands && this.is('calm'), label: [AT.hollow[0] + 0.2, AT.hollow[1] + 2.0, AT.hollow[2]], clue: { get at(): V3 { return late() ? face : [AT.scroll[0], 1.7, AT.scroll[2]]; }, get name(): string { return late() ? 'sign on the big drum' : 'scroll beside the stove'; } },
       about: { verb: 'cook', needs: '云 · ヨ · 田 under 雨', kanji: 'whatever stands under 雨 becomes weather', funny: 'it snows on her, only on her; a drop as large as a cow for the frog; a flower comes out as petals' },
       makes: { 雲: make('雲'), 雪: make('雪'), 雫: make('雫'), 雷: make('雷') }, other: (sign: string) => this.taste(sign) });
+    ctx.on('leaf:near', (e) => { this.near = e.id; });
     g.leaf({ sign: 'ヨ', at: [AT.broom[0], 0.18, AT.broom[2]], size: 0.5, lean: 0.35, thing: 'broom without a handle', when: () => this.is('calm') });
+  }
+  /** The leaf under her pointer, or in her hand. */ private near: string | null = null;
+  /** While she touches a leaf that makes weather, the lid says which: 雨 and 田 in her fingers, and there stands 雷. */
+  private lidSays(): void {
+    const { g } = this, id = this.near ?? game.held(), w = id ? game.bag.glyph(id) : '', k = w ? COOK[w] : undefined, a = g.asked, on = !!k && this.hands && this.is('calm') && (!a || a.id === 'ring:pot'), c = on ? k! : '雨'; if (c === this.lid.sign) return;
+    this.lid.wear(c); if (on) fx?.gold([AT.lid[0], AT.lid[1], AT.lid[2] + 0.2], { n: 6, size: 0.8, quiet: true });
   }
   /** The two halves melt over the pot, large enough to be read. */
   private async melt(part: string, char: string): Promise<void> {
@@ -397,7 +404,7 @@ export class Play {
   // ═══════════════════════════════════════════════════════════════ every frame
   private update(dt: number): void {
     const t = (this.t += dt), G = this.glows, F = this.gl, D = this.drum.face, lit = this.roomLight, pick = this.g, V = this.valley; G.set(F[10], AT.dome[0], AT.dome[1] + 0.16, AT.dome[2] + 0.1, 0.62, (0.16 + 0.30 * this.dim) * V.glow * lit, V.v.night ? 0.62 : 1, V.v.night ? 0.72 : 0.84, V.v.night ? 1 : 0.56); if (this.half.云.visible !== !pick.has('云')) this.half.云.visible = !pick.has('云'); if (this.half.ヨ.visible !== !pick.has('ヨ')) this.half.ヨ.visible = !pick.has('ヨ');
-    this.raining(dt); this.two.update();
+    this.raining(dt); this.two.update(); this.lidSays();
     // the blanket trembles, the drum rumbles
     if (this.lump.visible) { const k = this.tremble; this.lump.rotation.z = Math.sin(t * 31) * 0.010 * k; this.lump.scale.x = 1 + Math.sin(t * 27) * 0.008 * k; } if (this.drum.heat > 0.05) { this.rung += dt; if (this.rung > 2.7) { this.rung = 0; this.drum.roll(1.2 * this.drum.heat); if (this.is('calm')) audio.sfx('drum', { gain: this.is('up') ? 0.28 : 0.14, pitch: -7 }); } }
     // the tail: from the cat to where its end lies, hangs from her hand, or sits in the wall
