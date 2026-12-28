@@ -2,7 +2,7 @@
  * Both voices of a kanji, for the eye: under the meaning on the large card, in the moment in which she learns it, and on its page in the notebook. (28 December, his wish: "both readings".)
  * What it says stands in src/lang/voices.ts. No puzzle asks for it. A word of several signs (火山) has one reading, its own.
  */
-import { isKanji, isKata, toHira, toRomaji, voicesOf, WORDS, type Voice, type VoiceWord, type Word } from '../lang';
+import { isKanji, isKata, kanji as signOf, toHira, toRomaji, voicesOf, WORDS, type Voice, type VoiceWord, type Word } from '../lang';
 import { str } from '../game/strings';
 import { curly, el, ja } from './dom';
 
@@ -43,13 +43,24 @@ function example(w: VoiceWord): HTMLElement {
 }
 /** Does its page say how it is read already? Then the word needs no line of its own (来ました still does). */
 export const saysItself = (kanji: string, romaji: string | undefined): boolean => { const l = voicesOf(oneSign(kanji)); return l.length > 0 && (!romaji || l.some((v) => v.romaji === romaji)); };
+/**
+ * May this word stand on the page of `sign`? Not when it is a word of the game that she has not found yet: 火山 is the answer of a riddle in I-3, and the page of 山 is there from I-1 on.
+ * And not when it shows another sign of the game that she does not know: 木曜日, "tree day", would tell her in I-1 what 日 is.
+ */
+export function mayShow(sign: string, w: VoiceWord, knows: (text: string) => boolean): boolean {
+  const others = [...w.word].filter((c) => c !== sign && isKanji(c)); if (!others.length) return true;
+  return others.every((c) => !signOf(c) || knows(c)) && (!WORDS.some((x) => x.kanji === w.word) || knows(w.word));
+}
+/** The words of a voice that she sees now: the sign itself, and at most two others. The page grows with her. */
+export const wordsNow = (sign: string, v: Voice, knows: (text: string) => boolean): readonly VoiceWord[] => { const may = v.words.filter((w) => mayShow(sign, w, knows)), itself = may.filter((w) => w.word === sign + v.tail); return [...itself, ...may.filter((w) => !itself.includes(w)).slice(0, 2)]; };
+
 /** For the notebook: "Alone: yama (kun'yomi, the Japanese word)" and what it says in company, each with a word or two. null = a word of several signs, or of none. */
-export function pageSays(kanji: string): HTMLElement | null {
-  const list = voicesOf(oneSign(kanji)); if (!list.length) return null;
+export function pageSays(kanji: string, knows: (text: string) => boolean): HTMLElement | null {
+  const sign = oneSign(kanji), list = voicesOf(sign); if (!list.length) return null;
   const box = el('div', 'nb-voices');
   for (const v of list) {
     box.append(el('p', 'nb-voice', el('span', 'vo-lead', str(`book.${v.where}`), ' ', sound(v.romaji)), ' ', written(v.kana, v.tail), ' ', el('span', 'vo-kind', `(${curly(str(v.kind === 'on' ? 'book.on' : 'book.kun'))})`)));
-    if (v.words.length) { const p = el('p', 'nb-says'); v.words.forEach((w, i) => { if (i) p.append(' · '); p.append(example(w)); }); box.append(p); }
+    const now = wordsNow(sign, v, knows); if (now.length) { const p = el('p', 'nb-says'); now.forEach((w, i) => { if (i) p.append(' · '); p.append(example(w)); }); box.append(p); }
   }
   return box;
 }
