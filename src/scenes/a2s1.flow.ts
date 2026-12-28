@@ -404,6 +404,8 @@ export class Flow {
 
   private async stuck(): Promise<void> {
     const { ctx, nagi, crank, boat } = this, over = (): boolean => this.state !== 3 || this.busy || ctx.gone; this.passed = 3; crank.rope.visible = true; crank.rope.slack = 0.8; this.busy = false; nagi.settle('row'); nagi.tempo = 1.6; audio.sfx('row'); void this.pull(3);
+    // From where she has hung the word she would be just outside the picture of the stone with the handle: she goes along (whoever closed the game in the great flood opened it without her)
+    if (!this.aboard && !this.her.walking && this.her.pos.x < -7.2) void this.her.walkTo([-6.5, 9.05], { face: [AT.crank[0], AT.crank[2]] });
     await ctx.wait(0.9); if (over()) return; crank.rope.slack = 0; audio.sfx('creak'); boat.bump(0.06, 0.03); nagi.tempo = 2.6; nagi.fury = 0.8; this.frame('crank', 1.8); await ctx.wait(0.8); if (over()) return; this.carve(['crank.up', 'crank.down'], 0.6); await ctx.wait(1.8); if (over()) return; nagi.tempo = 3; nagi.fury = 1; await ctx.wait(1.4); if (over()) return;
     crank.rope.slack = 0.5; nagi.settle('ride'); await nagi.play('oar'); if (over()) return; void nagi.play('kick'); await ctx.wait(0.42); audio.sfx('thud', { gain: 0.6 }); await ctx.wait(1.6); if (!over()) nagi.settle('ride');
   }
