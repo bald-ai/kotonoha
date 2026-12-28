@@ -375,7 +375,7 @@ export class Play {
   }
   private async takePlug(): Promise<void> { const { ctx, her } = this; if (!(await her.walkTo([this.rest[0] - 0.55, UP, this.rest[2]], { face: this.rest })) || this.step !== 'plug') return; void her.play('take'); await ctx.wait(0.75); this.carrying = true; audio.sfx('click'); this.g.mark('hand'); }
   /** She goes for the plug and brings it where it belongs, all in one. */
-  private async fetch(): Promise<void> { await this.takePlug(); if (!this.carrying || this.step !== 'plug') return; if (await this.her.walkTo([AT.socketHer[0], 0, AT.socketHer[1]], { face: AT.socket }) && this.carrying) await this.socket(); }
+  private async fetch(): Promise<void> { this.g.mark('hand'); /* whoever closes the game on the way has it in her hand afterwards */ await this.takePlug(); if (!this.carrying || this.step !== 'plug') return; if (await this.her.walkTo([AT.socketHer[0], 0, AT.socketHer[1]], { face: AT.socket }) && this.carrying) await this.socket(); }
   private async socket(): Promise<void> {
     const { ctx, g, her } = this; if (this.is('plug')) { audio.sfx('zap', { gain: 0.4 }); fx?.sparkle(this.sock, { n: 6, size: 0.4, quiet: true }); await ctx.wait(0.4); return; } if (!this.is('tail') || !this.carrying) { void her.play('peek'); audio.sfx('zap', { gain: 0.35, pitch: 7 }); await ctx.wait(0.5); if (this.is('tail')) { fx?.sparkle([this.plugAt.x, this.plugAt.y, this.plugAt.z + 0.1], { n: 10, size: 0.5 }); audio.sfx('sparkle', { gain: 0.5 }); } void g.tell('d5.socket'); await ctx.wait(0.8); return; }
     this.busy = true; this.hands = false; await ctx.cutscene(async () => {

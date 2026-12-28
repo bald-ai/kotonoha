@@ -34,6 +34,7 @@ use hookthing
 give  cat
 until tail
 use fetch                     # she points at the post: she fetches the plug and brings it there
+? use post                    # (closed on her way: then she stands there with the plug in her hand)
 until plug
 use two:2                     # the same rule, small, before the big one
 use roof:1                    # every drop rolls off
