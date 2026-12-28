@@ -54,6 +54,8 @@ class Wheel {
     if (this.k === this.drawn) return false; this.drawn = this.k; this.draw(); return true;
   }
   /** Draw it again, whether it has moved or not. */ stale(): void { this.drawn = NaN; }
+  /** A short pull is one word, however fast the hand was. */
+  one(from: number, way: number): void { this.held = false; this.v = 0; this.to = Math.round(from) + way; }
   /** Lets go with this speed, in faces per second. */
   let(speed: number, from: number): void {
     const way = this.k - from, start = Math.round(from); this.held = false; this.v = clamp(speed, -14, 14); this.to = Math.round(this.k + clamp(speed, -14, 14) * 0.16);
@@ -80,7 +82,7 @@ const put = new Float32Array(8);
 const at = { x: T.at[0], y: T.at[1], z: T.at[2], k: 1 };
 
 type Hit = 'stem' | 'tail' | 'who';
-const RADII = [['stem', 0.62], ['tail', 0.62], ['who', 0.62], ['bell', 0.2], ['crank', 0.48], ['flag', 0.42]] as const;
+const RADII = [['stem', 0.62], ['tail', 0.62], ['who', 0.62], ['bell', 0.2], ['crank', 0.64], ['flag', 0.42]] as const;
 export class Till {
   readonly signs: InkGlyphs; readonly stem: Wheel; readonly tail: Wheel; readonly who: Wheel;
   private body!: Mesh; private crank!: Mesh; private bell!: Mesh; private plate!: Mesh; private wing!: Mesh; private readonly flagSigns: InkGlyphs;
@@ -121,7 +123,7 @@ export class Till {
     this.body = ctx.prop(g);
     for (const w of [this.stem, this.tail]) w.mesh = this.drum(w.w, w.x);
     this.who.mesh = this.drum(this.who.w, this.who.x); { const b = new Geo(6); b.paint({ kind: 'metal', color: brass, word: C.till, line: 'use' }); for (const s of [-1, 1]) b.box(0.10, 0.98, 0.86, { bevel: 0.04 }).move(s * 1.12, 0.34, -0.02); b.box(2.30, 0.07, 0.42, { bevel: 0.02 }).move(0, T.cy + 0.44, -0.16); b.box(2.40, 0.24, 0.98, { bevel: 0.03, kind: 'wood', color: dark }).move(0, 0.10, -0.05); this.wing = ctx.prop(b, { shadow: false }); }
-    const c = new Geo(7); c.paint({ kind: 'metal', color: brass, word: C.till, line: 'use' }); c.cyl(0.10, 0.10, 0.22, { sides: 12 }).rotZ(-Math.PI / 2).move(0, 0, 0); c.beam([0.2, 0, 0], [0.2, 0.52, 0], 0.08); c.rod([0.2, 0.5, 0], [0.46, 0.5, 0], 0.035); c.sphere(0.095, { kind: 'wood', color: '#b5452a' }).move(0.46, 0.5, 0);
+    const c = new Geo(7); c.paint({ kind: 'metal', color: brass, word: C.till, line: 'use' }); c.cyl(0.10, 0.10, 0.22, { sides: 12 }).rotZ(-Math.PI / 2).move(0, 0, 0); c.beam([0.2, 0, 0], [0.2, 0.52, 0], 0.08); c.rod([0.2, 0.5, 0], [0.46, 0.5, 0], 0.035); c.sphere(0.135, { kind: 'wood', color: '#b5452a' }).move(0.46, 0.5, 0);
     this.crank = ctx.prop(c, { shadow: false }); this.crank.rotation.x = -0.5; // (no shadows here: whatever turns would have the whole shadow map drawn again in every frame)
     const b = new Geo(8); b.paint({ kind: 'metal', color: '#e7bd58', word: C.till }); b.lathe([[0.0, 0.17], [0.09, 0.155], [0.14, 0.10], [0.17, 0.02], [0.175, 0]], { sides: 18 }); b.sphere(0.03).move(0, 0.18, 0); this.bell = ctx.prop(b, { shadow: false });
     const p = new Geo(9); p.paint({ kind: 'paper', color: '#fbf4e2', line: 'bold' }); p.box(1, 0.70, 0.03).move(0, -0.31, 0); this.plate = ctx.prop(p, { shadow: false, material: this.bright }); this.plate.visible = false;
@@ -184,7 +186,7 @@ export class Till {
     const d = this.drag; if (!d) return; const n = this.ctx.app.input, w = this.wheel(d.on), s = this.spots[d.on], px = this.ctx.cam.pixelsPerMetre(s.x, s.y, s.z) * T.r * at.k * T.step;
     if (n.down) { const y = n.y; if (Math.abs(y - d.y) > 7) d.moved = true; if (d.moved) { w.held = true; w.k = d.k + (y - d.y) / px; if (dt > 0) d.speed += ((y - d.last) / px / dt - d.speed) * Math.min(1, dt * 18); } d.last = y; return; }
     this.drag = null; const before = w.now;
-    if (d.moved) w.let(d.speed, d.k); else { const p = this.mid; this.ctx.cam.project(s.x, s.y, s.z, p); w.step(d.y > p.y + px * 0.55 ? -1 : 1); }
+    const pull = this.ctx.app.input.y - d.y; if (d.moved && Math.abs(pull) < 80) w.one(d.k, Math.sign(pull)); else if (d.moved) w.let(d.speed, d.k); else { const p = this.mid; this.ctx.cam.project(s.x, s.y, s.z, p); w.step(d.y > p.y + px * 0.55 ? -1 : 1); }
     d.done(); this.after(d.on, before);
   }
   /** What one reads when one points at a wheel: how it sounds; and what a verb means as soon as she has seen it happen. Then it has its small picture on the wheel, too. */

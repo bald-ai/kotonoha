@@ -16,6 +16,8 @@ d4.again | It has to be shut first, so that somebody can open it.
 d4.slip | She fell for the length of one word. The clouds gave her back.
 d4.fall | It says that they do not fall. So they don’t.
 d4.boil | It does not boil while somebody is looking. It is like that everywhere.
+d4.pot | It does not have to boil alone. Now each of them waits for the other to begin.
+d4.k.pot | It is quite young. It whistles a little too high.
 d4.hot | It has been ready for an hour. Nobody had asked.
 d4.inside | It is in there, behind the shutters. One can only hear it.
 d4.out | You did not even get tired.
