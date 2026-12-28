@@ -450,7 +450,7 @@ private async foxWedding(): Promise<void> { if (this.c.t.playing) return; this.g
   // ───────────────────────────────────────────────────────────────── K4: night
   private async somebody(): Promise<void> {
     const { t } = this.c, { ctx, g } = this; t.rail.pair = null; t.rail.only(g.is('moon') ? ['neko', 'sakana', 'tsuki'] : []); t.rail.open = !t.playing;
-    await this.hours(); this.hands = true; g.mark('open4'); g.progress(); await ctx.until(() => g.is('eaten') && !t.playing); this.step = 5;
+    await this.hours(); this.hands = true; g.mark('open4'); g.progress(); this.last ||= 'neko,o,sakana,ga,taberu'; this.plays(); /* (the page was closed while they were playing something else: then that is played now) */ await ctx.until(() => g.is('eaten') && !t.playing); this.step = 5;
   }
   /** Both ends are sad. He has three more pictures, and one of them is the night. He looks for them while everybody is still laughing. */
   private hours(): Promise<void> { return (this.found ??= this.finds()); }
@@ -567,12 +567,12 @@ private async foxWedding(): Promise<void> { if (this.c.t.playing) return; this.g
   private async lastCard(): Promise<void> {
     const { ctx, g } = this, { t, kachi } = this.c, row = ['neko', 'o', 'sakana', 'ga', 'taberu'], fresh = !g.is('last'); this.hands = false; t.rail.pair = null;
     if (!g.is('love')) t.show.loves = false; const saved = this.savedRow(); if (saved?.includes('to')) g.mark('to');
-    await t.curtain(0, 0.3); t.board.hooks(false); t.show.cancel(); t.show.reset(); t.show.tags.hidden = false; const now = fresh || !saved || saved.length < 5 || saved.includes('tsuki') || saved.includes('sora') ? row : saved; t.rail.set(now, g.is('to') ? ['to', 'ga', 'o'].filter((x) => !now.includes(x)) : [], { locked: row }); this.last = now.join(); g.mark('last'); g.mark('row', now.join(',')); t.preview(true); void t.curtain(1, 0.4);
+    await t.curtain(0, 0.3); t.board.hooks(false); t.show.cancel(); t.show.reset(); t.show.tags.hidden = false; const now = fresh || !saved || saved.length < 5 || saved.includes('tsuki') || saved.includes('sora') ? row : saved; t.rail.set(now, g.is('to') ? ['to', 'ga', 'o'].filter((x) => !now.includes(x)) : [], { locked: row }); this.last = now.includes('to') ? '' : now.join(); g.mark('last'); g.mark('row', now.join(',')); t.preview(true); void t.curtain(1, 0.4);
     // The left door: he has written down why it always ends the same way, and one sign is missing
     this.frame(!g.is('love')); void t.grow('script', 0.9); void kachi.play('clack'); void this.say('ka.owari'); if (!game.bag.has('好')) g.take('好', [AT.kachi[0], 1.4, AT.kachi[2]]); if (g.is('love')) ctx.after(0.2, () => { this.rest(1.8); }); /* else the picture stays wide and still while she aims, and comes closer as the answer (love) */ await ctx.wait(fresh ? 1.2 : 0.7); this.hands = true; t.rail.open = false; g.mark('open6'); g.progress();
     if (!g.is('love')) { await ctx.until(() => g.is('love') && !this.loving); game.hold(null); }
     if (!g.is('to')) await this.paint();
-    t.rail.open = !t.playing; t.rail.only(['to', 'ga', 'o']); g.progress(); await ctx.until(() => g.is('together') && !t.playing); this.step = 7;
+    t.rail.open = !t.playing; t.rail.only(['to', 'ga', 'o']); g.progress(); this.plays(); await ctx.until(() => g.is('together') && !t.playing); this.step = 7;
   }
   private loving = false;
   /** She may write it. True while the drawer かく waits for her. */
