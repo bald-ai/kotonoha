@@ -232,9 +232,14 @@ class Prologue {
     ctx.mood.set(DIM);
     this.since = this.touched = ctx.time; this.turns = 0; this.folded = false; this.want = 'page'; this.aim();
     this.enough = false;
-    // One click: upside down. One more: she puts it away. (Every click does something at once. Whoever only looks is not kept here, either.)
+    // The page cannot keep still, either: whoever waits sees it begin to turn, and fall back.
+    let rest = 1.6; const nod = ctx.every(0.1, () => {
+      if (this.want !== 'page' || this.turns || this.up || (rest -= 0.1) > 0) return; rest = 3.6; audio.sfx('page', { pitch: 3, gain: 0.35 });
+      void ctx.tween(0.95, (k) => { if (this.turns || this.up || this.want !== 'page') return; const a = 0.17 * Math.sin(Math.min(1, k * 1.35) * Math.PI) * (1 - 0.35 * k) - 0.03 * Math.sin(Math.max(0, k - 0.74) / 0.26 * Math.PI); h.page.r = a; for (const [p, e] of [[h.left, -1], [h.right, 1]] as const) { p.y = GRIP[1] + e * GRIP[0] * a; p.r = a; } }, ease.linear);
+    });
+    // One click: upside down. It does not help, and she puts it away; a second click, and she does that at once. (Whoever only looks is not kept here, either.)
     await ctx.until(() => { const t = ctx.time - this.since; return this.up === 0 && (this.enough || (this.turns > 0 && ctx.time - this.touched > 2.9) || t > 15); });
-    this.want = ''; this.now = 'back';
+    nod(); this.want = ''; this.now = 'back';
     const lock2 = ctx.app.input.lock('page');
     audio.sfx('page', { pitch: -2 });
     // She lowers it. The lens goes up and over her again; as soon as it is far enough the page is the small one in her mittens.
@@ -247,13 +252,13 @@ class Prologue {
   /** She turns it round, to be sure. */
   private async turn(): Promise<void> {
     if (this.up) return; this.up = 1; this.turns++; this.touched = this.ctx.time;
-    const h = this.hold.at, from = h.page.r, to = from + Math.PI, y0 = h.left.y, y1 = this.turns % 2 ? 0.012 : GRIP[1]; audio.sfx('page', { pitch: 1 });
+    const h = this.hold.at, from = h.page.r, to = Math.PI * this.turns, y0 = h.left.y, yr = h.right.y, y1 = this.turns % 2 ? 0.012 : GRIP[1]; audio.sfx('page', { pitch: 1 });
     if (this.turns === 1) void this.ctx.wait(0.7).then(() => { if (this.turns === 1 && this.want === 'page') void this.g.tell('pro.5', { hold: 2.6 }); }); else game.ui.hush();      // the right way up again: the line about upside down goes at once
     // Round it goes with a little too much swing; the hands let go, wait for it, take it again.
     await this.ctx.tween(1.05, (k) => {
       const t = clamp(k / 0.72, 0, 1), a = t * t * (3 - 2 * t), s = Math.sin(clamp(k / 0.80, 0, 1) * Math.PI), over = k > 0.72 ? 0.055 * Math.sin(((k - 0.72) / 0.28) * Math.PI) : 0;
       h.page.r = lerp(from, to, a) + over; h.page.y = 0.006 * s;
-      for (const [p, g] of [[h.left, -1], [h.right, 1]] as const) { p.x = g * (GRIP[0] + 0.052 * s); p.y = (g < 0 ? lerp(y0, y1, a) : GRIP[1]) + g * 0.034 * Math.sin(clamp(k / 0.8, 0, 1) * Math.PI * 2) * s; p.r = -g * 0.32 * s + over; p.tilt = 0.85 * s; }
+      for (const [p, g] of [[h.left, -1], [h.right, 1]] as const) { p.x = g * (GRIP[0] + 0.052 * s); p.y = (g < 0 ? lerp(y0, y1, a) : lerp(yr, GRIP[1], a)) + g * 0.034 * Math.sin(clamp(k / 0.8, 0, 1) * Math.PI * 2) * s; p.r = -g * 0.32 * s + over; p.tilt = 0.85 * s; }
     }, ease.linear);
     h.page.r = to % (Math.PI * 2); this.aim(); this.up = 0; this.touched = this.ctx.time;
   }
