@@ -397,9 +397,9 @@ export class Evening {
     for (const [i, e] of who.entries()) { e.lookAt(her); void r.flood(ch[i], at(e), { seconds: 0.7, reach: 2.4 }); e.settle('hello'); audio.sfx('say', { who: voice[i], pitch: 5 }); await ctx.wait(0.55); }
     if (!her.walking) void her.play('wave'); for (let k = 0; k < 2; k++) { audio.sfx('say', { who: voice[k], pitch: 3 + k * 2 }); await ctx.wait(0.4); }
     // ... and hears that he is not the only one
-    for (const e of who) { e.lookAt(null); void e.play('notice'); e.settle('away'); } audio.sfx('ear'); await ctx.wait(1.4); void g.tell('s43.know');
+    for (const e of who) { e.lookAt(null); void e.play('notice'); e.settle('away'); } audio.sfx('ear'); await ctx.wait(1.4);
     for (const [i, e] of who.entries()) void r.drain(ch[i], at(e), { seconds: 1.4, reach: 2.6 }); audio.sfx('hush', { gain: 0.5 }); await ctx.wait(0.6);
-    for (const e of who) e.settle('cold'); g.mark('met'); void this.cam('ring', 1.6); this.mutter(); this.teach_();
+    for (const e of who) e.settle('cold'); g.mark('met'); void this.cam('ring', 1.6); ctx.after(0.9, () => { void g.tell('s43.know'); }); /* (first the new line in the strip: it is longer, and lay on the paper) */ this.mutter(); this.teach_();
   }
   /** One word can be written in three ways: the rule of the first deed up here, shown once. */
   private teach_(): void { if (this.part === 1) this.g.show('three', { to: 'piece:fire', until: () => this.part > 1 || this.lit().length > 0 || !!this.held, after: 1.2 }); }
