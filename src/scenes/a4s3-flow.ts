@@ -170,7 +170,7 @@ export class Evening {
     const { ctx, f } = this, P = f.pieces;
     for (const p of P.list) {
       const rackish = (): boolean => p.where.startsWith('rack'), me = p.id.startsWith('me') || p.id.startsWith('toy');
-      ctx.interact({ id: `piece:${p.id}`, at: p, lift: 0.2, r: 0.31, near: me ? 1.3 : 0.95, priority: 0.35, sign: p.glyph, when: () => this.free && p.show > 0.5 && (p.where === 'home' || rackish() || ((p.where === 'a' || p.where === 'b') && !this.sliding)) && !this.fixed(p) && !(this.held && rackish() && this.held.stuff !== p.stuff), use: () => this.take(p) });
+      ctx.interact({ id: `piece:${p.id}`, at: p, lift: 0.2, r: 0.31, near: me ? 1.3 : 0.95, priority: 0.35, sign: p.glyph, when: () => this.free && this.part > 0 && p.show > 0.5 && (p.where === 'home' || rackish() || ((p.where === 'a' || p.where === 'b') && !this.sliding)) && !this.fixed(p) && !(this.held && rackish() && this.held.stuff !== p.stuff), use: () => this.take(p) });
     }
     // what she holds can be put down again: a click on it, or on the place where it stood (or beside it), and it stands there. Dragged out of her hands it goes where it is let go
     ctx.interact({ id: 'piece:held', at: this.inHand, lift: 0.2, r: 0.31, remote: true, pointer: true, quiet: true, when: () => this.free && !!this.held && ctx.time - this.took > 0.7, use: async () => { const n = ctx.app.input, x = n.x, y = n.y; await ctx.until(() => !n.down); if (Math.hypot(n.x - x, n.y - y) <= 40) await this.putBack(); } });
@@ -184,7 +184,7 @@ export class Evening {
       const t = f.tins[who], c = TIN[who]; ctx.interact({ id: `tin:${who}`, at: [t.at[0], t.at[1] + c.h * 0.6, t.at[2]], r: c.w * 0.55, stand: STAND[who], priority: 0.25, sign: who === 'nagi' ? 'あ' : 'リークリスマス', when: () => this.free && this.part === 2 && t.open === 0, use: () => this.tin(who) });
     }
     const tap = (): boolean => this.carrying || this.beside() || (this.held?.stuff === 'stone' && this.part > 2 && this.part < 5);
-    for (const [who, e] of f.three.list) ctx.interact({ id: `elder:${who}`, at: e, lift: who === 'koishi' ? 0.35 : 0.95, r: who === 'koishi' ? 0.36 : 0.5, near: who === 'koishi' ? 2.1 : 1.6, get stand() { return who !== 'beru' ? undefined : tap() ? STAND.hammer : STAND.beru; } /* (behind the stand only when he has something to tap) */, priority: who === 'beru' ? 0.1 : 0, when: () => this.free && this.part > 0 && this.part < 6, use: () => (who === 'beru' && tap() ? (this.carrying || this.beside() ? this.hammer() : this.toy('hammer')) : this.poke(who, e)) });
+    for (const [who, e] of f.three.list) ctx.interact({ id: `elder:${who}`, at: e, lift: who === 'koishi' ? 0.35 : 0.95, r: who === 'koishi' ? 0.36 : 0.5, near: who === 'koishi' ? 2.1 : 1.6, get stand() { return who !== 'beru' ? undefined : tap() ? STAND.hammer : STAND.beru; } /* (behind the stand only when he has something to tap) */, priority: who === 'beru' ? 0.1 : 0, when: () => this.free && this.part < 6, use: () => (this.part === 0 ? this.hello() : who === 'beru' && tap() ? (this.carrying || this.beside() ? this.hammer() : this.toy('hammer')) : this.poke(who, e)) });
     for (const k of ['a', 'b'] as const) { const h = hollow(k); ctx.interact({ id: `hollow:${k}`, at: [h.at[0], h.at[1] + 0.15, h.at[2]], r: 0.42, stand: STAND.a, priority: 0.2, when: () => this.free && this.part === 3 && !this.at(k) && (this.held?.id === 'chop' || this.held?.id === 'bridge'), use: () => this.bed(k) }); }
     ctx.interact({ id: 'plank', at: f.plank, lift: 0.1, r: 0.75, stand: STAND.a, priority: 0.1, sign: 'はし', when: () => this.free && this.part === 3 && f.plank.visible, use: () => this.lay() });
     ctx.interact({ id: 'kettle', at: [KETTLE[0], KETTLE[1] - 0.40, KETTLE[2]], r: 0.42, stand: STAND.kettle, priority: 0.4, when: () => this.free && this.part === 4 && this.sung && !this.is('cups') && !this.is('tea'), use: () => this.tea() });
@@ -263,6 +263,9 @@ export class Evening {
   }
 
   // ─────────────────────────────────────────────────────────── somebody clicks a stubborn old person
+
+  /** The first line in the strip says: say hello. So whoever she clicks, she goes there and waves (and they have noticed her on the way). */
+  private async hello(): Promise<void> { await this.her.play('wave'); }
 
   private pokes = 0;
   private async poke(who: Who, e: Elder): Promise<void> {
@@ -751,11 +754,11 @@ export class Evening {
     });
     this.meanwhile(async () => { await ctx.wait(1.3); await this.evening(); });
   }
-  /** They all start at once: a hundred years of small talk in five seconds. */
+  /** They all start at once: a hundred years of small talk in four seconds. */
   private async talk(): Promise<void> {
     const { ctx, f, say } = this, t = f.three; t.all((e) => e.settle('talk' as never));
     const N = ['かに！', 'さむい！', 'はなび！', 'おおきい！', 'ねこ！', 'あめ！'], B = ['ゼロ！', 'ワン！', 'トイレ！', 'ハイ！', 'ケーキ！', 'コーヒー！'], K = ['山', '大', '火', '川', '木', '人'];
-    for (let i = 0; i < 6; i++) { void say.nagi.say({ text: N[i] }, { now: true, hold: 0.8 }); ctx.after(0.32, () => { void say.beru.say({ text: B[i] }, { now: true, hold: 0.8 }); }); void this.cuts.say(K[i]); audio.sfx('laugh', { gain: 0.3, pitch: i - 2 }); void [t.nagi, t.beru, t.koishi][i % 3].play((['laugh', 'clap', 'joy'] as const)[i % 3] as never); await ctx.wait(0.88); }
+    for (let i = 0; i < 6; i++) { void say.nagi.say({ text: N[i] }, { now: true, hold: 0.7 }); ctx.after(0.28, () => { void say.beru.say({ text: B[i] }, { now: true, hold: 0.7 }); }); void this.cuts.say(K[i]); audio.sfx('laugh', { gain: 0.3, pitch: i - 2 }); void [t.nagi, t.beru, t.koishi][i % 3].play((['laugh', 'clap', 'joy'] as const)[i % 3] as never); await ctx.wait(0.68); }
     t.all((e) => e.settle('sit'));
   }
   /** Nobody looks at the time: while they talk the day goes, the lanterns come, and the first thing she writes down leans against the bench. She walks about among all that. */
@@ -771,12 +774,12 @@ export class Evening {
   /** Everyone knows what it is called. Two of them can write it, both at the same moment. The third one lifts his arm, looks at his feet, and puts down everything he has. */
   private async nameless(): Promise<void> {
     const { ctx, f, g } = this, t = f.three, P = f.pieces, fox = g.fox; if (this.held) { P.held = null; this.her.settle('stand'); } for (const id of ['toy', 'toy1', 'toy2']) if (P.get(id).show > 0) void P.grow(P.get(id), 0, 0.4); this.slots.clear(); if (fox.mode !== 'stay') void fox.sit([LAST.fox[0], LAST.fox[2]], { pose: 'lie' });
-    if (!this.her.walking) { this.stay = ctx.time + 2.9; void this.cam('tag', 1.3); } await ctx.wait(0.9); f.board.visible = false; /* somebody has taken the paper down, nobody has seen who: from now on the fox stands there, and it is made of writing itself */ void g.tell('s43.tag'); await ctx.wait(1.4);
+    if (!this.her.walking) { this.stay = ctx.time + 2.9; void this.cam('tag', 1.3); } await ctx.wait(0.6); f.board.visible = false; /* somebody has taken the paper down, nobody has seen who: from now on the fox stands there, and it is made of writing itself */ void g.tell('s43.tag'); await ctx.wait(1.0);
     const bring = async (ids: readonly string[], kind: Kind, from: V3): Promise<void> => { for (const [i, id] of ids.entries()) { const p = P.get(id); p.set({ at: from, size: 0.5 }); p.show = 1; p.where = 'busy'; void P.fly(p, fitting(kind, i, 3), 0.7, 0.8).then(() => { p.where = `rack:${kind}${i}`; p.size = 1; p.dirty = true; audio.sfx(kind === 'slat' ? 'clap' : 'ornament', { pitch: -4, gain: 0.5 }); }); await ctx.wait(0.22); } await ctx.wait(0.6); };
     void t.nagi.play('yours'); audio.cue('tegami'); void this.say.nagi.say({ text: 'てがみ。', romaji: 'Tegami.' }, { hold: 1.8 }); const a = bring(['te', 'ga', 'mi3'], 'slat', [t.nagi.pos.x + 0.1, 1.2, t.nagi.pos.z + 0.3]); await ctx.wait(0.7);
     void t.beru.play('yours'); void this.say.beru.say({ text: 'テガミ。', romaji: 'Tegami.' }, { hold: 1.8 }); ctx.after(1.1, () => { void ctx.reveal.flood(CHAN.lit, [RACK.at[0], 1.3, RACK.at[2]], { seconds: 0.6, reach: 3 }); }); await Promise.all([a, bring(['te2', 'ga2', 'mi4'], 'lamp', [t.beru.pos.x, 1.4, t.beru.pos.z + 0.3])]);
     // both look at him. He lifts his arm, stops, looks at his feet
-    t.nagi.lookAt(t.koishi); t.beru.lookAt(t.koishi); t.koishi.lookAt(null); void t.koishi.play('almost'); await ctx.wait(1.5); ctx.after(1.6, () => { t.nagi.lookAt(null); t.beru.lookAt(null); });
+    t.nagi.lookAt(t.koishi); t.beru.lookAt(t.koishi); t.koishi.lookAt(null); void t.koishi.play('almost'); await ctx.wait(1.2); ctx.after(1.6, () => { t.nagi.lookAt(null); t.beru.lookAt(null); });
     for (const id of ['dog', 'paper', 'flower', 'water2', 'hand', 'heart', 'fire2']) { const p = P.get(id); p.set({ at: [t.koishi.pos.x, 0.6, t.koishi.pos.z + 0.2], size: 0.3 }); p.show = 1; p.where = 'busy'; void P.fly(p, p.home, 0.6, 0.7).then(() => { p.where = 'home'; audio.sfx('stamp', { gain: 0.4, pitch: -2 }); }); await ctx.wait(0.13); } this.ready = true;
   }
   /** The seven stones lie there: the last question can be asked. */
