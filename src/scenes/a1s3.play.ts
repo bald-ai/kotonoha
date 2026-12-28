@@ -239,6 +239,8 @@ export class Play {
       await b.play('wipe'); audio.sfx('pole'); await b.play('salute');
     });
     const shine = (what: 'sun' | 'moon') => v.sprouts.flower(what, [C[0], 0.1, C[2] + 0.05], what === 'sun' ? 2.2 : 3.2, () => { audio.sfx(what === 'sun' ? 'chime' : 'bell', { gain: 0.5 }); });
+    // (his ring of stones is empty: here her leaf makes the thing, and that is new. The finger shows the place, and never which leaf)
+    void ctx.until(() => is.rest || (is.woke && !this.show)).then(() => { if (!is.rest) g.show('ring', { to: 'ring:guard', how: 'press', after: 3.5, until: () => is.rest || g.rings[0].slots[0].current() !== null }); });
     g.ring({
       id: 'guard', at: [AT.ringG[0], 0.95, AT.ringG[2] + 0.1], foot: { at: [AT.ringG[0], 0.12, AT.ringG[2] + 0.2], r: 0.95 }, drawn: false, r: 0.46, stand: [5.35, 4.35], thing: 'empty ring of stones', clue: { at: [...p3(v.place.bench.faces.back)], name: 'bench' },
       when: () => !is.rest && !this.show, wants: ['木'],
