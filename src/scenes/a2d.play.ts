@@ -385,8 +385,8 @@ export class Play {
     const { ctx, g, him } = this, list = this.hidden(); await ctx.cutscene(async () => {
       audio.scene(null, { fade: 0.4 }); audio.loop('insects', 0, 0.3); g.confirm('みつけた', 'board', { at: [AT.chest[0], 3.0, AT.chest[2]] }); this.plates.shake(this.rows.board, 0.6); g.mark('found'); void this.her.play('surprise'); await ctx.wait(0.7); void ctx.cam.play('main', 1.3);
       // one. Then nothing. Then all of them
-      for (const [i, h] of list.entries()) { const seat = i < 10 ? i : i + 1; h.gone(); this.pon([h.at[0], 0.7, h.at[2]], 1.0, [0, 3, 5, 7, 10][i % 5] - 6 + 12 * Math.floor(i / 10)); this.appear(seat, h.at, h.size); await ctx.wait(i === 0 ? 0.8 : i === 1 ? 0.5 : i < 6 ? 0.28 : 0.11); if (i === 2) void him.play('surprise'); }
-      void this.says.all.say('d2.us', { now: true, hold: 1.4 }); await ctx.wait(0.6);
+      for (const [i, h] of list.entries()) { const seat = i < 10 ? i : i + 1; h.gone(); this.pon([h.at[0], 0.7, h.at[2]], 1.0, [0, 3, 5, 7, 10][i % 5] - 6 + 12 * Math.floor(i / 10)); this.appear(seat, h.at, h.size); await ctx.wait(i === 0 ? 0.7 : i === 1 ? 0.45 : i < 6 ? 0.25 : 0.1); if (i === 2) void him.play('surprise'); }
+      void this.says.all.say('d2.us', { now: true, hold: 1.4 }); await ctx.wait(0.4);
     }, { skip: true });
     void this.celebrate(list.length);
   }
