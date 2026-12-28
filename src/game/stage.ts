@@ -719,7 +719,9 @@ export class Stage {
   current(): Puzzle | null { for (const p of this.puzzles) if (p.open()) return p; return null; }
   /** She has clicked the ribbon: the picture shows her what it is about, when it does not already, and the thing answers. */
   seek(how = false): void {
-    if (this.how?.id === 'nud.stuck' && how) { this.askHelp(); return; } const c = this.ctx, l = this.looking, at = this.how?.at ?? this.goalAt ?? this.current()?.look()?.at; if (c.app.input.locked) return; if (l) { l.tag?.flutter?.(); return; } if (!at) return; const p = whereTo(at, new Vector3());
+    if (this.how?.id === 'nud.stuck' && how) { this.askHelp(); return; } const c = this.ctx, l = this.looking, at = this.how?.at ?? this.goalAt ?? this.current()?.look()?.at; if (c.app.input.locked) return; if (l) { l.tag?.flutter?.(); return; }
+    if (!at) { c.app.lens.wide(7); const she = c.player as unknown as { walking: boolean; act?: string | null; play?(x: string): Promise<boolean> }; if (!she.walking && !she.act) void she.play?.('look'); return; } // (a way to go and nothing to solve: the picture opens, and she looks round)
+    const p = whereTo(at, new Vector3());
     void this.glance([at]).then(() => { if (c.gone) return; whereTo(at, p); const k = Math.max(0.5, 46 / c.cam.pixelsPerMetre(p.x, p.y, p.z)); c.app.ripple(p.x, p.y, p.z, k); fx?.sparkle(v3(p), { size: k * 1.3, quiet: true }); c.after(0.35, () => c.app.ripple(p.x, p.y, p.z, k * 1.25)); for (const t of this.targets) if (t.active() && !t.current() && t.pos.distanceTo(p) < 0.7) t.flutter?.(); });
   }
   askHelp(): void { if (this.ctx.app.input.locked) return; this.asks++; store.set('fox.asked'); learnRule('fox', true); void this.help(this.ladder.ask(), true); }
