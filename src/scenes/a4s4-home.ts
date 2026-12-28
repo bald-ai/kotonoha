@@ -169,7 +169,7 @@ class Home {
     if (this.lampPicked !== i) { this.lampPicked = i; this.p.far.lamp(this.lampOf(i, this.places().length), 1.9); this.lampName(i); audio.sfx('light', { gain: 0.5 }); this.ctx.after(4, () => { if (this.lampPicked === i) { this.lampPicked = -1; if (this.hover?.id !== `lamp:${this.places()[i]?.id}`) { this.p.far.lamp(this.lampOf(i, this.places().length), 1); this.write_(null); } } }); return; }
     this.busy++; this.write_(null); audio.sfx('light'); await game.visit(this.places()[i].id);
   }
-  private steams(on: boolean): void { this.write_(on ? placeDef(MORNING() ?? '')?.sign ?? '茶' : null, on ? str('cover.breakfast') : ''); }
+  private steams(on: boolean): void { this.write_(on ? placeDef(MORNING() ?? '')?.sign ?? '茶' : null, on && hasStr('cover.breakfast') ? str('cover.breakfast' as StrId) : ''); }
   /** The first touch says what it is, the second one goes there. */
   private async breakfast(): Promise<void> {
     const id = MORNING(); if (!id) return; if (this.ctx.time - this.asked > 5) { this.asked = this.ctx.time; const t = this.asked; this.p.morning!.near = true; this.steams(true); audio.sfx('light', { gain: 0.5 }); this.ctx.after(4.6, () => { if (this.asked !== t || this.hover?.id === 'morning') return; this.p.morning!.near = false; if (!this.busy) this.write_(null); }); return; }
