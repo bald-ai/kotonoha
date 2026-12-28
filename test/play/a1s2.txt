@@ -1,24 +1,25 @@
 # I-2, the shrine of sun and moon
 wait 11                    # the card of the act, when the place is opened directly
 take 日
-put 日 sky                 # the first sunrise, brushed; the round stone wakes up
+put 日 sky                 # the first sunrise: the leaf becomes the sun, the round one wakes up
 expect sun
 take 月                    # the cat has left its seat
-take 火                    # peeled off the sand
-put 月 sky                 # the first moonrise
+put 月 sky                 # the first moonrise; they never see each other
 expect moon
-take 水
-hang 水 step/fire          # wrong on purpose: the cat yawns, and the leaf comes home by itself
-hang 火 step/fire          # every leaf is answered at once, and what is right stays
-hang 日 step/round
-hang 火 step/cup
-hang 月 step/thin
+take 水                    # the stones in the air have written it on the sand
+put 日 sky                 # a leaf is never used up: day again
+take 火
+hang 水 step/fire          # wrong on purpose: the fire sulks, the leaf comes back
+hang 火 step/fire
+hang 日 step/cup           # wrong: it rises, not for long
 hang 水 step/cup
+hang 日 step/round
+hang 月 step/thin
 expect set:step
-until push.night           # she pushes the door alone
-put 日 sky                 # and he tries, too
-until push.day
-until apart                # the mirror was two all the time
+until push.day             # he pushes the door alone
+put 月 sky                 # and she tries, too
+until push.night
+until apart                # both places in the sky are open
 put 日 both/0
 put 月 both/1
 expect met

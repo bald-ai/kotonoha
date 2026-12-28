@@ -38,12 +38,16 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
-| a1s2 | `ring:sky`, `set:step` | goal.1-2.a | Put the leaf into the round mirror. | from the first moment until it is day or night for the first time |
-| a1s2 | `ring:sky`, `set:step` | goal.1-2.b | Wake the other stone, too. Find its leaf. | one of the two has been awake (`sun` or `moon`), the other one not yet |
-| a1s2 | `set:step` | goal.1-2.c | Put a leaf on each: stones, cup, fire. | both have been awake, until the four tags are right |
-| a1s2 | `door`, `ring:sky` | goal.1-2.d | The door needs two. Wake the other stone. | the tags are right (`named`), until the doors have been pushed from both sides |
-| a1s2 | `ring:both` | goal.1-2.e | Wake both stones at the same time. | two mirrors (`apart`), until 日 and 月 stand side by side |
-| a1s2 | - | goal.1-2.f | Go through the door. | both are awake (`met`), until she leaves |
+| a1s2 | `leaf:日`, `ring:sky` | goal.1-2.a | Put the leaf into the sky. | from the first moment until the sun is there (`sun`) |
+| a1s2 | `leaf:月` | goal.1-2.b | Now the moon. Find its leaf. | the sun is there, the leaf 月 lies where the cat was |
+| a1s2 | `ring:sky` | goal.1-2.b2 | Put the moon into the sky. | she has 月, until the moon is there (`moon`) |
+| a1s2 | `leaf:水`, `leaf:火` | goal.1-2.c | Take the big sign off the sand. | the stones in the air have written a word that she has not taken yet |
+| a1s2 | `ring:sky` | goal.1-2.c2 | Make it day again and look at the sand. | it is night, she has 水 and not yet 火 |
+| a1s2 | `ring:sky` | goal.1-2.c3 | Make it night again and look at the sand. | it is day, she has 火 and not yet 水 (another order) |
+| a1s2 | `set:step` | goal.1-2.d | Put a leaf on each: stones, cup, fire. | she has all four leaves, until all four hang where they belong (`named`) |
+| a1s2 | `ring:sky` | goal.1-2.e | The door needs two. Wake the other stone. | one of the two has pushed the door, until the other one has tried, too |
+| a1s2 | `ring:both` | goal.1-2.f | Wake both stones at the same time. | both places in the sky are open (`apart`), until 日 and 月 are in them |
+| a1s2 | - | goal.1-2.g | Go through the door. | both are awake (`met`), until she leaves |
 
 ## I-3 · The Guard Is Not Tired
 

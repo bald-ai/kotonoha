@@ -332,6 +332,7 @@ s11.bow | Old things wake up here. It is better to be polite.   # she bows, the 
 s11.big | It has one favourite word. It needs both arms for it.
 s11.rule | Everything here has lost its word. Find its leaf and put it where it belongs.   # on the ribbon, once, after the first flood: the whole game in one sentence
 s11.look | Every sign is a small picture. Find the thing it shows.   # on the ribbon, once, when the wood has become the sign and two things could take the leaf
+s12.neither | It is neither day nor night here.
 s12.arrive | Two stones live here. One of them is always asleep.
 s12.miss | They have never met.
 s12.meet | They have a lot to say. They do not say it.
@@ -436,12 +437,16 @@ goal.1-1.g | One leaf is left. It is stuck to your back.
 goal.1-1.h | Whose word is this? Put it there.
 goal.1-1.i | Cross the river to the red gate.
 # I-2
-goal.1-2.a | Put the leaf into the round mirror.
-goal.1-2.b | Wake the other stone, too. Find its leaf.
-goal.1-2.c | Put a leaf on each: stones, cup, fire.
-goal.1-2.d | The door needs two. Wake the other stone.
-goal.1-2.e | Wake both stones at the same time.
-goal.1-2.f | Go through the door.
+goal.1-2.a | Put the leaf into the sky.
+goal.1-2.b | Now the moon. Find its leaf.
+goal.1-2.b2 | Put the moon into the sky.
+goal.1-2.c | Take the big sign off the sand.
+goal.1-2.c2 | Make it day again and look at the sand.
+goal.1-2.c3 | Make it night again and look at the sand.
+goal.1-2.d | Put a leaf on each: stones, cup, fire.
+goal.1-2.e | The door needs two. Wake the other stone.
+goal.1-2.f | Wake both stones at the same time.
+goal.1-2.g | Go through the door.
 # I-3
 goal.1-3.a | Get past the stone guard.
 goal.1-3.b | Give the smoking hill its word.

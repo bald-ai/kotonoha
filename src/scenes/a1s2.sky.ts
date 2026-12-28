@@ -21,7 +21,7 @@ import type { V3 } from '../kit/geo';
 export type SkyKind = 'none' | 'day' | 'night' | 'both' | 'fire' | 'sea' | 'stars';
 const N: Record<SkyKind, number> = { none: 0, day: 1, night: 2, both: 3, fire: 4, sea: 5, stars: 6 };
 /** Where sun and moon stand when they have risen, and where they wait. */
-export const SUN = { x: 0.43, y: 0.855, low: 0.44 } as const, MOON = { x: 1.37, y: 0.85, low: 0.42 } as const;
+export const SUN = { x: 0.455, y: 0.79, low: 0.40 } as const, MOON = { x: 1.325, y: 0.79, low: 0.40 } as const;
 
 const VERT = GLOBALS + /* glsl */ `
 in vec3 position; out vec3 vW; out vec3 vQ; out float vDep;
@@ -39,7 +39,7 @@ uniform vec4 uKind;      // from, to, how far (0..1), way (0 = from the right, 1
 uniform vec4 uOrb;       // sun x y, moon x y
 uniform vec4 uStroke;    // the four strokes, 0..1 each
 uniform vec4 uSoak;      // x = colour has run together, y = which strokes (1 = 日, 2 = 月), z = seam glow, w = seconds since the last change
-uniform vec4 uBig;       // x = how big the sun is, 1 = as usual
+uniform vec4 uBig;       // how big the sun is (x) and the moon (y), 1 = as usual
 float h1(vec2 p) { vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 vec4 nz, ng, pp;         // noise read once: soft, soft at another scale, paper fibres
 float Y;                 // 0 at the wall, 1 at the top edge
@@ -104,9 +104,9 @@ vec4 nightAt(vec2 p, float milky) {
   float e0, e1, r0 = ridge(p, 0., e0), r1 = ridge(p, 1., e1);
   C = mix(mix(C, vec3(.50, .63, .84), e0 * .55), vec3(.15, .24, .46), r0 * .85); C = mix(mix(C, vec3(.55, .68, .88), e1 * .55), vec3(.085, .14, .31), r1 * .92);
   // the moon: a thick crescent, the rest of it just visible
-  vec2 s = p - uOrb.zw; float R = .072, d = length(s) / R, w = m * .03, h = exp(-max(d - 1., 0.) * 1.05);
+  vec2 s = p - uOrb.zw; float R = .072 * uBig.y, d = length(s) / R, w = m * .03, h = exp(-max(d - 1., 0.) * 1.05);
   C += vec3(.34, .42, .56) * h * (.55 + .5 * nz.g) + vec3(.20, .24, .30) * exp(-abs(d - 2.1) * 9.) * .35;
-  float o = smoothstep(1.006, .990, d + w), cut = smoothstep(.985, 1.010, length(s - vec2(-.030, .016)) / (R * .86) + w);
+  float o = smoothstep(1.006, .990, d + w), cut = smoothstep(.985, 1.010, length(s - vec2(-.030, .016) * uBig.y) / (R * .86) + w);
   C = mix(C, vec3(.34, .43, .62) * (.92 + .3 * m), o); C = mix(C, vec3(1., .985, .94) * (.95 + .14 * n), o * cut);
   float b = bands(p); C = mix(C, mix(vec3(.62, .72, .90), vec3(.36, .47, .70), smoothstep(-.012, .0, b)), smoothstep(.0012, -.0012, b) * .88); C = mix(C, vec3(.80, .88, 1.), smoothstep(.0028, .0006, abs(b)) * .55);
   return vec4(C, tone);
@@ -183,7 +183,7 @@ export class Sky {
   private readonly orb = new Vector4();
   private readonly strokes = new Vector4();
   private readonly soak_ = new Vector4(1, 1, 0, 0);
-  private readonly big = new Vector4(1, 0, 0, 0);
+  private readonly big = new Vector4(1, 1, 0, 0);
   private readonly lens: { eye: Vector3; fwd: Vector3; right: Vector3; up: Vector3; t: number };
   private turning = 0;
 
@@ -203,7 +203,7 @@ export class Sky {
   private sync(): void { this.orb.set(this.sun.x, this.sun.y, this.moon.x, this.moon.y); }
   /** Be this sky now. */
   jump(kind: SkyKind): void {
-    this.turning++; this.now = kind; this.k.set(N[kind], N[kind], 1, 0); this.soak_.set(1, 1, 0, 0); this.strokes.set(1, 1, 1, 1);
+    this.turning++; this.now = kind; this.k.set(N[kind], N[kind], 1, 0); this.soak_.set(1, 1, 0, 0); this.strokes.set(1, 1, 1, 1); this.big.x = this.big.y = 1;
     this.sun.y = kind === 'day' || kind === 'both' ? SUN.y : SUN.low; this.moon.y = kind === 'night' || kind === 'both' || kind === 'stars' ? MOON.y : MOON.low; this.sync();
   }
   /** Turn into another sky. The front comes from the side of the new light, for `both` from the middle, for the short visits out of the mirror. */
@@ -226,6 +226,13 @@ export class Sky {
   stroke(i: number, k: number): void { this.strokes.setComponent(i, k); }
   /** The four strokes run together (0..1). */
   soak(k: number): void { this.soak_.x = k; }
+  /** Get ready to be painted by a leaf that has just been put there: the light is not far away behind the wall, it comes out of the leaf itself. size 0..1 and a little more. */
+  light(kind: 'day' | 'night', size: number): void { const s = Math.max(0.001, size); if (kind === 'day') { this.big.x = s; this.sun.y = SUN.y; } else { this.big.y = s; this.moon.y = MOON.y; } this.sync(); }
+  /** The point in the plane z that stands at p in the main picture (p as in SUN and MOON). */
+  point(p: { readonly x: number; readonly y: number }, z: number): V3 {
+    const { eye, fwd, right, up, t } = this.lens, a = (p.x * 2 - 16 / 9) * t, b = (p.y * 2 - 1) * t, dx = fwd.x + right.x * a + up.x * b, dy = fwd.y + right.y * a + up.y * b, dz = fwd.z + right.z * a + up.z * b, k = (z - eye.z) / dz;
+    return [eye.x + dx * k, eye.y + dy * k, z];
+  }
   /** Move the discs: 0 = behind the wall, 1 = high. */
   rise(sun: number, moon: number): void { this.sun.y = SUN.low + (SUN.y - SUN.low) * sun; this.moon.y = MOON.low + (MOON.y - MOON.low) * moon; this.sync(); }
   /** For somebody who stands at `eye`: put the sun right behind the point `at`, `size` times as big. Without arguments it goes home. */

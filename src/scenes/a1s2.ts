@@ -23,21 +23,16 @@ export default defineScene({
   base: 'manual',
   mood: CALM,
   shots: {
-    main: { look: [0, 3.85, -4], yaw: 0, pitch: 10, fov: 28, frame: [37, 20.8], parallax: 0.6 },
-    porch: { look: [0, 4.5, BACK + 1], yaw: 0, pitch: 8, fov: 26, frame: [27, 15.2], follow: 1, dead: [0.5, 9], limit: [-4, BACK + 1, 4, BACK + 1], parallax: 0.5 },
+    // Leaf and place are always in ONE picture: the whole court with its sky, and the four on the step from close by. The lens (core/lens.ts) leaves both alone
+    main: { look: [0, 3.85, -4], yaw: 0, pitch: 10, fov: 28, frame: [37, 20.8], parallax: 0.5, near: false },
+    four: { look: [0, 3.1, -7.6], yaw: 0, pitch: 8, fov: 24, frame: [19.4, 10.9], parallax: 0.3, near: false },
     // the cat, in its house and on the warm rock
     hut: { look: [-12.55, 1.28, -2.7], yaw: 12, pitch: 15, fov: 24, frame: [6.9, 3.88], parallax: 0.4 },
     rock: { look: [12.9, 1.1, 2.6], yaw: -12, pitch: 13, fov: 24, frame: [7.2, 4.05], parallax: 0.4 },
-    crane: { look: [0, 0, 3.4], yaw: 0, pitch: 46, fov: 28, frame: [29.4, 16.5], parallax: 0.5 },
-    mirror: { look: [0, 8.4, BACK], yaw: 0, pitch: 2, fov: 24, frame: [17, 9.6] },
-    // both look past the stones in the air: one from the left at him, one from the right at her
-    dawn: { look: [-1.2, 2.7, BACK + 1.8], yaw: -36, pitch: 9, fov: 24, frame: [19.6, 11] },
-    step: { look: [1.2, 2.7, BACK + 1.8], yaw: 36, pitch: 9, fov: 24, frame: [19.6, 11] },
-    // the one who is awake comes out from behind the curtain of stones, to the present and to whoever sleeps beside it
-    fire: { look: [4.1, 2.62, BACK + 2.4], yaw: 4, pitch: 6, fov: 24, frame: [13.2, 7.4], parallax: 0.3 },
-    cup: { look: [-4.1, 2.62, BACK + 2.4], yaw: -4, pitch: 6, fov: 24, frame: [13.2, 7.4], parallax: 0.3 },
-    door: { look: [0, 2.9, BACK + 0.6], yaw: 0, pitch: 8, fov: 24, frame: [18.9, 10.6] },
-    meet: { look: [0, 2.5, BACK + 2.6], yaw: -8, pitch: 7, fov: 22, frame: [11.5, 6.5] },
+    // both of them, each at his own end of the step: one falls asleep, the other one wakes up
+    pair: { look: [0, 2.7, BACK + 1.8], yaw: 0, pitch: 7, fov: 24, frame: [17.4, 9.8], near: false },
+    door: { look: [0, 2.9, BACK + 0.6], yaw: 0, pitch: 8, fov: 24, frame: [16.8, 9.4], near: false },
+    meet: { look: [0, 2.5, BACK + 2.6], yaw: -8, pitch: 7, fov: 22, frame: [11.5, 6.5], near: false },
   },
   spawns: { south: { at: AT.spawn, yaw: 80 }, gate: { at: [0, TERRACE, BACK + 2.4], yaw: 0 } },
   next: ['a1s3'],
@@ -67,14 +62,13 @@ export default defineScene({
     ctx.on('scene:backdrop', () => s.arrange(true));                       // behind the cover the place is as she left it
     await ctx.breathe();
     const koi = new Koi(ctx); s.fish = (on) => koi.show(on);
-    for (const id of ['ring:sky', 'ring:both/0', 'ring:both/1']) (ctx.items.get(id)!.def as { r?: number }).r = 1.55;       // the whole disc is the button
-    flame(ctx, () => s.real);
+    flame(ctx, () => (s.step === 'sun' || s.step === 'moon' || s.step === 'sand' || s.step === 'hour' ? 'none' : s.real));       // (not while she is looking for a leaf: one light at a time)
     ctx.expose('__shrine', s);       // for film scripts
   },
 
   async start(ctx) {
     const g = stage(ctx), s = made.get(ctx)!, first = !g.is('sun') && !g.has('日');
-    s.arrange();
+    s.arrange(); void ctx.opened.then(() => { if (!g.is('sun')) void g.tell('s12.neither'); void s.onward(); });
     // she comes in from the left, along the stones and not over the sand: every time, because where she starts is outside the picture
     const her = ctx.player; if (Math.hypot(her.pos.x - AT.spawn[0], her.pos.z - AT.spawn[2]) < 0.5) void her.walkTo([-8.9, 0, 7.8]);
     if (first) {

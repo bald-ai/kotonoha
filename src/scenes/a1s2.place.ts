@@ -28,8 +28,6 @@ export interface Place {
   tips: [Mesh, Mesh];
   /** The old basin runs again. */
   basin: Mesh;
-  /** What the cat lies on: the end of a leaf hangs over the edge of its stone, and on it the feet of a sign. */
-  under: Mesh;
   /** Where 水 goes when it is given back. */
   ring: Mesh; spill: Mesh;
 }
@@ -200,14 +198,14 @@ export async function buildPlace(ctx: SceneCtx): Promise<Place> {
   ctx.instances(la, row.map(([x, z, k2], i) => ({ at: [x, 0, z] as const, scale: k2, yaw: Math.sin(i * 5.1) * 0.12, bright: 0.95 + 0.07 * Math.sin(i * 2.7) })));
   for (const [x, z, k2] of row) { for (const l of lb.lights) ctx.light([x + l.at[0] * k2, l.at[1] * k2, z + l.at[2] * k2], { r: l.r * k2 * (Math.abs(x) > 17 ? 0.62 : Math.abs(x) > 14 ? 0.8 : 1), word: W.fire }); ctx.nav.block({ x, z, r: 0.42 * k2 }); }
   await ctx.breathe();
-  // two old things at the ends of the step that still have their names on them: a great lantern, and a basin nothing has run into for a long time
-  const og = ctx.geo(21), plate = (x: number, z: number): void => { og.box(0.86, 0.78, 0.06, { bevel: 0.02, color: INK.slate, kind: 'stone', line: 'thin' }).move(x, 0.27, z); };
+  // two old things at the ends of the step: a great lantern, and a basin nothing has run into for a long time
+  const og = ctx.geo(21);
   {
     const lamp = stoneLantern(og, { word: W.fire, height: 2.1, moss: 0.5 }), [x, , z] = AT.lamp; place(lamp, [x, 1.1, z]); for (const l of lamp.lights) ctx.light(l.at, { r: l.r * 1.25, word: W.fire });
-    og.box(1.72, 0.2, 1.4, { bevel: 0.05, color: P.stoneDeep, kind: 'stone' }).move(x, 0, z); og.box(1.36, 0.92, 1.1, { bevel: 0.07, color: C.built, kind: 'stone' }).move(x, 0.18, z); plate(x, z + 0.555); ctx.nav.block({ x, z, r: 0.95 });
+    og.box(1.72, 0.2, 1.4, { bevel: 0.05, color: P.stoneDeep, kind: 'stone' }).move(x, 0, z); og.box(1.36, 0.92, 1.1, { bevel: 0.07, color: C.built, kind: 'stone' }).move(x, 0.18, z); ctx.nav.block({ x, z, r: 0.95 });
   }
   const [bx, , bz] = AT.basin;
-  og.box(1.95, 0.2, 1.45, { bevel: 0.05, color: P.stoneDeep, kind: 'stone' }).move(bx, 0, bz); og.box(1.66, 0.94, 1.2, { bevel: 0.13, color: C.built, kind: 'stone' }).move(bx, 0.18, bz); plate(bx, bz + 0.605);
+  og.box(1.95, 0.2, 1.45, { bevel: 0.05, color: P.stoneDeep, kind: 'stone' }).move(bx, 0, bz); og.box(1.66, 0.94, 1.2, { bevel: 0.13, color: C.built, kind: 'stone' }).move(bx, 0.18, bz);
   og.cyl(0.5, 0.42, 0.03, { sides: 22, color: INK.slate, kind: 'stone', line: 'thin' }).scale(1.2, 1, 0.78).move(bx, 1.115, bz); og.tube(circle(0.52, 22).map(([a, b]) => [bx + a * 1.2, 1.14, bz + b * 0.78] as const), 0.035, { closed: true, sides: 5, color: C.built, kind: 'stone', line: 'thin' });
   og.paint({ color: P.bamboo, kind: 'wood', line: 'normal' }); og.rod([bx - 0.92, 0, bz - 0.72], [bx - 0.92, 1.98, bz - 0.72], 0.06, { sides: 7 }); og.rod([bx - 1.12, 1.93, bz - 0.84], [bx - 0.12, 1.64, bz - 0.08], 0.065, { sides: 7 });
   og.ico(1, 1, { color: P.moss, kind: 'foliage', line: 'thin' }).noise(0.2, 2).scale(0.34, 0.1, 0.24).move(bx + 0.62, 1.12, bz - 0.34);
@@ -227,21 +225,11 @@ export async function buildPlace(ctx: SceneCtx): Promise<Place> {
   cr.tube([-1, -0.5, 0, 0.5, 1].map((a) => [AT.cat[0] + a * 1.42, 2.56 + 0.2 * Math.abs(a) ** 3, AT.cat[2]] as V3), 0.09, { sides: 6, color: NIGHTBLUE, kind: 'roof' });
   ctx.add(cr, { shadow: false });
   t.ico(1, 3, { color: '#cbbfa4', kind: 'stone' }).noise(0.2, 1.1, 4).warp((p) => { p[1] = Math.min(p[1], 0.42) * 0.9; }).scale(1.75, 0.95, 1.2).move(AT.rock[0], 0.12, AT.rock[2]);
-  // bent bamboo that holds the paper tags beside everybody
-  for (const [x, z, y] of STAKES) { const e = Math.sign(x), h = y - TERRACE; t.tube(curve([[x + e * 0.62, TERRACE, z - 0.1], [x + e * 0.66, TERRACE + h * 0.55, z - 0.1], [x + e * 0.5, TERRACE + h * 0.95, z - 0.05], [x + e * 0.12, y + 0.06, z], [x - e * 0.05, y, z]], 12), (v) => 0.045 * (1.1 - v * 0.7), { sides: 6, color: P.bamboo, kind: 'wood', line: 'thin' }); }
+  // bent bamboo that holds a leaf over everybody
+  for (const [x0, x, z, y] of STAKES) { const e = Math.sign(x), h = y - TERRACE; t.tube(curve([[x0, TERRACE, z - 0.1], [x0 + e * 0.05, TERRACE + h * 0.55, z - 0.1], [lerp(x0, x, 0.16), TERRACE + h * 0.93, z - 0.05], [lerp(x0, x, 0.72), y + 0.12, z], [x, y, z]], 14), (v) => 0.05 * (1.1 - v * 0.7), { sides: 6, color: P.bamboo, kind: 'wood', line: 'thin' }); }
   // somebody rakes this sand every day
   { const a: V3 = [16.8, 0.04, -7.8], b: V3 = [16.2, 2.5, -8.75]; t.rod(a, b, 0.045, { sides: 6, color: P.wood, kind: 'wood', line: 'thin' }); t.beam([15.6, 2.5, -8.75], [16.8, 2.56, -8.75], 0.1, 0.12, { color: P.woodDeep, kind: 'wood', line: 'thin' }); for (let i = 0; i < 6; i++) t.beam([15.68 + i * 0.21, 2.5, -8.75], [15.68 + i * 0.21, 2.74, -8.68], 0.04, 0.04, { color: P.woodDeep, kind: 'wood', line: 'thin' }); }
   ctx.add(t);
-
-  // the leaf under the cat: flat on the stone, over its edge and down, and the lower end of the sign on it shows
-  const lg2 = ctx.geo(23), ex = AT.cat[0] + 0.34, ez = AT.cat[2] + 0.77, flat = 0.62, down = (s: number, out: number): V2 => (s < flat ? [0.632 + out, ez - (flat - s)] : [0.632 - (s - flat), ez + 0.015 + out + 0.05 * Math.sin((s - flat) * 5)]);
-  const halfW = (v: number): number => 0.42 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.12 + 0.88 * Math.pow(v, 1.25))), 0.75);
-  lg2.sheet(8, 16, (u, v) => { const [y, z] = down(v * 1.08, 0), q = u * 2 - 1; return [ex + q * halfW(v), y - 0.02 * q * q, z]; }, { color: '#f6e9c4', kind: 'paper', line: 'normal', double: true });
-  const stroke = (pts: readonly V2[], r: number): void => { lg2.tube(pts.map(([x, s]) => { const [y, z] = down(s, 0.014); return [ex + x, y, z] as V3; }), (v) => r * (1 - 0.45 * v), { sides: 5, color: INK.sumi, kind: 'matte', line: 'thin' }); };
-  // 月 from below: its two feet, and the two lines between them. Many points where the leaf bends, so that the ink bends with it
-  const bend = [0.56, 0.60, 0.615, 0.625, 0.645, 0.68];
-  stroke([[-0.12, 0.30], [-0.122, 0.45], ...bend.map((q): V2 => [-0.124 - (q - 0.56) * 0.1, q]), [-0.15, 0.74], [-0.195, 0.84]], 0.026); stroke([[0.15, 0.30], [0.15, 0.45], ...bend.map((q): V2 => [0.15, q]), [0.15, 0.75], [0.145, 0.83], [0.09, 0.795]], 0.028); stroke([[-0.115, 0.700], [0.14, 0.695]], 0.016); stroke([[-0.112, 0.47], [0.145, 0.465]], 0.016);
-  const under = ctx.prop(lg2, { shadow: false });
 
   const cg = ctx.geo(13);
   cg.lathe([[0, 0], [0.24, 0], [0.27, 0.05], [0.3, 0.12], [0.42, 0.42], [0.46, 0.72], [0.40, 0.74], [0.35, 0.5], [0, 0.42]], { sides: 18, crease: 40, color: P.azuritePale, kind: 'stone', word: W.water, line: 'bold' });
@@ -277,7 +265,7 @@ export async function buildPlace(ctx: SceneCtx): Promise<Place> {
 
   await plants(ctx);
   ink.mesh(ctx);
-  return { doors, light, rays, discs: [pairs[0][0], pairs[1][0]], clouds: [pairs[0][1], pairs[1][1]], stones, tips, basin, under, cup, bowl, flames, water, ring, spill };
+  return { doors, light, rays, discs: [pairs[0][0], pairs[1][0]], clouds: [pairs[0][1], pairs[1][1]], stones, tips, basin, cup, bowl, flames, water, ring, spill };
 }
 
 /** 銀杏: level boughs, fans of gold. The moon stands behind its left hand. */

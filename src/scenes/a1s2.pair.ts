@@ -32,12 +32,11 @@ const POST: Record<Who, Record<Post, readonly [V3, number]>> = {
   night: { seat: [[AT.night[0], SEAT, AT.night[2] + 0.1], 0], gift: [[-4.5, TERRACE, BACK + 3.25], 1.2], work: [[4.5, TERRACE, BACK + 3.25], -1.2], door: [[1.2, SILL, BACK + 0.72], Math.PI] },
 };
 export const seatOf = (w: Who): V3 => POST[w].seat[0];
-/** What they write to each other is cut into the front of the step at the other one's feet: the question first, then two names. The last place is beside the door. */
+/** What each of them asks about the other one is cut into the wall beside the door: 人？ (The first three places, in the front of the step, are from before.) */
 const FACE = BACK + 4.04, NOTE: Record<Who, readonly V3[]> = {
   day: [[5.05, 0.56, FACE], [6.12, 0.56, FACE], [7.12, 0.56, FACE], [-3.14, 2.9, BACK - 0.33]],
   night: [[-5.05, 0.56, FACE], [-6.12, 0.56, FACE], [-7.12, 0.56, FACE], [3.14, 2.9, BACK - 0.33]],
 };
-export const NAMES: Record<Who, readonly string[]> = { day: ['日', '火'], night: ['月', '水'] };
 const CUP: V3 = [AT.cup[0], TERRACE + 0.18, AT.cup[2]], RIM = 0.74;
 
 /** The two and the cat. Made one after the other, so that the picture can move in between. */
@@ -71,6 +70,9 @@ export class Pair {
   }
 
   // ───────────────────────────────────────────────────────────── errands
+
+  /** Whatever he was doing: he is free for something else. */
+  free(w: Who): void { this.errand[w]++; const k = this.keeper[w]; k.stop(); k.relax(); }
 
   /** Goes there. false = something else came up on the way. */
   async send(w: Who, to: Post, speed = 2.2): Promise<boolean> {
@@ -140,6 +142,7 @@ export class Pair {
     if (!(await this.send(w, 'seat', 9)) || !ok()) return;
     k.settle('sleep'); audio.sfx('snore', { gain: 0.5, delay: 0.5 });
   }
+  asleep(w: Who): boolean { const b = (this.keeper[w] as unknown as { base?: string }).base; return b === 'sleep' || b === 'doorsleep'; }
   /** One eye, then the other. */
   async wake(w: Who, speed = 1): Promise<void> { const k = this.keeper[w]; k.settle(this.at[w] === 'door' ? 'stand' : 'sit'); await k.play('wake', { speed }); }
 
@@ -185,7 +188,7 @@ export class Pair {
     return this.ctx.wait(1.05);
   }
   /** Every note has its own place in the step, whoever comes back and however often: two signs on one stone would be a third sign (人 and 日: 囚). */
-  private write(w: Who, text: string, spot = 0): void { const v = this.voice(w); v.n = text.startsWith('人') ? spot : 1 + NAMES[w].indexOf(text); void v.say(text, { now: true }); }
+  private write(w: Who, text: string, spot = 0): void { const v = this.voice(w); v.n = spot; void v.say(text, { now: true }); }
   /** The question mark, small, in the free corner of 人. */
   private ask(w: Who, spot: number, live: boolean): void {
     const p = NOTE[w][spot], key = `${w}${spot}`, was = this.asked.get(key); if (was !== undefined && !live) return; // one mark per corner, however often he asks
@@ -193,6 +196,6 @@ export class Pair {
     this.asked.set(key, i);
     if (live) { this.marks.setProgress(i, 0); this.ctx.after(0.35, () => { void this.ctx.tween(0.35, (k) => this.marks.setProgress(i, k), ease.out); }); }
   }
-  /** After a reload: the notes are still there. */
-  notes(w: Who): void { for (const t of ['人？', ...NAMES[w]]) this.write(w, t); this.ask(w, 0, false); }
+  /** After a reload: the question is still there. */
+  notes(w: Who): void { this.write(w, '人？', 3); this.ask(w, 3, false); }
 }
