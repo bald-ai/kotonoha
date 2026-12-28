@@ -32,7 +32,7 @@ const TABLE: readonly Entry[] = [
   { from: 'moka', name: 'モカ', on: 'コーヒー 茶 のみましょう やかん ゆのみ 休む 休み 休日 一杯 おいしい さむい 一つ 二つ 三つ', lines: [['コーヒー 、 一つ 。', 'One coffee.'], ['コーヒー 、 二つ 。', 'Two coffees.'], ['コーヒー ノミマ …', "Let's have some cof…"]] },
   { from: 'karel', name: 'カレル', on: '手紙 書く 読む 読みました よみました 言葉 言います 光 明るい 火 日 朝 目 見る でんき クリスマス とうろう ほたる', lines: [['テガミ ヲ | ヨミマシタ 。', 'I have read the letter.'], ['マタ | ヨミマシタ 。', 'I have read it again.'], ['ヨル ハ | アカルイ デス 。', 'The night is bright.']] },
   { from: 'chika', name: 'チカ', on: '手 足 車 上 下 中 高い 低い 一台', lines: [['テガミ 、 ヨシ ！', 'Letter, good!'], ['ヨル 、 ヨシ ！', 'Night, good!'], ['{NAME} 、 ヨシ ！', '{name}, good!']] },
-  { from: 'tanuki', name: 'たぬき', on: 'たぬき ぬき たけのこ みつけた たから から そば つぼ', lines: [['かたわいいたですた ！', 'How sweet!'], ['おたりがたみを | くだたさい ！', 'Origami, please!']] },
+  { from: 'tanuki', name: 'たぬき', on: 'たぬき ぬき たけのこ みつけた たから から そば つぼ', lines: [['かたわいい | たですた ！', 'How sweet!'], ['おたりがたみを | くだたさい ！', 'Origami, please!']] },
   { from: 'fox', name: 'きつね', on: 'きつね 紙 おりがみ かわいい また', lines: [['きつね は | 紙 です 。', 'The fox is only paper.'], ['でも 、 | さむい です 。', 'But it is cold.'], ['コーヒー を | ください 。', 'A coffee, please.']] },
   { from: 'stone', name: '小石', on: '大きい 小さい 大 小 石 岩 山 火山 峠', lines: [['大', 'big']] },
 ];
@@ -67,7 +67,7 @@ const HIRA = (t: string): string => [...t].map((c) => { const k = c.codePointAt(
 const MORE: Readonly<Record<string, readonly [kana: string, romaji: string, meaning: string]>> = {
   は: ['は', 'wa', 'as for. Written ha, said wa'], へ: ['へ', 'e', 'to. Written he, said e'], を: ['を', 'o', 'what it is done to'], 飴: ['あめ', 'ame', 'sweets, a boiled sweet'], 二羽: ['にわ', 'niwa', 'two birds'],
   います: ['います', 'imasu', 'is there (living things)'], なります: ['なります', 'narimasu', 'becomes'], よし: ['よし', 'yoshi', 'good, all right'], のみま: ['のみま', 'nomima', "let's dri…"], しょう: ['しょう', 'shou', '…nk'],
-  好: ['', '', 'like'], 大: ['', '', 'big'], 人: ['', '', 'somebody'], かたわいいたですた: ['かわいいです', 'kawaii desu', 'is sweet. And too many た'], おたりがたみを: ['おりがみを', 'origami o', 'folded paper. And too many た'], くだたさい: ['ください', 'kudasai', 'please. And too many た'], よる: ['よる', 'yoru', 'night'], よみました: ['よみました', 'yomimashita', 'have read'], 読みました: ['よみました', 'yomimashita', 'have read'], 来ました: ['きました', 'kimashita', 'came'],
+  好: ['', '', 'like'], 大: ['', '', 'big'], 人: ['', '', 'somebody'], かたわいい: ['かわいい', 'kawaii', 'sweet. And too many た'], たですた: ['です', 'desu', 'is. And too many た'], おたりがたみを: ['おりがみを', 'origami o', 'folded paper. And too many た'], くだたさい: ['ください', 'kudasai', 'please. And too many た'], よる: ['よる', 'yoru', 'night'], よみました: ['よみました', 'yomimashita', 'have read'], 読みました: ['よみました', 'yomimashita', 'have read'], 来ました: ['きました', 'kimashita', 'came'],
   好きな: ['すきな', 'suki na', 'liked, loved'], みました: ['みました', 'mimashita', 'have looked at, saw'], ここ: ['ここ', 'koko', 'here'], 小石: ['こいし', 'koishi', 'small stone'], あかるい: ['あかるい', 'akarui', 'bright'],
 };
 /** One touched word: how it sounds and what it means. null: a dot, a comma, or a name (the sheet knows those). */
