@@ -104,10 +104,10 @@ function* solvedSound(place: SceneMusic, act: Act, sr: number, rack: Rack): Work
 
 /**
  * The places that end with a closing chord and have no great cue of their own there. words: how many are back at that moment (tools/audio-mute.mjs --dir D writes the diary in which one can see it);
- * by: nobody asks for a chord there, it comes by itself, so many seconds after the last word.
+ * by: nobody asks for a chord there, it comes by itself, so many seconds after the last word. born: its music only begins when it is whole (the fireworks), so that is no sign that she has been there before.
  */
-export const WHOLE: Partial<Record<SceneMusic, { words: number; by?: number }>> = {
-  quarry: { words: 6 }, ferry: { words: 7 }, pools: { words: 10, by: 5.2 }, theatre: { words: 9 }, garden: { words: 3 }, finale: { words: 1 }, cablecar: { words: 7, by: 0.1 }, shops: { words: 8 }, robot: { words: 3 }, seasons: { words: 4 }, steles: { words: 6 },
+export const WHOLE: Partial<Record<SceneMusic, { words: number; by?: number; born?: true }>> = {
+  quarry: { words: 6 }, ferry: { words: 7 }, pools: { words: 10, by: 5.2 }, theatre: { words: 9 }, garden: { words: 3 }, finale: { words: 1, born: true }, cablecar: { words: 7, by: 0.1 }, shops: { words: 8 }, robot: { words: 3 }, seasons: { words: 4 }, steles: { words: 6 },
 };
 /**
  * The place is whole: its last word is back. The closing chord of a puzzle is a run and one bar; this is the tune itself, its first two bars, by everybody who has come back in the course of the place: strings and

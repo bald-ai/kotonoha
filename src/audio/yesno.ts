@@ -4,7 +4,7 @@
  *
  *   take  a leaf comes off and flies  ·  caught  it lies in the hand  ·  lift  she takes one out of the hand  ·  near  it snaps into the empty place, as a preview
  *   lock  the "tok" of a yes: a go stone on a board of kaya wood. Then two notes (yesSound below): one hand with one string in the whole game, and on top the light of the act
- *   no    four of them, funny and soft, and the leaf is back in the hand at the end
+ *   no    four small jokes, soft; the leaf is back in the hand in all of them, and has the last word
  *   card  the large card: a breath of paper (its one string is cardSound)  ·  keep  the card flies into the notebook, which closes on it
  *   strike  the strip ticks off what is done: one stroke of the brush  ·  line  the next line writes itself  ·  glow  a place that waits for the leaf in her hand
  */
@@ -32,15 +32,20 @@ export const leafSounds = (k: Kit): Record<'take' | 'lift' | 'near' | 'lock' | '
   near: [4, 0.1, -38, (s, i) => { k.snap(s, 0, 0.34, 3700 + 250 * i); s.modes(0.003, [1175, 1319, 1175, 988][i], [[1, 0, 0.05], [1.72, -7, 0.03]], 0.5, 0, 0.6); s.modes(0.004, 420, WOOD, 0.2, 0, 1.2); }, { send: 0.06, vary: 0.5, gap: 90 }],
   // a go stone on kaya: the click of the stone, the short dry voice of the board, and its belly
   lock: [6, 0.32, -27, (s, i) => { const f = [602, 624, 588, 640, 611, 596][i]; s.noise(0, 0.012, 'bp', 2900, 0.8, 0.5, [0.0004, 0.008]); s.modes(0, f, [[1, 0, 0.075], [1.61, -4, 0.05], [2.73, -9, 0.03], [4.1, -15, 0.016]], 0.75, 0, 0.45); s.modes(0.0012, 214 + 3 * i, [[1, 0, 0.13], [1.58, -6, 0.08]], 0.62, 0, 1.5); s.tone(0, 0.12, (t) => 118 * (1 + 0.5 * Math.exp(-t / 0.01)), 0.42, [0.0015, 0.075]); }, { send: 0.14, vary: 0.25, gap: 60 }],
-  no: [4, 1.05, -28, (s, i) => {
-    if (i === 0) { // the sheet wobbles, slower and slower: wub, wub … wub
-      let p = 0; const w = (t: number): number => 11.5 - 7.5 * t; s.noise(0, 0.62, 'bp', (t) => 760 - 420 * t, 1.4, 1, (t) => { p += w(t) * 16 / s.sr; return smooth(t / 0.015) * Math.abs(Math.sin(Math.PI * p)) ** 1.6 * Math.exp(-t / 0.34); }); let q = 0; s.tone(0, 0.6, (t) => 247 - 62 * t, 0.3, (t) => { q += w(t) * 16 / s.sr; return smooth(t / 0.02) * (0.25 + 0.75 * Math.abs(Math.sin(Math.PI * q))) * Math.exp(-t / 0.3); }, 0, [-9, -17]); pat(k, s, 0.7, 0.5);
-    } else if (i === 1) { // two shakes of a wooden head, and a shrug
-      s.modes(0, 330, [[1, 0, 0.13], [1.74, -8, 0.08], [2.87, -15, 0.04]], 0.8, 0, 1.6).modes(0.17, 294, [[1, 0, 0.17], [1.74, -8, 0.09], [2.87, -15, 0.05]], 0.72, 0, 1.7); k.rustle(s, 0.37, 0.17, 0.27, 1900, 4300); k.rustle(s, 0.54, 0.16, 0.19, 3900, 1700); pat(k, s, 0.73, 0.5);
-    } else if (i === 2) { // a bamboo whistle loses heart
-      s.tone(0, 0.38, (t) => 640 * Math.exp(-t * 1.5) * (1 + 0.03 * Math.sin(t * 46)), 0.3, [0.03, 0.18, 0.16], 0, [-16, -23]).noise(0, 0.38, 'bp', (t) => 1330 * Math.exp(-t * 1.5), 2.2, 0.32, [0.03, 0.17, 0.17]); s.tone(0.46, 0.1, (t) => 420 + 500 * t, 0.08, [0.012, 0.07]); pat(k, s, 0.6, 0.6); pat(k, s, 0.76, 0.24);
-    } else { // the string it should have hung on: boing, and it is back
-      s.tone(0, 0.62, (t) => 208 * (1 + 0.2 * Math.exp(-t / 0.22) * Math.sin(t * 58)), 0.42, [0.004, 0.5], 0, [-7, -13, -20]); s.modes(0, 520, WOOD, 0.22, 0, 0.7); k.rustle(s, 0.36, 0.2, 0.2, 2400, 3900); pat(k, s, 0.64, 0.55);
+  // Four small jokes, all built the same way: somebody believes in it, it goes wrong, the leaf lies in the hand again (0.7 s, as in the picture), a pause, and then the leaf has the last word, much too late and very small.
+  no: [4, 1.3, -28, (s, i) => {
+    if (i === 0) { // a bamboo whistle climbs, hangs in the air, looks down, and falls into a bucket
+      const f = (t: number): number => (t < 0.24 ? 470 * 2 ** (1.12 * smooth(t / 0.24)) : t < 0.43 ? 1022 * (1 + 0.022 * Math.sin((t - 0.24) * 96)) * (1 - 0.16 * (t - 0.24)) : 990 * Math.exp(-(t - 0.43) * 4.3)), e = (t: number): number => smooth(t / 0.03) * (t < 0.43 ? 0.62 + 0.38 * smooth(t / 0.24) : Math.exp(-(t - 0.43) * 2.1)) * (1 - smooth((t - 0.78) / 0.07));
+      s.tone(0, 0.86, f, 0.3, e, 0, [-15, -24]).noise(0, 0.86, 'bp', (t) => f(t) * 2.02, 2.6, 0.2, e); pat(k, s, 0.7, 0.35); s.tone(1.0, 0.09, (t) => 290 + 5200 * t, 0.34, [0.004, 0.05]).noise(1.0, 0.04, 'lp', 700, 0.8, 0.3, [0.002, 0.03]);
+    } else if (i === 1) { // a hollow wooden head: no. No. … And one hair stands up again
+      const pok = (at: number, f: number, g: number): void => { s.modes(at, f, [[1, 0, 0.15], [1.52, -9, 0.07], [2.41, -15, 0.04]], g, 0, 1.3, 0.09, 0.02); s.noise(at, 0.02, 'bp', f * 3.1, 1.2, 0.2 * g, [0.0008, 0.014]); };
+      pok(0, 338, 0.85); pok(0.2, 268, 0.95); k.rustle(s, 0.4, 0.13, 0.22, 1900, 4300); k.rustle(s, 0.53, 0.12, 0.16, 3900, 1700); pat(k, s, 0.7, 0.5); s.modes(1.07, 1244, [[1, 0, 0.07], [1.72, -9, 0.03]], 0.3, 0, 0.5);
+    } else if (i === 2) { // a ruler over the edge of a table: it is pulled in, faster and faster, and one more does not want to stop
+      const hit = (at: number, f: number, g: number): void => { s.modes(at, f, [[1, 0, 0.075], [2.02, -7, 0.045], [3.03, -13, 0.03]], g, 0, 1.1); s.noise(at, 0.012, 'bp', 1500, 0.9, 0.16 * g, [0.0006, 0.009]); };
+      let t = 0, d = 0.098, f = 142; for (let j = 0; t < 0.6; j++) { hit(t, f, 0.8 - 0.4 * (t / 0.6)); t += d; d = Math.max(0.0175, d * 0.865); f *= 1.062; } k.snap(s, 0.61, 0.4, 2600); pat(k, s, 0.71, 0.45); hit(1.04, 330, 0.3); hit(1.085, 352, 0.16);
+    } else { // somebody has stepped on it: meep. It fills up again, slowly, and it is a question
+      const v = (at: number, sec: number, f: (t: number) => number, g: number, e: Env): void => { s.tone(at, sec, f, g, e, 0, [-5, -8, -12, -17]).noise(at, sec, 'bp', (t) => f(t) * 2.4, 1.6, g * 0.5, e); };
+      v(0, 0.15, (t) => 1010 - 1500 * Math.max(0, t - 0.03), 0.27, [0.006, 0.075, 0.06]); v(0.27, 0.36, (t) => 455 * 2 ** (1.05 * (t / 0.36) ** 1.7) * (1 + 0.012 * Math.sin(t * 138)), 0.085, (t) => smooth(t / 0.09) * (0.55 + 0.45 * (t / 0.36)) * (1 - smooth((t - 0.31) / 0.05))); pat(k, s, 0.71, 0.5); v(1.05, 0.075, (t) => 1130 + 900 * t, 0.09, [0.005, 0.03, 0.035]);
     }
   }, { send: 0.16, vary: 0.35, gap: 120 }],
   // the large card opens: one breath
