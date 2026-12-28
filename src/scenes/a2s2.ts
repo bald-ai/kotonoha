@@ -19,7 +19,7 @@ export default defineScene({
   shots: {
     main: { look: [-5, 1.6, 0], yaw: 7, pitch: 15, fov: 20, frame: [26.6, 14.96], follow: 0.85, limit: [-7, -1.5, 10.2, 1.5] },
     /** The small bowl and everybody who wants something of it: while the wishes are small, there is nothing else. */
-    near: { look: [-11.7, 0.95, 3.5], yaw: 7, pitch: 17, fov: 20, frame: [12.2, 6.86], follow: 0.35, limit: [-12.6, 2.6, -9.2, 4.6] },
+    near: { look: [-11.8, 0.9, 3.45], yaw: 7, pitch: 18, fov: 20, frame: [10.9, 6.13], follow: 0.35, limit: [-12.6, 2.6, -9.2, 4.6] },
     wide: { look: [1, 2.2, 0], yaw: 7, pitch: 15, fov: 20, frame: [44, 24.7] },
     cup: { look: [-11.6, -0.30, 4.0], yaw: 7, pitch: 23, fov: 20, frame: [7.4, 4.16], near: false }, // her spelling board covers the lower third: the bowl stands above it, she beside it; nearer, one of the two would be cut off
     cupup: { look: [-11.55, 0.86, 3.8], yaw: 7, pitch: 21, fov: 20, frame: [6.1, 3.43], near: false },

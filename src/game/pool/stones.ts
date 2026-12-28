@@ -49,7 +49,8 @@ export class PoolStones {
     const geo = g.bake(); this.sign = new InstancedBufferAttribute(new Float32Array(N * 4).fill(-1), 4); this.sign.setUsage(DynamicDrawUsage); geo.setAttribute('iSign', this.sign as unknown as BufferAttribute);
     this.mesh = ctx.instances(geo, Array.from({ length: N }, () => ({ at: [0, -99, 0] as V3 })), { shadow: false, material: mat }); this.mesh.frustumCulled = false; this.mesh.instanceMatrix.setUsage(DynamicDrawUsage); this.mesh.visible = false; this.signs = new Dirty(this.sign, 4); this.mats = new Dirty(this.mesh.instanceMatrix, 16);
     for (let i = 0; i < N; i++) { const s = new Stone(); s.i = i; this.all.push(s); this.write(s); }
-    const h = ctx.geo(22); h.tube(Array.from({ length: 28 }, (_, i): V3 => { const a = (i / 28) * Math.PI * 2; return [Math.cos(a) * 0.185, 0, Math.sin(a) * 0.150]; }), 0.0075, { sides: 4, closed: true, color: '#f6fbff', kind: 'letter', word: CH_ALWAYS, line: 'thin', id: 0 });
+    // an empty place that waits: dashed, softly gold, like every other in the game
+    const h = ctx.geo(22); for (let k = 0; k < 11; k++) h.tube(Array.from({ length: 5 }, (_, i): V3 => { const a = ((k + (i / 4) * 0.62) / 11) * Math.PI * 2; return [Math.cos(a) * 0.185, 0, Math.sin(a) * 0.150]; }), 0.0165, { sides: 4, color: '#f4c04e', kind: 'letter', word: CH_ALWAYS, line: 'thin', id: 0 });
     this.ringMesh = ctx.instances(h, Array.from({ length: RINGS }, () => ({ at: [0, -99, 0] as V3 })), { shadow: false }); this.ringMesh.frustumCulled = false; this.ringMesh.instanceMatrix.setUsage(DynamicDrawUsage); this.ringMesh.visible = false;
   }
   /** Place n of a word of `len`: a gentle bow in the front half of the bowl, two rows when it is long. The big pool is seen from low down: there the rows lie far apart, or the front one covers the signs behind it. */

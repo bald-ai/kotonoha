@@ -164,7 +164,9 @@ export class Play {
     const c = this.ctx, k = this.cast, w = this.moon.o.water; this.talking = true; try { await c.until(() => !this.cup.open); this.wasNear = false; void c.cam.play('main', 1.8); await c.wait(0.9); this.later(['te'], 0.7); for (let i = 0; i < 4; i++) { w.ring(w.at[0] - 2.6 + i * 0.9, w.at[2] + 1.6, 0.6 + i * 0.3); audio.sfx('bubble', { pitch: -10 + i * 2, gain: 0.5, delay: i * 0.18 }); } if (this.is('hand') || this.busyAnywhere) return; for (const f of k.frogs) { f.side = 1; void f.play('highfive'); } k.give('て'); this.called = true; await k.says.e.say('fr.hand'); } finally { this.talking = false; if (!this.is('rain')) k.settle(); }
   }
   /** Old writing that belongs to later: blank until then. */
-  private later(ids: readonly Later[], sec = 0): void { for (const id of ids) { if (this.shown.has(id)) continue; this.shown.add(id); for (const s of this.d.later[id]) { s.opacity(1); void s.write(sec || 0.01); } if (sec) audio.sfx('brushdown', { gain: 0.4 }); } }
+  private later(ids: readonly Later[], sec = 0): void { for (const id of ids) { if (this.shown.has(id)) continue; this.shown.add(id); const m = this.d.crust[id]; if (m) { if (sec) this.crumble(m); else m.visible = false; } for (const s of this.d.later[id]) { s.opacity(1); void s.write(sec || 0.01); } if (sec) audio.sfx('brushdown', { gain: 0.4 }); } }
+  /** The crust falls off an old stone. */
+  private crumble(m: Mesh): void { const p = m.position, { x, y, z } = p, a = m.rotation.y; m.rotation.order = 'YXZ'; audio.sfx('crack', { pitch: 5, gain: 0.6 }); void this.ctx.tween(0.55, (k) => { m.rotation.x = k * k * 1.45; p.y = y - 0.35 * k * k; p.x = x + Math.sin(a) * 0.5 * k; p.z = z + Math.cos(a) * 0.5 * k; }, ease.linear).then(() => { m.visible = false; audio.sfx('land', { on: 'grass', gain: 0.5 }); fx.puff([p.x, y + 0.15, p.z + 0.2], { size: 0.7 }); }); }
   readonly shown: Set<Later>;
   private told = false; /** The frogs have just shouted what one shouts here. */ private called = false;
 
@@ -479,7 +481,7 @@ export class Play {
     if (this.near !== this.wasNear) { this.wasNear = this.near; void c.cam.play(this.near ? 'near' : 'main', 1.6); }
     const near = Math.hypot(her.x - CUP.x, her.z - CUP.z) < 9 && her.x < 0;
     // Three wishes, one after the other: whoever's turn it is says it, again and again. If nobody does anything for a long time, the frogs show each other how it is done.
-    this.callT -= dt; if (this.callT < 0 && near && this.small && !this.is('rain')) { this.callT = 7.5; this.talking = true; void this.call().finally(() => { this.talking = false; }); return; }
+    this.callT -= dt; if (this.callT < 0 && near && !(this.is('rain1') && this.is('kami')) && !this.is('rain')) { this.callT = 7.5; this.talking = true; void this.call().finally(() => { this.talking = false; }); return; }
     { const w = near && !this.wetNow && this.is('hand') ? this.wishing : null; if (w && (this.wishT -= dt) < 0) { this.wishT = 18; this.talking = this.told = true; void this.wishFor(w).finally(() => { this.talking = false; }); return; } }
     this.kaT -= dt; if (this.kaT < 0 && near && this.is('kasa') && !this.is('origami')) { this.kaT = 24; this.talking = true; void this.kachiFolds(); return; }
     this.noteT -= dt; if (this.noteT < 0 && !this.is('sticks') && this.is('hand') && her.x < 0) { this.noteT = 26; this.talking = true; void this.readNote().finally(() => { this.talking = false; }); return; }

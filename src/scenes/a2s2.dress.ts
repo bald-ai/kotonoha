@@ -7,6 +7,7 @@ import { worldMaterial } from '../core/materials';
 import { curve, lerp, rng, type Geo, type V2, type V3 } from '../kit/geo';
 import type { SignDef, WrittenSign } from '../game/signs';
 import type { Stage } from '../game/stage';
+import type { Mesh } from 'three';
 import { AT, CUP, land, RIM_L, RIM_R, rimX, SPAN, WATER, type Channels } from './a2s2.place';
 
 const on = ([x, z]: V2, up = 0): V3 => [x, land(x, z) + up, z];
@@ -18,7 +19,9 @@ const lie = (f: F): { at: V3; yaw: number; lean: number } => ({ at: [f.at[0] + f
 const PALE = '#f3eee0';
 /** Writing that nobody needs before its time: 雨 · 紙 · 手 and て · the note · 花 and はな · はし on the ropes. */
 export type Later = 'rain' | 'tray' | 'te' | 'note' | 'hana' | 'rim';
-export interface Dressed { later: Record<Later, WrittenSign[]>; /** which of it can be read by now */ shown: Set<Later>; /** stone of the flower bed */ hana: V3; /** opens the flowers, 0 .. 40 m from the bowl */ bloom: { value: number }; /** 0 = the two rocks are dry .. 1 = soaked */ wet: { value: number }; /** the open end of the box: the fox sits there */ box: V3; note: V3; rain: V3; /** top of the rain stone */ frogStone: V3; te: V3; kyo: V3; ki: V3 }
+/** The front of an old stone, and the crust of lime over it: as long as nobody needs the sign, the stone is pale and blank like all the others. */
+const CRUST = { round: [[-0.4, -0.04], [0.42, -0.04], [0.53, 0.2], [0.55, 0.52], [0.42, 0.83], [0.12, 1], [-0.22, 0.98], [-0.47, 0.76], [-0.55, 0.42], [-0.5, 0.12]], point: [[-0.54, -0.04], [0.55, -0.04], [0.5, 0.26], [0.32, 0.6], [0.14, 0.92], [0.02, 1], [-0.12, 0.94], [-0.34, 0.58], [-0.48, 0.28]] } as const satisfies Record<string, readonly V2[]>;
+export interface Dressed { /** falls off when its writing comes back */ crust: Partial<Record<Later, Mesh>>; later: Record<Later, WrittenSign[]>; /** which of it can be read by now */ shown: Set<Later>; /** stone of the flower bed */ hana: V3; /** opens the flowers, 0 .. 40 m from the bowl */ bloom: { value: number }; /** 0 = the two rocks are dry .. 1 = soaked */ wet: { value: number }; /** the open end of the box: the fox sits there */ box: V3; note: V3; rain: V3; /** top of the rain stone */ frogStone: V3; te: V3; kyo: V3; ki: V3 }
 
 /** A leaning rock on two others: the only roof over there. */
 function shelter(g: Geo, at: V3, word: number): void {
@@ -55,8 +58,10 @@ function blossoms(ctx: SceneCtx, W: Channels): { value: number } {
 const before = (f: { at: V3; yaw: number }): V3 => [f.at[0] + Math.sin(f.yaw) * 0.17, f.at[1], f.at[2] + Math.cos(f.yaw) * 0.17];
 
 export async function dress(ctx: SceneCtx, g: Stage, W: Channels): Promise<Dressed> {
-  const m = ctx.geo(31), blocks = ctx.nav, out = { later: { rain: [], tray: [], te: [], note: [], hana: [], rim: [] }, shown: new Set() } as unknown as { -readonly [K in keyof Dressed]: Dressed[K] };
+  const m = ctx.geo(31), blocks = ctx.nav, out = { later: { rain: [], tray: [], te: [], note: [], hana: [], rim: [] }, shown: new Set(), crust: {} } as unknown as { -readonly [K in keyof Dressed]: Dressed[K] };
   const sign = (group: Later, s: SignDef): void => { const w = g.sign({ ...s, when: () => out.shown.has(group) }); w.opacity(0); out.later[group].push(w); };
+  const crust = (group: Later, shape: keyof typeof CRUST, at: V2, yaw: number, H: number, W1: number, word: number): void => { const c = ctx.geo(38), D = Math.min(0.55, W1 * 0.36); c.plate(CRUST[shape].map(([x, y]) => [x * W1 * 0.95, H * 0.5 + (y - 0.5) * H * 0.95] as const), 0.05, { color: '#dcd8cc', kind: 'stone', word, bevel: 0.015 }).move(0, 0, D / 2 + 0.035).rotX(-0.06); const q = ctx.prop(c, { shadow: false }); q.position.set(...on(at)); q.rotation.y = yaw; out.crust[group] = q; };
+  crust('rain', 'round', AT.rain, 0.30, 1.45, 1.15, W.ame); crust('te', 'point', AT.te, 0.18, 1.15, 1.15 * 0.72, W.ame); crust('hana', 'point', AT.flowers, 0.25, 0.95, 0.95 * 0.72, W.hana);
   const put = (b: Built): Built => { for (const f of b.block) blocks.block(f); return b; };
   // ── rain stone, under the willow
   const rs = put(place(signStone(m, { shape: 'round', height: 1.45, width: 1.15, word: W.ame, seed: 4, line: 'bold' }), on(AT.rain), 0.30)); out.rain = on(AT.rain); const top: V3 = [AT.rain[0] - 0.02, land(...AT.rain) + 1.40, AT.rain[1] - 0.05]; stoneFrog(m, top, W.ame); out.frogStone = top;
