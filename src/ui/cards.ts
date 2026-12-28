@@ -25,9 +25,9 @@ async function act(desk: Desk, c: Card): Promise<void> {
   sheet.append(el('div', 'act-text', words(c.title, 'act-title'), c.line ? verse(c.line, 'act-line it') : null));
   e.append(sheet); desk.full.append(e); desk.show(e); desk.sfx('page');
   let go!: () => void; const hurry = new Promise<void>((r) => { go = r; });
-  e.addEventListener('click', go); const off = onKeys((k) => { if (k.code === 'Space' || k.code === 'Enter' || k.code === 'Escape') { go(); return true; } return false; });
+  addEventListener('pointerdown', go, true); /* the click means the picture and goes through (20-play.css): the title gets out of its way ("my first click only took the title card away") */ const off = onKeys((k) => { if (k.code === 'Space' || k.code === 'Enter' || k.code === 'Escape') { go(); return true; } return false; });
   await Promise.race([desk.wait(1.9 + `${c.title} ${c.line ?? ''}`.length * 0.045), hurry]);
-  off(); e.classList.remove('on'); leave(e, 'out', 900);
+  off(); removeEventListener('pointerdown', go, true); e.classList.remove('on'); leave(e, 'out', 900);
   await desk.wait(0.35);
 }
 /** The path goes on from here. A sheet that is still being drawn: its lower half is only a pencil line. */
