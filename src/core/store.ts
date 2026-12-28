@@ -18,7 +18,7 @@ const KEY = OWNER ? `kotonoha.her.${String(OWNER.id ?? '').slice(0, 24)}` : 'kot
 export interface SaveFile { v: number; scene: string; spawn: string; flags: Record<string, Flag>; sec: Record<string, unknown>; /** When it was written last (saves from before 24 December have none). */ t?: number; /** Whose copy wrote it: her name, if the giver gave one. */ who?: string; /** The drawer it was taken from, see take(). */ from?: string }
 /** A climb in another drawer of this browser: an older copy of the game, or the one this copy has put aside. */
 export interface Drawer { readonly key: string; readonly save: SaveFile; /** This copy itself put it aside when another climb was taken in. */ readonly aside: boolean }
-const ASIDE = '.was', DRAWERS = /^kotonoha\.(save|her\.[^.]*)(\.was)?$/;
+const ASIDE = '.was', DRAWERS = /^kotonoha\.(save|her\.[^.]*)(\.was2?)?$/;
 const blank = (): SaveFile => ({ v: SAVE_VERSION, scene: '', spawn: '', flags: {}, sec: {} });
 
 /** migrations[n] turns a version-n save into version n+1. */
@@ -104,7 +104,7 @@ export class Store {
     try {
       for (let i = 0; i < d.length; i++) { const key = d.key(i) ?? ''; if (key === KEY || !DRAWERS.test(key)) continue;
         const text = d.getItem(key) ?? ''; if (`${key}@${text.length}` === this.data.from) continue; // it is the one she is walking on with
-        try { const save = whole(JSON.parse(text)); if (save) out.push({ key, save, aside: key === KEY + ASIDE }); } catch { /* not ours, or torn */ } }
+        try { const save = whole(JSON.parse(text)); if (save) out.push({ key, save, aside: key.startsWith(KEY + ASIDE) }); } catch { /* not ours, or torn */ } }
     } catch { /* closed again */ }
     return out;
   }
@@ -117,7 +117,10 @@ export class Store {
     this.save(); return true;
   }
   /** The climb that is here lies beside this one from now on: others() has it, "I have climbed before" brings it back. */
-  putAside(): void { if (this.data.scene || Object.keys(this.data.flags).length) { try { this.disk?.setItem(KEY + ASIDE, JSON.stringify(this.data)); } catch { /* full: then without */ } } }
+  putAside(): void {
+    const d = this.disk, k = KEY + ASIDE; if (!d || !(this.data.scene || Object.keys(this.data.flags).length)) return;
+    try { const was = d.getItem(k); d.setItem(k, JSON.stringify(this.data)); if (was) d.setItem(k + '2', was); } catch { /* full: then without */ } // two are kept: whoever begins again twice has not lost the first one
+  }
   private adopt(x: unknown): boolean { const s = whole(x); if (s) this.data = s; return !!s; }
 }
 /** A save of any version, brought up to date; null when it is none. */

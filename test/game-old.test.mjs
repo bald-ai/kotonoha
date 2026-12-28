@@ -31,6 +31,7 @@ test('from the beginning: the climb that was here lies beside the new one, and t
   const s = new Store(); s.open(); s.take(early); s.putAside(); s.reset(); assert.equal(s.scene, ''); assert.equal(Object.keys(s.flags()).length, 0);
   const kept = s.others().find((x) => x.aside); assert.equal(kept.save.scene, early.scene); s.set('new.one'); s.save();
   assert.ok(s.take(kept.save, kept.key)); assert.equal(s.scene, early.scene); assert.ok(s.others().find((x) => x.aside)?.save.flags['new.one']);
+  s.putAside(); s.reset(); s.set('third'); s.save(); const both = s.others().filter((x) => x.aside); assert.equal(both.length, 2, 'two are kept'); assert.ok(both.some((x) => x.save.scene === early.scene)); assert.ok(both.some((x) => x.save.flags['new.one']));
 });
 test('what may be said about a climb', () => {
   assert.equal(lookAt({ v: 1, scene: 'prologue', spawn: '', flags: {}, sec: { here: { been: ['prologue'], scene: 'prologue' } } }), null, 'the first page alone is no climb');
