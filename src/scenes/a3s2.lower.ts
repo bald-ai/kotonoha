@@ -23,7 +23,7 @@ import type { Place, Sign, Signs } from './a3s2.signs';
 
 /** The four of them, as they lie in the snow: like cards in a hand, none of them in front of its own shop. */
 const HEAP: readonly { word: number; at: V3; yaw: number; lean: number; roll: number }[] = [
-  { word: 0, at: [-13.72, 0.41, 4.55], yaw: 0.16, lean: 0.34, roll: 0.06 }, { word: 2, at: [-11.62, 0.38, 5.5], yaw: 0.05, lean: 0.36, roll: -0.05 }, { word: 3, at: [-9.2, 0.41, 4.5], yaw: -0.07, lean: 0.33, roll: 0.05 }, { word: 1, at: [-7.1, 0.39, 5.35], yaw: -0.16, lean: 0.36, roll: -0.07 },
+  { word: 0, at: [-14.2, 0.41, 4.55], yaw: 0.16, lean: 0.34, roll: 0.06 }, { word: 2, at: [-12.1, 0.38, 5.5], yaw: 0.05, lean: 0.36, roll: -0.05 }, { word: 3, at: [-9.75, 0.41, 4.5], yaw: -0.07, lean: 0.33, roll: 0.05 }, { word: 1, at: [-7.75, 0.39, 5.35], yaw: -0.16, lean: 0.36, roll: -0.07 },
 ];
 /** Height of the small parcels: the big ones stand on them. */
 export const LAYER = 0.46;
@@ -77,9 +77,9 @@ export class Lower {
 
   /** Chika has found the first sign and pulls at it with all her might. It does not move. That is how one sees that somebody has to pick it up. */
   private async tug(): Promise<void> {
-    const { t } = this, { ctx } = t, c = t.chika, b = this.signs[HEAP[0].word], x = HEAP[0].at[0] + 1.32, z = HEAP[0].at[2] + 0.42, on = (): boolean => !this.solved && !t.busy && b.where === 'home' && !this.set.save.tries; if (this.tugging) return; this.tugging = true;
+    const { t } = this, { ctx } = t, c = t.chika, b = this.signs[HEAP[0].word], x = HEAP[0].at[0] - 1.42, z = HEAP[0].at[2] + 0.30, on = (): boolean => !this.solved && !t.busy && b.where === 'home' && !this.set.save.tries; if (this.tugging) return; this.tugging = true;
     try {
-      await c.walkTo([x, 0, z], { speed: 2.6 }); await c.turnTo([HEAP[0].at[0], z - 0.4] as never); while (on()) { c.settle('aim'); for (let i = 0; i < 2 && on(); i++) { audio.sfx('creak', { gain: 0.22, pitch: 6 + i, pan: t.pan(x) }); await ctx.tween(0.45, (k) => { const q = Math.sin(k * Math.PI); c.pos.x = x + 0.12 * q; if (b.where === 'home') { b.board.roll = b.home.roll! + 0.05 * q; this.s.show(b); } }); } c.settle('stand'); void c.play('sigh'); await ctx.wait(1.4); c.lookAt(t.her); void t.say('chika', 'カメラ…', { romaji: 'kamera…', hold: 1.6, act: 'point' }); await ctx.wait(3.6); c.lookAt(null); }
+      await c.walkTo([x, 0, z], { speed: 2.6 }); await c.turnTo([HEAP[0].at[0], z - 0.4] as never); while (on()) { c.settle('aim'); for (let i = 0; i < 2 && on(); i++) { audio.sfx('creak', { gain: 0.22, pitch: 6 + i, pan: t.pan(x) }); await ctx.tween(0.45, (k) => { const q = Math.sin(k * Math.PI); c.pos.x = x - 0.12 * q; if (b.where === 'home') { b.board.roll = b.home.roll! + 0.06 * q; this.s.show(b); } }); } c.settle('stand'); void c.play('sigh'); await ctx.wait(1.4); c.lookAt(t.her); void t.say('chika', 'カメラ…', { romaji: 'kamera…', hold: 1.6, act: 'point' }); await ctx.wait(3.6); c.lookAt(null); }
     } finally { c.settle('stand'); this.tugging = false; }
     void c.play('jump');
   }
