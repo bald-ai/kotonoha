@@ -62,6 +62,8 @@ export interface Target {
   readonly id: string;
   /** Middle, for clicks. Kept up to date by its owner. */
   readonly pos: Vector3;
+  /** Middle of the paper that is drawn there, where that is not `pos`: from afar paper is never smaller than 50 px, and it grows downwards from its stem. The click area lies round it. */
+  readonly mid?: Vector3;
   /** Where the leaf flies to. */
   readonly knot: () => V3;
   readonly size: number;
@@ -342,7 +344,7 @@ export class Stage {
   addTarget(t: Target): Target {
     this.targets.push(t); this.things.set(t.id, t); if (t.foot) this.alias(`${t.id}:foot`, t);
     const asleep: { not?: InteractDef['not'] } = !('not' in t) ? { not: false } : t.not !== undefined ? { not: t.not } : {}; // (undefined on purpose: something is standing there)
-    this.ctx.interact({ id: t.id, at: t, lift: 0, r: t.r ?? 0.55, remote: true, get quiet(): boolean { return t.idle?.() ?? false; }, priority: 0.2, ...(t.stand ? { stand: t.stand } : {}), when: () => t.active(), ...asleep, use: () => { this.touch(t); } }); // stand: with the keys it can be meant from there, too (interact.ts, nearest)
+    this.ctx.interact({ id: t.id, at: t.mid ? { pos: t.mid } : t, lift: 0, r: t.r ?? 0.55, remote: true, get quiet(): boolean { return t.idle?.() ?? false; }, priority: 0.2, ...(t.stand ? { stand: t.stand } : {}), when: () => t.active(), ...asleep, use: () => { this.touch(t); } }); // stand: with the keys it can be meant from there, too (interact.ts, nearest)
     if (t.foot) this.ctx.interact({ id: `${t.id}:foot`, at: { pos: t.foot.pos }, lift: 0, r: t.foot.r, remote: true, pointer: true, quiet: true, priority: 0.1, when: () => t.active(), ...asleep, use: () => { this.touch(t); } });
     return t;
   }
