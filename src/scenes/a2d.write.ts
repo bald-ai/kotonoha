@@ -52,9 +52,9 @@ export class Writers {
   private ink(k: number): void { this.p.troop.ink.value = this.p.him.ink.value = k; }
   /** Everybody goes where the sign needs him: from below upwards, each to the nearest place, so that nobody runs through anybody. */
   private async climb(char: V2[], who: readonly number[], T: number): Promise<void> {
-    const { p } = this, left = new Set(who), S = SKY.size, goal = char.map(([x, y]): V3 => [SKY.x + (x - 0.5) * S, SKY.y + (0.5 - y) * S - 0.35, SKY.z]), order = goal.map((_, i) => i).sort((a, b) => goal[a][1] - goal[b][1]), pairs: [number, V3, V3, number, number][] = [];
+    /* whoever has his seat under the moon goes; who stays down sits at the sides, where he is no part of the sign */ const { p } = this, near = [...who].sort((a, b) => Math.abs(a - HIM) - Math.abs(b - HIM)), left = new Set(near.slice(0, char.length)), S = SKY.size, goal = char.map(([x, y]): V3 => [SKY.x + (x - 0.5) * S, SKY.y + (0.5 - y) * S - 0.35, SKY.z]), order = goal.map((_, i) => i).sort((a, b) => goal[a][1] - goal[b][1]), pairs: [number, V3, V3, number, number][] = [];
     for (const g of order) { let best = -1, d = 1e9; for (const i of left) { const a = this.at[i], q = Math.abs(a[0] - goal[g][0]) + 0.6 * Math.abs(a[1] - goal[g][1]); if (q < d) { d = q; best = i; } } if (best < 0) break; left.delete(best); pairs.push([best, [...this.at[best]] as P3, goal[g], this.big[best], SKY.body]); }
-    for (const i of left) { const a = this.at[i], b = this.seatOf(i); if (Math.abs(a[1] - b[1]) > 0.02) pairs.push([i, [...a] as P3, b, this.big[i], i === HIM ? this.him0 : sizeOf(i)]); }
+    for (const i of [...left, ...near.slice(char.length)]) { const a = this.at[i], b = this.seatOf(i); if (Math.abs(a[1] - b[1]) > 0.02) pairs.push([i, [...a] as P3, b, this.big[i], i === HIM ? this.him0 : sizeOf(i)]); }
     await p.ctx.tween(T, (k) => { pairs.forEach(([i, a, b, s0, s1], j) => { const late = 0.30 * (j / pairs.length), u = Math.max(0, Math.min(1, (k - late) / (1 - 0.30))), e = u * u * (3 - 2 * u), h = Math.sin(u * Math.PI) * (0.5 + 0.10 * Math.abs(b[1] - a[1])); this.put(i, a[0] + (b[0] - a[0]) * e, a[1] + (b[1] - a[1]) * e + h, a[2] + (b[2] - a[2]) * e, s0 + (s1 - s0) * e, u > 0 && u < 1 ? 0.14 * (Math.sin(u * Math.PI) - 0.4) : 0); }); }, ease.linear);
     p.ctx.app.shadows.dirty = true;
   }
