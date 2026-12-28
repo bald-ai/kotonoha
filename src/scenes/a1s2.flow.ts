@@ -140,7 +140,7 @@ export class Shrine {
   /** What is new here is shown once: every sign is a small picture (at the four), two signs side by side. (Taking and putting she knows from the first place, unless she comes out of an old climb: then these two show themselves here.) */
   rules(): void {
     const { g } = this, s = this.step;
-    if (s === 'sun') { if (!g.has('日')) g.show('take', { to: 'leaf:日' }); else g.show('put', { leaf: '日', to: 'ring:sky' }); } else if (s === 'two') g.show('two', { leaf: ['日', '月'], to: ['ring:both/0', 'ring:both/1'], after: 0.8 });
+    if (s === 'sun') { if (!g.has('日')) g.show('take', { to: 'leaf:日' }); else g.show('put', { leaf: '日', to: 'ring:sky' }); } else if (s === 'two') g.show('two', { leaf: ['日', '月'], to: ['ring:both/0', 'ring:both/1'], after: 3.4 });      // (first a sun and a moon have shown themselves in the two places)
     // the first real choice of the game: four leaves, four places. The sign of the fire gets up from its leaf and lies down on the flames
     else if (s === 'four') { const set = g.sets[0]; g.show('picture', { leaf: '火', to: [AT.fire[0], TERRACE + 1.35, AT.fire[2] + 0.6], size: 2.1, after: 1, until: () => set.tags.some((t) => t.fits) }); }
   }
@@ -169,10 +169,13 @@ export class Shrine {
   }
   /** Seconds until an empty place shows once more what is missing in it. */
   private since = 0;
-  /** An empty place in the sky, and nothing happens: in it, in grey, stands for a moment what is missing. First as a picture, then as the sign on the leaf. */
+  /**
+   * Something waits, and nothing happens: what is missing shows itself for a moment, without a word. In an empty place in the sky a drawn sun that becomes its sign; when both are open, both;
+   * at the step the signs of those things that still wait lie over them once more, for whoever was too quick the first time.
+   */
   private remind(dt: number): void {
-    const w = this.opens; if (!w || this.busy || this.visit || this.ctx.app.input.locked || this.greys > 0 || (this.since -= dt) > 0) return;
-    this.since = this.step === 'sun' || this.step === 'moon' ? 9 : 16; void this.why(w);
+    const s = this.step, w = this.opens; if (this.ready !== s || !(w || s === 'two' || s === 'four') || this.busy || this.visit || this.ctx.app.input.locked || this.greys > 0 || (this.since -= dt) > 0) return;
+    this.since = s === 'sun' || s === 'moon' ? 9 : s === 'four' ? 13 : 16; if (w) void this.why(w); else if (s === 'four') void this.again4(); else { const [l, r] = this.g.rings[1].slots; if (!l.current()) void this.why('day'); if (!r.current()) void this.why('night'); }
   }
   private greys = 0;
   /** In grey, for a moment: 0 = a picture, 1 = the sign it becomes; 2 to 5 = the signs of the four things. Nothing of it is drawn while nobody needs it. */
@@ -180,11 +183,19 @@ export class Shrine {
   private unlay(): void { this.grey.mesh.visible = this.greys > 0; }
   /** First the picture of it, then the same strokes are its sign: exactly where the sign on the leaf will be. */
   private async why(w: Who): Promise<void> {
-    const { ctx, grey: q } = this, sign = w === 'day' ? '日' : '月', p = pictureOf(sign), h = this.hole[w], at: V3 = [h[0], h[1] + 0.24, h[2] + 0.15], ok = (): boolean => this.opens === w && !this.busy && !ctx.gone, c: RGB = this.real === 'none' ? [0.32, 0.32, 0.35] : this.real === 'day' ? [0.45, 0.25, 0.10] : [0.30, 0.33, 0.45];
-    if (!p) return; this.greys++; this.lay(0, p, at, 2.3, c); this.lay(1, sign, at, 2.05, c);
-    await ctx.tween(0.75, (k) => q.setProgress(0, k), ease.soft); if (ok()) await ctx.wait(0.45);
-    void ctx.tween(0.45, (k) => q.setOpacity(0, 0.62 * (1 - k))); await ctx.tween(0.65, (k) => q.setProgress(1, k), ease.soft); if (ok()) await ctx.wait(1.3);
-    await ctx.tween(0.5, (k) => q.setOpacity(1, 0.62 * (1 - k))); this.greys--; this.unlay();
+    const { ctx, grey: q } = this, day = w === 'day', sign = day ? '日' : '月', p = pictureOf(sign), i = day ? 0 : 2, both = this.step === 'two', big = both ? PAIR / PLACE : 1, h = this.hole[w], at: V3 = [h[0], h[1] + 0.24 * big, h[2] + 0.15];
+    const ok = (): boolean => (both ? this.step === 'two' && !this.g.rings[1].slots[day ? 0 : 1].current() : this.opens === w) && !this.busy && !ctx.gone, c: RGB = this.real === 'none' ? [0.32, 0.32, 0.35] : this.real === 'day' ? [0.45, 0.25, 0.10] : [0.30, 0.33, 0.45];
+    if (!p) return; this.greys++; this.lay(i, p, at, 2.3 * big, c); this.lay(i + 1, sign, at, 2.05 * big, c);
+    await ctx.tween(0.75, (k) => q.setProgress(i, k), ease.soft); if (ok()) await ctx.wait(0.45);
+    void ctx.tween(0.45, (k) => q.setOpacity(i, 0.62 * (1 - k))); await ctx.tween(0.65, (k) => q.setProgress(i + 1, k), ease.soft); if (ok()) await ctx.wait(1.3);
+    await ctx.tween(0.5, (k) => q.setOpacity(i + 1, 0.62 * (1 - k))); this.greys--; this.unlay();
+  }
+  /** The sign of thing i of the four, in its colour, over the thing. By night the ink is lighter. */
+  private over4(i: number): void { const [, sign, at, size, c] = FOUR[i], n = this.real === 'night' ? 0.55 : 0, k = 1 - n * 0.82; this.lay(2 + i, sign, at, size, [n + c[0] * k, n + c[1] * k, n + c[2] * k], 0.88); void this.ctx.tween(0.5, (v) => this.grey.setProgress(2 + i, v), ease.soft); }
+  private async again4(): Promise<void> {
+    const { ctx, grey: q } = this, left = FOUR.map((_, i) => i).filter((i) => !this.g.sets[0].set.isRight(FOUR[i][0])); this.greys++;
+    for (const i of left) { this.over4(i); await ctx.wait(0.3); }
+    await ctx.wait(1.3); await ctx.tween(0.45, (k) => { for (const i of left) q.setOpacity(2 + i, 0.88 * (1 - k)); }); this.greys--; this.unlay();
   }
   /** Sixty shadows have run together: now it is a word. That is a situation of its own. */
   private write_(): void { const w = this.real; if (w !== 'day' && w !== 'night') return; audio.sfx('chime'); audio.sfx('stamp', { gain: 0.4 }); this.g.saw(w === 'day' ? '火' : '水', 'sand'); }
@@ -226,12 +237,12 @@ export class Shrine {
       id: 'step', flood: { seconds: 2.4, reach: 30 }, when: () => this.did.named || this.open4,
       about: { verb: 'give four things their words', needs: '日, 月, 火, 水', kanji: 'the round one with its stroke, the thin one, the flames, the water', funny: 'the stone sneezes, the fire sulks, the cup wants to rise like the sun' },
       tags: [
-        { id: 'cup', is: '水', ...tag, at: at(sc), thing: 'cup on the step', from: [AT.cup[0], TERRACE + 0.8, AT.cup[2]], stand: [-4.55, BACK + 5.75], clue: { at: [AT.cup[0], TERRACE + 1, AT.cup[2]], name: 'water in it' } },
-        { id: 'fire', is: '火', ...tag, at: at(sf), thing: 'bowl on the step', from: [AT.fire[0], TERRACE + 1, AT.fire[2]], stand: [4.55, BACK + 5.75], clue: { at: [AT.fire[0], TERRACE + 1.4, AT.fire[2]], name: 'flames in it' } },
+        { id: 'cup', is: '水', ...tag, at: at(sc), thing: 'cup on the step', joke: [AT.cup[0], TERRACE + 0.6, AT.cup[2] + 0.3], from: [AT.cup[0], TERRACE + 0.8, AT.cup[2]], stand: [-4.55, BACK + 5.75], clue: { at: [AT.cup[0], TERRACE + 1, AT.cup[2]], name: 'water in it' } },
+        { id: 'fire', is: '火', ...tag, at: at(sf), thing: 'bowl on the step', joke: [AT.fire[0], TERRACE + 0.7, AT.fire[2] + 0.8], from: [AT.fire[0], TERRACE + 1, AT.fire[2]], stand: [4.55, BACK + 5.75], clue: { at: [AT.fire[0], TERRACE + 1.4, AT.fire[2]], name: 'flames in it' } },
         { id: 'round', is: '日', ...tag, at: at(sd), thing: 'round one', joke: { pos: this.keeper.day.pos, lift: 1 }, from: [AT.day[0], TERRACE + 1, AT.day[2]], stand: [-7.1, BACK + 5.4], clue: { at: this.hole.day, name: 'place of the sun' } },
         { id: 'thin', is: '月', ...tag, at: at(sn), thing: 'thin one', joke: { pos: this.keeper.night.pos, lift: 1 }, from: [AT.night[0], TERRACE + 1, AT.night[2]], stand: [7.1, BACK + 5.4], clue: { at: this.hole.night, name: 'place of the moon' } },
       ],
-      yes: (id) => this.glad(id), no: (id, sign) => this.sulk(id, sign),
+      yes: (id) => { this.since = 13; return this.glad(id); }, no: (id, sign) => this.sulk(id, sign),
       right: async (s) => { for (const t of s.tags) void s.give(t.def.id); await ctx.wait(1.3); audio.folk(3); },
       // [7] the four have their words. The strip goes on, and whoever is awake goes to the door
       done: () => { this.mark('named'); void this.onward(); },
@@ -436,7 +447,8 @@ export class Shrine {
       // four strokes the size of the sky
       const paint = async (): Promise<void> => { for (let i = 0; i < 4; i++) { if (day) audio.stroke(i, i === 3); else audio.stroke(4 - i); void ctx.tween(0.62, (q) => { sky.stroke(i, q); if (!day) { this.sink((i + q) / 4); sky.rise(1 - ((i + q) / 4) ** 1.6, 1); } }, ease.out); await ctx.wait(0.36); } };
       void paint(); if (!day) void this.goodnight('day');
-      // the leaf burns, and where it was stands the light
+      // the leaf burns, and where it was stands the light. She looks up, and cannot believe it
+      ctx.player.lookAt([h[0], h[1], h[2]]); ctx.after(1.9, () => { ctx.player.lookAt(null); void (ctx.player as unknown as { play?: (a: string) => Promise<boolean> }).play?.('delight'); });
       await ctx.wait(0.65); void leaf.growTo(0, 0.45); fx?.sparkle([h[0], h[1], h[2] + 0.3], { size: 3.4, n: 14 }); ctx.app.ripple(h[0], h[1], h[2], 2.6);
       void ctx.tween(0.95, (q) => sky.light(to, q < 0.45 ? 1.28 * ease.out(q / 0.45) : 1 + 0.28 * Math.cos(((q - 0.45) / 0.55) * Math.PI * 0.5)), ease.linear); void this.gleam(day ? 1 : 2);
       await ctx.wait(0.35); audio.mood(to);
@@ -464,12 +476,12 @@ export class Shrine {
   }
   /** Look first. The stones in the air have said everything and lie down again, the picture goes to the step, and over each of the four things lies for a moment the sign that it is. Where the signs have been, the places open. */
   private look4(): Promise<void> {
-    const { ctx, pair, grey: q } = this, her = ctx.player, dark = this.real === 'night';
+    const { ctx, pair, grey: q } = this, her = ctx.player;
     return ctx.cutscene(async () => {
       this.busy = true; void ctx.cam.play('four', 1.7, ease.inOut); audio.sfx('pebbles', { gain: 0.6 }); void this.swarm(false, 1.9);
       void her.walkTo([1.75, 0, -3.35], { speed: 3 } as never); if (!pair.full) pair.cup(true); void pair.fire(1, 0.8);
       await ctx.wait(1.25); this.greys++;
-      for (const [i, [, sign, at, size, c]] of FOUR.entries()) { this.lay(2 + i, sign, at, size, dark ? [0.55 + c[0] * 0.45, 0.55 + c[1] * 0.45, 0.55 + c[2] * 0.45] : c, 0.88); audio.stroke(i, i === 3); void ctx.tween(0.5, (k) => q.setProgress(2 + i, k), ease.soft); await ctx.wait(0.34); }
+      for (const i of FOUR.keys()) { audio.stroke(i, i === 3); this.over4(i); await ctx.wait(0.34); }
       await ctx.wait(1.7); this.open4 = true; await ctx.tween(0.45, (k) => { for (let i = 2; i < 6; i++) q.setOpacity(i, 0.88 * (1 - k)); }); this.greys--; this.unlay();
       this.busy = false;
     });
