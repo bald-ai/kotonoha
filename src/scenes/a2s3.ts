@@ -68,8 +68,8 @@ export default defineScene({
     // the story
     const story = (late.story = new Story(ctx, { t, crowd, heaven, river, glows, lantern: place.lantern, kachi, frogs, nagi, hand })); stories.set(ctx, story);
     story.road = (on) => { road.on = on; };
-    story.ring = g.ring({ id: 'love', at: [FRAME.at[0], FRAME.at[1] - 0.02, FRAME.at[2] + 0.05], r: 0.60, drawn: false, keep: true, only: ['好'], thing: 'empty frame', when: () => story.step === 6 && story.hands, signs: { 好: async (a) => { await story.love(a.live); } } });
-    flame(ctx, (i) => t.cards.char(i));
+    story.ring = g.ring({ id: 'love', at: [FRAME.at[0], FRAME.at[1] - 0.02, FRAME.at[2] + 0.05], r: 0.60, drawn: false, keep: true, only: ['好'], thing: 'empty frame', when: () => story.step === 6 && story.hands && !g.is('love'), signs: { 好: async (a) => { await story.love(a.live); } } });
+    flame(ctx, (i) => t.cards.char(i) || (story.hands && story.gapAt(i) ? '?' : ''));
     story.hints(); story.restore(); { let first = true; ctx.onUpdate(() => { if (first) { first = false; story.daylight(); } }); }
     (ctx as unknown as { theatre: Theatre; story: Story }).theatre = t; (ctx as unknown as { story: Story }).story = story;
   },

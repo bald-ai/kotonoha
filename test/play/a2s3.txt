@@ -1,62 +1,57 @@
-# II-3, the Paper Theatre. K0: the cupboard unfolds. K1: the wood
+# II-3, the Paper Theatre. It grows with the evening: one thing to do at a time. K1: a tree over the stage, and a paper tree unfolds
 until open1
-hang 木 stage/beam2          # the sleeper leaves: 木 木 is a grove
-drag 木 =pencil3             # and once more, brought to the pencilled tree: a wood
-until open2                  # snow, a paper sun, one real ray, three cards for her
+hang 木 stage/beam2          # two of them are a grove
+drag 木 =pencil3             # the next one is brought to the pencilled tree: a wood
+until gift                   # a paper sun, a real one, and the right door opens: in it an empty frame
 # K1b: come
 hang 来 stage/stand
-until cat
-use tag:stage/stand &
 until fish
-# K2: the old ending plays by itself
+# K2: the words of the play, and a cord
 until open3
-use cord                     # the same again: still the old ending
-wait 6
-# K3: swap the tags, and the fates swap
+use cord &                   # the cat eats the fish, as always
+until old
+# K3: one click, が and を change places, and the fates with them
 use plate:ga &
-use plate:o &
-use cord &
 until other
 until open4
-# K4: by day nobody else is about; night, and the moon
-use tag:stage/stand &
-wait 2
-hang 夜 stage/beam2
+# K4: morning (they yawn), then the night, and the moon
+hang 朝 stage/beam0
+wait 3
+hang 夜 stage/beam0
 until night
-wait 6
-use tag:stage/stand &         # come! But who?
+wait 4
+hang 来 stage/stand          # come! But who?
 wait 5
 hang 月 stage/stand
 until moon
-wait 3
-use plate:tsuki &
+wait 1
+use plate:tsuki &            # the moon eats the cat. Not quite
+use plate:sakana &
+wait 9
+use plate:tsuki &            # now the cat has it
 use plate:neko &
-use cord &
 until eaten
-# K5: everybody goes home. ru, ka, e is the wrong way
+# K5: everybody goes home. ru does not belong on the first hook
 until open5
 use frog:ru &
-use frog:ka &
-use frog:e &
-wait 5
+wait 2
 use frog:ka &
 use frog:e &
 use frog:ru &
 until back
-# K6: the title has it: and. And the frame over suki
+# K6: one sign is missing on the left door, and one word in the drawer that is called かく
 until open6
 put 好 love
+until love
 wait 4
-use plate:to &
-use plate:ga &
-use plate:o &
-use plate:ga &
-use cord &
-until together
-# K7: she paints the last card
-until open7
-use brush &                  # the drawer that is called かく
+use brush &
 write
+until to
+wait 1
+use plate:to &
+use plate:o &
+until together
+# K7
 until open8
 expect ended
 # the front row has a wish: くまが おどる. Every word that is too much goes down to the ledge

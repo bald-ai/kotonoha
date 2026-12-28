@@ -38,7 +38,7 @@ export const GLOW = 51;
 const hung = (o: ReturnType<typeof bitten>): ReturnType<typeof stageLit> => stageLit({ ...o, frag: `if (W.y > 6.6) discard; ${o.frag ?? ''}` });
 
 /** What the theatre is made of besides the stage. */
-export type Part = 'frame' | 'cord' | 'script' | 'names' | 'chest';
+export type Part = 'frame' | 'cord' | 'script' | 'kaku' | 'yomu' | 'chest';
 /** One pull on the cord. */
 export interface Play { readonly tiles: readonly string[]; readonly result: SentenceResult; readonly plan?: Plan; /** Same mistake how many times in a row. */ readonly again: number }
 export interface TheatreOptions {
@@ -187,17 +187,17 @@ export class Theatre {
   private folded = 1;
   /** What it has so far, each 0..1. It grows with the evening, one thing at a time, when that thing is needed: the right door with its empty frame, the cord, the left door with his two
    * lines, the names of the two drawers, the chest full of words. */
-  private readonly has: Record<Part, number> = { frame: 1, cord: 1, script: 1, names: 1, chest: 1 };
+  private readonly has: Record<Part, number> = { frame: 1, cord: 1, script: 1, kaku: 1, yomu: 1, chest: 1 };
   private parts(): void {
-    const h = this.has, k = this.folded; this.box.wing(1, h.frame); this.box.wing(-1, h.script); this.board.script(Math.max(0, h.script * 4 - 3)); this.board.names(h.names * Math.max(0, h.frame * 4 - 3));
+    const h = this.has, k = this.folded; this.box.wing(1, h.frame); this.box.wing(-1, h.script); this.board.script(Math.max(0, h.script * 4 - 3)); { const f = Math.max(0, h.frame * 4 - 3); this.board.names(h.kaku * f, h.yomu * f); }
     this.rope.visible = k > 0.55 && h.cord > 0.01; this.rope.scale.y = Math.max(0.01, h.cord); this.chest.visible = k > 0.72 && h.chest > 0.01; this.chest.scale.set(1, Math.max(0.001, h.chest * Math.min(1, (k - 0.72) / 0.2)), 1);
   }
   /** These parts are there, the others are not yet. */
   dress(parts: readonly Part[]): void { for (const p of Object.keys(this.has) as Part[]) this.has[p] = parts.includes(p) ? 1 : 0; this.parts(); }
   /** One more part. */
   async grow(part: Part, seconds = 0.75): Promise<void> {
-    if (this.has[part] >= 1) return; this.has[part] = 0.02; const sound = ({ frame: 'gate', script: 'gate', cord: 'sweep', names: 'chime', chest: 'tray' } as const)[part]; this.show.sfx(sound, { gain: 0.5, pan: part === 'script' ? -0.6 : 0.6, ...(part === 'names' ? { pitch: 5 } : {}) });
-    await this.ctx.tween(seconds, (k) => { this.has[part] = k; this.parts(); }, part === 'names' ? ease.linear : ease.back); this.has[part] = 1; this.parts(); this.ctx.app.shadows.dirty = true;
+    if (this.has[part] >= 1) return; this.has[part] = 0.02; const sound = ({ frame: 'gate', script: 'gate', cord: 'sweep', kaku: 'chime', yomu: 'chime', chest: 'tray' } as const)[part], small = part === 'kaku' || part === 'yomu'; this.show.sfx(sound, { gain: 0.5, pan: part === 'script' ? -0.6 : 0.6, ...(small ? { pitch: 5 } : {}) });
+    await this.ctx.tween(seconds, (k) => { this.has[part] = k; this.parts(); }, small ? ease.linear : ease.back); this.has[part] = 1; this.parts(); this.ctx.app.shadows.dirty = true;
   }
 
   // ───────────────────────── the curtain

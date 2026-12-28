@@ -504,6 +504,9 @@ goal.2-3.g | Get the moon back into the sky.
 goal.2-3.h | Find an ending where nobody is eaten.
 goal.2-3.i | Paint the last picture.
 goal.2-3.j | Follow the moon’s road over the water.
+goal.2-3.k | Pull the cord to start the play.
+goal.2-3.l | Finish the sentence on the left door.
+goal.2-3.m | Write the sign for “and”: “to”.
 # II-4
 goal.2-4.a | It should say shoes. Move the knot.   # then the towels are the joke, not the question
 goal.2-4.b | Show the gardener where to breathe.
