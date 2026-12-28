@@ -7,7 +7,7 @@ import { fx as magic } from '../fx';
 import type { V3 } from '../kit/geo';
 import type { Player, VerbId } from './a4d.band';
 import type { Guests } from './a4d.guests';
-import { DECK, KETTLE, PARASOL, STONES, TABLE, type StemId } from './a4d.plan';
+import { DECK, KETTLE, PARASOL, SPRING, STONES, TABLE, type StemId } from './a4d.plan';
 
 /** How tall they are where they sit. */
 export const TALL: Readonly<Record<string, number>> = { guard: 2.05, child: 0.95, moka: 1.75, cat: 0.75, gama: 1.1, kachi: 1.3, chika: 1.7, day: 1.3, night: 2.3, karel: 8.7, tanuki: 1.15, dog: 0.85, ka: 0.9, e: 0.9, ru: 0.95 };
@@ -50,6 +50,7 @@ export const became = {
   open: (): void => { magic.sparkle([-5.6, 3.1, 1.5], { size: 0.7, n: 6, quiet: true }); magic.dust([-6.3, 2.6, 1.6], 'snow', { size: 0.2, n: 5 }); },
   slam: (): void => { magic.dust([-6.6, 0.36, 1.4], 'snow', { size: 0.16, n: 5 }); magic.dust([-4.6, 0.36, 1.1], 'snow', { size: 0.16, n: 5 }); },
   hung: (): void => { for (let i = 0; i < 4; i++) magic.sparkle([5.8 + i * 1.8, 0.9 + (i % 2) * 0.5, 1.0], { size: 0.5, n: 3, quiet: true, delay: 0.25 + i * 0.16 }); },
+  /** One can get there now. */ water: (): void => { magic.sparkle([SPRING[0], SPRING[1] + 0.7, SPRING[2] + 0.4], { size: 1.0, n: 9, quiet: true, color: '#9fd4ea' }); magic.rays([SPRING[0], SPRING[1] + 0.8, SPRING[2] + 0.3], { size: 0.5, n: 7, quiet: true }); },
   boiled: (): void => { const [x, y, z] = KETTLE.fire; magic.rays([x, y + 0.75, z + 0.3], { size: 0.45, n: 9, quiet: true }); magic.smoke([x - 0.4, y + 0.6, z + 0.3], { n: 5, size: 0.5 }); },
   ice: (): void => { const [x, y, z] = KETTLE.fire; magic.sparkle([x, y + 0.45, z + 0.4], { size: 0.5, n: 7, quiet: true, color: '#7fb4d6' }); },
   out: (): void => { magic.sparkle([PARASOL[0], 3.6, PARASOL[2] + 1.2], { size: 1.5, n: 9, quiet: true }); },

@@ -88,7 +88,7 @@ export class Play {
     if (got.includes('here')) { void this.arrive(); return; }
     if (stem === 'ki' && tail === 'ましょう' && s.how.ki === 'done') { this.guests.shuffle(); void g.tell('d4.round'); return; }
     this.verbs.set(stem, true); this.ways(); this.beast(stem); if (got.length) this.tune(); else this.quiet(); this.guests.glance(stem === 'ochi' ? [9, 2, 0] : stem === 'ki' ? [12, 2, -20] : stem === 'ake' ? [-5, 2, 1] : [-1, 1, 6]); for (const f of got) this.news(f);
-    this.remark(stem, tail, s.how[stem]); if (stem === 'ochi' && s.how.ochi === 'held') void g.tell('d4.fall');
+    this.remark(stem, tail, s.how[stem]); if (stem === 'ochi' && s.how.ochi === 'held') { void g.tell('d4.fall'); if (!s.over) for (const t of [2.4, 8]) void this.ctx.wait(t).then(() => { if (!this.ctx.gone && !s.over && bridge(s)) became.water(); }); }
     if (stem === 'ki' && s.how.ki === 'now') { if (g.is('far')) void g.tell('d4.far'); else void this.behold(); } if (stem === 'ki' && (s.how.ki === 'held' || s.how.ki === 'not')) void g.tell('d4.not');
     if (stem === 'nomi' && s.here && s.how.nomi === 'done' && !s.cheers) void g.tell('d4.gone'); if (stem === 'nomi' && s.here && s.how.nomi === 'both' && !s.cheers) void g.tell('d4.asleep');
   }
