@@ -364,7 +364,7 @@ export class Play {
       void ctx.cam.play('line', 4.2); await ctx.wait(0.5); audio.cue('lampline'); await ctx.tween(9.0, (k) => { sky.run = Math.max(0.001, Math.pow(k, 1.45)); }, ease.linear); audio.sfx('rin', { pitch: 12, far: 0.9, gain: 0.8 }); await ctx.tween(0.9, (k) => { sky.star = k; }, ease.back); g.keep('line', 'd5line'); await ctx.wait(1.8);
       await this.dad();
     }, { skip: true });
-    this.lit(); void ctx.cam.play('line', 3.0); this.free();
+    this.lit(); ctx.app.lens.wide(9); void ctx.cam.play('line', 3.0); this.free(); // (the whole of it, and she in it: it would go near the roof now, where the word was)
   }
   private lit(): void { this.sky.run = 1; this.sky.star = 1; this.live = 1; this.roomLight = 1; this.father.gone(); audio.hush(1, 0.3); this.cat.nap = 1; this.signText.set('でんき'); const f = this.g.fox; f.show([1.2, 0, 3.4], 0); f.follow(); this.ways(); }
   /** Father comes home. One sees his feet. */
