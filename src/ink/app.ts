@@ -147,7 +147,7 @@ export class Ink {
       settle: (i, last) => { audio.stroke(i, last); h.settle?.(i, last); },
       finish: (c) => { audio.sfx('flood', { gain: 0.34, pitch: 4 }); h.finish?.(c); }, // a small bloom in the paper: the flood of the world comes after it
       leave: (s) => { free(); audio.sfx('flutter'); h.leave?.(s); },   // the world wakes up while the leaf flies to it
-      land: (c) => { audio.sfx('leaf', { pitch: 3 }); h.land?.(c); },
+      land: (c) => { audio.sfx('leaf', { pitch: 3, gain: 0.4 }); h.land?.(c); },
     };
     try {
       return await pad.write(char, { color: tint, leave: o.leave, ...(o.given ? { given: o.given } : {}), to: o.at && (() => this.spot(o.at!, size)), from: o.from && (() => this.spot(o.from!, size)) });
