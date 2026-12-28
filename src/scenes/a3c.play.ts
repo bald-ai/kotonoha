@@ -436,9 +436,15 @@ export class Play {
     // she stands on the cat: it gives a little. On the other side the rest of it follows
     if (this.bridge.on && !this.busy) { const p = her.pos, on = this.gapped(); if (on && !this.felt) { this.felt = true; void this.p.g.tell('d3c.bridge'); } c.weight += ((on ? 1 : 0) - c.weight) * Math.min(1, dt * 6); c.stood = Math.max(0, Math.min(1, (p.x - c.pos.x) / Math.max(1, c.stretched))); if (on && her.act === null && her.base === 'stand') her.settle('stand'); if (p.x > 2.8 && p.y > 3) void this.across(); } else c.weight = 0;
     this.tuneT -= dt; if (this.tuneT <= 0) { this.tuneT = 0.25; this.tune(); } this.viewT -= dt; if (this.viewT <= 0 && !this.busy) { this.viewT = 0.25; const s = this.pick(); if (s !== this.view && !ctx.cam.moving) { this.view = s; void ctx.cam.play(s, 1.7); } }
-    if (this.bowl > 0) this.soup(dt); if (this.inside) this.stare(Math.min(dt, 0.05));
+    if (this.bowl > 0) this.soup(dt); if (this.p.beru.cap > 0.4) this.ember(dt); if (this.inside) this.stare(Math.min(dt, 0.05));
     this.live(dt);
   }
+  /** Warm air round the flame on his head, and now and then a spark: without them it is a horn. */
+  private ember(dt: number): void {
+    this.emberT -= dt; if (this.emberT > 0) return; this.emberT = 0.16; const b = this.p.beru; this.at(b, 0, 1.53, 0.06, v);
+    fx?.mark('smoke', v.x, v.y, v.z, 0, 0.12, 0, { size: 0.62, life: 0.75, alpha: 0.30, color: '#ff9a3d', from: 0.8 }); if (this.emberN++ % 3 === 0) fx?.mark('glint', v.x + 0.05 * Math.sin(this.emberN), v.y + 0.12, v.z + 0.02, 0.12 * Math.sin(this.emberN * 2.4), 0.55, 0, { size: 0.09, life: 0.9, color: '#ffd06a', from: 0.6 });
+  }
+  private emberT = 0; private emberN = 0;
   /** The clockwork waltz has three states, and the cat plays along in the voice of its shape. */
   private tune(): void {
     const c = this.p.cats.shape, lit = this.is('handle'), m = c && VOICE[c] ? VOICE[c] : !lit ? 'cold' : this.is('flown') && !this.is('two') ? 'empty' : 'waltz'; if (m !== this.mood) { this.mood = m; audio.mood(m); }
