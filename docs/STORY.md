@@ -538,29 +538,42 @@ goal.3-2.e | Fill the hole in the gate’s sign.
 goal.3-2.f | Fill the hole in the toilet sign.
 goal.3-2.g | Go through the big gate.
 # III-3
-goal.3-3.a | Wake the robot up.
-goal.3-3.b | Clear the snow away from the shed.
-goal.3-3.c | Pick up what the dog has dug out.
-goal.3-3.d | Put the handle where it belongs.
-goal.3-3.e | Get some light into the dark shed.
-goal.3-3.f | Get the lift in the shed going.
-goal.3-3.g | Find the heart in one of the three drawers.
+goal.3-3.a | Wake the robot. Make the dog bark.
+goal.3-3.b | Snow blocks the shed. Roll the barrel.
+goal.3-3.c | Take what the dog has dug up.
+goal.3-3.d | Put the handle on the shed.
+goal.3-3.e | The shed is dark. Make the ice sparkle.
+goal.3-3.f | The lift stands still. Turn the wheel.
+goal.3-3.g | Find the heart in one of the drawers.
 goal.3-3.h | Put the heart into the robot’s chest.
-goal.3-3.i | Give the robot a second heartbeat.
-goal.3-3.j | The robot cannot see. Give it an eye.
-goal.3-3.k | Wipe the snow off the robot’s badge.
-goal.3-3.l | Climb onto the robot’s shoulder.
+goal.3-3.i | One beat is too few. Give it one of yours.
+goal.3-3.j | Help it see. Put a leaf on its forehead.
+goal.3-3.k | Wipe the snow off the plate on its chest.
+goal.3-3.l | Climb onto his hand.
+goal.3-3.mouth | Put the bark into the robot’s mouth.
+goal.3-3.hand | Put the rolling sound into its hand.
+goal.3-3.eye | Put the sparkle into its eye.
+goal.3-3.crank | Put the turning sound into its hand.
+goal.3-3.lift | Ride up with the lift.
+goal.3-3.mine | Give the robot your heartbeat.
+goal.3-3.call | The robot cannot see. Click it to stop it.   # it walks about and lights the wrong things
+goal.3-3.lane | Click the lamps along the lane.   # she sits on his shoulder; three small leaves
 # III-4
-goal.3-4.a | Fill the hole in the sign over the gate.
+goal.3-4.a | The big sign has a hole. Put a lamp in.
 goal.3-4.b | Take each sign to its stall.
-goal.3-4.k | Swap the lamps until every sign is right.   # instead of b, for whoever comes from the lamp street
-goal.3-4.c | Bring every table what it ordered.
-goal.3-4.d | Fill the empty half of the old man’s sign.
-goal.3-4.e | Fill the hole in the sign at the big tree.
-goal.3-4.f | Switch on the big tree.
-goal.3-4.g | Bring everybody the right present.
-goal.3-4.h | Fill the empty half of your badge.
-goal.3-4.i | Find out who your envelope is for.
+goal.3-4.k | Every sign has one wrong lamp. Swap them.   # instead of b, for whoever comes from the lamp street
+goal.3-4.c | Read the board. Bring each table its order.
+goal.3-4.d | Half of the big sign is missing. Put it in.
+goal.3-4.e | One lamp is missing. Take it from a sign.
+goal.3-4.f | Now press the red button again.
+goal.3-4.g | Take each present to the name on it.
+goal.3-4.h | Your badge has a gap. Put a leaf into it.
+goal.3-4.press | Press the red button at the tree.
+goal.3-4.put | Put the lamp into the empty place.
+goal.3-4.again | Press again. One, and one more.   # everything is dark, the button glows
+goal.3-4.bag | Open your bag.
+goal.3-4.warm | Warm the envelope at the smallest flame.
+goal.3-4.fly | Let your name fly.   # its letters hang over her head
 goal.3-4.j | Go up the stairs.
 goal.3-4.fire | Hold the blank paper over the fire.
 # IV-1
@@ -642,6 +655,7 @@ nud.stele | What the stone says is true. Change a word.
 nud.book | Every word you find is in the notebook.
 nud.hint | Stuck? Click the fox.
 nud.stuck | Stuck? Click the fox.
+nud.warm | Move the flame along the paper.   # III-4, while she moves the warmth
 ```
 
 ### Answers from the world

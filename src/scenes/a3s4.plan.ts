@@ -55,11 +55,14 @@ export const shots: { main: Shot } & Record<string, Shot> = {
   night: { look: byArch(1.2, -5, 5.2), yaw: (ARCH_YAW * 180) / Math.PI, pitch: 5, fov: 24, frame: [31, 17.4] },
   stall: { look: [-8.75, 2.12, -0.9], yaw: 26, pitch: 5.5, frame: [10.8, 6.08], fov: 20 },
   words: { look: [8.9, 1.95, -1.3], yaw: -30, pitch: 5, frame: [9.6, 5.4], fov: 34 },
+  /** The fire, the child with the blank paper to its left, the word stall to its right. */
+  fire: { look: [7.5, 1.98, -0.9], yaw: -14, pitch: 6, frame: [9.7, 5.46], fov: 34, follow: 0, near: false },
   left: { look: [-5.6, 2.35, -5.3], yaw: 24, pitch: 14, frame: [16.8, 9.45], fov: 20, follow: 0.2, limit: [-6.6, -5.8, -4.6, -4.8] },
   right: { look: [5.6, 2.35, -5.3], yaw: -24, pitch: 14, frame: [16.8, 9.45], fov: 20, follow: 0.2, limit: [4.6, -5.8, 6.6, -4.8] },
   /** All the little stalls beside each other, close enough to read. */
   row: { look: [0, 3.0, -7.4], yaw: 0, pitch: 9, frame: [19.2, 10.8], fov: 20, follow: 0, tall: { frame: [19.2, 28] } },
-  tree: { look: [0, 5.2, -4.6], yaw: 0, pitch: 5, frame: [22, 12.4], fov: 20 },
+  /** All of the tree, from the red button (and her) to the star. */
+  tree: { look: [0, 4.75, -3.0], yaw: 0, pitch: 5, frame: [27.2, 15.3], fov: 20 },
   treetop: { look: [0, 8.75, -4.6], yaw: 0, pitch: 1.5, frame: [9.4, 5.3], fov: 20, follow: 0 },
   garland1: { look: [0, 6.5, -3.4], yaw: 0, pitch: 3, frame: [10.2, 5.75], fov: 20, follow: 0 },
   garland2: { look: [0, 3.75, -3.0], yaw: 0, pitch: 6, frame: [12, 6.75], fov: 20, follow: 0 },

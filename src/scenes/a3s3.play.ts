@@ -9,6 +9,8 @@ import type { Karel, Socket, Sound as Four } from '../chars/karel';
 import type { Not } from '../core/interact';
 import type { NavPiece } from '../core/nav';
 import type { SceneCtx } from '../core/scene';
+import { spotOf } from '../core/actor';
+import type { Shot } from '../core/camera';
 import { fx } from '../fx';
 import { game, type Stage, type Voice } from '../game';
 import type { Lights } from '../game/lamps';
@@ -16,6 +18,7 @@ import type { WrittenSign } from '../game/signs';
 import type { V2, V3 } from '../kit/geo';
 import { ease } from '../core/ease';
 import { G as FG, type Frost } from './a3s3.frost';
+import { Guide, Lamp } from './a3s3.guide';
 import type { Machine } from './a3s3.machine';
 import { C, P, SHED, shots } from './a3s3.plan';
 import { GALLERY, type Shed } from './a3s3.shed';
@@ -33,9 +36,8 @@ export type Need = 'bark' | 'heap' | 'handle' | 'peg' | 'light' | 'turn' | 'draw
 export class Play {
   /** A show is running: nothing can be used. */ busy = false;
   /** How high the silence hangs over its place, and where it wants to be. */ private lift = 0; private liftV = 0; sunk = 0;
-  /** She carries the heart in both arms. */ heart = false;
+  /** She carries the heart in both arms. */ heart = false; /** Chika goes ahead. */ readonly guide: Guide; private readonly mouthLight: Lamp; /** The heart in the shed throws its red through the cracks, on the boards and on the snow. */ private readonly emberLight: Lamp;
   /** On the gallery. */ up = false; private liftK = 0; private noteWatch = 0;
-  private readonly bits: (Word | null)[] = [null, null];
   private floorLow!: NavPiece; private floorTop!: NavPiece; private gallery!: NavPiece; private way!: NavPiece; private heapBlock!: NavPiece;
   private readonly labels: { k: 'note' | 'coat' | 'heart'; x: number; z: number; i: number[] }[] = []; private marks: WrittenSign[] = [];
   /** Seconds since the heart is in and nothing answers. */ private still = -1; own = false; private barkT = -1; private view = '';
@@ -43,9 +45,17 @@ export class Play {
   /** The second beat. */ onBeat: () => Promise<void> = async () => { /* a3s3.mend.ts */ };
   constructor(readonly p: Parts) {
     this.chika = p.g.speaker({ id: 'chika', name: 'Chika', folk: 'lantern', at: { pos: p.chika.pos, lift: p.chika.top + 0.2 }, pitch: 4 }); this.karel = p.g.speaker({ id: 'karel', name: 'the robot', folk: 'robot', at: { pos: this.mouth, lift: 0.2 }, pitch: -14 });
+    this.legs(); this.emberLight = new Lamp(p.ctx.light([0, -50, 0], { r: 3.6, color: '#ff4633', word: C.litMouth })); this.guide = new Guide(p, this); this.mouthLight = new Lamp(p.ctx.light([0, -50, 0], { r: 2.1, color: '#ff9a4a', word: C.litMouth })); p.ctx.reveal.set(C.litMouth, 1);
     p.ctx.app.report('robot', () => (p.ctx.gone ? null : { busy: this.busy, need: this.need, held: p.so.held ? p.so.held.s + (p.so.held.two ? '2' : '1') : null, sockets: SOCK.map((s) => p.so.plug[s]?.s ?? '-').join(' '), up: this.up, heart: this.heart, own: this.own }));
   }
   get her(): Courier { return this.p.ctx.player as Courier; }
+  /** The yard is long: for anything more than a few steps away she runs, and when a key is held down she gets faster (as in the lamp street). */
+  private legs(): void {
+    const { ctx } = this.p, { her } = this, walk = her.walkTo.bind(her), v0 = her.speed, own = her as { walkTo?: Courier['walkTo'] }, goal = new Vector3(); let fast = false, held = 0;
+    her.walkTo = (to, o = {}) => { spotOf(to, her.pos.y, goal); fast = o.speed === undefined && !o.free && !this.heart && goal.distanceTo(her.pos) > 5.5; return walk(to, fast ? { ...o, speed: 4.2 } : o); };
+    ctx.onUpdate((dt) => { const a = ctx.app.input.axis, keys = !ctx.app.input.locked && (a.x || a.y); held = keys ? Math.min(1.6, held + dt) : 0; her.speed = v0 + 1.8 * ease.soft(Math.max(0, held - 0.6)); her.running = !this.heart && ((fast && her.walking) || held > 1.1); });
+    ctx.own({ dispose: () => { delete own.walkTo; her.speed = v0; her.running = false; } });
+  }
   is(k: string): boolean { return this.p.g.is(k); }
   mark(k: string, on: boolean | string = true): void { this.p.g.mark(k, on); }
   /** What has to happen next. */
@@ -55,20 +65,30 @@ export class Play {
   }
   private get free(): boolean { return !this.busy && !this.is('beats'); }
 
+  // ───────────────────────────────────────── her hands stay free (stage 6, G8)
+
+  /** A film that lets go of her early: what comes after `open()` goes on while she already walks and clicks. Resolves when her hands are free. */
+  film(fn: (open: () => void) => Promise<void>): Promise<void> {
+    let open!: () => void; const hands = new Promise<void>((r) => { open = r; }); void fn(open).catch((e: unknown) => { if (!this.p.ctx.gone) console.error('a3s3', e); }).then(open); return this.p.ctx.cutscene(() => hands);
+  }
+  /** The picture stays where something is going on, for so many seconds at most. As soon as she sets out it is hers again; if something else has sent it away it is left alone. */
+  async stay(seconds: number, shot?: string | Partial<Shot>, s = 1.5): Promise<void> {
+    const { ctx } = this.p, h = this.her.pos, x = h.x, z = h.z, t0 = ctx.time; if (shot !== undefined) void ctx.cam.play(shot, s); const mine = ctx.cam.shot;
+    await ctx.until(() => { ctx.app.lens.wide(0.3); return ctx.gone || ctx.cam.shot !== mine || ctx.time - t0 > seconds || Math.hypot(h.x - x, h.z - z) > 0.45; }); if (!ctx.gone && ctx.cam.shot === mine && !ctx.app.input.holds('cutscene')) this.look(1.5);
+  }
+
   // ───────────────────────────────────────── what can be touched
 
   build(): void {
     const { ctx, g, so, m, src, taro, pr } = this.p, nav = ctx.nav, I = ctx.interact.bind(ctx); g.full = () => so.held !== null || this.heart;
     // the four sources
     I({ id: 'taro', at: taro, lift: 0.36, r: 0.6, when: () => this.free && !this.heart && !this.up, near: 1.0, use: () => this.source('ワン') });
-    for (const [id, s] of [['barrel', 'ゴロ'], ['wheel', 'グル'], ['ice', 'キラ']] as const) I({ id, at: src.at[id].mid, r: id === 'wheel' ? 0.9 : 0.75, stand: src.at[id].stand, when: () => this.free && !this.up, use: () => this.source(s) });
+    for (const [id, s] of [['barrel', 'ゴロ'], ['wheel', 'グル'], ['ice', 'キラ']] as const) I({ id, at: src.at[id].mid, r: id === 'wheel' ? 0.9 : 0.75, stand: src.at[id].stand, when: () => this.free && !this.up && this.is('bark'), use: () => this.source(s) }); // (they sleep until the dog has been heard: one thing at a time)
     // a sound for somebody who has not asked for one: they do what it says, and give it back
     for (const [id, at, lift, r] of [['chika', this.p.chika, 0.75, 0.5], ['snow', pr.snow, 1.3, 0.8], ['tea', { pos: new Vector3(P.sled[0] + 0.1, 0.5, P.sled[2]) }, 0.1, 0.6]] as const) I({ id: `for:${id}`, at: at as never, lift, r, near: id === 'chika' ? 1.1 : 1.9, quiet: true, priority: 0.12, when: () => this.free && !this.heart && !this.up && !!so.held && so.held.s !== 'ドキ' && (id !== 'snow' || pr.snow.visible), use: () => this.nonsense(id) });
     I({ id: 'hi:chika', at: this.p.chika as never, lift: 0.75, r: 0.5, near: 1.2, quiet: true, priority: -0.2, when: () => this.free && !so.held && !this.heart && !this.up, use: async () => { const c = this.p.chika; void c.turnTo(this.her); const w = P[{ bark: 'taro', heap: 'barrel', handle: 'heap', peg: 'crank', light: 'ice', turn: 'wheel', drawer: 'lift', hollow: 'robot', beat: 'robot', mend: 'robot' }[this.need] as 'taro']; await ctx.wait(0.6); await c.turnTo([w[0], w[2]] as unknown as V2); void c.play('point'); await ctx.wait(1.2); c.lookAt(this.her); } });
-    // two barks in the snow
-    for (const i of [0, 1]) I({ id: `bit:${i}`, at: { pos: this.bitAt[i] }, lift: 0, r: 0.5, near: 0.9, priority: 0.2, when: () => this.free && this.bits[i]?.state === 'snow', use: async () => { const w = this.bits[i]!; this.bits[i] = null; void this.her.play('take'); await ctx.wait(0.25); this.catch(w); } });
     // the board
-    for (const s of SOCK) I({ id: `sock:${s}`, at: { pos: m.at[s] }, lift: 0, r: 0.34, stand: [P.step[0], P.step[2]], sign: s, when: () => this.free && !this.heart && !this.up && so.held?.s !== 'ドキ' && (so.held !== null || so.plug[s] !== null || !this.is('hollow')), use: () => this.socket(s) }); // (her own heartbeat fits one place only)
+    for (const s of SOCK) I({ id: `sock:${s}`, at: { pos: m.at[s] }, lift: 0, r: 0.34, stand: [P.step[0], P.step[2]], sign: s, when: () => this.free && !this.heart && !this.up && so.held?.s !== 'ドキ' && (this.is('bark') || so.plug[s] !== null || (s === '口' && so.held !== null)) && (so.held !== null || so.plug[s] !== null || !this.is('hollow')), use: () => this.socket(s) }); // (her own heartbeat fits one place only)
     I({ id: 'hollow', at: { pos: m.at.心 }, lift: 0, r: 0.48, stand: [P.step[0], P.step[2]], sign: '心', when: () => this.free && !this.up && (this.heart || this.is('hollow')), not: () => (this.up && this.heart ? 'not.3-3.down' : undefined), use: () => this.chest() });
     I({ id: 'foot', at: { pos: m.at.foot }, lift: 0, r: 0.45, stand: [P.step[0] - 0.9, P.step[2] + 0.2], sign: '足', quiet: true, priority: -0.1, when: () => this.free && !this.up && this.is('bark') && !this.is('hollow'), use: () => this.knee() });
     // anywhere else on it: she walks to its front, not to the ground behind it, and knocks
@@ -80,7 +100,7 @@ export class Play {
     I({ id: 'crank:stiff', at: P.crank, r: 0.55, stand: [P.crank[0] - 0.75, P.crank[2] + 0.95], quiet: true, when: () => this.free && this.is('peg') && !this.up && so.plug.手?.s !== 'グル', use: () => this.stiff() });
     const high = (): Not => (this.up ? { say: 'not.3-3.dark', why: 'dark' } : { say: 'not.3-3.drawers', why: 'later' }); I({ id: 'drawer:dark', not: false, at: [P.drawers.heart, P.drawers.y - 0.1, P.drawers.z + 0.1], r: 0.9, stand: [P.drawers.heart, GALLERY.z1 - 0.5], quiet: true, when: () => this.free && this.up && !this.is('box') && this.p.shed.light(P.drawers.heart, P.drawers.y, P.drawers.z) <= 0.4, use: async () => { this.busy = true; void this.her.play('reach'); await ctx.wait(0.5); audio.sfx('tok', { pitch: -5 }); audio.sfx('tok', { pitch: -3, delay: 0.3 }); await ctx.wait(0.7); void this.her.play('shake'); this.busy = false; g.once('dark', () => { void g.tell('s33.dark'); }); } });
     I({ id: 'lift', at: { position: this.p.shed.lift.position }, lift: 0.35, r: 0.95, when: () => this.free && this.is('heap') && !this.riding, stand: [P.lift[0], P.lift[2] + 0.15], use: () => this.ride() });
-    for (const k of ['note', 'coat', 'heart'] as const) { const x = P.drawers[k]; I({ id: `drawer:${k}`, at: [x, P.drawers.y - 0.1, P.drawers.z + 0.1], r: 0.62, stand: [x, GALLERY.z1 - 0.5], sign: LABEL[k], when: () => this.free && this.up && this.p.shed.light(x, P.drawers.y, P.drawers.z) > 0.4 && !(k === 'heart' && this.is('box')), not: () => (k === 'heart' && this.is('box') && this.up ? 'not.3-3.empty' : high()), use: () => this.drawer(k) }); g.sign({ id: `drawer.${k}`, text: LABEL[k], at: [x, P.drawers.y + 0.07, P.drawers.z + 0.5], size: 0.36, advance: 1.0, drawn: false, touch: false }); this.labels.push({ k, x, z: 99, i: [...LABEL[k]].map((c) => m.marks.add(c, { position: [x, -60, 0], size: 0.38, style: 'paint', color: [0.07, 0.06, 0.10], wet: 0, opacity: 0 })) }); }
+    for (const k of ['note', 'coat', 'heart'] as const) { const x = P.drawers[k]; I({ id: `drawer:${k}`, at: [x, P.drawers.y - 0.1, P.drawers.z + 0.1], r: 0.62, stand: [x, GALLERY.z1 - 0.5], sign: LABEL[k], when: () => this.free && this.up && !(k === 'note' && this.book) && this.p.shed.light(x, P.drawers.y, P.drawers.z) > 0.4 && !(k === 'heart' && this.is('box')), not: () => (k === 'heart' && this.is('box') && this.up ? 'not.3-3.empty' : high()), use: () => this.drawer(k) }); g.sign({ id: `drawer.${k}`, text: LABEL[k], at: [x, P.drawers.y + 0.07, P.drawers.z + 0.5], size: 0.36, advance: 1.0, drawn: false, touch: false }); this.labels.push({ k, x, z: 99, i: [...LABEL[k]].map((c) => m.marks.add(c, { position: [x, -60, 0], size: 0.38, style: 'paint', color: [0.07, 0.06, 0.10], wet: 0, opacity: 0 })) }); }
     // her own heart
     I({ id: 'me', at: { pos: this.meAt }, lift: 0, r: 0.5, remote: true, priority: 0.4, when: () => this.free && this.own && so.held?.s !== 'ドキ', use: () => this.ownBeat() });
     // what is written on the plan and on the machine
@@ -98,37 +118,47 @@ export class Play {
     zone([[-1.4, -2.3], [4.9, -2.3], [4.9, 0.4], [-1.4, 0.4]], 'robot'); zone([[8.9, -2.75], [17.3, -2.75], [17.3, -7.8], [8.9, -7.8]], 'shed');
     // the notebook says two things: what the machine did, and that a heart is not alone
     pr.told = () => { void g.tell('s33.forgot'); }; pr.hearts = () => this.twoHearts();
-    zone([[-10.4, -1.0], [-2.4, -1.0], [-2.4, 3.9], [-10.4, 3.9]], 'dog', 1.7, () => !this.is('bark')); zone([[-15.4, -2.9], [-10.65, -2.9], [-10.65, -0.4], [-15.4, -0.4]], 'roll', 1.7, () => !this.is('beats')); zone([[-10.6, -6.2], [-4.6, -6.2], [-4.6, -1.3], [-10.6, -1.3]], 'spin', 1.7, () => !this.is('beats'));
+    zone([[-10.4, -1.0], [-2.4, -1.0], [-2.4, 3.9], [-10.4, 3.9]], 'dog', 1.7, () => !this.is('bark') && !so.held); zone([[-15.4, -2.9], [-10.65, -2.9], [-10.65, -0.4], [-15.4, -0.4]], 'roll', 1.7, () => !this.is('beats')); zone([[-10.6, -6.2], [-4.6, -6.2], [-4.6, -1.3], [-10.6, -1.3]], 'spin', 1.7, () => !this.is('beats'));
     // The fox sits where one can see it, and click it, while she stands at the robot. (Walking with her it got between his feet and into the stove.)
     ctx.zone([[-1.2, -2.3], [4.9, -2.3], [4.9, 0.6], [-1.2, 0.6]], { enter: () => { if (!this.is('beats') && !this.up) void g.fox.sit([P.step[0] - 2.5, 0, P.step[2] + 1.7], { look: [P.robot[0], 3, P.robot[2]] }); }, leave: () => { if (!this.is('beats') && !this.up) g.fox.follow(); } });
     this.hints();
   }
   /** How long she has not moved, and when the next flake says something. */ private rest = 0; private flakeT = 0; private flake = 0; private readonly was = new Vector3();
-  private readonly bitAt = [new Vector3(0, -50, 0), new Vector3(0, -50, 0)]; readonly meAt = new Vector3(); riding = false;
+  readonly meAt = new Vector3(); riding = false;
   /** The picture for where she stands now. */
   look(seconds = 1.6): void { const { ctx } = this.p; if (this.up) void ctx.cam.play('high', seconds); else void ctx.cam.play(this.view || 'walk', seconds); }
 
   // ───────────────────────────────────────── sounds
 
-  private catch(w: Word): void { this.busy = true; void this.p.so.catch(w).then((r) => { this.busy = false; if (r === 'joined') { this.p.g.once('two', () => this.paired()); } }); }
   /** A thing does what it does, once, and its sound jumps out. */
   private async source(s: Four): Promise<void> {
     const { ctx, g, so, src, taro } = this.p, id = SRC[s], at: V3 = id === 'taro' ? [taro.pos.x + Math.sin(taro.yaw) * 0.35, 0.75, taro.pos.z + Math.cos(taro.yaw) * 0.35] : src.at[id].mouth; void this.her.play('reach');
     if (id === 'taro') { await taro.turnTo(this.her); taro.lookAt(this.her); void taro.play('jump'); audio.sfx('bark', { gain: 0.9 }); } else src.touch(id); this.colour(s, at); g.saw(s, `${id}`, { heard: true });
     this.p.so.push += 1.2; if (id !== 'taro') await ctx.wait(0.28);
-    if (id === 'taro' && !this.is('bark') && !so.held && !this.bits[0] && !this.bits[1] && !this.is('two')) { // two of them, side by side. They tremble towards each other
-      for (const i of [0, 1]) { const w = so.make('ワン', false, at, 0.2), x = taro.pos.x + 1.45 + i * 2.0, z = taro.pos.z - 0.35; if (i) { await ctx.wait(0.35); void taro.play('jump'); audio.sfx('bark', { gain: 0.9, pitch: 2 }); this.p.so.push += 1.2; } this.bits[i] = w; const q = so.land(w, x, z, i ? 0.13 : -0.13); this.bitAt[i].set(x, 0.3, z); if (i) await q; } g.confirm('ワン', 'taro.heard', { quiet: true }); return;
-    }
+    if (id === 'taro' && !this.is('bark')) { await this.first(at); return; }
     const w = so.make(s, false, at, 0.2); audio.sfx('pop', { gain: 0.5 }); g.confirm(s, `${id}.heard`, { quiet: true });
     if (this.heart) { await so.go(w, () => so.place(v), { seconds: 0.5 }); audio.sfx('boing'); await so.drop(w); return; } // no hand free
-    this.busy = true; const r = await so.catch(w); this.busy = false; if (r === 'joined') g.once('two', () => this.paired());
+    this.busy = true; const r = await so.catch(w); this.busy = false; if (r === 'joined') { this.paired(); this.widen(); } else if (so.held === w && !this.is('hollow')) g.show('double', { how: 'press', to: id, until: () => this.is('two') && (so.held?.two === true || this.is('heap')), after: 0.6 });
   }
+  /** The dog barks twice, side by side, and the two little hooks find each other by themselves: she sees once how it goes, and what lands in her arms is whole. */
+  private async first(at: V3): Promise<void> {
+    const { ctx, g, so, taro } = this.p, x = taro.pos.x, z = taro.pos.z + 0.2; this.busy = true; if (so.held) void so.drop(so.let()!);
+    try {
+      const a = so.make('ワン', false, at, 0.2); void so.go(a, () => v.set(x + 1.15, 1.45, z), { seconds: 0.5, size: 0.62, up: 0.7 }); await ctx.wait(0.42); void taro.play('jump'); audio.sfx('bark', { gain: 0.9, pitch: 2 }); so.push += 1.2;
+      const b = so.make('ワン', false, at, 0.2); await so.go(b, () => w3.set(x + 3.05, 1.45, z), { seconds: 0.55, size: 0.62, up: 0.7 }); a.state = b.state = 'air'; a.shake = b.shake = 1; audio.sfx('buzz', { gain: 0.25, pitch: 7 }); await ctx.wait(0.5); a.shake = b.shake = 0; const m = x + 2.1;
+      await ctx.tween(0.15, (k) => { const u = 0.95 * (1 - k * k) + 0.02; a.pos.x = m - u; b.pos.x = m + u; a.hook = b.hook = 1 - k; }, ease.linear); audio.sfx('tok'); audio.sfx('fuse', { gain: 0.6 }); fx.sparkle([m, 1.5, z + 0.3], { size: 0.9, quiet: true }); ctx.cam.shake(0.03, 0.15); so.free(b); a.two = true; a.pos.set(m, 1.45, z); a.squash = 1; await ctx.wait(0.4); await so.catch(a);
+      g.confirm('ワン', 'taro.heard', { quiet: true }); this.paired();
+    } finally { this.busy = false; }
+    this.widen(); g.show('part', { how: 'press', to: 'sock:口', until: () => this.is('bark'), after: 0.8 });
+  }
+  /** A whole sound in her arms: the picture opens so far that the holes it could go into are in it, too. */
+  private widen(): void { const { ctx } = this.p; if (!this.up && !ctx.app.input.holds('cutscene')) void this.stay(7, 'bring', 1.6); }
   /**
    * Every solved step wakes a part of the yard, at once and to stay: the drawing with the first bark, the scrap behind him with the first two that belong together, everything
    * rusty when the machine barks, the snowman when its arm rolls, the shed in the light of its eye. What waits for the heart is the machine, the wall, the trees; and the lamps wait for him.
    */
   private wake(k: keyof typeof WAKES, at: V3): void { const r = this.p.ctx.reveal; for (const c of WAKES[k]) if (!r.isOpen(c)) void r.flood(c, at, { seconds: 1.9, reach: 22 }); }
-  private paired(): void { audio.cue('secret'); const c = this.p.chika; this.wake('two', [c.pos.x, 0.9, c.pos.z]); void c.play('clap'); }
+  private paired(): void { if (this.is('two')) return; this.mark('two'); audio.cue('secret'); const c = this.p.chika; this.wake('two', [c.pos.x, 0.9, c.pos.z]); void c.play('clap'); }
   /** The first colours of the place belong to whatever has made a sound. */
   private colour(s: Four, at: V3): void { const c = { ワン: C.taro, ゴロ: C.barrel, グル: C.wheel, キラ: C.ice }[s], f = `heard.${SRC[s]}`; if (this.is(f)) return; this.mark(f); if (s === 'キラ') this.p.src.stay = true; void this.p.ctx.reveal.flood(c, at, { seconds: 1.4, reach: 5 }); if (s === 'ワン') this.wake('heard.taro', at); }
 
@@ -142,7 +172,7 @@ export class Play {
       await so.insert(where, w); if (where === '目') this.eye();
       if (this.is('hollow')) { await this.beside(where, w); return; }
       const stuck = where === '手' && !this.is('bark'); // its arm lies under the snow of many winters
-      if (!w.two) { if (stuck) { await this.twitch(); } else { this.aimFor(where, s, false); so.beat(where, s, 0); void ctx.wait(0.28).then(() => so.beat(where, s, 1)); await k.sound(where, s, true); this.p.so.push += 0.5; } if (so.plug[where] === w) { so.out(where); await so.catch(w); } if (!stuck) await this.lonely(s); return; }
+      if (!w.two) { if (stuck) { await this.twitch(); } else { this.aimFor(where, s, false); so.beat(where, s, 0); void ctx.wait(0.28).then(() => so.beat(where, s, 1)); await k.sound(where, s, true); this.p.so.push += 0.5; } if (so.plug[where] === w) { so.out(where); await so.catch(w); } if (!stuck) this.lonely(s); return; }
       this.mark(`sock.${where}`, s); if (stuck) { await this.twitch(); return; } this.aimFor(where, s, true); void k.sound(where, s); await this.ran(where, s);
     } finally { this.busy = false; }
   }
@@ -170,21 +200,10 @@ export class Play {
     } finally { if (who) { who.pos.y = y; who.yaw = yaw; who.settle(pose ?? 'stand'); who.lookAt(null); } }
     void this.her.play('nod'); await so.catch(w); this.busy = false;
   }
-  private alone = 0;
-  /**
-   * A single sound has happened once and is back in her arms: that is no "no", there was only too little of it. Until she has had two of a kind,
-   * the picture says so: whatever could be the second one hops and calls, the hook of the one in her arms trembles, and Chika counts: one … two?
-   */
-  private async lonely(s: Four): Promise<void> {
-    const { ctx, g, so, chika, taro, src } = this.p; if (this.is('two') || this.is('bark') || !so.held) return; const n = this.alone++, h = this.her, from = SRC[s] as 'barrel' | 'wheel' | 'ice';
-    const i = s === 'ワン' ? this.bits.findIndex((b) => b?.state === 'snow') : -1, twin = i >= 0 ? this.bits[i]! : null, at: V3 = twin ? [twin.pos.x, 0.5, twin.pos.z] : s === 'ワン' ? [taro.pos.x, 0.6, taro.pos.z] : src.at[from].mid;
-    const w = Math.max(11.5, Math.abs(h.pos.x - at[0]) + 5.4); if (n < 3) void ctx.cam.play({ ...shots.walk, look: [(h.pos.x + at[0]) / 2, 1.95, Math.max(-1.6, (h.pos.z + at[2]) / 2)], frame: [w, w * 0.5625], follow: 0, tall: { frame: [w * 0.8, w * 1.2] } } as never, 1.1);
-    await ctx.wait(n < 3 ? 0.7 : 0.1); void chika.turnTo([at[0], at[2]] as unknown as V2).then(() => { void chika.play('point', { speed: 1 } as never); }); if (n % 2 === 0) void this.chika.say({ text: 'ワン… ツー？' }, { hold: 1.5 });
-    for (let k = 0; k < 3; k++) { // up it goes, and the one in her arms wants to go there
-      if (so.held) so.held.shake = 1; if (twin && twin.state === 'snow') { twin.shake = 1; void ctx.tween(0.42, (u) => { if (twin.state === 'snow') { twin.pos.y = 0.33 + Math.sin(u * Math.PI) * 0.55; twin.squash = u > 0.95 ? 0.8 : twin.squash; } }, ease.linear); audio.sfx('tok', { pitch: 3 + k * 2, gain: 0.6 }); if (s === 'ワン') audio.sfx('bark', { gain: 0.4, pitch: 6 + k }); } else if (s === 'ワン') { void taro.play('jump'); audio.sfx('bark', { gain: 0.6, pitch: k }); } else { src.touch(from); audio.sfx('tok', { pitch: k * 2, gain: 0.5 }); }
-      fx.sparkle([at[0], at[1] + 0.5, at[2] + 0.3], { size: 0.8, n: 5, quiet: true }); await ctx.wait(0.62);
-    }
-    if (so.held) so.held.shake = 0; if (n === 0) void g.tell('s33.once'); await ctx.wait(n < 3 ? 0.9 : 0.1); if (n < 3) this.look(1.4);
+  /** A single sound has happened once and is back in her arms: that is no "no", there was only too little of it. The thing it came from gives a hop. */
+  private lonely(s: Four): void {
+    const { g, src, taro } = this.p, from = SRC[s]; if (!this.p.so.held || this.is('beats')) return; void g;
+    if (from === 'taro') { void taro.play('jump'); audio.sfx('bark', { gain: 0.5 }); } else src.touch(from);
   }
   private eye(): void { const { g } = this.p; g.confirm('目', 'board.eye', { at: [P.robot[0], 6.2, P.robot[2] + 1.4] }); if (!g.has('目')) g.take('目', [P.robot[0], 5.2, P.robot[2] + 1.2]); }
   private async twitch(): Promise<void> { const { ctx, m } = this.p; for (let i = 0; i < 3; i++) { this.p.F.shift(FG.arm, 0, 0.05, 0); audio.sfx('snowfall', { gain: 0.35 }); fx.puff([m.at.hand.x - 0.8, m.at.hand.y + 0.5, m.at.hand.z], { size: 0.5, n: 3, quiet: true }); await ctx.wait(0.12); this.p.F.shift(FG.arm, 0, 0, 0); await ctx.wait(0.22); } await ctx.wait(0.4); }
@@ -198,13 +217,13 @@ export class Play {
     const { ctx, g, k, so } = this.p; k.rattle = 0.55; g.confirm(s, `board.${where}.${s}`, { quiet: true });
     if (where === '口' && s === 'ワン' && !this.is('bark')) { await this.bark(); return; }
     if (where === '手' && s === 'ゴロ' && !this.is('heap')) { await this.rollHeap(); return; }
-    if (where === '手' && s === 'グル' && this.is('peg')) { audio.sfx('creak'); await ctx.wait(2.2); this.look(); return; }
-    if (where === '手' && s === 'グル') { await ctx.wait(1.1); void this.spray(); await ctx.wait(1.6); this.look(); return; }
-    if (where === '目' && s === 'キラ') { audio.sfx('light', { pitch: -5 }); g.once('lit', () => { audio.cue('found'); }); this.wake('lit', [P.shed.x0 + 1, 4.5, P.shed.z1]); await ctx.wait(3.0); this.look(); return; }
-    if (where === '目' && s === 'ワン') { this.p.chika.settle('shy'); void this.p.taro.turnTo([P.robot[0], P.robot[2]] as unknown as V2); await ctx.wait(2.4); this.p.chika.settle('stand'); return; }
-    if (where === '口' && s === 'ゴロ') { void this.p.pr.thunder(this.p.m.at.mouth, () => this.p.so.plug.口?.s === 'ゴロ'); await ctx.wait(1.8); return; }
-    if (where === '手' && s === 'ワン') { void this.p.pr.shadowDog(() => this.p.so.plug.手?.s === 'ワン'); await ctx.wait(2.2); this.look(); return; }
-    void so; await ctx.wait(where === '手' ? 2.4 : 1.6); if (where === '手') this.look();
+    if (where === '手' && s === 'グル' && this.is('peg')) { const news = !this.is('turned'); audio.sfx('creak'); if (news) { this.mark('turned'); audio.yes(); audio.cue('found'); } await ctx.wait(0.4); void this.stay(2.9); return; }
+    if (where === '手' && s === 'グル') { await ctx.wait(1.0); void this.spray(); await ctx.wait(0.5); void this.stay(1.2); return; }
+    if (where === '目' && s === 'キラ') { audio.sfx('light', { pitch: -5 }); g.once('lit', () => { audio.yes(); audio.cue('found'); }); this.wake('lit', [P.shed.x0 + 1, 4.5, P.shed.z1]); await ctx.wait(0.5); void this.stay(3.4); return; }
+    if (where === '目' && s === 'ワン') { this.guide.wait = 3; this.p.chika.settle('shy'); void this.p.taro.turnTo([P.robot[0], P.robot[2]] as unknown as V2); void ctx.wait(2.4).then(() => { this.p.chika.settle('stand'); }); await ctx.wait(0.9); return; }
+    if (where === '口' && s === 'ゴロ') { void this.p.pr.thunder(this.p.m.at.mouth, () => this.p.so.plug.口?.s === 'ゴロ'); await ctx.wait(1.0); return; }
+    if (where === '手' && s === 'ワン') { void this.p.pr.shadowDog(() => this.p.so.plug.手?.s === 'ワン'); await ctx.wait(0.9); void this.stay(2.2); return; }
+    void so; await ctx.wait(0.9); if (where === '手') void this.stay(1.6);
     if (this.running === 3) g.once('all', () => { void this.dance(); });
   }
   private async dance(): Promise<void> { const { ctx, chika, taro, g } = this.p; audio.cue('secret'); chika.settle('cheer'); for (let i = 0; i < 6; i++) { void taro.play('jump'); fx.note([chika.pos.x, chika.top + 0.4, chika.pos.z], i); await ctx.wait(0.8); } chika.settle('stand'); g.mark('danced'); }
@@ -216,25 +235,31 @@ export class Play {
   // ───────────────────────────────────────── R1: it barks
 
   private async bark(): Promise<void> {
-    const { ctx, g, k, F, taro, pr, chika } = this.p; void ctx.cam.play('robot', 1.2); await ctx.wait(1.3); void taro.play('surprise'); await ctx.wait(0.4); void k.play('snow'); await ctx.wait(0.25); audio.sfx('snowfall'); audio.sfx('thud', { delay: 0.5 }); F.start(FG.robot, FG.arm); ctx.cam.shake(0.10, 0.9); await ctx.wait(1.7);
-    this.mark('bark'); this.wake('bark', [P.robot[0] - 1, 4.5, P.robot[2] + 1.5]); this.ears(); k.settle('sit'); this.stencil(1); audio.cue('word'); void chika.play('surprise'); await ctx.wait(0.6);
-    // Taro is beside himself: barks along, digs, brings what he finds
-    const at: V3 = [P.robot[0] - 1.7, 0, P.robot[2] + 4.3]; void taro.walkTo(at, { speed: 4.2 }).then(async () => { for (let i = 0; i < 4; i++) { void taro.play('jump'); audio.sfx('bark', { gain: 0.6, pitch: i }); audio.sfx('dig', { gain: 0.5 }); fx.puff([at[0] + 0.3, 0.1, at[2] + 0.2], { size: 0.6, n: 4, quiet: true }); await ctx.wait(0.42); } });
-    await ctx.wait(1.6); g.confirm('口', 'board.mouth', { quiet: true }); await pr.handleOut([at[0] + 0.5, 0.12, at[2] + 0.35], this.her.pos); this.mark('dug'); await this.want(); this.look();
+    const { ctx, k, F, taro, chika } = this.p; void ctx.cam.play('robot', 0.9); ctx.app.lens.wide(6); // (all of him: his head is what matters now)
+    await ctx.wait(0.5); void taro.play('surprise'); void k.play('snow'); await ctx.wait(0.25); audio.sfx('snowfall'); audio.sfx('thud', { delay: 0.5 }); F.start(FG.robot, FG.arm); ctx.cam.shake(0.10, 0.9); await ctx.wait(1.15);
+    this.mark('bark'); audio.yes(1, 1); this.wake('bark', [P.robot[0] - 1, 4.5, P.robot[2] + 1.5]); this.ears(); k.settle('sit'); this.stencil(1); audio.cue('word'); void chika.play('surprise'); await ctx.wait(0.5); this.guide.wait = 6; void this.digs();
   }
-  /** What it is all for: two slow beats of red, up in the black shed, and the snow in front of the door. */
-  private async want(): Promise<void> { const { ctx, k } = this.p; void ctx.cam.play('want', 2.0); await ctx.wait(1.5); k.lookAt?.([P.drawers.heart, P.drawers.y, P.drawers.z]); for (let i = 0; i < 2; i++) { this.ember0 = ctx.time; audio.sfx('heart', { pitch: -5, gain: 0.55, pan: 0.5 }); await ctx.wait(1.5); } k.lookAt?.(null); await ctx.wait(0.4); }
+  /** Taro is beside himself: barks along, digs, brings what he finds. Meanwhile the picture goes to what it is all for: two slow beats of red, up in the black shed, and the snow in front of its door. Her hands are free. */
+  private async digs(): Promise<void> {
+    const { ctx, g, k, taro, pr } = this.p, at: V3 = [P.robot[0] - 1.7, 0, P.robot[2] + 4.3];
+    void taro.walkTo(at, { speed: 4.2 }).then(async () => { for (let i = 0; i < 4; i++) { void taro.play('jump'); audio.sfx('bark', { gain: 0.6, pitch: i }); audio.sfx('dig', { gain: 0.5 }); fx.puff([at[0] + 0.3, 0.1, at[2] + 0.2], { size: 0.6, n: 4, quiet: true }); await ctx.wait(0.42); } if (!this.is('dug')) { await pr.handleOut([at[0] + 0.5, 0.12, at[2] + 0.35], this.her.pos); this.mark('dug'); } });
+    await ctx.wait(1.1); g.confirm('口', 'board.mouth', { quiet: true }); if (this.busy || ctx.gone) return; const seen = this.stay(4.6, 'want', 1.8); await ctx.wait(1.2); k.lookAt?.([P.drawers.heart, P.drawers.y, P.drawers.z]);
+    for (let i = 0; i < 2; i++) { this.ember0 = ctx.time; audio.sfx('heart', { pitch: -5, gain: 0.55, pan: 0.5 });  await ctx.wait(1.35); } k.lookAt?.(null); await seen;
+  }
   /** ロボット on its long arm. */
   stencil(k: number): void { const { m } = this.p; for (const i of m.id.stencil) m.show(i, k); m.show(m.id.foot, k); }
 
   // ───────────────────────────────────────── R2: the locks
 
   private async rollHeap(): Promise<void> {
-    const { ctx, F, so, pr, m, chika, k } = this.p; pr.ball.visible = true; F.how(FG.heap, 1.9, -1, 0, 1); let R = 0.35; const roll = (t: number): void => { R = 0.35 + 0.72 * Math.min(1, t / 2.4); const h = m.at.hand; so.ball.set(h.x + 0.55, R * 0.94, h.z + 0.55); so.ballR = R; pr.ball.position.copy(so.ball); pr.ball.scale.setScalar(R); pr.ball.rotation.set(t * 2.3, 0.3, -t * 3.1); F.gather(so.ball.x, so.ball.y, so.ball.z); };
-    await ctx.wait(0.7); F.start(FG.heap); audio.sfx('roll', { pitch: -4 }); await ctx.tween(2.7, (u) => roll(u * 2.7), ease.linear); this.mark('heap'); this.wake('heap', [P.heap[0], 1, P.heap[2]]); this.heapBlock.on = false; this.way.on = true;
-    // one push, and it rolls aside
-    void this.her.play('surprise'); const a = so.ball.clone(); audio.sfx('giantstep', { gain: 0.6 }); await ctx.tween(1.0, (u) => { pr.ball.position.set(a.x + (P.ball[0] - a.x) * u, R * 0.94, a.z + (P.ball[2] - a.z) * u); pr.ball.rotation.x = 6 + u * 2.4; }, ease.out); so.ball.y = -50; k.lean = 0; audio.sfx('thud'); ctx.cam.shake(0.05, 0.2);
-    void chika.walkTo([P.ball[0] + 0.9, 0, P.ball[2] + 0.55] as unknown as V2, { speed: 3 }).then(async () => { await chika.turnTo([P.ball[0], P.ball[2]] as unknown as V2); void chika.play('reach'); await ctx.wait(0.6); pr.snowman(true); fx.puff([P.ball[0], 1.2, P.ball[2]]); audio.sfx('pop'); void chika.play('clap'); }); await ctx.wait(1.2); this.look();
+    const { ctx, F, so, pr, m } = this.p; pr.ball.visible = true; F.how(FG.heap, 1.9, -1, 0, 1); let R = 0.35; const roll = (t: number): void => { R = 0.35 + 0.72 * Math.min(1, t / 2.4); const h = m.at.hand; so.ball.set(h.x + 0.55, R * 0.94, h.z + 0.55); so.ballR = R; pr.ball.position.copy(so.ball); pr.ball.scale.setScalar(R); pr.ball.rotation.set(t * 2.3, 0.3, -t * 3.1); F.gather(so.ball.x, so.ball.y, so.ball.z); };
+    this.guide.wait = 7; await ctx.wait(0.4); F.start(FG.heap); audio.sfx('roll', { pitch: -4 }); audio.yes(); this.mark('heap'); this.heapBlock.on = false; this.way.on = true; void this.her.play('surprise'); void this.stay(6);
+    void this.rolls(roll);
+  }
+  /** The snow of the whole heap winds itself up into a ball, somebody gives it a push, and Chika makes a snowman of it. Her hands are free all the while. */
+  private async rolls(roll: (t: number) => void): Promise<void> {
+    const { ctx, so, pr, chika, k } = this.p; await ctx.tween(2.3, (u) => roll(u * 2.7), ease.linear); if (ctx.gone) return; this.wake('heap', [P.heap[0], 1, P.heap[2]]); const R = pr.ball.scale.x, a = so.ball.clone(); audio.sfx('giantstep', { gain: 0.6 }); await ctx.tween(0.8, (u) => { pr.ball.position.set(a.x + (P.ball[0] - a.x) * u, R * 0.94, a.z + (P.ball[2] - a.z) * u); pr.ball.rotation.x = 6 + u * 2.4; }, ease.out); so.ball.y = -50; k.lean = 0; audio.sfx('thud'); ctx.cam.shake(0.05, 0.2);
+    void chika.walkTo([P.ball[0] + 0.9, 0, P.ball[2] + 0.55] as unknown as V2, { speed: 3 }).then(async () => { await chika.turnTo([P.ball[0], P.ball[2]] as unknown as V2); void chika.play('reach'); await ctx.wait(0.6); pr.snowman(true); fx.puff([P.ball[0], 1.2, P.ball[2]]); audio.sfx('pop'); void chika.play('clap'); });
   }
   private async takeHandle(): Promise<void> { const { ctx, pr, g } = this.p; void this.her.play('take'); await ctx.wait(0.5); audio.sfx('clank', { pitch: 4 }); await pr.handleTo(this.her.pos); this.mark('handle'); audio.cue('found'); void g; }
   private async putHandle(): Promise<void> { const { ctx, pr } = this.p; void this.her.play('reach'); await pr.handlePeg(); audio.sfx('screw'); audio.sfx('clank'); this.mark('peg'); this.aim(); await ctx.wait(0.3); }
@@ -261,9 +286,14 @@ export class Play {
   private async drawer(k: 'note' | 'coat' | 'heart'): Promise<void> {
     const { ctx, g, shed, pr, so } = this.p, d = shed.drawers[k], z = d.position.z; for (const c of LABEL[k]) audio.beat(c, 0.7); g.confirm(LABEL[k], `drawer.${k}.open`, { quiet: k !== 'heart' }); this.busy = true; void this.her.play('reach'); audio.sfx('creak', { gain: 0.5, pitch: 3 }); await ctx.tween(0.5, (t) => { d.position.z = z + 0.42 * t; }, ease.back);
     try {
-      if (k === 'note') { await pr.notebook(this.is('note')); this.mark('note'); } else if (k === 'coat') { await pr.coat(this.her, g.fox.body); this.mark('coat'); }
-      else { if (so.held) void so.drop(so.let()!); audio.sfx('sparkle', { gain: 0.4 }); pr.heart.visible = true; const a = new Vector3(d.position.x, d.position.y + 0.9, d.position.z + 0.3); await ctx.tween(0.9, (t) => { pr.heart.position.set(a.x, a.y - 0.2 + 0.55 * t, a.z + 0.5 * t); pr.heart.scale.setScalar(0.2 + 0.8 * t); }, ease.back); await ctx.wait(0.35); const b = pr.heart.position.clone(); await ctx.tween(0.6, (t) => { this.arms(v); pr.heart.position.lerpVectors(b, v, t); }); this.heart = true; this.her.settle('carry'); this.mark('box'); audio.cue('word'); g.confirm('ハート', 'drawer.heart.inside', { at: [d.position.x, d.position.y + 1.4, d.position.z] }); }
-    } finally { void ctx.tween(0.4, (t) => { d.position.z = z + 0.42 * (1 - t); }); this.busy = false; }
+      if (k === 'note') { const again = this.is('note'); this.mark('note'); void this.reading(again); await ctx.wait(1.1); } else if (k === 'coat') { await pr.coat(this.her, g.fox.body); this.mark('coat'); }
+      else { if (so.held) void so.drop(so.let()!); audio.sfx('sparkle', { gain: 0.4 }); pr.heart.visible = true; const a = new Vector3(d.position.x, d.position.y + 0.9, d.position.z + 0.3); await ctx.tween(0.75, (t) => { pr.heart.position.set(a.x, a.y - 0.2 + 0.55 * t, a.z + 0.5 * t); pr.heart.scale.setScalar(0.2 + 0.8 * t); }, ease.back); await ctx.wait(0.2); const b = pr.heart.position.clone(); await ctx.tween(0.6, (t) => { this.arms(v); pr.heart.position.lerpVectors(b, v, t); }); this.heart = true; this.her.settle('carry'); this.mark('box'); audio.cue('word'); g.confirm('ハート', 'drawer.heart.inside', { at: [d.position.x, d.position.y + 1.4, d.position.z] }); }
+    } finally { this.busy = false; if (k !== 'note') void ctx.tween(0.4, (t) => { d.position.z = z + 0.42 * (1 - t); }); }
+  }
+  /** The notebook lies open before her and its pages turn. She has her hands free: when she goes on, or takes something else, it closes. */ private book = false;
+  private async reading(again: boolean): Promise<void> {
+    const { ctx, shed, pr } = this.p, d = shed.drawers.note, h = this.her.pos, x = h.x, z = h.z; this.book = true; let mine = 0; const t0 = ctx.time, on = (): boolean => !ctx.gone && (ctx.time - t0 < 1.4 || (!this.busy && Math.hypot(h.x - x, h.z - z) < 0.45)); void this.stay(20, 'book', 1.0); mine = d.position.z;
+    await pr.notebook(again, on); if (ctx.gone) return; this.book = false; const shot = ctx.cam.shot; if (shot === shots.book) this.look(1.3); await ctx.tween(0.4, (t) => { d.position.z = mine - 0.42 * t; });
   }
   private arms(out: Vector3): Vector3 { const h = this.her; return out.set(h.pos.x + Math.sin(h.yaw) * 0.32, h.pos.y + h.air + 0.62, h.pos.z + Math.cos(h.yaw) * 0.32 + 0.05); }
 
@@ -273,9 +303,9 @@ export class Play {
     const { ctx, g, so, k, pr, m } = this.p; void this.her.play('give');
     if (so.held?.s === 'ドキ') { const w = so.let()!; this.busy = true; await so.go(w, () => v.copy(m.at.心).add(w3.set(0, 0, 0.3)), { seconds: 0.9, up: 0.5, size: 0.42 }); so.free(w); this.own = false; audio.deaf = false; await this.onBeat(); return; }
     if (!this.heart) { await this.once(); return; }
-    this.busy = true; void ctx.cam.play('heart', 1.4); this.heart = false; this.her.settle('stand'); const a = pr.heart.position.clone(); await ctx.tween(0.9, (t) => { pr.heart.position.lerpVectors(a, m.at.心, t); pr.heart.position.y += Math.sin(t * Math.PI) * 0.6; pr.heart.scale.setScalar(1 - 0.35 * t); }, ease.inOut); pr.heart.visible = false; k.heart = 1; audio.sfx('clank', { pitch: -5 }); audio.sfx('screw'); g.confirm('心', 'hollow', { at: [m.at.心.x, m.at.心.y + 0.9, m.at.心.z] }); if (!g.has('心')) g.take('心', [m.at.心.x, m.at.心.y, m.at.心.z]);
-    await ctx.wait(0.55); // everything else falls out of its sockets: it needs all its strength for this
-    for (const s of SOCK) { const w = so.out(s); if (w) { void so.drop(w); k.sound(s, null); this.mark(`sock.${s}`, false); } } k.rattle = 0; k.crank = null; await ctx.wait(0.5); await this.once(true); this.mark('hollow'); this.silent(); await ctx.wait(1.4); void ctx.cam.play('hush', 3.4); await ctx.wait(2.6); this.busy = false; this.still = 0;
+    this.busy = true; void ctx.cam.play('heart', 1.1); this.heart = false; this.her.settle('stand'); const a = pr.heart.position.clone(); await ctx.tween(0.7, (t) => { pr.heart.position.lerpVectors(a, m.at.心, t); pr.heart.position.y += Math.sin(t * Math.PI) * 0.6; pr.heart.scale.setScalar(1 - 0.35 * t); }, ease.inOut); pr.heart.visible = false; k.heart = 1; audio.sfx('clank', { pitch: -5 }); audio.sfx('screw'); g.confirm('心', 'hollow', { at: [m.at.心.x, m.at.心.y + 0.9, m.at.心.z] }); if (!g.has('心')) g.take('心', [m.at.心.x, m.at.心.y, m.at.心.z]);
+    await ctx.wait(0.4); // everything else falls out of its sockets: it needs all its strength for this
+    for (const s of SOCK) { const w = so.out(s); if (w) { void so.drop(w); k.sound(s, null); this.mark(`sock.${s}`, false); } } k.rattle = 0; k.crank = null; await ctx.wait(0.25); await this.once(true); this.mark('hollow'); this.silent(); this.busy = false; this.still = 0; void this.stay(40, 'hush', 2.4);
   }
   /** On the last page each of the two hearts says its word, and the two hooks look at each other. */
   private async twoHearts(): Promise<void> {
@@ -287,7 +317,7 @@ export class Play {
   private silent(): void { audio.hush(0, 0.05); this.sunk = 1; this.ears(); audio.deaf = true; const { k, chika, taro } = this.p; k.settle('off'); chika.settle('droop'); taro.lookAt(null); this.still = 0; }
   /** ドキッ. And nothing. */
   private async once(first = false): Promise<void> {
-    const { ctx, so, k, m } = this.p, own = !this.busy; this.busy = true; void k.play('jerk'); audio.sfx('heart', { pitch: -5, gain: 1 }); const w = so.make('ドキ', false, m.at.心, 0.12); w.state = 'air'; ctx.cam.shake(0.05, 0.25); this.p.so.push += first ? 2.5 : 1.4; await ctx.tween(0.5, (t) => { w.pos.set(m.at.心.x, m.at.心.y + 0.75 * t, m.at.心.z + 0.35); w.size = 0.12 + 0.34 * t; }, ease.back); await ctx.wait(0.55); await ctx.tween(0.7, (t) => { w.size = 0.46 * (1 - t); w.pos.y += 0.004; w.roll = t * 0.3; }); so.free(w); if (own) { await ctx.wait(0.3); this.busy = false; this.still = Math.min(this.still, 1.5); }
+    const { ctx, so, k, m } = this.p, own = !this.busy; this.busy = true; void k.play('jerk'); audio.sfx('heart', { pitch: -5, gain: 1 }); const w = so.make('ドキ', false, m.at.心, 0.12); w.state = 'air'; ctx.cam.shake(0.05, 0.25); this.p.so.push += first ? 2.5 : 1.4; await ctx.tween(0.5, (t) => { w.pos.set(m.at.心.x, m.at.心.y + 0.75 * t, m.at.心.z + 0.35); w.size = 0.12 + 0.34 * t; }, ease.back); await ctx.wait(0.45); await ctx.tween(0.55, (t) => { w.size = 0.46 * (1 - t); w.pos.y += 0.004; w.roll = t * 0.3; }); so.free(w); if (own) { await ctx.wait(0.3); this.busy = false; this.still = Math.min(this.still, 1.5); }
   }
   /** One beat, one bark. A robot with half a dog's heart. */
   private async beside(where: Socket, w: Word): Promise<void> { const { so, k } = this.p, s = w.s as Four; void this.once(true); so.beat(where, s, 0); void k.sound(where, s, true); await this.p.ctx.wait(1.5); so.out(where); w.two = false; await so.drop(w); this.still = 0; }
@@ -305,11 +335,12 @@ export class Play {
     if (k.crank && k.hears('手') === 'グル') { const a = -this.p.ctx.time * 3.6; shed.drum.rotation.z = a; pr.turnHandle(a); }
     if (dt > 0 && (shed.lit || this.shown)) { this.shown = shed.lit; for (let j = 0; j < this.labels.length; j++) { const l = this.labels[j], o = Math.max(0, Math.min(1, (shed.light(l.x, P.drawers.y, P.drawers.z) - 0.30) * 2.2)), z = shed.drawers[l.k].position.z; for (let i = 0; i < l.i.length; i++) { m.marks.setOpacity(l.i[i], o); if (z !== l.z) { LP[0] = l.x + (i - 1) * 0.37; LP[1] = P.drawers.y - 0.46 + 0.53; LP[2] = z + 0.372; m.marks.place(l.i[i], LP, LQ, 0.38); } } l.z = z; } }
     // now and then a spark of red, high up in the dark. Something is waiting there
-    if (dt > 0 && !this.is('box')) { const t = (ctx.time - this.ember0) % 6.4, a = t < 1.5 ? Math.exp(-t * 3.2) * Math.min(1, t * 14) + 0.7 * Math.exp(-Math.max(0, t - 0.34) * 4) * Math.min(1, Math.max(0, t - 0.34) * 14) : 0; if (a > 0.004 || this.ember > 0) this.p.L.set(GL.shed, a * (ctx.time - this.ember0 < 6 ? 1.7 : 0.85)); this.ember = a > 0.004 ? 1 : 0; } else if (this.ember) { this.ember = 0; this.p.L.set(GL.shed, 0); }
+    if (dt > 0 && !this.is('box')) { const t = (ctx.time - this.ember0) % 6.4, a = t < 1.5 ? Math.exp(-t * 3.2) * Math.min(1, t * 14) + 0.7 * Math.exp(-Math.max(0, t - 0.34) * 4) * Math.min(1, Math.max(0, t - 0.34) * 14) : 0; if (a > 0.004 || this.ember > 0) { const k = a * (ctx.time - this.ember0 < 6 ? 1 : 0.5); this.p.L.set(GL.shed, k * 3.0); shed.ember(Math.min(1, k * 1.25)); this.emberLight.at(P.drawers.heart - 2.0, 1.45, P.shed.z1 + 0.1).set(k < 0.02 ? 0 : k * 1.3); this.ember = a > 0.004 ? 1 : 0; } } else if (this.ember) { this.ember = 0; this.p.L.set(GL.shed, 0); shed.ember(0); this.emberLight.set(0); }
     if (this.heart) { this.arms(v); pr.heart.position.lerp(v, 1 - Math.exp(-dt * 18)); pr.heart.rotation.y = h.yaw; }
-    for (let i = 0; i < 2; i++) { const w = this.bits[i]; if (w && w.state === 'snow') { w.shake = Math.max(this.busy ? w.shake : 0, (so.held?.s === 'ワン' && !so.held.two ? 0.7 : 0.35) + 0.65 * Math.max(0, Math.sin(ctx.time * 1.7))); w.pos.x += (i ? -1 : 1) * Math.sin(ctx.time * 40) * 0.0006; } }
+    // the grid of his mouth is a stove as soon as there is a sound in it
+    { const on = !this.is('hollow') && !this.is('beats') && k.hears('口') !== null; if (on) this.mouthLight.at(m.at.mouth.x, m.at.mouth.y + 0.1, m.at.mouth.z + 0.7).set(0.62 + 0.3 * Math.abs(Math.sin(ctx.time * 4.7))); else this.mouthLight.set(0); } this.guide.update(dt);
     // in the silence: her own heart, every four seconds
-    if (this.still >= 0 && !this.is('beats') && !this.busy) { this.still += dt; if (this.still > 1.8 && !this.close) { this.close = true; if (ctx.cam.shot === shots.hush) void ctx.cam.play('own', 6); } if (this.still > 2.6) { this.beatT -= dt; if (this.beatT <= 0 && so.held?.s !== 'ドキ') { this.beatT = 3.8; this.own = true; void this.whisper(); } } }
+    if (this.still >= 0 && !this.is('beats') && !this.busy) { this.still += dt; if (this.still > 2.2 && !this.close) { this.close = true; if (ctx.cam.shot === shots.hush) void ctx.cam.play('own', 4); } if (this.still > 2.4) { this.beatT -= dt; if (this.beatT <= 0 && so.held?.s !== 'ドキ') { this.beatT = 3.8; this.own = true; void this.whisper(); } } }
     m.breath += ((so.held && so.held.s !== 'ドキ' && this.free ? 1 : 0) - m.breath) * (1 - Math.exp(-dt * 5));
     // nobody moves for a long time: then one can hear the snow. シンシン
     if (this.busy || Math.abs(h.pos.x - this.was.x) + Math.abs(h.pos.z - this.was.z) > 0.01) { this.rest = 0; this.was.copy(h.pos); } else this.rest += dt;
@@ -323,21 +354,21 @@ export class Play {
   // ───────────────────────────────────────── help
 
   /** The fox by accident: a pair of this sound for her arms, or, when she has it, into the socket. */
-  private async bring(s: Four, where: Socket): Promise<void> { const { so } = this.p, h = so.held; if (this.up) { await this.ride(); return; } if (h && h.s === s && h.two) { await this.her.walkTo([P.step[0], P.step[2]]); await this.socket(where); return; } for (const i of [0, 1]) if (s === 'ワン' && this.bits[i]) { so.free(this.bits[i]); this.bits[i] = null; } if (h) void so.drop(so.let()!); const at = SRC[s] === 'taro' ? this.p.taro.pos : this.p.src.at[SRC[s] as 'barrel'].mouth, w = so.make(s, true, at, 0.2); this.colour(s, at instanceof Vector3 ? [at.x, 0.6, at.z] : at); this.busy = true; await so.catch(w); this.busy = false; }
+  private async bring(s: Four, where: Socket): Promise<void> { const { so } = this.p, h = so.held; if (this.up) { await this.ride(); return; } if (h && h.s === s && h.two) { await this.her.walkTo([P.step[0], P.step[2]]); await this.socket(where); return; } if (h) void so.drop(so.let()!); const at = SRC[s] === 'taro' ? this.p.taro.pos : this.p.src.at[SRC[s] as 'barrel'].mouth, w = so.make(s, true, at, 0.2); this.colour(s, at instanceof Vector3 ? [at.x, 0.6, at.z] : at); this.busy = true; await so.catch(w); this.busy = false; if (s === 'ワン') this.mark('two'); this.widen(); }
   private hints(): void {
-    const { g, m, taro, src, chika } = this.p, open = (n: Need) => (): boolean => this.free && this.need === n, M = (s: Where): { pos: Vector3 } => ({ pos: m.at[s] }), T = { pos: taro.pos, lift: 0.5 }, so_ = this.p.so;
-    g.hint({ id: 'bark', about: { verb: 'catch a sound, double it, give it to a part of the body', needs: 'a dog that barks twice; two hooks; 口 from the gate', kanji: '口', funny: 'a puppy eye as big as a wheel' }, open: open('bark'), look: () => ({ at: T, thing: 'tin dog' }), think: () => { // what she lacks comes first: a second bark, and only then the hole
-        const { so } = this.p, h = so.held, lie = [0, 1].filter((i) => this.bits[i]?.state === 'snow').map((i) => ({ pos: this.bitAt[i] })); if (h?.two && h.s === 'ワン') return { a: { pos: this.her.pos, lift: 1.5 }, aName: 'double bark in your arms', b: M('口'), bName: 'third hole in the robot’s chest' };
-        if (h?.s === 'ワン') return { a: { pos: this.her.pos, lift: 1.5 }, aName: 'bark in your arms', b: lie[0] ?? T, bName: lie[0] ? 'bark in the snow' : 'dog. It has more of them' }; if (lie.length > 1) return { a: lie[0], aName: 'first bark', b: lie[1], bName: 'second bark' }; return { a: T, aName: 'dog’s mouth', b: M('口'), bName: 'third hole in the robot’s chest' };
+    const { g, m, taro, src, chika } = this.p, arms = (s: Four): boolean => this.p.so.held?.two === true && this.p.so.held.s === s, open = (n: Need) => (): boolean => this.free && this.need === n, M = (s: Where): { pos: Vector3 } => ({ pos: m.at[s] }), T = { pos: taro.pos, lift: 0.5 }, so_ = this.p.so;
+    g.hint({ id: 'bark', about: { verb: 'catch a sound, double it, give it to a part of the body', needs: 'a dog that barks twice; two hooks; 口 from the gate', kanji: '口', funny: 'a puppy eye as big as a wheel' }, open: open('bark'), goal: () => (arms('ワン') ? 'goal.3-3.mouth' : 'goal.3-3.a'), look: () => ({ at: T, thing: 'tin dog' }), think: () => { // what she lacks comes first: a second bark, and only then the hole
+        const h = this.p.so.held; if (h?.two && h.s === 'ワン') return { a: { pos: this.her.pos, lift: 1.5 }, aName: 'bark in your arms', b: M('口'), bName: 'third hole in the robot’s chest' };
+        return { a: T, aName: 'dog’s mouth', b: M('口'), bName: 'third hole in the robot’s chest' };
       }, sign: () => (so_.held?.two || this.is('two') ? '口' : null), show: () => this.bring('ワン', '口') });
-    g.hint({ id: 'heap', about: { verb: 'the same, with another part', needs: 'something heavy that rolls; 手; the long arm that lies beside the heap', kanji: '手', funny: 'the arm sprays snow all over her' }, open: open('heap'), look: () => ({ at: [P.heap[0] - 2.2, 1, P.heap[2] + 1], thing: 'heap of snow' }), think: () => ({ a: src.at.barrel.mid, aName: 'barrel', b: M('手'), bName: 'first hole in the robot’s chest' }), sign: () => '手', show: () => this.bring('ゴロ', '手') });
+    g.hint({ id: 'heap', about: { verb: 'the same, with another part', needs: 'something heavy that rolls; 手; the long arm that lies beside the heap', kanji: '手', funny: 'the arm sprays snow all over her' }, open: open('heap'), goal: () => (arms('ゴロ') ? 'goal.3-3.hand' : 'goal.3-3.b'), look: () => ({ at: [P.heap[0] - 2.2, 1, P.heap[2] + 1], thing: 'heap of snow' }), think: () => ({ a: src.at.barrel.mid, aName: 'barrel', b: M('手'), bName: 'first hole in the robot’s chest' }), sign: () => '手', show: () => this.bring('ゴロ', '手') });
     g.hint({ id: 'handle', about: { verb: 'pick up', needs: 'a dog that digs because somebody barked back', funny: 'he digs until only his tail is left' }, open: open('handle'), look: () => ({ at: { pos: this.p.pr.handleAt }, thing: 'thing the dog has found' }), show: async () => { await this.her.walkTo([this.p.pr.handleAt.x - 0.5, this.p.pr.handleAt.z + 0.3]); await this.takeHandle(); } });
     g.hint({ id: 'peg', about: { verb: 'put together', needs: 'a handle with a square hole; a square peg beside a rope', funny: 'the fox tries the handle on, too' }, open: open('peg'), look: () => ({ at: P.crank, thing: 'square thing on the shed' }), show: async () => { await this.her.walkTo([P.crank[0] - 0.75, P.crank[2] + 0.95]); await this.putHandle(); } });
-    g.hint({ id: 'light', about: { verb: 'the same, with a sign nobody has explained', needs: 'sparkle; a black shed; 目, the only mark that is left, and the line to it on the drawing', kanji: '目', funny: 'a toothpaste smile' }, open: open('light'), look: () => ({ at: [12, 4, -4], thing: 'black shed' }), think: () => ({ a: src.at.ice.mid, aName: 'lamp in the ice', b: M('目'), bName: 'middle hole in the robot’s chest' }), sign: () => (g.knows('目') ? null : '目'), show: () => this.bring('キラ', '目') });
-    g.hint({ id: 'turn', about: { verb: 'the same, with a tool', needs: 'turning; 手; the handle on its peg; a rope over two wheels', kanji: '手', funny: 'an eye that gets dizzy' }, open: open('turn'), look: () => ({ at: [P.lift[0], 1, P.lift[2]], thing: 'lift' }), think: () => ({ a: src.at.wheel.mid, aName: 'wind wheel', b: P.crank, bName: 'handle' }), sign: () => '手', show: () => this.bring('グル', '手') });
-    g.hint({ id: 'drawer', about: { verb: 'read', needs: 'ノート and コート, so ハート; a heart-shaped hollow with a worn 心', kanji: '心', funny: 'a coat that walks about' }, open: open('drawer'), look: () => ({ at: this.up ? [P.drawers.heart, P.drawers.y, P.drawers.z] : [P.lift[0], 1, P.lift[2]], thing: this.up ? 'last drawer' : 'lift' }), think: () => ({ a: M('心'), aName: 'hole where a heart would be', b: [P.drawers.heart, P.drawers.y, P.drawers.z], bName: 'last drawer' }), sign: () => '心', act: (n) => (this.up || n === 2 ? false : undefined), show: async () => { if (!this.up) { await this.her.walkTo([P.lift[0], P.lift[2] + 1.2]); await this.ride(); } else { await this.her.walkTo([P.drawers.heart, GALLERY.z1 - 0.5]); await this.drawer('heart'); } } });
+    g.hint({ id: 'light', about: { verb: 'the same, with a sign nobody has explained', needs: 'sparkle; a black shed; 目, the only mark that is left, and the line to it on the drawing', kanji: '目', funny: 'a toothpaste smile' }, open: open('light'), goal: () => (arms('キラ') ? 'goal.3-3.eye' : 'goal.3-3.e'), look: () => ({ at: [12, 4, -4], thing: 'black shed' }), think: () => ({ a: src.at.ice.mid, aName: 'lamp in the ice', b: M('目'), bName: 'middle hole in the robot’s chest' }), sign: () => (g.knows('目') ? null : '目'), show: () => this.bring('キラ', '目') });
+    g.hint({ id: 'turn', about: { verb: 'the same, with a tool', needs: 'turning; 手; the handle on its peg; a rope over two wheels', kanji: '手', funny: 'an eye that gets dizzy' }, open: open('turn'), goal: () => (arms('グル') ? 'goal.3-3.crank' : 'goal.3-3.f'), look: () => ({ at: [P.lift[0], 1, P.lift[2]], thing: 'lift' }), think: () => ({ a: src.at.wheel.mid, aName: 'wind wheel', b: P.crank, bName: 'handle' }), sign: () => '手', show: () => this.bring('グル', '手') });
+    g.hint({ id: 'drawer', about: { verb: 'read', needs: 'ノート and コート, so ハート; a heart-shaped hollow with a worn 心', kanji: '心', funny: 'a coat that walks about' }, open: open('drawer'), goal: () => (this.up ? 'goal.3-3.g' : 'goal.3-3.lift'), look: () => ({ at: this.up ? [P.drawers.heart, P.drawers.y, P.drawers.z] : [P.lift[0], 1, P.lift[2]], thing: this.up ? 'last drawer' : 'lift' }), think: () => ({ a: M('心'), aName: 'hole where a heart would be', b: [P.drawers.heart, P.drawers.y, P.drawers.z], bName: 'last drawer' }), sign: () => '心', act: (n) => (this.up || n === 2 ? false : undefined), show: async () => { if (!this.up) { await this.her.walkTo([P.lift[0], P.lift[2] + 1.2]); await this.ride(); } else { await this.her.walkTo([P.drawers.heart, GALLERY.z1 - 0.5]); await this.drawer('heart'); } } });
     g.hint({ id: 'hollow', about: { verb: 'carry', needs: 'a heart; the hollow of the same shape', kanji: '心', funny: 'every other sound bounces off it' }, open: open('hollow'), look: () => ({ at: M('心'), thing: 'hole where a heart would be' }), show: async () => { if (this.up) await this.ride(); else { await this.her.walkTo([P.step[0], P.step[2]]); await this.chest(); } } });
-    g.hint({ id: 'beat', about: { verb: 'double, for the last time', needs: 'ドキッ has a hook, too; two hearts in the notebook; one of them is a person', kanji: '心', funny: 'one beat and one bark: half a dog’s heart' }, open: () => this.free && this.need === 'beat' && this.still >= 0, look: () => ({ at: { pos: this.meAt }, thing: 'front of your coat' }), think: () => ({ a: M('心'), aName: 'quiet heart', b: { pos: this.meAt }, bName: 'one that is not quiet' }), act: async (n) => { if (n === 1) { const f = g.fox.body; await f.walkTo(this.her, { near: 0.5 }); f.lookAt(this.her); await f.play('listen'); return true; } await chika.walkTo([P.step[0] + 1.1, P.step[2] + 0.4] as unknown as V2); void chika.play('look'); chika.settle('talk'); await this.p.ctx.wait(1.6); chika.settle('droop'); return true; }, show: async () => { if (this.p.so.held?.s !== 'ドキ') { this.own = true; await this.ownBeat(); } else { await this.her.walkTo([P.step[0], P.step[2]]); await this.chest(); } } });
+    g.hint({ id: 'beat', about: { verb: 'double, for the last time', needs: 'ドキッ has a hook, too; two hearts in the notebook; one of them is a person', kanji: '心', funny: 'one beat and one bark: half a dog’s heart' }, goal: () => (this.p.so.held?.s === 'ドキ' ? 'goal.3-3.mine' : 'goal.3-3.i'), open: () => this.free && this.need === 'beat' && this.still >= 0, look: () => ({ at: { pos: this.meAt }, thing: 'front of your coat' }), think: () => ({ a: M('心'), aName: 'quiet heart', b: { pos: this.meAt }, bName: 'one that is not quiet' }), act: async (n) => { if (n === 1) { const f = g.fox.body; await f.walkTo(this.her, { near: 0.5 }); f.lookAt(this.her); await f.play('listen'); return true; } await chika.walkTo([P.step[0] + 1.1, P.step[2] + 0.4] as unknown as V2); void chika.play('look'); chika.settle('talk'); await this.p.ctx.wait(1.6); chika.settle('droop'); return true; }, show: async () => { if (this.p.so.held?.s !== 'ドキ') { this.own = true; await this.ownBeat(); } else { await this.her.walkTo([P.step[0], P.step[2]]); await this.chest(); } } });
     void chika; void shots;
   }
 
@@ -345,7 +376,7 @@ export class Play {
 
   restore(): void {
     this.ears(); const { ctx, F, k, so, taro, pr, chika } = this.p, r = ctx.reveal; r.set(C.chika, 1); r.set(C.litChika, 1); /* she has had her light since III-1: it is the only one here */ for (const [id, c] of [['taro', C.taro], ['barrel', C.barrel], ['wheel', C.wheel], ['ice', C.ice]] as const) r.set(c, this.is(`heard.${id}`) ? 1 : 0); for (const w in WAKES) if (this.is(w)) for (const c of WAKES[w as keyof typeof WAKES]) r.set(c, 1); this.p.src.stay = this.is('heard.ice'); pr.heart.visible = pr.ball.visible = false; F.how(FG.heap, 1.9, -1, 0, 1); F.how(FG.robot, 0.9, 0.7, 8, 1.5); F.how(FG.arm, 0.7, 0.6, 7, 1.4);
-    if (!this.is('bark')) { k.settle('off'); this.stencil(0); if (this.is('heard.taro')) for (const i of [0, 1]) { const w = so.make('ワン', false, [taro.pos.x + 1.45 + i * 2.0, 0.33, taro.pos.z - 0.35], 0.60); w.state = 'snow'; w.roll = i ? 0.13 : -0.13; this.bits[i] = w; this.bitAt[i].set(w.pos.x, 0.3, w.pos.z); } for (const s of SOCK) { const w = String(ctx.flags.get(`${ctx.id}.sock.${s}`) ?? ''); if (w && w !== 'false') { so.set(s, w as Four); if (s !== '手') k.sound(s, w as Four); } } this.aim(); return; }
+    if (!this.is('bark')) { k.settle('off'); this.stencil(0); for (const s of SOCK) { const w = String(ctx.flags.get(`${ctx.id}.sock.${s}`) ?? ''); if (w && w !== 'false') { so.set(s, w as Four); if (s !== '手') k.sound(s, w as Four); } } this.aim(); return; }
     F.gone(FG.robot, FG.arm); k.settle('sit'); this.stencil(1); taro.place([P.robot[0] - 2.4, 0, P.robot[2] + 4.7], 0.5); if (this.is('dug') && !this.is('handle')) pr.handleRest([P.robot[0] - 1.2, 0.12, P.robot[2] + 4.65]); if (!this.is('dug')) { this.mark('dug'); pr.handleRest([P.robot[0] - 1.2, 0.12, P.robot[2] + 4.65]); } if (this.is('peg')) pr.handleRest('peg'); else if (this.is('handle')) pr.handleRest(null);
     if (this.is('heap')) { F.gone(FG.heap); this.heapBlock.on = false; this.way.on = true; pr.ball.visible = false; pr.snowman(false); } if (this.is('beats')) return;
     if (this.is('hollow')) { k.heart = 1; this.sinkK = 1; this.silent(); void chika; void ctx.opened.then(() => { void ctx.cam.play('hush', 2); }); return; }

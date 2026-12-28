@@ -59,13 +59,13 @@ export class Called {
   async roll(rings: (k: number) => void, crowd: readonly FolkId[]): Promise<void> {
     const { m } = this, { ctx } = m, { chika: c, taro, noel } = m.cast, say = (t: string, o: Parameters<Market['say']>[2]): void => { m.voice('chika').hush(); void m.say('chika', t, o); };
     for (const id of crowd) m.cast[id].lookAt(null); c.lookAt(null); c.nav = null; taro.nav = null; void taro.walkTo([2.45, 0, 1.75], { free: true, speed: 2, face: -0.2 }); void ctx.mood.to({ paper: '#414d79' }, 1.0); await c.walkTo([0.66, 0, 1.45], { free: true, speed: 2.4, face: 0.05 });
-    this.answer('chika'); say('チカ！', { act: 'yoshi', hold: 1.4 }); await ctx.wait(1.5);
-    void c.turnTo(taro); say('タロ？', { act: 'point', hold: 1.4 }); await ctx.wait(0.95);
-    this.answer('taro', 1.4, 0.8); audio.sfx('bark'); void taro.play('jump'); void m.voice('taro').say({ text: 'ワン！', romaji: 'wan!', words: [] }, { now: true, hold: 1.2 }); await ctx.wait(1.45); m.voice('chika').hush(); void c.turnTo(0.05);
+    this.answer('chika', 1.25, 0.5); say('チカ！', { act: 'yoshi', hold: 1.4 }); await ctx.wait(1.15);
+    void c.turnTo(taro); say('タロ？', { act: 'point', hold: 1.4 }); await ctx.wait(0.65);
+    this.answer('taro', 1.4, 0.4); audio.sfx('bark'); void taro.play('jump'); void m.voice('taro').say({ text: 'ワン！', romaji: 'wan!', words: [] }, { now: true, hold: 1.2 }); await ctx.wait(1.15); m.voice('chika').hush(); void c.turnTo(0.05);
     // nobody has called this one, and nobody knows where it came from
-    this.answer('noel', 0.5, 1.3); void m.say('noel', 'ノエル…', { act: 'sigh', hold: 1.6 }); await ctx.wait(0.8); void c.play('huh'); for (const id of crowd) m.cast[id].lookAt([noel.pos.x, 0.6, noel.pos.z]); m.her.lookAt([noel.pos.x, 0.6, noel.pos.z] as never); await ctx.wait(1.3);
+    this.answer('noel', 0.5, 0.8); void m.say('noel', 'ノエル…', { act: 'sigh', hold: 1.6 }); await ctx.wait(0.55); void c.play('huh'); for (const id of crowd) m.cast[id].lookAt([noel.pos.x, 0.6, noel.pos.z]); m.her.lookAt([noel.pos.x, 0.6, noel.pos.z] as never); await ctx.wait(1.2);
     // and you?
-    void c.turnTo(m.her); for (const id of crowd) m.cast[id].lookAt(m.her); m.g.fox.look(m.her); m.her.lookAt(null); this.lamp('her', m.her.pos, 1, 0.7); await ctx.wait(0.3); await ctx.tween(0.9, rings, ease.linear); await ctx.wait(1.5);
+    void c.turnTo(m.her); for (const id of crowd) m.cast[id].lookAt(m.her); m.g.fox.look(m.her); m.her.lookAt(null); this.lamp('her', m.her.pos, 1, 0.5); await ctx.wait(0.2); await ctx.tween(0.7, rings, ease.linear); await ctx.wait(0.8);
   }
   /** The first lamp on the tree: nobody asks any more. */
   over(rings: (k: number) => void, s = 1.2): void {
