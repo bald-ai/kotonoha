@@ -32,3 +32,8 @@ test('a leaf pulled straight out of the world is in its place where it is let go
   await b.close();
   const c = await open('a1s2'); await c.do('wait 6'); await c.settle(); await pull(c, 'leaf:日', sky); await c.settle(60); g = (await c.st()).game; assert.equal(g.held ?? null, null); assert.ok((await c.st()).flags?.['named.a1s2.日'] ?? (await c.call('knows', '日')), 'and it is day'); assert.deepEqual(errors(c), []); await c.close();
 });
+test('the right leaf let go on the thing itself, not on the golden place beside it, is in (Lukas, 28 December); while it is only held over it nothing says so', { timeout: 240000 }, async () => {
+  const b = await open('a1s4'); await b.do('wait 6'); await b.do('use father'); await b.do('wait 4'); await b.do('take 女'); await b.settle();
+  const p = await b.spot('mother'), q = (await b.st()).items.find((i) => i.id === 'tag:family/mother'); assert.ok(Math.hypot(p.x - q.x, p.y - q.y) > 30, 'her place hangs beside her');
+  await b.drag('女', () => b.spot('mother')); await b.settle(60); const g = (await b.st()).game; assert.equal(g.sets.find((s) => s.id === 'family').on.mother, '女'); assert.deepEqual(errors(b), []); await b.close();
+});

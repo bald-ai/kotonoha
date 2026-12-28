@@ -91,3 +91,10 @@ test('while she aims with a leaf nothing moves under her hand, not even a move t
   const q = { x: 0, y: 0 }, at = () => { o.cam.project(-2.4, 1.2, 1.4, q); return [q.x, q.y]; }, [x, y] = at(); o.run(2.5, () => { o.lens.still = 2; o.cam.px = Math.sin(o.lens.since * 3) * 0.6; const [a, b] = at(); assert.ok(Math.hypot(a - x, b - y) < 0.01, `${a - x} ${b - y}`); });
   o.cam.px = 0.97; o.run(4, () => { o.lens.still = 2; }); assert.ok(o.cam.nearness < 0.01, String(o.cam.nearness));
 });
+
+test('while she pulls a leaf with the button down nothing moves at all: not at the rim over a place that takes it, not with the pointer, not because of a glide that has begun', () => {
+  const o = world(); o.cam.shots.main.parallax = 1; o.cam.cut('main'); o.run(2); o.s.using = o.thing(-2.4, 1.2, 1.4); o.run(1); const q = { x: 0, y: 0 }, at = () => { o.cam.project(-2.4, 1.2, 1.4, q); return [q.x, q.y]; };
+  void o.cam.play({ ...SHOTS.main, look: [3, 1.6, 0], parallax: 1 }, 2); o.run(0.4); o.lens.grip = o.lens.takes = true; o.lens.still = 0.5; o.run(1 / 60); const [x, y] = at();
+  o.run(3, () => { o.lens.still = 0.5; o.cam.px = -0.99; o.cam.py = Math.sin(o.lens.since) * 0.9; const [a, b] = at(); assert.ok(Math.hypot(a - x, b - y) < 0.01, `${a - x} ${b - y}`); });
+  o.lens.grip = o.lens.takes = false; o.lens.still = 0; o.s.using = null; o.run(6); const [a, b] = at(); assert.ok(Math.hypot(a - x, b - y) > 20, 'and then it goes on'); assert.equal(o.cam.moving, false);
+});

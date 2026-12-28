@@ -92,7 +92,7 @@ export class Lower {
 
   // ───────────────────────────────────────── hang, swap, take down
 
-  private async lift(b: Sign): Promise<void> { const { t, s } = this; if (t.hand) t.back(); audio.sfx('take', { pan: t.pan(b.board.pos.x) }); if (b.word.includes('ー')) t.g.met('bar'); void t.her.play('reach'); b.where = 'air'; const p = t.her.pos; await s.move(b, { at: [p.x, p.y + 1.66, p.z] }, 0.42, 0.3, 0); if (b.where !== 'air') return; s.carry(b, () => this.away(b)); void s.read(b, 'snow'); t.g.progress(); }
+  private async lift(b: Sign): Promise<void> { const { t, s } = this; if (t.hand) t.back(); audio.sfx('take', { pan: t.pan(b.board.pos.x) }); if (b.word.includes('ー')) t.g.met('bar'); void t.her.play('reach'); b.where = 'air'; const p = t.her.pos; await s.move(b, { at: [p.x, p.y + 1.66, p.z] }, 0.42, 0.3, 0); if (b.where !== 'air') return; s.carry(b, () => this.away(b)); void s.read(b, 'snow'); void t.spell(b.lamps); void t.say('chika', b.word, { hold: 1.4 }); /* he reads it to her: she hears the word, and then she looks for the shop */ t.g.progress(); }
   /** Back into the snow. */
   private away(b: Sign): void { b.where = 'home'; audio.sfx('pof', { gain: 0.4, delay: 0.7 }); void this.s.move(b, b.home, 0.8, 1.0); }
   /** A shop with its own sign over it: somebody lives there now, and is pleased. */

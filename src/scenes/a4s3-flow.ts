@@ -121,13 +121,16 @@ export class Evening {
   private cam(shot: string, s = 1.8): Promise<void> { this.shot = shot; if (s === 0) { this.ctx.cam.cut(shot as unknown as Shot); return Promise.resolve(); } return this.ctx.cam.play(shot as unknown as Shot, s); }
 
   // Pressing a piece and letting go somewhere else means: take this there.
-  private pressed = false; private grab = false; private px = 0; private py = 0; private letGo = false; private dx = 0; private dy = 0;
+  private pressed = false; private grab = false; private px = 0; private py = 0; private letGo = false; private asks = 0; private onRack = false; private dx = 0; private dy = 0;
   private drag(): void {
     const c = this.ctx, n = c.app.input;
-    if (n.down && !this.pressed) { this.pressed = true; this.px = n.x; this.py = n.y; this.letGo = false; this.grab = this.free && !!c.items.pick(n.x, n.y, c.cam, n.touch)?.id.startsWith('piece:'); } else if (!n.down && this.pressed) { this.pressed = false; if (this.grab && Math.hypot(n.x - this.px, n.y - this.py) > 40) { this.letGo = true; this.dx = n.x; this.dy = n.y; } this.grab = false; }
+    if (n.down && !this.pressed) { this.pressed = true; this.px = n.x; this.py = n.y; this.letGo = false; this.grab = this.free && !!c.items.pick(n.x, n.y, c.cam, n.touch)?.id.startsWith('piece:'); } else if (!n.down && this.pressed) { this.pressed = false; if (this.grab && Math.hypot(n.x - this.px, n.y - this.py) > 40) { this.letGo = true; this.asks = 0; this.dx = n.x; this.dy = n.y; this.onRack = this.overRack(n.x, n.y); } this.grab = false; }
     if (!this.letGo || !this.held || !this.free || n.locked) return;
-    this.letGo = false; const i = c.items.pick(this.dx, this.dy, c.cam, n.touch); if (i) void c.app.use(i);
+    // (the stand takes a piece only from the moment she holds it, and that is one picture later: ask again until something answers, for a second)
+    const i = this.onRack ? c.items.get('rack') : c.items.pick(this.dx, this.dy, c.cam, n.touch); if (i?.active && !i.id.startsWith('piece:')) { this.letGo = false; void c.app.use(i); } else if ((this.asks += 1) > 60) this.letGo = false;
   }
+  /** Did she let go over the stand? Asked at once: the picture moves while she fetches the piece. */
+  private overRack(x: number, y: number): boolean { const o = new Vector3(), d = new Vector3(), m = new Vector3(RACK.at[0], 0.95, RACK.at[2]); this.ctx.cam.ray(x, y, o, d); d.normalize(); return o.addScaledVector(d, m.clone().sub(o).dot(d)).distanceTo(m) < 1.0; }
   private readonly back = new Vector3();
   private update(dt: number): void {
     this.drag(); this.holding(dt); this.outline();

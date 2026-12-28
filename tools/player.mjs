@@ -3,7 +3,7 @@
 // A play file is test/play/<scene>.txt, one step per line, # starts a comment:
 //   take 山                 click the leaf 山 in the world
 //   hang 山 valley/peak     click the tag (or slip), pick the leaf         put 木 guard      the same with a ring (guard/1 = its second hollow)
-//   drag 山 valley/peak     from the bag onto the tag                      give 火 chika     a leaf for somebody
+//   drag 山 valley/peak     from the bag onto the tag   (pull 山 valley/peak: from where it lies in the world)                      give 火 chika     a leaf for somebody
 //   wear 大                 drops the leaf on herself: in the middle of her, not on a ring
 //   back valley/peak        take a leaf down again                         join 田 力         drop leaves on each other
 //   look A   leave          onto a looking stone, and back                 use bell          click a thing and wait until it is done
@@ -132,6 +132,11 @@ export function steps(b, { film = false, touch = false } = {}) {
       case 'wear': await b.drag(a[0], async () => { const p = (await st()).player; return { x: p.x, y: p.y }; }); await step(0.4); break;
       case 'back': await b.click(await b.find(a[0], ['tag', 'slip', 'ring'])); await step(0.2); await b.dom('back'); break;
       case 'drag': { const id = a[1].startsWith('=') ? a[1].slice(1) /* any other thing: drag 雨 =cup */ : await b.find(a[1], ['tag', 'slip', 'ring', 'give']); await b.drag(a[0], () => b.spot(id)); break; }
+      case 'pull': { // straight from where it lies in the world, in one movement; its place may open only under the pull
+        const p = await b.spot(`leaf:${a[0]}`), id = await b.find(a[1], ['tag', 'slip', 'ring', 'give']); await b.press(p.x, p.y); await step(0.05); await b.move(p.x + 8, p.y - 30); await step(0.15);
+        let q; for (let k = 0; k < 30; k++) { q = (await st()).items.find((i) => i.id === id); if (q?.active && q.onScreen) break; await step(0.1); } if (!q?.active) throw new Stuck(`"${id}" does not open while she pulls ${a[0]}`);
+        await b.move((p.x + q.x) / 2, (p.y + q.y) / 2); await step(0.1); await b.move(q.x, q.y); await step(0.15); q = (await st()).items.find((i) => i.id === id); await b.move(q.x, q.y); await step(0.1); await b.lift(); break;
+      }
       case 'join': { const r = await b.call('join', a); if (!r || r.reason) throw new Stuck(`${a.join(' + ')}: ${r?.reason ?? 'nothing'}`); break; }
       case 'greet': { const p = await b.call('person', a[0]); if (!p) throw new Stuck(`nobody called ${a[0]} can be clicked`); await b.tap(p.x, p.y); await step(3); break; }
       case 'look': await b.click(`look:${a[0]}`); break;

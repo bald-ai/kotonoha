@@ -45,7 +45,7 @@ not.2-1.up | The river comes from up there. It cannot take you along yet.
 not.2-1.down | Everything goes down there sooner or later. You are going up.
 not.2-3.hook | An empty hook. It takes words, not fingers.   # II-3
 not.2-3.shape | This word has another shape. It would fall down at once.
-not.2-3.stays | This one belongs to the play. It stays.
+not.2-3.stays | This one belongs to the play. It has a contract.
 not.2-3.road | The road is on the right. The play is not over yet.
 not.2-4.gap1 | A very long ribbon. Somebody must have a lot to say.   # II-4, the ribbon, while they are still at the sign
 not.2-4.gap2 | There is air in it now. He would like to keep it.
@@ -55,7 +55,7 @@ not.2-4.garden | First the sign. Then the gate. Then the garden.
 not.2-f.tube | The tube is empty. It would only cough.   # II-F, the big firework, before there is a word in it
 not.2-f.bucket | A bucket of water, next to the fireworks. Somebody has thought about this.
 not.3-1.dull | All of this works. The one it rings for is asleep.   # III-1, the switches, while the conductor sleeps
-not.3-1.smoke | There is a thin thread of smoke over her cap.
+not.3-1.smoke | There is a thin thread of smoke over her cap. Somebody should look into that.
 not.3-2.switch | It has been pulled. It would like to stay that way.   # III-2, a big switch, when its street is lit
 not.3-2.switch2 | This one is for the upper street. Up there nobody is awake yet.
 not.3-2.parcel0 | These are for the upper street. The lower one comes first.
@@ -69,7 +69,7 @@ not.3-3.tea2 | It burns. He took it for a lamp. It does not mind.
 not.3-3.drawers | Drawers, high up, in the dark. There is no ladder.   # seen from below
 not.3-3.down | Not from up here. The lift goes down, too.
 not.3-3.dark | It is too dark up here to see what is written on it.   # beside them, without the light
-not.3-3.empty | The drawer is empty. You have what was in it.
+not.3-3.empty | The drawer is empty. It is very quiet in there now.
 not.3-3.karel | He looks down at you. From up there it takes a moment.
 not.3-4.dark1 | It is dark. Nobody sells anything in the dark.   # III-4, before the arch is lit
 not.3-4.dark2 | You feel your way along it. It is cold, and it is closed.
