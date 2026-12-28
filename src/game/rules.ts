@@ -12,7 +12,7 @@ declare module '../core/events' { interface Events { /** She has done something 
 /* prettier-ignore */
 const LIST = [
   ['walk', 1, 'prologue', true], ['use', 1, 'prologue', true], ['fox', 1, 'a1s1', true],
-  ['take', 1, 'a1s1'], ['put', 1, 'a1s1'], ['picture', 1, 'a1s1'], ['write', 1, 'a1s1'], ['wrong', 1, 'a1s1'], ['self', 1, 'a1s1'],
+  ['take', 1, 'a1s1'], ['picture', 1, 'a1s1'], ['put', 1, 'a1s1'], ['write', 1, 'a1s1'], ['wrong', 1, 'a1s1'], ['self', 1, 'a1s1'],
   ['again', 1, 'a1s2'], ['two', 1, 'a1s2'],
   ['ring', 1, 'a1s3'], ['order', 1, 'a1s3'], ['join', 1, 'a1s4'], ['look', 1, 'a1s4'], ['word', 1, 'a1s4'], ['line', 1, 'a1d'], ['gate', 1, 'a1s5'],
   ['carry', 2, 'a2s1'], ['count', 2, 'a2s1'], ['same', 2, 'a2s1'],
@@ -38,7 +38,7 @@ export const knowsRule = (id: RuleId): boolean => store.num(flag(id)) > 0;
 export const doneRule = (id: RuleId): boolean => store.num(flag(id)) > 1;
 export function learnRule(id: RuleId, done = false): void { const n = done ? 2 : 1, had = store.num(flag(id)); if (had >= n) return; store.set(flag(id), n); if (done && !BASIC.has(id)) bus.emit('rule:learned', { id }); }
 
-const HEART = new Set<RuleId>(['take', 'put', 'picture']);
+const HEART = new Set<RuleId>(['take', 'picture', 'put']);
 /**
  * What stands on the page: everything she has met, and everything that belongs to a place she has left behind. `been` = the places she has been to, `at` = where she is: a place she has only just
  * entered teaches nothing yet, one she has come back to does. The heart of the game is there from the first moment: take a leaf, look at its sign, put it where it belongs.
