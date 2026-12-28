@@ -56,7 +56,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a1s3 | `ring:guard` | goal.1-3.a | Get past the stone guard. | from the first moment until he leans on his tree (`rest`) |
 | a1s3 | `set:hill`, `ring:r1`, `ring:r2`, `ring:r3` | goal.1-3.b | Give the smoking hill its two leaves. | the guard sleeps, until 火山 hangs on the hill |
 | a1s3 | `ring:hill`, `ring:r1`, `ring:r2`, `ring:r3` | goal.1-3.c | Make the volcano fall asleep. | the hill has its name, until 休 lies in its ring |
-| a1s3 | `ring:r1`, `ring:r2`, `ring:r3`, then `ring:crown` | goal.1-3.d | Plant trees until you can climb up. | the hill sleeps, until the third tree stands |
+| a1s3 | `ring:r1`, `ring:r2`, `ring:r3`, then `ring:crown` | goal.1-3.d | Get up to the two lanterns on the cliff. | the hill sleeps, until the third tree stands |
 | a1s3 | `onward` | goal.1-3.e | Walk over the treetops to the lanterns. | the forest is up (`mori`), until she leaves |
 
 ## I-4 · Somebody Has to Hold the Wall
@@ -84,10 +84,10 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
 | a1d | `brook` | goal.1-d.take | Take the black line from the small stone. | from the first moment until she has taken the line off his knees |
-| a1d | `brook` | goal.1-d.a | Cross the brook. Put the line into the sign. | she has the line, until she has crossed the brook (`over`) |
+| a1d | `brook` | goal.1-d.a | Get across the brook. Use the line. | she has the line, until she has crossed the brook (`over`) |
 | a1d | `stairs` | goal.1-d.b | Make the stairs one step longer. | `over`, until she is in the workshop (`up`) |
 | a1d | `crow` | goal.1-d.c | Get the black dot from the crow. | `up`, until she has the dot (`got`) |
-| a1d | `big` | goal.1-d.d | Put the dot on the sign at the big rocks. | `got`, until the dot is an ear and the block a dog (`dog`) |
+| a1d | `big` | goal.1-d.d | Find a place for the black dot. | `got`, until the dot is an ear and the block a dog (`dog`) |
 | a1d | `throw` | goal.1-d.e | Finish the big sign on the hill. | `dog`, until it has brought the line back for the first time (`fetched`) |
 | a1d | `stay` | goal.1-d.f | Stop the dog from fetching the line. | `fetched`, until it is a stone again over there and the line stays (`laid`) |
 | a1d | `ring:torch` | goal.1-d.g | Light the torch. | `laid`, until the sign burns (`lit`) |
@@ -167,7 +167,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a2d | `twin` | goal.2-d.m | One of you is not you. Click it. | while there are two of her (not saved) |
 | a2d | `stems` | goal.2-d.e | He is a bamboo now. Click the wrong name. | `stone`, until he is no stem any more |
 | a2d | `dig` | goal.2-d.f | Take one sign out, and the fox digs. | `stem`, until ほたる says ほる |
-| a2d | `lid` | goal.2-d.g | Put one of your signs in front of から. | the chest is there (`dug`), until it says たから |
+| a2d | `lid` | goal.2-d.g | Make the empty chest a treasure. | the chest is there (`dug`), until it says たから |
 | a2d | `board` | goal.2-d.h | Put your last sign on the old board. | `treasure`, until the last plate hangs on the old board |
 | a2d | `party` | goal.2-d.n | Drum with them. Click a belly. | all of them are found (`found`), while they climb the hill, drum and write |
 | a2d | `more`, `way` | goal.2-d.i | Play again at the old stem, or go on. | afterwards (`wrote`) |
@@ -204,7 +204,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 |---|---|---|---|---|
 | a2f | `tube` | goal.2-f.a | Write “fire flower” on the big tube. | from the first moment until 花 and 火 are in the tube. Two small leaves. (Fire first, as in English, are sparks) |
 | a2f | `sounds` | goal.2-f.b | Spell the word with the floating lights. | `pictures`, until は な ひ sit in the round holes. Three small leaves |
-| a2f | `drops` | goal.2-f.e | Make “hi” into “bi” with two drops. | the paper flower hangs its head (`wilted`), until the two drops have fallen |
+| a2f | `drops` | goal.2-f.e | Make “hi” a little heavier: “bi”. | the paper flower hangs its head (`wilted`), until the two drops have fallen |
 | a2f | `fuse` | goal.2-f.f | Light the fuse. | `sounds`, until she has lit it |
 | a2f | `own` | goal.2-f.d | Write your own words on the sky. | the first great flower (`fired`), and as long as she likes |
 | a2f | `spark` | goal.2-f.g | One spark is still up there. Catch it. | the two have said their sentences (`quiet`), until she has it, or it lands on a nose |
@@ -258,7 +258,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
 | a3s3 | `bark` | goal.3-3.a | Wake the robot. Make the dog bark. | from the first moment until the bark is in her arms |
-| a3s3 | `bark` | goal.3-3.mouth | Put the bark into the robot’s mouth. | instead of a while she holds ワンワン, until it barks (`bark`) |
+| a3s3 | `bark` | goal.3-3.mouth | Give the robot the bark of the dog. | instead of a while she holds ワンワン, until it barks (`bark`) |
 | a3s3 | `heap` | goal.3-3.b | Get the snow away from the shed. | until ゴロゴロ is in her arms |
 | a3s3 | `heap` | goal.3-3.hand | Give the robot the rolling sound. | instead of b while she holds it, until the snow is rolled away (`heap`) |
 | a3s3 | `handle` | goal.3-3.c | Take what the dog has dug up. | until she has the handle |
@@ -306,7 +306,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 |---|---|---|---|---|
 | a3d | `first` | goal.3-d.a | Find the car that begins with ト. | from the first moment until the second car hangs on and it is night (`night`) |
 | a3d | `middle` | goal.3-d.b | Add the next car. Look at the last lamp. | until the soup hangs on and the engine has left alone (`alone`) |
-| a3d | `lever` | goal.3-d.c | Pull the lever. The engine must be last. | until the lever says 下 (`low`) |
+| a3d | `lever` | goal.3-d.c | The engine cannot be in front. Move it. | until the lever says 下 (`low`) |
 | a3d | `plug` | goal.3-d.d | Find a car that fits before the engine. | until a wrong pair has met down there (`seen`) |
 | a3d | `plug` | goal.3-d.e | Find a loose lamp for the pudding car. | until プリン is プリンス (`prince`) |
 | a3d | `start` | goal.3-d.b | Add the next car. Look at the last lamp. | the pudding fits now (`prince`): instead of f until it hangs on |
@@ -381,7 +381,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 |---|---|---|---|---|
 | a4s3 | `hello` | goal.4-3.a | Say hello to the three people. | from the first moment until they have turned away again (`met`) |
 | a4s3 | `fire` | goal.4-3.b | Light the fire. One word, three ways. | until 火 ひ ヒ stand on the stand (`fire`): three small leaves |
-| a4s3 | `labels` | goal.4-3.c | Carry the old lady to the warm water. | until め has come off the old lady (`me`) |
+| a4s3 | `labels` | goal.4-3.c | The old lady is cold. Help her. | until め has come off the old lady (`me`) |
 | a4s3 | `labels` | goal.4-3.d | The other box needs a sign with corners. | until メ has come off her, too (`me2`) |
 | a4s3 | `labels` | goal.4-3.e | Each box has lost a sign. Put them back. | until both tins are open (`kin`): two small leaves |
 | a4s3 | `plank` | goal.4-3.f | Put a stone under each end of the board. | until both stones lie in their hollows: two small leaves |
@@ -390,7 +390,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a4s3 | `tea` | goal.4-3.i | Pour tea for the others. | until the tea is poured (`tea`): three small leaves |
 | a4s3 | `words` | goal.4-3.j | There is a leaf in your cup. Find its place. | until 言葉 stands there (`words`) |
 | a4s3 | `drops` | goal.4-3.k | One sign is still missing its two drops. | until the two drops have fallen (`kotoba`) |
-| a4s3 | `tag` | goal.4-3.l | Take the two drops off the middle sign. | until が is か (`drops`) |
+| a4s3 | `tag` | goal.4-3.l | Find out how to write the fox’s name. | until が is か (`drops`) |
 | a4s3 | `tag` | goal.4-3.m | Find the two stones for this word. | until 手 and 紙 stand side by side: two small leaves |
 
 ## IV-4 · A Letter

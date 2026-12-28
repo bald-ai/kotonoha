@@ -451,7 +451,7 @@ goal.1-2.g | Go through the door.
 goal.1-3.a | Get past the stone guard.
 goal.1-3.b | Give the smoking hill its two leaves.
 goal.1-3.c | Make the volcano fall asleep.
-goal.1-3.d | Plant trees until you can climb up.
+goal.1-3.d | Get up to the two lanterns on the cliff.
 goal.1-3.e | Walk over the treetops to the lanterns.
 # I-4
 goal.1-4.a | Get the man out of the mud.
@@ -519,7 +519,7 @@ goal.2-4.f | The gate is open. Go in.
 goal.2-f.a | Write “fire flower” on the big tube.   # she puts fire first, as in English, and that is the word for sparks: the joke. Then the other way round
 goal.2-f.b | Spell the word with the floating lights.
 goal.2-f.d | Write your own words on the sky.
-goal.2-f.e | Make “hi” into “bi” with two drops.
+goal.2-f.e | Make “hi” a little heavier: “bi”.
 goal.2-f.f | Light the fuse.
 goal.2-f.g | One spark is still up there. Catch it.
 goal.2-f.h | Follow the lights up the mountain.
@@ -551,7 +551,7 @@ goal.3-3.i | One beat is too few. Find it a second one.
 goal.3-3.j | Help the robot see again.
 goal.3-3.k | Wipe the snow off the plate on its chest.
 goal.3-3.l | Climb onto his hand.
-goal.3-3.mouth | Put the bark into the robot’s mouth.
+goal.3-3.mouth | Give the robot the bark of the dog.
 goal.3-3.hand | Give the robot the rolling sound.
 goal.3-3.eye | Give the robot the sparkling sound.
 goal.3-3.crank | Give the robot the turning sound.
@@ -612,7 +612,7 @@ goal.4-2.l | Go on over the clouds.
 # IV-3
 goal.4-3.a | Say hello to the three people.
 goal.4-3.b | Light the fire. One word, three ways.   # 火 ひ ヒ: three small leaves
-goal.4-3.c | Carry the old lady to the warm water.
+goal.4-3.c | The old lady is cold. Help her.
 goal.4-3.d | The other box needs a sign with corners.
 goal.4-3.e | Each box has lost a sign. Put them back.   # め and メ
 goal.4-3.f | Put a stone under each end of the board.
@@ -621,7 +621,7 @@ goal.4-3.h | The kettle sings. Make tea.
 goal.4-3.i | Pour tea for the others.   # not everybody: her own cup is the joke
 goal.4-3.j | There is a leaf in your cup. Find its place.
 goal.4-3.k | One sign is still missing its two drops.
-goal.4-3.l | Take the two drops off the middle sign.
+goal.4-3.l | Find out how to write the fox’s name.
 goal.4-3.m | Find the two stones for this word.   # 手 紙
 ```
 
