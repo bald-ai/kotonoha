@@ -48,7 +48,7 @@ export const PIECES: readonly PieceDef[] = [
 ];
 
 export interface Tin { box: Mesh; lid: Mesh; inside: Mesh; at: V3; yaw: number; /** ink numbers in f.writing.signs; the first is the gap (never filled by itself) */ gap: number; stain: number; open: number }
-export const BESIDE = { nagi: polar(73, 1.93, RING.h), beru: polar(-109, 1.93, RING.h), mother: [-1.38, 0, 2.92] as V3 } as const;
+export const BESIDE = { nagi: polar(73, 1.93, RING.h), beru: polar(-109, 1.93, RING.h), mother: [-0.92, 0, 3.22] as V3 /* (she sat in front of the courier, who was half gone, and the lower edge cut both) */ } as const;
 /** Beru's tent on his side of the fire, Nagi's pole on hers. Both labels have lost a sign: this can wait. */
 export const TENT_AT = { at: [-5.75, 0, -2.75] as V3, yaw: 0.30 } as const;
 export const POLE_AT: V3 = [4.55, 0, -3.75];

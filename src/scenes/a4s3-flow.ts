@@ -96,6 +96,7 @@ export class Evening {
     if (this.part === 3 && p.x > 1.9 && p.z > 1.7) return 'plank';
     if (this.bedding) return 'main';   // so that she sees both hollows, and that one of them is on the far bank
     if (p.x < -1.25 && p.z < (this.part < 3 ? 0.55 : -0.6) && this.part > 0) return 'signal';   // at the lamp post and at his tin the stand would hide her
+    if (this.part === 2 && !this.carrying && !this.is('me') && !this.is('me2')) return 'main';   // the old lady, the courier and the steam of the spring in one picture
     if (this.carrying && p.x > -1.2) return 'main';   // so that she sees the warm water from the fire
     const tall = this.ctx.app.width < this.ctx.app.height * 0.85;   // an upright picture is narrower, and she must not walk out of it; and the nearer she comes, the narrower a picture is (on the plank she stood outside)
     if (tall ? Math.hypot(p.x + 0.4, p.z - 1) < 4.2 : Math.hypot(p.x + 0.4, p.z - 1) < 5.4 && Math.abs(p.x + 0.35) < 4.5 - 0.41 * Math.max(0, p.z)) return 'ring';
