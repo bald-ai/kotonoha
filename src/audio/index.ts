@@ -177,7 +177,7 @@ class Engine {
     const own = SOON[name] ?? []; if (own[0] === 'act') { const g = this.between(name); if (g && !this.warmed.has(g)) { this.warmed.add(g); this.post!({ t: 'warm', scene: g }); this.room(this.space(g)); } } // a new act begins with its title, and the title with this
     for (const k of (NEEDS[name] ?? '').split(' ')) { if (!SOUNDS[k]) continue; const s = this.shelfOf(k); s.used = this.ctx?.currentTime ?? 0; if (!s.a.some(Boolean) && !s.asked.size) { s.asked.add(0); this.post!({ t: 'sound', key: k, take: 0 }); } }
     const band = bandOf(name); for (const k of ['yes/0', 'yes/1', 'yes/a', 'card', 'yes/2', 'yes/3', 'yes/4', 'yes/5', 'yes/b']) this.prepare(k.replace(/^\w+/, `$&/${band}`));
-    if (name !== 'tree') { for (const q of BASIC) this.order(q, name); if (name === this.want.scene) this.words(); else this.order('word', name); } if (own.length) this.plan = own; for (const q of own.filter((x) => x !== 'act' || name === 'tree').slice(0, 2)) this.order(q, name);
+    if (name !== 'tree') { for (const q of BASIC) this.order(q, name, q === 'found' ? this.finds % 4 : 0); if (name === this.want.scene) this.words(); else this.order('word', name); } if (own.length) this.plan = own; for (const q of own.filter((x) => x !== 'act' || name === 'tree').slice(0, 2)) this.order(q, name);
     for (const k of KANA[name] ?? '') this.prepare(`beat/${k}/${bandOf(name)}`); // the note of every sign that is said here
   }
   private next: SceneMusic | null = null; private warmed = new Set<SceneMusic>();
@@ -282,6 +282,7 @@ class Engine {
   private leave(sec: number): void { if (!this.playing) return; const now = this.ctx!.currentTime, p = this.duck.gain; this.to(this.playing.gain, 0, sec); this.playing = undefined; this.great.until = -9; p.cancelScheduledValues(now); p.setTargetAtTime(1, now, 0.5); }
   /** From RUSH on the rest of a film flies past in a second: nobody makes a sound, and only the reward that was asked for last, at the very end, is still given. */
   private pace = 1; private missed?: { name: Cue; o: { by?: 'stone' | 'river' | 'lantern' | 'summit' | 'home'; delay?: number }; at: number };
+  /** How many leaves she has found: the three notes of a find come in four ways. */ private finds = 0;
   private joined = -9; private great = { rank: 0, until: -9 }; private since = -9; private told = { name: '', at: -9 }; private plan: Cue[] = [];
   /** by = whose players (else those of the place); delay = seconds from now, for a quiet moment that must not come late: ask early. cue(null): the piece that is playing fades away. */
   cue(name: Cue | null, o: { by?: 'stone' | 'river' | 'lantern' | 'summit' | 'home'; delay?: number } = {}): void {
@@ -290,7 +291,7 @@ class Engine {
     // a new act begins with one line more of the letter's tune: too long for a cue, so an orchestra plays it, and after that the place comes in
     if (name === 'act') { const g = this.between(this.want.scene); if (g) { this.over(g, 0.8); if (this.ctx) this.guestTimer = window.setTimeout(() => this.over(null, 3), (lasts(THEMES[g]) - 1.5) * 1000); return; } }
     const now = this.ctx?.currentTime ?? 0; if (name === this.told.name && now - this.told.at < (name === 'word' ? 0.4 : 1.5)) return; this.told = { name, at: now }; // three finds in the same moment are one find
-    if (name === 'word') this.step = Math.max(this.count, this.step + 1); const step = name === 'word' ? this.share(this.step) : 0; // (whether the place counts its word before the sound or after it)
+    if (name === 'word') this.step = Math.max(this.count, this.step + 1); const step = name === 'word' ? this.share(this.step) : name === 'found' ? this.finds++ % 4 : 0; if (name === 'found' && this.want.scene) this.order(name, this.want.scene, this.finds % 4); // (whether the place counts its word before the sound or after it)
     const i = this.plan.indexOf(name); if (i >= 0) for (const q of this.plan.slice(i + 1, i + 3)) this.order(q, this.want.scene ?? 'title');
     const r = rank(name); if (now < this.great.until && (r < this.great.rank || (r === 2 && this.great.rank === 2))) return;
     // two signs have just joined: first the wood closes and the bowl agrees, then comes the reward

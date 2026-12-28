@@ -42,7 +42,7 @@ interface Kind { what: string; every: [number, number]; wide: number; far: [numb
 export const LIFE: Partial<Record<Loop, Kind[]>> = {
   birds: [{ what: 'chirp', every: [2.5, 8], wide: 0.95, far: [0.15, 0.75] }, { what: 'warbler', every: [20, 48], wide: 0.8, far: [0.5, 0.85] }],
   insects: [{ what: 'bellbug', every: [4, 11], wide: 0.95, far: [0.1, 0.6] }], crickets: [{ what: 'bellbug', every: [5, 13], wide: 0.95, far: [0.1, 0.6] }, { what: 'owl', every: [28, 65], wide: 0.8, far: [0.7, 0.9] }], cicadas: [{ what: 'higurashi', every: [8, 21], wide: 0.9, far: [0.4, 0.85] }],
-  frogs: [{ what: 'croak', every: [1.4, 5], wide: 0.95, far: [0.05, 0.7] }], river: [{ what: 'gurgle', every: [1.6, 5.5], wide: 0.9, far: [0, 0.4] }, { what: 'fish', every: [20, 55], wide: 0.7, far: [0.3, 0.7] }], waterfall: [{ what: 'gurgle', every: [2, 6], wide: 0.6, far: [0.2, 0.5] }],
+  frogs: [{ what: 'croak', every: [1.4, 5], wide: 0.95, far: [0.05, 0.7] }], river: [{ what: 'gurgle', every: [2.8, 8.5], wide: 0.9, far: [0, 0.4] }, { what: 'fish', every: [20, 55], wide: 0.7, far: [0.3, 0.7] }], waterfall: [{ what: 'gurgle', every: [3.5, 10], wide: 0.6, far: [0.2, 0.5] }],
   rain: [{ what: 'eave', every: [0.9, 3.4], wide: 0.95, far: [0, 0.35] }], wind: [{ what: 'gust', every: [7, 17], wide: 0.9, far: [0.25, 0.6], past: true }], snow: [{ what: 'slide', every: [15, 42], wide: 0.95, far: [0.35, 0.8] }],
   fire: [{ what: 'ember', every: [1.5, 6.5], wide: 0.3, far: [0, 0.1] }], cablecar: [{ what: 'joint', every: [4.9, 5.3], wide: 0.7, far: [0.05, 0.2] }],
   crowd: [{ what: 'murmur', every: [2.2, 6], wide: 0.95, far: [0.1, 0.6] }, { what: 'clogs', every: [12, 30], wide: 0.95, far: [0.15, 0.4], past: true }, { what: 'stallbell', every: [15, 40], wide: 0.8, far: [0.3, 0.7] }],
