@@ -76,12 +76,13 @@ export class Cast {
   async meetMother(arm = false): Promise<void> { // (arm: she has touched the warm stone and wants to know)
     const { ctx, g, v } = this, m = v.mother; if (this.busy.mother) return;
     const mine = this.take('mother'); m.lookAt(this.her); this.p.closer('mum', [this.her.pos.x, this.her.pos.z], 6);
+    const first = !is.lifted && !g.has('力') && (arm || g.has('子') || this.asked); if (first) this.p.fact('lifted'); // (kept at once: whoever closes the game while she lifts the wall finds the leaf lying there)
     try {
       if (!arm && !g.has('子') && !this.asked) { this.asked = true; audio.sfx('say', { who: 'stone', pitch: -3 }); await m.play('teeth'); return; }
       m.lookAt([AT.plough[0], 0.5, AT.plough[2]]); await ctx.wait(0.7); if (!mine()) return; m.lookAt(this.her); await ctx.wait(0.45); if (!mine()) return;
       const up = m.play('力'); audio.sfx('creak', { gain: 0.7, pitch: -8 }); await ctx.wait(0.95); audio.sfx('drum', { gain: 0.6 }); audio.sfx('gravel', { gain: 0.8 }); ctx.cam.shake(0.3, 0.6); v.plug.shake();
       const a = rim(HER.deg + 7, POND.r + 0.2), b = rim(HER.deg - 14, POND.r + 0.2); fx.dust([a[0], Y.ledge + 0.1, a[1]], 'ground', { n: 6 }); fx.dust([b[0], Y.ledge + 0.1, b[1]], 'ground', { n: 6 });
-      void this.voice('mother').say('力'); if (!is.lifted && !g.has('力')) await this.p.falls(); else if (this.lifts++ % 2) void v.child.play('好'); await up; await m.play('nod');
+      void this.voice('mother').say('力'); if (first) await this.p.falls(); else if (this.lifts++ % 2) void v.child.play('好'); await up; await m.play('nod');
     } finally { m.settle('dam'); this.done('mother', mine); }
   }
   /** He looks up, and there she is with her arms along the wall. */
