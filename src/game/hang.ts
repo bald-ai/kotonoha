@@ -247,7 +247,7 @@ export class TagSet implements Puzzle {
     if (this.def.right) await safely(`${this.id} right`, () => this.def.right!(this));
     const left = this.tags.filter((t) => !t.given); // their labels must not lie on top of each other
     for (const t of left) { void this.give(t.def.id, { label: t === left[left.length - 1] ? 4 : 1.7 }); await c.wait(1.2); }
-    audio.cue('solved');
+    if (this.tags.length > 1) audio.cue('solved');
     this.stage.progress();
     if (this.def.done) await safely(`${this.id} done`, () => this.def.done!());
     this.set.told(); store.save(); this.busy = false;

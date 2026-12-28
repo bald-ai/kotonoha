@@ -122,8 +122,12 @@ export function steps(b, { film = false, touch = false } = {}) {
         if (b.first) { for (let k = 0; k < 40 && !(await st()).items.some((i) => i.id === id && i.active); k++) await step(0.5); const l = (await st()).items, i = l.find((x) => x.id === id), low = l.find((x) => x.id === `${id}:foot` && x.active); if (i && low && Math.hypot(low.x - i.x, low.y - i.y) > 12) id = low.id; }
         if (b.first === 'drag') { await b.drag(a[0], () => b.spot(id)); await step(0.2); break; }
         if (b.first === 'hand') { const p = await b.spot(id); await b.call('hold', a[0]); await b.tap(p.x, p.y); await step(0.2); break; } // (in this order: a click on the ground on the way there would put it away)
-        const held = (await st()).game?.hand === a[0]; // a leaf in her hand goes straight to what she clicks, without the fan
-        await b.click(id); await step(0.2); if (!held) await b.dom(`leaf:${a[0]}`); break;
+        const s0 = (await st()).game ?? {}, held = s0.hand === a[0], low = s0.lying ?? []; // a leaf in her hand goes straight to what she clicks, without a question
+        // Only one leaf lies there: a click on the empty place sends it. Another one is meant (out of the bag): then it is in her hand before she clicks.
+        if (!held && low.length === 1 && low[0] !== a[0]) { const p = await b.spot(id); await b.call('hold', a[0]); await b.tap(p.x, p.y); await step(0.2); break; }
+        await b.click(id); await step(0.2); if (held) break;
+        for (let t = 0; t < 3; t += 0.2) { const g = (await st()).game ?? {}; if (g.flying > 0) return b.settle(); if (g.asked || !('asked' in g)) break; await step(0.2); } // (she looks at it first)
+        await b.dom(`leaf:${a[0]}`); break;
       }
       case 'wear': await b.drag(a[0], async () => { const p = (await st()).player; return { x: p.x, y: p.y }; }); await step(0.4); break;
       case 'back': await b.click(await b.find(a[0], ['tag', 'slip', 'ring'])); await step(0.2); await b.dom('back'); break;

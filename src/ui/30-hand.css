@@ -59,7 +59,9 @@
 .row .leaf-gloss{font-size:calc(var(--t1)*.8);opacity:0;transition:opacity .2s} .row .fan-leaf:hover .leaf-gloss,.row .fan-leaf:focus-visible .leaf-gloss,.row.asked .leaf-gloss{opacity:1} .row .leaf-sign{transition:translate .2s var(--out);translate:0 -38%} .row .fan-leaf:hover .leaf-sign,.row .fan-leaf:focus-visible .leaf-sign,.row.asked .leaf-sign{translate:0 -50%}
 .row.on .fan-leaf:hover,.row.on .fan-leaf:focus-visible{transform:translate(var(--x),calc(var(--y) - 1.5rem)) scale(1.36)}
 .row.on:not(.finger) .fan-leaf.taken:not(.held){opacity:.3;transform:translate(var(--x),var(--y)) rotate(var(--r)) scale(.94)} .row .fan-leaf.coming{visibility:hidden} .row .landed>*{animation:landed .5s var(--out)} @keyframes landed{0%{transform:translateY(-.5rem) scale(1.08)}45%{transform:translateY(.25rem) scale(.96)}100%{transform:none}}
-.row .fan-leaf.held{transition:none!important} .on .fan-leaf.snapped>*,.in-hand.snapped>*{opacity:0} .fan-leaf>*,.in-hand>*{transition:opacity .12s}
+/* what nothing needs now lies further back, and paler */
+.row.on:not(.asked) .fan-leaf.rest:not(:hover):not(.held):not(:focus-visible){transform:translate(var(--x),calc(var(--y) + .9rem)) rotate(var(--r)) scale(.84);opacity:.62}
+.on .fan-leaf.snapped>*,.in-hand.snapped>*{opacity:0} .fan-leaf>*,.in-hand>*{transition:opacity .12s}
 .rowed .narr:not(.high){bottom:calc(var(--row) + 1.2rem + env(safe-area-inset-bottom))} .rowed.stripped .narr:not(.high){bottom:calc(2.3rem + env(safe-area-inset-bottom))} .stripped .fan.row{opacity:0;transform:translateY(6rem)} .stripped .fan.row *{pointer-events:none!important}
 @media (max-height:480px){.fan.row{--fan:4.2rem}}
 

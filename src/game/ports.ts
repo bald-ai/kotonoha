@@ -51,6 +51,8 @@ export interface LeafView {
   readonly here?: boolean;
   /** Found in this place. */
   readonly found?: boolean;
+  /** Nothing here needs it now: it lies further back in her hand, and paler. */
+  readonly rest?: boolean;
   /** She has not looked at it yet. */
   readonly isNew?: boolean;
   /** Hangs on this tag or lies in this slot right now (a copy of a leaf, or the thing itself). */

@@ -373,7 +373,9 @@ export class Stage {
     const sign = this.current()?.sign?.(); if (sign) want.add(sign);
     const wanted = (l: LeafView): boolean => want.has(l.glyph) || want.has(l.id), old = (this.mixed ||= all.some((l) => !l.found && (wanted(l) || this.sets.some((s) => s.tags.some((t) => t.right.includes(l.glyph))))));
     const rank = (l: LeafView, i: number): number => (wanted(l) ? 100 : 0) + (l.found && !gone.has(l.id) ? 40 : 0) + (old && !gone.has(l.id) && !l.found ? (use.has(l.glyph) ? 12 : 4) + (6 * i) / all.length : 0), in_ = game.bag.order(all).map((l, i) => ({ l, r: rank(l, i), i })).filter((x) => x.r > 0).sort((a, b) => b.r - a.r);
-    const sure = in_.filter((x) => x.r >= 40).length, n = Math.min(most, Math.max(sure, old ? 5 : 0)); return in_.slice(0, n).sort((a, b) => a.i - b.i).map((x) => x.l);
+    // What nothing needs now lies further back, and paler: "strange, I used it already". (Not where others lie there only so that nothing is given away.)
+    const sure = in_.filter((x) => x.r >= 40).length, n = Math.min(most, Math.max(sure, old ? 5 : 0)), idle = (l: LeafView): boolean => !old && !wanted(l) && l.glyph !== '' && this.knows(l.glyph);
+    return in_.slice(0, n).sort((a, b) => Number(idle(b.l)) - Number(idle(a.l)) || a.i - b.i).map((x) => (idle(x.l) ? { ...x.l, rest: true } : x.l));
   }
 
   /** App.onClick: first say in every click on the picture. */
@@ -470,9 +472,11 @@ export class Stage {
    * the sign in grey over the thing; else the picture goes to the thing, and the thing stirs. Then: which leaf? She keeps walking there meanwhile.
    */
   async choose(t: Target): Promise<void> {
-    const leaves = game.leaves({ only: t.only, at: t.id }), current = t.current();
+    let leaves: readonly LeafView[] = game.leaves({ only: t.only, at: t.id }); const current = t.current();
     game.ui.dismiss();
     if (!current && !this.looking) { const view = this.looks.find((l) => l.tag === t && l.ready); if (view) { await view.enter(); if (this.looking !== view || !t.active()) return; } else this.regard(t); }
+    // Only one leaf lies in her hand that this could be: then she means that one. One click, one deed. (Petra, 28 December: "I clicked it and it does NOT go in. She only walks.")
+    if (!current && t.beckon) { const l = this.lying().filter((x) => !x.rest); if (l.length === 1 && leaves.some((x) => x.id === l[0].id)) leaves = l; }
     this.approach(t);
     if (!leaves.length && !current) { t.flutter?.(); audio.sfx('leaf'); return; }
     this.asking++; this.asked = t; this.ladder.busy();
@@ -826,6 +830,6 @@ export class Stage {
   }
   report(): Record<string, unknown> {
     const p = this.current();
-    return { looking: this.looking?.def.id ?? null, flying: this.flying, sets: this.sets.map((s) => s.report()), rings: this.rings.map((r) => r.report()), ...(this.stones.length ? { stones: this.stones.map((s) => s.report()) } : {}), ...(this.light ? { flame: this.light.report() } : {}), puzzle: p?.id ?? null, open: this.puzzles.filter((x) => x.open()).map((x) => x.id), idle: Math.round(this.ladder.idle), hintStep: this.ladder.step, fox: this.fox.report() };
+    return { looking: this.looking?.def.id ?? null, flying: this.flying, asked: this.asked?.id ?? null, lying: this.lying().filter((l) => !l.rest).map((l) => l.id), sets: this.sets.map((s) => s.report()), rings: this.rings.map((r) => r.report()), ...(this.stones.length ? { stones: this.stones.map((s) => s.report()) } : {}), ...(this.light ? { flame: this.light.report() } : {}), puzzle: p?.id ?? null, open: this.puzzles.filter((x) => x.open()).map((x) => x.id), idle: Math.round(this.ladder.idle), hintStep: this.ladder.step, fox: this.fox.report() };
   }
 }

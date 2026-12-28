@@ -77,8 +77,8 @@ export class Hand {
     fan.onDrop = (id, x, y, on) => this.letGo(id, x, y, on, this.row);
     let next = 0; desk.stage.late.push((dt) => { if ((next -= dt) <= 0) { next = 0.4; this.lay(); } }); // (what a place can use changes with every step of its story)
     // where the pointer is, is known before a leaf is in the hand: a leaf that the place itself gives her must not start in the corner of the page
-    const at = (e: PointerEvent) => { this.px = e.clientX; this.py = e.clientY; }; window.addEventListener('pointerdown', (e) => { at(e); this.bag?.fan.at(this.py, this.follow); this.near(); this.hurry(); }, { passive: true, capture: true });
-    window.addEventListener('pointermove', (e) => { at(e); this.bag?.fan.at(this.py, this.follow); this.near(); if (!this.follow) return; if (e.pointerType !== 'mouse') this.inHand.classList.remove('on'); else this.inHand.classList.add('on'); }, { passive: true });
+    const at = (e: PointerEvent) => { this.px = e.clientX; this.py = e.clientY; }; window.addEventListener('pointerdown', (e) => { at(e); this.bag?.fan.at(this.py, this.follow); if (e.pointerType === 'mouse') this.near(); this.hurry(); }, { passive: true, capture: true });
+    window.addEventListener('pointermove', (e) => { at(e); this.bag?.fan.at(this.py, this.follow); if (e.pointerType === 'mouse') this.near(); if (!this.follow) return; if (e.pointerType !== 'mouse') this.inHand.classList.remove('on'); else this.inHand.classList.add('on'); }, { passive: true });
     // The leaf in her hand has weight, and is drawn a little to what would take it.
     const w = new Dangle(); let held = false; desk.stage.late.push((dt) => {
       if (!this.follow) { held = false; return; } if (!held) { held = true; w.start(); }
@@ -143,6 +143,7 @@ export class Hand {
 
   chooseLeaf(a: FanAsk): Promise<FanAnswer> {
     const low = this.game.lying?.() ?? []; if (a.current || !this.shown || !low.some((l) => a.leaves.some((x) => x.id === l.id))) return this.chooseWide(a);
+    if (a.leaves.length === 1) { const id = a.leaves[0].id, sent = this.row.fan.send(id, a.at); this.desk.sfx('lift'); return Promise.resolve(sent ? { leaf: id, sent } : { leaf: id }); } // she can only mean this one
     // The row comes up a little: one of these. (The bag has all the others.)
     return new Promise((done) => {
       const f = this.row.fan; let over = false;
@@ -461,7 +462,7 @@ class Fan {
     return { x: at.x + k * at.step, y: this.desk.stage.height - S * 0.95 + S * 0.572 + k * k * S * 0.0165, s: S / (rem() * 10.5) };
   }
   /** These are still in the air: their places are kept free. */
-  keep(ids: { has(id: string): boolean }): void { for (const c of this.cells) c.b.classList.toggle('coming', ids.has(c.leaf.id)); }
+  keep(ids: { has(id: string): boolean }): void { for (const c of this.cells) c.b.classList.toggle('coming', ids.has(c.leaf.id)); for (const c of this.cells) c.b.classList.toggle('rest', !!c.leaf.rest); }
   bump(id: string): void { const b = this.cells.find((c) => c.leaf.id === id)?.b; if (!b) return; b.classList.remove('landed'); void b.offsetWidth; b.classList.add('landed'); }
   /** The chosen leaf flies over the page to its place in the world. Returns the seconds it takes; 0 = its place is not in the picture. */
   send(id: string, at?: Anchor): number {
