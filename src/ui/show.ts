@@ -28,7 +28,7 @@ const soft = (t: number, a: number, b: number): number => { const k = clamp((t -
 const glide = (t: number, a: number, b: number): number => { const k = clamp((t - a) / (b - a)); return k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2; };
 interface P { x: number; y: number }
 type Place = Shown['to'][number];
-interface Part { readonly e: HTMLElement; readonly from: P; s0: number; /** the leaf without its sign */ readonly blade: SVGElement | null; /** it hangs with its tip down already */ readonly hung: boolean }
+interface Part { readonly e: HTMLElement; readonly from: P; s0: number }
 
 export class Ghost {
   private readonly root = el('div', 'ghost');
@@ -76,7 +76,7 @@ export class Ghost {
       const lies = this.lying(sign); let s0 = 0.72;
       if (lies) { from.x = lies.left + lies.width / 2; from.y = lies.top + lies.height / 2; s0 = lies.width / this.S; } else if (!s.from || !d.pins.where(s.from, from)) { from.x = d.stage.width * (0.46 + i * 0.08); from.y = d.stage.height - R * 4; s0 = 1; }
       if (s.how === 'lay') { const big = Math.max(R * 4, Math.min(d.stage.height * 0.62, (s.size ?? 1.6) * this.ppm(s.to[0]))); e.replaceChildren(inkGlyph(sign, big, { color: '#c1301f', weight: 1.05 })); e.className = 'gh-sign'; e.style.width = e.style.height = `${big}px`; e.style.margin = `${-big / 2}px`; s0 = (this.S * s0 * 0.5) / big; }
-      this.root.insertBefore(e, this.ring); this.leaves.push({ e, from, s0, blade: e.querySelector<SVGElement>('.leaf-art'), hung: !lies });
+      this.root.insertBefore(e, this.ring); this.leaves.push({ e, from, s0 });
     });
     if (s.how === 'walk' && s.from) for (let i = 0; i < 7; i++) { const e = el('div', 'gh-step', svg('0 0 26 40', STEP)); this.root.insertBefore(e, this.ring); this.steps.push(e); }
     this.root.dataset.how = s.how; this.root.classList.toggle('still', settings.calm); void this.root.offsetWidth; this.root.classList.add('on'); return true;
