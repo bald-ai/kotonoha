@@ -347,14 +347,14 @@ export class Play {
 
   shot(): string {
     const s = this.s; if (s.at === 'top') return moonOnTop(s) ? 'topmoon' : 'top'; if (s.B === '小') return 'tiny'; if (s.B === '大') return 'giant';
-    return this.ctx.time < this.wide ? 'plateau' : s.A === '大' && this.zone === 'corner' ? 'minute' : this.zone === 'tarn' && (s.W === '低' || s.W === '小') ? 'bowl' : this.zone !== 'hill' ? this.zone : s.M === '小' && this.local()[0] > 0.9 ? 'hillrice' : s.N === '木' && s.L === '上' ? 'hillfir' : s.M === '大' ? 'hillbig' : 'hill';
+    return this.ctx.time < this.wide ? 'plateau' : s.A === '大' && this.zone === 'corner' ? 'minute' : this.zone === 'tarn' && (s.W === '低' || s.W === '小') ? 'bowl' : this.zone !== 'hill' ? this.zone : s.M === '小' && this.local()[0] > 0.9 && this.local()[1] < 1.0 ? 'hillrice' /* (only close to it: from there one does not see the lake and its stone) */ : s.N === '木' && s.L === '上' ? 'hillfir' : s.M === '大' ? 'hillbig' : 'hill';
   }
   /** Which part of the plateau she is in: each has its own picture. Until `wide` it is all of it, for a look round. */
   private zone: 'corner' | 'hill' | 'tarn' = 'corner'; private wide = 0;
   /** The picture that is asked for now, and whether a film is running that must not be cut short. */
   private framed = ''; private film = false;
   private frame(sec: number, e: Ease = ease.soft): Promise<void> { this.framed = this.shot(); return this.ctx.cam.play(this.framed, sec, e); }
-  private where(): void { const l = this.local(), x = l[0], z = l[1], q = this.zone; this.zone = q === 'corner' ? (x > -6.2 ? 'hill' : q) : q === 'hill' ? (x < -7.0 ? 'corner' : x > 10.9 && z > 1.6 ? 'tarn' : q) : x < 9.4 || z < 0.2 ? (x < -7.0 ? 'corner' : 'hill') : q; }
+  private where(): void { const l = this.local(), x = l[0], z = l[1], q = this.zone; this.zone = q === 'corner' ? (x > -6.2 ? 'hill' : q) : q === 'hill' ? (x < -7.0 ? 'corner' : x > 10.9 && z > 1.6 ? 'tarn' : q) : x < 9.7 + 0.26 * Math.max(0, z - 4) /* (the nearer she comes, the narrower the picture of the lake is, and she walked out of it) */ || z < 0.2 ? (x < -7.0 ? 'corner' : 'hill') : q; }
   private follow(): void { if (this.film || this.hold || this.s !== this.shown) return; const was = this.zone; this.where(); if (was !== 'hill' && this.zone === 'hill' && this.s.M === '低' && this.s.k === 2 && moonOnTop(this.s) && this.see('hill')) void this.g.tell('s42.hill'); if (this.shot() !== this.framed) void this.frame(this.zone === 'corner' && this.s.A === '大' ? 2.6 : 2.0); }
   /** The air of the state she is in. While it changes nobody else touches it. */
   moodFree = 0;

@@ -73,7 +73,7 @@ export const SHOTS = {
   // a moon on top of a fir
   hillfir: { look: [1.6, 2.75, -1.5], yaw: 0, pitch: 13, fov: FOV, frame: [28.4, 16], follow: 0.4, dead: [0.3, 0.5], limit: [0.2, -2.4, 3.4, 0], tall: { frame: [14, 19.6], follow: 0.95, limit: [-4, -2.4, 9, 0] } },
   // the mountain as small as a rice ball, and the whole moon on top of it
-  hillrice: { look: [6.0, 1.35, -2.6], yaw: 0, pitch: 11, fov: FOV, frame: [13.2, 7.43], follow: 0.3, dead: [0.3, 0.5], limit: [5.2, -2.6, 6.6, -2.6], tall: { frame: [9, 12.6], follow: 0.9 } },
+  hillrice: { look: [6.0, 0.78, -2.6], yaw: 0, pitch: 11, fov: FOV, frame: [14.6, 8.22], follow: 0.3, dead: [0.3, 0.5], limit: [5.2, -2.6, 6.6, -2.6], tall: { frame: [9, 12.6], follow: 0.9 } },
   // the lake is nearly empty: one looks down into it
   bowl: { look: [16.6, -1.0, 3.9], yaw: 0, pitch: 25, fov: FOV, frame: [15.4, 8.66], follow: 0, tall: { frame: [10, 14] } },
   tarn: { look: [17.3, 0.45, 2.4], yaw: 0, pitch: 16, fov: FOV, frame: [18, 10.1], follow: 0, tall: { frame: [10, 14] } },
