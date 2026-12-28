@@ -82,6 +82,8 @@ export class Teller {
     });
   }
   hush(): void { this.stop?.(); }
+  /** Somebody tells something, or a hint lies there. */
+  get talking(): boolean { return !!this.stop || !!this.nudged || !!this.held; }
 
   // ───────────────────────── nudges
   private nudged: HTMLElement | null = null;

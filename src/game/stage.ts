@@ -484,10 +484,11 @@ export class Stage {
       await this.ctx.opened; await this.ctx.wait(o.after ?? 1.5);
       if (o.until()) { store.set(`nud.${id}`); return; }
       for (let n = 0; n < 3 && !o.until() && !this.ctx.gone; n++) {
-        if (n) { const again = this.ctx.time + 40; await this.ctx.until(() => o.until() || this.ctx.time > again); if (o.until()) break; }
+        if (n > 0) { const again = this.ctx.time + 40; await this.ctx.until(() => o.until() || this.ctx.time > again); if (o.until()) break; }
+        const calm = !!o.seconds && (!o.at || id === 'nud.hint'); if (calm) { await game.ui.moment?.(); if (this.ctx.gone) return; if (o.until()) break; } // a remark waits for a quiet moment, help does not
         game.ui.nudge({ text: str(id), ...(o.draw ? { draw: o.draw } : {}), ...(o.at ? { at: o.at } : {}) }); this.nudging++;
-        const end = this.ctx.time + (o.seconds ?? 20); await this.ctx.until(() => o.until() || this.ctx.time > end);
-        this.nudging--; game.ui.nudge(null); if (o.seconds) break;
+        const from = this.ctx.time, end = from + (o.seconds ?? 20); await this.ctx.until(() => o.until() || this.ctx.time > end || (calm && !!game.ui.rude?.()));
+        this.nudging--; game.ui.nudge(null); if (calm && !o.until() && this.ctx.time - from < 4) { n = -1; continue; } if (o.seconds) break;
       }
       store.set(`nud.${id}`);
     })();

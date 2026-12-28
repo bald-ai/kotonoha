@@ -220,6 +220,7 @@ export class Game implements GamePort {
   tell(id: StrId, o: { vars?: Record<string, string>; again?: boolean; hold?: number; /** at the upper edge, because what she needs lies below */ high?: boolean; /** not in the middle of a film: then it stays unsaid, and may be said another time */ loose?: boolean } = {}): Promise<void> {
     const flag = `told.${id}`;
     if (!o.again && store.is(flag)) return Promise.resolve();
+    if (o.loose && this.ui.moment) return this.ui.moment().then(() => { if (!o.again && store.is(flag)) return; store.set(flag); return (this.told = this.told.then(() => this.ui.narrate(str(id, o.vars), { hold: o.hold, high: o.high }))); }); // (a remark of the game itself: in a quiet moment)
     store.set(flag);
     return (this.told = this.told.then(() => { if (o.loose && this.app.input.holds('cutscene')) { store.set(flag, false); return; } return this.ui.narrate(str(id, o.vars), { hold: o.hold, high: o.high }); }));
   }

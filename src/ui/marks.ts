@@ -61,14 +61,13 @@ export class Marks {
     this.bump(this.bag); this.refresh();
   }
   /** She has a new picture: it lies there for a moment, as it will lie in the album, and then it goes in. One after the other, and never while something else has the picture. */
-  async print(src: string, caption: string): Promise<void> { if (this.book.classList.contains('none')) return; /* the first evening: there is no notebook yet */ this.prints.push({ src, caption }); if (this.printing) return; this.printing = true; try { for (let p = this.prints.shift(); p; p = this.prints.shift()) await this.lay(p.src, p.caption); } finally { this.printing = false; } }
+  async print(src: string, caption: string, moment: () => Promise<void>, rude: () => boolean): Promise<void> { if (this.book.classList.contains('none')) return; /* the first evening: there is no notebook yet */ this.prints.push({ src, caption }); if (this.printing) return; this.printing = true; try { for (let p = this.prints.shift(); p; p = this.prints.shift()) { await moment(); await this.lay(p.src, p.caption, rude); } } finally { this.printing = false; } }
   private readonly prints: { src: string; caption: string }[] = []; private printing = false;
-  private async lay(src: string, caption: string): Promise<void> {
-    const d = this.desk, r = rem(); for (let t = 0; !this.root.classList.contains('on'); t += 0.2) { if (t > 40) return; await d.wait(0.2); }
-    await d.wait(0.35); const im = el('img'); im.src = src; im.alt = ''; try { await im.decode(); } catch { return; } const pic = el('div', 'nb-photo', im), f = el('figure', 'new-print', pic, el('figcaption', 'pencil', words(caption))); d.play.append(f);
+  private async lay(src: string, caption: string, rude: () => boolean): Promise<void> {
+    const d = this.desk, r = rem(), im = el('img'); im.src = src; im.alt = ''; try { await im.decode(); } catch { return; } const pic = el('div', 'nb-photo', im), f = el('figure', 'new-print', pic, el('figcaption', 'pencil', words(caption))); d.play.append(f);
     const w = f.offsetWidth, h = f.offsetHeight, b = this.book.getBoundingClientRect(), [x, y] = d.pins.beside(w, h, r * 1.6, d.stage.height - h - r * 8.2), x1 = b.left + b.width / 2 - w / 2, y1 = b.top + b.height / 2 - h / 2, at = (a: number, q: number, turn: number, k: number): string => `translate(${a}px,${q}px) rotate(${turn}deg) scale(${k})`; d.sfx('page', { gain: 0.5 }); const free = d.pins.loose(f, true);
     const a = f.animate([{ transform: at(x - r * 2, y + r * 2.5, -9, 0.9), opacity: 0 }, { transform: at(x, y, -3, 1), opacity: 1, offset: 0.09, easing: 'linear' }, { transform: at(x, y, -2.4, 1), opacity: 1, offset: 0.82, easing: 'cubic-bezier(.5,0,.8,.4)' }, { transform: at(x1, y1, 8, 0.12), opacity: 0.4 }], { duration: 3200, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'both' });
-    await new Promise<void>((done) => { let over = false; const end = (): void => { if (!over) { over = true; free(); f.remove(); done(); } }; a.onfinish = end; setTimeout(end, 3500); }); d.sfx('stamp', { gain: 0.35 }); this.bump(this.book);
+    await new Promise<void>((done) => { let over = false; const end = (): void => { if (!over) { over = true; free(); f.remove(); done(); } }; a.onfinish = end; setTimeout(end, 3500); const look = (): void => { if (over) return; if (rude() && Number(a.currentTime ?? 0) < 2620) { a.currentTime = 2620; return; } void d.wait(0.2).then(look); }; look(); }); // (something begins: it goes into the notebook at once) d.sfx('stamp', { gain: 0.35 }); this.bump(this.book);
   }
   /** The wind has agreed: the word is stamped into the book. */
   confirmed(): void { this.desk.sfx('stamp', { gain: 0.7 }); this.bump(this.book); this.book.classList.add('new'); }

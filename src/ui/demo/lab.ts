@@ -85,7 +85,7 @@ const pages: Record<string, () => void | Promise<void>> = {
   fan: () => { marks.show(true); void hand.chooseLeaf({ leaves: game.leaves(), at: P(0.7, 0.3), current: 'leaf.木', purpose: 'hang' }).then((a) => console.log('chose', JSON.stringify(a))); },
   giver: () => { saveDraft({ ...NO_GIFT, name: q.get('name') ?? 'Tereza', kana: 'テレザ', from: 'Martin', fromKana: 'マルティン', note: 'Merry Christmas, lásko.', drawing: [] }); void new Giver(desk, game).show(); },
   letter: () => { const p = new LetterPage({ gift: { ...NO_GIFT, from: 'Martin', fromKana: 'マルティン' }, fold: (q.get('fold') as 'shut') ?? 'shut', furigana: q.has('furi'), size: 31, word: (t, _l, b) => { const r = b.getBoundingClientRect(); tell.readCard({ at: { x: r.left + r.width / 2, y: r.top }, base: t.text, kana: t.kana, romaji: t.romaji, meaning: t.gloss }); } }); p.root.style.cssText = 'position:absolute;inset:0'; ui.prepend(p.root); },
-  snap: () => { marks.show(true); marks.book.classList.remove('none'); const p = game.album()[0].pics[0]; void marks.print(snaps.get(p.id) ?? '', p.caption); },
+  snap: () => { marks.show(true); marks.book.classList.remove('none'); const p = game.album()[0].pics[0]; void marks.print(snaps.get(p.id) ?? '', p.caption, () => Promise.resolve(), () => false); },
   book: () => { const b = new Book(desk, game); Object.assign(window, { book: b }); b.show((q.get('tab') as 'words') ?? undefined); },
   cover: () => { game.climb = () => (q.get('climb') as 'new') ?? 'new'; void new Cover(desk, game, () => menu.show(undefined, { fromCover: true }), () => { void new Giver(desk, game).show(); }).show().then((c) => console.log(JSON.stringify(c))); },
   old: () => { void new OldPage(desk, game).show().then((c) => console.log('climb', c?.title ?? 'none')); },

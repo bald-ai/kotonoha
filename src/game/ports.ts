@@ -223,6 +223,10 @@ export interface UiPort {
   /** The narrator's line goes now: what it says is no longer true. */
   hush(): void;
   nudge(n: Nudge | null): void;
+  /** Resolves in the next quiet moment: for what the game itself has to say. One message after the other. */
+  moment?(): Promise<void>;
+  /** Now such a message would be in the way (bag open, a leaf in her hand, a film, somebody speaking). */
+  rude?(): boolean;
   hover(c: HoverCard | null): void;
   label(l: WordLabel): void;
   /** A leaf flies from the world into the bag. */

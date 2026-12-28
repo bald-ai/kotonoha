@@ -29,6 +29,7 @@ import { StripView } from './strip';
 import { Teller } from './tell';
 
 import { onScreen, standsNear } from '../game/onscreen';
+import { game } from '../game/game';
 export { settings } from './settings';
 export type { CoverChoice } from './cover';
 
@@ -61,7 +62,7 @@ export class Ui implements UiPort {
     this.book = new Book(this.desk, game); installSnaps(app); installTracks(app);
     this.menu = new Menu(this.desk, game, { book: () => this.openBook(), cover: () => { void this.toCover(); }, old: () => { void this.climbed(); }, postcard: () => postcardLine(app), quality: (q) => applyQuality(app, q) });
     this.marks = new Marks(this.desk, game, { book: () => this.openBook(), bag: () => this.hand.toggleBag(), menu: () => { this.hand.dismiss(); this.menu.show(); }, out: () => { this.hand.dismiss(); game.out(); } });
-    bus.on('print', ({ id, src }) => { const p = game.pictures().find((x) => x.id === id); if (p) void this.marks.print(src, p.caption); });
+    bus.on('print', ({ id, src }) => { const p = game.pictures().find((x) => x.id === id); if (p) void this.marks.print(src, p.caption, () => this.moment(), () => this.rude()); });
     this.giver = new Giver(this.desk, game);
     this.front = new Cover(this.desk, game, () => this.menu.show(undefined, { fromCover: true }), () => { void this.giver.show(); });
     if (settings.get().picture !== 'auto') applyQuality(app, settings.get().picture);
@@ -73,15 +74,30 @@ export class Ui implements UiPort {
     bus.on('scene:leave', () => { this.speech.closeAll(); this.teller.hush(); this.playing = false; this.refresh(); });
     // Paper goes warm at night; the marks step back while the game holds the picture (cutscenes, the writing leaf).
     app.late.push(() => { const n = app.mood.num('night') > 0.5; if (n !== this.night) { this.night = n; app.ui.classList.toggle('night', n); } this.watch(); });
+    app.late.push((dt) => this.quietly(dt));
     // A page holds the world the moment before it appears, and then no frame comes any more: so look again when a page comes or goes.
     new MutationObserver(() => this.watch()).observe(this.desk.full, { childList: true });
     app.report('ui', () => ({ open: this.busy ? 'page' : this.hand.open ? 'question' : this.sentence.open ? 'strip' : null, marks: this.shown }));
   }
-  /** The first sheet of the prints is there and she has walked on without a look: in the next place, when nothing else is said, one line. Once. */
+  /**
+   * What the game itself has to say (something new in the notebook, a photograph, a word one may play with) is never in a hurry: it waits until nothing is going on. No bag open, no leaf in her
+   * hand, no film, nobody speaking or walking, no other paper, no colour on its way, for three seconds; and one at a time, with a long breath between two.
+   */
+  moment(): Promise<void> { return new Promise((r) => { this.waits.push(r); }); }
+  private readonly waits: (() => void)[] = []; private still = 0; private pause = 0;
+  /** Now such a message would lie between her and what she does. */
+  rude(): boolean {
+    const a = this.app, f = a.ctx?.reveal.front; return !this.shown || this.busy || this.hand.open || !!this.game.held?.() || this.sentence.open || this.speech.busy || a.input.locked || !!a.using || !a.ctx || a.cam.moving || a.lens.busy || (!!f && f[5] > 0) || (game.stage?.flying ?? 0) > 0;
+  }
+  private quietly(dt: number): void {
+    this.pause -= dt; this.still = this.rude() || this.app.player.walking || this.teller.talking ? 0 : this.still + dt; if (this.still < 3 || this.pause > 0 || !this.waits.length) return;
+    this.pause = 12; this.still = 0; this.waits.shift()!();
+  }
+  /** The first sheet of the prints is there and she has walked on without a look: in the next place, in a quiet moment, one line. Once. When something begins meanwhile it goes, and comes another time. */
   private proof(): void {
-    const n = ++this.visit, look = (): void => { if (n !== this.visit || store.is('nud.print')) return; const all = ready(this.game); if (!all.length) return; if (!fresh(all[0].id)) { store.set('nud.print'); return; }
-      if (this.busy || !this.shown || this.speech.busy) { this.desk.after(6, look); return; } store.set('nud.print'); this.teller.nudge({ text: str('prt.nudge'), draw: 'book' }); this.desk.after(9, () => { if (n === this.visit) this.teller.nudge(null); }); };
-    this.desk.after(14, look);
+    const n = ++this.visit, due = (): boolean => { if (n !== this.visit || store.is('nud.print')) return false; const all = ready(this.game); if (!all.length) return false; if (!fresh(all[0].id)) { store.set('nud.print'); return false; } return true; };
+    const say = async (): Promise<void> => { while (due()) { await this.moment(); if (!due()) return; this.teller.nudge({ text: str('prt.nudge'), draw: 'book' }); let t = 0; while (t < 9 && n === this.visit && !this.rude()) { await this.desk.wait(0.2); t += 0.2; } this.teller.nudge(null); if (t >= 4) { store.set('nud.print'); return; } } };
+    this.desk.after(14, () => { void say(); });
   }
   private visit = 0;
   private woke = false; private night = false; private shown = false;
