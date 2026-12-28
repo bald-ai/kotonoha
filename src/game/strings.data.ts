@@ -325,7 +325,7 @@ export const STRINGS = {
   "goal.4-3.l": "Find out how to write the fox’s name.",
   "goal.4-3.m": "Find the two stones for this word.",
   "fox.meet": "The fox is there first. It looks at you as if you were late.",
-  "fox.leaf": "The fox has eaten a leaf with two signs. It gives you another one, by accident.",
+  "fox.leaf": "The fox has eaten a leaf with two signs. By accident.",
   "fox.name": "Everyone calls it Tegami. So that is its name, you decide.",
   "fox.brush": "It runs from your hand. It comes back for your brush.",
   "fox.hand1": "It has seen hands before.",

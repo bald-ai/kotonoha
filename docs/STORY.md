@@ -628,7 +628,7 @@ goal.4-3.m | Find the two stones for this word.   # 手 紙
 ### The fox
 ```strings
 fox.meet | The fox is there first. It looks at you as if you were late.   # I-1, at the red gate after the great flood
-fox.leaf | The fox has eaten a leaf with two signs. It gives you another one, by accident.   # I-1, the first leaf. IV-3 answers it: it was never an accident
+fox.leaf | The fox has eaten a leaf with two signs. By accident.   # I-1, the first leaf. IV-3 answers it: it was never an accident
 fox.name | Everyone calls it Tegami. So that is its name, you decide.   # Act II, after the second person has said it
 fox.brush | It runs from your hand. It comes back for your brush.
 fox.hand1 | It has seen hands before.
