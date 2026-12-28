@@ -14,7 +14,7 @@ import type { Stage } from '../game';
 import type { InkGlyphs } from '../ink';
 import { ink } from '../ink/app';
 import { lerp, type V3 } from '../kit/geo';
-import { AT, BACK, TERRACE } from './a1s2.data';
+import { AT, BACK, CUP_SIZE, TERRACE } from './a1s2.data';
 import type { Place } from './a1s2.place';
 
 export type Who = 'day' | 'night';
@@ -37,7 +37,7 @@ const FACE = BACK + 4.04, NOTE: Record<Who, readonly V3[]> = {
   day: [[5.05, 0.56, FACE], [6.12, 0.56, FACE], [7.12, 0.56, FACE], [-3.14, 2.9, BACK - 0.33]],
   night: [[-5.05, 0.56, FACE], [-6.12, 0.56, FACE], [-7.12, 0.56, FACE], [3.14, 2.9, BACK - 0.33]],
 };
-const CUP: V3 = [AT.cup[0], TERRACE + 0.18, AT.cup[2]], RIM = 0.74;
+const CUP: V3 = [AT.cup[0], TERRACE + 0.18, AT.cup[2]], RIM = 0.74 * CUP_SIZE, WIDE = 0.46 * CUP_SIZE;
 
 /** The two and the cat. Made one after the other, so that the picture can move in between. */
 export interface Cast { day: DayKeeper; night: NightKeeper; cat: Cat }
@@ -63,9 +63,9 @@ export class Pair {
     for (const w of ['day', 'night'] as const) { const k = this.keeper[w]; k.surface = 'stone'; g.speaker({ id: w, name: w === 'day' ? 'the round stone' : 'the thin stone', folk: 'stone', at: { pos: k.pos, lift: 1.5 }, stamps: NOTE[w], stampSize: 0.84, stampLean: Math.PI / 2 }); }
     this.marks = ink.signs(ctx, 4);
     ctx.onUpdate((dt) => { // a cup that is really full drips
-      if (!this.full || (this.drip -= dt) > 0) return; this.drip = 2.4;
-      const c = place.cup; if (c.position.y > CUP[1] + 0.05 || Math.abs(c.position.x - CUP[0]) > 0.05) return;
-      fx?.drip([CUP[0] + 0.40, CUP[1] + RIM, CUP[2] + 0.26], { floor: TERRACE + 0.02, size: 0.09, color: '#4f8fc4', quiet: this.drops++ % 3 > 0, gain: 0.3 });
+      this.leap(dt); if (!this.full || (this.drip -= dt) > 0) return; this.drip = this.high > 0.5 ? 0.9 : 2.4;
+      const c = place.cup; if (c.position.y > CUP[1] + 0.05 || Math.abs(c.position.x - CUP[0]) > 0.05) return; const e = this.drops % 2 ? 1 : -1, quiet = this.drops++ % 3 > 0;
+      fx?.drip([CUP[0] + e * WIDE * 0.95, CUP[1] + RIM * (this.high > 0.5 ? 1.05 : 1), CUP[2] + WIDE * 0.4], { floor: TERRACE + 0.02, size: 0.13, color: '#4f8fc4', quiet, gain: 0.3 });
     });
   }
 
@@ -105,7 +105,7 @@ export class Pair {
     const { ctx } = this, k = this.keeper[w], job = this.errand[w], ok = () => job === this.errand[w] && !ctx.gone;
     if (w === 'day') { k.settle('warm'); await ctx.wait(1.5); if (!ok()) return false; k.settle('stand'); } else {
       const c = this.place.cup; k.settle('carry'); await ctx.wait(0.3); if (!ok()) return false;
-      k.hold.add(c); c.position.set(0, -0.24, 0); c.rotation.set(0, 0, 0); c.scale.setScalar(0.56); audio.sfx('plip', { gain: 0.5 });
+      k.hold.add(c); c.position.set(0, -0.24, 0); c.rotation.set(0, 0, 0); c.scale.setScalar(0.5); audio.sfx('plip', { gain: 0.5 });
       await k.play('sip', { speed: 1.15 }); if (!ok()) return false;
       this.cup(true); k.settle('stand');
     }
@@ -163,7 +163,7 @@ export class Pair {
   /** She lifts one edge of the empty cup and looks: there is nothing under it. */
   async lift(): Promise<void> {
     const c = this.place.cup; if (this.full || c.parent !== this.place.doors[0].parent) return;
-    const set = (a: number): void => { if (!this.full) { c.position.set(CUP[0] - 0.46 + 0.46 * Math.cos(a) - RIM * Math.sin(a), CUP[1] + 0.46 * Math.sin(a) + RIM * Math.cos(a), CUP[2]); c.rotation.z = Math.PI + a; } };
+    const set = (a: number): void => { if (!this.full) { c.position.set(CUP[0] - WIDE + WIDE * Math.cos(a) - RIM * Math.sin(a), CUP[1] + WIDE * Math.sin(a) + RIM * Math.cos(a), CUP[2]); c.rotation.z = Math.PI + a; } };
     await this.ctx.tween(0.5, (k) => set(0.55 * k), ease.out); await this.ctx.wait(0.8); await this.ctx.tween(0.22, (k) => set(0.55 * (1 - k)), ease.in);
     if (!this.full) { this.tilt(0); audio.sfx('rap', { pitch: 12, gain: 0.7 }); }
   }
@@ -176,6 +176,15 @@ export class Pair {
     const set = (s: number): void => { this.burning = s; f.scale.set(lerp(1, s, 0.6), Math.max(0.02, s), lerp(1, s, 0.6)); };
     if (seconds > 0) await this.ctx.tween(seconds, (k) => { if (job === this.fireJob) set(lerp(a, to, k)); }, to > a ? ease.back : ease.inOut); if (job !== this.fireJob) return;
     set(to); f.visible = to > 0.03; if (!to && a > 0.3 && seconds > 0) { audio.sfx('snuff', { gain: 0.5 }); fx?.smoke([AT.fire[0], TERRACE + 0.95, AT.fire[2]], { n: 4, size: 0.9 }); }
+  }
+
+  /** The water jumps out of the cup: whoever looks for 水 sees what it is. Set by the scene, at any time. */
+  jumps = false;
+  private high = 0;
+  private leap(dt: number): void {
+    const s = this.place.spring, to = this.jumps && this.full ? 1 : 0; if (this.high === to && !to) return;
+    this.high += (to - this.high) * Math.min(1, dt * 5); if (!to && this.high < 0.02) this.high = 0;
+    s.visible = this.high > 0.02; const t = this.ctx.time, k = CUP_SIZE * this.high; s.scale.set(CUP_SIZE * (0.4 + 0.6 * this.high), k * (1 + 0.06 * Math.sin(t * 5.1) + 0.04 * Math.sin(t * 8.7)), CUP_SIZE * (0.4 + 0.6 * this.high));
   }
 
   // ───────────────────────────────────────────────────────────── what they write

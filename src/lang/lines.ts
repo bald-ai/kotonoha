@@ -59,7 +59,7 @@ const ROWS: readonly Row[] = [
   ['n.pecker', 'the woodpecker', 'a2.ferry', 'きつつき', 'kitsutsuki', 'woodpecker'],
   ['n.go', 'Nagi', 'a2.ferry', 'やまへ いきましょう。', 'yama e ikimashou.', "Let's go to the mountain."],
   ['n.hashi', 'Nagi', 'a2.ferry', 'はし？ ない！', 'hashi? nai!', 'A bridge? There is none!'],
-  ['fr.ame', 'frogs', 'a2.pools', 'あめ？', 'ame?', 'rain? candy?'],
+  ['fr.ame', 'frogs', 'a2.pools', 'あめ？', 'ame?', 'rain? sweets?'],
   ['fr.samui', 'frogs', 'a2.pools', 'さむい…', 'samui…', 'so cold…'],
   ['note', 'old note on a post', 'a2.pools', 'はしを ください', 'hashi o kudasai', 'A hashi, please.', 'A bridge, please. Or: chopsticks, please.'],
   ['fr.ookii', 'frogs', 'a2.pools', 'おおきい！', 'ookii!', 'big!'],

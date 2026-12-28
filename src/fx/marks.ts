@@ -7,7 +7,7 @@ import { FX_HIDE } from '../core/look';
 import { fxMaterial, live, U } from '../core/materials';
 import { rgb, type Col } from '../kit/geo';
 
-export const MARK = { blot: 0, streak: 1, ring: 2, drop: 3, glint: 4, note: 5, swirl: 6, seal: 7, boot: 8, paw: 9, arc: 10, dot: 11, smoke: 12, crack: 13 } as const;
+export const MARK = { blot: 0, streak: 1, ring: 2, drop: 3, glint: 4, note: 5, swirl: 6, seal: 7, boot: 8, paw: 9, arc: 10, dot: 11, smoke: 12, crack: 13, halo: 14 } as const;
 export type MarkShape = keyof typeof MARK;
 
 const VERT = /* glsl */ `
@@ -34,7 +34,9 @@ uniform sampler2D uNoise; uniform sampler2D uPaperT;` + FX_HIDE + /* glsl */ `
 float seg(vec2 p, vec2 a, vec2 b) { vec2 d = b - a; return length(p - a - d * clamp(dot(p - a, d) / dot(d, d), 0., 1.)); }
 void main() {
   if (hiddenAt(vDep)) discard;
-  int s = int(vI.x + .5); vec2 p = vP; float g = vI.y, r = length(p), a = atan(p.x, p.y), px = max(fwidth(p.x), fwidth(p.y)) * .8 + .004, d = -1., dry = 0.;
+  int s = int(vI.x + .5); vec2 p = vP; float g = vI.y, r = length(p);
+  if (s == 14) { float q = (r - .80) / mix(.17, .09, vAge), h = exp(-q * q) * vC.a * (1. - vAge); if (h < .006 || r > 1.) discard; o = vec4(vC.rgb * h, h * .55); return; }      // a ring of light: soft, nothing of a brush in it, and it brightens what lies under it
+  float a = atan(p.x, p.y), px = max(fwidth(p.x), fwidth(p.y)) * .8 + .004, d = -1., dry = 0.;
   vec4 n = texture(uNoise, p * .21 + g * 3.7), b = texture(uPaperT, vec2(p.y * .13 + g, p.x * .5 + g * 5.));
   if (s == 0) {                                                                    // a blot: round, with short arms, and a few drops thrown out of it
     float w = .46 + .10 * sin(a * 5. + g * 31.) * sin(a * 3. - g * 17.) + .16 * pow(max(0., sin(a * 4. + g * 53.)), 7.) + (n.r - .5) * .16; d = w - r;

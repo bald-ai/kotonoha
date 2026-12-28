@@ -281,12 +281,12 @@ look A: eye (-10.5, 1.45, 6) → (-11, 14.9, -194), fov 13 · look B: eye (2.2, 
 > | step | ribbon | what is open | what happens |
 > |---|---|---|---|
 > | sun | Put the leaf into the sky. | **the sun's place in the sky**, left of the gate: leaf-shaped, as large as the sun; in it stands for a moment, in grey, a drawn sun that becomes 日 | 日 anywhere into the sky: the sign paints itself over the whole sky in four strokes, the leaf itself becomes the sun, colour, the round one wakes, the cat gets up |
-> | moon | Now the moon. Find its leaf. / Put the moon into the sky. | the moon's place, right of the gate | night, stroke by stroke; the round one fills the cup and falls asleep, the thin one wakes: they never see each other |
+> | moon | There is another leaf. Take it. / Put it into the sky, too. | the moon's place, right of the gate | night, stroke by stroke; the round one fills the cup and falls asleep, the thin one wakes: they never see each other |
 > | sand | Take the big sign off the sand. | the sign that the pebbles write with their shadows: 水 by night, 火 by day | one click pulls it off, as tall as the gate; the sand is empty |
-> | hour | Make it day again and look at the sand. | the sun's place once more (or the moon's) | 日 a second time: a word is a switch |
-> | four | Give the four things on the step their words. | over cup, bowl and both stones, only after their signs have lain over them for a moment (look first, then put) | every leaf is answered at once; twelve wrong pairs have a joke of their own (`sulk`) |
+> | hour | Keep it. Now make it day again. | the sun's place once more (or the moon's) | 日 a second time: a word is a switch |
+> | four | Give the four things on the step their leaves. + rule: Every sign is a small picture. Find the thing it shows. | over cup, bowl and both stones, after each of them has stirred once | **the first real riddle: the rule is said, the answer never.** The things themselves look like their signs: the round one has one rope around his belly (日), the thin one is a crescent with two (月), the flame has a spark on either side (火), the cup runs over in the middle and to both sides (水). Every leaf is answered at once; twelve wrong pairs have a joke of their own (`sulk`); after two wrong leaves at the same thing its own sign shimmers there, in grey, for two seconds |
 > | push | The door needs two. Wake the other stone. | the place of the other light | whoever is awake pushes: a hand's breadth, light behind it; the other one sleeps with the forehead on the door |
-> | two | Wake both stones at the same time. | **both places at once** (new rule `two`) | the two leaves cross the sky towards each other, become 明, and the picture itself is the sign: day on the left, night on the right |
+> | two | Wake both stones at the same time. + rule: Two signs side by side make a new one. | **both places at once**; nobody puts the leaves for her | the two leaves cross the sky towards each other, become 明, and the picture itself is the sign: day on the left, night on the right |
 > | door | Go through the door. | nothing | the mirrors are a toy (川, 火, 水), 東 waits on the mossy stone |
 >
 > No brush in this place any more, no looking stone before the end, nothing on the mirror until the door is open. Old climbs (rc9) open at the right step: `test/saves-open/i2-rc9-*.json`.

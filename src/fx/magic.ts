@@ -12,7 +12,7 @@ import type { Vector3 } from 'three';
 import { audio, type Sfx, type SfxOpts } from '../audio/index.ts';
 import type { App } from '../core/app';
 import type { SceneCtx } from '../core/scene';
-import type { Col, V3 } from '../kit/geo';
+import { rgb, type Col, type V3 } from '../kit/geo';
 import { Bits, type BitStyle } from './bits';
 import { dice } from './curves';
 import { Marks, type MarkStyle } from './marks';
@@ -92,6 +92,10 @@ export class Magic {
   feathers(at: V3, o: FxOpts = {}): void { this.strew(at, { n: 4, ...o }, { shape: 'feather', kind: 'paper', size: 0.12, pull: 0.8, drag: 2.2, spin: 1.6, flutter: 0.26, life: 2.4, from: 0.8, to: 0 }, [PAPER, '#e9e2d2'], 2.2, 2.4); }
   /** Flecks of gold leaf. */
   gold(at: V3, o: FxOpts = {}): void { this.strew(at, o, { shape: 'gold', kind: 'gold', size: 0.042, pull: 1.6, drag: 2, spin: 8, flutter: 0.12, life: 1.9, from: 1, to: 0 }, GOLD, 3.4, 3.4); if (!o.quiet) this.sound('sparkle', at, { gain: 0.35 }); }
+  /** A few flecks of paper in one colour, with a lighter and a darker one among them. */
+  flecks(at: V3, o: FxOpts = {}): void { const [r, g, b] = rgb(o.color ?? '#d79b2c'), mix = (k: number, to: number): readonly [number, number, number] => [r + (to - r) * k, g + (to - g) * k, b + (to - b) * k], cols = [[r, g, b], [r, g, b], mix(0.34, 1), mix(0.22, 0)] as const; for (let i = 0, n = o.n ?? 9; i < n; i++) this.strew(at, { ...o, n: 1, color: cols[i % 4] }, { shape: i % 3 ? 'scrap' : 'leaf', kind: 'matte', size: Math.max(0.035, (o.size ?? 0.5) * 0.10), pull: 2.4, drag: 2.4, spin: 9, flutter: 0.10, life: 1.25, from: 0.4, to: 0 }, GOLD, 5.2, 3.6); }
+  /** A soft ring of light that goes out from here. */
+  halo(at: V3, o: FxOpts = {}): void { this.mark('halo', at[0], at[1], at[2], 0, 0, 0, { size: o.size ?? 0.8, life: 0.62, color: o.color ?? '#ffcf6b', alpha: 1.05 * (o.gain ?? 1), from: 0.22 }, o.delay); }
   /** Glints: small four-pointed lights. */
   sparkle(at: V3, o: FxOpts = {}): void { const s = o.size ?? 0.5, n = o.n ?? 6, r = this.app.cam.right; for (let i = 0; i < n; i++) { const a = (i / n) * 6.28 + this.r(0, 1), q = s * this.r(0.35, 1); this.mark('glint', at[0] + r.x * Math.cos(a) * q, at[1] + Math.sin(a) * q, at[2] + r.z * Math.cos(a) * q, 0, 0.05, 0, { size: s * this.r(0.14, 0.34), life: this.r(0.35, 0.6), color: o.color ?? '#d79b2c', from: 0.1, alpha: 1 }, (o.delay ?? 0) + i * 0.05); } if (!o.quiet) this.sound('sparkle', at, { gain: 0.45 }); }
   /** A note rises. i = which one of the scale it is, higher ones start higher. */

@@ -105,7 +105,7 @@ export const SFX = [
   'shakesnow', 'turnover',
   // THE LANGUAGE OF YES AND NO, the same everywhere (yesno.ts). A leaf comes off and flies · it lies in the hand (call it when it is there) · she takes one out of the hand · it snaps into the empty place as a preview (once, not per frame)
   'take', 'caught', 'lift', 'near',
-  // no: a wobble, a shrug, and the leaf is back in the hand (0.8 s; four of them). A yes is audio.yes(n, of, { pan }); 'lock' is its first half, the "tok", and hardly ever wanted alone
+  // no: four small jokes along the film of the leaf (it shakes its head, flies home at 0.55, lies in the hand at 1.17), and at 1.5 s the leaf has the last word. A yes is audio.yes(n, of, { pan }); 'lock' is its first half, the "tok", and hardly ever wanted alone
   'no', 'lock',
   // the large card 山 mountain appears (a breath, and one string if no music of a moment is playing) · it flies into the notebook: { pan, to }
   'card', 'keep',

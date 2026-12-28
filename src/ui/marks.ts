@@ -43,10 +43,10 @@ export class Marks {
   /** What is it called? It stands under it until she has opened it a few times; after that it is there when she points at it. */
   private named(): void { for (const [b, id] of [[this.book, 'book.title'], [this.bag, 'hud.bag']] as const) b.classList.toggle('named', store.num(`opened.${id}`) < NAMED); }
   private had = false; private readonly told = new Set<string>();
-  /** As soon as she knows 休, the button says it (docs/LANGUAGE.md §4: the interface learns with her). */
+  /** The two bars always stay: somebody who looks for his pause must find it at a glance. As soon as she knows 休, that word sits on the rim as a small red seal (docs/LANGUAGE.md §4: the interface learns with her). */
   refresh(): void {
     const rest = knows(this.game, '休'), s = this.menu.querySelector('.mn-sign')!, want = rest ? '休' : '||';
-    if (s.getAttribute('data-now') !== want) { s.setAttribute('data-now', want); s.replaceChildren(rest ? inkGlyph('休', rem() * 1.75, { weight: 1.15 }) : svg('0 0 40 40', '<path d="M13 8c2-1 4 0 4 2l-1 21c0 2-4 2-4 0zM24 8c2-1 4 0 4 2l-1 21c0 2-4 2-4 0z"/>')); }
+    if (s.getAttribute('data-now') !== want) { s.setAttribute('data-now', want); s.replaceChildren(svg('0 0 40 40', '<path d="M13 8c2-1 4 0 4 2l-1 21c0 2-4 2-4 0zM24 8c2-1 4 0 4 2l-1 21c0 2-4 2-4 0z"/>'), ...(rest ? [el('span', 'mn-seal', inkGlyph('休', rem() * 1.18, { weight: 1.3, color: '#fdf3e2' }))] : [])); }
     const leaves = this.game.leaves(); this.bag.classList.toggle('empty', !leaves.length);
     // The first evening she carries nothing yet: a mark comes when there is something in it.
     const some = this.game.book().some((p) => p.words.length); if (!leaves.length && !some) this.had = false; // (she has begun from the beginning: the first evening again)

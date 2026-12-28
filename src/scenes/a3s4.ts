@@ -38,7 +38,7 @@ export default defineScene({
   title: 'Say It in the Dark',
   words: WORDS,
   base: 'manual',
-  mood: { ...MOODS.snowNight, ...NIGHT_AIR, snowfall: 0.55, wind: 0.12, sunYaw: -128, sunPitch: 34, discX: 0.5, discY: 0.885, discR: 0.052, horizon: 0.5 },
+  mood: { ...MOODS.snowNight, skyLow: '#2f6f86', skyHigh: '#0d1a42', fog: '#4b7f95' /* a green winter light over the roofs: everything that is lit here is warm, and stands before it */, ...NIGHT_AIR, snowfall: 0.55, wind: 0.12, sunYaw: -128, sunPitch: 34, discX: 0.5, discY: 0.885, discR: 0.052, horizon: 0.5 },
   shots: { ...shots, ...CLOSE },
   spawns: { yard: { at: byArch(-2.35, 6.3), yaw: 150 }, square: { at: [-8.6, 0, 3.6], yaw: 120 } },
   next: ['a4s1'],

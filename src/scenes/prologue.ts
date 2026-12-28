@@ -338,10 +338,14 @@ class Prologue {
   private told = false;
   /** Somebody crosses the room. */
   private async pass(): Promise<void> { const f = this.st.glass.uFig.value; await this.ctx.tween(3.2, (k) => { if (this.now !== 'window') return; f.set(lerp(-0.35, 2.25, k), 0.60 + 0.02 * Math.abs(Math.sin(k * 16)), 1, 0.42 * Math.sin(k * Math.PI)); }, ease.linear); if (this.now === 'window') f.w = 0; }
-  /** It is dark in there now. She knocks once more; nothing; and the page in her hands shivers: that is the wind already. */
+  /** It is dark in there now. She knocks once more: the light comes on again for a breath, his whole arm points up, twice, at the star, and out it goes. And the page in her hands shivers: that is the wind already. */
   private async nobody(): Promise<void> {
-    const { ctx, her, hold } = this; if (this.now !== 'up') return; this.asked = true;
-    audio.sfx('knock'); await her.play('knock'); await ctx.wait(0.55); audio.sfx('flutter', { gain: 0.6 }); hold.page.flutter(1.3, 11); void her.play('shiver'); await ctx.wait(0.8); hold.page.flutter(0.45, 5); this.called = true;
+    const { ctx, st, her, hold } = this, f = st.glass.uFig.value, h = st.glass.uFig2.value; if (this.now !== 'up') return; this.asked = true;
+    void ctx.cam.play('window', 0.8); audio.sfx('knock'); await her.play('knock'); await ctx.wait(0.2); if (this.now !== 'up') return;
+    f.set(0.80, 0.66, 1, 1); h.set(0, 1.14, 0.46, 0); audio.sfx('light', { gain: 0.5, pan: -0.4 }); await ctx.tween(0.22, (k) => st.window(k), ease.out); this.look([SUMMIT[0], 16, SUMMIT[2]]);
+    await ctx.tween(1.25, (k) => { const up = Math.abs(Math.sin(k * Math.PI * 2)); h.set(-0.10 * up, 1.14, 0.46 + 0.36 * up, smoothstep(0, 0.12, k) * (1 - smoothstep(0.9, 1, k))); f.y = 0.66 + 0.035 * up; }, ease.linear);
+    await ctx.tween(0.25, (k) => { st.window(1 - k); f.w = 1 - k; }, ease.in); st.window(0); f.w = h.w = 0; audio.sfx('snuff', { pan: -0.4 });
+    audio.sfx('flutter', { gain: 0.6 }); hold.page.flutter(1.3, 11); void her.play('shiver'); await ctx.wait(0.7); hold.page.flutter(0.45, 5); this.called = true;
   }
   private asked = false;
   private async knock(heard = false): Promise<void> {

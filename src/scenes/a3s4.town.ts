@@ -58,7 +58,13 @@ export async function ground(ctx: SceneCtx): Promise<void> {
     const a = Math.hypot(x - P.tree[0], (z - P.tree[2]) * 1.05), ring = Math.exp(-(((a - 4.6) / 1.5) ** 2)), way = Math.exp(-(((x * 0.6 + z * 0.8 + 3.6 + Math.sin(x * 0.5) * 0.7) / 1.3) ** 2)) * smoothstep(4, -8, x);
     return clamp(ring * 0.8 + way * 0.9 + fbm2(x * 0.5, z * 0.5, 3, 7) * 0.35, 0, 1);
   };
-  const tint = (x: number, z: number) => { const k = trod(x, z) * smoothstep(-6.2, -5.2, z); return [lerp(0.975, 0.80, k), lerp(0.975, 0.85, k), lerp(0.955, 0.90, k)] as const; };
+  /** Moonlight lies before the gate and round the tree; towards us, and towards the edges, the snow sinks into the night. */
+  const deep = (x: number, z: number): number => {
+    const [o, , q] = byArch(0, 1), dx = o - ARCH[0], dz = q - ARCH[2], out = (x - ARCH[0]) * dx + (z - ARCH[2]) * dz, side = (x - ARCH[0]) * dz - (z - ARCH[2]) * dx;
+    const yard = 0.82 + 0.20 * Math.exp(-((side / 4.8) ** 2 + ((out - 1.8) / 2.6) ** 2)) - 0.26 * smoothstep(4.0, 9.0, out) - 0.08 * smoothstep(5, 11, Math.abs(side)), square = 0.84 + 0.18 * Math.exp(-((x / 7.5) ** 2 + ((z - 0.4) / 3.8) ** 2)) - 0.22 * smoothstep(4.6, 9.4, z) - 0.08 * smoothstep(8, 14, Math.abs(x));
+    return clamp(lerp(square, yard, smoothstep(-1.2, 0.8, out)), 0.46, 1);
+  };
+  const tint = (x: number, z: number) => { const k = trod(x, z) * smoothstep(-6.2, -5.2, z), d = deep(x, z); return [lerp(0.975, 0.80, k) * d ** 1.35, lerp(0.975, 0.85, k) * d ** 1.12, lerp(0.970, 0.90, k) * d ** 0.86] as const; };
   g.paint({ kind: 'snow', word: C.ground, line: 'thin' });
   g.terrain(64, 34, 96, 60, (x, z) => land(x - 8, z + 9.6), { tint: (x, z) => tint(x - 8, z + 9.6), keep: (x, z) => z + 9.6 > -7.4 && (x - 8 < 17 || z + 9.6 > -4) }).move(-8, 0, 9.6);
   await ctx.breathe(); ctx.add(g); await ctx.breathe();

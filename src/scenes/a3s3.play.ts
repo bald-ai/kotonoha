@@ -141,10 +141,10 @@ export class Play {
       await ctx.tween(0.15, (k) => { const u = 0.95 * (1 - k * k) + 0.02; a.pos.x = m - u; b.pos.x = m + u; a.hook = b.hook = 1 - k; }, ease.linear); audio.sfx('tok'); audio.sfx('fuse', { gain: 0.6 }); fx.sparkle([m, 1.5, z + 0.3], { size: 0.9, quiet: true }); ctx.cam.shake(0.03, 0.15); so.free(b); a.two = true; a.pos.set(m, 1.45, z); a.squash = 1; await ctx.wait(0.4); await so.catch(a);
       g.confirm('ワン', 'taro.heard', { quiet: true }); this.paired();
     } finally { this.busy = false; }
-    this.widen(); g.show('part', { how: 'press', to: 'sock:口', until: () => this.is('bark'), after: 0.8 });
+    this.widen(60); g.show('part', { how: 'press', to: 'sock:口', until: () => this.is('bark'), after: 0.8 });
   }
   /** A whole sound in her arms: the picture opens so far that the holes it could go into are in it, too. */
-  private widen(): void { const { ctx } = this.p; if (!this.up && !ctx.app.input.holds('cutscene')) void this.stay(7, 'bring', 1.6); }
+  private widen(seconds = 7): void { const { ctx } = this.p; if (!this.up && !ctx.app.input.holds('cutscene')) void this.stay(seconds, 'bring', 1.6); }
   /**
    * Every solved step wakes a part of the yard, at once and to stay: the drawing with the first bark, the scrap behind him with the first two that belong together, everything
    * rusty when the machine barks, the snowman when its arm rolls, the shed in the light of its eye. What waits for the heart is the machine, the wall, the trees; and the lamps wait for him.

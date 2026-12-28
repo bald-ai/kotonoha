@@ -341,7 +341,7 @@ hint1.a2s3.moon | It is night. The golden place in the right door asks: who?
 hint2.a2s3.moon | Put 月 on the golden place in the right door.
 hint1.a2s3.eat | A new word lies under the stage: つき, the moon. Nobody has tried yet how it tastes.
 hint2.a2s3.eat | Click つき, then the word in front of を. Whatever stands there is eaten.
-hint1.a2s3.home | The moon wants to go home. Three hooks are empty, and three frogs hold one sign each.
+hint1.a2s3.home | Everybody has just said it: to go home. Spell it with the three frogs, each has one sign.
 hint2.a2s3.home | Click the frogs in this order: か, え, る. It means: to go home.
 hint1.a2s3.love | On the left door a sentence has a hole in it. The cat and the fish look at each other.
 hint2.a2s3.love | Put 好 on the golden place on the left door. It means: to like.
@@ -358,7 +358,7 @@ hint1.a2s4.enter | They have their shoes in their hands, and the gate is open.
 hint2.a2s4.enter | Click the gate. In you go.
 hint1.a2s4.ribbon | He says everything in one breath. Give him a gap wherever a new word begins.
 hint2.a2s4.ribbon | It begins with にわ, the garden, and it ends with いる. The chicken in between is にわとり.
-hint1.a2s4.two | にわ stands there twice. One is the garden. The other one means two birds: two nests.
+hint1.a2s4.two | The second “niwa” is not the garden, it means two birds. Two leaves from the stones belong on it.
 hint2.a2s4.two | Click the two nests and the tall stone. Put 二 on the に and 羽 on the わ of the ribbon.
 hint1.a2s4.way | The water is back, and flat stones float on it.
 hint2.a2s4.way | Click the stones. They carry you across.

@@ -89,13 +89,13 @@ const V_BODY = /* glsl */ `
   q = vec3(q.x * cos(a) - q.y * sin(a), q.x * sin(a) + q.y * cos(a), q.z);
   q = vec3(q.x, q.y * cos(b) - q.z * sin(b), q.y * sin(b) + q.z * cos(b));
   mat3 R = mat3(normalize(instanceMatrix[0].xyz), normalize(instanceMatrix[1].xyz), normalize(instanceMatrix[2].xyz));
-  float grow = length(instanceMatrix[0].xyz), face = step(1.5, iAct.w);
+  vec2 grow = vec2(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz)); float face = step(1.5, iAct.w);
   if (face > .5) { vec2 e = normalize(uEye.xz - hang.xz + 1e-4); R = mat3(e.y, 0., -e.x, 0., 1., 0., e.x, 0., e.y) * R; }
   // … and it comes towards us by as much as it has grown: else the pole it hangs on would be drawn across the sign.
   vec3 toEye = uEye - hang; hang += toEye * min(.25, (.05 + max(0., size - iTint.a) * .75) / length(toEye));
   // Paper that grows because it would be too small on this screen grows upwards when the ground is in its way.
-  float room = instanceMatrix[0].w, low = R[1].y * (size + cord) * grow; if (room > .001) hang.y += max(0., low - room);
-  wp = hang + R * (q * grow);
+  float room = instanceMatrix[0].w, low = R[1].y * (size + cord) * grow.y; if (room > .001) hang.y += max(0., low - room);
+  wp = hang + R * (q * grow.xyx);
   n = normalize(R * vec3(-slip.z * .35, 0., 1.));
   // Where the sign sits: a square in the middle of the leaf, a little higher on a slip.
   float side = mix(.40, .60, sh), mid = mix(.46, .628, sh);
@@ -137,7 +137,7 @@ const F_BODY = /* glsl */ `
     base = mix(washi, vTint.rgb * (.90 + .16 * nf.r), vTint.a);
     base *= 1. - vein * .10 * sh * smoothstep(1., .5, rib);
     base = mix(base, base * vec3(.86, .74, .56), smoothstep(.80, 1., rib) * .55 * sh);                 // a warm edge, so that it stands out on paper
-    if (vInk.x >= 0. && max(abs(vBox.x - .5), abs(vBox.y - .5)) < .57) {
+    if (vInk.x >= 0. && gl_FrontFacing && max(abs(vBox.x - .5), abs(vBox.y - .5)) < .57) {                    // (its back is blank: it turns over on its way home)
       vec4 g = texture(tInk, inkUv(vBox, vInk.x), -.7);
       float px = max(length(dFdx(vBox)), length(dFdy(vBox)));
       Ink k = readInk(g, px, vInk.y, .5, 0.);
@@ -147,6 +147,7 @@ const F_BODY = /* glsl */ `
     base = mix(vec3(.055, .06, .075), base * mix(vec3(1.), vec3(2.2, 1.75, 1.35), uNight.x), paper); emit = .34 * vOwn * paper * uNight.x;
     if (run > .001) {                                                                                // it belongs here: gold runs once round its edge, and stays
       float w = max(.034, 2.2 * hair), on = smoothstep(run * 1.04, run * 1.04 - .02, edge.y), head = exp(-pow((edge.y - run * 1.04) / .05, 2.)) * step(run, .985);
+      float wave = exp(-pow((length(vec2(vAt.x, vAt.y + .44)) * 1.9 - run * 1.45) / .20, 2.)) * step(run, .985) * paper; base = mix(base, vec3(1., .93, .68), wave * .62); emit = max(emit, wave * .45 * uNight.x);      // light runs through the paper, from the middle outwards
       float rim = smoothstep(w + hair, w - hair, edge.x) * max(on, head); base = mix(base, mix(vec3(.93, .66, .20), vec3(1., .90, .56), .5 * nf.r + .9 * head), rim * .95); emit = max(emit, rim * (.5 + .4 * head) * uNight.x);
     }
     }
@@ -185,6 +186,7 @@ export class Sheet {
   yaw = 0; lean = 0; roll = 0; size = 0.42; shape = 1; cord = 0; grow = 1; progress = 1; shiver = 0; swing = 0; tint = 0; light = 0.86; face = true;
   /** An empty place calls, 0..1: she has a leaf in her hand. */ lit = 0;
   /** So far gold has run round the edge of a leaf, 0..1. At 1 it stays: this leaf belongs here. */ gilt = 0;
+  /** Pressed flat and wide by its landing (above 0), or stretched. */ squash = 0;
   readonly color = new Color(1, 1, 1);
   private slot = -1;
   private text = '';
@@ -222,21 +224,27 @@ export class Sheet {
   /** Say that something changed. */
   touch(): this { this.owner.write(this, this.slot); return this; }
   /** Flutters to a place in an arc. */
-  async fly(to: V3 | { readonly pos: Vector3 }, seconds = 0.8, o: { yaw?: number; lean?: number; roll?: number; size?: number; cord?: number; up?: number } = {}): Promise<void> {
+  async fly(to: V3 | { readonly pos: Vector3 }, seconds = 0.8, o: { yaw?: number; lean?: number; roll?: number; size?: number; cord?: number; up?: number; /** so often it turns over on its way */ over?: number } = {}): Promise<void> {
     const c = this.owner.ctx, from = this.pos.clone(), goal = 'pos' in to ? to.pos : new Vector3(to[0], to[1], to[2]), y0 = this.yaw, l0 = this.lean, r0 = this.roll, s0 = this.size, c0 = this.cord;
     const y1 = o.yaw ?? y0, l1 = o.lean ?? 0, r1 = o.roll ?? 0, s1 = o.size ?? s0, c1 = o.cord ?? 0, up = o.up ?? 0.5 + from.distanceTo(goal) * 0.12;
     this.follow = null;
     await c.tween(seconds, (k) => {
       const w = Math.sin(k * Math.PI);
       this.pos.lerpVectors(from, goal, k); this.pos.y += w * up; this.pos.x += Math.sin(k * 9) * 0.12 * w;
-      this.yaw = y0 + (y1 - y0) * k + Math.sin(k * 7) * 0.5 * w; this.lean = l0 + (l1 - l0) * k + Math.sin(k * 11) * 0.35 * w; this.roll = r0 + (r1 - r0) * k + Math.sin(k * 6) * 0.6 * w;
+      this.yaw = y0 + (y1 - y0) * k + Math.sin(k * 7) * 0.5 * w + (o.over ?? 0) * 6.2832 * k; this.lean = l0 + (l1 - l0) * k + Math.sin(k * 11) * 0.35 * w; this.roll = r0 + (r1 - r0) * k + Math.sin(k * 6) * 0.6 * w;
       this.size = s0 + (s1 - s0) * k; this.cord = c0 + (c1 - c0) * k;
       this.touch();
     }, ease.inOut);
-    this.measured = -1;
+    if (o.over) this.yaw = y1; this.measured = -1;
   }
-  /** A wrong answer: a quick shudder, nothing else. */
-  async shudder(seconds = 0.6): Promise<void> { await this.owner.ctx.tween(seconds, (k) => { this.shiver = Math.sin(Math.min(1, k * 1.6) * Math.PI) * (1 - k * 0.5); this.touch(); }, ease.linear); this.shiver = 0; this.touch(); }
+  /** Put into its place: it gives way a little and springs back. */
+  async land(): Promise<void> { if (!this.owner.ctx.app.lens.on) return; await this.owner.ctx.tween(0.38, (k) => { this.squash = 0.34 * Math.sin(k * Math.PI * 2.5) * Math.exp(-3.4 * k); this.touch(); }, ease.linear); this.squash = 0; this.touch(); }
+  /** A wrong answer: it shakes its head. */
+  async shudder(seconds = 0.6): Promise<void> {
+    const y0 = this.yaw, r0 = this.roll, calm = !this.owner.ctx.app.lens.on;
+    await this.owner.ctx.tween(seconds, (k) => { const w = (1 - k) * Math.min(1, k * 6); this.shiver = calm ? w : w * 0.35; if (!calm) { this.yaw = y0 + Math.sin(k * Math.PI * 4) * 0.72 * w; this.roll = r0 + Math.sin(k * Math.PI * 4 + 0.6) * 0.09 * w; } this.touch(); }, ease.linear);
+    this.shiver = 0; this.yaw = y0; this.roll = r0; this.touch();
+  }
   /** One push of wind. */
   async push(amount = 0.35, seconds = 1.4): Promise<void> { await this.owner.ctx.tween(seconds, (k) => { this.swing = amount * (1 - k) * (1 - k) * Math.min(1, k * 8); this.touch(); }, ease.linear); this.swing = 0; this.touch(); }
   async tintTo(color: Col, amount = 0.72, seconds = 0.9): Promise<void> { const c = rgb(color), t0 = this.tint; this.color.setRGB(c[0], c[1], c[2]); await this.owner.ctx.tween(seconds, (k) => { this.tint = t0 + (amount - t0) * k; this.touch(); }); }
@@ -244,9 +252,9 @@ export class Sheet {
   beckon(on: boolean): void { if (this.calls === on) return; this.calls = on; const l0 = this.lit, to = on ? 1 : 0; void this.owner.ctx.tween(0.3, (k) => { if (this.calls !== on) return; this.lit = l0 + (to - l0) * k; this.touch(); }); }
   private calls = false;
   /** It belongs here: gold runs once round its edge, and stays. */
-  async gild(seconds = 0.7): Promise<void> { const g0 = this.gilt; await this.owner.ctx.tween(seconds, (k) => { this.gilt = Math.max(g0, k); this.touch(); }, ease.linear); }
+  async gild(seconds = 0.56): Promise<void> { const g0 = this.gilt; await this.owner.ctx.tween(seconds, (k) => { this.gilt = Math.max(g0, k); this.touch(); }, ease.linear); }
   async growTo(to: number, seconds = 0.35): Promise<void> { const g0 = this.grow; await this.owner.ctx.tween(seconds, (k) => { this.grow = g0 + (to - g0) * k; this.touch(); }, to > g0 ? ease.back : ease.in); }
-  free(): void { this.grow = 0; this.text = ''; this.slot = -1; this.follow = null; this.shiver = this.swing = this.tint = this.lit = this.gilt = 0; this.calls = false; this.touch(); this.owner.release(this); }
+  free(): void { this.grow = 0; this.text = ''; this.slot = -1; this.follow = null; this.shiver = this.swing = this.tint = this.lit = this.gilt = this.squash = 0; this.calls = false; this.touch(); this.owner.release(this); }
 }
 
 export class Sheets {
@@ -294,7 +302,7 @@ export class Sheets {
   write(s: Sheet, slot: number): void {
     const i = s.index; s.midFor = -1;
     qa.setFromAxisAngle(Y, s.yaw); qb.setFromAxisAngle(X, -s.lean); qc.setFromAxisAngle(Z, s.roll);
-    m4.compose(s.pos, qa.multiply(qb).multiply(qc), sv.setScalar(Math.max(1e-4, s.grow)));
+    m4.compose(s.pos, qa.multiply(qb).multiply(qc), sv.set(Math.max(1e-4, s.grow * (1 + 0.55 * s.squash)), Math.max(1e-4, s.grow * (1 - s.squash)), Math.max(1e-4, s.grow)));
     m4.toArray(this.mesh.instanceMatrix.array, i * 16); this.mesh.instanceMatrix.needsUpdate = true;
     this.mesh.instanceMatrix.array[i * 16 + 3] = s.room;
     if (s.walk >= 0) { this.mesh.instanceMatrix.array[i * 16 + 12] = 9e5 + s.walk; this.step(s); }
