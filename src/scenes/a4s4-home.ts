@@ -94,7 +94,7 @@ class Home {
   /** The title picture: everything has long been in its place. */
   settle(): void {
     if (this.started) return; this.started = true; const { ctx, p } = this; ctx.player.visible = false; if (this.now === 'window') return;
-    this.now = 'quiet'; p.fox.visible = false; p.sleeper.visible = true; ctx.cam.cut('main'); audio.hush(1, 0.2); audio.scene(p.mail && post.waits ? null : 'home'); audio.loop('clock', 0.55); audio.loop('snow', 0.7); /* somebody sits there: only the clock, and the snow */
+    this.now = 'quiet'; p.fox.visible = false; p.sleeper.visible = true; ctx.cam.cut('main'); audio.hush(1, 0.2); audio.scene(p.mail && post.waits ? null : 'home'); if (p.mail && post.waits) audio.soon('home', false); /* no music, but what the small fox needs is made now */ audio.loop('clock', 0.55); audio.loop('snow', 0.7); /* somebody sits there: only the clock, and the snow */
     if (!p.mail || !post.waits) this.evening();
   }
   /** With more lights than last time he comes down again. Never while a letter waits: one visitor at a time. */

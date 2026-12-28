@@ -113,7 +113,7 @@ class Engine {
     if (a.t === 'chunk') return this.chunk(a.id, a.buf); if (a.t === 'room') { this.asked.delete(`room/${a.space}`); this.irs.set(a.space, this.buffer(a.ch)); if (this.ctx) this.enter(this.space()); return; }
     if (a.t === 'loop') { this.loopBuf.set(a.name, a.ch.map((c) => this.buffer([c]))); if (a.name !== 'brush') this.loop(a.name as Loop, this.loopWant.get(a.name as Loop) ?? 0); return; }
     const key = a.key, b = this.buffer(a.ch); if (a.t === 'piece') { const was = this.pieces.get(key); this.pieces.set(key, b); this.heap += b.length * b.numberOfChannels * 4 - (was ? was.length * was.numberOfChannels * 4 : 0); this.trim(key); } else { const s = this.shelfOf(a.key); s.a[a.take] = b; s.bytes += b.length * b.numberOfChannels * 4; this.bytes += b.length * b.numberOfChannels * 4; this.tidy(); }
-    const l = this.late.get(key); if (l) { this.late.delete(key); l(); }
+    for (const w of a.t === 'sound' ? [key, `${key}#${a.take}`] : [key]) { const l = this.late.get(w); if (l) { this.late.delete(w); l(); } }
   }
   /**
    * Too much in memory, the one that was not used for longest goes first: what has been played and will hardly come again (the cue of one moment, the phrase of a word that is back, a tune, a word of the
@@ -264,7 +264,7 @@ class Engine {
     // two signs have just joined: first the wood closes and the bowl agrees, then comes the reward
     const wait = Math.max(o.delay ?? 0, r < 3 && now - this.joined < 1.05 ? this.joined + 1.05 - now : 0); this.great = { rank: r, until: now + wait + fresh(name) };
     const alone = (!this.want.scene || (this.want.scene === 'robot' && !this.want.layers) || this.calm[0] <= 0.25) && ['found', 'word', 'secret', 'fox'].includes(name); // a small reward in a place without music, or while the wind holds its breath, is not a fanfare
-    this.perform(o.by ? `cue/${name}/${o.by}/0` : this.keyOf(name, this.want.scene ?? 'title', step), { gain: alone ? 0.6 : 1, delay: wait, room: 0.34, patience: 2.5, music: true, solo: name !== 'found' && name !== 'fox', then: (b, at) => { const [lv, sec] = DUCK[name], p = this.duck.gain; p.cancelScheduledValues(at); p.setTargetAtTime(lv, at, 0.06); p.setTargetAtTime(1, at + Math.min(sec, Math.max(0.6, b.duration - 1.6)), 0.6); } });
+    this.perform(o.by ? `cue/${name}/${o.by}/0` : this.keyOf(name, this.want.scene ?? 'title', step), { gain: alone ? 0.6 : 1, delay: wait, room: 0.34, patience: 2.5 + wait, music: true, solo: name !== 'found' && name !== 'fox', then: (b, at) => { const [lv, sec] = DUCK[name], p = this.duck.gain; p.cancelScheduledValues(at); p.setTargetAtTime(lv, at, 0.06); p.setTargetAtTime(1, at + Math.min(sec, Math.max(0.6, b.duration - 1.6)), 0.6); } });
   }
   beat(kana: string, gain = 1, pan = 0, delay = 0): void { if (kana) this.perform(`beat/${flat(kana)}/${this.here()}`, { gain, pan, delay, room: 0.3, patience: 0.25 + delay, music: false }); }
   tune(text: string, how: 'box' | 'all' = 'box'): void { this.perform(`tune/${text}/${this.here()}/${how}`, { room: 0.36, patience: 3, music: true, solo: true, then: (b, at) => { const p = this.duck.gain; p.cancelScheduledValues(at); p.setTargetAtTime(how === 'all' ? 0 : 0.2, at, 0.1); p.setTargetAtTime(1, at + b.duration - 1.5, 0.8); } }); }
@@ -307,7 +307,7 @@ class Engine {
       const air = far ? c.createBiquadFilter() : null, dry = far ? c.createGain() : null; if (air && dry) { air.type = 'lowpass'; air.Q.value = 0.3; air.frequency.value = 1500 + 13500 * (1 - far) ** 1.8; dry.gain.value = 1 - 0.65 * far; r.gain.value = m.send + 0.8 * far; src.connect(air).connect(g); p.connect(dry).connect(this.fx); } else { src.connect(g); p.connect(this.fx); }
       g.connect(p); p.connect(r).connect(this.fxRoom); src.onended = () => { g.disconnect(); p.disconnect(); r.disconnect(); air?.disconnect(); dry?.disconnect(); }; src.start(t);
     };
-    const ready = o.take !== undefined ? !!s.a[o.take] : s.a.some(Boolean); if (ready) go(); else { this.late.set(k, go); if (o.take !== undefined && !s.asked.has(o.take)) { s.asked.add(o.take); this.post!({ t: 'sound', key: k, take: o.take }, true); } } this.fetch(k, !ready);
+    const ready = o.take !== undefined ? !!s.a[o.take] : s.a.some(Boolean); if (ready) go(); else { this.late.set(o.take === undefined ? k : `${k}#${o.take}`, go); /* every take waits for itself: the four creases of the small fox are asked for in one breath */ if (o.take !== undefined && !s.asked.has(o.take)) { s.asked.add(o.take); this.post!({ t: 'sound', key: k, take: o.take }, true); } } this.fetch(k, !ready);
   }
   /** A finger on a thing. It answers at once, in what it is made of, and with the next note of the tune of the place: who touches one thing after another plays it. */
   touch(of: Touch = 'paper', pan = 0, gain = 1): void {

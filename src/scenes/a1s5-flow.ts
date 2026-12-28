@@ -629,7 +629,7 @@ export class Flow {
   /** Peace and quiet. Six seconds in which nothing happens, on purpose. */
   private async quiet(live: boolean): Promise<void> {
     const { gate } = this.p, c = this.ctx, my = live ? this.run : ++this.run; this.say('閑', '木', !live); this.melt(live); gate.feel('hush', { ring: 0 }); if (!live) { gate.settle(); return; }
-    audio.hush(0, 1.2); await c.wait(1.2); audio.sfx('cricket'); void (async () => { await c.wait(5.2); audio.hush(1, 2); if (my === this.run) gate.feel('sleepy', { ring: 0 }); })();
+    audio.hush(0, 1.2); await c.wait(1.2); audio.sfx('cricket', { delay: 0.7 }); /* the fox hops first, then nothing, then the cricket */ void (async () => { await c.wait(5.9); audio.hush(1, 2); if (my === this.run) gate.feel('sleepy', { ring: 0 }); })();
   }
   private async stuck(live: boolean): Promise<void> {
     const { gate, hands, dust } = this.p, c = this.ctx; this.say('閊', '山', !live); this.melt(live); gate.feel('wide', { ring: 0, brow: -0.4 }); if (!live) { gate.feel('cross', { ring: 0 }); gate.settle(); return; }
