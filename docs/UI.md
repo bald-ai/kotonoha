@@ -23,12 +23,30 @@ The interface is cut from the same paper as the world. Three voices, and no four
 - **It learns with her** (`learn.ts`): once she knows 休 the rest mark carries it, 閉 closes the notebook, 上 下 turn its pages, 小 中 大 are the sizes of the text, 見 読 書 開 聞 stand beside what a click will do.
 - Everything scales like a print: `1rem` = 16 px at 1280 x 720, 24 px at 1080p, 48 px at 4K. Text is never under 16 px, targets never under 44 px. "Bigger text" multiplies `--t1 --t2 --t3`.
 
+## 1b. WHAT TO DO: the ribbon (`src/ui/todo.ts`, `25-todo.css`)
+
+The first real player: “I legit dont get this game, what do I do?” So one plain line always says it: a printed ribbon that comes out of the left edge at the top. **That corner belongs to it, on every
+picture and in every close view, and nothing else ever looks like it.** It is gone in films, on pages and on the cover, and comes back by itself.
+
+| Line | What it says | Who says it |
+|---|---|---|
+| **what** | the goal of the open puzzle, a vermilion box in front of it: a verb and a thing, at most 44 letters. Several things of one kind: small leaves behind it that fill | rows in `src/game/goals.ts`, or `g.goal('goal.1-2.c', { of: 4, done: () => n })`; a set with two tags or more, or a puzzle with `count()`, fills its leaves by itself |
+| **how** | a narrower ribbon under it with a small drawing. It stays until it has been done, and never comes again in the same climb | `g.nudge(id, { draw, until, after, at, shown })`, a new rule of the game: `g.show(…)` |
+
+- Done: the box is ticked with one stroke of the brush, 0.7 s later the ribbon goes back into the edge and comes out with the next line, which writes itself. A line that has stood there before comes back
+  without a tick. What happens behind a film is told when the picture is hers again. `g.rule(id, 7)` puts a rule of the game there for seven seconds, with a gold leaf and no box.
+- Narrator and ribbon never say something new in the same moment: the narrator waits (`Todo.busy`), and a new line waits until his has been out for two seconds.
+- A click on it looks at the thing it is about (`Stage.seek`: `at` of the instruction, `at` of the goal, or what the fox would look at). A click on the small drawing of a rule opens HOW TO PLAY.
+- In a close view the way out, the bag and the notebook stand beside the rest mark. Settings: “What to do: always / on the pause page”.
+- Pictures without a browser: `node tools/photo.mjs a1s2 --until 2 --cam as-is --papers`. In the lab: `uishot.mjs todo --hash "line=…&of=4&done=1&how=…&next=…"`.
+
 ## 2. For scene builders
 
 ```ts
 game.ui.narrate(str('i1.3'))                    // one line at the lower edge; a new one replaces the old one
 game.ui.say(at, { who: 'river', text: 'てがみが いる！', romaji: 'tegami ga iru!', onBeat: (n) => ring(n) })   // await said.done
-game.ui.nudge({ text: str('nud.walk'), draw: 'walk' })        // walk keys click drag hold book hint; null takes it away
+game.ui.goal('Put the leaf on the mountain.', { of: 3, done: 1 })     // the ribbon, first line. Scenes: g.goal, goals.ts
+game.ui.nudge({ text, draw: 'drag' })                         // its second line: walk keys click drag hold book hint; null takes it away. Scenes: g.nudge, g.show
 game.ui.hover({ at, label: 'An old bell', action: 'Ring', signs: [game.lookup('山')] })
 game.ui.label({ at, kanji: '山', kana: 'やま', meaning: 'mountain' })
 await game.ui.chooseLeaf({ leaves, at, current, purpose: 'hang' })        // { leaf } | { takeBack } | null

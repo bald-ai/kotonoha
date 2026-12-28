@@ -1,12 +1,12 @@
 /**
- * What she wants, one line at a time: the pause page shows it, and whoever is lost opens that page.
+ * What she is to do, one line at a time: the ribbon at the upper left says it all the time (src/ui/todo.ts), and the pause page, too.
  * The words are in docs/STORY.md ("What she wants"), the whole table with "from when to when" in docs/GOALS.md.
  *
  * One list per place, in the order of the story: [line, puzzles, flag].
  *   puzzles   the line stands while one of these is the open puzzle, the first one, the same that the fox helps with (Stage.current)
  *   flag      from this fact on (g.mark) it is next. Read while nothing is open: in the middle of a long scene, right after a reload, at the end of a place.
  *             The same puzzle in two rows: the last row whose flag is set
- * The first line is there from the first moment. While nothing is open it never goes back to an earlier line. Where she may choose the order, the rows have no flag.
+ * The first line is there from the first moment (null: there is nothing to do yet, no ribbon). While nothing is open it never goes back to an earlier line. Where she may choose the order, the rows have no flag.
  * The stage looks five times in two seconds, so nobody has to remember to set, change or clear anything, and a saved game finds its line by itself.
  *
  * Not in this list: places that work it out themselves and call g.goal('goal.…') whenever something changes (I-2 to I-5, IV-2),
@@ -14,7 +14,7 @@
  */
 import type { StrId } from './strings';
 
-export type Goal = readonly [line: StrId, puzzles?: readonly string[] | null, flag?: string];
+export type Goal = readonly [line: StrId | null, puzzles?: readonly string[] | null, flag?: string];
 export const GOALS: Readonly<Record<string, readonly Goal[]>> = {
   prologue: [
     ['goal.p.a'],
