@@ -14,7 +14,7 @@ export const SHOTS = {
   /** Play: three people, a cold hearth, a spring, and the edge of the world. */
   main: { look: [1.1, 1.0, 0], yaw: 0, pitch: 13, fov: 28, frame: [14.6, 8.2], follow: 0.5, limit: [-4.0, -1.5, 5.2, 2.0], dead: [0.3, 0.3], tall: { look: [0.6, 2.2, 0], frame: [10.2, 14.7], follow: 0.8 } },
   /** Behind the title: the camp a little higher, or whoever stands in front of the fire stands under 'Go on'. */
-  title: { look: [0.9, 0.0, 0], yaw: 0, pitch: 13, fov: 28, frame: [15.4, 8.66], near: false, follow: 0.5, limit: [-4.0, -1.5, 5.2, 2.0], dead: [0.3, 0.3], tall: { look: [0.6, 0.9, 0], frame: [10.2, 14.7], follow: 0.8 } },
+  title: { look: [0.9, 0.0, 0], yaw: 0, pitch: 13, fov: 28, frame: [15.4, 8.66], near: false, follow: 0.5, limit: [-4.0, -1.5, 5.2, 2.0], dead: [0.3, 0.3], tall: { look: [0.6, 2.2, 0], frame: [10.2, 14.7], follow: 0.8 } },
   /** Arrival: very small, in front of the sun. */
   vista: { look: [0.35, 1.75, 0], yaw: -20, pitch: 2.6, fov: 28, frame: [19.5, 10.97], parallax: 0.6, tall: { look: [0.6, 4.0, 0], frame: [11.5, 16.6] } },
   /** Round the hearth: everything she needs for a word is in this picture. */
