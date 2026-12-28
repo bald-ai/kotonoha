@@ -377,7 +377,7 @@ export class Flow {
   private async haystack(): Promise<void> {
     const { ctx, g, h, nagi, her } = this, b = STONES.kawa.board, gone = (): boolean => this.state !== 1 || ctx.gone; this.busy = true; this.passed = 1;
     if (!g.is('woke')) {
-      this.frame('pier', 1.5); await ctx.wait(0.5); audio.sfx('leaves', { pan: 0.4 }); this.boat.bump(0.05, 0.05); void nagi.play('emerge'); await ctx.wait(0.6); void her.play('surprise'); await ctx.wait(1.4); if (gone()) return;
+      this.frame('pier', 1.5); await ctx.wait(0.3); audio.sfx('leaves', { pan: 0.4 }); this.boat.bump(0.05, 0.05); void nagi.play('emerge'); await ctx.wait(0.6); void her.play('surprise'); await ctx.wait(1.1); if (gone()) return;
       nagi.settle('ride'); nagi.staff = 'hands'; nagi.lookAt(her); void her.turnTo(nagi.pos.x > her.pos.x ? P2 : -P2); g.mark('woke'); her.nose = 1; void this.say.say('n.first', { now: true }); /* the most important sentence of this act (IV-3 turns it round): it runs on while she already points at the river */ void nagi.play('toFox'); await ctx.wait(1.1); g.keep('nagi'); if (gone()) return; void nagi.play('toHer'); await ctx.wait(1.1); if (gone()) return;
     } else { this.frame('pier', 1.4); await ctx.wait(0.8); }
     nagi.lookAt(null); this.aim.set(-3.4, 0.05, 6.9); nagi.settle('pole'); await ctx.wait(0.5); if (gone()) return; void nagi.play('tap'); audio.sfx('knock', { gain: 0.8 });
@@ -419,7 +419,7 @@ export class Flow {
         audio.sfx('rise'); void ctx.wait(0.4).then(() => { this.drops.splash(AT.davit[0], 0.1, AT.davit[2], 14, 0.6); audio.sfx('splash', { gain: 0.5 }); }); await ctx.tween(1.1, (k) => crank.set(k), ease.back ?? ease.soft); audio.sfx('bolt', { gain: 0.5 }); 
         g.confirm('上', 'crank', { at: [crank.hub[0], crank.hub[1] + 0.5, crank.hub[2]] });
         if (first) { // the ferry shoots off like a cork, and comes back for the others
-          crank.rope.visible = false; nagi.lookAt(crab); void nagi.play('surprise'); void this.say.say('n.crab', { now: true }); await ctx.wait(0.55); audio.sfx('whoosh', { gain: 0.6 }); this.frame('board', 1.8);
+          crank.rope.visible = false; nagi.lookAt(crab); void nagi.play('surprise'); void this.say.say('n.crab', { now: true }); await ctx.wait(0.4); audio.sfx('whoosh', { gain: 0.6 }); this.frame('board', 1.8);
           boat.bump(-0.08, -0.05); void nagi.play('sitHard'); void ctx.wait(0.26).then(() => audio.sfx('thud')); const x0 = boat.pos.x; await ctx.tween(0.7, (k) => { boat.pos.x = x0 + (AT.boat[0] + 2.3 - x0) * k; }, ease.out ?? ease.soft); this.water.ring(boat.pos.x + 3.4, boat.pos.z, 1); await ctx.wait(0.1); void ctx.tween(1.0, (k) => { boat.pos.x = AT.boat[0] + 2.3 * (1 - k); }); await ctx.wait(0.55); /* they jump while it is still coming back */ nagi.lookAt(null); nagi.settle('ride'); this.holding = false; await this.run(4);
         }
       } else {
@@ -514,10 +514,10 @@ export class Flow {
       if (n === 1) { await ctx.wait(0.6); audio.cue('colour'); void ctx.name('わに', [LAND.wani.board[0] + 1, 0.4, LAND.wani.board[2]], { seconds: 2.4, reach: 13 }); g.confirm('わに', 'four logs', { at: [-3.9, 2.3, -4.2] /* over the open water: above its board it would lie outside this picture, and nobody would read it */ }); }
       if (n === 3) { void nagi.play('surprise'); ctx.after(0.5, () => { g.keep('bows'); }); }
       if (n === 4) { await ctx.wait(0.35); crocs.up = -3.6; crocs.awake = 0; audio.sfx('sink'); for (let i = 0; i < 6; i++) ctx.after(0.3 + i * 0.28, () => { const l = crocs.logs[i % 4]; this.water.ring(l.x + 0.4 * Math.sin(i), l.z + 0.9, 0.7); audio.sfx('bubble', { pitch: 3 + i, gain: 0.5 }); }); void nagi.play('laugh'); await ctx.wait(2.6); crocs.up = 1; crocs.awake = 1; crocs.bow = 0; audio.sfx('rise', { gain: 0.6 }); this.drops.splash(crocs.logs[1].x, 0.1, crocs.logs[1].z, 18, 0.8); void her.play('delight'); await ctx.wait(0.8); break; }
-      await ctx.wait(0.7); crocs.bow = 0; crocs.up = 2.3 + 0.25 * n; /* taller than before: is that all? */ this.bowing = true; let left = 1.7; await ctx.until(() => this.again || (left -= this.dt) <= 0); this.bowing = false; if (!this.again) break;
+      await ctx.wait(0.7); crocs.bow = 0; crocs.up = 2.3 + 0.25 * n; /* taller than before: is that all? */ this.bowing = true; let left = 2.2; await ctx.until(() => this.again || (left -= this.dt) <= 0); this.bowing = false; if (!this.again) break;
     }
     crocs.up = 1; her.scarf.mood = 'free'; void this.shift('her'); h.bright = 0.01; h.rest('wani');
-    LOGS.aside.forEach(([x, z, yaw], i) => Object.assign(crocs.to[i], { x, z, yaw })); audio.sfx('pool', { gain: 0.5 }); g.mark('wani'); await ctx.wait(0.5); await this.run(7);
+    LOGS.aside.forEach(([x, z, yaw], i) => Object.assign(crocs.to[i], { x, z, yaw })); audio.sfx('pool', { gain: 0.5 }); g.mark('wani'); await ctx.wait(0.25); await this.run(7);
   }
 
   // ═══════════════════════════════════════════════════════════════ 7: the last white thing
@@ -526,7 +526,7 @@ export class Flow {
     const { ctx, boat, nagi, h } = this, end = WAY.kame[5], gone = (): boolean => this.state !== 7 || ctx.gone; this.busy = true; this.passed = 7;
     if (Math.hypot(boat.pos.x - end[0], boat.pos.z - end[1]) > 1) { this.trip = true; nagi.settle('row'); nagi.hush = 1; nagi.tempo = 2.1; this.frame('kame', 3.2); await this.sail(WAY.kame.slice(0, 3), 5.0, 3); nagi.hush = 0; await this.sail(WAY.kame.slice(3), 6.2, 1.5); this.trip = false; }
     if (gone()) return; if (this.kame.right('kame')) { this.busy = false; void h.wake('kame', 0); void h.wake('me', 0.4); await this.hops(); return; }
-    nagi.settle('pole'); this.aim.set(0.9, 0.75, -0.9); await ctx.wait(0.35); if (gone()) return; void nagi.play('tap'); audio.sfx('knock', { gain: 0.7 }); this.mouth.set(0.9, 1.4, -0.7); void this.say.say('n.kame', { now: true }); h.speak(h.words.get('kame')!); void h.wake('kame', 0); void h.wake('me', 0.6); await this.fly(this.mouth, [2.6, 4.0, 0.2], false, 1.0); if (gone()) return;
+    nagi.settle('pole'); this.aim.set(0.9, 0.75, -0.9); await ctx.wait(0.2); if (gone()) return; void nagi.play('tap'); audio.sfx('knock', { gain: 0.7 }); this.mouth.set(0.9, 1.4, -0.7); void this.say.say('n.kame', { now: true }); h.speak(h.words.get('kame')!); void h.wake('kame', 0); void h.wake('me', 0.6); await this.fly(this.mouth, [2.6, 4.0, 0.2], false, 0.8); if (gone()) return;
     if (nagi.base === 'pole') nagi.settle('ride'); this.busy = false; h.refresh(); void this.repeat(7, 8, () => { if (this.kame.right('kame')) return; const w = h.words.get('kame')!; h.speak(w); w.def.say?.(); });
   }
   /** かめ hangs, so she knows め. The same sound is always the same sign: its light hops over to the tiny board by itself, and there it hangs before an eye. */
