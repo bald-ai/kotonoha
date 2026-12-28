@@ -68,6 +68,8 @@ export interface RingDef {
   own?: readonly string[];
   /** Leaves stay in the ring (the gate). Default false: they are used up and the ring is free again. */
   keep?: boolean;
+  /** It can only mean one leaf now: its sign. A click with nothing in her hand sends that one there. */
+  sure?: () => string | null;
   /** What solves it, for the fox: the signs to put in, in order. */
   wants?: readonly string[] | (() => readonly string[] | null);
   /** What it is called in hint lines: 'empty ring'. */
@@ -130,6 +132,7 @@ class Slot implements Target {
   touch(): void { const g = this.current(); if (g && this.ring.def.tap?.(g, this.ring)) { audio.sfx('click'); return; } void this.ring.stage.choose(this); }
   show(glyph: string | null): void { const p = this.sheet; this.shown = false; p.gilt = p.tint = 0; p.set({ glyph: glyph ?? '', shape: glyph ? LEAF : EMPTY }); if (glyph) p.grow = 1; else if (!this.ring.waits) p.grow = 0; p.touch(); }
   flutter(): void { void this.sheet.push(0.5, 1.2); }
+  sure(): string | null { return this.ring.def.own?.[this.n] ?? this.ring.def.sure?.() ?? null; }
   beckon(on: boolean): void { this.sheet.beckon((on || this.ring.half) && !this.current()); }
   preview(glyph: string): void { if (this.current()) return; this.sheet.set({ glyph, shape: glyph ? LEAF : EMPTY }); this.shown = glyph !== ''; if (glyph) { this.sheet.grow = 1; this.sheet.touch(); } }
   /** A leaf lies here as a preview. */

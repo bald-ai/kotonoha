@@ -95,6 +95,8 @@ export interface Target {
   beckon?(on: boolean): void;
   /** The leaf over it snaps in, as if it hung there already ('' = it is gone again). */
   preview?(sign: string): void;
+  /** This place can only mean one leaf (the sun's place in the sky): its sign. A click with nothing in her hand sends that one there. */
+  sure?(): string | null;
   /** The thing that has lost its word. She asks an empty place with nothing in her hand: then the picture goes there first. Default: the place itself. */
   thing?(): Where | undefined;
 }
@@ -476,7 +478,7 @@ export class Stage {
     game.ui.dismiss();
     if (!current && !this.looking) { const view = this.looks.find((l) => l.tag === t && l.ready); if (view) { await view.enter(); if (this.looking !== view || !t.active()) return; } else this.regard(t); }
     // Only one leaf lies in her hand that this could be: then she means that one. One click, one deed. (Petra, 28 December: "I clicked it and it does NOT go in. She only walks.")
-    if (!current && t.beckon) { const l = this.lying().filter((x) => !x.rest); if (l.length === 1 && leaves.some((x) => x.id === l[0].id)) leaves = l; }
+    if (!current && t.beckon) { const l = this.lying().filter((x) => !x.rest), sure = t.sure?.(), one = sure ? leaves.filter((x) => x.glyph === sure) : l.length === 1 ? leaves.filter((x) => x.id === l[0].id) : []; if (one.length) leaves = one.slice(0, 1); }
     this.approach(t);
     if (!leaves.length && !current) { t.flutter?.(); audio.sfx('leaf'); return; }
     this.asking++; this.asked = t; this.ladder.busy();
