@@ -41,6 +41,8 @@ export function pokes(p: Parts, play: Play): void {
   poke('horse', [-38.95, 0.6, -0.9], 0.45, out, () => 'd3c.p.horse', () => { audio.sfx('knock', { pitch: 4, gain: 0.6 }); fx?.dust([-38.95, 0.75, -0.7], 'snow', { size: 0.16 }); }, { touch: 'wood' });
   poke('locked', { pos: beru.pos }, 0.6, () => out() && !is('in') && is('stamps'), () => 'd3c.p.locked', () => { void beru.play('scratch'); }, { lift: 0.9 });
 
+  poke('after', { pos: beru.pos }, 0.6, () => out() && is('in') && !is('page'), () => 'd3c.p.after', () => { void beru.play('bow'); }, { lift: 0.9 });
+
   // ── the stove, the pipe, the shutter
   poke('stove', [P.stove[0], 1.75, P.stove[2] + 1.0], 0.85, inside, () => (is('handle') ? 'd3c.p.warm' : 'd3c.p.cold'), () => { if (is('handle')) { play.blink(); audio.sfx('fire', { gain: 0.6 }); fx?.smoke([P.stove[0], 2.9, P.stove[2]], { size: 0.4, n: 3 }); } else { audio.sfx('clank', { gain: 0.6, pitch: -4 }); } }, { touch: 'metal' });
   poke('mouth', [P.mouth[0], P.mouth[1] + 0.15, P.mouth[2] + 0.2], 0.5, () => inside() && !is('handle'), () => 'd3c.p.mouth', () => { void play.rattle(); }, { touch: 'metal' });

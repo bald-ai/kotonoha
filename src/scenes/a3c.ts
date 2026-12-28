@@ -27,13 +27,13 @@ export default defineScene({
     const g = stage(ctx, { card: 'later', sheets: 12, signs: 24, warm: '枚本羽杯匹人一二傘台冊足頭', ground: (x) => (x < -20 ? 'snow' : 'wood') }); await ctx.breathe();
     const sky = new Sky(ctx); sky.build(C.valley); await ctx.breathe(); const L = new Lights(ctx), H = await hall(ctx, L); await ctx.breathe(); const out = await outside(ctx, L); await ctx.breathe(); sky.roof = await roof(ctx, L); const sm = small(ctx); await ctx.breathe(); L.build(); await ctx.breathe();
     const cats = new LostCats(ctx, C.cat); await ctx.breathe(); const beru = ctx.actor(new CountedBeru({ word: C.beru }), [0, 0, 0]), rabbit = ctx.actor(new Rabbit({ word: C.rabbit }), [0, 0, 0]); beru.nav = null; rabbit.nav = null; rabbit.prints = false; await ctx.breathe();
-    const goods = new Goods(ctx, SHELVED.map((s) => s.id), (i) => C.thing0 + i); await ctx.breathe(); const umb = new Umbrellas(ctx); await ctx.breathe(); const T = new Tags(ctx, g, 40), p: Parts = { ctx, g, L, T, cats, beru, rabbit, goods, umb, hall: H, out, sky, sm }, play = new Play(p); play.build(); play.mine = new Mine(p, play); pokes(p, play); await ctx.breathe(); const chute = new Chute(p, play, sky); await chute.build(); play.onEnd = (live) => chute.begin(live); await ctx.breathe();
+    const goods = new Goods(ctx, SHELVED.map((s) => s.id), (i) => C.thing0 + i); await ctx.breathe(); const porch = new Goods(ctx, ['brolly', 'mat'], () => C.out, 332, { wide: 1.15, tall: 0.75 }); await ctx.breathe(); const umb = new Umbrellas(ctx); await ctx.breathe(); const T = new Tags(ctx, g, 40), p: Parts = { ctx, g, L, T, cats, beru, rabbit, goods, porch, umb, hall: H, out, sky, sm }, play = new Play(p); play.build(); play.mine = new Mine(p, play); pokes(p, play); await ctx.breathe(); const chute = new Chute(p, play, sky); await chute.build(); play.onEnd = (live) => chute.begin(live); await ctx.breathe();
     here.set(ctx, { p, play, chute }); ctx.app.report('office', () => (ctx.gone ? null : play.report())); ctx.app.report('chute', () => (ctx.gone ? null : chute.report())); Object.defineProperty(ctx, 'office', { value: { ...p, play, chute }, configurable: true }); // for tests and pictures
   },
   async start(ctx) {
     const { p, play } = here.get(ctx)!, { g } = p; game.means = MEANS; play.restore(); play.mine.restore(); play.stranded(); ctx.cam.cut(play.first()); await ctx.opened; if (!g.is('card')) await arrive(ctx, p, play); else if (!g.is('stamps')) await play.stamps();
   },
-  update(dt, ctx) { const h = here.get(ctx); if (!h) return; h.play.update(dt); h.play.mine.update(dt); h.p.goods.update(dt); h.chute.update(dt); },
+  update(dt, ctx) { const h = here.get(ctx); if (!h) return; h.play.update(dt); h.play.mine.update(dt); h.p.goods.update(dt); if ((h.p.porch.mesh.visible = !h.play.inside)) h.p.porch.update(dt); h.chute.update(dt); },
 });
 
 /** Beru is locked out of his own office, on the first free evening of his life. He has five things in his pocket that he cannot read. */
