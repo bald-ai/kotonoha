@@ -232,7 +232,7 @@ class Prologue {
     this.since = this.touched = ctx.time; this.turns = 0; this.folded = false; this.want = 'page'; this.aim();
     this.enough = false;
     // One click: upside down. One more: she puts it away. (Every click does something at once. Whoever only looks is not kept here, either.)
-    await ctx.until(() => { const t = ctx.time - this.since; return this.up === 0 && (this.enough || (t > 9 && this.turns > 0 && ctx.time - this.touched > 4) || t > 15); });
+    await ctx.until(() => { const t = ctx.time - this.since; return this.up === 0 && (this.enough || (this.turns > 0 && ctx.time - this.touched > 2.9) || t > 15); });
     this.want = ''; this.now = 'back';
     const lock2 = ctx.app.input.lock('page');
     audio.sfx('page', { pitch: -2 });

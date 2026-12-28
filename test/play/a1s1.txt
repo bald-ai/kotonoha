@@ -20,8 +20,8 @@ expect set:river
 expect set:tree
 expect set:me
 use exit                      # one click on the gate: the heron, three pebbles and the big word happen beside her while she walks
-expect heron
-expect big
+expect a1s1.heron
+expect a1s1.big
 expect known:人
 expect known:大
 expect left
