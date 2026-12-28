@@ -151,7 +151,7 @@ export interface HeardSetDef {
   wrong?: (miss: number, drop: string | null) => void | Promise<void>;
 }
 
-interface Slot { sign: string; a: Light; b: Light; hx: number; hy: number; hz: number }
+interface Slot { sign: string; a: Light; b: Light; hx: number; hy: number; hz: number; /** The middle of the empty light that hangs from it. */ readonly ring: Vector3 }
 export class Board {
   readonly slots: Slot[] = []; first = 0; word: Word | null = null;
   /** Its word is found: the lights burn low, and it steps back behind those that still wait. */ low = false;
@@ -258,10 +258,13 @@ export class Heard {
   board(d: BoardDef): Board {
     const b = new Board(d), cs = [...d.text], n = cs.length; this.boards.set(d.id, b);
     b.first = this.signs.count;
-    for (let i = 0; i < n; i++) { this.signs.add(cs[i], { position: d.at, size: d.size, style: d.pale ? 'paint' : 'ink', ...(d.pale ? { color: [0.95, 0.92, 0.84] as [number, number, number] } : {}), hand: cs.indexOf(cs[i]) < i ? 1 : 0, wet: 0.2 }); b.slots.push({ sign: cs[i], a: this.light(), b: this.light(), hx: 0, hy: 0, hz: 0 }); }
+    for (let i = 0; i < n; i++) { this.signs.add(cs[i], { position: d.at, size: d.size, style: d.pale ? 'paint' : 'ink', ...(d.pale ? { color: [0.95, 0.92, 0.84] as [number, number, number] } : {}), hand: cs.indexOf(cs[i]) < i ? 1 : 0, wet: 0.2 }); b.slots.push({ sign: cs[i], a: this.light(), b: this.light(), hx: 0, hy: 0, hz: 0, ring: new Vector3() }); }
     this.place(b, d.at, d.yaw ?? 0);
     this.g.sign({ id: `board.${d.id}`, text: d.text, at: d.at, size: d.size, drawn: false, touch: false, notice: 90, when: () => b.shown > 0.5 });     // what stands on it counts as seen as soon as it is in the picture
     this.ctx.interact({ id: `board:${d.id}`, at: { pos: b.mid }, lift: 0, r: d.r ?? d.size * (0.62 + 0.45 * n), remote: true, priority: 0.1, sign: d.text, mum: true, when: () => this.live(b), not: () => this.mute(b), use: () => this.tapBoard(b) });
+    // Gold is where it goes, she has learned that in Act I. So every empty light is a place of its own for a click and for a string that is let go, larger than what glows; with a string in her hand nothing else wins there,
+    // not the ground, not she, not the fox. (The judge, 28 December: the glow hung below the board's click ball. A click on the gold sent her there with empty hands, and nobody said a word.)
+    const me = this; if (d.hang !== false) for (const [i, o] of b.slots.entries()) this.ctx.interact({ id: `board:${d.id}:${i}`, at: { pos: o.ring }, lift: 0, r: b.lightSize * 0.9, remote: true, pointer: true, quiet: true, touch: 'paper', get priority(): number { return me.held ? 0.9 : 0.32; }, when: () => this.waits(b) && this.live(b), not: () => (this.waits(b) ? this.mute(b) : false), use: () => this.tapBoard(b) });
     return b;
   }
   /** Boards on something that moves: call it when it has moved. `quat` turns the board as a whole. */
@@ -271,7 +274,7 @@ export class Heard {
     for (let i = 0; i < n; i++) {
       const o = b.slots[i], hx = (i - (n - 1) / 2) * s * 1.02;
       tmp.set(hx, 0, s * 0.05).applyQuaternion(q); P0[0] = at[0] + tmp.x; P0[1] = at[1] + tmp.y; P0[2] = at[2] + tmp.z; this.signs.place(b.first + i, P0, Q0, s * 0.94);
-      tmp.set(hx + s * 0.06, -s * 0.76, s * 0.10).applyQuaternion(q); const x = at[0] + tmp.x, y = at[1] + tmp.y, z = at[2] + tmp.z, dx = (x - o.hx) * 0.93, dy = (y - o.hy) * 0.93, dz = (z - o.hz) * 0.93; o.hx = x; o.hy = y; o.hz = z;
+      tmp.set(hx + s * 0.06, -s * 0.76, s * 0.10).applyQuaternion(q); const x = at[0] + tmp.x, y = at[1] + tmp.y, z = at[2] + tmp.z, dx = (x - o.hx) * 0.93, dy = (y - o.hy) * 0.93, dz = (z - o.hz) * 0.93; o.hx = x; o.hy = y; o.hz = z; o.ring.set(x, y - b.lightSize * 0.64, z + 0.02);
       o.a.ride(o, dx, dy, dz); o.b.ride(o, dx, dy, dz); if (b.word && i < b.word.lights.length) b.word.lights[i].ride(o, dx, dy, dz);
     }
     b.mid.set(at[0], at[1] - s * 0.35, at[2]);
