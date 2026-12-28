@@ -91,11 +91,14 @@ const EYE: V3 = [-0.3, 39, 0.5], STROKES = 0.35;
 export const over = (h: number): { at: V3; size: number } => { const s = (EYE[1] - h) / (EYE[1] - STROKES); return { at: [EYE[0] + (MIDDLE[0] - EYE[0]) * s, h, EYE[2] + (MIDDLE[1] - EYE[2]) * s], size: SIDE * s }; };
 
 const lens = { fov: 26, yaw: -4 } as const;
+const trio = { look: [-0.6, 3.1, -4.0], pitch: 16, frame: [31.0, 17.5], parallax: 0.7, tall: { look: [0.4, 5.2, -3.4], pitch: 20, frame: [28, 44] } } as const;
 export const SHOTS = {
   /** The whole valley. It opens here; the big moments are seen from here. */
   main: { ...lens, look: [-1.1, 3.6, -3.4], pitch: 15, frame: [36.6, 20.6], parallax: 0.7, tall: { look: [-0.4, 5.6, -3.4], pitch: 20.5, frame: [32.5, 50] } },
-  /** Man, woman and child with their empty places, and room to the edge. */
-  three: { ...lens, look: [-0.6, 3.1, -4.0], pitch: 16, frame: [31.0, 17.5], parallax: 0.7, tall: { look: [0.4, 5.2, -3.4], pitch: 20, frame: [28, 44] } },
+  /** Man, woman and child with their empty places, and room to the edge: as long as she carries a leaf for one of them it never goes closer by itself (it did, and the child with its place was outside). */
+  three: { ...lens, ...trio, near: false },
+  /** The same picture while she has none: it may go in with her when she walks to something. */
+  trio: { ...lens, ...trio },
   /** Where it begins: she at the left edge, and the man in the mud in the middle, large enough to see that he is stuck. */
   first: { ...lens, look: [-4.6, 1.9, -1.6], pitch: 16, frame: [20.6, 11.6], parallax: 0.7, tall: { look: [-5.4, 3.2, -1.6], frame: [16.5, 27] } },
   /** The last stone in the wall, the two beside it, and she below them on the bank. */

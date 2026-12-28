@@ -75,7 +75,7 @@ export class Cast {
   /** First she lifts her chin: there is something between her teeth. Then she shows how one is strong. */
   async meetMother(arm = false): Promise<void> { // (arm: she has touched the warm stone and wants to know)
     const { ctx, g, v } = this, m = v.mother; if (this.busy.mother) return;
-    const mine = this.take('mother'); m.lookAt(this.her); this.p.closer('mum', [this.her.pos.x, this.her.pos.z], 6);
+    const mine = this.take('mother'); m.lookAt(this.her); this.p.closer('mum', [this.her.pos.x, this.her.pos.z], this.p.owed() ? 2 : 6);
     const first = !is.lifted && !g.has('力') && (arm || g.has('子') || this.asked); if (first) this.p.fact('lifted'); // (kept at once: whoever closes the game while she lifts the wall finds the leaf lying there)
     try {
       if (!arm && !g.has('子') && !this.asked) { this.asked = true; audio.sfx('say', { who: 'stone', pitch: -3 }); await m.play('teeth'); return; }
@@ -83,7 +83,7 @@ export class Cast {
       const up = m.play('力'); audio.sfx('creak', { gain: 0.7, pitch: -8 }); await ctx.wait(0.95); audio.sfx('drum', { gain: 0.6 }); audio.sfx('gravel', { gain: 0.8 }); ctx.cam.shake(0.3, 0.6); v.plug.shake();
       const a = rim(HER.deg + 7, POND.r + 0.2), b = rim(HER.deg - 14, POND.r + 0.2); fx.dust([a[0], Y.ledge + 0.1, a[1]], 'ground', { n: 6 }); fx.dust([b[0], Y.ledge + 0.1, b[1]], 'ground', { n: 6 });
       void this.voice('mother').say('力'); if (first) await this.p.falls(); else if (this.lifts++ % 2) void v.child.play('好'); await up; await m.play('nod');
-    } finally { m.settle('dam'); this.done('mother', mine); }
+    } finally { if (first && !this.p.fallen) void this.p.falls(); /* (somebody came between: the leaf falls all the same) */ m.settle('dam'); this.done('mother', mine); }
   }
   /** He looks up, and there she is with her arms along the wall. */
   herArms(on: boolean): void { const m = this.v.mother; if (on) { this.take('mother'); m.settle('dam'); m.lookAt(null); this.v.father.lookAt(m); if (!is.ploughed && !this.still) void this.v.father.play('wavesUp'); } else { this.busy.mother = false; this.v.father.lookAt(null); } }

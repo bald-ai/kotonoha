@@ -43,9 +43,9 @@ export class Play {
   show = 0;
   private open = false; private wantShot = ''; private wide = 0; private wx = 0; private wz = 0;
   /** A closer picture of something she has clicked, until she walks on. */
-  private near: { shot: string; x: number; z: number; t: number } | null = null;
+  private near: { shot: string; x: number; z: number; t: number } | null = null; private nearFor = 0;
   /** For a while, or until she walks on. */
-  closer(shot: string, at: V2, seconds = 99): void { this.near = { shot, x: at[0], z: at[1], t: seconds }; }
+  closer(shot: string, at: V2, seconds = 99): void { this.near = { shot, x: at[0], z: at[1], t: seconds }; this.nearFor = 0; }
   private family!: TagSet; private readonly ringAt = new Vector3();
   private leafUp = false; private calm = 0; private sx = 0; private sz = 0;
   private get her(): Courier { return this.ctx.player as Courier; }
@@ -122,7 +122,8 @@ export class Play {
     if (this.near) return this.near.shot;
     // From his open hand to the last leaf of the family man, woman, child and plough are all in the picture, with their golden places: two testers held the child's leaf up at the wall, and nothing was there that wanted it.
     // (On an upright screen that is far away: there only while she really carries a leaf for one of them.)
-    if (!is.family && (this.owed() || (!ctxTall(this.ctx) && (is.fist || is.lifted || is.heavy || is.strong || is.ploughed)))) return 'three';
+    if (!is.family && this.owed()) return 'three';
+    if (!is.family && !ctxTall(this.ctx) && (is.fist || is.lifted || is.heavy || is.strong || is.ploughed)) return 'trio';
     if (is.family && !is.water) return p.y > 1.2 ? 'wall' : p.x > -0.8 && p.z < 1 ? 'stone' : 'main';
     if (this.wide > 0) return is.fist || is.heavy || is.strong || is.ploughed ? 'main' : 'first'; // (as long as he is the only one who matters he is large)
     if (p.y > 1.2) return p.z < -14.6 ? 'exit' : is.hugs && p.y > 3 ? 'leave' : 'wall';
@@ -137,7 +138,7 @@ export class Play {
     if (this.wide > 0) { this.wide -= dt; if (len2(p.x - this.wx, p.z - this.wz) > 2.4) this.wide = 0; }
     // she stands and thinks: after a while the picture takes a step back, and there is the whole valley with its kite
     if (this.show || g.looking || this.near || game.held() || ctx.app.input.locked || (g as unknown as { asking: number }).asking > 0 || her2(p, this.sx, this.sz)) { this.sx = p.x; this.sz = p.z; this.calm = 0; } else if ((this.calm += dt) > 8 && this.wide <= 0) this.look(600);
-    if (this.near && ((this.near.t -= dt) < 0 || len2(p.x - this.near.x, p.z - this.near.z) > 2.6)) this.near = null;
+    if (this.near && ((this.near.t -= dt) < 0 || ((this.nearFor += dt) > 2 && this.owed()) || len2(p.x - this.near.x, p.z - this.near.z) > 2.6)) this.near = null;
     if (!this.show && !g.looking && this.open) { const w = this.where(); if (w !== this.wantShot) { this.wantShot = w; void ctx.cam.play(w, this.near ? 1.1 : 1.8); } }
   }
   /** Until whatever is going on is over: two scenes never play into each other. */
@@ -256,6 +257,7 @@ export class Play {
   /** The first time she looks at it herself: it is hers, and not the field's. */
   private async notices(): Promise<void> { const { ctx, her } = this; this.wantShot = this.where(); audio.sfx('flutter'); her.lookAt({ pos: this.ringAt }); fx.sparkle([this.ringAt.x, this.ringAt.y, this.ringAt.z + 0.05], { size: 0.42, n: 9 }); await ctx.wait(0.5); if (!her.walking) void her.play('think'); await ctx.wait(1.5); her.lookAt(null); }
   /** From the wall: the leaf comes loose. */
+  get fallen(): boolean { return this.leafUp; }
   async falls(): Promise<void> { this.fact('lifted'); audio.sfx('peel'); this.leafUp = true; await this.v.drop(); audio.sfx('leaf'); this.goals(); }
 
   private async wear(): Promise<void> {
