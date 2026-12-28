@@ -176,7 +176,7 @@ class Engine {
     if (!name) return; if (!this.on) { this.next = name; return; } if (busy && this.deck && this.deck.scene !== name) this.deepen(this.deck, 4); /* the page is going to build: more music in the pipe */ this.room(this.space(name)); if (!this.warmed.has(name)) { this.warmed.add(name); this.post!({ t: 'warm', scene: name }); }
     const own = SOON[name] ?? []; if (own[0] === 'act') { const g = this.between(name); if (g && !this.warmed.has(g)) { this.warmed.add(g); this.post!({ t: 'warm', scene: g }); this.room(this.space(g)); } } // a new act begins with its title, and the title with this
     for (const k of (NEEDS[name] ?? '').split(' ')) { if (!SOUNDS[k]) continue; const s = this.shelfOf(k); s.used = this.ctx?.currentTime ?? 0; if (!s.a.some(Boolean) && !s.asked.size) { s.asked.add(0); this.post!({ t: 'sound', key: k, take: 0 }); } }
-    const band = bandOf(name); for (const k of ['yes/0', 'yes/1', 'yes/a', 'card', 'yes/2', 'yes/3', 'yes/4', 'yes/5', 'yes/b']) this.prepare(k.replace(/^\w+/, `$&/${band}`));
+    const band = bandOf(name); for (const k of ['yes/0', 'yes/0w', 'yes/1', 'yes/1w', 'yes/a', 'card', 'yes/2', 'yes/2w', 'yes/3', 'yes/3w', 'yes/4', 'yes/4w', 'yes/5', 'yes/b']) this.prepare(k.replace(/^\w+/, `$&/${band}`));
     if (name !== 'tree') { for (const q of BASIC) this.order(q, name, q === 'found' ? this.finds % 4 : 0); if (name === this.want.scene) this.words(); else this.order('word', name); } if (own.length) this.plan = own; for (const q of own.filter((x) => x !== 'act' || name === 'tree').slice(0, 2)) this.order(q, name);
     for (const k of KANA[name] ?? '') this.prepare(`beat/${k}/${bandOf(name)}`); // the note of every sign that is said here
   }
@@ -257,7 +257,8 @@ class Engine {
   }
   /** A leaf has found its place (stage 6, G4): a dry tok at once, and two warm notes of the ladder of the act. n = the how manieth right one in its puzzle, this one included, of = how many there are: every one begins a step higher, and the last one stays open and leads into cue('solved') or cue('colour'), which wait for it by themselves. Without numbers (a puzzle of one leaf) it climbs with the words of the place. */
   yes(n = 0, of = 0, o: { pan?: number; gain?: number; delay?: number } = {}): void {
-    const c = this.ctx; if (!c) return; const last = of > 1 && n >= of, k = last ? (of > 4 ? 'b' : 'a') : Math.max(0, Math.min(STEPS - 1, of > 1 || n > 1 ? n - 1 : this.count)), d = o.delay ?? 0;
+    const c = this.ctx; if (!c) return; const last = of > 1 && n >= of, i = Math.max(0, Math.min(STEPS - 1, of > 1 || n > 1 ? n - 1 : this.count)), k = last ? (of > 4 ? 'b' : 'a') : `${i}${this.wide && i < STEPS - 1 ? 'w' : ''}`, d = o.delay ?? 0;
+    if (last || of <= 1) this.wide = !this.wide; // (the next puzzle takes the other two notes)
     const at = this.locked = c.currentTime + d, white = !!this.want.scene && !this.want.layers; this.agreed = at + (last ? 0.95 : white ? 0.75 : 0.6); this.sfx('lock', o); this.dip(white ? 0.05 : 0.42, at, last ? 1.35 : white ? 0.95 : 0.75);
     if (white) { const g = this.loops.gain; g.cancelScheduledValues(at); g.setTargetAtTime(this.calm[1] * 0.1, at, 0.03); g.setTargetAtTime(this.calm[1], at + 0.95, 0.7); } // the first word of a place: snow and wind hold their breath
     this.perform(`yes/${this.here()}/${k}`, { gain: o.gain ?? 1, pan: (o.pan ?? 0) * 0.5, room: 0.36, delay: d + 0.06, patience: 0.25 + d, music: false });
@@ -272,6 +273,7 @@ class Engine {
   cut(name: Sfx, sec = 0.06): void { const g = this.shelf.get(name)?.now; if (g && this.ctx) this.to(g.gain, 0, sec * 4); }
   /** The orchestra lifts its bows for a moment, so that a yes or a no is heard. Not while a cue is playing: then it has stepped back already. */
   private dip(level: number, at: number, sec: number): void { if (at < this.great.until) return; const p = this.duck.gain; p.cancelScheduledValues(at); p.setTargetAtTime(level, at, 0.025); p.setTargetAtTime(1, at + sec, 0.35); }
+  private wide = false;
   /** When the stone of the last yes fell, and when its notes have been heard: what follows waits for that. */
   private locked = -9; private agreed = -9; private glint = { n: 0, at: -9 };
   /** A click hurries a film on: `speed` = how many times as fast it runs now, 1 = it is over. What the film says with a delay comes sooner by as much, and a long piece that belongs to it takes its leave with it (one that has only just begun stays). over = false: only the pace is as before, the film goes on (something new begins that is to be seen). */

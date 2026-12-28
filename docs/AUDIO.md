@@ -100,7 +100,7 @@ Every leaf she hangs is answered at once, everywhere, several hundred times in t
 |---|---|---|
 | `sfx('take', { pan })` · `sfx('caught')` | the stalk lets go, and air · it lies in the hand: called when it is there | −33 · −36 |
 | `sfx('lift')` · `sfx('near')` | she takes one out of the hand · it snaps into the empty place as a preview: once, when it snaps in | −37 · −38 |
-| `yes(n, of, { pan })` | a go stone on a board of kaya wood (`lock`, six of them), then two notes of a string plucked with the finger, a third or a fourth upwards, with the light of the act on top: ringing stone, jar of water, music box, celesta. Right answer number `n` begins on step `n` of the ladder of the act. The last one is three notes over the dominant and does not come to rest: the finale walks in | −24, the last one −22.5 |
+| `yes(n, of, { pan })` | a go stone on a board of kaya wood (`lock`, six of them), then two notes of a string plucked with the finger, a third or a fourth upwards (every second puzzle a fifth or a sixth), with the light of the act on top: ringing stone, jar of water, music box, celesta. Right answer number `n` begins on step `n` of the ladder of the act. The last one is three notes over the dominant and does not come to rest: the finale walks in | −24, the last one −22.5 |
 | `yes()` | a puzzle of one leaf: it climbs with the words of the place instead | |
 | `sfx('no', { pan })` | the sheet wobbles · two shakes of a wooden head and a shrug · a bamboo whistle loses heart · boing; each ends with the leaf in the hand again, 0.75 s | −28 |
 | `sfx('card')` · `sfx('keep', { pan, to })` | the large card: a breath of paper and one low string (the string is left out while a cue is playing) · it flies into the notebook | −35, string −28 · −35 |

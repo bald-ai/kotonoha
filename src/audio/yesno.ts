@@ -78,13 +78,13 @@ const OPEN: Record<string, [string, [string, string, string], [string, string, s
 /** How many steps the ladder of an act has room for. */
 export const STEPS = 6;
 /**
- * The two notes of a yes. `step` = 0…5: from this step of the ladder of the act to the next but one: always a third or a fourth, always upwards. 'a', 'b' = the last one of a puzzle (b: of a long one).
+ * The two notes of a yes. `step` = 0…5: from this step of the ladder of the act to the next but one: a third or a fourth; '0w'…'5w' one further: a fifth or a sixth (a puzzle takes the one or the other). Always upwards. 'a', 'b' = the last one of a puzzle (b: of a long one).
  * A string plucked with the finger, the second note a little later than one expects and a little longer; the higher it climbs, the more light lies on it.
  */
 export function yesSound(sr: number, act: string, step: string, ladder: readonly string[]): Studio {
   const [bell, oct, much] = LIGHT[act] ?? LIGHT.home, n = (x: string): number => pitch(x)[0], last = step === 'a' || step === 'b';
   if (!last) {
-    const k = Math.max(0, Math.min(STEPS - 1, +step || 0)), a = n(ladder[k]), b = n(ladder[k + 2]), d = 0.135, s = new Studio(sr, 1.75, 7001 + k * 37 + act.length * 911), r = new Rng(17 + k);
+    const k = Math.max(0, Math.min(STEPS - 1, parseInt(step) || 0)), a = n(ladder[k]), b = n(ladder[Math.min(ladder.length - 1, k + (step.endsWith('w') ? 3 : 2))]), d = 0.135, s = new Studio(sr, 1.75, 7001 + k * 37 + act.length * 911), r = new Rng(17 + k);
     s.pluck(0, 'finger', a, 0.52 + 0.015 * k, {}).pluck(d, 'finger', b, 0.68 + 0.015 * k, {}).pluck(d + 0.006, 'finger', b - 12, 0.3, {}, 0, 0.7);
     s.bell(0.002, bell, a + oct, much * 0.72 * r.r(0.95, 1.05)).bell(d + 0.002, bell, b + oct, much); if (k > 0) s.bell(d + 0.012, 'rin', b + (b < 80 ? 12 : 0), 0.1 + 0.035 * k, 0, 1.6);
     s.tone(0, 0.8, mtof(a - 12), 0.035, [0.03, 0.6], 0, [-14]).tone(d, 1.4, mtof(b - 12), 0.055, [0.05, 1.1], 0, [-13, -22]); return s.shape((t) => 1 - smooth((t - 0.85) / 0.85)).level(-24);
