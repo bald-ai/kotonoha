@@ -564,34 +564,51 @@ goal.3-4.i | Find out who your envelope is for.
 goal.3-4.j | Go up the stairs.
 goal.3-4.fire | Hold the blank paper over the fire.
 # IV-1
-goal.4-1.a | There is a broom, and nobody to hold it. Wake somebody up.
-goal.4-1.b | The garden has no season. Give it one.
-goal.4-1.c | Get across the pond. There is no bridge.
-goal.4-1.d | Something pink is out there on the small island. Get it.
-goal.4-1.e | Plant the seed from the box. It does not like every season.
-goal.4-1.f | Make the small tree grow until it has fruit.
-goal.4-1.g | A bear sleeps in front of the tunnel. Bring him breakfast.
-goal.4-1.h | Get up to the white screen. You need something to climb on.
-goal.4-1.i | One picture on the screen is still white. Its season is missing.
-goal.4-1.j | All four seasons are there. Go through the screen.
+goal.4-1.a | Wake the stone. Turn its word over.   # ある → いる
+goal.4-1.b | Put winter on the tree.
+goal.4-1.c | Freeze the pond.   # the crystal on the sign 水
+goal.4-1.d | Take the leaf from the island.
+goal.4-1.e | Put spring on the tree beside the box.
+goal.4-1.f | Plant the seed from the box.
+goal.4-1.g | Take the leaf from the new plant.
+goal.4-1.h | Make it summer for the small tree.
+goal.4-1.i | Take the red leaf from the top of the tree.
+goal.4-1.j | Now make it autumn for the tree.
+goal.4-1.k | Put winter back on the first tree.   # the pond has thawed, and there is no other way over it
+goal.4-1.l | Roll the big fruit over the ice to the bear.
+goal.4-1.m | Wake the bear with spring.
+goal.4-1.n | Go through his cave to the last tree.
+goal.4-1.o | Put summer on the last tree.
+goal.4-1.p | Give the white picture its season.
+goal.4-1.q | Climb up to the screen and go through it.
 # IV-2
-goal.4-2.a | Get to the other side of the sea.
-goal.4-2.b | Everything here is much too big. Do something about it.
-goal.4-2.c | The small stone has a wish. Find out what it is.
-goal.4-2.d | The moon is sitting on a molehill. Find out why.
-goal.4-2.e | It is a very small mountain. Make it grow.
-goal.4-2.f | The moon sits on the last stone. Put it somewhere else.
-goal.4-2.g | Up here it is still night. Make it morning.
-goal.4-2.h | The morning has everything except a river. Bring it back.
-goal.4-2.i | The path goes on over the clouds.
+goal.4-2.a | Take the word out of the stone.   # 川は 大きい: one stone, one word, and the sea is a brook
+goal.4-2.b | Find a smaller word for the river.   # it sits in the other stone: 小さい
+goal.4-2.c | Put the small word into the river’s stone.
+goal.4-2.d | Step over the river.
+goal.4-2.e | This stone is about you. Take its word out.   # 人は 小さい
+goal.4-2.f | The small stone wants to be big. Help him.
+goal.4-2.g | Make the giant small again.   # as soon as she has the word from the needle
+goal.4-2.h | Make the mountain high.
+goal.4-2.i | Get the moon off the mountain.   # it came along, and sits on the last stone
+goal.4-2.m | Too dark to read. Give the moon a place.   # on top, and the moon's stone lacks a word
+goal.4-2.j | Make the sun rise.
+goal.4-2.k | Make the river in the valley big again.
+goal.4-2.l | Go on over the clouds.
 # IV-3
-goal.4-3.a | They are all cold. Get the fire going.
-goal.4-3.b | Two presents, and each label has lost a sign. Find both signs.
-goal.4-3.c | Lay the long board across the water. It has to stay there.
-goal.4-3.d | Nobody wants to speak first. Make some tea.
-goal.4-3.e | They all want to say something. Find the word for it.
-goal.4-3.f | Almost. The word does not sound right yet.
-goal.4-3.g | One tag is left. Find out how to write the fox’s name.
+goal.4-3.a | Say hello to the three people.
+goal.4-3.b | Light the fire. One word, three ways.   # 火 ひ ヒ: three small leaves
+goal.4-3.c | Carry the old lady to the warm water.
+goal.4-3.d | Carry her to the man with the hammer.
+goal.4-3.e | Each box has lost a sign. Put them back.   # め and メ
+goal.4-3.f | Put a stone under each end of the board.
+goal.4-3.g | Lay the board across the water.
+goal.4-3.h | The kettle sings. Make tea.
+goal.4-3.i | Pour tea for the others.   # not everybody: her own cup is the joke
+goal.4-3.j | Put the leaf from your cup beside the stone.
+goal.4-3.k | One sign needs two drops. Look up.
+goal.4-3.l | Take the two drops off the middle sign.
+goal.4-3.m | Find the two stones for this word.   # 手 紙
 ```
 
 ### The fox
@@ -639,7 +656,6 @@ nud.play | Click two signs to swap them. Then pull the cord.
 nud.knot | Click between two signs. The knot jumps there.   # II-4, the sign at the gate
 nud.cut | Click between two signs: there he breathes.
 nud.say | Read the lamps out loud. You know these words.
-nud.stele | What the stone says is true. Change a word.
 nud.book | Every word you find is in the notebook.
 nud.hint | Stuck? Click the fox.
 nud.stuck | Stuck? Click the fox.

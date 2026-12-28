@@ -18,11 +18,10 @@ import { C, SHOTS } from './a4d.plan';
 import type { RawShaderMaterial } from 'three';
 
 export interface Wish { readonly who: string; readonly verb: VerbId; readonly tail: Tail; /** who thinks of it, when it is not himself */ readonly by?: string }
-/** In this order: first the beat, then what moves, then the soft ones; then the tails, one after another. */
+/** In this order: first the beat, then what moves; then each of the other tails, once. (There were seven. The cat slept and the shutters were open: nobody missed them, and they were many clicks.) */
 /* prettier-ignore */
 export const WISHES: readonly Wish[] = [
-  { who: 'guard', verb: 'tataki', tail: 'ます' }, { who: 'child', verb: 'odori', tail: 'ます' }, { who: 'cat', verb: 'yasumi', tail: 'ます' },
-  { who: 'kachi', verb: 'tabe', tail: 'ました' }, { who: 'chika', verb: 'ii', tail: 'ません' }, { who: 'kettle', verb: 'ake', tail: 'ました' },
+  { who: 'guard', verb: 'tataki', tail: 'ます' }, { who: 'child', verb: 'odori', tail: 'ます' }, { who: 'kachi', verb: 'tabe', tail: 'ました' }, { who: 'chika', verb: 'ii', tail: 'ません' },
   { who: 'all', verb: 'utai', tail: 'ましょう', by: 'karel' }, // he is the only one who can see them all
 ];
 /** Which picture stands for a verb of the toy. */
