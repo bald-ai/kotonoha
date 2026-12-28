@@ -20,7 +20,7 @@ import type { Lights } from '../game/lamps';
 import type { Puzzle } from '../game/stage';
 import type { V3 } from '../kit/geo';
 import { LostCats, puff, type CatShape } from './a3c.cat';
-import { CALL, FIRST, isStamp, SHELVED, type Stamp } from './a3c.count';
+import { CALL, FIRST, isStamp, missing, right, SHELVED, type Stamp } from './a3c.count';
 import { LG, SLOTS, type Hall } from './a3c.hall';
 import { countable, Morph, SELF, SHAPES } from './a3c.her';
 import type { Out } from './a3c.out';
@@ -38,8 +38,10 @@ export class CountedBeru extends Beru {
   readonly morph = new Morph();
   protected override face(dt: number): void { super.face(dt); this.morph.step(dt); this.morph.into(this.g.hips, 0.17, this.t); }
 }
-export interface Parts { ctx: SceneCtx; g: Stage; L: Lights; T: Tags; cats: LostCats; beru: CountedBeru; rabbit: Rabbit; goods: Goods; /** the umbrella and the mat in front of the door */ porch: Goods; umb: Umbrellas; hall: Hall; out: Out; sky: Sky; sm: Small }
+export interface Parts { ctx: SceneCtx; g: Stage; L: Lights; T: Tags; cats: LostCats; beru: CountedBeru; rabbit: Rabbit; goods: Goods; /** the umbrella and the mat in front of the door */ porch: Goods; /** four birds on a perch */ flock: Goods; umb: Umbrellas; hall: Hall; out: Out; sky: Sky; sm: Small }
 const v = new Vector3(), BENCH: V3 = [P.bench[0] + 0.1, P.benchTop + 0.02, P.bench[2] + 0.04], EDGE: V3 = [-3.05, G1, -1.72], MOUTHSIDE: V3 = [4.75, G1, -1.75], TOPCAT: V3 = [2.75, LEDGE, -3.62], ONDESK: V3 = [P.desk[0] - 0.55, 0.98, P.desk[2] + 0.02];
+/** A cat with wings sits on the pipe of the stove, in front of the moon: from every floor it is in the picture. */
+const ONPIPE: V3 = [1.25, 3.43, -3.5];
 /** Whoever is counted has a voice of its own in the waltz. */
 const VOICE: Readonly<Record<string, string>> = { 枚: 'flat', 本: 'long', 羽: 'wings', 杯: 'cup' };
 const SOUND: Readonly<Record<string, 'flutter' | 'boing' | 'wings' | 'plip' | 'pop' | 'pof'>> = { 枚: 'flutter', 本: 'boing', 羽: 'wings', 杯: 'plip', 匹: 'pop', 人: 'pof' };
@@ -73,9 +75,9 @@ export class Play {
     // tags: things that some clerk has counted long ago, and the rest
     const flatTag = (id: string, at: V3, was: Stamp | undefined, i: number): void => { T.add({ id, at, size: was ? 0.42 : 0.34, thread: [0, was ? 0.32 : 0.30], body: { at: [SLOTS[i].at[0], SLOTS[i].at[1] + 0.3, SLOTS[i].at[2]], r: 0.42 }, ...(was ? { was } : {}), act: (s, live) => this.thing(i, s, live), again: true, out: () => this.thing(i, '', true), when: () => this.inside && !this.is('flown') && !this.busy }); };
     SHELVED.forEach((s, i) => { this.p.goods.put(i, SLOTS[i].at, (i % 3 - 1) * 0.12); if (s.was) { /* it stands there as it is: counted rightly */ } flatTag(s.id, SLOTS[i].tag, s.was, i); });
-    BIRDS.forEach((b, i) => { T.add({ id: `bird${i}`, at: b.tag, size: 0.38, was: '羽', thread: [0, 0.28], body: { at: [b.x, P.perch[1] + 0.3, P.perch[2]], r: 0.36 }, act: (s, live) => { if (live) { this.call(s); puff(ctx, [b.x, P.perch[1] + 0.25, P.perch[2] + 0.2], 0.5); audio.sfx(s === '羽' ? 'quack' : 'pof'); } }, when: () => this.inside && !this.is('flown') && !this.busy }); });
+    BIRDS.forEach((b, i) => { const at: V3 = [b.x, P.perch[1] + 0.02, P.perch[2]]; this.p.flock.put(i, at); T.add({ id: `bird${i}`, at: b.tag, size: 0.38, was: '羽', thread: [0, 0.28], body: { at: [b.x, P.perch[1] + 0.3, P.perch[2]], r: 0.36 }, again: true, act: (s, live) => this.bird(i, s, live, at), when: () => this.inside && !this.is('flown') && !this.busy }); });
     // the clue outside. They obey like everything else: whoever has seen the long cat tries them next
-    PORCH.forEach(({ id, was, at, tag, thread }, i) => { this.p.porch.put(i, at, 0); if (i === 0) this.p.porch.list[0].roll = -0.13; T.add({ id, at: tag, size: 0.34, was, loose: true, thread, again: true, slip: () => [-36.3, 2.2, -1.0], act: (s, live) => this.outside(i, s, live), when: () => !this.busy }); });
+    PORCH.forEach(({ id, was, at, tag, thread }, i) => { this.p.porch.put(i, at, 0); if (i === 0) this.p.porch.list[0].roll = -0.13; else this.p.porch.list[2].on = false; T.add({ id, at: tag, size: 0.34, was, loose: true, thread, again: true, slip: () => [-36.3, 2.2, -1.0], act: (s, live) => this.outside(i, s, live), when: () => !this.busy }); });
     this.tagCat = T.add({ id: 'cat', at: [0, 0, 0], size: 0.36, loose: true, thread: [-0.36, 0.26], body: { at: [0, 0, 0], r: 0.42 }, act: (s, live) => this.cat(s, live), out: () => this.cat('', true), when: () => !this.busy && (!this.is('flown') || this.is('two')), soon: () => this.busy, slip: () => (this.need() === 'pour' ? [0.5, 5.7, -1.6] : this.need() === 'door' ? [-38.0, 1.95, -0.2] : null) }); // (in front of the round window: she and the cup are busy at the funnel)
     this.tagRabbit = T.add({ id: 'rabbit', at: [P.rabbit[0], P.rabbit[1] - 0.33, P.rabbit[2] + 0.34], size: 0.42, thread: [0, 0.3], loose: true, body: { at: [P.rabbit[0], P.rabbit[1] + 0.45, P.rabbit[2]], r: 0.4 }, act: (s, live) => this.rabbit(s, live), out: () => this.rabbit('', true), when: () => this.inside && !this.busy && !this.is('flown') && !this.is('up') });
     this.tagKasa = T.add({ id: 'kasa', at: [0, LEDGE + 1.18, -3.98], size: 0.46, loose: true, thread: [0, 0.62], act: (s, live) => this.kasa(s, live), out: () => this.kasa('', true), when: () => this.is('staff') && !this.is('flown') && !this.busy });
@@ -99,10 +101,11 @@ export class Play {
     this.hints(); this.after();
   }
   private hints(): void {
-    const { g, T } = this.p, put = (t: Tag, s: string) => async (): Promise<void> => { await this.until(() => !this.busy); if (g.has(s)) await g.bring(t, s); }, add = (id: Need, o: Omit<Puzzle, 'id' | 'open'>): void => g.hint({ id, open: () => this.need() === id, ...o }), at = (t: Tag) => ({ pos: t.pos });
+    const { g, T } = this.p, put = (t: Tag, s: string) => async (): Promise<void> => { await this.until(() => !this.busy); if (g.has(s)) await g.bring(t, s); }, add = (id: Need, o: Omit<Puzzle, 'id' | 'open'>): void => g.hint({ id, open: () => this.need() === id && !(id === 'over' && this.bridge.on), ...o }), at = (t: Tag) => ({ pos: t.pos });
     add('door', { look: () => ({ at: at(this.tagCat), thing: 'cat with a paper tag' }), think: () => ({ a: at(T.get('mat')), aName: 'tag on the doormat', b: at(this.tagCat), bName: 'cat' }), sign: () => '枚', show: put(this.tagCat, '枚'), about: { verb: 'count', needs: 'a gap under a door, a doormat that says 一枚, a cat', kanji: '枚 makes it flat', funny: 'a flat cat strolls under a door' } });
     add('enter', { look: () => ({ at: [P.door[0], 1.2, P.door[2]], thing: 'open door' }), show: () => this.door(), about: { verb: 'walk', needs: 'an open door' } });
     add('over', { look: () => ({ at: at(this.tagCat), thing: 'cat at the edge' }), think: () => ({ a: at(T.get('ski')), aName: 'tag under the ski', b: at(this.tagCat), bName: 'cat' }), sign: () => '本', show: async () => { await put(this.tagCat, '本')(); await this.her.walkTo([3.6, G1, -1.72]); }, about: { verb: 'count', needs: 'five metres of nothing, three long things that say 一本, a cat', kanji: '本 makes it long', funny: 'a cat of five metres, she walks on it' } });
+    g.hint({ id: 'walk', open: () => this.need() === 'over' && this.bridge.on, look: () => ({ at: [0, G1 + 0.6, -1.7], thing: 'long cat' }), show: async () => { await this.until(() => !this.busy); await this.her.walkTo([3.05, G1, -1.62]); }, about: { verb: 'walk', needs: 'a cat as long as the gap' } });
     add('pour', { look: () => ({ at: at(this.tagCat), thing: 'cat at the big pipe' }), think: () => ({ a: at(T.get('coffee')), aName: 'tag under the cup', b: at(this.tagCat), bName: 'cat' }), sign: () => '杯', show: put(this.tagCat, '杯'), about: { verb: 'count', needs: 'a pipe with two bends, two cups that say 一杯, a cat', kanji: '杯 fills a cup with it', funny: 'a cat is poured through a pipe' } });
     add('up', { look: () => ({ at: at(this.tagRabbit), thing: 'rabbit between the birds' }), think: () => ({ a: [P.perch[0] + 0.9, P.perch[1] - 0.2, P.perch[2] + 0.3], aName: 'tags of the birds', b: at(this.tagRabbit), bName: 'rabbit' }), sign: () => '羽', show: async () => { if (this.tagRabbit.stamp !== '羽') await put(this.tagRabbit, '羽')(); else await this.ride(); }, about: { verb: 'count', needs: 'four birds that say 一羽 and somebody with long ears between them', kanji: '羽 gives wings', funny: 'a rabbit flies with its ears' } });
     add('staff', { look: () => ({ at: at(this.tagCat), thing: 'cat up here' }), think: () => ({ a: [0, P.cupboard.y1 + 0.1, -4.2], aName: 'sign on the cupboard', b: at(this.tagCat), bName: 'cat' }), sign: () => '人', show: put(this.tagCat, '人'), about: { verb: 'count', needs: 'a sign in katakana, a cat', kanji: '人 makes somebody of it', funny: 'the cat is staff' } });
@@ -136,19 +139,33 @@ export class Play {
 
   private thing(i: number, s: string, live: boolean): void {
     const { goods, ctx } = this.p, was = SHELVED[i].was, l = goods.list[i]; goods.count(i, s && s !== was ? s : null, live); if (!live) return; this.call(s); audio.sfx(s ? SOUND[s] ?? 'pof' : 'pof'); puff(ctx, [l.pos[0], l.pos[1] + 0.1, l.pos[2] + 0.1], 0.5);
-    void ctx.reveal.flood(C.thing0 + i, [l.pos[0], l.pos[1] + 0.3, l.pos[2]], { seconds: 1.1, reach: 2.4 }); this.mark(`c.${SHELVED[i].id}`); this.pages(); // counted once, it keeps its colour
+    const id = SHELVED[i].id, ok = !!s && right(id, s), at: V3 = [l.pos[0], l.pos[1] + 0.3, l.pos[2]]; this.hue(C.thing0 + i, ok, at); if (ok) { this.fits(at); this.mark(`c.${id}`); this.pages(); return; }
+    // not one of the six is right for a piano. Whoever has tried three hears that something is missing here (it comes down the chute, later)
+    if (s && missing(id, FIRST)) { const n = (this.tries.get(id) ?? new Set<string>()).add(s); this.tries.set(id, n); if (n.size === 3) { void this.p.beru.play('scratch'); void this.p.g.tell('d3c.nofit'); } }
   }
 
-  /** The umbrella and the mat in front of the door. The umbrella needs its stand only as long as it is one. */
+  private readonly tries = new Map<string, Set<string>>();
+  /** THE SILENT RULE OF THE PLACE: whatever is counted rightly has its colour. So the clues stand in colour in a white room, and everything with an empty hollow is still ink. */
+  private hue(ch: number, on: boolean, at: V3): void { const R = this.p.ctx.reveal, k = R.strength(ch); if (on && k < 0.5) void R.flood(ch, at, { seconds: 1.1, reach: 2.4 }); else if (!on && k > 0.5) void R.drain(ch, at, { seconds: 0.7, reach: 2.4 }); }
+  private fits(at: V3): void { fx?.sparkle(at, { size: 0.5, n: 7, quiet: true }); audio.sfx('rin', { gain: 0.35, pitch: 4 }); if (this.p.beru.act === null) void this.p.beru.play('nod'); }
+  private bird(i: number, s: string, live: boolean, at: V3): void {
+    const own = s === '羽', up: V3 = [at[0], at[1] + 0.3, at[2]]; this.p.flock.count(i, s && !own && !this.is('flown') ? s : null, live); if (!live) return; this.call(s); this.hue(C.bird[i], own, up); if (own) this.fits(up); puff(this.p.ctx, [at[0], at[1] + 0.25, at[2] + 0.2], 0.5); audio.sfx(own ? 'quack' : s ? SOUND[s] ?? 'pof' : 'pof');
+  }
+  /** The first stamp out here brings the colours, whatever it was put on. */
+  private bloom(at: V3): void { if (this.is('out')) return; this.mark('out'); void this.p.ctx.reveal.flood(C.out, [at[0], 0.5, at[2]], { seconds: 2.6, reach: 26 }); void this.p.L.fade(LG.out, 1, 1.4); }
+  /** The umbrella and the mat in front of the door. The umbrella needs its stand only as long as it is one, and the mat lies down only as long as it is flat. */
   private outside(i: number, s: string, live: boolean): void {
-    const { porch, ctx } = this.p, { was, at } = PORCH[i], l = porch.list[i], other = !!s && s !== was, to: V3 = i === 0 && other ? [at[0] + 0.12, 0.03, at[2] + 0.78] : at; porch.count(i, other ? s : null, live); if (!live) { porch.put(i, to); l.roll = i === 0 && !other ? -0.13 : 0; return; }
-    this.call(s); audio.sfx(s ? SOUND[s] ?? 'pof' : 'pof'); puff(ctx, [to[0], to[1] + 0.35, to[2] + 0.2], 0.6); if (i > 0) return; const x = l.pos[0], y = l.pos[1], z = l.pos[2], r = l.roll, r1 = other ? 0 : -0.13;
+    const { porch, ctx, g } = this.p, { was, at } = PORCH[i], other = !!s && s !== was, k0 = i === 1 && other ? 2 : i, l = porch.list[k0], to: V3 = i === 0 && other ? [at[0] + 0.12, 0.03, at[2] + 0.78] : k0 === 2 ? [at[0], 0.03, at[2] + 0.2] : at;
+    if (i === 1) { porch.list[1].on = !other; porch.list[2].on = other; porch.put(2, [P.door[0], 0.03, P.door[2] + 0.95]); } porch.count(k0, other ? s : null, live); if (!live) { porch.put(k0, to); l.roll = i === 0 && !other ? -0.13 : 0; return; }
+    this.bloom(at); this.hue(C.porch0 + i, s === was, to); if (s === was) this.fits(to); this.call(s); audio.sfx(s ? SOUND[s] ?? 'pof' : 'pof'); puff(ctx, [to[0], to[1] + 0.35, to[2] + 0.2], 0.8); if (other && game.foxMind.here) { const w = (this.watch += 1); void g.fox.sit([this.her.pos.x - 1.25, 0, 1.35], { look: to }).then(() => ctx.wait(5)).then(() => { if (w === this.watch && !this.busy) g.fox.follow(); }); } // the fox sits down and has a look at that
+    if (i > 0) return; const x = l.pos[0], y = l.pos[1], z = l.pos[2], r = l.roll, r1 = other ? 0 : -0.13;
     if (Math.abs(z - to[2]) > 0.05) void ctx.tween(0.45, (k) => { l.pos[0] = x + (to[0] - x) * k; l.pos[1] = y + (to[1] - y) * k + 0.75 * Math.sin(k * Math.PI); l.pos[2] = z + (to[2] - z) * k; l.roll = r + (r1 - r) * k; }, ease.inOut);
   }
+  private watch = 0;
 
   /** A hundred years on page one. Whoever counts for fun gets him to page two. */
   private pages(): void {
-    let n = 0; for (const s of SHELVED) if (this.is(`c.${s.id}`)) n++; const id = n === SHELVED.length && !this.is('allpages') ? 'allpages' : n >= 6 && !this.is('page2') ? 'page2' : null; if (!id) return; this.mark(id);
+    let n = 0, all = 0; for (const s of SHELVED) { if (!missing(s.id, FIRST)) all++; if (s.was || this.is(`c.${s.id}`)) n++; } const id = n >= all && !this.is('allpages') ? 'allpages' : n >= SHELVED.filter((s) => s.was).length + 4 && !this.is('page2') ? 'page2' : null; if (!id) return; this.mark(id);
     void this.p.ctx.wait(1.6).then(async () => { audio.sfx('page'); if (!this.busy) void this.p.beru.play('joy'); if (id === 'allpages') audio.cue('secret'); await this.p.g.tell(id === 'page2' ? 'd3c.page2' : 'd3c.allpages'); });
   }
 
@@ -175,7 +192,7 @@ export class Play {
 
   /** P1. On the bench in front of a locked door. */
   private async atDoor(s: CatShape): Promise<void> {
-    const { cats, ctx, g, hall } = this.p, home = BENCH; if (!this.is('out')) { this.mark('out'); void ctx.reveal.flood(C.out, [home[0], 0.5, home[2]], { seconds: 2.6, reach: 26 }); void this.p.L.fade(LG.out, 1, 1.4); }
+    const { cats, ctx, g, hall } = this.p, home = BENCH; this.bloom(home);
     await cats.become(s, true, { at: home, yaw: s === '本' ? Math.PI / 2 : s === '枚' ? Math.PI / 2 : 0.6 }); if (!s) { cats.cat.pose('sit'); return; }
     if (s === '匹') { void cats.cat.do('yawn'); await ctx.wait(1.2); } else if (s === '杯') { audio.sfx('plip'); await ctx.wait(0.9); } else if (s === '本') { cats.cat.long = 3.0; audio.sfx('boing'); await ctx.wait(1.7); }
     else if (s === '羽') { audio.sfx('wings'); const to: V3 = [P.door[0] - 1.05, P.doorH + 1.02, P.door[2] + 0.62]; await this.glide(cats.cat, to, 1.9, 0.6); cats.cat.pose('perchup'); cats.cat.wings = 0.75; }
@@ -189,7 +206,7 @@ export class Play {
   private async atGap(s: CatShape): Promise<void> {
     const { cats, ctx } = this.p; if (this.her.pos.y > 3) void this.show('gap', 1.2); await cats.become(s, true, s === '枚' ? { at: [-3.75, G1 + 0.02, -1.16], yaw: 0 } : { at: EDGE, yaw: Math.PI / 2 }); if (!s) { cats.cat.pose('sit'); return; }
     if (s === '本') { cats.cat.long = 5.6; audio.sfx('boing'); await ctx.wait(1.5); this.bridge.on = true; this.line(s); return; }
-    if (s === '羽') { audio.sfx('wings'); await this.glide(cats.cat, [-3.9, 7.42, -2.0], 1.8, 0.5); cats.cat.pose('perchup'); cats.cat.wings = 0.75; } else if (s === '枚') { cats.flat.settle('hang'); await ctx.wait(1); } else if (s === '人') { cats.cat.pose('upright'); await cats.cat.do('inspect'); } else await ctx.wait(0.8);
+    if (s === '羽') { audio.sfx('wings'); await this.glide(cats.cat, ONPIPE, 1.8, 0.9); cats.cat.pose('perchup'); cats.cat.wings = 0.75; } else if (s === '枚') { cats.flat.settle('hang'); await ctx.wait(1); } else if (s === '人') { cats.cat.pose('upright'); await cats.cat.do('inspect'); } else await ctx.wait(0.8);
     this.line(s);
   }
   private gapped(): boolean { const p = this.her.pos; return p.y > G1 + 0.05 && Math.abs(p.x) < 2.75 && p.y < G1 + 1; }
@@ -204,13 +221,22 @@ export class Play {
   /** Something rattles in the pipe. */
   async rattle(): Promise<void> { const { ctx } = this.p; for (let i = 0; i < 3; i++) { audio.sfx('clank', { gain: 0.5, pitch: 3 - i }); await ctx.wait(0.35); } }
 
+  /** Whoever is as small as a small animal can climb up to the funnel and look in. Everybody thinks of that. */
+  async tiny(): Promise<void> {
+    await this.scene(async () => {
+      const { ctx, g } = this.p, her = this.her, m = P.mouth, rim: V3 = [m[0] + 0.30, m[1] + 0.06, m[2] + 0.42]; await her.walkTo([m[0] + 0.55, G1, -1.72], { face: [m[0], m[2]] }); const a: V3 = [her.pos.x, her.pos.y, her.pos.z]; her.nav = null; audio.sfx('pop', { gain: 0.5 }); await this.glide(her, rim, 0.55, 0.55);
+      void her.play('look'); void this.rattle(); await ctx.wait(1.3); void her.play('shake'); void g.tell('d3c.p.tiny', { again: true }); await ctx.wait(1.4); await this.glide(her, a, 0.45, 0.35); her.nav = ctx.nav; her.place(a, -0.5); audio.sfx('pof', { gain: 0.3 });
+    });
+  }
+  get small(): boolean { return this.morph.goal === SHAPES['匹'] && this.her.pos.y > G1 - 0.1 && this.her.pos.y < G1 + 0.6 && this.her.pos.x > 2.5; }
+
   /** P3. The mouth of the pipe. */
   private async atPipe(s: CatShape): Promise<void> {
     const { cats, ctx, g } = this.p; if (this.her.pos.y > 3 || s === '杯') void this.show('pipe', 1.2); await cats.become(s, true, { at: MOUTHSIDE, yaw: s === '本' ? -Math.PI / 2 : -1.0 }); if (!s) { cats.cat.pose('sit'); return; } const m = P.mouth;
     if (s === '杯') { this.bare = true; await this.pour(); return; }
     if (s === '本') { audio.sfx('boing'); cats.cat.long = 1.0; await ctx.wait(0.8); void cats.cat.do('nosein'); void this.rattle(); await ctx.wait(1.4); void g.tell('d3c.stuck'); return; }
     if (s === '枚') { this.bare = true; const f = cats.flat; void f.play('slip'); await this.glide(f, [m[0], m[1] + 0.32, m[2]], 0.8, 0.5); audio.sfx('whoosh'); await ctx.tween(0.35, (k) => { f.pos.y = m[1] + 0.32 - 0.9 * k; f.scale = 1.3 * (1 - 0.7 * k); }); cats.hidden = true; cats.show(); void this.rattle(); await ctx.wait(1.3); f.scale = 1.3; cats.hidden = false; cats.show(); cats.place([P.out[0] - 0.2, 0.02, P.out[2] + 0.7], 0.5); f.settle('folded'); audio.sfx('pof'); await g.tell('d3c.towel'); await ctx.wait(1.6); this.catBack(true); return; }
-    if (s === '羽') { audio.sfx('wings'); await this.glide(cats.cat, [6.6, 7.47, -2.0], 1.7, 0.4); cats.cat.pose('perchup'); cats.cat.wings = 0.75; } else if (s === '人') { cats.cat.pose('upright'); await cats.cat.do('inspect'); } else { void cats.cat.do('nosein'); await ctx.wait(1.6); }
+    if (s === '羽') { audio.sfx('wings'); await this.glide(cats.cat, ONPIPE, 1.8, 0.9); cats.cat.pose('perchup'); cats.cat.wings = 0.75; } else if (s === '人') { cats.cat.pose('upright'); await cats.cat.do('inspect'); } else { void cats.cat.do('nosein'); await ctx.wait(1.6); }
     this.line(s);
   }
   /** She takes the cup, and pours. */
@@ -291,7 +317,7 @@ export class Play {
     const { ctx, g, umb, hall, beru, goods, cats, rabbit } = this.p, her = this.her; this.herself(); this.tagKasa.show(false); umb.mode(0, 0); audio.cue('umbrellas'); this.flight = 0; umb.fly(0.001, false); audio.sfx('brolly', { gain: 0.8 }); await ctx.wait(0.9); void her.play('surprise'); audio.sfx('flutter'); audio.sfx('brolly', { gain: 0.6, pitch: 3 }); await ctx.wait(0.9); void this.show('fly', 3.0); beru.lookAt([0, 9, -3]); void this.beru.say('d3c.fly', { now: true, hold: 2.5 }).then(() => beru.play('tip')); her.settle('lookup'); her.scarf.mood = 'flag'; if (cats.shape === '人') void cats.cat.do('glasses'); // one, two, three. Then he takes off his cap and stops counting
     await ctx.wait(1.6); audio.sfx('whoosh'); audio.sfx('creak'); void ctx.tween(1.2, (k) => { hall.hatch[0].rotation.z = 1.9 * k; hall.hatch[1].rotation.z = -1.9 * k; }, ease.out); void ctx.mood.to({ snowfall: 0.35 }, 2); for (const t of this.p.T.list) if (t.def.id !== 'cat' && t.def.id !== 'beru') t.show(false); if (this.p.T.paper) this.p.T.paper.visible = false;
     // whatever stands on the shelves hangs itself to an umbrella
-    goods.list.forEach((l, i) => { goods.count(i, null, true); l.free = true; void ctx.wait(0.2 + (i * 0.37) % 4).then(() => this.lift(i)); }); for (let i = 0; i < 5; i++) { audio.sfx('wings', { gain: 0.8 }); await ctx.wait(1.0); }
+    BIRDS.forEach((b, i) => { this.p.flock.count(i, null, true); this.hue(C.bird[i], true, [b.x, P.perch[1] + 0.3, P.perch[2]]); }); goods.list.forEach((l, i) => { goods.count(i, null, true); l.free = true; void ctx.wait(0.2 + (i * 0.37) % 4).then(() => { this.hue(C.thing0 + i, true, [l.pos[0], l.pos[1] + 0.3, l.pos[2]]); this.lift(i); }); }); // whatever nobody could count gets its colour when it is let go for (let i = 0; i < 5; i++) { audio.sfx('wings', { gain: 0.8 }); await ctx.wait(1.0); }
     await ctx.wait(2.0); // over the roof ten and a half seconds after the first pair of wings: there the waltz begins
     this.moonT = 0; umb.fly(0.001, true); this.flight = -1; cats.hidden = true; cats.show(); her.nav = null; her.place([P.hatch[0] - 0.45, P.hatch[1] + 0.25, P.hatch[2] + 0.35], 0.6); beru.nav = null; beru.place([P.hatch[0] + 0.6, P.hatch[1] + 0.12, P.hatch[2] + 0.3], 0.5); her.settle('lookup'); her.scarf.mood = 'flag'; if (game.foxMind.here) { g.fox.show([P.hatch[0] - 1.75, P.hatch[1] + 0.02, P.hatch[2] + 0.55], 0.9); void g.fox.sit([P.hatch[0] - 1.75, P.hatch[1] + 0.02, P.hatch[2] + 0.55], { look: [6, 26, -40] }); } rabbit.visible = false; rabbit.settle('fly'); goods.list.forEach((l, i) => { goods.count(i, null, false); l.free = true; l.scale = 1.25; }); this.p.sky.moonAt('sky'); ctx.cam.cut('hatch'); this.view = 'moon'; await ctx.wait(1.5); void ctx.cam.play('moon', 3.2); void her.play('wave'); void beru.play('wave'); await g.tell('d3c.home'); await ctx.until(() => this.moonT > 9.5); g.keep('d3cmoon'); void beru.play('salute'); await ctx.until(() => this.moonT > 17.5);
     this.mark('flown'); this.empty(); her.nav = ctx.nav; beru.nav = ctx.nav; her.settle('stand'); her.scarf.mood = 'free'; her.place([2.6, 0, 0.9], -1.2); beru.place([0, 0, 0.35], Math.PI); beru.lookAt(null); beru.settle('stand'); this.foxWaits(); cats.hidden = false; this.catBack(false); void ctx.mood.to({ wind: 0, snowfall: 0.12 }, 1); this.moonT = -1; this.p.sky.moonAt('hall'); ctx.cam.cut('main'); this.view = 'main'; audio.hush(0.15, 0.2); await ctx.wait(2.0); await g.tell('d3c.empty', { high: true }); void this.show('one', 4.5); await ctx.wait(3.5); this.tagBeru.show(true); audio.hush(1, 5);
@@ -370,7 +396,7 @@ export class Play {
   restore(): void {
     const { ctx, hall, beru, rabbit, umb, T, L, goods, out } = this.p, R = ctx.reveal; R.set(C.out, this.is('out') ? 1 : 0); if (this.is('out')) L.on[LG.out] = 1; umb.visible = false; R.set(C.glass, 1); R.set(C.litSky, 1); R.set(C.valley, 1);
     if (this.is('in')) { hall.door.rotation.y = 1.75; out.key.visible = false; beru.place(P.beru, -0.45); } else beru.place(P.beruOut, -0.7); if (this.is('over')) { this.ropeLink.on = true; hall.rope.scale.y = 1; } if (this.is('handle')) void this.light(false); if (this.is('out')) R.set(C.cat, 1);
-    rabbit.place(this.is('up') ? [-3.4, LEDGE, -3.5] : P.rabbit, this.is('up') ? 0.4 : 0); if (this.is('up')) this.tagRabbit.show(false); if (this.is('staff')) { this.doors(1); umb.visible = !this.is('flown'); this.tagKasa.show(true); } SHELVED.forEach((s, i) => { if (this.is(`c.${s.id}`)) R.set(C.thing0 + i, 1); });
+    rabbit.place(this.is('up') ? [-3.4, LEDGE, -3.5] : P.rabbit, this.is('up') ? 0.4 : 0); if (this.is('up')) this.tagRabbit.show(false); if (this.is('staff')) { this.doors(1); umb.visible = !this.is('flown'); this.tagKasa.show(true); } SHELVED.forEach((s, i) => { const t = T.get(s.id).stamp; R.set(C.thing0 + i, this.is('flown') || (t && right(s.id, t)) ? 1 : 0); }); PORCH.forEach((d, i) => { R.set(C.porch0 + i, T.get(d.id).stamp === d.was ? 1 : 0); }); BIRDS.forEach((_, i) => { R.set(C.bird[i], this.is('flown') || T.get(`bird${i}`).stamp === '羽' ? 1 : 0); });
     // the page was closed in the middle of a show: the stamp comes out again, so that she can do it once more
     const undo = (t: Tag, s: string): void => { if (t.stamp === s) t.set(null); }; if (!this.is('in')) undo(this.tagCat, '枚'); else if (this.is('over') && !this.is('handle')) { undo(this.tagCat, '杯'); undo(this.tagCat, '本'); } else if (this.is('up') && !this.is('staff')) undo(this.tagCat, '人'); if (!this.is('flown')) undo(this.tagKasa, '羽');
     T.restore(); this.catHomeNow(); if (this.is('flown')) { this.empty(); beru.place(this.is('end') ? P.beruCounter : [0, 0, 0.35], this.is('end') ? -0.6 : this.is('two') ? 0.2 : Math.PI); this.stays = this.is('two') && !this.is('end'); if (!this.is('two') && this.inside) void ctx.opened.then(() => { if (!this.is('two')) this.foxWaits(); }); this.tagBeru.show(!this.is('two')); if (this.is('two')) this.setBowls(); if (!this.is('two')) { this.tagBeru.set(this.is('one') ? '人' : null); beru.morph.goal = SELF; beru.morph.jump(); } } if (this.is('end')) { const { cats } = this.p; cats.place([P.desk[0] + 0.9, 0, 0.35], 0.6); cats.cat.pose('sleep'); this.tagCat.set('匹'); this.onEnd(false); } void goods; void WORDS;

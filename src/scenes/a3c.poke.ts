@@ -45,7 +45,7 @@ export function pokes(p: Parts, play: Play): void {
 
   // ── the stove, the pipe, the shutter
   poke('stove', [P.stove[0], 1.75, P.stove[2] + 1.0], 0.85, inside, () => (is('handle') ? 'd3c.p.warm' : 'd3c.p.cold'), () => { if (is('handle')) { play.blink(); audio.sfx('fire', { gain: 0.6 }); fx?.smoke([P.stove[0], 2.9, P.stove[2]], { size: 0.4, n: 3 }); } else { audio.sfx('clank', { gain: 0.6, pitch: -4 }); } }, { touch: 'metal' });
-  poke('mouth', [P.mouth[0], P.mouth[1] + 0.15, P.mouth[2] + 0.2], 0.5, () => inside() && !is('handle'), () => 'd3c.p.mouth', () => { void play.rattle(); }, { touch: 'metal' });
+  poke('mouth', [P.mouth[0], P.mouth[1] + 0.15, P.mouth[2] + 0.2], 0.5, () => inside() && !is('handle'), () => (play.small ? null : 'd3c.p.mouth'), () => { if (play.small) void play.tiny(); else void play.rattle(); }, { touch: 'metal' });
   poke('out', [P.out[0], P.out[1], P.out[2] + 0.15], 0.45, inside, () => (is('handle') ? 'd3c.p.outwarm' : 'd3c.p.out'), () => { if (is('handle')) { audio.sfx('purr', { gain: 0.5 }); fx?.smoke([P.out[0], P.out[1], P.out[2] + 0.4], { size: 0.24, n: 2 }); } else void play.rattle(); }, { touch: 'metal' });
   poke('shutter', [0, LEDGE + 1.3, P.cupboard.z + 0.3], 1.5, () => inside() && !is('staff'), () => 'd3c.p.shutter', () => { const c = hall.cup[0], x = c.position.x; audio.sfx('clank', { gain: 0.6 }); void ctx.tween(0.4, (k) => { c.position.x = x + 0.03 * Math.sin(k * 44) * (1 - k); }).then(() => { c.position.x = x; }); }, { touch: 'wood' });
   poke('cupboard', [0, LEDGE + 1.3, P.cupboard.z + 0.3], 1.5, () => inside() && is('flown') && !is('mine'), () => 'd3c.p.hooks', () => { audio.sfx('clank', { gain: 0.3, pitch: 6 }); }, { touch: 'metal' });

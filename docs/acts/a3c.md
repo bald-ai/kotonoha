@@ -17,6 +17,7 @@ d3c.page | A hundred years of umbrellas, boots and trumpets. He is on page one.
 d3c.me | You have a tag, too. He did not even look up.
 d3c.mouse | The cat looks at you differently now.
 d3c.page2 | He turns the page. That has never happened before.
+d3c.nofit | None of the six fits. He looks in his pockets. There used to be more of them.
 d3c.allpages | Page two is full. He shows it to everybody. Everybody is you.
 d3c.bridge | It is warm, and it purrs. You hold out your arms.
 d3c.pour | Cats are a liquid. Everybody who has one knows that.
@@ -47,6 +48,7 @@ d3c.p.after | After you. He has waited all evening, he can wait one more minute.
 d3c.p.cold | Cold. There is a square pin where its handle should be.
 d3c.p.warm | It looks at you. It is in a much better mood.
 d3c.p.mouth | Too narrow for an arm. Something rattles, a long way down.
+d3c.p.tiny | You would fit. But it is dark, it has two bends, and there is only one of you.
 d3c.p.out | Dark in there. Something rattles, two bends further up.
 d3c.p.outwarm | It still smells a little of cat.
 d3c.p.shutter | Staff only. It is written there in the voice of a door.

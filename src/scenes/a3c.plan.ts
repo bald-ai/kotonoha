@@ -15,8 +15,8 @@ import type { V2, V3 } from '../kit/geo';
 export const WORDS = ['枚', '本', '羽', '杯', '匹', '人', '傘'] as const;
 export const C = {
   ground: 0, /** the ledge outside, door, bench */ out: 10, /** the room, shelf by shelf from the floor up */ low: 11, mid: 12, high: 13, top: 14, stove: 15, cat: 16, beru: 17, rabbit: 18, birds: 19, cupboard: 20, glass: 21, pipe: 22,
-  /** one for each thing on the shelves */ thing0: 24, /** 24 + 22 */ last: 46,
-  litStove: 47, litLow: 48, litMid: 49, litHigh: 50, litTop: 51, litOut: 52, litDesk: 53, litSky: 54, valley: 55,
+  /** one for each thing on the shelves */ thing0: 24, /** the umbrella and the mat in front of the door */ porch0: 44, /** 24 + 22 */ last: 46,
+  litStove: 47, litLow: 48, litMid: 49, litHigh: 50, litTop: 51, litOut: 52, litDesk: 53, litSky: 54, valley: 55, /** the four birds, wherever there is room: 57 to 60 are HERS and the fox's (chars/channels.ts) */ bird: [56, 8, 9, 23],
 } as const;
 
 /** The gallery floors, the ledge under the roof. */
