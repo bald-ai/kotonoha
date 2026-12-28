@@ -69,8 +69,10 @@ export function driver(s) {
     top: (x, y) => page.evaluate(([x2, y2, t]) => { const a = window.__k.app, e = document.elementFromPoint(x2, y2); return { id: a.ctx.items.pick(x2, y2, a.cam, t)?.id ?? null, dom: e === a.canvas ? null : ((e?.dataset?.k ?? e?.className) || e?.tagName || 'nothing') }; }, [x, y, touch]),
     /** Waits until the button lies still (its paper flies in on the real clock) and nothing is in front of it. */
     dom: async (k, wait = 8) => {
-      let last = null;
+      let last = null, bagged = false;
       for (let t = 0; t < wait; t += 0.1) {
+        // The row at the lower edge has only what this place needs; any other leaf comes out of the bag, for the same question.
+        if (!bagged && t > 0.6 && !last && k.startsWith('leaf:') && (await page.evaluate(() => !!document.querySelector('.fan.row.asked')))) { bagged = true; await b.dom('bag', 3); await b.step(0.4); await page.waitForTimeout(250); }
         const p = await page.evaluate((name) => {
           for (const e of document.querySelectorAll('[data-k]')) {
             if (e.dataset.k !== name) continue; const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, top = document.elementFromPoint(x, y); if (r.width > 1 && top && e.contains(top)) return { x, y };

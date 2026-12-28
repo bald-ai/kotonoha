@@ -60,6 +60,7 @@ export class Hand {
   private readonly row: Lap;
   /** The game has asked "which leaf?", and the row answers. */
   private asked: ((id: string) => void) | null = null;
+  private widen: (() => void) | null = null;
   private readonly inHand = el('div', 'in-hand');
   private aimed = false;
   private follow = false; private px = -999; private py = 0; private lx = -1; private ly = -1;
@@ -145,8 +146,9 @@ export class Hand {
     // The row comes up a little: one of these. (The bag has all the others.)
     return new Promise((done) => {
       const f = this.row.fan; let over = false;
-      const end = (x: FanAnswer) => { if (over) return; over = true; this.asked = null; f.raise(false); f.root.classList.remove('asked'); this.answered(q); done(x); };
+      const end = (x: FanAnswer) => { if (over) return; over = true; this.asked = this.widen = null; f.raise(false); f.root.classList.remove('asked'); this.answered(q); done(x); };
       const q: Question = { close: () => end(null) }; this.ask(q, false); this.lay(); f.raise(true); f.root.classList.add('asked');
+      this.widen = () => { if (over) return; over = true; this.asked = this.widen = null; f.raise(false); f.root.classList.remove('asked'); this.answered(q); void this.chooseWide(a).then(done); }; // not among these: the bag, for the same question
       this.asked = (id) => { this.desk.sfx('lift'); const sent = f.send(id, a.at); end(sent ? { leaf: id, sent } : { leaf: id }); };
     });
   }
@@ -177,7 +179,7 @@ export class Hand {
 
   // ───────────────────────────────────────── leaf first: the bag
 
-  toggleBag(): void { if (this.game.held() && !this.bag) this.putAway(); if (this.bag) this.bag.close(); else this.openBag(); }
+  toggleBag(): void { if (this.widen) { this.widen(); return; } if (this.game.held() && !this.bag) this.putAway(); if (this.bag) this.bag.close(); else this.openBag(); }
   putAway(): void { if (this.game.held()) { this.desk.sfx('caught'); this.back = true; this.game.hold(null); this.back = false; } }
   /** She has put the leaf back herself: then she wants another one, and the bag comes up. When it has been laid somewhere, the bag is over. */
   private back = false;

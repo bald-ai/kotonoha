@@ -358,6 +358,8 @@ export class Stage {
     const to = t && item && t.preview && t.active() && !t.current() ? t : null; if (to === this.snapped) return to !== null;
     this.snapped?.preview!(''); this.snapped = to; if (to) { to.preview!(game.bag.glyph(item!)); audio.sfx('near', { pan: this.pan(v3(to.pos)) }); } return to !== null;
   }
+  /** This place works with signs from earlier ones: from the first moment on, and to its end. */
+  private mixed = false;
   /**
    * What lies visibly in her hand (src/ui/hand.ts, the row): what she has found here, and what the open places of this place ask for. When that comes from earlier places, a few others lie beside it,
    * the ones this place would make a joke of first, so that nothing is given away. What hangs where it belongs is not in her hand any more. The newest last.
@@ -369,7 +371,7 @@ export class Stage {
     for (const r of this.rings) { if (r.waits) for (const g of r.asks) want.add(g); if (r.usable) for (const g of r.obeys) use.add(g); }
     for (const t of this.targets) if (t.active() && t.only) for (const g of t.only) use.add(g);
     const sign = this.current()?.sign?.(); if (sign) want.add(sign);
-    const wanted = (l: LeafView): boolean => want.has(l.glyph) || want.has(l.id), old = all.some((l) => wanted(l) && !l.found);
+    const wanted = (l: LeafView): boolean => want.has(l.glyph) || want.has(l.id), old = (this.mixed ||= all.some((l) => !l.found && (wanted(l) || this.sets.some((s) => s.tags.some((t) => t.right.includes(l.glyph))))));
     const rank = (l: LeafView, i: number): number => (wanted(l) ? 100 : 0) + (l.found && !gone.has(l.id) ? 40 : 0) + (old && !gone.has(l.id) && !l.found ? (use.has(l.glyph) ? 12 : 4) + (6 * i) / all.length : 0), in_ = game.bag.order(all).map((l, i) => ({ l, r: rank(l, i), i })).filter((x) => x.r > 0).sort((a, b) => b.r - a.r);
     const sure = in_.filter((x) => x.r >= 40).length, n = Math.min(most, Math.max(sure, old ? 5 : 0)); return in_.slice(0, n).sort((a, b) => a.i - b.i).map((x) => x.l);
   }
