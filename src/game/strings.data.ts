@@ -921,6 +921,8 @@ export const STRINGS = {
   "d4.shut": "It is opening. At this speed you will be old.",
   "d4.open": "It has always been open. You were just not here yet.",
   "d4.bald": "They have fallen. That was that.",
+  "d4.loose": "Something rattles in the right wheel. One more has come loose.",
+  "d4.loose2": "The last one has come loose, too. There are two of them on it.",
   "d4.rain": "They are falling. Nobody has said until when.",
   "d4.again": "It has to be shut first, so that somebody can open it.",
   "d4.fall": "It says that they do not fall. So they don’t.",

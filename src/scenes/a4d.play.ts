@@ -8,7 +8,7 @@ import { ease } from '../core/ease';
 import type { SceneCtx } from '../core/scene';
 import type { Stage, Voice } from '../game';
 import type { Tail } from '../lang/till';
-import { became, meant, rung, seen, sent } from './a4d.air';
+import { became, meant, rung, rung as shine, seen, sent } from './a4d.air';
 import { Tanuki } from './a2d.tanuki';
 import { Band, BAR, VERBS, type VerbId } from './a4d.band';
 import type { Guests } from './a4d.guests';
@@ -142,7 +142,7 @@ export class Play {
     void this.ctx.wait(after).then(() => { if (!this.ctx.gone && !this.busy && !this.toy && t.last < now + 0.4 && l.includes(to)) void t.show(to, 'ます'); }); // (whoever turns the wheels herself in the meantime is not interrupted)
   }
   /** A tail that had been rusted in springs loose: the wheel goes once round by itself, so that she sees it pass, and stops where it was. To choose it is her part. */
-  private spring(tail: Tail): void { const l = tails(this.s), t = this.till; if (l.length === t.tails.length || !l.includes(tail)) return; t.tails = l; t.lay(); audio.sfx('boing', { gain: 0.5, pan: 0.2 }); void this.ctx.wait(0.25).then(async () => { await this.ctx.until(() => t.still); if (!this.ctx.gone && !this.toy) t.round(); }); }
+  private spring(tail: Tail): void { const l = tails(this.s), t = this.till; if (l.length === t.tails.length || !l.includes(tail)) return; t.tails = l; t.lay(); audio.sfx('boing', { gain: 0.5, pan: 0.2 }); void this.ctx.wait(0.25).then(async () => { await this.ctx.until(() => t.still); if (this.ctx.gone || this.toy) return; t.round(); shine(t.spots.tail, t.size * 2.2); void this.g.tell(tail === 'ません' ? 'd4.loose' : 'd4.loose2'); }); }
   private ways(): void { const on = bridge(this.s); if (!on) this.down(); if (this.way.on !== on) { this.way.on = on; if (!on && this.her.pos.x > GAP.from[0] + 0.4 && this.her.pos.x < GAP.to[0] - 0.3) this.slip(); } }
   /** The stones went on falling while she was on them: she sits down on the near side, wet, unhurt. */
   private slip(): void { const h = this.her; h.stop(); h.place([GAP.from[0] - 1.0, 0, GAP.from[2] + 0.8], -Math.PI / 2); audio.sfx('pof', { gain: 0.6, pan: 0.4 }); void h.play('boot'); }
