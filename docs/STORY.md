@@ -497,7 +497,7 @@ goal.2-2.j | Get past the woman on the bridge.
 goal.2-2.k | Go to the theatre, where the light is.
 goal.2-2.rain | One frog wants rain. Ask the pool for it.
 # II-3
-goal.2-3.a | Put two more trees on the stage.
+goal.2-3.a | Make a forest on the stage.
 goal.2-3.b | Call the actors onto the stage.
 goal.2-3.c | Let the fish eat the cat this time.
 goal.2-3.d | Make it night on the stage.
