@@ -13,6 +13,8 @@ Newest entry at the bottom. Verdicts are APPROVED or REJECTED, always with sha25
 | Stage 2, rc5 (sha256 f7347365…, 4ba9298a) | **APPROVED** 2026-12-25, entry 12 |
 | Stage 3, rc6 (9231e1e6…, 070ab381) | withdrawn for rc7 2026-12-25, entry 13 |
 | Stage 3, rc7 (sha256 73ae16b1…, d8229c11) | **APPROVED** 2026-12-25, entry 13 |
+| Stage 4, rc8 (sha256 5ba9247b…, a32022d3) | **REJECTED** 2026-12-28, entry 17 |
+| Stage 4, rc9 (sha256 08191527…, 8429ccda) | **APPROVED** 2026-12-28, entry 17 |
 | Final | none requested; impossible before Wed 2026-12-23 18:14 Prague |
 
 ---
@@ -533,3 +535,32 @@ File `/home/claude/strangers/main-8a6ba8ed.html`, 6,901,132 bytes. By hand, in s
 **Still in the way of a good picture:** the slip "Something new lies in your notebook" lay on her in I-4 and across the face of the gate in I-5 while the bag was open; Nora lost the first hole in the sky to it.
 
 **A landing took 30 files back tonight and the tests said nothing.** Before the candidate is built somebody compares the files of every landing since 886bca56 with main, and the list goes into the request.
+
+## 2026-12-28 04:31 · Entry 17 · Stage 4, candidate 8 (rc8): **REJECTED** · candidate 9 (rc9): **APPROVED** 04:54
+
+**rc8**, `/home/claude/releases/kotonoha-gift-rc8.html`, 6,839,798 bytes, sha256 5ba9247b139771d37979e30d8d51662ff04a7149fcaf34fcaaf5fd361ab10416, commit a32022d3.
+
+**Why not:** the game could freeze in III-C. After the end she clicks upstairs, and just before she is at the ladder she clicks the window: `Mine.float()` takes her off the floor while she still walks, `Actor.followPath` asks for the ladders of no floor and throws. The lead's closings found it (seed 332075). I repeated it without a browser and in Chrome on the file itself. The moment is about a quarter of a second long. The freeze itself is read from the code (every later picture would throw too), not watched on a real clock.
+
+**rc9**, `/home/claude/releases/kotonoha-gift-rc9.html`, 6,839,808 bytes, sha256 **08191527f8c319801d6d04fe263e0c2181703abf14e51f14a2f12bab033f9296** (computed by me), commit 8429ccda. It is rc8 with one line changed in `src/core/actor.ts`; I read the diff. What was proven on rc8 and does not touch that line counts for rc9.
+
+| Point | What, and by whom |
+|---|---|
+| The fault | Me: rc9 in Chrome at the same moment, she flies to the window, 0 errors. Without a browser: the crashing seed, five moments at the ladder, 12 random closings, 0 faults; without the line the same moment crashes. Lead: 4 closings with the seed, 0 faults |
+| **One climb in one piece** | Me, in Chrome, all five long ways round, never closed. rc8: 03:56 to 04:20, 1282 clicks, 0 stuck. rc9: 04:35 to 04:54, 1282 clicks, 0 stuck. The first files ever climbed from cover to window in one piece. Two steps (I-3, II-3) use a click on the thing instead of the bot's drag |
+| Release checks | Lead, on rc9: all ok, 33 of 33 scenes, 11 kept saves come back in 2.5 to 3.4 s |
+| Her climb moves | Into rc9 from rc7 and rc2 in Chrome, closed in I-3, at the end of II-2, in IV-1 and before IV-4. The lead's runs; the end of II-2 also by me, with the old release's own play file. Six climbs of rc7 and rc5 played on to the end: lead, on rc8, without a browser. A climb of rc7 closed in the old gate of I-5 with two tags hung goes on: me, on rc8, the way of the message |
+| By hand, rc8 | Me, 0 errors: names before the moon in II-D, IV-1 with the gold and the snowman, the first picture of III-3, 森 in I-3, 林 in II-3, the start of “Breakfast is ready” (**not** to its end; the lead's run went through it) |
+| Strangers (AI) | Klara, Petra (I-5), Emil (III-C), Nora (II-E), Ida (IV-D), Vera (II-3), on builds before rc8. The last form of the names in II-D and of the breakfast was seen by no stranger |
+| Cost | Lead, beside rc2, on rc8: 0.99 to 1.16 (limit 1.25). New places have nothing to compare with: 163 to 251 ms a picture here, the dearest place of rc2 took 247 |
+| Closings, twin | Lead. “She is in the next place” (II-D, II-F): she had walked out of a finished place. “Still busy” (IV-2): only the report says so, I played it on into IV-3. Twin: five steps (three in II-1, two in II-3) after which she or the picture stands a little differently when opened again, no dead end |
+
+**My mistakes tonight:** I told the lead at 03:45 that I-3 stopped because the bot drags too fast. Wrong; a slow drag stops too, and the reason is unknown. By hand it works.
+
+**Not proven, accepted:** real players, real ears, a real graphics card, Windows, Safari. What a beginner learns is shown by AIs only.
+
+**Small faults, after the timer:** the fox in I-2 never solves it when 日 lies in the right mirror (`Ring.show()`, unchanged since rc7; 月 in the free one does) · “Push two signs together” lies on the gold ring in I-3 and on the dotted tree in II-3 · “Something new lies in your notebook” covers a thing in III-3 · the crank in IV-D stands elsewhere in each view · 木 on the dotted tree during Kachi's first scene gives only the joke · II-3 with a finger, the free show after the end: the ledge lies under the drawer (in rc7 too, says the lead) · `report()` of IV-2 stays busy.
+
+**The message:** `/home/claude/gate/gift/message8.approved.md`, 146 words. Taken out: “29 signs after Act I”, because he can't check it.
+
+**The second yes:** the lead may stop at 05:28, not before, when the file and the message are delivered, and the faults above stand in the state document. Nothing built after rc9 goes to him without a new verdict.
