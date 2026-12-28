@@ -20,10 +20,10 @@ d1.dog | Couriers know about dogs. They are usually smaller.
 d1.fetch | It brings it back. It is a very good dog. That is the problem.
 d1.stay | A dog brings things back. A stone does not.
 d1.big | He writes it every autumn, as big as he can. Nobody down there can read it.
-d1.lamp | On the river a small lamp stands still for a while. Then it goes on.
+d1.lamp | On the river a small lamp stands still for a while. Then it goes on.   # not said any more (stage 6): the lamps answer when she stands on the paw
 d1.came | He only wanted somebody to look.
-d1.turn | It wants to turn round three times first. There is no room for that.
-d1.up | It is not quite asleep. There is something one can only see from up here.
+d1.turn | It wants to turn round three times first. There is no room for that.   # not said any more: it simply lies down
+d1.up | It is not quite asleep. There is something one can only see from up here.   # not said any more: one is up there and sees it
 d1.row | Lamps. Down there somebody has found a very large field.
 d1.answer | An eye. It means: we have seen it.
 d1.book | It is full of very big things. The last page has been read most.
