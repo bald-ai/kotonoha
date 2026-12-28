@@ -1,0 +1,26 @@
+// What a click on an empty place does with nothing in the hand: it never opens a close picture or a question without the leaf for it, one leaf in the hand goes there by itself, and
+// letting go beside a place counts. Played without a browser in I-3 and I-4, from a fresh start (stage 6: a real player, and the judge, got stuck exactly there).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { player } from '../tools/dry.mjs';
+import { errors } from '../tools/player.mjs';
+
+const open = await player();
+/** Clicks the place with empty hands; what the game asks then. */
+const ask = async (b, id) => { const p = await b.spot(id); await b.tap(p.x, p.y); await b.step(2.6); const g = (await b.st()).game; return { asked: g.asked, looking: g.looking, lying: g.lying, on: g.sets.flatMap((s) => Object.entries(s.on).map(([t, l]) => `${s.id}/${t}=${l}`)) }; };
+const places = async (b) => (await b.st()).items.filter((i) => /^(tag|ring):/.test(i.id) && !i.id.endsWith(':foot') && i.active).map((i) => i.id);
+
+test('I-4 from a fresh start: no empty place without its leaf, and one leaf goes where it belongs by itself', { timeout: 240000 }, async () => {
+  const b = await open('a1s4'); await b.do('wait 6'); assert.deepEqual(await places(b), [], 'nothing waits for a leaf that she cannot have yet');
+  await b.do('use father'); await b.do('wait 4'); await b.do('take 女'); await b.settle();
+  assert.deepEqual(await places(b), ['tag:family/mother']); assert.deepEqual((await b.st()).game.lying, ['女']);
+  const a = await ask(b, 'tag:family/mother'); await b.settle(); assert.equal(a.asked, null, 'no question: there is only one leaf'); assert.equal((await b.st()).game.sets.find((s) => s.id === 'family').on.mother, '女');
+  await b.do('leave'); await b.do('use plough'); await b.do('until heavy'); await b.settle();
+  const l = await places(b); if (l.includes('ring:scarf')) { const q = await ask(b, 'ring:scarf'); assert.equal(q.asked, null); assert.equal(q.looking, null); } // the strong leaf cannot be had yet: the picture shows where it comes from
+  assert.deepEqual(errors(b), []); await b.close();
+});
+test('I-3 from a fresh start: every empty place answers a click with empty hands', { timeout: 240000 }, async () => {
+  const b = await open('a1s3'); await b.do('wait 11'); const g = await ask(b, 'ring:guard'); assert.equal(g.asked, 'ring:guard'); assert.ok(g.lying.includes('木') && g.lying.length > 3, `the right one is not alone: ${g.lying}`);
+  await b.dom('leaf:木'); await b.do('until rest'); await b.settle(90); await b.do('walk 0,-1.9'); const h = await ask(b, 'tag:hill/left'); assert.equal(h.asked, 'tag:hill/left'); assert.ok(h.lying.includes('火') && h.lying.includes('山'));
+  await b.dom('leaf:火'); await b.settle(); assert.equal((await b.st()).game.sets.find((s) => s.id === 'hill').on.left, '火'); assert.deepEqual(errors(b), []); await b.close();
+});

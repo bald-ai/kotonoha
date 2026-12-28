@@ -95,6 +95,8 @@ export interface Target {
   beckon?(on: boolean): void;
   /** The leaf over it snaps in, as if it hung there already ('' = it is gone again). */
   preview?(sign: string): void;
+  /** The signs it waits for, as far as it can say. When she has none of them, a click leads to where one lies. */
+  needs?(): readonly string[];
   /** This place can only mean one leaf (the sun's place in the sky): its sign. A click with nothing in her hand sends that one there. */
   sure?(): string | null;
   /** The thing that has lost its word. She asks an empty place with nothing in her hand: then the picture goes there first. Default: the place itself. */
@@ -238,7 +240,7 @@ export class Stage {
     const id = d.id ?? d.sign, c = this.ctx, s = this.sheets.add({ at: v3(whereTo(d.at, t1)), glyph: d.sign, size: d.size ?? 0.42, lean: d.lean ?? 0.25, cord: d.cord ?? 0 });
     if ('pos' in d.at) { s.follow = d.at; s.offset.set(d.at.offset?.[0] ?? 0, (d.at.lift ?? 0) + (d.at.offset?.[1] ?? 0), d.at.offset?.[2] ?? 0); }
     const free = () => !game.bag.has(d.sign) && (d.when?.() ?? true), pos = new Vector3();
-    s.visible = free(); if (d.next) s.gilt = 1;
+    s.visible = free(); if (d.next) s.gilt = 1; this.loose.push({ sign: d.sign, s, pos, free });
     c.onUpdate(() => { if (s.glyph !== d.sign) return; if (d.next && s.visible) { s.swing = 0.05 + 0.05 * Math.sin(c.time * 2.2); s.touch(); } const f = free(); if (f !== s.visible) { s.visible = f; if (f) { s.grow = 0.01; void s.growTo(1); } } if (f) this.sheets.middle(s, pos); });
     c.interact({ id: `leaf:${id}`, at: { pos }, lift: 0, r: 0.5, sign: d.sign, stand: d.stand, near: 1.1, priority: 0.3, remote: true, when: free, not: false, use: async () => { // one click, one deed: it comes at once, wherever she stands, and she goes where it was
       if (game.bag.has(d.sign)) return; this.after(pos, d.stand);
@@ -371,13 +373,13 @@ export class Stage {
     const all = game.leaves(), want = new Set<string>(), use = new Set<string>(), gone = new Set<string>();
     for (const s of this.sets) { if (s.usable) for (const t of s.tags) if (!t.fits) for (const g of t.right) want.add(g); for (const t of s.tags) if (t.fits && t.current()) gone.add(t.current()!); }
     for (const r of this.rings) { if (r.waits) for (const g of r.asks) want.add(g); if (r.usable) for (const g of r.obeys) use.add(g); }
-    for (const t of this.targets) if (t.active() && t.only) for (const g of t.only) use.add(g);
+    for (const t of this.targets) if (t.active() && t.only) for (const g of t.only) (t.only.length < 3 ? want : use).add(g);
     const sign = this.current()?.sign?.(); if (sign) want.add(sign);
     const wanted = (l: LeafView): boolean => want.has(l.glyph) || want.has(l.id), old = (this.mixed ||= all.some((l) => !l.found && (wanted(l) || this.sets.some((s) => s.tags.some((t) => t.right.includes(l.glyph))))));
     const rank = (l: LeafView, i: number): number => (wanted(l) ? 100 : 0) + (l.found && !gone.has(l.id) ? 40 : 0) + (old && !gone.has(l.id) && !l.found ? (use.has(l.glyph) ? 12 : 4) + (6 * i) / all.length : 0), in_ = game.bag.order(all).map((l, i) => ({ l, r: rank(l, i), i })).filter((x) => x.r > 0).sort((a, b) => b.r - a.r);
     // What nothing needs now lies further back, and paler: "strange, I used it already". (Not where others lie there only so that nothing is given away.)
     const sure = in_.filter((x) => x.r >= 40).length, n = Math.min(most, Math.max(sure, old ? 5 : 0)), idle = (l: LeafView): boolean => !old && !wanted(l) && l.glyph !== '' && this.knows(l.glyph);
-    return in_.slice(0, n).sort((a, b) => Number(idle(b.l)) - Number(idle(a.l)) || a.i - b.i).map((x) => (idle(x.l) ? { ...x.l, rest: true } : x.l));
+    return in_.slice(0, n).sort((a, b) => Number(idle(b.l)) - Number(idle(a.l)) || a.i - b.i).map((x) => { const rest = idle(x.l), away = this.away.has(x.l.id); return rest || away ? { ...x.l, ...(rest ? { rest } : {}), ...(away ? { away } : {}) } : x.l; });
   }
 
   /** App.onClick: first say in every click on the picture. */
@@ -476,9 +478,11 @@ export class Stage {
   async choose(t: Target): Promise<void> {
     let leaves: readonly LeafView[] = game.leaves({ only: t.only, at: t.id }); const current = t.current();
     game.ui.dismiss();
+    // Never a close picture, and never a question, without the leaf for it: first the way to that leaf. (The judge, 28 December: "six clicks did nothing", in front of the mountain with empty hands.)
+    if (!current) { const need = t.needs?.() ?? []; if (need.length && !leaves.some((l) => need.includes(l.glyph) || need.includes(l.id))) { await this.missing(t, need); return; } }
     if (!current && !this.looking) { const view = this.looks.find((l) => l.tag === t && l.ready); if (view) { await view.enter(); if (this.looking !== view || !t.active()) return; } else this.regard(t); }
     // Only one leaf lies in her hand that this could be: then she means that one. One click, one deed. (Petra, 28 December: "I clicked it and it does NOT go in. She only walks.")
-    if (!current && t.beckon) { const l = this.lying().filter((x) => !x.rest), sure = t.sure?.(), one = sure ? leaves.filter((x) => x.glyph === sure) : l.length === 1 ? leaves.filter((x) => x.id === l[0].id) : []; if (one.length) leaves = one.slice(0, 1); }
+    if (!current && t.beckon) { const l = this.lying().filter((x) => !x.rest && !x.away), sure = t.sure?.(), one = sure ? leaves.filter((x) => x.glyph === sure) : l.length === 1 ? leaves.filter((x) => x.id === l[0].id) : []; if (one.length) leaves = one.slice(0, 1); }
     this.approach(t);
     if (!leaves.length && !current) { t.flutter?.(); audio.sfx('leaf'); return; }
     this.asking++; this.asked = t; this.ladder.busy();
@@ -488,6 +492,17 @@ export class Stage {
       if ('takeBack' in a) { t.back?.(); audio.sfx('unhang'); return; }
       await this.bring(t, a.leaf, a.sent);
     } finally { this.asking--; if (this.asked === t) this.asked = null; }
+  }
+  /** Leaves that lie in this place, or will. */
+  private readonly loose: { readonly sign: string; readonly s: Sheet; readonly pos: Vector3; readonly free: () => boolean }[] = [];
+  /** She asks an empty place, and the leaf for it is not in her hand yet: it hops and glitters where it lies, she and the fox look at it, and when it is outside the picture, the picture goes there. When it cannot be had yet, the thing itself answers. */
+  private async missing(t: Target, need: readonly string[]): Promise<void> {
+    const c = this.ctx; if (this.looking) { await this.looking.leave(); if (game.stage !== this) return; }
+    const l = this.loose.find((x) => need.includes(x.sign) && x.free()); t.flutter?.(); this.ladder.busy();
+    if (!l) { this.regard(t); void this.fox.do('tilt'); return; }
+    const p = l.pos.clone(), at = l.s.follow ? l.s.offset : l.s.pos, y = at.y; audio.sfx('glow', { pan: this.pan(v3(p)) }); audio.sfx('leaf', { gain: 0.6, delay: 0.1 }); fx?.sparkle(v3(p), { size: Math.max(0.6, l.s.size * 1.6), quiet: true }); c.app.ripple(p.x, p.y, p.z, 0.6);
+    c.player.regard({ pos: p, eyeLevel: 0 }, 2.2); if (this.fox.here) void this.fox.pointAt(p.clone()); if (c.cam.project(p.x, p.y, p.z, spot) && spot.x > 0 && spot.x < c.app.width && spot.y > 0 && spot.y < c.app.height * 0.94) c.app.lens.look(p, 2.4, 1.2); else void this.glance([v3(p), v3(t.pos)]);
+    await c.tween(1.1, (k) => { if (l.s.glyph !== l.sign) return; at.y = y + Math.abs(Math.sin(k * Math.PI * 2)) * 0.30 * (1 - 0.55 * k); l.s.touch(); }, ease.linear); if (l.s.glyph === l.sign) { at.y = y; l.s.touch(); }
   }
   /** The thing that has lost its word: the picture goes there for a moment, it stirs, and the empty place calls. */
   private regard(t: Target): void {
@@ -509,7 +524,7 @@ export class Stage {
   /** Leaves on their way right now. */
   flying = 0;
   /** The leaf flies from her hand to the target. sent: it is on its way over the page already and arrives in so many seconds; 0 = it has been let go right there. */
-  async bring(t: Target, item: string, sent?: number): Promise<void> { this.flying++; try { await this.carry(t, item, sent); } finally { this.flying--; } }
+  async bring(t: Target, item: string, sent?: number): Promise<void> { this.flying++; this.leave(item, 1); try { await this.carry(t, item, sent); } finally { this.flying--; this.leave(item, -1); } }
   private async carry(t: Target, item: string, sent?: number): Promise<void> {
     if (!t.active() && !t.soon?.()) return;
     this.approach(t); this.ladder.busy();
@@ -525,8 +540,18 @@ export class Stage {
   }
   /** A hand's breadth in front of it, seen from the camera: an arriving leaf never slides behind the paper that is there. */
   private front(k: V3): V3 { const e = this.ctx.cam.cam.position, l = Math.hypot(e.x - k[0], e.y - k[1], e.z - k[2]) || 1; return [k[0] + ((e.x - k[0]) / l) * 0.06, k[1] + ((e.y - k[1]) / l) * 0.06, k[2] + ((e.z - k[2]) / l) * 0.06]; }
-  /** Back into her hand. quiet: its sound has been made already (the no of a wrong leaf). */
-  async home(s: Sheet, quiet = false): Promise<void> { if (!quiet) audio.sfx('take', { gain: 0.6 }); await s.fly(this.hand(), 0.6, { size: 0.14, up: 0.6 }); s.free(); audio.sfx('caught'); }
+  /** Leaves that hang somewhere and have not been answered yet, or are on their way back: how many of each. */
+  private readonly away = new Map<string, number>();
+  private leave(id: string, by: 1 | -1): void { const n = (this.away.get(id) ?? 0) + by; if (n > 0) this.away.set(id, n); else this.away.delete(id); game.ui.hands?.(by < 0 ? id : undefined); }
+  /** Back into her hand: into its place in the row at the lower edge, or, when that is not to be seen, to herself. quiet: its sound has been made already (the no of a wrong leaf). */
+  async home(s: Sheet, quiet = false): Promise<void> {
+    const id = s.glyph, c = this.ctx, cam = c.cam, at = game.ui.lies?.(id); if (!quiet) audio.sfx('take', { gain: 0.6 }); this.leave(id, 1);
+    try {
+      if (at) { const o = new Vector3(), d = new Vector3(); cam.ray(at.x, at.y, o, d); o.addScaledVector(d, Math.max(2, cam.dist * 0.55)); const size = at.size / Math.max(1, cam.pixelsPerMetre(o.x, o.y, o.z)); await s.fly([o.x, o.y + size * 0.44, o.z], 0.55, { size, up: o.distanceTo(s.pos) * 0.12 }); }
+      else await s.fly(this.hand(), 0.6, { size: 0.14, up: 0.6 });
+    } finally { this.leave(id, -1); }
+    s.free(); audio.sfx('caught');
+  }
 
   // ───────────────────────────────────────── writing
 
