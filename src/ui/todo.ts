@@ -49,7 +49,7 @@ export class Todo {
   private readonly box = el('span', 'td-box', svg('0 0 100 100', BOX), svg('0 0 24 25', LEAF, 'td-leaf full')); private readonly tick = el('canvas', 'td-tick'); private pen: InkWriter | null = null;
   /** What the game has said last, and what stands there. */
   private want: Goal | null = null; private now: Goal | null = null; private wantHow: Nudge | null = null; private nowHow: Nudge | null = null;
-  private phase: Phase = 'rest'; private t = 0; private howT = 9; private calm = 0; private shown = false;
+  private phase: Phase = 'rest'; private t = 0; private howT = 9; private calm = 0; private shown = false; private alone = false;
   constructor(private readonly desk: Desk, private readonly look: (how: boolean) => void, private readonly open: (rule: string) => void = () => {}) {
     this.bar = button('td-bar', '', () => this.seek(), el('i', 'td-shade'), this.box, el('span', 'td-words', this.text, this.leaves)); this.bar.dataset.k = 'goal';
     this.box.append(this.tick); this.bar.setAttribute('aria-live', 'polite'); this.low.setAttribute('aria-live', 'polite'); this.root.append(this.low, this.bar); desk.play.append(this.root);
@@ -67,14 +67,15 @@ export class Todo {
   /** An instruction stands there or waits: then the ribbon stays while she writes. */
   get helping(): boolean { return this.wantHow !== null; }
   /** Something new is being written, or is about to be: the narrator holds his tongue. */
-  get busy(): boolean { return this.shown && (this.phase !== 'rest' || this.howT < HOW || this.due || this.dueHow); }
+  get busy(): boolean { return this.shown && !this.alone && (this.phase !== 'rest' || this.howT < HOW || this.due || this.dueHow); }
   private get due(): boolean { return this.want !== null && this.want.text !== this.now?.text; }
   private get dueHow(): boolean { return this.wantHow !== null && this.wantHow !== this.nowHow; }
   /** For bots and tests. */
   report(): unknown { return { on: this.shown, line: this.now?.text ?? null, of: this.now?.of ?? 0, done: this.now?.done ?? 0, how: this.nowHow?.text ?? null }; }
 
-  /** may: the picture is hers (no film, no page), and she wants the ribbon. told: for so many seconds somebody has been telling her something new. */
-  update(dt: number, may: boolean, told = 9): void {
+  /** may: the picture is hers (no film, no page), and she wants the ribbon. told: for so many seconds somebody has been telling her something new. alone: she writes; the leaf is where it belongs, only how one writes is still to be said. */
+  update(dt: number, may: boolean, told = 9, alone = false): void {
+    if (alone !== this.alone) { this.alone = alone; this.root.classList.toggle('td-alone', alone); }
     this.calm = may ? this.calm + dt : 0; const on = this.calm > 0.35 && (this.want !== null || this.wantHow !== null || this.now !== null);
     if (on !== this.shown) { this.shown = on; this.root.classList.toggle('on', on); this.measure(); if (on && !this.now) this.t = -0.25; }
     if (!on) return;
@@ -83,7 +84,7 @@ export class Todo {
     if (this.phase === 'back') { if (this.t > BACK) this.write(); return; }
     if (this.phase === 'write') { if (this.t > WRITTEN) this.phase = 'rest'; return; }
     // At rest: first what is done, then what is next, then how.
-    if (this.due) {
+    if (this.due && !alone) {
       if (this.nowHow && this.wantHow !== this.nowHow) this.lower();                              // (done by the same act)
       if (this.now && !this.want!.back) { this.fill(this.now.of); this.ticked(); } else if (told > 2.2 && this.t > 0) { if (this.now) this.back(); else this.write(); }
       return;

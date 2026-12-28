@@ -37,7 +37,7 @@ picture and in every close view, and nothing else ever looks like it.** It is go
   without a tick. What happens behind a film is told when the picture is hers again. `g.rule(id, 7)` puts a rule of the game there for seven seconds, with a gold leaf and no box.
 - Narrator and ribbon never say something new in the same moment: the narrator waits (`Todo.busy`), and a new line waits until his has been out for two seconds.
 - A click on it looks at the thing it is about (`Stage.seek`: `at` of the instruction, `at` of the goal, or what the fox would look at). A click on the small drawing of a rule opens HOW TO PLAY.
-- In a close view the way out, the bag and the notebook stand beside the rest mark. Settings: “What to do: always / on the pause page”.
+- In a close view the way out stands beside the rest mark, and notebook and bag are gone. While she writes, only the instruction stands there. Settings: “What to do: always / on the pause page”.
 - Pictures without a browser: `node tools/photo.mjs a1s2 --until 2 --cam as-is --papers`. In the lab: `uishot.mjs todo --hash "line=…&of=4&done=1&how=…&next=…"`.
 
 ## 1c. How to play: every rule of the game, shown once, and then on one sheet
