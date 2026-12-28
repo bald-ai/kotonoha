@@ -5,7 +5,6 @@
 //   node tools/pace.mjs a1s3 [a1s4 …] | --all     one row per place, and every stretch of tied hands longer than 5 s with the lines of the script that made it
 //   … --long 8      only stretches longer than that          --brief   only the table            --json f.json   keeps the numbers
 //   … --against f.json   a second table: before and after    --top 10  the worst stretches of everything that was measured
-//   … --hurry       clicks once in every film as soon as it begins (core/app.ts, `hurry`): what is left for somebody who has no patience
 //
 // tied      = something else than she herself has the game: a film, a ride, the time a thing needs to answer. Not: a page she has opened, the writing leaf, the title.
 // ink       = the white between two places. Counted apart.
@@ -112,7 +111,7 @@ const film = (f) => [`${f.place} ${n1(f.from)} s, ${n1(f.s)} s tied, after "${f.
 if (isMainThread && process.argv[1] && path.resolve(process.argv[1]) === me) {
   if (!process.env.KOTONOHA_DRY && !process.env.KOTONOHA_NO_QUEUE) { const { spawnSync } = await import('node:child_process'), r = spawnSync(path.join(here, 'slot.sh'), [process.execPath, me, ...process.argv.slice(2)], { stdio: 'inherit', env: { ...process.env, KOTONOHA_DRY: '1', KOTONOHA_QUEUE: '/tmp/kotonoha.dry.queue', KOTONOHA_SLOTS: '/tmp/kotonoha.dry.slot' } }); process.exit(r.status ?? 1); }
   const { args } = await import('./chrome.mjs'), { player } = await import('./dry.mjs'), { play } = await import('./player.mjs'), { SourceMap } = createRequire(import.meta.url)('node:module');
-  const o = args(), ALL = ['prologue', 'a1s1', 'a1s2', 'a1s3', 'a1s4', 'a1s5', 'a2s1', 'a2s2', 'a2s3', 'a2s4', 'a2f', 'a3s1', 'a3s2', 'a3s3', 'a3s4', 'a4s1', 'a4s2', 'a4s3', 'a4s4', 'a1d', 'a2d', 'a3d'], list = o.all ? ALL : o._, res = {}, long = Number(o.long ?? 5);
+  const o = args(), ALL = ['prologue', 'a1s1', 'a1s2', 'a1s3', 'a1s4', 'a1s5', 'a2s1', 'a2s2', 'a2s3', 'a2s4', 'a2f', 'a3s1', 'a3s2', 'a3s3', 'a3s4', 'a4s1', 'a4s2', 'a4s3', 'a4s4', 'a1d', 'a2d', 'a3d', 'a2e', 'a3c', 'a4d'], list = o.all ? ALL : o._, res = {}, long = Number(o.long ?? 5);
   const open = await player({ probe: me }), t0 = Date.now(); let map = null;
   for (const id of list) {
     const b = await open(id === 'a4s4' ? 'a4s4' : id, { fresh: true }); map ??= (() => { const m = new SourceMap(JSON.parse(fs.readFileSync(`${b.file}.map`, 'utf8'))), memo = new Map(), dir = path.dirname(b.file); return (p) => { let r = memo.get(p); if (r === undefined && p) { const [l, c] = p.split(':').map(Number), e = m.findEntry(l - 1, c - 1); r = e.originalSource ? `${path.relative(path.resolve(here, '..'), path.resolve(dir, e.originalSource.replace(/^file:\/\//, '')))}:${e.originalLine + 1}` : '?'; memo.set(p, r); } return r ?? '?'; }; })();
