@@ -14,7 +14,7 @@ import { became } from './a4d.air';
 import type { Kettle } from './a4d.kettle';
 import type { Guests } from './a4d.guests';
 import type { Place } from './a4d.place';
-import { BENDS, CUPS, DECK, HOUSE, KETTLE, SECOND, stair, STONES, TABLE, type StemId } from './a4d.plan';
+import { BENDS, CUPS, DECK, GAP, HOUSE, KETTLE, SECOND, SPRING, stair, STONES, TABLE, type StemId } from './a4d.plan';
 import type { How, State } from './a4d.rules';
 
 const m4 = new Matrix4(), q = new Quaternion(), e = new Euler(0, 0, 0, 'YXZ'), v = new Vector3(), sc = new Vector3(), o3: [number, number, number] = [0, 0, 0];
@@ -55,6 +55,10 @@ export class Verbs {
     k.nav = this.ctx.nav; k.relax(); k.settle('trot'); const far = Math.hypot(to[0] - k.pos.x, to[2] - k.pos.z); if (far > 0.25) { if (Math.abs(to[1] - k.pos.y) > 0.6 || !(await k.walkTo(to, { near: 0.1 }))) { if (mine !== this.errand) return false; k.place(to, yaw); } } if (mine !== this.errand || this.ctx.gone) return false; k.nav = null; k.place(to, yaw); return true;
   }
   home(live: boolean): void { const p = this.spot(), fire = p === KETTLE.fire; void this.send(p, fire ? 0.35 : p === KETTLE.table ? 0.9 : p === KETTLE.seat ? -0.42 : 0.5, live).then((ok) => { if (ok) this.kettle.settle(fire ? (this.how.waki === 'now' || this.how.waki === 'both' ? 'simmer' : this.how.waki === 'not' || this.how.waki === 'held' ? 'ice' : 'perch') : 'stand'); }); }
+  /** She goes over for water, and it knows what for: it trots along the stones ahead of her and waits at the spring. */
+  over(): void { const mine = ++this.errand, k = this.kettle; k.low = 1; k.nav = this.ctx.nav; k.relax(); k.settle('trot'); void k.walkTo([SPRING[0] - 1.1, SPRING[1], SPRING[2] + 0.9], { near: 0.3, speed: 3.6 }).then(() => { if (mine === this.errand && !this.ctx.gone) k.lookAt(this.her); }); }
+  /** With the water in it: back over the stones on its own feet, and to its place. */
+  back(): void { const mine = ++this.errand, k = this.kettle; k.nav = this.ctx.nav; k.lookAt(null); k.relax(); k.settle('trot'); void k.walkTo([GAP.from[0] - 0.8, 0, GAP.from[2] + 0.4], { near: 0.3, speed: 3.6 }).then(() => { if (mine === this.errand && !this.ctx.gone) this.home(true); }); }
   /** ましょう: two of them. She comes, takes hold, and stays for as long as it lasts. */ private hand = 0; private helping = false;
   private async join(to: V3, yaw: number, pose: string): Promise<void> { const h = this.her, mine = ++this.hand; this.helping = false; if (h.pos.x > 8) return; await Promise.race([h.walkTo(to, { near: 0.15 }), this.ctx.wait(4)]); if (mine !== this.hand || this.ctx.gone) return; if (Math.hypot(h.pos.x - to[0], h.pos.z - to[2]) < 0.6) { h.stop(); h.place([h.pos.x, h.pos.y, h.pos.z], yaw); h.settle(pose as never); this.helping = true; } }
   private release(): void { this.hand++; if (this.helping) { this.helping = false; this.her.settle('stand' as never); void this.her.play('nod' as never); } }
