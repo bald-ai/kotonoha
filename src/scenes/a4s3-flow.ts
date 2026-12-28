@@ -36,7 +36,7 @@ const v = new Vector3();
 /** Where she puts her feet for things. */
 const STAND = { nagi: [2.72, 1.35], beru: [-2.05, 0.30], hammer: [-2.85, -2.65], spring: [6.45, -2.35], a: [3.55, 3.45], cup: [1.55, 3.1], kettle: [-0.25, 3.35] } as const satisfies Record<string, readonly [number, number]>;
 /** Out in front of the stand again, where every picture sees her: beside the sign that has just flown past her, or on the side of the fire. */
-const OUT = { sign: [-3.72, 2.12], fire: [RACK_STAND[0], RACK_STAND[2]] } as const satisfies Record<string, readonly [number, number]>;
+const OUT = { sign: [-3.72, 2.12], fire: [RACK_STAND[0], RACK_STAND[2]], side: [-2.75, 2.35] } as const satisfies Record<string, readonly [number, number]>;
 /** In front of Beru, her back to him. */
 const LAP: V3 = [-2.36, 0, -1.62];
 /** The last places, agreed with IV-4. */
@@ -512,6 +512,7 @@ export class Evening {
   private async kin(): Promise<void> {
     const { ctx, f, g } = this, t = f.three, m = f.mum.mesh;
     await this.show(async () => {
+      void this.her.walkTo(OUT.side, { face: [0, 0, 0] });   // she makes room: between the stand and the old lady one saw half of her
       if (this.carrying) this.down(); f.mum.towel.visible = false; f.steam.on[1] = 0; const a = m.position.clone(), far = Math.hypot(a.x, a.z) > 4, y0 = m.rotation.y, to: V3 = [...polar(-53, 1.93, RING.h)]; void this.cam('three', 1.6);
       const hops = far ? 7 : 3; let n = 0; await ctx.tween(far ? 2.1 : 0.9, (k) => { m.position.set(lerp(a.x, to[0], k), lerp(a.y, to[1], k) + Math.abs(Math.sin(k * Math.PI * hops)) * 0.35 * (1 - k * 0.5), lerp(a.z, to[2], k)); m.rotation.set(0, lerp(y0, 0, k), Math.sin(k * Math.PI * hops * 2) * 0.05); if (Math.floor(k * hops) !== n) { n = Math.floor(k * hops); audio.sfx('tok', { gain: 0.4 }); } }, ease.linear); m.rotation.z = 0; audio.sfx('thud', { gain: 0.5 }); void ctx.name('女', [to[0], 0.8, to[2]], { reach: 3, seconds: 1.4 });
       await ctx.wait(0.5); t.nagi.lookAt([to[0], 0.9, to[2]]); void t.nagi.play('me'); audio.sfx('say', { who: 'river', pitch: 2 }); await ctx.wait(1.5); audio.beat('め', 0.8, 0.3); await ctx.wait(0.5); t.koishi.lookAt(t.nagi);
