@@ -49,8 +49,12 @@ export default defineScene({
     if (!play.is('card')) await arrive(ctx, p, play); else if (!play.is('beats')) chika.settle('stand');
     void g;
   },
-  update(dt, ctx) { const h = here.get(ctx); if (!h) return; const { p } = h; p.src.update(dt, p.L); p.F.update(dt); p.m.update(); h.play.update(dt); h.mend.update(dt); p.so.update(dt); },
+  update(dt, ctx) { const h = here.get(ctx); if (!h) return; const { p } = h; p.src.update(dt, p.L); p.F.update(dt); p.m.update(); h.play.update(dt); h.mend.update(dt); p.so.update(dt); moon(ctx); },
 });
+
+/** The moon stands still in the sky: when the camera looks further down, it climbs in the picture. So it is never behind the wall. */
+const eye = new Vector3();
+function moon(ctx: SceneCtx): void { const y = NIGHT.discY + (-Math.asin(ctx.cam.cam.getWorldDirection(eye).y) * 180 / Math.PI - shots.first.pitch!) * 0.021; if (Math.abs(ctx.mood.real('discY') - y) > 0.002) ctx.mood.pin({ discY: y }); }
 
 /** R0: no wind, no step, no sound. Chika goes on tiptoe, says what it is, very quietly, and waits. */
 async function arrive(ctx: SceneCtx, p: Parts, play: Play): Promise<void> {

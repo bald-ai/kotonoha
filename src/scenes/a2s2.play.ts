@@ -89,10 +89,11 @@ export class Play {
   }
   is(k: string): boolean { return this.g.is(k); }
   /** The mood of the place as it is now. On the far bank the moon hangs further to the left, so that no cliff cuts it. */
-  private air(): MoodSpec { return { ...(this.is('rain') ? RAIN : NIGHT), discX: this.far ? 0.96 : NIGHT.discX }; }
+  private air(): MoodSpec { return { ...(this.is('rain') ? RAIN : NIGHT), dusk: 0.9 * this.deep(), discX: this.far ? 0.96 : NIGHT.discX }; }
   private far = false; private moonFar = false;
   /** Channel 0, the sky and the air: paper at first; every word she gives back makes the night a little deeper; all of it with the rain. */
-  private sky(now = false): void { const k = this.is('rain') ? 1 : this.is('sticks') ? 0.72 : this.is('hand') ? 0.55 : this.is('kami') ? 0.34 : this.is('rain1') ? 0.18 : 0; if (now) this.ctx.reveal.set(0, k); else this.ctx.reveal.tint(0, k); }
+  private deep(): number { return this.is('rain') ? 1 : this.is('sticks') ? 0.72 : this.is('hand') ? 0.55 : this.is('kami') ? 0.34 : this.is('rain1') ? 0.18 : 0; }
+  private sky(now = false): void { const k = this.deep(); if (now) this.ctx.reveal.set(0, k); else { this.ctx.reveal.tint(0, k); void this.ctx.mood.to(this.air(), 2.4); } }
   private get boardAt(): V3 { const x = SPAN.x0 - 0.72, z = SPAN.z + 2.3; return [x, land(x, z), z]; }
   /** It pours, and she has nothing over her head. */
   get wetNow(): boolean { return this.is('rain') && !this.is('kasa'); }

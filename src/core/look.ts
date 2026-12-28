@@ -123,7 +123,7 @@ void main() {
   // Constants per word channel; the wave front lifts things a little as it passes.
   int ch = int(ax.x + .5);
   vec2 r2 = revX(ch); float lift = floor(r2.y) * .01;
-  vRev = uRev[ch]; vRevX = vec4(r2.x, fract(r2.y), lift, 0.);
+  vRev = uRev[ch]; vRevX = vec4(r2.x, fract(r2.y), ch > 56 && ch < 61 ? 1. : 0., 0.);      // z = she or the fox (chars/channels.ts)
   if (lift > .005) { float q = (distance(wp, vRev.xyz) - vRev.w) / (.7 + vRev.w * .06); wp.y += lift * .16 * exp(-q * q) * smoothstep(0., .8, wp.y + .6); }
   // Line weight: 0 thin scenery, 1 normal, 2 bold, 3 = something to use, heavy while it can be used.
   float weight = rank < .5 ? .52 : rank < 1.5 ? .72 : .95;
@@ -389,6 +389,9 @@ void main() {
   if (vAux.x < 3.5) line = 0.;
 //#FRAG
   pigment(C, tone, W, N, dep, fog, vAux.x, line, flood, vRevX.x, lum);
+#ifdef PUPPET
+  if (vRevX.z > .5 && flood < 0.) oB.z = -3000.;                                   // she and the fox are white in every light, at night, too: deeper than any other paper, so that the print can tell (uDusk)
+#endif
   if (use > .5) oB.y = -oB.y;                                                      // the ink layer clears bare paper around it
 }`;
 
@@ -512,7 +515,7 @@ void main() {
   }
   // un-named: a finished ink drawing
   vec2 vg = vUv - vec2(.53, .42); float vig = smoothstep(.16, .62, dot(vg, vg) * 1.5), cl = (nz.g - .5) * .8; vec3 paper = uPaper * (1. + gr * .05);
-  float tone = (A.a * (1. + (gr * .60 + cl) * (1. - .65 * A.a)) + breath * (.21 + .12 * cl) + vig * .07 * (1. + cl)) * (1. - .85 * halo); vec3 U = paper * mix(vec3(1.), vec3(.74, .815, .97), uDusk) * mix(vec3(1.), uInk * 1.35, sat(tone));      // (mood.dusk: the night lies on what is still white)
+  float tone = (A.a * (1. + (gr * .60 + cl) * (1. - .65 * A.a)) + breath * (.21 + .12 * cl) + vig * .07 * (1. + cl)) * (1. - .85 * halo); vec3 U = paper * mix(vec3(1.), vec3(.74, .815, .97), uDusk * smoothstep(.016, .032, e0.a)) * mix(vec3(1.), uInk * 1.35, sat(tone));      // (mood.dusk: the night lies on what is still white, but not on her)
   // named: the same washes, now mineral pigment on the same sheet
   float settle = smoothstep(6., 170., P0); vec3 tint = vec3(1.), col = U;
   if (water > 0. && (pig < 1. || band > .001)) tint = pow(max(S.rgb, vec3(.02)), vec3(1.75)) * mix(vec3(1.), vec3(.62, .76, .84), smoothstep(.50, .95, min(S.r, min(S.g, S.b))));

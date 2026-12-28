@@ -19,7 +19,7 @@ import { C, FLOOR } from './a3s1.plan';
 import type { Night } from './a3s1.sky';
 
 /** Before the night: nine metres of world, then paper. After it: a clear night, far mountains in the haze. */
-export const WHITE_AIR = { fogNear: 0, fogFar: 9, mist: 0, mistTop: 0, snowfall: 0.55 } as const, NIGHT_AIR = { fogNear: 26, fogFar: 190, mist: 0, mistTop: 0, snowfall: 0.42 } as const;
+export const WHITE_AIR = { dusk: 0, fogNear: 0, fogFar: 9, mist: 0, mistTop: 0, snowfall: 0.55 } as const, NIGHT_AIR = { dusk: 0.7, fogNear: 26, fogFar: 190, mist: 0, mistTop: 0, snowfall: 0.42 } as const;
 export type Who = 'chika' | 'beru';
 
 export class Crew {
