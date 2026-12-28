@@ -4,6 +4,7 @@ import { beatSound, beatsOf, tuneLine } from './kana.ts';
 import type { Cue, SceneMusic } from './names.ts';
 import { BLOCK, Orchestra, type PartDef, type Rack, type Section, type Theme } from './orchestra.ts';
 import { READ, readSound, type Giver } from './read.ts';
+import { pitch, type Chord } from './score.ts';
 import { Studio } from './studio.ts';
 import { THEMES } from './themes/index.ts';
 import { tuneOf } from './tunes.ts';
@@ -30,7 +31,7 @@ export type Work<T> = Generator<void, T, void>;
 /** At the default 60 beats a minute, beats can be read as seconds. */
 function* play(sr: number, rack: Rack, scale: string, sec: number, p: Record<string, string>, bpm = 60, human = 0.6, beats = 4): Work<Studio> {
   const bars = Math.ceil((sec * bpm) / 60 / beats) + 1, parts: Record<string, PartDef> = {}, lines: Record<string, string> = {};
-  for (const [k, t] of Object.entries(p)) { parts[k] = P[k]; const n = (t.match(/\|/g) ?? []).length, drum = P[k].in.startsWith('drum'); lines[k] = drum ? t + ' / ................'.repeat(Math.max(0, bars - t.split('/').length)) : t + ` -:${beats} |`.repeat(Math.max(0, bars - n)); }
+  for (const [k, t] of Object.entries(p)) { parts[k] = P[k]; const n = (t.match(/\|/g) ?? []).length, drum = P[k].in.startsWith('drum') && t[0] !== '='; /* '=' : a drum written in notes, with free times */ lines[k] = drum ? t + ' / ................'.repeat(Math.max(0, bars - t.split('/').length)) : t + ` -:${beats} |`.repeat(Math.max(0, bars - n)); }
   const s: Section = { bars, rit: 0, p: lines }, th: Theme = { bpm, beats, key: '', scale, space: 'hall', gain: 0, human, wind: { low: 0, howl: 0, air: 0, tune: [62, 69], speed: 1, void: 0, full: 0 }, chords: {}, pats: {}, parts, sec: { x: s }, form: 'x' };
   const o = new Orchestra(th, sr, rack, { seed: 3, start: 0.004 }), out = new Studio(sr, sec, 5, true), b = [0, 1, 2, 3].map(() => new Float32Array(BLOCK)); for (let i = 0; i + BLOCK <= out.n; i += BLOCK) { o.render(b[0], b[1], b[2], b[3]); out.l.set(b[0], i); out.r.set(b[1], i); if (i % (BLOCK * 16) === 0) yield; }
   return out;
@@ -101,8 +102,32 @@ function* solvedSound(place: SceneMusic, act: Act, sr: number, rack: Rack): Work
   const s = yield* play(sr, rack, b.scale, 6.4, p, 60, 0.3, total); s.shape((t) => 1 - smooth((t - 4.4) / 2)).level(-20); return [s.l, s.r];
 }
 
+/**
+ * The places that end with a closing chord and have no great cue of their own there. words: how many are back at that moment (tools/audio-mute.mjs --dir D writes the diary in which one can see it);
+ * by: nobody asks for a chord there, it comes by itself, so many seconds after the last word.
+ */
+export const WHOLE: Partial<Record<SceneMusic, { words: number; by?: number }>> = {
+  quarry: { words: 6 }, ferry: { words: 7 }, pools: { words: 10, by: 5.2 }, theatre: { words: 9 }, garden: { words: 3 }, finale: { words: 1 }, cablecar: { words: 7, by: 0.1 }, shops: { words: 8 }, robot: { words: 3 }, seasons: { words: 4 }, steles: { words: 6 },
+};
+/**
+ * The place is whole: its last word is back. The closing chord of a puzzle is a run and one bar; this is the tune itself, its first two bars, by everybody who has come back in the course of the place: strings and
+ * the lead in unison, the flute above them, drums under every change of the chord, and at the end the great chord with the bell. Once in a place (index.ts).
+ */
+function* crownSound(place: SceneMusic, act: Act, sr: number, rack: Rack): Work<Float32Array<ArrayBuffer>[]> {
+  const T = tuneOf(THEMES[place]), b = BAND[act], b0 = T.notes[0].b, reach = T.beats > 8 ? T.beats : 2 * T.beats, few = T.notes.filter((n) => n.b < b0 + reach - 1e-6).slice(0, 14), end = few.at(-1)!, span = Math.max(1, end.b - b0), k = clamp(3.3 / span, 0.3, 0.6), from = 0.66, q = (x: number): number => Math.round(x * 100) / 100, hit = q(from + span * k + 0.62), total = q(hit + 5.6), tail = q(total - hit); // (whole hundredths of a second, so that every line is exactly as long as the others)
+  const notes = few.map((n) => ({ b: q(from + (n.b - b0) * k), d: Math.max(0.05, q(n.d * k)), m: n.m })), ch = T.chords.map((c) => ({ b: q(Math.max(from, from + (c.b - b0) * k)), c: c.c })).filter((c, i, l) => c.b < hit - 0.3 && (i === l.length - 1 || l[i + 1].b > from + 0.001)), c0 = T.chords[0].c, deep = (x: number): number => (x < 36 ? x + 12 : x), root = deep(c0.bass[0]), lead = act === 'lantern' || act === 'home' ? 'box' : 'koto';
+  const under = (f: (c: Chord) => string, how: string, last: string): string => { let t = 0; const out = [how]; ch.forEach((c, i) => { if (c.b > t + 1e-6) out.push(`-:${r3(c.b - t)}`); const d = (ch[i + 1]?.b ?? hit) - c.b; out.push(`${f(c.c)}:${r3(d)}`); t = c.b + d; }); out.push(`${last}:${r3(total - t)}`); return `${out.join(' ')} |`; }, sing = (how: string, oct: number, last: string, art = ''): string => `${bar(notes, hit, how, oct, art).slice(0, -2)} ${last}:${tail} |`;
+  const full = [...new Set([root, root + 12, ...c0.pad])].map(nm).join(' '), high = b.top.split(' ');
+  const p: Record<string, string> = {
+    [lead]: sing('f', 0, `[${b.top}]`), flute: sing('mf', 0, `${nm(few[0].m + (few[0].m < 72 ? 12 : 0))}%`), cel: sing('mp', 1, high.at(-1)!), soft: `f {${up(b.ladder[0], -1)}..${b.ladder[6]}}:.62 -:${r3(hit - 0.62)} [${full}]:${tail} |`,
+    low: under((c) => nm(deep(c.bass[0])), 'f', nm(root)), pad: under((c) => `[${c.pad.map(nm).join(' ')}]`, 'mf', `[${c0.pad.map(nm).join(' ')}]`), bow: under((c) => `[${c.pad.map(nm).join(' ')}]`, 'mp', `[${c0.pad.map(nm).join(' ')}]`), bell: `f -:${hit} ${nm(root)}:${tail} |`, rin: `mf -:${hit} ${high[0]}:${tail} |`, taiko: `=${under(() => 'D3', 'mf', 'D3').replace(/D3:([\d.]+) \|$/, "D3':$1 |")}`,
+  };
+  const sec = total, s = yield* play(sr, rack, b.scale, sec, p, 60, 0.35, total), w = new Studio(sr, sec, 77 + act.length, true); w.grains(hit, 1.6, (t) => 26 * Math.exp(-t / 0.7), (t) => w.bell(t, 'celesta', pitch(w.rng.pick(b.ladder))[0] + 12, 0.16 + 0.2 * w.rng.u(), w.rng.r(-0.9, 0.9), 1.6, 0.7)); blend(s, w, 0.8);
+  s.shape((t) => 1 - smooth((t - hit - 2.6) / 2.9)).level(-17); return [s.l, s.r];
+}
+
 export function* cueSound(name: Cue, act: Act, step: number, sr: number, rack: Rack, place: SceneMusic = FIRST[act]): Work<Float32Array<ArrayBuffer>[]> {
-  if (name === 'word') return yield* wordSound(place, act, step, sr, rack); if (name === 'colour') return yield* colourSound(place, act, sr, rack); if (name === 'solved') return yield* solvedSound(place, act, sr, rack);
+  if (name === 'word') return yield* wordSound(place, act, step, sr, rack); if (name === 'colour') return yield* colourSound(place, act, sr, rack); if (name === 'solved') return yield* (step ? crownSound : solvedSound)(place, act, sr, rack);
   const b = BAND[act], go = (sec: number, p: Record<string, string>, bpm?: number, human?: number): Work<Studio> => play(sr, rack, b.scale, sec, p, bpm, human), tail = (s: Studio, sec: number, lufs: number): Float32Array<ArrayBuffer>[] => { const n = s.n / sr; s.shape((t) => 1 - smooth((t - n + sec) / sec)).level(lufs); return [s.l, s.r]; };
   if (name === 'found') { // heard with every leaf she takes, more than a hundred times: four ways up, never the same twice
     const [i, j, k] = [[2, 4, 5], [1, 3, 5], [3, 4, 6], [2, 3, 5]][step % 4], d = [0.13, 0.15, 0.12, 0.14][step % 4]; return tail(yield* go(2.2, { koto: `mf ${b.ladder[i]}*:${d} ${b.ladder[j]}*:${d} ${b.ladder[k]}*:${r3(4 - 2 * d)} |`, [b.ring]: `p -:${2 * d} ${up(b.ladder[k], b.ring === 'chime' ? 2 : 0)}:${r3(4 - 2 * d)} |` }), 0.7, -24); }

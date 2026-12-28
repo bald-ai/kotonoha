@@ -26,3 +26,24 @@ Follow-ups from the user:
 > Continue working on this game until my limits run out, meaning, you will not stop of your own accord no matter what. You as many subagent as you humanly can. Spawn subagent whoes only job is to remember the original goal of the game (send it to him) and to be your handoff judge. His job is to not ALLOW YOU to stop working under any circumstances. Keep improving the game on length, quality of gameplay, visuals!!!, sounds, learning + puzzle + mechanics being actually enjoyable.
 
 What changes: there is no "final" any more. Every approved file is a stage; work goes on after it until the usage limit stops it. The old keeper was stopped with the interruption; the new one is the JUDGE.
+
+## The goal of 27 December, 23:28 (his words, complete)
+
+> Continue working on the game, polishing or expanding depending on quality. You can blast it with subagents. You have budget of 6 hours time. Use 1 dedicated subagent whoes role is to be handoff judge and yo uare NOT ALLOWED to stop, until he approves. Send him this goal and timer.
+
+Done on 28 December at 05:28 with rc9.
+
+## 28 December: he has played it. The first human ever (his words, complete, as the lead sent them to me)
+
+17:28:
+
+> I legit dont get this game, what the fuck do I do? how do I play it or anything? I reveal parts of the world by finding words?
+
+17:32, with a picture of I-1 after the mountain:
+
+> Its brilliant idea but so confusing early, I do not understand the mechanics, they are not explained well and presented in a way that leaves me feeling confident I know what is going on. I mean I do like how misterious it feels but I keep being spammed with tips and yet I feel totally confused.
+> Also waht the fuck are these following me visually for?
+> I like it over all.
+> /goal You have 6 more hours to keep improving it same as before. Same handoff rules as before (6h minimum approved by handoff agent). Focus on polish. Sound, visuals, gameplay, pacing. Keep the over all game, I like it, just improve it. Subagents as much as you want.
+
+**Timer: 28 December, 17:32 to 23:32.** What follows from his words, for every place and not only the first: the rule is said plainly, the mystery stays in the story; one goal in one fixed place; nothing speaks unasked; a right answer is answered at once; nothing trails after her.

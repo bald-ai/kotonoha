@@ -5,6 +5,7 @@ A real player, 28 December: "I do not understand the mechanics, they are not exp
 
 - The list with place and act is `src/game/rules.ts`; the drawings are `src/ui/howto.draw.ts`, the page is `src/ui/howto.ts`, the ghost that shows a rule is `src/ui/show.ts`.
 - A place says `g.show('put', { leaf: '山', to: 'mountain/peak' })` (docs/SYSTEMS.md). A rule that needs no showing: `g.met('wrong')`.
+- The sentence and its small scene come at once. The scene has other signs than the riddle. The ghost, which shows which leaf and where, comes at once only in the first two places; later after 40 s without anything useful, or when she asks the fox.
 - **The words.** *leaf* = what she takes and puts, never tag, slip, card. *sign* = what is written on it. *put* = what she does with a leaf, everywhere. *golden place* = the dashed golden leaf that waits for one.
   *round stone* = the stone with two footprints. *light* = one sound (Act II). *lamp* = one sign that can be unscrewed (Act III).
 - At most twelve words, a verb and a thing, no joke. `….touch` = the same for a finger.
@@ -34,9 +35,9 @@ rule.use | Click a thing to look at it.
 rule.use.touch | Touch a thing to look at it.
 rule.take | Click a leaf to take it.
 rule.take.touch | Touch a leaf to take it.
+rule.picture | Every sign is a small picture. Find the thing it shows.
 rule.put | Drag the leaf to the golden place, or click there.
 rule.put.touch | Drag the leaf to the golden place, or touch it.
-rule.picture | Every sign is a small picture. Find the thing it shows.
 rule.write | Hold the button and follow the light.
 rule.write.touch | Follow the light with your finger.
 rule.wrong | A wrong leaf comes back. Try another one.

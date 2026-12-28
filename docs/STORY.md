@@ -110,7 +110,7 @@ The way they speak *is* the quarrel: it was carved, it was only a word, it is on
 
 ### 1.4 The twist: fair seeds
 
-What she must believe until IV-3: *there is a paper fox, everybody here knows it, it is called Tegami.* Every sentence below is correct Japanese in **both** readings. Six would do. The rows marked + are the six I would keep.
+What she must believe until IV-3: *there is a paper fox, everybody here knows it, it is called Tegami.* Every sentence below is correct Japanese in **both** readings. Six would do. The rows marked + are the six I would keep. `test/game-seeds.test.mjs` knows every line that IV-3 and IV-4 answer, and goes red when a place no longer says it.
 
 | # | Where | What she sees | What she thinks | What it is |
 |---|---|---|---|---|
@@ -418,12 +418,12 @@ end.2 | The other one is mine.   # three seconds after end.1. The only "mine" in
 ```
 
 ### What to do (the strip)
-**Two voices, never mixed.** The STRIP tells what to do, always on the screen; the NARRATOR tells the story, below, one line at a time, and never gives an instruction. One line for every puzzle: **a verb and a thing, at most 44 letters**, in the words of the rules (put, leaf, sign, ring, round stone, sound, lamp, click). It says what to reach, never the answer of a riddle. No joke, no metaphor, nothing about who the fox is. Whoever has read nothing, clicked through and looks up now must know from this line alone what to do next. When each one stands: `src/game/goals.ts` and `docs/GOALS.md`. IV-4 has none.
+**Two voices, never mixed.** The STRIP tells what to do, always on the screen; the NARRATOR tells the story, below, one line at a time, and never gives an instruction. One line for every puzzle: **a verb and a thing, at most 44 letters**, in the words of the rules (put, leaf, sign, golden place, round stone, sound, lamp, click). It says what to reach, never the answer of a riddle. (In I-1 and I-2, where she learns to play, it may say where a leaf goes. **From I-3 on it names the goal only**: two testers called the rest “too easy”. Which leaf, and where, is the first hint of the fox, `docs/acts/hints.md`.) No joke, no metaphor, nothing about who the fox is. Whoever has read nothing, clicked through and looks up now must know from this line alone what to do next. When each one stands: `src/game/goals.ts` and `docs/GOALS.md`. IV-4 has none.
 ```strings
 # Prologue
-goal.p.open | Open the envelope.
 goal.p.page | Turn the letter.
 goal.p.a | Ask at the window with the light.
+goal.p.up | Go up to the star.   # nobody down here can read it; she sets out, and in that moment it goes out
 goal.p.b | Follow the letter up the mountain.
 # I-1
 goal.1-1.a | Take the leaf.
@@ -449,27 +449,27 @@ goal.1-2.f | Wake both stones at the same time.
 goal.1-2.g | Go through the door.
 # I-3
 goal.1-3.a | Get past the stone guard.
-goal.1-3.b | Give the smoking hill its word.
+goal.1-3.b | Give the smoking hill its two leaves.
 goal.1-3.c | Make the volcano fall asleep.
-goal.1-3.d | Plant trees until you can climb up.
+goal.1-3.d | Get up to the two lanterns on the cliff.
 goal.1-3.e | Walk over the treetops to the lanterns.
 # I-4
 goal.1-4.a | Get the man out of the mud.
 goal.1-4.put | Put the leaf where it belongs.
 goal.1-4.b | Find a leaf that makes you strong.
 goal.1-4.c | Pull the plough through the field.
-goal.1-4.d | Give the three people their words.
+goal.1-4.d | Give the three people their leaves.
 goal.1-4.stone | Pull the loose stone out of the wall.
 goal.1-4.e | Bring mother and child together.
 goal.1-4.f | Climb the wall. The road goes on up there.
 goal.1-4.man | Make a leaf for the man out of two others.
-goal.1-4.wear | Put the strong leaf on yourself.
+goal.1-4.wear | Make yourself strong.
 # I-5
 goal.1-5.a | Knock at the gate.
 goal.1-5.b | Give the gate a mouth.
-goal.1-5.c | The gate cannot hear you. Give it ears.
+goal.1-5.c | Make the gate hear you.
 goal.1-5.d | See what is behind the gate.
-goal.1-5.e | Give the gate hands to lift the bar.
+goal.1-5.e | Make the gate lift its heavy bar.
 goal.1-5.f | Go through the gate.
 goal.1-5.g | Tell the gate who you are.
 goal.1-5.ring | Put a leaf into the ring on the gate.
@@ -498,13 +498,13 @@ goal.2-2.j | Get past the woman on the bridge.
 goal.2-2.k | Go to the theatre, where the light is.
 goal.2-2.rain | One frog wants rain. Ask the pool for it.
 # II-3
-goal.2-3.a | Put two more trees on the stage.
+goal.2-3.a | Make a forest on the stage.
 goal.2-3.b | Call the actors onto the stage.
 goal.2-3.c | Let the fish eat the cat this time.
 goal.2-3.d | Make it night on the stage.
 goal.2-3.e | Call the moon onto the stage.
 goal.2-3.f | Let one of them eat the moon.
-goal.2-3.g | Get the moon back into the sky.
+goal.2-3.g | Spell “go home” with the three frogs.
 goal.2-3.h | Find an ending where nobody is eaten.
 goal.2-3.j | Follow the moon’s road over the water.
 goal.2-3.k | Pull the cord to start the play.
@@ -513,20 +513,20 @@ goal.2-3.m | Write the sign for “and”: “to”.
 # II-4
 goal.2-4.a | It should say shoes. Move the knot.   # then the towels are the joke, not the question
 goal.2-4.b | Give his sentence four gaps to breathe.
-goal.2-4.c | Show him which “niwa” means two birds.
+goal.2-4.c | Put the two leaves on the second “niwa”.
 goal.2-4.e | Cross the water on the stones.
 goal.2-4.f | The gate is open. Go in.
 # II-F
 goal.2-f.a | Write “fire flower” on the big tube.   # she puts fire first, as in English, and that is the word for sparks: the joke. Then the other way round
 goal.2-f.b | Spell the word with the floating lights.
 goal.2-f.d | Write your own words on the sky.
-goal.2-f.e | Make “hi” into “bi” with two drops.
+goal.2-f.e | Make “hi” a little heavier: “bi”.
 goal.2-f.f | Light the fuse.
 goal.2-f.g | One spark is still up there. Catch it.
 goal.2-f.h | Follow the lights up the mountain.
 # III-1
 goal.3-1.sign | Click a word on the board.
-goal.3-1.lamp | The girl with the cap is a lamp. Light her.
+goal.3-1.lamp | Wake the girl with the cap.
 goal.3-1.car | Read the word that glows, then click it.   # four small leaves: ドア ベル ライト スタート, one after the other; at the upper station two more: ストップ ドア
 goal.3-1.look | She calls three things. Click them outside.   # during the ride: カワ ツキ ヤマ, the three words of the board
 goal.3-1.soup | Give the frozen man what he asks for.
@@ -541,21 +541,21 @@ goal.3-2.gate | The gate has lost a lamp, too. Find it.   # ス_イド; ラ sits
 goal.3-2.out | Go through the gate.
 # III-3
 goal.3-3.a | Wake the robot. Make the dog bark.
-goal.3-3.b | Snow blocks the shed. Roll the barrel.
+goal.3-3.b | Get the snow away from the shed.
 goal.3-3.c | Take what the dog has dug up.
 goal.3-3.d | Put the handle on the shed.
-goal.3-3.e | The shed is dark. Make the ice sparkle.
-goal.3-3.f | The lift stands still. Turn the wheel.
+goal.3-3.e | Get some light into the dark shed.
+goal.3-3.f | Get the lift going.
 goal.3-3.g | Find the heart in one of the drawers.
 goal.3-3.h | Put the heart into the robot’s chest.
-goal.3-3.i | One beat is too few. Give it one of yours.
-goal.3-3.j | Help it see. Put a leaf on its forehead.
+goal.3-3.i | One beat is too few. Find it a second one.
+goal.3-3.j | Help the robot see again.
 goal.3-3.k | Wipe the snow off the plate on its chest.
 goal.3-3.l | Climb onto his hand.
-goal.3-3.mouth | Put the bark into the robot’s mouth.
-goal.3-3.hand | Put the rolling sound into its hand.
-goal.3-3.eye | Put the sparkle into its eye.
-goal.3-3.crank | Put the turning sound into its hand.
+goal.3-3.mouth | Give the robot the bark of the dog.
+goal.3-3.hand | Give the robot the rolling sound.
+goal.3-3.eye | Give the robot the sparkling sound.
+goal.3-3.crank | Give the robot the turning sound.
 goal.3-3.lift | Ride up with the lift.
 goal.3-3.mine | Give the robot your heartbeat.
 goal.3-3.call | The robot cannot see. Click it to stop it.   # it walks about and lights the wrong things
@@ -574,26 +574,26 @@ goal.3-4.press | Press the red button at the tree.
 goal.3-4.put | Put the lamp into the empty place.
 goal.3-4.again | Press again. One, and one more.   # everything is dark, the button glows
 goal.3-4.bag | Open your bag.
-goal.3-4.warm | Warm the envelope at the smallest flame.
+goal.3-4.warm | Warm the envelope, but do not burn it.
 goal.3-4.fly | Let your name fly.   # its letters hang over her head
 goal.3-4.j | Go up the stairs.
 goal.3-4.fire | Hold the blank paper over the fire.
 # IV-1
-goal.4-1.a | Wake the stone. Turn its word over.   # ある → いる
-goal.4-1.b | Put winter on the tree.
-goal.4-1.c | Freeze the pond.   # the crystal on the sign 水
+goal.4-1.a | Wake the stone beside the broom.   # ある → いる
+goal.4-1.b | Give the garden a season.
+goal.4-1.c | Get across the pond.   # the crystal on the sign 水
 goal.4-1.d | Take the leaf from the island.
-goal.4-1.e | Put spring on the tree beside the box.
+goal.4-1.e | Make the ground warm enough for the seed.
 goal.4-1.f | Plant the seed from the box.
 goal.4-1.g | Take the leaf from the new plant.
-goal.4-1.h | Make it summer for the small tree.
+goal.4-1.h | Make the small tree grow.
 goal.4-1.i | Take the red leaf from the top of the tree.
-goal.4-1.j | Now make it autumn for the tree.
-goal.4-1.k | Put winter back on the first tree.   # the pond has thawed, and there is no other way over it
+goal.4-1.j | Make the tall tree bear fruit.
+goal.4-1.k | Make the pond freeze again.   # the pond has thawed, and there is no other way over it
 goal.4-1.l | Roll the big fruit over the ice to the bear.
-goal.4-1.m | Wake the bear with spring.
+goal.4-1.m | Wake the bear. Breakfast is ready.
 goal.4-1.n | Go through his cave to the last tree.
-goal.4-1.o | Put summer on the last tree.
+goal.4-1.o | Find a way up to the white screen.
 goal.4-1.p | Give the white picture its season.
 goal.4-1.q | Climb up to the screen and go through it.
 # IV-2
@@ -601,7 +601,7 @@ goal.4-2.a | Take the word out of the stone.   # 川は 大きい: one stone, on
 goal.4-2.b | Find a smaller word for the river.   # it sits in the other stone: 小さい
 goal.4-2.c | Put the small word into the river’s stone.
 goal.4-2.d | Step over the river.
-goal.4-2.e | This stone is about you. Take its word out.   # 人は 小さい
+goal.4-2.e | Become as tall as you really are.   # 人は 小さい
 goal.4-2.f | The small stone wants to be big. Help him.
 goal.4-2.g | Make the giant small again.   # as soon as she has the word from the needle
 goal.4-2.h | Make the mountain high.
@@ -613,23 +613,23 @@ goal.4-2.l | Go on over the clouds.
 # IV-3
 goal.4-3.a | Say hello to the three people.
 goal.4-3.b | Light the fire. One word, three ways.   # 火 ひ ヒ: three small leaves
-goal.4-3.c | Carry the old lady to the warm water.
-goal.4-3.d | Carry her to the man with the hammer.
+goal.4-3.c | The old lady is cold. Help her.
+goal.4-3.d | The other box needs a sign with corners.
 goal.4-3.e | Each box has lost a sign. Put them back.   # め and メ
 goal.4-3.f | Put a stone under each end of the board.
 goal.4-3.g | Lay the board across the water.
 goal.4-3.h | The kettle sings. Make tea.
 goal.4-3.i | Pour tea for the others.   # not everybody: her own cup is the joke
-goal.4-3.j | Put the leaf from your cup beside the stone.
-goal.4-3.k | One sign needs two drops. Look up.
-goal.4-3.l | Take the two drops off the middle sign.
+goal.4-3.j | There is a leaf in your cup. Find its place.
+goal.4-3.k | One sign is still missing its two drops.
+goal.4-3.l | Find out how to write the fox’s name.
 goal.4-3.m | Find the two stones for this word.   # 手 紙
 ```
 
 ### The fox
 ```strings
 fox.meet | The fox is there first. It looks at you as if you were late.   # I-1, at the red gate after the great flood
-fox.leaf | The fox has eaten a leaf with two signs. It gives you another one, by accident.   # I-1, the first leaf. IV-3 answers it: it was never an accident
+fox.leaf | The fox has eaten a leaf with two signs. By accident.   # I-1, the first leaf. IV-3 answers it: it was never an accident
 fox.name | Everyone calls it Tegami. So that is its name, you decide.   # Act II, after the second person has said it
 fox.brush | It runs from your hand. It comes back for your brush.
 fox.hand1 | It has seen hands before.
@@ -923,9 +923,9 @@ pic.dolmen.a | From one place it is a word. From all the others it is a heap.
 pic.dolmen.q | A heap of stones that is proud of itself…
 pic.meet.a | They bowed at the same time. A little too close.
 pic.meet.q | Two people who are never awake together…
-pic.sea.a | The mirror was given water. It took the sky.
+pic.sea.a | The sky was given water. It made a sea of it.
 pic.sea.q | Fish, above the roofs…
-pic.stars.a | The mirror was given a river. It chose the big one.
+pic.stars.a | The sky was given a river. It chose the big one.
 pic.stars.q | A river that is not on the ground…
 pic.east.a | The sun, caught in a tree. That is where east is.
 pic.east.q | The sun, caught in a tree…

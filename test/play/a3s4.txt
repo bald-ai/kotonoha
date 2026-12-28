@@ -79,8 +79,8 @@ until ask
 put 口 badge
 use bag &
 use hot:fire &
-use warm:noel
-rub a3s4.name
+use warm:noel &
+rub a3s4.name &
 # the letters of her name hang over her head: every click lets one go
 until fly
 tap 0.5,0.7 &

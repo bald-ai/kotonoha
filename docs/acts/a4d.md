@@ -3,6 +3,8 @@
 **The morning after:** it opens from the cover of the window when the climb is over ("Breakfast is ready"), and it ends at the window again. Not on the road: IV-3 needs three people who have not spoken for years, and here everybody drinks tea together. Design: `docs/EXPANSION.md` §5.3; places and shots: `src/scenes/a4d.plan.ts`; rules: `src/scenes/a4d.rules.ts`. **Spoilers.**
 Every word on the wheels and on the flags is made by `src/lang/till.ts` (checked by the language lead). This file has the English only.
 
+**As built since 28 December.** Every deed has its line in the strip (goal.4-d.a to n), and the rule of the two wheels is shown once (`g.show('tail')`). When she sets out for the spring the kettle trots ahead over the stones in the air; her hands are free as soon as it is full, and both walk back while the picture is still over there. At the table there are five wishes instead of seven, and the left wheel carries only what is needed so far (singing, the words from the riddles, what somebody has wished for, what she has tried); after the last wish all twelve verbs are on it.
+
 ```strings
 scene.4-d | Already Here
 d4.arrive | The morning after. Everything is ready for guests. It has been for some time.

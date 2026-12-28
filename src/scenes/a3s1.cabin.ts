@@ -255,8 +255,8 @@ export class Cabin {
   }
   /** She says who she is, and pins a badge on whoever has woken her. It has room for a name. */
   private async hello(): Promise<void> {
-    const { m } = this, { ctx, chika: c, her, car } = m; void ctx.cam.play('round', 1.2); void c.play('yoshi'); audio.sfx('whistle', { gain: 0.45 }); void m.say('chika', 'ch.self', { hold: 0.5 }); await ctx.wait(1.35);
-    void ctx.cam.play('pin', 1.2); const p = her.pos, sx = Math.sign(c.pos.x - p.x) || 1; void c.turnTo(her); await c.walkTo([p.x + sx * 0.52, p.y, p.z + 0.02], { near: 0.05, speed: 1.6 }); void c.play('reach'); audio.sfx('stamp', { gain: 0.5 }); her.scarf.mood = 'up'; await ctx.wait(0.5); her.badge = true; m.mark('badge'); audio.sfx('sparkle', { gain: 0.3 }); void m.say('chika', 'ch.you', { hold: 0.8 }); await ctx.wait(0.9); her.scarf.mood = 'free';
+    const { m } = this, { ctx, chika: c, her, car } = m; void ctx.cam.play('round', 1.2); void c.play('yoshi'); audio.sfx('whistle', { gain: 0.45 }); void m.say('chika', 'ch.self', { hold: 0.5 }); await ctx.wait(1.15);
+    void ctx.cam.play('pin', 1.2); const p = her.pos, sx = Math.sign(c.pos.x - p.x) || 1; void c.turnTo(her); await c.walkTo([p.x + sx * 0.52, p.y, p.z + 0.02], { near: 0.05, speed: 1.6 }); void c.play('reach'); audio.sfx('stamp', { gain: 0.5 }); her.scarf.mood = 'up'; await ctx.wait(0.5); her.badge = true; m.mark('badge'); audio.sfx('sparkle', { gain: 0.3 }); void m.say('chika', 'ch.you', { hold: 0.8 }); await ctx.wait(0.6); her.scarf.mood = 'free';
   }
   /** Said once, and pointed at: these she knows from the river, only the letters were round there. */
   private greeted(): void { if (this.met) return; this.met = true; for (const w of ['テガミ', 'アナタ', 'ヨシ']) this.m.confirm(w, 'round'); }
@@ -292,7 +292,7 @@ export class Cabin {
         // last of all, in the dark: one small lit box on a rock, under the moon
         void ctx.wait(4.1).then(() => { audio.sfx('ding', { pitch: 5, gain: 0.3 }); m.lamp(C.litMachine, true); void m.flood(C.machine, [P.machine[0], P.machine[1] + 1, P.machine[2]], 0.9, 6); });
         await ctx.tween(4.3, (k) => { const t = k * 4.3; const run = 2700 * Math.min(1, t / 2.6) ** 1.35 + 900 * Math.max(0, t - 2.6); night.spread(run, smoothstep(2.35, 3.7, t)); this.land.rope?.(Math.min(1, run / 760)); if (t > 3.2) night.shine(head(), dir, Math.min(1, (t - 3.2) / 0.9)); }, ease.linear);
-        night.set(true); this.appear(true, true); ctx.reveal.set(C.ground, 1); audio.loop('snow', 0.22); audio.loop('wind', 0.30); c.flame = 1; m.g.confirm('ライト', 'works.ライト', { at: [-13.5, 7.2, -3] }); await ctx.wait(1.5);
+        night.set(true); this.appear(true, true); ctx.reveal.set(C.ground, 1); audio.loop('snow', 0.22); audio.loop('wind', 0.30); c.flame = 1; m.g.confirm('ライト', 'works.ライト', { at: [-13.5, 7.2, -3] }); await ctx.wait(0.6);
       }, { skip: true });
     } finally { this.nightfall(); m.busy = false; }
     c.settle('stand'); void ctx.cam.play('cabin', 2.0); await m.good('ライト'); await this.post(); if (!m.is('go')) void this.wants();

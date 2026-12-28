@@ -9,7 +9,6 @@ import type { Karel, Socket, Sound as Four } from '../chars/karel';
 import type { Not } from '../core/interact';
 import type { NavPiece } from '../core/nav';
 import type { SceneCtx } from '../core/scene';
-import { spotOf } from '../core/actor';
 import type { Shot } from '../core/camera';
 import { fx } from '../fx';
 import { game, type Stage, type Voice } from '../game';
@@ -45,17 +44,10 @@ export class Play {
   /** The second beat. */ onBeat: () => Promise<void> = async () => { /* a3s3.mend.ts */ };
   constructor(readonly p: Parts) {
     this.chika = p.g.speaker({ id: 'chika', name: 'Chika', folk: 'lantern', at: { pos: p.chika.pos, lift: p.chika.top + 0.2 }, pitch: 4 }); this.karel = p.g.speaker({ id: 'karel', name: 'the robot', folk: 'robot', at: { pos: this.mouth, lift: 0.2 }, pitch: -14 });
-    this.legs(); this.emberLight = new Lamp(p.ctx.light([0, -50, 0], { r: 3.6, color: '#ff4633', word: C.litMouth })); this.guide = new Guide(p, this); this.mouthLight = new Lamp(p.ctx.light([0, -50, 0], { r: 2.1, color: '#ff9a4a', word: C.litMouth })); p.ctx.reveal.set(C.litMouth, 1);
+    this.emberLight = new Lamp(p.ctx.light([0, -50, 0], { r: 3.6, color: '#ff4633', word: C.litMouth })); this.guide = new Guide(p, this); this.mouthLight = new Lamp(p.ctx.light([0, -50, 0], { r: 2.1, color: '#ff9a4a', word: C.litMouth })); p.ctx.reveal.set(C.litMouth, 1);
     p.ctx.app.report('robot', () => (p.ctx.gone ? null : { busy: this.busy, need: this.need, held: p.so.held ? p.so.held.s + (p.so.held.two ? '2' : '1') : null, sockets: SOCK.map((s) => p.so.plug[s]?.s ?? '-').join(' '), up: this.up, heart: this.heart, own: this.own }));
   }
   get her(): Courier { return this.p.ctx.player as Courier; }
-  /** The yard is long: for anything more than a few steps away she runs, and when a key is held down she gets faster (as in the lamp street). */
-  private legs(): void {
-    const { ctx } = this.p, { her } = this, walk = her.walkTo.bind(her), v0 = her.speed, own = her as { walkTo?: Courier['walkTo'] }, goal = new Vector3(); let fast = false, held = 0;
-    her.walkTo = (to, o = {}) => { spotOf(to, her.pos.y, goal); fast = o.speed === undefined && !o.free && !this.heart && goal.distanceTo(her.pos) > 5.5; return walk(to, fast ? { ...o, speed: 4.2 } : o); };
-    ctx.onUpdate((dt) => { const a = ctx.app.input.axis, keys = !ctx.app.input.locked && (a.x || a.y); held = keys ? Math.min(1.6, held + dt) : 0; her.speed = v0 + 1.8 * ease.soft(Math.max(0, held - 0.6)); her.running = !this.heart && ((fast && her.walking) || held > 1.1); });
-    ctx.own({ dispose: () => { delete own.walkTo; her.speed = v0; her.running = false; } });
-  }
   is(k: string): boolean { return this.p.g.is(k); }
   mark(k: string, on: boolean | string = true): void { this.p.g.mark(k, on); }
   /** What has to happen next. */

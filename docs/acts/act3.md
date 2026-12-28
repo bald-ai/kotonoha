@@ -289,6 +289,7 @@ Likely wrong turns: all buttons before lighting Chika (dull knocks, snow slides 
 - After the fourth sign the street shines and Moka gives away his last cup (the envelope he falls asleep over is only in §7 now).
 - **The parcels** wait on the sled in front of their shops, upstairs. Each one is answered at once in the same way. After the last one the hill lights up, and the picture goes to the man at the gate.
 - **A new rule, alone:** first only the hut lacks a lamp, ト_レ, and イ hangs right beside it. When the man comes out he reads his gate aloud, スライド！, and only then its hole wakes up; ラ flickers in カメラ. A wrong lamp flies home by itself.
+- **Empty places** (`a3s2.places.ts`): over every dark shop hangs a frame of dashes, as large as a sign and all four alike; at the doors upstairs one as large as a parcel; in the sign that has lost a lamp a ring, one at a time. They turn golden and breathe while she holds the right kind of thing.
 - When the gate is open the street is a toy: signs change places, lamps go for a walk.
 
 ### 4.1 Layout

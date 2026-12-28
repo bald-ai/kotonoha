@@ -3,7 +3,7 @@
  * A word stands when the slat stands on its stone and the lamp hangs over it, the way small signs sit above kanji in Japanese books.
  *
  *   const set = await Pieces.make(ctx, [{ id: 'hi.stone', glyph: '火', stuff: 'stone', at: [-1.3, 0, 2.8] }, …], channels);
- *   await set.lift(piece);          // she takes it over her head
+ *   set.lift(piece);                // she takes it over her head
  *   await set.put(piece, where);    // tok
  *
  * All of them are one puppet per 24 pieces: one draw call, and moving one is only a few numbers. The signs lie on top as ink (src/ink).
@@ -100,8 +100,11 @@ export class Pieces {
   opacity(p: Piece, k: number): void { this.signs.setOpacity(p.ink, k); }
 
   private update(dt: number): void {
-    const h = this.held; void dt;
-    if (h) { const c = this.ctx, w = c.player, bob = Math.abs(Math.sin((w.walked / w.stride) * Math.PI)) * 0.035 * w.gait; h.pos.set(w.pos.x, w.pos.y + w.air + 1.17 + bob, w.pos.z); h.yaw += (c.cam.shot.yaw ?? 0) * (Math.PI / 180) * 0.14 - h.yaw * 0.14; h.lean = -0.06; h.roll = Math.sin((w.walked / w.stride) * Math.PI) * 0.05 * w.gait; h.dirty = true; }
+    const h = this.held;
+    if (h) {
+      const c = this.ctx, w = c.player, bob = Math.abs(Math.sin((w.walked / w.stride) * Math.PI)) * 0.035 * w.gait, L = this.low; if (this.rise < 1) this.rise = Math.min(1, this.rise + dt / 0.48); const k = this.rise < 1 ? ease.soft(Math.max(0, (this.rise - 0.35) / 0.65)) : 1;
+      h.pos.set(L.x + (w.pos.x - L.x) * k, L.y + (w.pos.y + w.air + 1.17 + bob - L.y) * k + Math.sin(k * Math.PI) * 0.12, L.z + (w.pos.z - L.z) * k); h.yaw += (c.cam.shot.yaw ?? 0) * (Math.PI / 180) * 0.14 - h.yaw * 0.14; h.lean = this.tilt + (-0.06 - this.tilt) * k; h.roll = Math.sin((w.walked / w.stride) * Math.PI) * 0.05 * w.gait * k; h.dirty = true;
+    }
     let any = false;
     for (let i = 0; i < this.list.length; i++) {
       const p = this.list[i]; if (!p.dirty) continue; p.dirty = false; any = true;
@@ -124,15 +127,13 @@ export class Pieces {
   }
   private sound(p: Piece, k = 1): void { const at = { pan: Math.max(-1, Math.min(1, p.pos.x / 8)), gain: k }; if (p.stuff === 'stone') audio.sfx('stamp', { ...at, pitch: -3 }); else if (p.stuff === 'slat') audio.sfx('clap', { ...at, pitch: -4, gain: 0.55 * k }); else if (p.stuff === 'leaf') audio.sfx('leaf', at); else audio.sfx('ornament', at); }
 
-  /** Up over her head. */
-  async lift(p: Piece): Promise<void> {
-    const her = this.ctx.player as Courier; teach(her);
-    p.where = 'busy'; audio.sfx('leaf');
-    void her.play('reach', { speed: 1.5 }); await this.ctx.wait(0.22);
-    her.relax(); her.settle('lift' as never);
-    await this.fly(p, { at: [her.pos.x, her.pos.y + 1.17, her.pos.z], yaw: ((this.ctx.cam.shot.yaw ?? 0) * Math.PI) / 180, lean: -0.06 }, 0.30, 0.12);
-    this.held = p; p.where = 'held';
+  /** Up over her head. It is hers at once: she walks on, and it comes up to her on the way. */
+  lift(p: Piece): void {
+    const her = this.ctx.player as Courier; teach(her); audio.sfx('leaf'); this.held = p; p.where = 'held'; this.low.copy(p.pos); this.tilt = p.lean; this.rise = 0;
+    void her.play('reach', { speed: 1.5 }); this.ctx.after(0.22, () => { if (this.held === p) { her.relax(); her.settle('lift' as never); } });
   }
+  /** How far up it is, and where it came from. */
+  private rise = 1; private readonly low = new Vector3(); private tilt = 0;
   /** Out of her hands to a place. `name` = what p.where says afterwards. */
   async put(p: Piece, to: Pose, name: string): Promise<void> {
     const her = this.ctx.player as Courier, mine = this.held === p;
