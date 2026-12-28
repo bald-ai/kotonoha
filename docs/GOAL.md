@@ -47,3 +47,10 @@ Done on 28 December at 05:28 with rc9.
 > /goal You have 6 more hours to keep improving it same as before. Same handoff rules as before (6h minimum approved by handoff agent). Focus on polish. Sound, visuals, gameplay, pacing. Keep the over all game, I like it, just improve it. Subagents as much as you want.
 
 **Timer: 28 December, 17:32 to 23:32.** What follows from his words, for every place and not only the first: the rule is said plainly, the mystery stays in the story; one goal in one fixed place; nothing speaks unasked; a right answer is answered at once; nothing trails after her.
+
+## 28 December, 21:35 (his words, complete, as the lead sent them to me)
+
+> Work on polish, work on fun. Close out the game if you did not, its already long enough as it is. 23:32
+> Perfect, add it as well as the task above. GL !
+
+"It" = both readings of a kanji (kun and on), on the card in the moment of learning and in the notebook. The timer stays: 23:32. No new places from here on.

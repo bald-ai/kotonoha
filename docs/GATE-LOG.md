@@ -17,6 +17,8 @@ Newest entry at the bottom. Verdicts are APPROVED or REJECTED, always with sha25
 | Stage 4, rc9 (sha256 08191527…, 8429ccda) | **APPROVED** 2026-12-28, entry 17 |
 | Stage 5, A.html, a new opening for him (sha256 3278d9cd…, 65821482) | **REJECTED** 2026-12-28, entry 19 |
 | Stage 5, rc10, the same with the cures, **for him to try, not for her** (sha256 ab977aa1…, fd612339) | **APPROVED** 2026-12-28, entry 19 |
+| Stage 6, rc11 (sha256 bbae6d13…, 27bcf64c) | **APPROVED** 2026-12-28, entry 20 |
+| Stage 6, rc12, **the file for her** (sha256 9a9e3ae3…, 837c6bba) | **APPROVED** 2026-12-28, entry 20 |
 | Final | none requested; impossible before Wed 2026-12-23 18:14 Prague |
 
 ---
@@ -598,3 +600,43 @@ The six hours ended at 05:28. rc9 (sha256 08191527…) and the message went out 
 **For part B:** a leaf that is dragged skips the best looks: the big 山 over the peaks does not come at all, the timbers are 木 for one second only. Let them stand before the brush comes · from I-3 on the ribbon names the goal, not the solution · the picture slides while she drags near its border · the pause button turns into 休, and Marek looked for his pause.
 
 **The message:** `/home/claude/gate/gift/message9.approved.md`, 145 words.
+
+## 2026-12-28 23:19 · Entry 20 · Stage 6, the file for her: candidate 11 (rc11) **APPROVED** 23:16 · candidate 12 (rc12) **APPROVED** 23:19
+
+His words of 21:35: "Work on polish, work on fun. Close out the game if you did not, its already long enough as it is. 23:32 / Perfect, add it as well as the task above. GL !" ("it" = both readings of a kanji, kun and on.) They stand in `GOAL.md` now.
+
+**rc11**, `/home/claude/releases/kotonoha-gift-rc11.html`, 7,178,009 bytes, sha256 **bbae6d136a2178b3d8209e9645105774b92994e38ee9b0a352078a944f8359a7** (computed by me), commit 27bcf64c.
+
+**rc12, the file that goes to him**, `/home/claude/releases/kotonoha-gift-rc12.html`, 7,178,159 bytes, sha256 **9a9e3ae3e586df550b71dc2b300010804126e17dc1b5d4d56fa41708e7b3777f** (computed by me), commit 837c6bba. It is rc11 with two changes, read by me: I-4, while the man holds the leaf out the ribbon says "Take the leaf." · I-5, with the ear in her bag the golden place beside the mouth sleeps until the gate hears. So what was proven on rc11 counts for rc12. Played by me on rc12 itself: I-4 up to 女 on the woman, I-5 from an old climb up to the answer 人, 0 errors. Lead: release checks green to the last line, both places dry with a reload after every step, 24 climbs of rc10 closed at that gate open.
+
+rc11's difference to rc10 (fd612339): 239 files. I read the list, the new lines on the screen and the lead's description, not every line of code.
+
+**My NOs of this evening, on builds before it, all cured and in it.** They came from playing the way he does: click the gold first, drag straight from where the thing lies, read only the ribbon.
+- II-1: the golden ring under the board き could not be clicked. (Now a test asks every golden place in every place: `tools/gold.mjs`.)
+- III-1, III-3: the ribbon named something that was not in the picture.
+- IV-3: whatever was dragged onto the stand stayed in her hand. Cure by me.
+- I-4: an impatient tester (Lukas) got stuck at the woman and wanted to close the game. The leaf 子 had no place in the picture, the child ran away with its place, four stones glittered, the fox said nothing. Cured by the lead; the last reason (the lens leaned in to her) found and cured by me. Played again by me in Chrome to the plough: each leaf with one drag.
+- The notebook gave away 火山 before I-3.
+
+| Point | What, and by whom |
+|---|---|
+| **One climb in one piece** | Me, rc11, in Chrome, cover to window with all five long ways round, never closed: 22:48 to 23:15, 1259 clicks, 0 stops. One step in I-3 uses a click instead of the bot's drag. Its pictures: about 60 of 1028 as small sheets, nothing blank or torn |
+| Release checks | Lead: all green, 33 of 33 scenes, kept climbs of rc9 come back, her copy to the last picture |
+| By hand, on rc11 itself | Me: his way with my rc10 climb: title, "Go on", the volcano put to sleep. The word `giver` typed on the new title, "Come in", the form (the tool never types it). I-5 from the knock to "Tell the gate who you are", with the wrong leaf first. 0 errors |
+| By hand, on builds of this evening | Me: I-4 whole, II-1 to the first passenger, III-1 to the bell, III-3 to the shed, IV-3 to the fire. 0 errors |
+| Both readings | Me: all 121 rows read, every reading and every example word right as far as I know; card and page of 山 seen in Chrome, word for word what he approved. Signed by a second AI. No native speaker |
+| New lines on the screen | Me: all 231 of them, up to rc12. Every goal is a verb and a thing |
+| Strangers (AI), impatient | Lukas I-3 and I-4 (stuck there, on 797d3849), Eva III-2 and III-3 (sure 7.0 of 10, laughed). Nobody has seen I-4 since its cure except the lead and me |
+| Loudness beside rc9 | Me, from the climbs: 23 places between -3.7 dB (prologue: its music waits for the star now, on purpose) and +3.7 dB; III-D -3.0 |
+| Dry climb, old climbs, Japanese | Lead, `/home/claude/gate/gift/rc11-proof.md`: everything with all long ways round, 0 stuck; climbs of rc10 and rc9 go on in most places (list there); the second reader (an AI) signed all new Japanese |
+| Cost beside rc2 | Not measured tonight |
+
+**My mistake tonight:** at 23:04 I sent a NO for I-5 ("the only gold refuses 耳") and asked for a second build. Wrong: as soon as the leaf is in the hand, a golden 耳 as tall as a house stands on the gate. I had only seen the pictures before and after a fast drag. Taken back at 23:06. The lead cured the small rest of it in rc12. Look at the film before you say no.
+
+**Small, for another day:** the fox does not say where the ear goes when it is in the bag already · III-1: the golden place of the girl lies mostly behind her cap · old climbs in II-4, II-F, II-E, III-1, III-3 and III-D not tried on this version.
+
+**Not proven:** no human has played it to the end · nobody has heard it · a finger · Windows, Safari, a real graphics card.
+
+**A riddle solved:** the drag in I-3 at which the bot always stopped (entry 17: "the reason is unknown"). With the bag open the bot grabs the leaf in the row underneath it. The tester, not the game (found by joy).
+
+**The message:** `/home/claude/gate/gift/message11.approved.md`, 147 words.
