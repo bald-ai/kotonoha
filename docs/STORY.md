@@ -354,7 +354,7 @@ s22.wet | Your bag is full of paper. You stay where it is dry.
 s23.arrive | The cat loves the fish. It always ends the same way.
 s23.wood | He wants a forest. He has one tree.
 s23.together | They have dinner together. Nobody knows what they talk about.
-s23.over | The play is over. The moon has left its road on the water.
+s23.over | The play is over. Nobody has put the moon’s road away.
 s24.arrive | He says everything in one breath. He is turning blue.
 s24.breathe | There is air between the words. Nobody had told him.
 s2f.left | They have powder left, and no words. You have a bag full.
@@ -363,7 +363,7 @@ s2f.ask | She asks if Tegami has read it. The fox finds the sky interesting.
 s31.three | One word, written three ways. The third way is new.   # III-1, the board: the first word she has clicked
 s31.arrive | The timetable is a hundred years old. You are the first passenger.
 s31.check | She points at things and says what they are. It is her job.
-s31.badge | The badge has room for a name. It is empty.
+s31.badge | The badge has room for a name. She has checked it twice, and it is empty.
 s32.arrive | He drinks his own coffee to stay awake. It is not working.
 s32.sign | He has changed his sign. This one he likes better.   # III-2, later: コーヒー and ホテル have changed places, and he sleeps in his cup
 s32.cup | It is his last cup. He gives it to you.
