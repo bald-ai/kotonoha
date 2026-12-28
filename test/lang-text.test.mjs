@@ -1,4 +1,5 @@
 // Tests for everything that forms sentences: the Letter, the envelope, the Paper Theatre, the Steles, phrases, blindfold mode.
+import fs from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { L, SOURCES } from './lang-load.mjs';
@@ -66,9 +67,13 @@ test('letter: one echo in every act, and none of them gives anything away', () =
   }
 });
 
+test('the answer to her letter is known to the last window and to nobody else', () => {
+  const root = new URL('../src/', import.meta.url), all = fs.readdirSync(root, { recursive: true }).map(String).filter((f) => f.endsWith('.ts') && /lang\/replies'|\.\/replies'/.test(fs.readFileSync(new URL(f, root), 'utf8')));
+  assert.deepEqual(all.sort(), ['game/post.ts', 'scenes/a4s4-home.ts', 'scenes/a4s4.gift.ts', 'scenes/a4s4.reply.ts']);
+});
 test('the secret: only spoiler-marked data puts 手 next to 紙 or 大 next to 好き', () => {
   for (const [file, text] of Object.entries(SOURCES)) {
-    if (file === 'letter.ts') continue;
+    if (file === 'letter.ts' || file === 'replies.ts') continue; // the letter, and the answer to hers: nobody sees them before the end (next test)
     text.split('\n').forEach((lineOfCode, i) => {
       const code = lineOfCode.replace(/^\s*(\/\/|\*|\/\*).*$/, '').replace(/\/\/ .*$/, '');
       if (/手紙|手 紙|大好き/.test(code)) assert.match(code, /spoiler|SPOILER|'tegami'/, `${file}:${i + 1}`);
