@@ -305,9 +305,11 @@ export class Heard {
   private here(w: Word): boolean { return w.def.when?.() ?? true; }
   private openSet(b: Board): HeardSet | null { for (let i = 0; i < this.sets.length; i++) { const s = this.sets[i]; if (s.def.boards.includes(b.def.id) && s.open) return s; } return null; }
   private live(b: Board): boolean { return b.shown > 0.5 && (b.def.when?.() ?? true) && (!!this.openSet(b) || !!b.def.tap); }
+  /** A click on a board that is still blank. True = it has had its answer. */
+  blank: ((b: Board) => boolean) | null = null;
   /** Clicked while nothing can hang on it: it says itself, if she has heard what it says. */
   private mute(b: Board): Not {
-    if (b.shown <= 0.5) return false; if (this.held && this.twin(this.held, b)) { this.release(); return true; } if (b.word) { this.speak(b.word); this.says(b); return true; }
+    if (b.shown <= 0.5) return this.blank?.(b) ?? false; if (this.held && this.twin(this.held, b)) { this.release(); return true; } if (b.word) { this.speak(b.word); this.says(b); return true; }
     if (this.g.knows(b.def.text)) { this.says(b); [...b.def.text].forEach((c, i) => { this.ctx.after(i * 0.24, () => { audio.beat(c, 0.7, this.pan(b.pos.x, b.pos.y, b.pos.z)); }); }); return true; }
     return { say: ['not.2-1.board1', 'not.2-1.board2'], why: 'later' };
   }

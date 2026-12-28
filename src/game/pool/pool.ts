@@ -161,8 +161,6 @@ export class EchoPool {
     const own = [...(this.o.stones?.() ?? game.lex.kana().hira)], few = this.wide ? null : (this.o.tray?.() ?? null), on = few ? own.filter((s) => few.includes(s)) : own, out: SignView[] = on.map((s) => ({ ...(game.lookup(s) ?? { glyph: s, script: 'hira' as const, state: 'seen' as const }), sound: toBeatRomaji(s) }));
     if (few && own.length > on.length && this.o.more?.()) out.push({ glyph: MORE, script: 'hira', state: 'seen', sound: '' }); return out;
   }
-  /** Something new lies before her: the tray is laid again, and the word on the water stays. */
-  refresh(): void { if (!this.asking) return; this.again = { text: this.text, leaf: this.laid }; this.goNow = false; game.ui.dismiss(); }
   private async ask(): Promise<Asked | null> {
     let start: Asked = this.again ?? { text: '', leaf: null }; this.again = null;
     for (;;) {

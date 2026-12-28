@@ -133,8 +133,8 @@ export class Play {
   }
   /** The signs that lie before her: the ones she needs now, then those of the wishes before, then a few old friends. Five at first, never more than ten. (か さ め わ: with the two she needs that makes seven words already.) */
   private tray(p: EchoPool): readonly string[] {
-    const have = new Set(this.cast.have()), out: string[] = [], is = this.is.bind(this), most = Math.min(10, 5 + ['rain1', 'kami', 'hand', 'sticks', 'kasa'].filter(is).length), put = (t: string): void => { for (const s of t) if (have.has(s) && out.length < most && !out.includes(s)) out.push(s); };
-    const w = this.wish(p); if (w) put(w.text); if (this.g.has('花')) put('はな'); if (is('heardOri') && !is('origami')) put('おりかみ'); for (const [k, t] of [['rain', 'かさ'], ['sticks', 'はし'], ['hand', 'て'], ['kami', 'かみ']] as const) if (is(k)) put(t); put('あめさかわつきに'); return out;
+    const w = this.wish(p); if (w) this.cast.give(w.text); /* (she may be quicker than whoever calls it) */ const have = new Set(this.cast.have()), out: string[] = [], is = this.is.bind(this), most = Math.min(10, 5 + ['rain1', 'kami', 'hand', 'sticks', 'kasa'].filter(is).length), put = (t: string): void => { for (const s of t) if (have.has(s) && out.length < most && !out.includes(s)) out.push(s); };
+    if (w) put(w.text); if (this.g.has('花')) put('はな'); if (is('heardOri') && !is('origami')) put('おりかみ'); for (const [k, t] of [['rain', 'かさ'], ['sticks', 'はし'], ['hand', 'て'], ['kami', 'かみ']] as const) if (is(k)) put(t); put('あめさかわつきに'); return out;
   }
   /** Leaves beside the signs: only those that have to do with a word here. */
   private beside(p: EchoPool): LeafView[] {
@@ -270,7 +270,7 @@ export class Play {
       const c0: V3 = [CUP.x, 0.9, CUP.z]; await p.pause(0.5); await c.cam.play({ look: [(k.pos.x + CUP.x) / 2, 0.95, (k.pos.z + CUP.z) / 2], frame: [8.4, 4.7], pitch: 15, follow: 0 }, 1.5); void k.play('shake'); await c.wait(0.9); await k.turnTo([CUP.x, CUP.z]); void k.play('point'); void this.cast.say('kachi', { text: 'かみ…', romaji: 'kami…' }); for (const d of [-0.5, 0, 0.5]) fx.sparkle([c0[0] + d, c0[1], c0[2] + 0.3], { size: 0.9, n: 7, quiet: d !== 0 }); await c.wait(2.0); k.settle('stand'); await c.cam.play(p.open ? p.o.shot : this.shot(), 1.4); return;
     }
     if (big || !first) { await p.pause(0.8); return; }
-    this.g.mark('kami'); this.sky(); void c.name('かみ', [k.pos.x, k.pos.y + 0.8, k.pos.z]); this.g.confirm(['紙'], 'cup', { at: [k.pos.x, k.pos.y + 1.7, k.pos.z] }); this.g.sound('紙', 'cup'); await c.wait(0.9); void k.play('happyTears'); await this.cast.say('kachi', { text: 'ありがとう。', romaji: 'arigatou.' }); this.cast.settle(); k.settle('stand');
+    this.g.mark('kami'); this.sky(); void c.name('かみ', [k.pos.x, k.pos.y + 0.8, k.pos.z]); this.g.confirm(['紙'], 'cup', { at: [k.pos.x, k.pos.y + 1.7, k.pos.z] }); this.g.sound('紙', 'cup'); await c.wait(0.9); void k.play('happyTears'); void this.cast.say('kachi', { text: 'ありがとう。', romaji: 'arigatou.' }).then(() => { if (!this.is('rain')) this.cast.settle(); if (!k.walking) k.settle('stand'); }); await c.wait(0.9);
   }
   /** He folds one: it comes out as a ball. What he wants is written with a stone that nobody has. */
   private async kachiFolds(): Promise<void> { const k = this.cast.kachi; this.talking = true; try { await k.play('foldBall'); if (this.busyAnywhere) return; this.cast.pool = this.cup; await this.cast.say('kachi', { text: 'おりがみ', romaji: 'origami' }); this.g.mark('heardOri'); void k.play('despair'); } finally { this.talking = false; } }
