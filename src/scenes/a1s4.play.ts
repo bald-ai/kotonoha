@@ -5,7 +5,6 @@
 import { Vector3 } from 'three';
 import { audio } from '../audio/index.ts';
 import type { Courier } from '../chars';
-import { spotOf } from '../core/actor';
 import { ease } from '../core/ease';
 import type { SceneCtx } from '../core/scene';
 import type { Shot } from '../core/camera';
@@ -81,19 +80,11 @@ export class Play {
     this.tags(looks); this.lastStone(); this.gap(); this.onward(); this.secret(); this.touches(); await ctx.breathe();
     // whatever she wants to do somewhere else: first she steps off the flat stone
     ctx.on('use:start', (e) => { const i = ctx.items.get(e.id); if (g.looking && i && !i.def.remote && !e.id.startsWith('look:')) { void g.looking.leave(); this.wantShot = ''; } });
-    this.legs(); ctx.onUpdate((dt) => this.every(dt));
+    ctx.onUpdate((dt) => this.every(dt));
     ctx.zone([[2.6, -21.5], [7.4, -21.5], [7.4, -18.2], [2.6, -18.2]], { enter: () => { if (is.hugs) void g.next(); } });
     this.floors(); v.apply(this.state()); if (is.lifted) v.dropped(); this.leafUp = is.lifted;
   }
   private state(): Parameters<Terraces['apply']>[0] { return { ploughed: is.ploughed, family: is.family, water: is.water, dear: is.dear, strong: is.strong }; }
-  /** The valley is wide: for anything more than a few steps away she runs, and when a key is held down she gets faster. */
-  private legs(): void {
-    const { ctx } = this, her = this.her, walk = her.walkTo.bind(her), v0 = her.speed, own = her as { walkTo?: Courier['walkTo'] }; let fast = false, held = 0;
-    her.walkTo = (to, o = {}) => { spotOf(to, her.pos.y, this.goal); const d = this.goal.distanceTo(her.pos) + 2 * Math.abs(this.goal.y - her.pos.y); fast = o.speed === undefined && !o.free && d > 5; return walk(to, fast ? { ...o, speed: 4.3 } : o); };
-    ctx.onUpdate((dt) => { const a = ctx.app.input.axis, keys = !ctx.app.input.locked && (a.x || a.y) ? 1 : 0; held = keys ? Math.min(1.6, held + dt) : 0; her.speed = v0 + 1.8 * ease.soft(Math.max(0, held - 0.6)); her.running = (fast && her.walking) || held > 1.1; });
-    ctx.own({ dispose: () => { delete own.walkTo; her.speed = v0; her.running = false; } });
-  }
-  private readonly goal = new Vector3();
   /** On the old bank in front of the two in the water: dry feet. */
   private readonly bank: V2 = [-0.7, Y.bank, -1.80] as unknown as V2;
   /** Which ground is open, from the facts. */

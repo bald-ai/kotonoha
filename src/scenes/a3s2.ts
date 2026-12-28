@@ -49,7 +49,7 @@ export default defineScene({
   },
   early: true,
   async start(ctx) {
-    const h = here.get(ctx)!, { t, low, up, gate } = h; ctx.reveal.set(C.ground, 1); t.L.set(G.moon, 1); audio.loop('snow', 0.35); t.legs(); if (t.is('lower')) audio.loop('neon', 0.18); if (store0(ctx)) t.her.badge = true;
+    const h = here.get(ctx)!, { t, low, up, gate } = h; ctx.reveal.set(C.ground, 1); t.L.set(G.moon, 1); audio.loop('snow', 0.35); if (t.is('lower')) audio.loop('neon', 0.18); if (store0(ctx)) t.her.badge = true;
     t.cast.moka.place([-9, 0, -3], 0); t.cast.moka.visible = false; low.restore(); up.restore(); gate.restore(); low.done = () => { /* the parcels are up: her turn */ };
     if (!t.is('arrived')) ctx.cam.cut('main'); else { h.now = zone(t.her.pos); ctx.cam.cut(h.now); }
     await ctx.opened; if (!t.is('card')) { t.mark('card'); void t.g.card(); } if (!t.is('arrived')) await low.arrive();

@@ -73,11 +73,13 @@ export class Motion {
   jump = 0.5; jumpH = 0.5;
   /** Seconds it has been held up on its path. */
   stuck = 0.5; walkSpeed = 0.5; stopNear = 0.5;
+  /** How many times as fast as usual it goes while it is steered (App: whoever holds a key down for a while runs). */
+  haste = 0.5;
   /** Turning on the spot: to this yaw. NaN = it isn't. */
   turn = NaN;
   lastStep = 0;
   constructor() {
-    this.speed = 2.5; this.scale = 1; this.eyeLevel = 0.9; this.stride = 0.55;
+    this.haste = 1; this.speed = 2.5; this.scale = 1; this.eyeLevel = 0.9; this.stride = 0.55;
     this.t = this.yaw = this.gait = this.walked = this.air = this.lookYaw = this.lookPitch = this.mx = this.mz = this.jump = this.jumpH = this.stuck = this.walkSpeed = this.stopNear = this.glance = 0;
   }
 }
@@ -205,7 +207,7 @@ export class Actor {
   private steered(dt: number): number {
     const m = this.mo, k = Math.min(1, len2(m.mx, m.mz)), dir = Math.atan2(m.mx, m.mz);
     m.yaw = dampAngle(m.yaw, dir, 13, dt); m.turn = NaN;
-    const d = m.speed * k * dt * (0.35 + 0.65 * Math.min(1, m.gait + 0.3)), dx = (m.mx / Math.max(k, 1e-6)) * d, dz = (m.mz / Math.max(k, 1e-6)) * d;
+    const d = m.speed * m.haste * k * dt * (0.35 + 0.65 * Math.min(1, m.gait + 0.3)), dx = (m.mx / Math.max(k, 1e-6)) * d, dz = (m.mz / Math.max(k, 1e-6)) * d;
     const went = this.nav && !this.nav.empty ? this.nav.move(this.pos, dx, dz) : (this.pos.x += dx, this.pos.z += dz, d);
     m.walked += went;
     return went > d * 0.15 ? k : 0;
