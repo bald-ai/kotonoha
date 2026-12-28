@@ -80,16 +80,22 @@ pic.d2moon.a | Found.
 
 ## II-E · Two Drops (a2e)
 
+**28 December, after a real player got lost.** Before: fourteen gold signs in the first picture, the leaves and the pot small in a wide one, 221 s of which 112 with tied hands. Now, one thing at a time, and her hands are free as soon as the deed is done:
+1. **Seven dolls hang head down.** In the storm there is nothing else to read: every other sign of the house is hardly a shadow, and comes forward when the sky is clear.
+2. **雨 and an empty place under it.** The picture goes to the pot: the lid with 雨, large, the empty place, the scroll beside it as a recipe, and only the line of the moment is lit (雲, up in the room 雪; the third one, 雷, stands on the drum). "Cook a cloud that can carry you up."
+3. What one tries first: 云 is a cloud, 下 a drop as large as a cow (for the frog), 田 a small thunder that does not dare to stay, everything else rains on her as itself. The leaf ヨ lies up in the room, where it is needed.
+4. **Click the cloud**: up. The ladder falls down by itself while she is already walking.
+5. Snow on the drum; then the girl looks out of her blanket, thunder says ごろごろ and her drawing says it with it, while the player is free to do what she likes.
+6. The tail: whoever points at the post fetches the plug and brings it there, in one go.
+7. **てんき and でんき in one picture.** Afterwards the lamps run up the mountain, and her father comes home, while the road is open.
+
 ```strings
 scene.2-e | Two Drops
 d5.arrive | This is where the weather is made. Somebody has hung it upside down.
 d5.wind | The wind does not let you in.
 d5.fox | One of these is not a doll. It hopes that you have not noticed.
-d5.clear | It was written on every one of them: clear sky. They only had to hang the right way round.
-d5.high | The door is up there. The stairs went with the storm.
 d5.snow | It snows. On you.
 d5.lids | That one has a lid already.
-d5.any | Whatever you put under it, it rains. On you.
 d5.leaf | That was only the word. The real one comes out of the pot.
 d5.hot | Much too hot. No wonder that it rumbles.
 d5.wet | A drum can swim. It is as hot as before.
@@ -97,10 +103,8 @@ d5.steam | The cloud sat down on it. That was the end of the cloud.
 d5.shy | Two thunders in one room. The small one did not stay.
 d5.navel | Hold on to your belly button. That is what people do here.
 d5.goro | Thunder does it, and a cat does it. It is the same word.
-d5.hook | A hook with a plug. Something, somewhere, is missing its end.
 d5.socket | Two small holes. Something belongs in there.
 d5.lamp | Click. Nothing. It does not know yet what it is for.
-d5.early | For a moment it was about to happen. But nothing is plugged in.
 d5.two | Two drops, and it is something else.
 d5.house | It is still a weather house. It says so on the roof.
 d5.rolls | On that one every drop rolls off.
@@ -116,13 +120,15 @@ d5.dark | The road goes on up there. It is too dark to see where.
 not.2-e.up1 | It is up there. You are down here. That is the whole trouble.
 not.2-e.up2 | You stretch. It is still three metres.
 not.2-e.back | Behind you it is dark. In front of you it is not, for once.
-goal.2-e.a | Turn every doll the right way up.
-goal.2-e.b | Make weather that can carry you up.
-goal.2-e.c | Cool down the hot drum.
-goal.2-e.d | Make something that purrs for the girl.
-goal.2-e.e | Give the cat a tail, then plug it in.
+goal.2-e.a | Turn the dolls the right way up.
+goal.2-e.b | Cook a cloud that can carry you up.
+goal.2-e.h | Click the cloud and ride up.
+goal.2-e.c | Cook snow, then cool the hot drum.
+goal.2-e.d | Cook a thunder as small as a cat.
+goal.2-e.e | Give the small thunder its tail.
+goal.2-e.i | Plug the tail into the post.
 goal.2-e.f | Make the roof say what the post says.
-goal.2-e.g | Look into the glass globe, or go on.
+goal.2-e.g | Look into the glass valley, or go on.
 pic.d5cloud.a | It purrs.
 pic.d5line.a | A hundred lamps, and the last one is a star.
 ```

@@ -204,8 +204,8 @@ hint1.a2d.kasa | The umbrella is shut. Its word has one sign too many: か た �
 hint2.a2d.kasa | Click た. It falls out, and かさ is left. That is an umbrella.
 hint1.a2d.leaf.leaf-in-the-grass | He has lost something on the way into the bamboo. It lies in the grass.
 hint2.a2d.leaf.leaf-in-the-grass | Click the leaf. It is 竹: bamboo.
-hint1.a2d.ring-wood | He has run into the bamboo. There is a ring between the stems, and a leaf on the ground.
-hint2.a2d.ring-wood | Put 竹 into the ring. It means bamboo.
+hint1.a2d.ring-wood | He has run into the bamboo. There is a golden place between the stems, and a leaf on the ground.
+hint2.a2d.ring-wood | Put 竹 on the golden place. It means bamboo.
 hint1.a2d.note2 | His name is ta-nuki: without た. He writes like that, too, only the other way round.
 hint2.a2d.note2 | Click た in his note, both times. Then it says はしの うえ: on the bridge.
 hint1.a2d.names | Three things stand on the bridge, each with its word. One word has a sign too many.
@@ -224,6 +224,8 @@ hint1.a2d.party | All of them have a belly like a drum.
 hint2.a2d.party | Click a belly.
 hint1.a2d.more | They would like to play again. They always would.
 hint2.a2d.more | Count at the old stem, or take the path by the lamp.
+hint1.a2d.way | They would like to play again. They always would. But the path goes on.
+hint2.a2d.way | Take the path on the right. The old stem will still be here.
 hint1.a2d.round | They are hiding again. Every wrong word is one of them.
 hint2.a2d.round | Click a word that has one た too many, or one too few.
 hint1.a2d.hide | They are counting. This time it is you who hides.

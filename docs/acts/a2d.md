@@ -5,6 +5,11 @@ Design: `docs/EXPANSION.md` §5.1. This file owns the lines of the place, and wh
 ## Changed while building
 | Design | Now | Why |
 |---|---|---|
+| **28 December, after a real player got lost: a new order.** Noodle orders, counting at the stem, two notes of seven plates, 245 s of which 168 with tied hands | The first deed is the rule itself: a shut umbrella, three plates か た さ, one is too many. Click: it falls out, the umbrella opens, he sits under it, and off he goes into the bamboo, umbrella and all. Then 竹 in the ring, **one** note, the bridge, two of her, one bamboo too many, the treasure. No counting before the end | "Click a sign that is too many. It falls out." has to be the first thing, alone, answered at once (docs/GOALS.md; stage 6) |
+| He turned into her in a film of eleven seconds | It is a riddle: two girls with a scarf, one of them has a tail. The other one does whatever she does, and walks beside her. `a2d.twin.ts` | A joke that one plays is better than a joke that one watches |
+| Six names at the bridge, eleven たけ, a bamboo child with a name | Three names, all on the bridge; eight stems in one near picture | One look is enough |
+| Forty-four seconds of film after みつけた | Five. Then she is free: they climb the hill, the moon comes, every belly is a drum, and after a while they write their word | The best thing of the place is something to do |
+| The noodle stall is the first riddle | It is a noodle stall. When he has been seen, its lantern goes on and the boards say what they say; whoever takes the egg out of the bowl of たまご ぬき has made a frog happy. Nobody has to | One thing at a time |
 | P1: click a bowl, click a frog (three flags to three shouts) | All three bowls are the same. She takes **out** what the board does not want: the egg, the leek | It is the same movement as later with the signs: ぬき is something one does with one's hand |
 | Hill and moon are there from the beginning | A row of thirteen stems stands in front of them. Twelve of these are friends: when they give up, the view opens and the moon comes up behind them | One picture that is kept for the last minute |
 | The moon in the picture is far away | It stands 16 m behind the hill, 12.6 m wide | It has to be as large in the clearing as in the last picture |
@@ -26,28 +31,25 @@ Design: `docs/EXPANSION.md` §5.1. This file owns the lines of the place, and wh
 ```strings
 scene.2-d | Nobody Came Looking
 d2.arrive | Somebody in there says that you can come now. He has said it for a while.
-d2.kitsune | There is no fox in it. It is only called that. The fox would like to see for itself.
-d2.note | He writes like this. He cannot help it.
-d2.tanaka | Nobody here is called Tanaka.
-d2.ta | You have a lot of these now. Nobody wants them.
-d2.ke | He left his name out this time. That was very clever of him.
+d2.nuki | His name is tanuki. Say it slowly: ta, nuki. Without た.
 d2.kara | It says what is in it. He had hoped it was wrong.
 d2.takara | So that is where it was missing.
 d2.hundred | They hid very well. Nobody came to look.
 d2.again | They are hiding again. They have become very bad at it.
 re.ready | It also means: it is all right now.
-goal.2-d.a | Take out what the frogs did not order.
-goal.2-d.b | Put the leaf into the ring in the bamboo.
-goal.2-d.j | Count at the thick bamboo, eyes shut.
+goal.2-d.a | Open the umbrella: one sign is too many.
+goal.2-d.b | Follow him. Put the leaf into the wood.
 goal.2-d.c | Take the extra signs out of his note.
-goal.2-d.k | Go and look where the note says.
-goal.2-d.d | Find the thing with the wrong name.
-goal.2-d.e | Find the bamboo that is not real.
-goal.2-d.f | Let him dig up the treasure.
-goal.2-d.g | Fill the empty chest with treasure.
-goal.2-d.h | Finish the word on the old board.
-goal.2-d.i | Play again, or take the path by the lamp.
-goal.2-d.l | Now you hide. Stand on a stump.
+goal.2-d.d | He is on the bridge. Click the wrong name.
+goal.2-d.m | One of you is not you. Click it.
+goal.2-d.e | He is a bamboo now. Click the wrong name.
+goal.2-d.f | Take one sign out, and the fox digs.
+goal.2-d.g | Put one of your signs in front of から.
+goal.2-d.h | Put your last sign on the old board.
+goal.2-d.n | Drum with them. Click a belly.
+goal.2-d.i | Play again at the old stem, or go on.
+goal.2-d.o | Click every wrong name.
+goal.2-d.l | Hide. Click a stump.
 pic.d2moon | Found.
 pic.d2you.a | Found, too.
 d2.hide | Now you.
