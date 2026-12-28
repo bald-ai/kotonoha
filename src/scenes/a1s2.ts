@@ -68,7 +68,7 @@ export default defineScene({
 
   async start(ctx) {
     const g = stage(ctx), s = made.get(ctx)!, first = !g.is('sun') && !g.has('日');
-    s.arrange(); void ctx.opened.then(() => { if (!g.is('sun')) void g.tell('s12.neither'); s.rules(); void s.onward(); });
+    s.arrange(); void ctx.opened.then(() => { s.rules(); void s.onward(); });
     // she comes in from the left, along the stones and not over the sand: every time, because where she starts is outside the picture
     const her = ctx.player; if (Math.hypot(her.pos.x - AT.spawn[0], her.pos.z - AT.spawn[2]) < 0.5) void her.walkTo([-8.9, 0, 7.8]);
     if (first) {

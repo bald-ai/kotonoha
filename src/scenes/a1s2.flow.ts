@@ -245,15 +245,20 @@ export class Shrine {
     // Let go anywhere in the sky: on the roof, beside the empty place, on a cloud. All of it means the place that is open.
     const sky = g.rings[0], open = (): Target => { if (!this.did.apart) return sky.slots[0]; const [a, b] = both.slots; return a.current() && !b.current() ? b : a; };
     const air: Target = {
-      id: 'sky', pos: this.spotNow, purpose: 'set', cord: 0, stand: STAND, get size() { return open().size; }, knot: () => open().knot(), active: () => !this.did.met && open().active(), soon: () => !this.did.met && !!open().soon?.(), text: () => open().text(), current: () => null,
+      id: 'sky', pos: this.spotNow, purpose: 'set', cord: 0, stand: STAND, get size() { return open().size; }, knot: () => open().knot(), active: () => !this.did.met && this.step !== 'four' && open().active(), soon: () => !this.did.met && this.step !== 'four' && !!open().soon?.(), text: () => open().text(), current: () => null,
       take: (item, sheet) => open().take(item, sheet), touch: () => { const t = open(); if (t.active()) g.touch(t); }, beckon: () => { /* the places themselves call */ },
     };
     for (const [i, x] of [-17, -10.2, -3.4, 3.4, 10.2, 17].entries()) {
       const id = `sky:${i}`; g.alias(id, air);
       ctx.interact({ id, at: [x, 10.4, SKY_Z], r: 5.2, remote: true, pointer: true, quiet: true, priority: -0.45, not: false, when: () => air.active() || !!air.soon?.(), use: () => { g.touch(air); } });
     }
-    // … and of two that are open, each leaf means its own, wherever up there it is
-    g.catch = (sign, _x, _y, hit) => { if (!hit || this.did.met || (hit !== air && !hit.id.startsWith('ring:'))) return null; const t = !this.did.apart ? sky.slots[0] : both.slots[sign === '日' ? 0 : sign === '月' ? 1 : -1] ?? open(); return t.current() ? null : t; };
+    // … and of two that are open, each leaf means its own, wherever up there it is. At the step the nearest open place is meant, also a little beside it
+    const p = { x: 0, y: 0 };
+    g.catch = (sign, x, y, hit) => {
+      if (this.did.met) return null;
+      if (this.step === 'four') { if (hit) return null; let best: Target | null = null, d = Math.min(110, ctx.app.height * 0.17); for (const t of g.sets[0].tags) if (t.active() && ctx.cam.project(t.pos.x, t.pos.y, t.pos.z, p)) { const q = Math.hypot(p.x - x, p.y - y); if (q < d) { d = q; best = t; } } return best; }
+      if (!hit || (hit !== air && !hit.id.startsWith('ring:'))) return null; const t = !this.did.apart ? sky.slots[0] : both.slots[sign === '日' ? 0 : sign === '月' ? 1 : -1] ?? open(); return t.current() ? null : t;
+    };
 
     // The door is open, and the sky still does as it is told: a sea, a river of stars, a sky on fire. Nobody needs that any more, so now it is a toy, in the two halves of the mirror. Nobody says so
     for (const [i, dx] of [-APART, APART].entries()) {
@@ -502,15 +507,14 @@ export class Shrine {
 
   // ───────────────────────────────────────────────────────────── the door
 
-  /** Whoever is awake tries the door. A finger's width, and there is light behind it. It needs two, and the other one sleeps. */
+  /** Whoever is awake tries the door. He walks there while she may do what she likes; the film is only the push: a hand's breadth, and there is light behind it. It needs two, and the other one sleeps. */
   private async push(): Promise<void> {
     const { ctx, g, place, pair } = this, w = this.real; if (w !== 'day' && w !== 'night') return;
-    const k = pair.keeper[w], e = sideOf(w), leaf = place.doors[w === 'day' ? 0 : 1], o = other(w); if (g.is(`push.${w}`)) return;
-    this.busy = true;
+    const k = pair.keeper[w], e = sideOf(w), leaf = place.doors[w === 'day' ? 0 : 1], o = other(w), ok = (): boolean => this.real === w && !ctx.gone; if (g.is(`push.${w}`)) return;
+    this.busy = true; if (!this.did.day && !this.did.night) { audio.sfx('rin', { gain: 0.3 }); void ctx.tween(1.2, (q) => this.plates(q)); }
+    if (pair.asleep(w)) await pair.wake(w, 2.2); if (pair.at[w] !== 'door' && !(await pair.send(w, 'door', 5.4))) pair.set(w, 'door', false); if (!ok()) { this.busy = false; return; }
     await ctx.cutscene(async () => {
-      void ctx.cam.play('door', 1.3); if (!this.did.day && !this.did.night) { audio.sfx('rin', { gain: 0.3 }); void ctx.tween(1.2, (q) => this.plates(q)); }
-      if (pair.at[w] !== 'door') { if (pair.asleep(w)) await pair.wake(w, 2.4); await pair.send(w, 'door', 5.2); } else await pair.wake(w, 2);
-      void k.turnTo(Math.PI); k.settle('push'); audio.hold(true); await ctx.wait(0.35); audio.sfx('creak', { gain: 0.6 }); place.light.visible = place.rays.visible = true; place.light.position.z = -1.3;
+      void ctx.cam.play('door', 1.1); void k.turnTo(Math.PI); k.settle('push'); audio.hold(true); await ctx.wait(0.55); audio.sfx('creak', { gain: 0.6 }); place.light.visible = place.rays.visible = true; place.light.position.z = -1.3;
       await ctx.tween(0.6, (q) => { leaf.rotation.y = -e * 0.44 * q; rayU.value = 0.3 * q; }, ease.out); fx?.sparkle([e * 0.1, SILL + 1.9, BACK + 0.7], { size: 1.1, n: 8 });
       await ctx.tween(0.45, (q) => { leaf.rotation.y = -e * (0.44 + 0.02 * Math.sin(q * 26)); }, ease.linear);      // it trembles; that is all he can do
       await ctx.tween(0.17, (q) => { leaf.rotation.y = -e * 0.44 * (1 - q); rayU.value = 0.3 * (1 - q); }, ease.in); audio.sfx('thud', { gain: 0.6 }); ctx.cam.shake(0.1, 0.22); fx?.dust([e * 0.8, SILL + 0.1, BACK + 0.7], 'ground', { n: 6, size: 0.22 });
@@ -663,27 +667,27 @@ export class Shrine {
     // everybody wants to stroke the cat: close enough to see what it thinks of that, and what it is lying on
     const stroke = async () => {
       const seat = this.spot === 'seat', near = this.step === 'door'; n++; if (near) { void ctx.cam.play(seat ? 'hut' : 'rock', 1.1); await ctx.wait(0.75); }      // (while something is asked of her the picture stays where it is)
-      void act('reach'); await ctx.wait(0.35); audio.sfx('purr');
+      if (near) { void act('reach'); await ctx.wait(0.35); } audio.sfx('purr');
       // under its roof it stays down (a yawn would hide its face behind the tiles) and is not going anywhere; in the sun it has room
       if (!seat) await cat.play(n % 2 ? 'yawn' : 'stretch'); else if (n % 2) { cat.settle('knead'); await ctx.wait(1.8); if (this.spot === 'seat') cat.settle('loaf'); } else { void cat.play('one'); await ctx.wait(1.6); }
       if (near) { await ctx.wait(0.5); await this.home(1.3); }
     };
-    ctx.interact({ id: 'cat', at: cat, lift: 0.45, r: 0.95, stand: [AT.cat[0] + 1.45, AT.cat[2] + 1.5], priority: 0.15, when: () => this.spot === 'seat', use: stroke });
-    ctx.interact({ id: 'cat.rock', at: cat, lift: 0.3, r: 0.95, stand: [AT.rock[0] - 2.05, AT.rock[2] + 0.9], priority: 0.15, when: () => this.spot === 'rock', use: stroke });
+    const here = (): boolean => this.step !== 'door';      // while she is looking for something the cat answers at once, from where it is; afterwards she goes and strokes it
+    ctx.interact({ id: 'cat', at: cat, lift: 0.45, r: 0.95, get remote() { return here(); }, stand: [AT.cat[0] + 1.45, AT.cat[2] + 1.5], priority: 0.15, when: () => this.spot === 'seat', use: stroke });
+    ctx.interact({ id: 'cat.rock', at: cat, lift: 0.3, r: 0.95, get remote() { return here(); }, stand: [AT.rock[0] - 2.05, AT.rock[2] + 0.9], priority: 0.15, when: () => this.spot === 'rock', use: stroke });
     for (const w of ['day', 'night'] as const) {
       const k = this.keeper[w];
-      ctx.interact({ id: w === 'day' ? 'round' : 'thin', at: k, lift: 1.2, r: 0.95, near: 2, priority: -0.1, use: async () => {
-        void act('bow'); n++;
+      ctx.interact({ id: w === 'day' ? 'round' : 'thin', at: k, lift: 1.2, r: 0.95, remote: true, priority: -0.1, use: async () => {
+        ctx.player.lookAt(k); ctx.after(1.6, () => ctx.player.lookAt(null)); void act('bow'); n++;
         if (this.real !== w && this.real !== 'both') { audio.sfx('snore'); await k.play('tip'); return; }
-        k.lookAt(ctx.player); await ctx.wait(0.5); await k.play(n % 3 === 0 ? 'wave' : n % 3 === 1 ? 'bow' : 'nod'); k.lookAt(null);
+        k.lookAt(ctx.player); await ctx.wait(0.25); await k.play(n % 3 === 1 ? 'wave' : n % 3 === 2 ? 'bow' : 'nod'); k.lookAt(null);
       } });
     }
-    ctx.interact({ id: 'door', at: [0, SILL + 1.2, BACK + 0.1], r: 0.95, stand: [0, BACK + 1.5], priority: -0.2, when: () => !this.did.met && !this.busy, use: async () => {
-      await act('knock'); audio.sfx('knock');
-      // two leaves of stone, two rings: they shiver, and stay shut
-      const [l, r] = this.place.doors, a = l.rotation.y, b = r.rotation.y; audio.sfx('rin', { gain: 0.25 }); void ctx.tween(0.7, (q) => { const o = Math.sin(q * Math.PI * 9) * (1 - q) * 0.022; l.rotation.y = a - o; r.rotation.y = b + o; }, ease.linear); fx?.dust([0, SILL + 0.1, BACK + 0.7], 'ground', { n: 6, size: 0.22 });
-      await ctx.wait(0.7);
-      const w = this.real; if (w === 'day' || w === 'night') { const k = this.keeper[w]; k.lookAt(ctx.player); await k.play('shake'); k.lookAt(null); }
+    // the door answers at once, from wherever it is clicked: two leaves of stone, two rings, they shiver, and stay shut; and whoever is awake shakes his head
+    ctx.interact({ id: 'door', at: [0, SILL + 1.9, BACK + 0.1], r: 2.1, remote: true, priority: -0.2, when: () => !this.did.met && !this.busy, use: async () => {
+      const [l, r] = this.place.doors, a = l.rotation.y, b = r.rotation.y; ctx.player.lookAt([0, SILL + 2, BACK]); ctx.after(1.8, () => ctx.player.lookAt(null)); audio.sfx('knock'); audio.sfx('rin', { gain: 0.3 });
+      void ctx.tween(0.7, (q) => { const o = Math.sin(q * Math.PI * 9) * (1 - q) * 0.03; l.rotation.y = a + o; r.rotation.y = b - o; }, ease.linear); fx?.dust([0, SILL + 0.1, BACK + 0.7], 'ground', { n: 8, size: 0.24 });
+      const w = this.real; if (w === 'day' || w === 'night') { const k = this.keeper[w]; k.lookAt(ctx.player); await k.play('shake'); k.lookAt(null); } else await ctx.wait(0.6);
       g.remark('not.1-2.door');
     } });
     // Four old things that wait for their word. Whoever knocks on one gets an answer: dry, cold, hollow; and later water, fire, a ring on the moon.

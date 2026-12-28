@@ -332,7 +332,6 @@ s11.bow | Old things wake up here. It is better to be polite.   # she bows, the 
 s11.big | It has one favourite word. It needs both arms for it.
 s11.rule | Everything here has lost its word. Find its leaf and put it where it belongs.   # on the ribbon, once, after the first flood: the whole game in one sentence
 s11.look | Every sign is a small picture. Find the thing it shows.   # on the ribbon, once, when the wood has become the sign and two things could take the leaf
-s12.neither | It is neither day nor night here.
 s12.arrive | Two stones live here. One of them is always asleep.
 s12.miss | They have never met.
 s12.meet | They have a lot to say. They do not say it.
