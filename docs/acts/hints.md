@@ -193,6 +193,8 @@ hint1.a1d.ear.dark-place-at-the-shoulder | The hill has the same sign now as the
 hint2.a1d.ear.dark-place-at-the-shoulder | Click the small dark place at its shoulder. Then make some room.
 hint1.a1d.ear.black-dot | The hill has the same sign now as the rocks had. You will need your dot.
 hint2.a1d.ear.black-dot | Click the black dot and take it with you.
+hint1.a1d.nose | It is awake, and as big as a village. It only wants to know who you are.
+hint2.a1d.nose | Click its nose. Couriers bow to everybody.
 hint1.a1d.way | The hill is asleep again. Its paw lies across the way.
 hint2.a1d.way | Walk over the paw. Softly.
 ```

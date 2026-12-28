@@ -92,6 +92,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a1d | `stay` | goal.1-d.f | Stop the dog from fetching the line. | `fetched`, until it is a stone again over there and the line stays (`laid`) |
 | a1d | `ring:torch` | goal.1-d.g | Light the torch. | `laid`, until the sign burns (`lit`) |
 | a1d | `ear` | goal.1-d.h | Put the last dot on the burning sign. | `lit`, until the hill has got up (`hill`) |
+| a1d | `nose` | goal.1-d.nose | Say hello. Click the big nose. | the hill has got up, until she has clicked its nose |
 | a1d | `way` | goal.1-d.i | Walk over the big paw. | `hill`, until she has walked over the paw |
 
 ## I-5 · The Gate Has a Question

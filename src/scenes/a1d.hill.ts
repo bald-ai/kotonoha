@@ -206,6 +206,8 @@ export class Hill {
   }
   /** Where a point of the paw is now that it has been lifted. */
   onPaw(at: V3, out: Vector3): Vector3 { return this.body.point('leg', at, out); }
+  /** The middle of its nose, wherever it is now. */
+  noseAt(out: Vector3): Vector3 { return this.body.point('head', NOSE, out); }
   /** Counts its breaths. */
   get breaths(): number { return Math.floor(this.t / 6 + 0.25); }
   update(dt: number): void {

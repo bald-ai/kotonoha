@@ -86,8 +86,11 @@ export class Lines {
   /** What she could lay down now: the hollows that show themselves. */
   ready: (h: Hollow, slab: SlabDef) => boolean = () => false;
   private t = -0; private readonly flash = { line: -0, dot: -0 };
-  /** It catches the light once. */
+  /** It wriggles where it lies: here I am. */
   glint(w: Loose): void { this.flash[w] = 1; }
+  private wriggles(dt: number): void {
+    const f = this.flash; if (f.line > 0) { f.line = Math.max(0, f.line - dt / 0.8); this.line.rotateZ(0.13 * f.line * Math.sin(this.t * 34)); this.line.position.z += 0.05 * f.line; } if (f.dot > 0) { f.dot = Math.max(0, f.dot - dt / 0.8); this.dot.scale.multiplyScalar(1 + 0.22 * f.dot * Math.abs(Math.sin(this.t * 17))); }
+  }
   constructor(readonly ctx: SceneCtx, defs: readonly SlabDef[]) {
     this.slabs = defs.map((d) => new Slab(d)); for (const s of this.slabs) s.def.hollows.forEach((h, i) => this.lies.set(h.id, s.lies[i]));
     const one = (fn: (g: Geo) => void, name: string): Mesh => { const g = new Geo(5); fn(g); const m = ctx.prop(g, { shadow: 'live' }); m.name = name; return m; };
@@ -119,7 +122,7 @@ export class Lines {
   stretch(w: Loose, len: number, wide: number): void { if (w === 'line') { const k = wide / 0.094; this.line.scale.set(len * 1.03, k, Math.min(k, 1.6)); } else this.dot.scale.setScalar(Math.max(len * 1.35, wide * 1.6)); }
 
   update(dt: number): void {
-    this.t += dt; const g = this.g, e = 1 - Math.exp(-dt * 11);
+    this.t += dt; this.wriggles(dt); const g = this.g, e = 1 - Math.exp(-dt * 11);
     for (let q = 0; q < this.slabs.length; q++) {
       const s = this.slabs[q], n = s.def.hollows.length, full = this.taken(s.def); let shown = 0;
       for (let i = 0; i < n; i++) {
