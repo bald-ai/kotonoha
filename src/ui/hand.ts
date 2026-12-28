@@ -366,8 +366,7 @@ class Fan {
       if (e.pointerId !== id) return; id = -1; if (!on) return; on = false;
       this.dragged = true; setTimeout(() => { this.dragged = false; }, 60);
       if (e.type !== 'pointercancel') { const o = other(); if (o || y < y0 - this.size * 0.5 || Math.abs(x - this.desk.stage.width / 2) > this.half) this.onDrop(leaf.id, x, y, o); } /* (out of the fan sideways, too: the tree on the left stands as low as the leaves) */
-      b.classList.remove('held', 'lit'); for (const k of ['--dx', '--dy', '--rot', '--tx', '--ty', '--mx', '--my']) b.style.removeProperty(k); this.onDrag('', -1, -1); this.near(null);
-      b.classList.remove('held', 'lit'); for (const k of ['--dx', '--dy', '--rot', '--tx', '--ty', '--mx', '--my']) b.style.removeProperty(k); this.onDrag('', -1, -1); this.sink(0, -1);
+      b.classList.remove('held', 'lit'); for (const k of ['--dx', '--dy', '--rot', '--tx', '--ty', '--mx', '--my']) b.style.removeProperty(k); this.onDrag('', -1, -1); this.near(null); this.sink(0, -1);
     };
     b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
   }
