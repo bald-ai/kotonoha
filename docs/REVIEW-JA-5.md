@@ -13,21 +13,23 @@ Who speaks: always somebody of the mountain, never he. Whoever wrote to **him** 
 |---|---|---|---|---|---|
 | 大好き 心 二人 ありがとう; 好き, あなた or いきましょう when nothing else belongs to anybody | the small fox | この手紙を読む人は、{FROM}です。だから、また来ました。いっしょにいきましょう。 | kono tegami o yomu hito wa … desu. dakara, mata kimashita. issho ni ikimashou. | The one who reads this letter is Martin. So here I am again. Let's go together. | *mine* |
 | the same, no name given | the small fox | …読む人は、あなたが好きな人です。… | anata ga suki na hito | … is the one you love | *mine*; the same two meanings as あなたが好きな人より at the foot of the letter |
+| the second letter to him | the small fox | また、{FROM}へ。さむいですね。コーヒーをのみましょう。 · without a name また、あなたが好きな人へ。 | mata, … e. samui desu ne. koohii o nomimashou. | To Martin. Again. It is cold, isn't it. Let's have some coffee. | ok (lights), the comma *mine*: without it one reads "whom you love again". The postman asks for his coffee with a sentence of the letter |
 | 月 夜 きれい | Nagi | よるは さむいです。でも、ここも つきが きれいです。はしは… ある！ | yoru wa samui desu. demo, koko mo tsuki ga kirei desu. hashi wa… aru! | The nights are cold. But here, too, the moon is beautiful. A bridge … there is one! | ok, ここも *mine*. No ね: 月がきれいですね stays his sentence |
 | 雨 かさ | the frogs | あめ！ あめ！ あめ！ いっしょに よみました。 | ame! ame! ame! issho ni yomimashita. | Rain! Sweets! Rain! We read it together. | ok |
 | 庭 鳥 | Gama | にわに にわ とりが います。とりも よみました。 | niwa ni niwa tori ga imasu. tori mo yomimashita. | There are two birds in the garden. The birds have read it, too. | ok |
 | ねこ さかな | Kachi | ねこは さかなが すきです。だから、いっしょに います。おわり。 | neko wa sakana ga suki desu. dakara, issho ni imasu. owari. | The cat loves the fish. So they are together. The end. | ok, better than mine was |
 | 門 人 名前 | the gate | 人？ 人。 好。 | not spoken | Somebody? Somebody. I like that. | ok: 好 alone is a sign, not a word, and Stone Folk speak in signs |
-| 花 冬 雪 木 | the gardener | 今は冬です。花は雪の下です。春になります。 | ima wa fuyu desu. hana wa yuki no shita desu. haru ni narimasu. | It is winter now. The flowers are under the snow. It will be spring. | ok |
+| 花 冬 雪 木 | the gardener | 花は雪の下です。あなたの言葉はたねです。春に、花になります。 | hana wa yuki no shita desu. anata no kotoba wa tane desu. haru ni, hana ni narimasu. | The flowers are under the snow. Your words are seeds. In spring they will be flowers. | ok (lights), last line *mine*. The first version was a weather report |
 | コーヒー さむい のみましょう いっしょに | Moka | コーヒー、一つ。コーヒー、二つ。コーヒー ノミマ… and two days later …ショウ。 | koohii, hitotsu. koohii, futatsu. koohii nomima… | One coffee. Two coffees. Let's have some cof… | ok |
 | 手紙 書く 光 | Karel | テガミ ヲ ヨミマシタ。マタ ヨミマシタ。ヨル ハ アカルイ デス。 | tegami o yomimashita. mata yomimashita. yoru wa akarui desu. | I have read the letter. I have read it again. The night is bright. | ok |
 | none: painted, or in her own hand | Karel | テガミ ヲ ミマシタ。マタ ミマシタ。ヨル ハ アカルイ デス。 | tegami o mimashita. mata mimashita. … | I have looked at the letter. I have looked at it again. … | *mine*. 見る, because nobody can say that he has read it |
 | 手 足 車 上 下 | Chika | テガミ、ヨシ！ ヨル、ヨシ！ アナタ、ヨシ！ | tegami, yoshi! yoru, yoshi! anata, yoshi! | Letter, good! Night, good! You, good! | ok; {NAME}、ヨシ！ when there is a name |
-| たぬき | the tanuki | かたわいいたですた！ | without た: かわいいです, kawaii desu | How sweet! | ok |
-| きつね 紙 | the small fox | さむいです。でも、また来ました。 | samui desu. demo, mata kimashita. | It is cold. But here it is again. | ok |
+| たぬき | the tanuki | かたわいいたですた！ おたりがたみを くだたさい！ | without た: かわいいです！ おりがみを ください！ kawaii desu! origami o kudasai! | How sweet! Origami, please! | ok (lights); no true た is lost |
+| きつね 紙 | the small fox | きつねは 紙です。でも、さむいです。コーヒーを ください。 | kitsune wa kami desu. demo, samui desu. koohii o kudasai. | The fox is only paper. But it is cold. A coffee, please. | ok (lights) |
 | 山 石 大きい 小さい | the small stone | 大 | not spoken | big | ok |
 
 **Rejected:** あなたの 言葉は きれいです。 (right Japanese; but it praises something that nobody has read) · この 手紙は、二人の 手紙です。 (right; 二人 is met only in a place that is not in the gift; second choice).
+Looked at in pictures (fox, Nagi, gate): columns from the right, small っ ょ, 、 and 。 to the right, the seal at the lower left: right.
 **Rule:** gaps are drawn, thin, wherever a line has no kanji; none where kanji cut the words.
 
 ## 2. The gate in I-5 becomes what she holds
@@ -41,6 +43,8 @@ Readings and meanings in `kanji.ts`: all nine right.
 | 水門 | すいもん | floodgate | a word of two signs, never one |
 
 **水 is never drawn inside 門.** That is a sign of its own, 閖, made for one place, Yuriage 閖上 near Sendai, which the tsunami of 11 March 2011 destroyed. 水 stands above the gate: 水門, from top to bottom. Nothing else that is not on the list is drawn in there, either.
+
+On main 40862fe9, looked at in pictures: the gold shows the sign that comes out (手 開, 月 間), the whole sign stands small on the board. Open at 01:35: 水 stands on the roof above the edge of the picture and is not seen; a1d has it by mail.
 
 ## 3. Any name in katakana
 924 first names run through `nameReadings()` and read one by one: Czech, German, English, Polish, some Japanese and others. The table is good; what was wrong came from the sound rules, when a name was not in it and was read as if it were Czech. **91 names added** (`names.ts`, *mine*), among them: Christoph フリストフ → クリストフ · Friederike → フリーデリケ · Heiko ヘイコ → ハイコ · Lutz ルトズ → ルッツ · Chelsea ヘルセア → チェルシー · Taylor タイロル → テイラー · June ユネ → ジューン · Láďa ラダ → ラージャ · Susi スシ (that is *sushi*) → ズージ · Kenji ケンイ → ケンジ · Chika キカ → チカ.
