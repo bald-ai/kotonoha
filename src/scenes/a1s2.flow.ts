@@ -201,8 +201,11 @@ export class Shrine {
   }
   private puzzles(): void {
     const { g, ctx } = this;
-    // [1 to 5] the sky. One empty place at a time, where the light is missing; let go anywhere in the sky, and the leaf finds it
-    const sky = g.ring({
+    // [7] the door is too heavy for one: that is a question of its own for the fox, although the answer is a leaf in the sky
+    g.hint({ id: 'door', open: () => this.step === 'push' && this.opens !== null && !this.busy, about: { verb: 'let the other one try, too', needs: '日 / 月 in the sky', kanji: 'each pushes under his own sign', funny: 'asleep with the forehead on the door' },
+      look: () => ({ at: [0, SILL, BACK + 1], thing: 'door' }), sign: () => (this.opens === 'day' ? '日' : '月'), show: () => { const w = this.opens; if (w) void g.bring(g.rings[0].slots[0], w === 'day' ? '日' : '月'); } });
+    // [1 to 5] the sky. One empty place at a time, where the light is missing; let go anywhere in the sky, and the leaf finds it. (It takes 日 and 月 at any time: a switch. The empty place is only drawn while one is waited for)
+    g.ring({
       id: 'sky', at: { pos: this.spotNow }, r: PLACE, drawn: false, stand: STAND, thing: 'empty place in the sky', when: () => !this.did.apart && !this.busy && !this.visit, soon: () => !this.did.apart && (this.busy || !!this.visit),
       wants: () => { const w = this.opens; return w ? [w === 'day' ? '日' : '月'] : null; },
       signs: { 日: () => this.write('day'), 月: () => this.write('night'), 火: () => this.show('fire'), 水: () => this.show('sea'), 川: () => this.show('stars') },
@@ -210,9 +213,6 @@ export class Shrine {
       other: async (sign, made) => { if (made || !g.knows(sign) || !game.gag) return false; await game.gag(sign, { at: v3of(this.spotNow), size: 2.4, ctx }); return true; },
       about: { verb: 'write on the sky', needs: '日, 月', kanji: 'a word is a switch: 日 makes it day, 月 makes it night', funny: '火 sets the sky on fire, 水 floods it' },
     });
-    // it takes a leaf at any time; the empty place itself is only there when one is missing
-    for (const s of sky.slots) { const w = s.watch.bind(s); s.watch = () => { if (this.opens) { w(); return; } if (!s.current() && s.sheet.visible) { s.sheet.grow = 0; s.sheet.touch(); } }; }
-
     // [6] who is who, and what is what
     const [sd, sn, sc, sf] = STAKES, tag = { size: 1.25, cord: 0.1 }, at = ([, x, z, y]: (typeof STAKES)[number]): V3 => [x, y, z];
     g.set({
@@ -235,16 +235,13 @@ export class Shrine {
     // [8, 9] both places at once: the sun's and the moon's. Whichever one she lets go over, each leaf goes to its own
     const both = g.ring({
       id: 'both', slots: [this.hole.day, this.hole.night], r: PAIR, drawn: false, stand: STAND, thing: 'two empty places in the sky', when: () => this.did.apart && !this.did.met && !this.busy && !this.visit, soon: () => this.did.apart && !this.did.met && (this.busy || !!this.visit),
-      wants: ['日', '月'], clue: { at: [0, SILL, BACK + 1], name: 'door' },
+      wants: ['日', '月'], own: ['日', '月'], clue: { at: [0, SILL, BACK + 1], name: 'door' },
       makes: { 明: async (a) => { await this.bright(); a.ring.solved(); } },
       put: (sign, ring) => { const [a, b] = ring.hollows.save.in; if (a && b) return; const w: Who = sign === '日' ? 'day' : 'night'; if (this.real !== w) void this.turn(w).then(() => this.onward()); },
       other: (sign, made) => { if (!made) { const k = VISITS[sign]; if (k) { void this.show(k); return true; } } return false; },
       about: { verb: 'write two words into one sky', needs: '日 + 月', kanji: 'sun and moon side by side are one character: 明, bright', funny: '火 sets the sky on fire, 水 floods it' },
     });
     (both as unknown as { melt: () => Promise<void> }).melt = () => this.glide();                                    // not a small joining between two hollows: they cross the whole sky
-    const own = (sign: string): number => (sign === '日' ? 0 : sign === '月' ? 1 : -1);
-    for (const s of both.slots) { const take = s.take.bind(s); s.take = async (item, sheet) => { const k = own(game.bag.glyph(item)), t = both.slots[k]; if (!t || t === s || t.current()) return take(item, sheet); await sheet.fly(t.knot(), 0.5, { size: t.size, up: 0.8 }); return t.take(item, sheet); }; }
-
     // Let go anywhere in the sky: on the roof, beside the empty place, on a cloud. All of it means the place that is open.
     const sky = g.rings[0], open = (): Target => { if (!this.did.apart) return sky.slots[0]; const [a, b] = both.slots; return a.current() && !b.current() ? b : a; };
     const air: Target = {
@@ -255,6 +252,8 @@ export class Shrine {
       const id = `sky:${i}`; g.alias(id, air);
       ctx.interact({ id, at: [x, 10.4, SKY_Z], r: 5.2, remote: true, pointer: true, quiet: true, priority: -0.45, not: false, when: () => air.active() || !!air.soon?.(), use: () => { g.touch(air); } });
     }
+    // … and of two that are open, each leaf means its own, wherever up there it is
+    g.catch = (sign, _x, _y, hit) => { if (!hit || this.did.met || (hit !== air && !hit.id.startsWith('ring:'))) return null; const t = !this.did.apart ? sky.slots[0] : both.slots[sign === '日' ? 0 : sign === '月' ? 1 : -1] ?? open(); return t.current() ? null : t; };
 
     // The door is open, and the sky still does as it is told: a sea, a river of stars, a sky on fire. Nobody needs that any more, so now it is a toy, in the two halves of the mirror. Nobody says so
     for (const [i, dx] of [-APART, APART].entries()) {
@@ -424,7 +423,7 @@ export class Shrine {
       await ctx.wait(0.55); void leaf.growTo(0, 0.45); fx?.sparkle([h[0], h[1], h[2] + 0.3], { size: 3.4, n: 14 }); ctx.app.ripple(h[0], h[1], h[2], 2.6);
       void ctx.tween(0.95, (q) => sky.light(to, q < 0.45 ? 1.28 * ease.out(q / 0.45) : 1 + 0.28 * Math.cos(((q - 0.45) / 0.55) * Math.PI * 0.5)), ease.linear); void this.gleam(day ? 1 : 2);
       await ctx.wait(0.35); audio.mood(to);
-      if (from === 'none') { r.set(0, 0); void r.flood(0, [h[0], h[1], -10], { seconds: 2.7, reach: 64 }); audio.cue('colour'); void this.pair.fire(1, 0.8); }
+      if (from === 'none') { r.set(0, 0); void r.flood(0, [h[0], h[1], -10], { seconds: 2.7, reach: 64 }); audio.cue('colour'); void this.pair.fire(1, 0.8); } else audio.cue('nightfall');
       const swing = this.swing(from, to, day ? 2.6 : 2.2, day ? 1 : 0.55);
       await ctx.wait(0.55); void ctx.tween(1.2, (q) => sky.soak(q), ease.soft).then(() => sky.jump(to));
       if (day) { // the round one opens his eyes; the cat has seen a better place to lie
@@ -561,7 +560,7 @@ export class Shrine {
       for (const w of ['day', 'night'] as const) { const k = this.keeper[w]; k.stop(); k.relax(); k.settle(pair.at[w] === 'seat' ? 'sit' : 'stand'); }
       await ctx.wait(0.5); fx?.hush(2.2); await ctx.wait(0.3);
       day.lookAt(night); night.lookAt(day); void day.turnTo(1.0); void night.turnTo(-1.0);
-      audio.sfx('rin', { gain: 0.4 }); audio.sfx('rin', { gain: 0.32, pitch: 12, delay: 0.55 });
+      audio.cue('eyes');
       void day.play('see', { speed: 1.35 }); void night.play('see', { speed: 1.35 }); await ctx.wait(1.9); void g.tell('s12.meet');
       // each has always left something for the other one. Now they bring it
       void ctx.cam.play('meet', 1.9);

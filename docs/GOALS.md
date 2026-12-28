@@ -44,8 +44,8 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a1s2 | `leaf:水`, `leaf:火` | goal.1-2.c | Take the big sign off the sand. | the stones in the air have written a word that she has not taken yet |
 | a1s2 | `ring:sky` | goal.1-2.c2 | Make it day again and look at the sand. | it is night, she has 水 and not yet 火 |
 | a1s2 | `ring:sky` | goal.1-2.c3 | Make it night again and look at the sand. | it is day, she has 火 and not yet 水 (another order) |
-| a1s2 | `set:step` | goal.1-2.d | Put a leaf on each: stones, cup, fire. | she has all four leaves, until all four hang where they belong (`named`) |
-| a1s2 | `ring:sky` | goal.1-2.e | The door needs two. Wake the other stone. | one of the two has pushed the door, until the other one has tried, too |
+| a1s2 | `set:step` | goal.1-2.d | Give the four things on the step their words. | she has all four leaves, until all four hang where they belong (`named`) |
+| a1s2 | `door`, `ring:sky` | goal.1-2.e | The door needs two. Wake the other stone. | one of the two has pushed the door, until the other one has tried, too |
 | a1s2 | `ring:both` | goal.1-2.f | Wake both stones at the same time. | both places in the sky are open (`apart`), until 日 and 月 are in them |
 | a1s2 | - | goal.1-2.g | Go through the door. | both are awake (`met`), until she leaves |
 

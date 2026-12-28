@@ -168,7 +168,7 @@ export const STRINGS = {
   "goal.1-2.c": "Take the big sign off the sand.",
   "goal.1-2.c2": "Make it day again and look at the sand.",
   "goal.1-2.c3": "Make it night again and look at the sand.",
-  "goal.1-2.d": "Put a leaf on each: stones, cup, fire.",
+  "goal.1-2.d": "Give the four things on the step their words.",
   "goal.1-2.e": "The door needs two. Wake the other stone.",
   "goal.1-2.f": "Wake both stones at the same time.",
   "goal.1-2.g": "Go through the door.",
