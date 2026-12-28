@@ -48,7 +48,7 @@ One sign at a time, cut into the ground in front of them, *tok*. It stays there 
 The wind takes only words that nobody is holding. Whoever held on tight still has one, and it is the only spot of colour in a white scene (力 and 好 in 1-4, 好 in 1-5). The small stone never lost 大: he uses both arms for it.
 No sounds in this act, no readings, no names. On waking, each of them makes the same gesture: one arm to the fox, then to her. She waves at the fox.
 
-### 0.5 The brush: six times in this act
+### 0.5 The brush: four times in this act (since 28 December 日 and 月 paint themselves in the sky of 1-2)
 On a see-through, leaf-shaped sheet of washi held in front of the world. Every stroke wakes its own piece of the world. That is why it is asked for.
 
 | # | Where | Stroke → what it wakes |
@@ -275,6 +275,21 @@ look A: eye (-10.5, 1.45, 6) → (-11, 14.9, -194), fov 13 · look B: eye (2.2, 
 ---
 
 ## 3. 1-2 · Two Who Never Met
+
+> **Rebuilt on 28 December 2026**, after the first real player got lost here (`/home/claude/mail/stage6.md`). What stands below is the first plan; the image, the two keepers, the pebbles and the door are still the same, the flow is this one. Code: `a1s2.flow.ts`, one getter `step` decides everything.
+>
+> | step | ribbon | what is open | what happens |
+> |---|---|---|---|
+> | sun | Put the leaf into the sky. | **the sun's place in the sky**, left of the gate: leaf-shaped, as large as the sun; in it stands for a moment, in grey, a drawn sun that becomes 日 | 日 anywhere into the sky: the sign paints itself over the whole sky in four strokes, the leaf itself becomes the sun, colour, the round one wakes, the cat gets up |
+> | moon | Now the moon. Find its leaf. / Put the moon into the sky. | the moon's place, right of the gate | night, stroke by stroke; the round one fills the cup and falls asleep, the thin one wakes: they never see each other |
+> | sand | Take the big sign off the sand. | the sign that the pebbles write with their shadows: 水 by night, 火 by day | one click pulls it off, as tall as the gate; the sand is empty |
+> | hour | Make it day again and look at the sand. | the sun's place once more (or the moon's) | 日 a second time: a word is a switch |
+> | four | Give the four things on the step their words. | over cup, bowl and both stones, only after their signs have lain over them for a moment (look first, then put) | every leaf is answered at once; twelve wrong pairs have a joke of their own (`sulk`) |
+> | push | The door needs two. Wake the other stone. | the place of the other light | whoever is awake pushes: a hand's breadth, light behind it; the other one sleeps with the forehead on the door |
+> | two | Wake both stones at the same time. | **both places at once** (new rule `two`) | the two leaves cross the sky towards each other, become 明, and the picture itself is the sign: day on the left, night on the right |
+> | door | Go through the door. | nothing | the mirrors are a toy (川, 火, 水), 東 waits on the mossy stone |
+>
+> No brush in this place any more, no looking stone before the end, nothing on the mirror until the door is open. Old climbs (rc9) open at the right step: `test/saves-open/i2-rc9-*.json`.
 
 **Fantasy.** You hold day and night in your hands like two coins.
 **The image.** The sky parted down the middle: day on the left, night on the right, sun and moon looking at each other. The whole sky is the character 明.
