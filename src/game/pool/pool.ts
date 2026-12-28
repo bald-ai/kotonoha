@@ -184,7 +184,7 @@ export class EchoPool {
     if (leaf !== this.laid) { this.laid = leaf; if (leaf) void this.catch(leaf); else this.dropLeaf(); }
     const p = this.asleep?.() && text !== 'て' ? 0 : promising(text, have); this.bub = p; w.glowAt(w.at[0], w.at[2] - w.r * 0.12, w.r * 0.42); w.glow = p === 2 ? 0.8 : p === 1 ? 0.34 : 0.0; w.stir = text ? 0.55 : 0.35;
     // a word that exists: the fingertips come up and listen
-    if (!leaf && !this.busy) { if (p === 2 && text !== 'て' && !this.asleep?.()) this.peep(true); else this.peep(false); }
+    if (!leaf && !this.busy && !this.playing) { if (p === 2 && text !== 'て' && !this.asleep?.()) this.peep(true); else this.peep(false); }
     // empty rings for a word somebody waits for, and no button to press when it is whole
     const wish = this.o.wish?.() ?? null, mine = ++this.whole; if (this.busy || !this.asking) return; if (wish && !leaf) this.stones.rings([...wish.text].length);
     if (wish && text === wish.text && (leaf ? this.glyph(leaf) : null) === wish.leaf) { void this.ctx.wait(0.3).then(() => { if (mine === this.whole && !this.busy) audio.yes(); }); void this.ctx.wait(leaf ? 1.4 : 0.95).then(() => { if (mine === this.whole && this.asking && !this.busy) this.letGo(); }); }
@@ -231,7 +231,7 @@ export class EchoPool {
     return r;
   }
   /** A click anywhere: everything three times as fast, until this answer is over. */
-  private impatient(): () => void { const f = () => { this.rate = 3; }; window.addEventListener('pointerdown', f, { passive: true }); return () => window.removeEventListener('pointerdown', f); }
+  impatient(): () => void { const f = () => { this.rate = 3; }; window.addEventListener('pointerdown', f, { passive: true }); return () => window.removeEventListener('pointerdown', f); }
   /** It sleeps, and any other word does not wake it: something large breathes out down there. Then `slept`: whoever knows better may say so. */
   private async asleepNow(): Promise<void> {
     const w = this.o.water, x = w.at[0] + this.o.handAt[0], z = w.at[2] + this.o.handAt[1]; w.stir = 0.15; await this.pause(0.3);
