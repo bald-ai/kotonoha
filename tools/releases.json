@@ -9,7 +9,7 @@
   "gift": {
     "kind": "GIFT-READY PARTIAL",
     "scenes": "all",
-    "detours": ["a1d", "a2d", "a3c", "a3d"],
+    "detours": ["a1d", "a2d", "a2e", "a3c", "a3d"],
     "title": "",
     "line": "",
     "small": ""
