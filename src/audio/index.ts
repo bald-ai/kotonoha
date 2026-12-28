@@ -271,7 +271,7 @@ class Engine {
     const go = (): void => {
       const b = this.pieces.get(k); if (!b || c.currentTime > asked + o.patience) return; this.played.add(k); this.pieces.delete(k); this.pieces.set(k, b); const s = c.createBufferSource(), g = c.createGain(), r = c.createGain(), at = Math.max(c.currentTime, asked + (o.delay ?? 0)); s.buffer = b; g.gain.value = (o.gain ?? 1) * (o.music ? loud(this.set.music) * 1.4 : 1); r.gain.value = o.room; s.connect(g); let out: AudioNode = g;
       if (b.numberOfChannels < 2) { const p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, o.pan ?? 0)) * 0.8; g.connect(p); out = p; } /* always through the panner: in the middle a single channel would be twice as strong without it */ out.connect(o.music ? this.master : this.fx); out.connect(r).connect(o.music ? this.roomIn : this.fxRoom); s.onended = () => { g.disconnect(); r.disconnect(); out.disconnect(); if (this.playing === g) this.playing = undefined; };
-      if (o.solo) { if (this.playing) this.to(this.playing.gain, 0, at - this.since < 0.25 ? 0.03 : 0.35); this.playing = g; this.since = at; } s.start(at); o.then?.(b, at);
+      if (o.solo) { if (this.playing) { const old = at - this.since; this.to(this.playing.gain, 0, old < 0.25 ? 0.03 : old < 1.8 ? 0.35 : 1.5); } /* (a chord that has rung for a while goes softly under the next one: the same key, and nothing is cut off) */ this.playing = g; this.since = at; } s.start(at); o.then?.(b, at);
     };
     if (this.pieces.has(k)) go(); else { this.late.set(k, go); this.asked.delete(k); this.prepare(k, true); }
   }
@@ -318,7 +318,7 @@ class Engine {
     if (this.pace >= RUSH) { this.missed = { name, o, at: this.ctx?.currentTime ?? 0 }; return; }
     // a new act begins with one line more of the letter's tune: too long for a cue, so an orchestra plays it, and after that the place comes in
     if (name === 'act') { const g = this.between(this.want.scene); if (g) { this.over(g, 0.8); if (this.ctx) this.guestTimer = window.setTimeout(() => this.over(null, 3), (lasts(THEMES[g]) - 1.5) * 1000); return; } }
-    const now = this.ctx?.currentTime ?? 0; if (name === this.told.name && now - this.told.at < (name === 'word' ? 0.4 : 1.5)) return; this.told = { name, at: now }; // three finds in the same moment are one find
+    const now = this.ctx?.currentTime ?? 0; if (name === this.told.name && now - this.told.at < 1.5) { if (name === 'word') this.told.at = now; return; } this.told = { name, at: now }; // three finds in the same moment are one find, and five words that come back in one breath are one phrase and not five beginnings
     if (name === 'word') this.step = Math.max(this.count, this.step + 1); const step = name === 'word' ? this.share(this.step) : name === 'found' ? this.finds++ % 4 : name === 'solved' && !o.by && this.whole() ? 1 : 0, crown = name === 'solved' && step === 1; if (name === 'found' && this.want.scene) this.order(name, this.want.scene, this.finds % 4); // (whether the place counts its word before the sound or after it)
     const i = this.plan.indexOf(name); if (i >= 0) for (const q of this.plan.slice(i + 1, i + 3)) this.order(q, this.want.scene ?? 'title');
     const r = rank(name); if (now < this.great.until && (r < this.great.rank || (r === 2 && this.great.rank === 2 && !crown))) return; if (crown) this.crowned = this.want.scene;
