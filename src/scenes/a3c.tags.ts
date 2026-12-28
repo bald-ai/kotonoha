@@ -57,6 +57,9 @@ export interface TagDef {
   touch?: () => void;
   /** Is this the tag it is about just now? Then its hollow breathes as long as she has a stamp in her hand, and letting go beside it counts. */
   wanted?: () => boolean;
+  /** It sleeps at first: no tag is to be seen, and a click on the thing only stirs it (`stir`). Tags.wake() brings all of these at once. */
+  late?: boolean;
+  stir?: () => boolean;
 }
 const SEAL = rgb('#a3341f'), BLACK = rgb(INK.sumi), Z = 0.02;
 /** Where the number and the hollow sit, in heights of the paper. */
@@ -67,7 +70,9 @@ export class Tag implements Target {
   stamp: string | null = null; busy = false; mesh: Mesh | null = null; private n0 = -1; private n1 = -1; private k = 1; seen = true;
   private readonly key: string; /** it calls */ private calls = false; /** how large it is just now */ private z = 1;
   /** Only a tag that can be the one it is about lights up (Target): with twenty of them all calling at once nobody would hear any. */ beckon?: (on: boolean) => void;
+  /** (declare: without `stir` there must be no such field at all, or the stage thinks that something is standing there) */ declare not?: () => boolean;
   constructor(readonly T: Tags, readonly def: TagDef) {
+    if (def.late) this.seen = false; if (def.stir) this.not = () => !this.seen && def.stir!();
     if (def.wanted) this.beckon = (on) => { this.calls = on && def.wanted!(); };
     this.id = `ring:${def.id}`; this.size = def.size ?? 0.32; this.r = Math.max(0.34, this.size * 1.1); this.only = def.only ?? FIRST; if (def.stand) this.stand = def.stand; if (def.body) this.foot = { pos: new Vector3(...def.body.at), r: def.body.r }; this.pos.set(def.at[0], def.at[1], def.at[2]); this.key = `${T.ctx.id}.tag.${def.id}`;
     const s = def.forget ? undefined : store.get(this.key); this.stamp = typeof s === 'string' ? (s === '-' ? null : s) : (def.was ?? null);
@@ -75,7 +80,7 @@ export class Tag implements Target {
   /** Paper and writing, in build(). */
   make(paper: Geo): void {
     const { T, size: s, def } = this, g = def.loose ? T.ctx.geo(71) : paper; draw(g, s, def.thread, def.loose ? [0, 0, 0] : [this.pos.x, this.pos.y, this.pos.z]); if (def.loose) { this.mesh = T.ctx.prop(g, { shadow: false }); this.mesh.position.copy(this.pos); }
-    const p = this.pos; this.n0 = T.glyphs.add(def.num ?? '一', { position: [p.x + NX * s, p.y, p.z + Z], size: s * 0.80, color: BLACK }); this.n1 = T.glyphs.add(this.stamp ?? '枚', { position: [p.x + HX * s, p.y, p.z + Z], size: s * 0.80, color: SEAL, opacity: this.stamp ? 1 : 0 });
+    const p = this.pos; this.n0 = T.glyphs.add(def.num ?? '一', { position: [p.x + NX * s, p.y, p.z + Z], size: s * 0.80, color: BLACK, opacity: this.seen ? 1 : 0 }); this.n1 = T.glyphs.add(this.stamp ?? '枚', { position: [p.x + HX * s, p.y, p.z + Z], size: s * 0.80, color: SEAL, opacity: this.stamp && this.seen ? 1 : 0 }); if (this.mesh) this.mesh.visible = this.seen;
   }
   /** Moves it, paper, writing and all. */
   at(x: number, y: number, z: number): void { const p = this.pos; if (p.x === x && p.y === y && p.z === z) return; p.set(x, y, z); if (this.mesh) this.mesh.position.set(x, y, z); this.write(); }
@@ -134,8 +139,12 @@ export class Tags {
   constructor(readonly ctx: SceneCtx, readonly g: Stage, cap: number) { this.glyphs = ink.signs(ctx, cap * 2); ctx.onUpdate((dt) => { const h = game.held(); if (h) { this.hand = h; this.handT = ctx.time; } for (const t of this.list) if (t.beckon) t.breathe(ctx.time, dt); }); }
   add(d: TagDef): Tag { const t = new Tag(this, d); this.list.push(t); this.g.addTarget(t); return t; }
   get(id: string): Tag { const t = this.list.find((x) => x.def.id === id); if (!t) throw new Error(`no tag "${id}"`); return t; }
-  build(): void { const p = this.ctx.geo(70); for (const t of this.list) t.make(p); if (p.nv) this.paper = this.ctx.prop(p, { shadow: false }); }
-  /** The paper of everything that never moves. */ paper: Mesh | null = null;
+  build(): void { const p = this.ctx.geo(70), q = this.ctx.geo(72); for (const t of this.list) t.make(t.def.late ? q : p); if (p.nv) this.paper = this.ctx.prop(p, { shadow: false }); if (q.nv) { this.later = this.ctx.prop(q, { shadow: false }); this.later.visible = false; } }
+  /** The paper of everything that never moves: of what has a tag from the beginning, and of what gets it later. */ private paper: Mesh | null = null; private later: Mesh | null = null;
+  /** All tags are there now. */
+  wake(): void { if (this.later) this.later.visible = true; for (const t of this.list) if (t.def.late) t.show(true); }
+  /** No tags any more but these. */
+  clear(keep: readonly string[]): void { for (const t of this.list) if (!keep.includes(t.def.id)) t.show(false); if (this.paper) this.paper.visible = false; if (this.later) this.later.visible = false; }
   restore(): void { for (const t of this.list) t.restore(); }
   get busy(): boolean { for (const t of this.list) if (t.busy) return true; return false; }
   splash(t: Tag): void { const { x, y, z } = t.pos, q = x + HX * t.size; for (let i = 0; i < 6; i++) { const a = i * 1.05 + 0.3; fx?.mark('dot', q, y, z + 0.06, Math.cos(a) * 0.9, Math.sin(a) * 0.9, 0, { size: t.size * 0.16, life: 0.32, color: '#a3341f', alpha: 0.8, from: 0.8 }); } }

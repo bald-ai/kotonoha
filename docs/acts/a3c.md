@@ -118,6 +118,7 @@ pic.d3cmoon.a | One, one, one, one, one.
 - One line for every step (`goal.3-c.*`): door, enter, climb, over, walk, pour, up, staff, fly, aloft, one, two, cat, toy.
 - Films are half as long and give her hands back when the thing has happened: the lamps climb shelf by shelf while she already walks, the cat sits down on the fox while she is at the counter.
 - **The flight has a deed in the middle.** The umbrellas open and fly round the hall; the rabbit comes down to her, and everybody waits: the swarm hangs in the air, beats, and leaves a clearing round her like a wreath (`Umbrellas.room`). She holds on to the rabbit (`aloft`), and all of them go up through the roof with her, the picture too.
+- **One empty tag.** Until the stove burns only the seven things and four birds that a clerk has counted long ago have a tag (they are the clues, in colour), and the cat has an empty one. Everything else has none yet and only rocks when it is clicked (`late`, `stir`); with the light the other tags come out, and whoever likes counts the whole house.
 - **Where it goes** can be seen: of the twenty tags only the one it is about breathes while she has a stamp in her hand (`wanted` in `a3c.tags.ts`), and over a hollow the print stands there beforehand, pale.
 - **Small lines** are only said when the narrator has nothing else to say (`quip`): one step later they would be about something that has gone.
 
