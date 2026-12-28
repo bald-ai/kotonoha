@@ -267,6 +267,8 @@ export interface UiPort {
   moment?(): Promise<void>;
   /** Now such a message would be in the way (bag open, a leaf in her hand, a film, somebody speaking). */
   rude?(): boolean;
+  /** The leaf she has just picked up hangs at the pointer already: no flight into her hand. */
+  pulled?(id: string): void;
   hover(c: HoverCard | null): void;
   label(l: WordLabel): void;
   /** A leaf flies from the world into the bag. */

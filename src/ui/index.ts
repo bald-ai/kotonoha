@@ -126,6 +126,7 @@ export class Ui implements UiPort {
   show(s: Shown | null): void { this.ghost.set(s); }
   hover(c: HoverCard | null): void { this.teller.hover(this.quiet ? null : c); }
   label(l: WordLabel): void { this.teller.label(l); }
+  pulled(id: string): void { this.hand.pulled(id); }
   leafGained(leaf: LeafView, from?: Anchor): void { this.marks.refresh(); void this.hand.gained(leaf, from); }
   wordConfirmed(_w: BookWord): void { this.marks.confirmed(); }
   hint(text: string, _step: 1 | 2 | 3, at?: readonly Anchor[], aim?: string): void { this.teller.hint(text, at, settings.get().todo === 'pause' ? aim : undefined); }

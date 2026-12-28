@@ -440,9 +440,9 @@ goal.1-2.a | Put the leaf into the sky.
 goal.1-2.b | Now the moon. Find its leaf.
 goal.1-2.b2 | Put the moon into the sky.
 goal.1-2.c | Take the big sign off the sand.
-goal.1-2.c2 | Make it day again and look at the sand.
-goal.1-2.c3 | Make it night again and look at the sand.
-goal.1-2.d | Give the four things on the step their words.
+goal.1-2.c2 | Keep it. Now make it day again.
+goal.1-2.c3 | Keep it. Now make it night again.
+goal.1-2.d | Give the four things on the step their leaves.
 goal.1-2.e | The door needs two. Wake the other stone.
 goal.1-2.f | Wake both stones at the same time.
 goal.1-2.g | Go through the door.

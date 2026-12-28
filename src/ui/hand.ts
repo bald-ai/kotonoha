@@ -77,8 +77,8 @@ export class Hand {
     fan.onDrop = (id, x, y, on) => this.letGo(id, x, y, on, this.row);
     let next = 0; desk.stage.late.push((dt) => { if ((next -= dt) <= 0) { next = 0.4; this.lay(); } }); // (what a place can use changes with every step of its story)
     // where the pointer is, is known before a leaf is in the hand: a leaf that the place itself gives her must not start in the corner of the page
-    const at = (e: PointerEvent) => { this.px = e.clientX; this.py = e.clientY; }; window.addEventListener('pointerdown', (e) => { at(e); this.bag?.fan.at(this.py, this.follow); if (e.pointerType === 'mouse') this.near(); this.hurry(); }, { passive: true, capture: true });
-    window.addEventListener('pointermove', (e) => { at(e); this.bag?.fan.at(this.py, this.follow); if (e.pointerType === 'mouse') this.near(); if (!this.follow) return; if (e.pointerType !== 'mouse') this.inHand.classList.remove('on'); else this.inHand.classList.add('on'); }, { passive: true });
+    const at = (e: PointerEvent) => { this.px = e.clientX; this.py = e.clientY; }; window.addEventListener('pointerdown', (e) => { at(e); this.drawn = false; this.bag?.fan.at(this.py, this.follow); if (e.pointerType === 'mouse') this.near(); this.hurry(); }, { passive: true, capture: true });
+    window.addEventListener('pointermove', (e) => { at(e); this.bag?.fan.at(this.py, this.follow); if (e.pointerType === 'mouse') this.near(); if (!this.follow) return; if (e.pointerType !== 'mouse' && !this.drawn) this.inHand.classList.remove('on'); else this.inHand.classList.add('on'); }, { passive: true });
     // The leaf in her hand has weight, and is drawn a little to what would take it.
     const w = new Dangle(); let held = false; desk.stage.late.push((dt) => {
       if (!this.follow) { held = false; return; } if (!held) { held = true; w.start(); }
@@ -136,6 +136,9 @@ export class Hand {
     await new Promise<void>((done) => { let over = false; const end = (): void => { if (!over) { over = true; done(); } }; a.onfinish = end; setTimeout(end, 1700 + n * 160); });
     this.coming.delete(leaf.id); fly.remove(); d.sfx('caught'); this.lay(); this.row.fan.bump(leaf.id);
   }
+  /** Pulled out of the world with the finger still down: it hangs at the pointer, for a finger too, and does not fly into the row. */
+  pulled(id: string): void { this.drawn = true; this.coming.get(id)?.finish(); if (this.follow) this.inHand.classList.add('on'); }
+  private drawn = false;
   private hurry(): void { for (const a of this.coming.values()) if (Number(a.currentTime ?? 0) > 200 && Number(a.currentTime) < 806) a.currentTime = 806; }
   private answered(q: Question): void { if (this.question === q) { this.question = null; this.desk.asking(false); } }
 

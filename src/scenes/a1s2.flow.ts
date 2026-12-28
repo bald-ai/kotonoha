@@ -43,8 +43,8 @@ const PALE = 0.1, SKY_Z = -7, PLACE = 2.55, PAIR = 3.05;
 /** In the end cup and fire stand in front of the other one, and between them there is a way into the light. */
 const GIFT = { cup: [0.98, TERRACE, BACK + 3.42] as V3, bowl: [-0.98, TERRACE, BACK + 3.42] as V3 };
 const CAT = { seat: AT.cat as V3, rock: [AT.rock[0] - 0.1, 0.62, AT.rock[2]] as V3, wall: [-11.2, 3.66, BACK - 0.5] as V3 };
-/** Why each of the four belongs to its sign: where the sign lies over the thing before the places open, how large, and in which colour (the one it will have). */
-const FOUR = [['round', '日', [AT.day[0], 2.5, AT.day[2] + 1.0], 2.3, [0.78, 0.20, 0.07]], ['cup', '水', [AT.cup[0], 1.95, AT.cup[2] + 0.8], 1.95, [0.07, 0.30, 0.55]], ['fire', '火', [AT.fire[0], 2.5, AT.fire[2] + 0.7], 2.3, [0.80, 0.16, 0.05]], ['thin', '月', [AT.night[0] + 0.15, 2.95, AT.night[2] + 0.9], 2.5, [0.24, 0.20, 0.52]]] as readonly (readonly [string, string, V3, number, RGB])[];
+/** Where the sign of each of the four would lie over its thing, and how large: only for whoever has been wrong there twice. */
+const FOUR: Readonly<Record<string, readonly [string, V3, number]>> = { round: ['日', [AT.day[0], 2.5, AT.day[2] + 1.0], 2.3], cup: ['水', [AT.cup[0], 1.95, AT.cup[2] + 0.8], 1.95], fire: ['火', [AT.fire[0], 2.5, AT.fire[2] + 0.7], 2.3], thin: ['月', [AT.night[0] + 0.15, 2.95, AT.night[2] + 0.9], 2.5] };
 /** Words that change the sky for a moment. */
 const VISITS: Readonly<Record<string, SkyKind>> = { 火: 'fire', 水: 'sea', 川: 'stars' };
 const v3of = (v: Vector3): V3 => [v.x, v.y, v.z];
@@ -137,12 +137,12 @@ export class Shrine {
     else if (s === 'sand') up('goal.1-2.c', (w === 'day' ? SHADOW.fire : SHADOW.water) as V3); else if (s === 'hour') up(w === 'night' ? 'goal.1-2.c2' : 'goal.1-2.c3', w === 'night' ? h.day : h.night);
     else if (s === 'four') this.g.goal('goal.1-2.d'); else if (s === 'push') up('goal.1-2.e', w === 'night' ? h.day : h.night); else if (s === 'two') up('goal.1-2.f', [0, 10.5, SKY_Z]); else up('goal.1-2.g', [0, SILL + 1.5, BACK]);
   }
-  /** What is new here is shown once: every sign is a small picture (at the four), two signs side by side. (Taking and putting she knows from the first place, unless she comes out of an old climb: then these two show themselves here.) */
+  /** What is new here is said once: every sign is a small picture (at the four), two signs side by side. (Taking and putting she knows from the first place, unless she comes out of an old climb: then these two show themselves here.) */
   rules(): void {
     const { g } = this, s = this.step;
     if (s === 'sun') { if (!g.has('日')) g.show('take', { to: 'leaf:日' }); else g.show('put', { leaf: '日', to: 'ring:sky' }); } else if (s === 'two') g.show('two', { leaf: ['日', '月'], to: ['ring:both/0', 'ring:both/1'], after: 3.4 });      // (first a sun and a moon have shown themselves in the two places)
-    // the first real choice of the game: four leaves, four places. The sign of the fire gets up from its leaf and lies down on the flames
-    else if (s === 'four') { const set = g.sets[0]; g.show('picture', { leaf: '火', to: [AT.fire[0], TERRACE + 1.35, AT.fire[2] + 0.6], size: 2.1, after: 1, until: () => set.tags.some((t) => t.fits) }); }
+    // the first real riddle of the game: the rule stands on the ribbon, the answer stands nowhere
+    else if (s === 'four') { const set = g.sets[0]; g.show('picture', { after: 0.4, until: () => set.tags.some((t) => t.fits) }); }
   }
   /** 日 and 月 on the two doors: they are there when it is about the door. */
   private plates(v: number): void { for (const id of ['door.left', 'door.right']) this.g.signs.entry(`sign:${id}`)?.opacity(v); }
@@ -163,19 +163,19 @@ export class Shrine {
       while (this.ready !== this.step && !ctx.gone) {
         const s = this.step; this.goal_(); await ctx.until(() => !this.busy && !this.visit); if (this.step !== s || ctx.gone) continue;
         if (s === 'sand') { await this.swarm(true, 2.3); if (this.step !== s) continue; this.write_(); } else if (s === 'four') { if (!this.open4) await this.look4(); this.open4 = true; } else if (s === 'push') { await this.push(); if (this.step !== s || !this.did[this.real as Who]) continue; } else if (s !== 'hour' && this.place.stones.up > 0) void this.swarm(false, 1.8);
-        this.ready = s; this.since = s === 'four' ? 13 : s === 'sun' || s === 'moon' ? 0.9 : 0; this.goal_(); this.rules(); this.g.progress();
+        this.ready = s; this.since = s === 'sun' || s === 'moon' ? 0.9 : s === 'hour' ? 3 : 11; this.goal_(); this.rules(); this.g.progress();
       }
     } finally { this.leading = false; }
   }
   /** Seconds until an empty place shows once more what is missing in it. */
   private since = 0;
   /**
-   * Something waits, and nothing happens: what is missing shows itself for a moment, without a word. In an empty place in the sky a drawn sun that becomes its sign; when both are open, both;
-   * at the step the signs of those things that still wait lie over them once more, for whoever was too quick the first time.
+   * Something waits in the sky, and nothing happens: what is missing shows itself for a moment, without a word: a drawn sun that becomes its sign; when both places are open, both. At the door only after a
+   * while, because who could wake the other one is a thought of her own. At the step never: there the things themselves are the picture.
    */
   private remind(dt: number): void {
-    const s = this.step, w = this.opens; if (this.ready !== s || !(w || s === 'two' || s === 'four') || this.busy || this.visit || this.ctx.app.input.locked || this.greys > 0 || (this.since -= dt) > 0) return;
-    this.since = s === 'sun' || s === 'moon' ? 9 : s === 'four' ? 13 : 16; if (w) void this.why(w); else if (s === 'four') void this.again4(); else { const [l, r] = this.g.rings[1].slots; if (!l.current()) void this.why('day'); if (!r.current()) void this.why('night'); }
+    const s = this.step, w = this.opens; if (this.ready !== s || !(w || s === 'two') || this.busy || this.visit || this.ctx.app.input.locked || this.greys > 0 || (this.since -= dt) > 0) return;
+    this.since = s === 'sun' || s === 'moon' ? 9 : 16; if (w) void this.why(w); else { const [l, r] = this.g.rings[1].slots; if (!l.current()) void this.why('day'); if (!r.current()) void this.why('night'); }
   }
   private greys = 0;
   /** In grey, for a moment: 0 = a picture, 1 = the sign it becomes; 2 to 5 = the signs of the four things. Nothing of it is drawn while nobody needs it. */
@@ -190,12 +190,11 @@ export class Shrine {
     void ctx.tween(0.45, (k) => q.setOpacity(i, 0.62 * (1 - k))); await ctx.tween(0.65, (k) => q.setProgress(i + 1, k), ease.soft); if (ok()) await ctx.wait(1.3);
     await ctx.tween(0.5, (k) => q.setOpacity(i + 1, 0.62 * (1 - k))); this.greys--; this.unlay();
   }
-  /** The sign of thing i of the four, in its colour, over the thing. By night the ink is lighter. */
-  private over4(i: number): void { const [, sign, at, size, c] = FOUR[i], n = this.real === 'night' ? 0.55 : 0, k = 1 - n * 0.82; this.lay(2 + i, sign, at, size, [n + c[0] * k, n + c[1] * k, n + c[2] * k], 0.88); void this.ctx.tween(0.5, (v) => this.grey.setProgress(2 + i, v), ease.soft); }
-  private async again4(): Promise<void> {
-    const { ctx, grey: q } = this, left = FOUR.map((_, i) => i).filter((i) => !this.g.sets[0].set.isRight(FOUR[i][0])); this.greys++;
-    for (const i of left) { this.over4(i); await ctx.wait(0.3); }
-    await ctx.wait(1.3); await ctx.tween(0.45, (k) => { for (const i of left) q.setOpacity(2 + i, 0.88 * (1 - k)); }); this.greys--; this.unlay();
+  private readonly wrong: Record<string, number> = {};
+  /** Twice wrong at the same thing: its own sign shimmers over it for a moment, in grey. Never before that: to find it is the whole riddle. */
+  private async shimmer(id: string): Promise<void> {
+    const { ctx, grey: q } = this, [sign, at, size] = FOUR[id], i = 2 + Object.keys(FOUR).indexOf(id), c: RGB = this.real === 'night' ? [0.74, 0.78, 0.88] : [0.30, 0.30, 0.34]; this.greys++; this.lay(i, sign, at, size, c, 0.5);
+    await ctx.tween(0.7, (k) => q.setProgress(i, k), ease.soft); await ctx.wait(0.8); await ctx.tween(0.7, (k) => q.setOpacity(i, 0.5 * (1 - k))); this.greys--; this.unlay();
   }
   /** Sixty shadows have run together: now it is a word. That is a situation of its own. */
   private write_(): void { const w = this.real; if (w !== 'day' && w !== 'night') return; audio.sfx('chime'); audio.sfx('stamp', { gain: 0.4 }); this.g.saw(w === 'day' ? '火' : '水', 'sand'); }
@@ -242,7 +241,7 @@ export class Shrine {
         { id: 'round', is: '日', ...tag, at: at(sd), thing: 'round one', joke: { pos: this.keeper.day.pos, lift: 1 }, from: [AT.day[0], TERRACE + 1, AT.day[2]], stand: [-7.1, BACK + 5.4], clue: { at: this.hole.day, name: 'place of the sun' } },
         { id: 'thin', is: '月', ...tag, at: at(sn), thing: 'thin one', joke: { pos: this.keeper.night.pos, lift: 1 }, from: [AT.night[0], TERRACE + 1, AT.night[2]], stand: [7.1, BACK + 5.4], clue: { at: this.hole.night, name: 'place of the moon' } },
       ],
-      yes: (id) => { this.since = 13; return this.glad(id); }, no: (id, sign) => this.sulk(id, sign),
+      yes: (id) => this.glad(id), no: async (id, sign) => { const own = await this.sulk(id, sign), n = (this.wrong[id] = (this.wrong[id] ?? 0) + 1); if (n > 1 && this.step === 'four' && !this.g.sets[0].set.isRight(id)) void this.shimmer(id); return own; },
       right: async (s) => { for (const t of s.tags) void s.give(t.def.id); await ctx.wait(1.3); audio.folk(3); },
       // [7] the four have their words. The strip goes on, and whoever is awake goes to the door
       done: () => { this.mark('named'); void this.onward(); },
@@ -474,16 +473,20 @@ export class Shrine {
     if (this.step === 'push' || this.step === 'two') return;                       // (at the door he wakes up in push())
     await pair.wake(w, 1.5); if (ok() && pair.at[w] === 'seat') void this.keeper[w].play('look');
   }
-  /** Look first. The stones in the air have said everything and lie down again, the picture goes to the step, and over each of the four things lies for a moment the sign that it is. Where the signs have been, the places open. */
+  /**
+   * Look first. The stones in the air have said everything and lie down again, the picture goes to the step, and each of the four things stirs once, one after the other: the round one, the water, the
+   * fire, the thin one. That is all: what they are called she finds out by herself.
+   */
   private look4(): Promise<void> {
-    const { ctx, pair, grey: q } = this, her = ctx.player;
+    const { ctx, pair, keeper: { day, night } } = this, her = ctx.player, by = this.real === 'night';
     return ctx.cutscene(async () => {
-      this.busy = true; void ctx.cam.play('four', 1.7, ease.inOut); audio.sfx('pebbles', { gain: 0.6 }); void this.swarm(false, 1.9);
-      void her.walkTo([1.75, 0, -3.35], { speed: 3 } as never); if (!pair.full) pair.cup(true); void pair.fire(1, 0.8);
-      await ctx.wait(1.25); this.greys++;
-      for (const i of FOUR.keys()) { audio.stroke(i, i === 3); this.over4(i); await ctx.wait(0.34); }
-      await ctx.wait(1.7); this.open4 = true; await ctx.tween(0.45, (k) => { for (let i = 2; i < 6; i++) q.setOpacity(i, 0.88 * (1 - k)); }); this.greys--; this.unlay();
-      this.busy = false;
+      this.busy = true; void ctx.cam.play('four', 1.6, ease.inOut); audio.sfx('pebbles', { gain: 0.6 }); void this.swarm(false, 1.9);
+      void her.walkTo([1.75, 0, -3.35], { speed: 3 } as never); if (!pair.full) pair.cup(true); if (!pair.lit) void pair.fire(1, 0.8);
+      await ctx.wait(1.05); if (by) audio.sfx('snore', { gain: 0.35 }); void day.play(by ? 'tip' : 'pat', { speed: 1.3 });
+      await ctx.wait(0.32); audio.sfx('plip', { gain: 0.6 }); fx?.water([AT.cup[0], TERRACE + 0.95, AT.cup[2]], { n: 8, size: 0.45 });
+      await ctx.wait(0.32); audio.sfx('fire', { gain: 0.4 }); void pair.fire(1.7, 0.25).then(() => pair.fire(1, 0.6)); fx?.sparkle([AT.fire[0], TERRACE + 1.6, AT.fire[2]], { size: 1.1, n: 8 });
+      await ctx.wait(0.32); if (!by) audio.sfx('snore', { gain: 0.35 }); void night.play(by ? 'look' : 'tip', { speed: 1.3 });
+      await ctx.wait(0.45); this.open4 = true; this.busy = false;
     });
   }
   /** Right: the thing itself shows it, at once. */
