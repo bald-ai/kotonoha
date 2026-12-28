@@ -5,6 +5,7 @@ A real player, 28 December: "I do not understand the mechanics, they are not exp
 
 - The list with place and act is `src/game/rules.ts`; the drawings are `src/ui/howto.draw.ts`, the page is `src/ui/howto.ts`, the ghost that shows a rule is `src/ui/show.ts`.
 - A place says `g.show('put', { leaf: '山', to: 'mountain/peak' })` (docs/SYSTEMS.md). A rule that needs no showing: `g.met('wrong')`.
+- The sentence and its small scene come at once. The scene has other signs than the riddle. The ghost, which shows which leaf and where, comes at once only in the first two places; later after 40 s without anything useful, or when she asks the fox.
 - **The words.** *leaf* = what she takes and puts, never tag, slip, card. *sign* = what is written on it. *put* = what she does with a leaf, everywhere. *golden place* = the dashed golden leaf that waits for one.
   *round stone* = the stone with two footprints. *light* = one sound (Act II). *lamp* = one sign that can be unscrewed (Act III).
 - At most twelve words, a verb and a thing, no joke. `….touch` = the same for a finger.
