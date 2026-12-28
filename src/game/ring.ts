@@ -247,7 +247,8 @@ export class Ring implements Puzzle {
   look() { return { at: this.slots[0].at, thing: this.def.thing ?? 'ring' }; }
   think() { return this.def.clue ? { a: this.def.clue.at, aName: this.def.clue.name, b: this.slots[0].at, bName: this.def.thing ?? 'ring' } : null; }
   sign(): string | null { const w = this.wants(); return w?.find((g, i) => this.hollows.save.in[i] !== g) ?? null; }
-  async show(): Promise<void> { const w = this.wants(); if (!w) return; for (let i = 0; i < w.length; i++) if (this.hollows.save.in[i] !== w[i] && game.bag.has(w[i])) { await this.stage.bring(this.slots[i], w[i]); return; } }
+  async show(): Promise<void> { const w = this.wants(); if (!w) return; const lies = this.hollows.save.in, open = w.map((_, i) => i).filter((i) => lies[i] !== w[i] && game.bag.has(w[i]));
+    const i = open.find((k) => lies[k]) ?? open[0]; if (i !== undefined) await this.stage.bring(this.slots[i], w[i]); } // what lies in the wrong hollow first: else the same sign comes to the empty one, too, and that is never right
   get about(): About | undefined { return this.def.about; }
   /** The puzzle is over: the fox stops caring about it. */
   solved(): void { this.stage.mark(`${this.def.id}.solved`); }
