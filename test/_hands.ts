@@ -101,6 +101,6 @@ export class Hands implements UiPort {
   // the cover, for src/game/front.ts
   cover(): Promise<{ go: 'begin' | 'fresh' | 'read' | 'answer' } | { visit: string }> {
     this.note('cover', this.game.climb());
-    return new Promise((r) => { const me = { name: 'cover', keys: {} as Buttons }, end = (x: { go: 'begin' | 'fresh' | 'read' | 'answer' } | { visit: string }) => { this.open.splice(this.open.indexOf(me), 1); r(x); }; me.keys = { 'option:begin': () => end({ go: 'begin' }), 'option:fresh': () => end({ go: 'fresh' }), 'option:read': () => end({ go: 'read' }), 'option:answer': () => end({ go: 'answer' }) }; for (const p of this.game.places()) me.keys[`option:${p.id}`] = () => end({ visit: p.id }); this.open.push(me); });
+    return new Promise((r) => { const me = { name: 'cover', keys: {} as Buttons }, end = (x: { go: 'begin' | 'fresh' | 'read' | 'answer' } | { visit: string }) => { this.open.splice(this.open.indexOf(me), 1); r(x); }; me.keys = { 'option:begin': () => end({ go: 'begin' }), 'option:fresh': () => end({ go: 'fresh' }), 'option:read': () => end({ go: 'read' }), 'option:answer': () => end({ go: 'answer' }) }; const dawn = this.game.morning; if (dawn && this.game.climb() === 'done') me.keys['option:visit'] = () => end({ visit: dawn }); for (const p of this.game.places()) me.keys[`option:${p.id}`] = () => end({ visit: p.id }); this.open.push(me); });
   }
 }
