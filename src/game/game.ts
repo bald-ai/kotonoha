@@ -391,7 +391,8 @@ export class Game implements GamePort {
     await c?.opened; if (a.ctx !== c) return; // (while the ink is still opening nothing can follow it)
     if (c?.id === id) { a.begin(); return; } // from the cover: the place behind it
     if (!h.back && c) { if (h.scene === c.id && !a.input.holds('title')) this.checkpoint(); const mine = h.scene === c.id; h.back = { scene: c.id, at: mine && h.at, x: h.x, y: h.y, z: h.z, yaw: h.yaw }; }
-    h.at = false; store.touch(); await a.go(id);
+    h.at = false; store.touch(); this.returned = false; a.player.visible = true; // (from the window: it hides her, and where she stood there is no place on any other ground)
+    await a.go(id);
   }
   /** The end of a visit. */
   async goBack(): Promise<void> {
