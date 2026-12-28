@@ -81,7 +81,7 @@ export const THINGS = [
   { id: 'tortoise', text: 'かめ', x: 4.5, z: -4.1, on: true },
   { id: 'stone1', text: 'いし', x: 6.75, z: -2.1, on: false },
   { id: 'lantern', text: 'とうろう', x: 8.55, z: -5.3, on: false },
-  { id: 'stone2', text: 'いし', x: -1.7, z: -6.4, on: false },
+  { id: 'stone2', text: 'いし', x: -4.95, z: -5.9, on: false }, // (not behind his note)
 ] as const;
 export type ThingId = (typeof THINGS)[number]['id'];
 

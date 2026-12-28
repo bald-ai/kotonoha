@@ -17,6 +17,7 @@ export class First {
   /** Her hands are free from the first moment. Somebody in the umbrella thinks that he has been hiding for a very long time. */
   begin(): void {
     const { p } = this, { ctx, g } = p; g.mark('came'); void ctx.wait(0.9).then(() => this.call()); void ctx.wait(2.2).then(() => { if (!ctx.gone) void g.tell('d2.arrive'); });
+    g.show('out', { to: { pos: p.rows.kasa.slots[1].pos }, after: 1.2, until: () => p.is('n1') });
     ctx.every(6.5, () => { if (p.hands && p.step === 'kasa' && !ctx.app.input.locked) this.call(); });
   }
   private call(): void { const { p } = this; if (p.ctx.gone || p.step !== 'kasa') return; this.wobble(); if (this.calls++ % 3 === 0) void p.says.kasa.say('d2.come'); }

@@ -80,12 +80,12 @@ export class Toy {
   async round(): Promise<void> {
     const { p } = this, { ctx, g, her } = p; if (this.busy) return; this.busy = true; const n = g.num('round') + 1, first = !g.is('toy'); this.clear(); this.hiding = false; g.mark('toy'); this.lamps = this.gone = 0; this.plan(n);
     await ctx.cutscene(async () => {
-      void ctx.cam.play('note', 1.6); p.band.play = false; await her.walkTo([AT.countHer[0], AT.countHer[1], AT.countHer[2]], { face: [AT.count[0], 0, AT.count[2]] }); her.settle('shy'); await Promise.race([p.says.wood.say('d2.ask', { now: true }), ctx.wait(1.6)]);
+      void ctx.cam.play('note', 1.6); p.band.play = false; await her.walkTo([AT.countHer[0], AT.countHer[1], AT.countHer[2]], { face: [AT.count[0], 0, AT.count[2]] }); her.settle('shy'); await Promise.race([p.says.wood.say('d2.ask', { now: true }), ctx.wait(1.0)]);
       // when all of them have been found, everybody hides again
       if (first || this.sat.length >= 20) { for (let i = 0; i < 21; i++) { if (i === 10 || !p.band.here[i]) continue; p.band.here[i] = false; if (i % 3 === 0) audio.sfx('pon', { gain: 0.25, pitch: 6 - (i % 5), delay: i * 0.05 }); p.troop.away(i); } store.set('a2d.sat', ''); void g.tell('d2.again'); }
       if (first) { audio.sfx('giantstep', { gain: 0.35, pitch: 3, pan: -0.4 }); void ctx.tween(1.6, (k) => { p.sink(k); }).then(() => { this.stage_(true); audio.sfx('tok', { pitch: -3 }); }); }
-      for (let k = 0; k < 10; k++) { audio.beat('ひふみよいむなやことと'[k], 0.8, 0.5); this.lamps = k + 1; this.make(k); audio.sfx('light', { gain: 0.25, pitch: k }); await ctx.wait(first ? 0.42 : 0.24); } this.count_ = falseIn(n);
-      this.deal(n); void ctx.tween(2.2, (k) => { this.gone = k; }); her.settle('stand'); await Promise.race([p.says.all.say('d2.ready', { now: true }), ctx.wait(1.5)]); void her.turnTo(0); void ctx.cam.play('play', 1.6); await ctx.wait(1.2);
+      for (let k = 0; k < 10; k++) { audio.beat('ひふみよいむなやことと'[k], 0.8, 0.5); this.lamps = k + 1; this.make(k); audio.sfx('light', { gain: 0.25, pitch: k }); await ctx.wait(first ? 0.27 : 0.2); } this.count_ = falseIn(n);
+      this.deal(n); void ctx.tween(2.2, (k) => { this.gone = k; }); her.settle('stand'); void p.says.all.say('d2.ready', { now: true }); void her.turnTo(0); void ctx.cam.play('play', 1.6); await ctx.wait(0.8);
     }, { skip: true });
     her.settle('stand'); p.sink(1); this.stage_(true); if (!this.now) this.deal(n); this.stay(this.left()); void ctx.cam.play('play', 0.8); p.band.play = true; this.busy = false; g.progress();
   }
@@ -128,11 +128,11 @@ export class Toy {
   /** The free seat nearest to the middle. */
   private free(): number { let best = 0, d = 99; for (let i = 0; i < 21; i++) { if (i === 10 || this.p.band.here[i] || this.p.onHisWay(i)) continue; const q = Math.abs(i - 10); if (q < d) { d = q; best = i; } } return best; }
   private async over(): Promise<void> {
-    const { p } = this, { ctx, g } = p; this.busy = true; g.mark('round', this.now!.n); await ctx.wait(1.6); await ctx.cutscene(async () => {
-      audio.sfx('right'); void Promise.race([p.says.all.say('d2.found', { now: true }), ctx.wait(2)]); for (let i = 0; i < COUNT; i++) this.rows[i].show = 0; this.note.show = 0; this.things.forEach((t) => { if (t) void t.do('cheer'); }); await ctx.wait(0.9); void ctx.cam.play('moon', 2.2); p.band.loud = 1.25; if (this.sat.length >= 20) { audio.cue('solved'); fx?.gold([2, 4, -12], { n: 24, size: 3 }); } await ctx.wait(this.sat.length >= 20 ? 5.5 : 4.2); p.band.loud = 1;
-      if (this.sat.length < 20) await ctx.cam.play('play', 1.5); // the picture stands still before she may click again
-    }, { skip: true }); p.band.loud = 1; this.clear(); this.lamps = 0; if (this.sat.length >= 20) { this.busy = false; void this.yourTurn(); return; /* not awaited: the click that found the last one has to end, or her hands are not free to choose a stump */ }
-    ctx.cam.cut('play'); this.busy = false; g.progress(); void this.hints; void ctx.wait(2.5).then(() => { if (!ctx.gone && !this.busy) void p.foxTries(); });
+    const { p } = this, { ctx, g } = p, all = this.sat.length >= 20; this.busy = true; g.mark('round', this.now!.n); await ctx.wait(0.7);
+    // everybody is glad, in the picture she plays in, and her hands are free: she can walk about, or drum with them
+    audio.cue('word'); void p.says.all.say('d2.found', { now: true }); for (let i = 0; i < COUNT; i++) this.rows[i].show = 0; this.note.show = 0; this.things.forEach((t) => { if (t) void t.do('cheer'); }); p.band.loud = 1.25; if (all) { audio.cue('solved'); fx?.gold([2, 4, -12], { n: 24, size: 3 }); }
+    await ctx.wait(all ? 3.4 : 2.4); if (ctx.gone) return; p.band.loud = 1; this.clear(); this.lamps = 0; this.busy = false; if (all) { void this.yourTurn(); return; } // not awaited: the click that found the last one has to end, or her hands are not free to choose a stump
+    g.progress(); void this.hints; void ctx.wait(2.5).then(() => { if (!ctx.gone && !this.busy) void p.foxTries(); });
   }
   // ───────────────────────────────────────────────────────── and now they look for her
   /** All twenty have been found. They put their paws before their eyes: it is her turn. Somebody comes looking. */

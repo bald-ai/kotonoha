@@ -38,7 +38,7 @@ export class Two {
       this.things.push([mk(pair[0]), mk(pair[1])]); const w = pair[on ? 1 : 0].word;
       this.kana.push([0, 1].map((i) => p.ink.add(w[i], { position: [x + (i - 0.5) * STEP, BENCH.sign, z + 0.335], size: SIZE, style: 'paint', color: [0.96, 0.80, 0.42] })));
       this.text.push(g.sign({ id: `two.${k}`, text: w, at: [x, BENCH.sign, z + 0.34], size: SIZE, advance: STEP / SIZE, drawn: false, touch: false, where: 'bench under the house', notice: 9 }));
-      ctx.interact({ id: `two:${k}`, at: [x, top - 0.02, z + 0.2], r: 0.72, /* the thing and its board (Nora pressed the board twice, and nothing came) */ stand: [x - 0.80, z + 0.95], touch: 'wood', when: () => p.hands && p.is('calm'), not: () => false, use: () => this.press(k) });
+      ctx.interact({ id: `two:${k}`, at: [x, top - 0.02, z + 0.2], r: 0.72, /* the thing and its board (Nora pressed the board twice, and nothing came) */ stand: [x - 0.80, z + 0.95], touch: 'wood', when: () => p.hands && p.is('calm'), not: () => false, use: () => { void this.press(k); } });
     }
     this.show();
   }
