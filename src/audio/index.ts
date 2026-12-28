@@ -264,6 +264,12 @@ class Engine {
   private dip(level: number, at: number, sec: number): void { if (at < this.great.until) return; const p = this.duck.gain; p.cancelScheduledValues(at); p.setTargetAtTime(level, at, 0.025); p.setTargetAtTime(1, at + sec, 0.35); }
   /** When the stone of the last yes fell, and when its notes have been heard: what follows waits for that. */
   private locked = -9; private agreed = -9; private glint = { n: 0, at: -9 };
+  /** A click hurries a film on: `speed` = how many times as fast it runs now, 1 = it is over. What the film says with a delay comes sooner by as much, and a long piece that belongs to it takes its leave with it (one that has only just begun stays). */
+  hurry(speed = 1): void {
+    const was = this.pace, now = this.ctx?.currentTime ?? 0; this.pace = Math.max(1, speed); if (was <= 1 || this.pace > 1 || !this.playing || now - this.since < 2) return;
+    this.to(this.playing.gain, 0, 1.6); this.playing = undefined; this.great.until = -9; const p = this.duck.gain; p.cancelScheduledValues(now); p.setTargetAtTime(1, now, 0.5);
+  }
+  private pace = 1;
   private joined = -9; private great = { rank: 0, until: -9 }; private since = -9; private told = { name: '', at: -9 }; private plan: Cue[] = [];
   /** by = whose players (else those of the place); delay = seconds from now, for a quiet moment that must not come late: ask early. cue(null): the piece that is playing fades away. */
   cue(name: Cue | null, o: { by?: 'stone' | 'river' | 'lantern' | 'summit' | 'home'; delay?: number } = {}): void {
@@ -311,7 +317,7 @@ class Engine {
     s.often = s.often * Math.exp(-d / 9) + more; s.long = s.long * Math.exp(-d / 70) + more; s.pitch = pitch; return Math.max(0.16, 1 / (1 + 0.16 * Math.max(0, s.often - 3))) * Math.max(0.3, 1 / (1 + 0.02 * Math.max(0, s.long - 10)));
   }
   sfx(name: Sfx, o: SfxOpts = {}): void {
-    const c = this.ctx; if (!c || this.hidden || (this.deaf && this.guest !== 'title') || this.set.sfx <= 0) return; const k = name === 'step' || name === 'land' ? `${name}:${o.on ?? 'paper'}` : name === 'say' ? `say:${o.who ?? 'stone'}` : name === 'touch' ? `touch:${o.of ?? 'paper'}` : name === 'answer' ? `answer:${o.why ?? 'no'}` : name, m = SOUNDS[k]; if (!m) return;
+    const c = this.ctx; if (!c || this.hidden || (this.deaf && this.guest !== 'title') || this.set.sfx <= 0) return; const k = name === 'step' || name === 'land' ? `${name}:${o.on ?? 'paper'}` : name === 'say' ? `say:${o.who ?? 'stone'}` : name === 'touch' ? `touch:${o.of ?? 'paper'}` : name === 'answer' ? `answer:${o.why ?? 'no'}` : name, m = SOUNDS[k]; if (!m) return; if (this.pace > 1 && o.delay) o = { ...o, delay: o.delay / this.pace };
     const s = this.shelfOf(k), now = c.currentTime;
     // nothing lies on top of a yes: the colour runs under its second note, the card and the stroke of the strip come when both have been heard
     if (now < this.agreed) { const w = name === 'flood' ? this.locked + 0.3 - now : name === 'strike' || name === 'card' || name === 'line' ? this.agreed - now : 0; if (w > (o.delay ?? 0)) o = { ...o, delay: w }; }
