@@ -337,7 +337,7 @@ s13.arrive | The guard is not tired. He says so in his sleep.
 s13.rest | Nobody wakes him.
 s13.echo | This looks familiar.   # the old milestone, §5. Only here. After this her scarf says it
 s14.arrive | He is stuck. She is holding the wall. The child is somewhere.
-s14.plough | A field and a plough. The strength is borrowed.
+s14.plough | A field and a plough. The strength is borrowed.   # not said any more (stage 6): it explained 男 in a riddle just when there was something to do
 s14.hug | The fox counts to three. Then it leaves.
 s15.arrive | It has stood here for a hundred winters. Nobody has ever knocked.
 s15.hear | It listens for a long time. There is so much to hear.
@@ -414,44 +414,49 @@ end.1 | One of these is yours.
 end.2 | The other one is mine.   # three seconds after end.1. The only "mine" in the game
 ```
 
-### What she wants (the pause page)
-Whoever is lost opens the pause page, because it says what she is trying to do. One line for every puzzle: one short sentence, at most two, that names the thing in the picture and says **what she wants, never how** (at most 12 words in Act I, 15 later). No secret, nothing about who the fox is. Where they are set and when each one stands: `src/game/goals.ts` and `docs/GOALS.md`. IV-4 has none.
+### What to do (the strip)
+**Two voices, never mixed.** The STRIP tells what to do, always on the screen; the NARRATOR tells the story, below, one line at a time, and never gives an instruction. One line for every puzzle: **a verb and a thing, at most 44 letters**, in the words of the rules (put, leaf, sign, ring, round stone, sound, lamp, click). It says what to reach, never the answer of a riddle. No joke, no metaphor, nothing about who the fox is. Whoever has read nothing, clicked through and looks up now must know from this line alone what to do next. When each one stands: `src/game/goals.ts` and `docs/GOALS.md`. IV-4 has none.
 ```strings
 # Prologue
-goal.p.a | Find out who the last letter is for.
-goal.p.b | Get the letter back. The wind took it up the mountain.
+goal.p.a | Ask at the window with the light.
+goal.p.b | Follow the letter up the mountain.
 # I-1
-goal.1-1.a | Give the mountain its name back.
-goal.1-1.b | Get to the other side. Three things here have lost their names.
-goal.1-1.c | The path goes on, behind the red gate.
+goal.1-1.a | Put the leaf on the mountain.
+goal.1-1.b | Put a leaf on each: river, tree, you.
+goal.1-1.c | Cross the river to the red gate.
 # I-2
-goal.1-2.a | Wake the two stones in front of the door.
-goal.1-2.b | One of the two is awake. Wake the other one, too.
-goal.1-2.c | Give the four things on the step their names back.
-goal.1-2.d | Get the door open. It is too heavy for one.
-goal.1-2.e | The two have never met. Let them meet.
-goal.1-2.f | The way is open.
+goal.1-2.a | Put the leaf into the round mirror.
+goal.1-2.b | Wake the other stone, too. Find its leaf.
+goal.1-2.c | Put a leaf on each: stones, cup, fire.
+goal.1-2.d | The door needs two. Wake the other stone.
+goal.1-2.e | Wake both stones at the same time.
+goal.1-2.f | Go through the door.
 # I-3
-goal.1-3.a | Get past the guard.
-goal.1-3.b | The small hill is smoking. Find out what it is.
-goal.1-3.c | The small volcano is awake. Calm it down.
-goal.1-3.d | The path goes on up there. You need trees to climb on.
-goal.1-3.e | Walk over the treetops.
+goal.1-3.a | Get past the stone guard.
+goal.1-3.b | Put two leaves on the smoking hill.
+goal.1-3.c | Make the volcano fall asleep.
+goal.1-3.d | Plant trees until you can climb up.
+goal.1-3.e | Walk over the treetops to the lanterns.
 # I-4
-goal.1-4.a | Bring the family together. All three of them are stuck.
-goal.1-4.b | Get the plough moving. You are not strong enough yet.
-goal.1-4.c | Plough the field. He is stuck in the middle of it.
-goal.1-4.d | Find out who is who in this family.
-goal.1-4.e | Two metres of water between mother and child. Bring them together.
-goal.1-4.f | Behind the wall the road goes on. The kite hangs over it.
+goal.1-4.a | Get the man out of the mud.
+goal.1-4.b | Find a leaf that makes you strong.
+goal.1-4.c | Pull the plough through the field.
+goal.1-4.d | Put the right leaf on all three.
+goal.1-4.e | Bring mother and child together.
+goal.1-4.f | Climb the wall. The road goes on up there.
+goal.1-4.man | Make a leaf for the man out of two others.
+goal.1-4.wear | Put the strong leaf on yourself.
 # I-5
-goal.1-5.a | The gate is asleep. Find out what wakes it.
-goal.1-5.b | The gate wants to say something. It has no mouth.
-goal.1-5.c | Answer the gate. It asks and asks, and hears nothing.
-goal.1-5.d | The gate hears water behind it. Find out what it is.
-goal.1-5.e | Help the gate turn round. Something holds it.
-goal.1-5.f | The way is open.
-goal.1-5.g | The gate has ears now. Tell it who is there.
+goal.1-5.a | Knock at the gate.
+goal.1-5.b | Give the gate a mouth.
+goal.1-5.c | The gate cannot hear you. Give it ears.
+goal.1-5.d | See what is behind the gate.
+goal.1-5.e | Give the gate hands to lift the bar.
+goal.1-5.f | Go through the gate.
+goal.1-5.g | Tell the gate who you are.
+goal.1-5.ring | Put a leaf into the ring on the gate.
+goal.1-5.peep | Look through the crack.
+goal.1-5.what | Tell the gate what you saw.
 # II-1
 goal.2-1.a | Give the tree its name back. The woman in the boat knows it.
 goal.2-1.b | Give the river its name back, too. No water, no boat.
@@ -590,15 +595,15 @@ acc.4 | The fox sits down on one of the words. By accident.   # IV-1, the word t
 ### Nudges
 First time only, and only if she has not already done it. A small ink drawing next to each (a mouse, a finger, a key) does the actual explaining.
 ```strings
-nud.walk | Click where you want to go. Your boots know the rest.
-nud.walk.touch | Touch where you want to go. Your boots know the rest.
-nud.tag | Things have blank tags now. They look a little embarrassed.
-nud.hang | Hang it on something. You are allowed to guess.
-nud.back | You can take it down again. Nobody saw.
-nud.wind | Every tag has a leaf. Here comes the wind.
-nud.write | Follow the light with your brush. Nobody checks.
-nud.fuse | Push two signs together. Some of them know each other.
-nud.word | Say a word to anything. It holds for three seconds.
+nud.walk | Click where you want to go.
+nud.walk.touch | Touch where you want to go.
+nud.tag | Every empty outline is waiting for a leaf.
+nud.hang | Drag the leaf to the place where it belongs.
+nud.back | Click a leaf to take it down again.
+nud.wind | Put a leaf into every empty outline.
+nud.write | Hold the button and follow the light.
+nud.fuse | Put one leaf on another to join them.
+nud.word | Put a leaf on anything. It obeys for a moment.
 nud.light | Take the light to the board. One light for every sound.   # II-1, the very first word she hears
 nud.hear | One light for every sound.
 nud.spell | Put the sounds on the water, one by one.
@@ -609,8 +614,9 @@ nud.knot | Touch a gap, and the knot moves there. Then they read again.   # II-4
 nud.cut | Show him where to breathe.
 nud.say | Read it out loud. Slowly. You may know it already.
 nud.stele | Change a word. Then look behind you.
-nud.book | Your notebook. You can write your own guesses in it.
-nud.hint | Stuck? Ask the fox. It helps, by accident.
+nud.book | Every word you find is in the notebook.
+nud.hint | Stuck? Click the fox.
+nud.stuck | Stuck? Click the fox.
 ```
 
 ### Answers from the world

@@ -109,7 +109,7 @@ export class Play {
     const on = s === '三'; this.t.way.stairs.on = on; if (!live) { this.stepK = on ? 1 : 0; return; }
     audio.sfx('scrape', { gain: 0.8 }); audio.sfx('thud', { delay: 0.35, gain: 0.7 });
     if (on) { if (!this.ctx.named('三')) void this.name('三', [STAIRS.x, 1, stepZ(2)]); }
-    else { const p = this.her.pos; if (p.y < Y.shop - 0.05 && p.z < stepZ(1) - 0.2 && Math.abs(p.x - STAIRS.x) < 1.3) this.hopTo([STAIRS.x, STAIRS.rise * 2, stepZ(1)]); void this.g.tell('d1.back'); }
+    else { const p = this.her.pos; if (p.y < Y.shop - 0.05 && p.z < stepZ(1) - 0.2 && Math.abs(p.x - STAIRS.x) < 1.3) this.hopTo([STAIRS.x, STAIRS.rise * 2, stepZ(1)]); }
   }
   /** The floor has gone from under her. */
   private hopTo(at: V3): void { const h = this.her, a = h.pos.clone(); h.stop(); h.hop(0.3); void this.ctx.tween(0.35, (k) => { h.pos.x = lerp(a.x, at[0], k); h.pos.z = lerp(a.z, at[2], k); h.pos.y = lerp(a.y, at[1], k); }).then(() => { h.pos.set(at[0], at[1], at[2]); }); }
@@ -329,7 +329,7 @@ export class Play {
   private async take(w: Loose): Promise<void> {
     const { her, L } = this, m = w === 'line' ? L.line : L.dot, from = L.where[w]; if (from === 'hand') return; void her.play('reach', { speed: 1.5 }); const a = m.position.clone(), s = m.scale.clone(), was = from; L.where[w] = 'air'; this.tune(); audio.sfx('unhang'); L.settle(true); if (was === 'slab') { this.fact('got'); audio.cue('found'); if (!this.is.dog) void this.sits(); }
     await this.ctx.tween(clamp(her.pos.distanceTo(a) / 14, 0.25, 0.6), (k) => { const y = w === 'line' ? 1.29 : 0.8; m.position.set(lerp(a.x, her.pos.x, k), lerp(a.y, her.pos.y + y, k) + Math.sin(k * Math.PI) * 0.7, lerp(a.z, her.pos.z, k)); m.quaternion.setFromAxisAngle(YAX, her.yaw * k); const q = w === 'line' ? 1 : 0.3; m.scale.set(lerp(s.x, q, k), lerp(s.y, q, k), lerp(s.z, q, k)); });
-    L.where[w] = 'hand'; audio.sfx('tok', { gain: 0.5, pitch: 3 }); this.pose(); this.keep(); if (was === 'stone') { audio.cue('found'); void this.g.tell('d1.line'); const k = this.small; k.settle('stand'); k.lookAt(her); void this.ctx.wait(0.7).then(() => { if (this.koishiAt === 0) { audio.sfx('say', { who: 'stone' }); void k.play('大'); } }); }
+    L.where[w] = 'hand'; audio.sfx('tok', { gain: 0.5, pitch: 3 }); this.pose(); this.keep(); if (was === 'stone') { audio.cue('found'); const k = this.small; k.settle('stand'); k.lookAt(her); void this.ctx.wait(0.7).then(() => { if (this.koishiAt === 0) { audio.sfx('say', { who: 'stone' }); void k.play('大'); } }); }
   }
   private async lay(id: string): Promise<void> {
     const { her, L } = this, f = L.hollow(id); if (!f) return; const w = f.h.takes, m = w === 'line' ? L.line : L.dot; if (L.where[w] !== 'hand') return; await her.turnTo([...f.lie.at]); const a = m.position.clone(), l = f.lie; UPQ.copy(m.quaternion); v2.copy(m.scale); L.where[w] = 'air'; this.pose(); void her.play('reach', { speed: 1.5 }); audio.sfx('whoosh', { gain: 0.35 });
@@ -424,7 +424,7 @@ export class Play {
       brook: { verb: 'lay', needs: 'one line under another', kanji: '一 and a line is 二, and there are two stones', funny: 'across her own shoulders it makes her 大' }, stairs: { verb: 'take along', needs: 'to take the line out of the first sign', kanji: '二 and a line is 三', funny: 'the step goes back into the wall under her' },
       crow: { verb: 'lay', needs: 'to try both ways', kanji: 'the same line in 日 makes 目 lying down and 田 standing up', funny: 'the eye stares at the crow, the crow poses' }, big: { verb: 'lay', needs: 'where the dot belongs', kanji: '大 with a dot is 犬 at the shoulder and 太 between the legs', funny: 'the block blows up like a rice cake' },
       throw: { verb: 'throw', needs: 'somebody who can jump that far', kanji: '人 and a line is 大', funny: 'it brings it back' }, stay: { verb: 'take out', needs: 'to take the dot while it stands there', kanji: '犬 without its dot is 大: a stone', funny: 'it does it as often as she likes' }, ear: { verb: 'throw', needs: 'to dare', kanji: '大 and a dot is 犬', funny: 'the hill yawns' }, way: { verb: 'walk', needs: 'to walk over a paw', kanji: '', funny: '' } };
-    for (const id of ['brook', 'stairs', 'crow', 'big', 'throw', 'stay', 'ear', 'way'] as const) this.g.hint({ id, open: () => this.puzzle() === id && !this.show, look: () => { const n = this.next(); return n && { at: n.at, thing: n.thing }; }, show: () => this.help(), ...(about[id] ? { about: about[id]! } : {}) } as never);
+    for (const id of ['brook', 'stairs', 'crow', 'big', 'throw', 'stay', 'ear', 'way'] as const) this.g.hint({ id, open: () => this.puzzle() === id && !this.show, look: () => { const n = this.next(); return n && { at: n.at, thing: n.thing }; }, show: () => this.help(), ...(id === 'brook' ? { goal: () => (this.line === 'stone' ? 'goal.1-d.take' : 'goal.1-d.a') } : {}), ...(about[id] ? { about: about[id]! } : {}) } as never);
   }
 
   // ───────────────────────────────────────────────────────────── start, reload, frames

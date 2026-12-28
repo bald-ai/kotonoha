@@ -1,9 +1,10 @@
-# GOALS.md: what the pause page says, from when to when
+# GOALS.md: what the STRIP says, from when to when
 
-Whoever is lost opens the pause page, because it says what she is trying to do (blindfold test of Act II, 19:21: in the theatre it still said “Find a way across.” from the place before). So every open puzzle has one line.
+Since stage 6 (28 December) every open puzzle has one line that is **always on the screen**: the strip, upper left (src/ui, G1 in stage 6). It says what to do now. A real player had seen none of these lines, because they stood only on the pause page. The pause page and the fox's hints use the same line.
 
-- **The words** are in `docs/STORY.md`, “What she wants”. Rule: what she wants, never how; one thing in the picture that she can find; no secret (nothing about who the fox is, before IV-4).
-- **When** is decided in one place, `src/game/goals.ts`: a row is a line, the puzzles during which it stands, and sometimes a fact from which on it is next. The stage looks 2.5 times a second which puzzle is open, the same one the fox helps with. So nothing has to be set, changed or cleared by hand, and a saved game finds its line by itself. I-2 to I-5 and IV-2 work it out in their own code (`goal()` in the scene), and a few puzzles have more than one line (`Puzzle.goal`: II-4 the ribbon, III-2 hooks and parcels, IV-1 what is missing in the garden).
+- **The words** are in `docs/STORY.md`, “What to do”. Rule: a verb and a thing, at most 44 letters, in the words of the rules (put, leaf, sign, ring, round stone, sound, lamp). It says WHAT to reach. It never gives the answer to a riddle, never makes a joke, and nobody understands it only afterwards.
+- **One thing at a time.** A puzzle with two steps has two lines (`Puzzle.goal`, or `goal()` in the scene): “Knock at the gate.”, then “Put a leaf into the ring on the gate.” Several places for one line: the strip shows small leaves that fill.
+- **When** is decided in one place, `src/game/goals.ts`: a row is a line, the puzzles during which it stands, and sometimes a fact from which on it is next. The stage looks 2.5 times a second which puzzle is open, the same one the fox helps with. So nothing has to be set, changed or cleared by hand, and a saved game finds its line by itself. I-2 to I-5 and IV-2 work it out in their own code (`goal()` in the scene), and a few puzzles have more than one line (`Puzzle.goal`: I-D the first line, II-4 the ribbon, III-2 hooks and parcels, IV-1 what is missing in the garden).
 - **Between two puzzles** (something is being shown) the line stays, or the next one is there already. The first line of a place is there from its first moment. A place that has been left cannot say anything any more.
 - **Check:** `node tools/dry.mjs a2s3 --goals` (also with `--reload`, `--all`, and `tools/bot.mjs`) prints the line and the open puzzle after every step. It reads the tables below: an open puzzle without a line, or with one that is not in its row, for more than a second and a half is a fault, and so is another line after F5. `test/game-strings.test.mjs` compares the words here with STORY.md.
 
@@ -13,80 +14,86 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
-| prologue | - | goal.p.a | Find out who the last letter is for. | from the cover until the world is white (flag `white`) |
-| prologue | - | goal.p.b | Get the letter back. The wind took it up the mountain. | from the white until she walks up the mountain |
+| prologue | - | goal.p.a | Ask at the window with the light. | from the cover until the world is white (flag `white`) |
+| prologue | - | goal.p.b | Follow the letter up the mountain. | from the white until she walks up the mountain |
 
 ## I-1 · The Smallest Stone
 
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
-| a1s1 | `look:A`, `set:mountain` | goal.1-1.a | Give the mountain its name back. | from the first moment until 山 hangs on the mountain |
-| a1s1 | `look:B`, `look:C`, `set:valley` | goal.1-1.b | Get to the other side. Three things here have lost their names. | as soon as the three leaves 川 木 人 can be found, until all three tags are right |
-| a1s1 | - | goal.1-1.c | The path goes on, behind the red gate. | from the great flood (`whole`) until she leaves |
+| a1s1 | `look:A`, `set:mountain` | goal.1-1.a | Put the leaf on the mountain. | from the first moment until 山 hangs on the mountain |
+| a1s1 | `look:B`, `look:C`, `set:valley` | goal.1-1.b | Put a leaf on each: river, tree, you. | as soon as the three leaves 川 木 人 can be found, until all three tags are right |
+| a1s1 | - | goal.1-1.c | Cross the river to the red gate. | from the great flood (`whole`) until she leaves |
 
 ## I-2 · Two Who Never Met
 
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
-| a1s2 | `ring:sky`, `set:step` | goal.1-2.a | Wake the two stones in front of the door. | from the first moment until it is day or night for the first time |
-| a1s2 | `ring:sky`, `set:step` | goal.1-2.b | One of the two is awake. Wake the other one, too. | one of the two has been awake (`sun` or `moon`), the other one not yet |
-| a1s2 | `set:step` | goal.1-2.c | Give the four things on the step their names back. | both have been awake, until the four tags are right |
-| a1s2 | `door`, `ring:sky` | goal.1-2.d | Get the door open. It is too heavy for one. | the tags are right (`named`), until the doors have been pushed from both sides |
-| a1s2 | `ring:both` | goal.1-2.e | The two have never met. Let them meet. | two mirrors (`apart`), until 日 and 月 stand side by side |
-| a1s2 | - | goal.1-2.f | The way is open. | both are awake (`met`), until she leaves |
+| a1s2 | `ring:sky`, `set:step` | goal.1-2.a | Put the leaf into the round mirror. | from the first moment until it is day or night for the first time |
+| a1s2 | `ring:sky`, `set:step` | goal.1-2.b | Wake the other stone, too. Find its leaf. | one of the two has been awake (`sun` or `moon`), the other one not yet |
+| a1s2 | `set:step` | goal.1-2.c | Put a leaf on each: stones, cup, fire. | both have been awake, until the four tags are right |
+| a1s2 | `door`, `ring:sky` | goal.1-2.d | The door needs two. Wake the other stone. | the tags are right (`named`), until the doors have been pushed from both sides |
+| a1s2 | `ring:both` | goal.1-2.e | Wake both stones at the same time. | two mirrors (`apart`), until 日 and 月 stand side by side |
+| a1s2 | - | goal.1-2.f | Go through the door. | both are awake (`met`), until she leaves |
 
 ## I-3 · The Guard Is Not Tired
 
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
-| a1s3 | `ring:guard` | goal.1-3.a | Get past the guard. | from the first moment until he leans on his tree (`rest`) |
-| a1s3 | `set:hill`, `ring:r1`, `ring:r2`, `ring:r3` | goal.1-3.b | The small hill is smoking. Find out what it is. | the guard sleeps, until 火山 hangs on the hill |
-| a1s3 | `ring:hill`, `ring:r1`, `ring:r2`, `ring:r3` | goal.1-3.c | The small volcano is awake. Calm it down. | the hill has its name, until 休 lies in its ring |
-| a1s3 | `ring:r1`, `ring:r2`, `ring:r3`, then `ring:crown` | goal.1-3.d | The path goes on up there. You need trees to climb on. | the hill sleeps, until the third tree stands |
-| a1s3 | `onward` | goal.1-3.e | Walk over the treetops. | the forest is up (`mori`), until she leaves |
+| a1s3 | `ring:guard` | goal.1-3.a | Get past the stone guard. | from the first moment until he leans on his tree (`rest`) |
+| a1s3 | `set:hill`, `ring:r1`, `ring:r2`, `ring:r3` | goal.1-3.b | Put two leaves on the smoking hill. | the guard sleeps, until 火山 hangs on the hill |
+| a1s3 | `ring:hill`, `ring:r1`, `ring:r2`, `ring:r3` | goal.1-3.c | Make the volcano fall asleep. | the hill has its name, until 休 lies in its ring |
+| a1s3 | `ring:r1`, `ring:r2`, `ring:r3`, then `ring:crown` | goal.1-3.d | Plant trees until you can climb up. | the hill sleeps, until the third tree stands |
+| a1s3 | `onward` | goal.1-3.e | Walk over the treetops to the lanterns. | the forest is up (`mori`), until she leaves |
 
 ## I-4 · Somebody Has to Hold the Wall
 
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
-| a1s4 | `fist`, `look:father`, `look:mother`, `look:child`, `heavy`, `lift`, `set:family` | goal.1-4.a | Bring the family together. All three of them are stuck. | from the first moment until she has tried the plough |
-| a1s4 | `ring:scarf`, `set:family`, `lift` | goal.1-4.b | Get the plough moving. You are not strong enough yet. | the plough did not move (`heavy`), until 力 is tied to her scarf |
-| a1s4 | `plough`, `set:family` | goal.1-4.c | Plough the field. He is stuck in the middle of it. | she is strong, until the field is ploughed |
-| a1s4 | `man`, `set:family` | goal.1-4.d | Find out who is who in this family. | the father is out of the mud, until the three tags are right and the water has come |
-| a1s4 | `gap` | goal.1-4.e | Two metres of water between mother and child. Bring them together. | the tub stops two metres short (`water`), until 女 and 子 are joined and the child has hugged everybody |
-| a1s4 | `on` | goal.1-4.f | Behind the wall the road goes on. The kite hangs over it. | everybody is hugged (`hugs`), until she leaves |
+| a1s4 | `fist`, `look:father`, `look:mother`, `look:child`, `heavy`, `lift`, `set:family` | goal.1-4.a | Get the man out of the mud. | from the first moment until she has been with him (`fist`) |
+| a1s4 | `ring:scarf`, `set:family`, `lift` | goal.1-4.b | Find a leaf that makes you strong. | the plough did not move (`heavy`), until 力 is in her bag |
+| a1s4 | `ring:scarf`, `set:family` | goal.1-4.wear | Put the strong leaf on yourself. | 力 is in her bag, until it is tied to her scarf |
+| a1s4 | `look:father`, `look:mother`, `look:child`, `heavy`, `lift`, `plough`, `set:family` | goal.1-4.c | Pull the plough through the field. | `fist`, until the plough did not move; again when she is strong, until the field is ploughed |
+| a1s4 | `man`, `set:family` | goal.1-4.man | Make a leaf for the man out of two others. | the field is ploughed, until 男 is in her bag |
+| a1s4 | `set:family` | goal.1-4.d | Put the right leaf on all three. | she has 男, until the three tags are right and the water has come |
+| a1s4 | `gap` | goal.1-4.e | Bring mother and child together. | the tub stops two metres short (`water`), until 女 and 子 are joined and the child has hugged everybody |
+| a1s4 | `on` | goal.1-4.f | Climb the wall. The road goes on up there. | everybody is hugged (`hugs`), until she leaves |
 
 ## The forks (behind I-4, II-3, II-F, III-1, III-4, IV-2, as far as their detours are built)
 
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
-| fork | - | goal.fork | Two ways, and a sign on each. One of them is easy. | the whole time (docs/EXPANSION.md §1.2) |
+| fork | - | goal.fork | Choose a way. Both go up the mountain. | the whole time (docs/EXPANSION.md §1.2) |
 
 ## I-d · One Line Short (a detour behind I-4)
 
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
-| a1d | `brook` | goal.1-d.a | Get across the brook. The sign knows how many stones there are. | from the first moment until she has crossed the brook (`over`) |
-| a1d | `stairs` | goal.1-d.b | The stairs are one step short. So is their sign. | `over`, until she is in the workshop (`up`) |
-| a1d | `crow` | goal.1-d.c | The crow has something round and black. Get it. | `up`, until she has the dot (`got`) |
-| a1d | `big` | goal.1-d.d | Find out what the big thing up here wants to be. | `got`, until the dot is an ear and the block a dog (`dog`) |
-| a1d | `throw` | goal.1-d.e | The word on the hill is one line short. Get it there. | `dog`, until it has brought the line back for the first time (`fetched`) |
-| a1d | `stay` | goal.1-d.f | It keeps coming back. Make it stay. | `fetched`, until it is a stone again over there and the line stays (`laid`) |
-| a1d | `ring:torch` | goal.1-d.g | The torch is cold. Light it. | `laid`, until the sign burns (`lit`) |
-| a1d | `ear` | goal.1-d.h | The path goes on over there. You still have a dot. | `lit`, until the hill has got up (`hill`) |
-| a1d | `way` | goal.1-d.i | The way is open. It is asleep. Walk softly. | `hill`, until she has walked over the paw |
+| a1d | `brook` | goal.1-d.take | Take the black line from the small stone. | from the first moment until she has taken the line off his knees |
+| a1d | `brook` | goal.1-d.a | Cross the brook. Put the line into the sign. | she has the line, until she has crossed the brook (`over`) |
+| a1d | `stairs` | goal.1-d.b | Make the stairs one step longer. | `over`, until she is in the workshop (`up`) |
+| a1d | `crow` | goal.1-d.c | Get the black dot from the crow. | `up`, until she has the dot (`got`) |
+| a1d | `big` | goal.1-d.d | Put the dot on the sign at the big rocks. | `got`, until the dot is an ear and the block a dog (`dog`) |
+| a1d | `throw` | goal.1-d.e | Finish the big sign on the hill. | `dog`, until it has brought the line back for the first time (`fetched`) |
+| a1d | `stay` | goal.1-d.f | Stop the dog from fetching the line. | `fetched`, until it is a stone again over there and the line stays (`laid`) |
+| a1d | `ring:torch` | goal.1-d.g | Light the torch. | `laid`, until the sign burns (`lit`) |
+| a1d | `ear` | goal.1-d.h | Put the last dot on the burning sign. | `lit`, until the hill has got up (`hill`) |
+| a1d | `way` | goal.1-d.i | Walk over the big paw. | `hill`, until she has walked over the paw |
 
 ## I-5 · The Gate Has a Question
 
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
-| a1s5 | `knock`, `leaf:口`, `ask` | goal.1-5.a | The gate is asleep. Find out what wakes it. | from the first moment until the first sign lies in it, whichever it is |
-| a1s5 | `ask` | goal.1-5.b | The gate wants to say something. It has no mouth. | it is awake (`awake`), until 口 lies in its ring |
-| a1s5 | `ask`, `hear`, `who` | goal.1-5.c | Answer the gate. It asks and asks, and hears nothing. | it asks, until it has heard 人 |
-| a1s5 | `who` | goal.1-5.g | The gate has ears now. Tell it who is there. | 耳 lies in its ring and it has not heard 人 yet |
-| a1s5 | `light`, `peep`, `hear2`, `what` | goal.1-5.d | The gate hears water behind it. Find out what it is. | it hears 水, until 川 is the answer |
-| a1s5 | `open` | goal.1-5.e | Help the gate turn round. Something holds it. | it knows (`told`), until it has turned round |
-| a1s5 | `through` | goal.1-5.f | The way is open. | it has turned round, until she leaves |
+| a1s5 | `knock` | goal.1-5.a | Knock at the gate. | from the first moment until she has knocked (`knocked`) |
+| a1s5 | `leaf:口`, `ask` | goal.1-5.ring | Put a leaf into the ring on the gate. | `knocked`, until the first sign lies in it, whichever it is |
+| a1s5 | `ask` | goal.1-5.b | Give the gate a mouth. | it is awake (`awake`), until 口 lies in its ring |
+| a1s5 | `ask`, `hear`, `who` | goal.1-5.c | The gate cannot hear you. Give it ears. | it asks, until it has heard 人 |
+| a1s5 | `who` | goal.1-5.g | Tell the gate who you are. | 耳 lies in its ring and it has not heard 人 yet |
+| a1s5 | `light` | goal.1-5.d | See what is behind the gate. | it hears 水, until 日 or 月 lies in its ring |
+| a1s5 | `peep` | goal.1-5.peep | Look through the crack. | 日 or 月 lies in it, until she has seen 川 (`seen`). Then 耳 again: goal.1-5.c |
+| a1s5 | `what` | goal.1-5.what | Tell the gate what you saw. | `seen` and 耳 in the ring, until 川 is the answer |
+| a1s5 | `open` | goal.1-5.e | Give the gate hands to lift the bar. | it knows (`told`), until it has turned round |
+| a1s5 | `through` | goal.1-5.f | Go through the gate. | it has turned round, until she leaves |
 
 ## II-1 · Do Not Mention the Bridge
 

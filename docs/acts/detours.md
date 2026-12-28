@@ -7,10 +7,10 @@ Places of `docs/EXPANSION.md` that lie beside the road. Only the lines stand her
 ```strings
 scene.1-d | One Line Short
 d1.arrive | He carves very big words. Today he is one line short.
-d1.line | It is only a line. It has not decided yet what it wants to be.
+d1.line | It is only a line. It has not decided yet what it wants to be.   # not said any more (stage 6): the strip says what to do with it
 d1.me | For three seconds you were very big. Nobody saw it. He did.
 d1.ten | Ten stones. Nobody needs ten stones. It is nice to be able to.
-d1.back | You take the line with you. The step goes, too. That seems fair.
+d1.back | You take the line with you. The step goes, too. That seems fair.   # not said any more: one sees it
 d1.eye | It has an eye now. It uses it to look at the crow.
 d1.rice | A field. Somebody up there is hungry.
 d1.fox | The fox sits down on the sign. It makes quite a good dot.
@@ -27,15 +27,16 @@ d1.up | It is not quite asleep. There is something one can only see from up here
 d1.row | Lamps. Down there somebody has found a very large field.
 d1.answer | An eye. It means: we have seen it.
 d1.book | It is full of very big things. The last page has been read most.
-goal.1-d.a | Get across the brook. The sign knows how many stones there are.
-goal.1-d.b | The stairs are one step short. So is their sign.
-goal.1-d.c | The crow has something round and black. Get it.
-goal.1-d.d | Find out what the big thing up here wants to be.
-goal.1-d.e | The word on the hill is one line short. Get it there.
-goal.1-d.f | It keeps coming back. Make it stay.
-goal.1-d.g | The torch is cold. Light it.
-goal.1-d.h | The path goes on over there. You still have a dot.
-goal.1-d.i | The way is open. It is asleep. Walk softly.
+goal.1-d.a | Cross the brook. Put the line into the sign.
+goal.1-d.b | Make the stairs one step longer.
+goal.1-d.c | Get the black dot from the crow.
+goal.1-d.d | Put the dot on the sign at the big rocks.
+goal.1-d.e | Finish the big sign on the hill.
+goal.1-d.f | Stop the dog from fetching the line.
+goal.1-d.g | Light the torch.
+goal.1-d.h | Put the last dot on the burning sign.
+goal.1-d.i | Walk over the big paw.
+goal.1-d.take | Take the black line from the small stone.
 pic.d1hill.a | It was a hill all day.
 pic.d1eye.a | They had one line over.
 ```

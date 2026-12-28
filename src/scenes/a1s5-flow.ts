@@ -186,7 +186,7 @@ export class Flow {
   }
   update(dt: number): void {
     const { gate, slabs, child, blade } = this.p, { ctx } = this;
-    this.track();
+    this.track(); if ((this.aimT -= dt) <= 0) { this.aimT = 0.4; this.g.goal(this.goal()); }
     this.gild(dt); this.write(dt);
     { const m = this.p.small, on = ctx.cam.cam.position.z > 24; if (m.visible !== on) { m.visible = on; this.toy.opacity(on ? 1 : 0); } } // when the picture goes near, the lens would fly through its roof
     if (this.awake && !this.hold && !this.reading && !this.g.looking && !this.leaving && this.view() !== this.at) void this.home();
@@ -311,12 +311,17 @@ export class Flow {
     audio.sfx('say', { who: 'child', pan: -0.4 }); void p.child.play('好'); await p.slabs.say(SLAB.child, '好'); game.lex.see('好', `${g.place}:child`);
     g.goal(this.goal());
   }
-  private goal(): StrId {
-    if (!this.awake) return 'goal.1-5.a';
+  private aimT = 0; private aim: StrId = 'goal.1-5.a';
+  /** What she has to do now, one step at a time (docs/GOALS.md). The strip asks for it 2.5 times a second. */
+  private goal(): StrId { return (this.aim = this.now()); }
+  private now(): StrId {
+    const { g, sign } = this;
+    if (!this.awake) return g.is('knocked') ? 'goal.1-5.ring' : 'goal.1-5.a';
     if (this.turned) return 'goal.1-5.f';
     if (this.told) return 'goal.1-5.e';
-    if (this.asked === 2) return 'goal.1-5.d';
-    return !this.asked ? 'goal.1-5.b' : this.sign === '耳' ? 'goal.1-5.g' : 'goal.1-5.c';
+    if (this.asked === 2 && !g.is('seen')) return sign === '日' || sign === '月' ? 'goal.1-5.peep' : 'goal.1-5.d';
+    if (!this.asked) return sign === '口' ? this.aim : 'goal.1-5.b'; // (it has its mouth already and is about to ask)
+    return sign !== '耳' ? 'goal.1-5.c' : this.asked === 2 ? 'goal.1-5.what' : 'goal.1-5.g';
   }
   /** After a reload: everything as she left it. */
   private restore(): void {

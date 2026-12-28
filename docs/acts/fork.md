@@ -17,7 +17,7 @@ fork.a2d | Something in there is trying very hard to be quiet.
 fork.a2e | Behind that window somebody is counting the seconds after the lightning.
 fork.a3c | The umbrella has waited a long time. It is not the only one.
 fork.a3d | Far up there something whistles. Nobody whistles back.
-goal.fork | Two ways, and a sign on each. One of them is easy.
+goal.fork | Choose a way. Both go up the mountain.
 map.title | The mountain
 book.mountain | The mountain
 map.here | You are here.

@@ -26,7 +26,7 @@ import { FACTS, is, type Fact } from './a1s4.facts';
 import { giant } from './a1s4.giant';
 import { Life } from './a1s4.life';
 
-const GOAL = { who: 'goal.1-4.a', heavy: 'goal.1-4.b', field: 'goal.1-4.c', tags: 'goal.1-4.d', gap: 'goal.1-4.e', on: 'goal.1-4.f' } as const;
+const GOAL = { who: 'goal.1-4.a', heavy: 'goal.1-4.b', wear: 'goal.1-4.wear', field: 'goal.1-4.c', man: 'goal.1-4.man', tags: 'goal.1-4.d', gap: 'goal.1-4.e', on: 'goal.1-4.f' } as const;
 const ctxTall = (c: SceneCtx): boolean => c.app.width < c.app.height * 0.85;
 /** Has she moved? */
 const her2 = (p: { x: number; z: number }, x: number, z: number): boolean => len2(p.x - x, p.z - z) > 0.05;
@@ -112,7 +112,9 @@ export class Play {
       if (is.dear && !is.hugs) void this.everybody(); else if (is.hugs) this.cast.after();
     })();
   }
-  goals(): void { this.g.goal(is.hugs ? GOAL.on : is.water ? GOAL.gap : is.ploughed ? GOAL.tags : is.heavy && !is.strong ? GOAL.heavy : is.strong ? GOAL.field : GOAL.who); }
+  /** One step at a time (docs/GOALS.md). Also asked 2.5 times a second: two of the steps begin when a leaf is in her bag. */
+  goals(): void { const { g } = this; g.goal(is.hugs ? GOAL.on : is.water ? GOAL.gap : is.ploughed ? (g.has('男') ? GOAL.tags : GOAL.man) : is.strong ? GOAL.field : is.heavy ? (g.has('力') ? GOAL.wear : GOAL.heavy) : is.fist ? GOAL.field : GOAL.who); }
+  private aimT = 0;
   /** One more voice in the round for everything that has come back. */
   private score(): void { audio.layers([is.strong, is.ploughed, is.family, is.water, is.dear, is.hugs].filter(Boolean).length, 6); audio.folk(is.dear ? 7 : is.family ? 7 : 4); audio.loop('frogs', is.water ? 0.35 : 0.12); audio.loop('crickets', is.family ? 0.25 : 0.1); }
 
@@ -131,7 +133,7 @@ export class Play {
   /** The whole valley for a while, until she walks on. */
   look(seconds: number): void { this.wide = seconds; const p = this.ctx.player.pos; this.wx = p.x; this.wz = p.z; }
   private every(dt: number): void {
-    this.warmth(dt);
+    this.warmth(dt); if ((this.aimT -= dt) <= 0) { this.aimT = 0.4; this.goals(); }
     const { ctx, g } = this, p = ctx.player.pos, r = ctx.cam.right; this.ringAt.set(p.x + r.x * 0.44, p.y + 1.16, p.z + r.z * 0.44 + 0.1); const on = this.wants4(), t = this.v.tie; if (t.visible !== on) t.visible = on; if (on) t.position.copy(this.ringAt);
     if (this.wide > 0) { this.wide -= dt; if (len2(p.x - this.wx, p.z - this.wz) > 2.4) this.wide = 0; }
     // she stands and thinks: after a while the picture takes a step back, and there is the whole valley with its kite
@@ -322,7 +324,7 @@ export class Play {
       } finally { lock2(); }
       this.fact('ploughed');
     } finally { unlock(); this.brushing = false; her.nav = nav; harness(her, false, { x: 0, z: 0 }); her.settle('stand'); this.show--; this.cast.quiet(false); }
-    this.goals(); this.score(); this.look(7); void this.home(1.8); void g.tell('s14.plough');
+    this.goals(); this.score(); this.look(7); void this.home(1.8);
   }
   /** Where the second line crosses the first the mud lets go. */
   private plop(): void {
