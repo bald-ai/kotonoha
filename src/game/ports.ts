@@ -398,6 +398,7 @@ export interface GamePort {
   /** '' while it is still blank. */
   envelope(): string;
   goal(): string | null;
+  /** The instruction that is still needed: the second line of the ribbon. */ how(): string | null;
   /** Everything that was said in this place, oldest first. */
   said(): readonly { readonly at: Anchor; readonly line: SayLine }[];
 

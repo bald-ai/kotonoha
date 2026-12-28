@@ -341,6 +341,7 @@ export class Game implements GamePort {
   }
   envelope(): string { return String(store.get('envelope') ?? ''); }
   goal(): string | null { return this.goalText; }
+  how(): string | null { const h = this.stage?.how; return h && h.id !== 'nud.stuck' ? (this.app.input.touch && h.touch) || h.text : null; }
   setGoal(text: string | null, o: GoalMore = {}): void { const m = this.goalMore; if (text === this.goalText && (o.of ?? 0) === (m.of ?? 0) && (o.done ?? 0) === (m.done ?? 0)) return; this.goalText = text; this.goalMore = o; this.ui.goal(text, o); }
   said() { return this.stage?.saidHere ?? []; }
 

@@ -113,10 +113,14 @@ export class Todo {
     if (!n.quiet) { this.box.classList.remove('td-blink'); void this.box.offsetWidth; this.box.classList.add('td-blink'); } this.desk.sfx('line'); n.shown?.();
   }
   private lower(): void { this.nowHow = null; this.low.classList.remove('up'); }
-  private clear(): void { this.want = this.now = this.wantHow = null; this.lower(); this.phase = 'rest'; this.howT = 9; this.pen = null; this.tick.width = 0; this.bar.classList.remove('td-done', 'td-on'); this.text.replaceChildren(); this.leaves.replaceChildren(); }
-  /** How much of the upper left corner it takes, for all other paper (pins.ts) and for the way out of a close view. */
+  /** She has left the place, or there is nothing to do: the ribbon goes as it is, and is empty when nobody sees it any more. */
+  private clear(): void {
+    this.want = this.now = this.wantHow = null; this.lower(); this.phase = 'rest'; this.howT = 9; this.pen = null;
+    this.desk.after(0.5, () => { if (this.now || this.phase !== 'rest') return; this.tick.width = 0; this.bar.classList.remove('td-done', 'td-on'); this.text.replaceChildren(); this.leaves.replaceChildren(); });
+  }
+  /** How much of the upper left corner it takes, for all other paper (pins.ts). */
   private measure(): void {
     const p = this.desk.pins, a = this.shown && this.now ? this.bar.getBoundingClientRect() : null, b = a && this.nowHow ? this.low.getBoundingClientRect() : null;
-    p.ribbon.r = a ? Math.max(a.right, b?.right ?? 0) : 0; p.ribbon.b = a ? Math.max(a.bottom, b?.bottom ?? 0) : 0; this.desk.play.style.setProperty('--todo', `${Math.round(a ? a.bottom : 0)}px`);
+    p.ribbon.r = a ? Math.max(a.right, b?.right ?? 0) : 0; p.ribbon.b = a ? Math.max(a.bottom, b?.bottom ?? 0) : 0;
   }
 }
