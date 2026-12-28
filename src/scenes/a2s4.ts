@@ -8,7 +8,7 @@ const plays = new WeakMap<SceneCtx, Play>();
 
 export default defineScene({
   id: 'a2s4', title: 'Where to Breathe',
-  words: [...WORDS], base: 'manual', mood: { ...NIGHT, sunYaw: -54, sunPitch: 33 }, shots: SHOTS,
+  words: [...WORDS], base: 'manual', mood: { ...NIGHT, sunYaw: -100, sunPitch: 16 }, shots: SHOTS,
   spawns: { street: { at: [AT.her[0], AT.her[1], AT.her[2]], yaw: 180 }, garden: { at: [-2.3, 0.55, 5.9], yaw: 150 } },
   next: ['a2f'],
   async build(ctx) { const p = new Play(ctx); plays.set(ctx, p); await p.build(); flame(ctx, p.hens[1], () => p.state); ctx.expose('__a2s4', p); },
