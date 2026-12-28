@@ -80,7 +80,7 @@ export class Play {
     const s = (this.show = new Show(ctx, AT.muzzle)); await evening(s, TABLE, (c) => WORD.includes(c) || game.lex.knows(c), { fly: (at, r) => { const k = Math.min(1, r / 11); audio.sfx('rocket', { gain: 0.35 + 0.6 * k, pan: at[0] / 24, pitch: 5 - 8 * k }); }, burst: (at, r, hue) => this.burst(at, r, hue), sing: (c, row, i, at) => this.sing(c, row, i, at), row: (n) => this.row(n), all: () => this.whole(), last: () => { audio.sfx('gong', { gain: 0.5 }); } }); await ctx.breathe(); s.done(); await ctx.breathe(); this.own = new Own(this); await ctx.breathe();
     // floors
     ctx.nav.area([...WALK.raft], () => DECK); ctx.nav.area([...WALK.pier], () => DECK); this.far = [ctx.nav.area([...WALK.pier2], (x, z) => (z > 6.3 ? BANK + 0.02 : DECK), { on: false }), ctx.nav.area([...WALK.bank], bankY, { on: false })]; /* the bank is out of the picture until they go back to it */ ctx.nav.block({ x: AT.tube[0], z: AT.tube[2], r: 0.95 });
-    this.puzzles(); const sp = (id: string, name: string, pos: Vector3, lift: number, pitch: number) => g.speaker({ id, name, folk: 'river', at: { pos, lift }, pitch }); this.says = { nagi: sp('nagi', 'Nagi', this.nagi.pos, 2.05, 0), gama: sp('gama', 'Gama', this.gama.pos, 1.9, -7), frogs: sp('frogs', 'the three frogs', this.e.pos, 1.55, 5), boats: g.speaker({ id: 'boats', name: 'people on the boats', folk: 'river', at: [2.2, 2.2, -9], pitch: 2 }) };
+    this.puzzles(); const sp = (id: string, name: string, pos: Vector3, lift: number, pitch: number) => g.speaker({ id, name, folk: 'river', at: { pos, lift }, pitch }); this.says = { nagi: sp('nagi', 'Nagi', this.nagi.pos, 2.05, 0), gama: sp('gama', 'Gama', this.gama.pos, 1.9, -7), frogs: sp('frogs', 'the three frogs', this.frogsAt, 0, 5), boats: g.speaker({ id: 'boats', name: 'people on the boats', folk: 'river', at: [2.2, 2.2, -9], pitch: 2 }) };
     easy(ctx, [this.nagi, this.gama, this.ka, this.e, this.ru, this.kachi, this.turtle, this.hens[0], this.hens[1]]);
     ctx.onUpdate((dt) => this.update(dt)); ctx.app.report('finale', () => (ctx.gone ? null : { busy: this.busy, state: this.state, holes: this.word(), wet: this.wet, clock: Math.round(this.show.clock * 10) / 10 }));
   }
@@ -111,6 +111,7 @@ export class Play {
     g.hint({ id: 'drops', open: () => this.state === 1 && this.hands && this.wet, about: { verb: 'click', needs: 'two drops on a sign, as in the great rain', funny: 'a paper flower on a wire that hangs its head' } as never, look: () => ({ at: [BUCKET[0], BUCKET[1] + 0.3, BUCKET[2] + 0.2], thing: 'bucket of water' }), show: () => { void this.twoDrops(); } });
   }
   // ───────────────────────────────────────── two pictures side by side
+  private readonly frogsAt = new Vector3(0, -9, 0);
   private readonly pics: (string | null)[] = [null, null];
   /** A picture goes into its square, or out of it. */
   private async picture(h: number, sign: string | null, now = false): Promise<void> {
@@ -138,7 +139,7 @@ export class Play {
 
   // ═══════════════════════════════════════════════════════════════ every frame
   private update(dt: number): void {
-    const { tube, glows } = this, t = (this.t += dt); this.dt = dt;
+    const { tube, glows } = this, t = (this.t += dt); this.dt = dt; this.frogsAt.set(this.e.pos.x - (this.inWater > 0 ? 0 : 1.55), this.e.pos.y + 1.45, this.e.pos.z); // on the raft their flag hangs to the left of them: the board on the tube is what one has to see
     for (let h = 0; h < 2; h++) { const q = this.gaps[h], on = this.state === 0 && this.hands && !this.pics[h]; if (q && q.visible !== on) { q.grow = on ? 0.01 : 0; q.touch(); if (on) void q.growTo(1, 0.45); } }
     // the song waits for nobody, but whoever only watches gets to the end of it sooner
     if (this.show.running && this.own.open) this.show.pace = this.show.clock < this.show.table - 0.3 && this.own.idle > 5 ? 1.8 : this.show.clock < this.show.table - 0.3 ? 1.12 : 1;
