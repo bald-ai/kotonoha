@@ -126,7 +126,7 @@ export class Play {
   }
   private goals(): void {
     const { g, ctx } = this;
-    g.goal(is.mori ? 'goal.1-3.e' : !is.rest ? 'goal.1-3.a' : ctx.named('休火山') ? 'goal.1-3.d' : ctx.named('火山') ? 'goal.1-3.c' : 'goal.1-3.b');
+    g.goal(is.mori ? 'goal.1-3.e' : !is.rest ? 'goal.1-3.a' : ctx.named('休火山') ? 'goal.1-3.d' : ctx.named('火山') ? 'goal.1-3.c' : 'goal.1-3.b', is.rest && !ctx.named('火山') ? { count: 'set:hill' } : {});
   }
   /** The first word brings the light back: violet shade, warm sun on white paper. Every further one lets a little more colour into it. */
   private get daylight(): number { const { g, ctx } = this; return [0.05, 0.08, 0.11, 0.15, 0.20][[ctx.named('火山'), ctx.named('休火山'), is.t1 || is.t2 || is.t3, is.hayashi].filter(Boolean).length]; }

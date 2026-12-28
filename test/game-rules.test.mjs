@@ -83,19 +83,20 @@ test('ugly combinations stay silent', () => {
   h.put(0, '女'); h.put(1, '女'); h.put(2, '女'); assert.equal(h.result(), null);
 });
 
-test('hint ladder: waits, climbs, starts again after progress; the answer is hers', () => {
+test('hint ladder: nobody helps unasked, whoever is stuck gets one quiet sign, and the answer comes at her third question', () => {
   const l = new Ladder(2);
-  const steps = []; for (let t = 0; t < 900; t++) { const s = l.tick(1); if (s) steps.push([t + 1, s]); }
-  assert.deepEqual(steps, [[70, 1], [130, 2]], 'by itself the fox says where to look and what to think, never the answer');
-  assert.deepEqual([l.ask(), l.ask(), l.ask()], [2, 2, 3], 'what it said by itself is no question of hers: the answer comes at her third');
+  const signs = []; for (let t = 0; t < 900; t++) { const s = l.tick(1); if (s) signs.push([t + 1, s]); }
+  assert.deepEqual(signs, [[70, 'stuck']], 'one quiet line after 70 s, and never a hint by itself'); assert.equal(l.step, 0);
+  assert.deepEqual([l.ask(), l.ask(), l.ask()], [1, 2, 3], 'where, what to think of, the answer');
   l.progress(); assert.equal(l.step, 0);
   assert.equal(l.ask(), 1); assert.equal(l.tick(1), 0); assert.equal(l.ask(), 2); assert.equal(l.ask(), 3);
   l.progress(); l.idle = 69; l.busy(); assert.equal(l.tick(1), 0, 'trying something buys time');
-  const lost = new Ladder(2); let first = 0; for (let t = 1; t < 60 && !first; t++) if (lost.tick(1, 0)) first = t; assert.equal(first, 45, 'whoever has not clicked anything at all gets the first small sign after 45 s');
+  l.progress(); let again = 0; for (let t = 1; t < 200 && !again; t++) if (l.tick(1)) again = t; assert.equal(again, 70, 'after something useful it counts from the start');
+  const lost = new Ladder(2); let first = 0; for (let t = 1; t < 60 && !first; t++) if (lost.tick(1, 0)) first = t; assert.equal(first, 45, 'whoever has not clicked anything at all gets it after 45 s');
   const plays = new Ladder(2); first = 0; for (let t = 1; t < 90 && !first; t++) if (plays.tick(1, Math.floor(t / 20))) first = t; assert.equal(first, 70, 'whoever tries things is left alone for 70 s');
   const tries = new Ladder(2); first = 0; for (let t = 1; t < 400 && !first; t++) { if (tries.tick(1, t)) first = t; if (t % 5 === 0) tries.busy(12); } assert.ok(first > 70 && first <= 131, `whoever tries something every five seconds is stuck after two minutes, not after ten (${first})`);
-  const shy = new Ladder(1), talks = new Ladder(3); let s3 = 0, t3 = 0; for (let t = 0; t < 900; t++) { if (shy.tick(1) === 3) s3++; if (talks.tick(1) === 3) t3++; }
-  assert.equal(s3, 0, '"a little" never shows the answer unasked'); assert.equal(t3, 1, '"it cannot keep a secret" does');
+  const shy = new Ladder(1), talks = new Ladder(3); const a = [], b = []; for (let t = 1; t < 900; t++) { const x = shy.tick(1), y = talks.tick(1); if (x) a.push([t, x]); if (y) b.push([t, y]); }
+  assert.deepEqual(a, [[140, 'stuck']], '"a little" waits twice as long'); assert.deepEqual(b, [[20, 1], [35, 2], [50, 3]], '"it cannot keep a secret" does what it says');
 });
 
 test('the climb: one table in story order, missing places are skipped', () => {

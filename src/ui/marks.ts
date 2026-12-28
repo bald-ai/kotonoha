@@ -9,10 +9,11 @@ import { str } from '../game/strings';
 import { inkGlyph } from './brush';
 import { leafShape, sealPath } from './cut';
 import type { Desk } from './desk';
-import { button, el, rem, svg, words } from './dom';
+import { button, el, rem, svg } from './dom';
 import { flyLeaf, leafFace } from './hand';
 import { fresh, ready } from './print/prints';
 import { knows } from './learn';
+import { settings } from './settings';
 
 const BAG = '<path class="bg-strap" d="M20 34C24 8 60 2 78 30"/><path class="bg-back" d="M12 36c20-8 58-8 78-1l4 46c-22 9-64 9-86 0z"/><path class="bg-peek" d="M34 40C30 22 40 12 52 8c4 12 2 24-6 34z"/><path class="bg-flap" d="M10 35c22-8 60-8 82-1l-3 26c-20 9-56 10-76 1z"/><path class="bg-line" d="M12 36c20-8 58-8 78-1l4 46c-22 9-64 9-86 0zM10 35l3 26c20 9 56 8 76-1l3-26M20 34C24 8 60 2 78 30"/><path class="bg-knot" d="M46 58c2-5 11-5 12 0s-1 11-6 11-8-6-6-11z"/>';
 
@@ -33,6 +34,7 @@ export class Marks {
     this.menu.append(el('span', 'mn-sign'));
     this.how = button('mark mark-how', str('how.title'), on.how, svg('0 0 100 100', '<path class="mn-paper" d="M50 5C78 3 97 24 95 51S77 97 49 95 4 77 6 48 22 7 50 5z"/><path class="hw-ink" d="M35 38C34 20 67 18 66 37C65 49 51 48 50 62"/><circle class="hw-dot" cx="50" cy="77" r="5.4"/>'));
     this.out = button('mark mark-out none', str('hud.out'), on.out, svg('0 0 100 100', '<path class="mn-paper" d="M50 5C78 3 97 24 95 51S77 97 49 95 4 77 6 48 22 7 50 5z"/><path class="ou-ink" d="M27 47C35 41 41 34 45 26M27 47C34 52 40 58 44 66M29 47.500C45 44 64 43 71 53C76 61 71 72 58 74"/>'));
+    this.book.append(this.shine);
     this.book.dataset.k = 'book'; this.bag.dataset.k = 'bag'; this.menu.dataset.k = 'menu'; this.how.dataset.k = 'how'; this.out.dataset.k = 'leave';
     this.book.append(el('span', 'mark-name', str('how.book'))); this.bag.append(el('span', 'mark-name', str('how.bag')));
     this.root.append(this.out, el('div', 'marks-low', this.book, this.bag), this.how, this.menu); desk.play.append(this.root);
@@ -56,8 +58,11 @@ export class Marks {
   /** A sheet has come from the printer (src/ui/print): the notebook stirs, once for each. Never in a scene, least of all in the last one: it waits until the marks are back. */
   private printed(): void {
     if (!this.root.classList.contains('on')) return; const come = ready(this.game).filter((x) => fresh(x.id) && !this.told.has(x.id)); if (!come.length) return;
-    for (const x of come) this.told.add(x.id); this.bump(this.book); this.book.classList.add('new'); this.desk.sfx('page', { gain: 0.5 });
+    for (const x of come) this.told.add(x.id); this.bump(this.book); this.book.classList.add('new'); this.glint(); this.desk.sfx('page', { gain: 0.5 });
   }
+  /** One short glint runs over the seal: there is something new in the notebook. No slip of paper says so. */
+  private glint(): void { this.shine.classList.remove('go'); void this.shine.offsetWidth; this.shine.classList.add('go'); }
+  private readonly shine = el('i', 'mk-shine', el('i'));
   private bump(b: HTMLElement): void { b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }
   /** A leaf comes out of the world and goes into the bag. */
   async gained(leaf: LeafView, from?: Anchor): Promise<void> {
@@ -68,15 +73,21 @@ export class Marks {
     await flyLeaf(d, face, size, p.x, p.y, r.left + r.width / 2, r.top + r.height * 0.3, 0.35, 0.34, 980);
     this.bump(this.bag); this.refresh();
   }
-  /** She has a new picture: it lies there for a moment, as it will lie in the album, and then it goes in. One after the other, and never while something else has the picture. */
-  async print(src: string, caption: string, moment: () => Promise<void>, rude: () => boolean): Promise<void> { if (this.book.classList.contains('none')) return; /* the first evening: there is no notebook yet */ this.prints.push({ src, caption }); if (this.printing) return; this.printing = true; try { for (let p = this.prints.shift(); p; p = this.prints.shift()) { await moment(); await this.lay(p.src, p.caption, rude); } } finally { this.printing = false; } }
-  private readonly prints: { src: string; caption: string }[] = []; private printing = false;
-  private async lay(src: string, caption: string, rude: () => boolean): Promise<void> {
-    const d = this.desk, r = rem(), im = el('img'); im.src = src; im.alt = ''; try { await im.decode(); } catch { return; } const pic = el('div', 'nb-photo', im), f = el('figure', 'new-print', pic, el('figcaption', 'pencil', words(caption))); d.play.append(f);
-    const w = f.offsetWidth, h = f.offsetHeight, b = this.book.getBoundingClientRect(), [x, y] = d.pins.beside(w, h, r * 1.6, d.stage.height - h - r * 8.2), x1 = b.left + b.width / 2 - w / 2, y1 = b.top + b.height / 2 - h / 2, at = (a: number, q: number, turn: number, k: number): string => `translate(${a}px,${q}px) rotate(${turn}deg) scale(${k})`; d.sfx('page', { gain: 0.5 }); const free = d.pins.loose(f, true);
-    const a = f.animate([{ transform: at(x - r * 2, y + r * 2.5, -9, 0.9), opacity: 0 }, { transform: at(x, y, -3, 1), opacity: 1, offset: 0.09, easing: 'linear' }, { transform: at(x, y, -2.4, 1), opacity: 1, offset: 0.82, easing: 'cubic-bezier(.5,0,.8,.4)' }, { transform: at(x1, y1, 8, 0.12), opacity: 0.4 }], { duration: 3200, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'both' });
-    await new Promise<void>((done) => { let over = false; const end = (): void => { if (!over) { over = true; free(); f.remove(); done(); } }; a.onfinish = end; setTimeout(end, 3500); const look = (): void => { if (over) return; if (rude() && Number(a.currentTime ?? 0) < 2620) { a.currentTime = 2620; return; } void d.wait(0.2).then(look); }; look(); }); /* (something begins: it goes into the notebook at once) */ d.sfx('stamp', { gain: 0.35 }); this.bump(this.book);
+  /**
+   * She has a new picture: the shutter, and a small print of it flies into the notebook. No slip, no words: the caption stands in the album. It comes as soon as the marks are to be seen (most pictures are
+   * taken in the middle of a film); when that takes too long, or she has walked on to another place, the notebook only stirs.
+   */
+  async print(src: string): Promise<void> {
+    if (this.book.classList.contains('none')) return; /* the first evening: there is no notebook yet */ const d = this.desk, from = d.stage.script.time, mine = this.place; this.flying = this.flying.then(async () => {
+      for (let calm = 0; calm < 0.5 && d.stage.script.time - from < 25 && mine === this.place; calm = this.root.classList.contains('on') ? calm + 0.1 : 0) await d.wait(0.1); if (mine !== this.place || !this.root.classList.contains('on')) { this.book.classList.add('new'); return; }
+      const im = el('img'); im.src = src; im.alt = ''; try { await im.decode(); } catch { return; } const f = el('i', 'new-print', im); d.play.append(f);
+      const w = f.offsetWidth, h = f.offsetHeight, b = this.book.getBoundingClientRect(), x = d.stage.width / 2 - w / 2, y = d.stage.height * 0.4 - h / 2, x1 = b.left + b.width / 2 - w / 2, y1 = b.top + b.height / 2 - h / 2, at = (p: number, q: number, turn: number, k: number): string => `translate(${p}px,${q}px) rotate(${turn}deg) scale(${k})`, calm = settings.calm; d.sfx('click', { pitch: 5, gain: 0.8 });
+      const a = f.animate(calm ? [{ transform: at(x1, y1 - h * 0.4, 0, 0.6), opacity: 0 }, { transform: at(x1, y1 - h * 0.4, 0, 0.6), opacity: 1, offset: 0.3 }, { transform: at(x1, y1 - h * 0.4, 0, 0.6), opacity: 0 }] : [{ transform: at(x, y, -2, 1.22), opacity: 0 }, { transform: at(x, y, -3, 1), opacity: 1, offset: 0.12, easing: 'linear' }, { transform: at(x, y + 2, -3.4, 1), opacity: 1, offset: 0.42, easing: 'cubic-bezier(.45,0,.75,.55)' }, { transform: at(x1, y1, 14, 0.2), opacity: 0.7 }], { duration: 1150, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'both' });
+      await new Promise<void>((done) => { let over = false; const end = (): void => { if (!over) { over = true; f.remove(); done(); } }; a.onfinish = end; setTimeout(end, 1500); }); d.sfx('keep'); this.bump(this.book); this.book.classList.add('new'); });
+    await this.flying;
   }
+  private flying: Promise<void> = Promise.resolve();
+  /** Counts the places: what was taken in the last one does not fly here. */ place = 0;
   /** A word has come back. Its card stands beside the thing for four seconds; when that goes, the notebook has it: a small page, and the mark stirs. (No stamp at once: that thud fell into the two notes of the yes.) */
   confirmed(): void { this.book.classList.add('new'); const d = this.desk, t = d.stage.script.time; if (t - this.kept < 0.8 && t >= this.kept) return; this.kept = t; d.after(4.3, () => { d.sfx('keep', { pan: 0.2, to: 0.8 }); this.bump(this.book); }); }
   private kept = -9;

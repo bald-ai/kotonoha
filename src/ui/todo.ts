@@ -48,12 +48,12 @@ export class Todo {
   /** What the game has said last, and what stands there. */
   private want: Goal | null = null; private now: Goal | null = null; private wantHow: Nudge | null = null; private nowHow: Nudge | null = null;
   private phase: Phase = 'rest'; private t = 0; private howT = 9; private calm = 0; private shown = false;
-  constructor(private readonly desk: Desk, private readonly look: () => void, private readonly open: (rule: string) => void = () => {}) {
+  constructor(private readonly desk: Desk, private readonly look: (how: boolean) => void, private readonly open: (rule: string) => void = () => {}) {
     this.bar = button('td-bar', '', () => this.seek(), el('i', 'td-shade'), this.box, el('span', 'td-words', this.text, this.leaves)); this.bar.dataset.k = 'goal';
     this.box.append(this.tick); this.bar.setAttribute('aria-live', 'polite'); this.low.setAttribute('aria-live', 'polite'); this.root.append(this.low, this.bar); desk.play.append(this.root);
     if (typeof ResizeObserver !== 'undefined') { const o = new ResizeObserver(() => this.measure()); o.observe(this.bar); o.observe(this.low); }
   }
-  private seek(): void { this.desk.sfx('leaf', { gain: 0.5 }); this.look(); }
+  private seek(how = false): void { this.desk.sfx('leaf', { gain: 0.5 }); this.look(how); }
   /** A new line, or only another number of leaves. */
   goal(text: string | null, o: GoalMore = {}): void {
     const of = o.of ?? 0, done = Math.min(of, o.done ?? 0);
@@ -109,7 +109,7 @@ export class Todo {
   }
   private raise(n: Nudge): void {
     this.nowHow = n; this.howT = 0; const finger = this.desk.stage.input.touch || (typeof matchMedia !== 'undefined' && matchMedia('(hover: none)').matches), draw = finger && n.draw === 'click' ? 'hold' : finger && n.draw === 'keys' ? undefined : n.draw, text = finger && n.touch ? n.touch : n.text, e = this.low;
-    const rule = /^rule\.(\w+)/.exec(n.id ?? '')?.[1], pic = draw ? picture(draw) : null; e.replaceChildren(el('i', 'td-shade'), pic && rule ? button('td-pic', str('td.how'), () => this.open(rule), pic) : pic ?? '', button('td-how-text', text, () => this.seek(), written(text))); this.snug(e.lastChild as HTMLElement); e.classList.remove('up'); void e.offsetWidth; e.classList.add('up');
+    const rule = /^rule\.(\w+)/.exec(n.id ?? '')?.[1], pic = draw ? picture(draw) : null; e.replaceChildren(el('i', 'td-shade'), pic && rule ? button('td-pic', str('td.how'), () => this.open(rule), pic) : pic ?? '', button('td-how-text', text, () => this.seek(true), written(text))); this.snug(e.lastChild as HTMLElement); e.classList.remove('up'); void e.offsetWidth; e.classList.add('up');
     if (!n.quiet) { this.box.classList.remove('td-blink'); void this.box.offsetWidth; this.box.classList.add('td-blink'); } this.desk.sfx('line'); n.shown?.();
   }
   private lower(): void { this.nowHow = null; this.low.classList.remove('up'); }

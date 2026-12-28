@@ -65,13 +65,13 @@ export class Ui implements UiPort {
     const paper = () => makePaper(() => app.breathe()), all = () => Promise.all([loadFonts(), paper()]).then(() => undefined);
     if (app.params.scene || app.params.manual || game.climb() !== 'new' || beforeHer(game).length) this.ready = all(); else { this.ready = loadPrint(); app.behind(() => loadFonts()); app.behind(paper); }
     this.desk = new Desk(app, game); { const p = this.desk.pins, q = { x: 0, y: 0 }; p.eyes = (to) => onScreen(app, to); p.stands = (t, at) => p.where(at, q) && standsNear(app, t, q.x, q.y, app.height * 0.2); } app.ui.append(el('div', 'tiny', el('span', '', words(str('sys.small')))));
-    this.speech = new Speech(this.desk); this.teller = new Teller(this.desk); this.hand = new Hand(this.desk, game); this.sentence = new StripView(this.desk); this.todo = new Todo(this.desk, () => game.seek(), (id) => bus.emit('how:open', { rule: id }));
+    this.speech = new Speech(this.desk); this.teller = new Teller(this.desk); this.hand = new Hand(this.desk, game); this.sentence = new StripView(this.desk); this.todo = new Todo(this.desk, (how) => game.seek(how), (id) => bus.emit('how:open', { rule: id }));
     this.ghost = new Ghost(this.desk, game, () => !this.shown || this.busy || this.sentence.open, () => ink.pad.asks());
     this.how = new HowTo(this.desk, game); bus.on('how:open', (e) => this.openHow(e.rule));
     this.book = new Book(this.desk, game); installSnaps(app); installTracks(app);
     this.menu = new Menu(this.desk, game, { how: () => this.openHow(), book: () => this.openBook(), cover: () => { void this.toCover(); }, old: () => { void this.climbed(); }, postcard: () => postcardLine(app), quality: (q) => applyQuality(app, q) });
     this.marks = new Marks(this.desk, game, { book: () => this.openBook(), bag: () => this.hand.toggleBag(), menu: () => { this.hand.dismiss(); this.menu.show(); }, how: () => this.openHow(), out: () => { this.hand.dismiss(); game.out(); } });
-    bus.on('print', ({ id, src }) => { const p = game.pictures().find((x) => x.id === id); if (p) void this.marks.print(src, p.caption, () => this.moment(), () => this.rude()); });
+    bus.on('print', ({ id, src }) => { if (game.pictures().some((x) => x.id === id)) void this.marks.print(src); });
     this.giver = new Giver(this.desk, game);
     this.front = new Cover(this.desk, game, () => this.menu.show(undefined, { fromCover: true }), () => { void this.giver.show(); });
     if (settings.get().picture !== 'auto') applyQuality(app, settings.get().picture);
@@ -79,7 +79,7 @@ export class Ui implements UiPort {
     // Clicks on buttons never reach the canvas, so the page tells the sound module itself.
     app.ui.addEventListener('pointerdown', () => { if (!this.woke) { this.woke = true; bus.emit('gesture'); } }, { capture: true });
     bus.on('action', (e) => { if (this.busy) return; if (e.name === 'menu') { if (this.hand.open) this.hand.dismiss(); else if (!this.game.back()) this.menu.show(); } else if (e.name === 'book') this.openBook(); else if (e.name === 'how') this.openHow(); });
-    bus.on('scene:enter', () => { this.playing = true; this.refresh(); });
+    bus.on('scene:enter', () => { this.playing = true; this.marks.place++; this.refresh(); });
     bus.on('scene:leave', () => { this.speech.closeAll(); this.teller.hush(); this.playing = false; this.refresh(); });
     // Paper goes warm at night; the marks step back while the game holds the picture (cutscenes, the writing leaf).
     app.late.push(() => { const n = app.mood.num('night') > 0.5; if (n !== this.night) { this.night = n; app.ui.classList.toggle('night', n); } this.watch(); });
@@ -89,8 +89,8 @@ export class Ui implements UiPort {
     app.report('ui', () => ({ open: this.busy ? 'page' : this.hand.open ? 'question' : this.sentence.open ? 'strip' : null, marks: this.shown, todo: this.todo.report(), ghost: this.ghost.now }));
   }
   /**
-   * What the game itself has to say (something new in the notebook, a photograph, a word one may play with) is never in a hurry: it waits until nothing is going on. No bag open, no leaf in her
-   * hand, no film, nobody speaking or walking, no other paper, no colour on its way, for three seconds; and one at a time, with a long breath between two.
+   * What the narrator says about the game itself (the first light of the path has been found) is never in a hurry: it waits until nothing is going on. No bag open, no leaf in her hand, no film,
+   * nobody speaking or walking, no other paper, no colour on its way, for three seconds; and one at a time, with a long breath between two.
    */
   moment(): Promise<void> { return new Promise((r) => { this.waits.push(r); }); }
   private readonly waits: (() => void)[] = []; private still = 0; private pause = 0;
@@ -128,7 +128,7 @@ export class Ui implements UiPort {
   label(l: WordLabel): void { this.teller.label(l); }
   leafGained(leaf: LeafView, from?: Anchor): void { void this.marks.gained(leaf, from); }
   wordConfirmed(_w: BookWord): void { this.marks.confirmed(); }
-  hint(text: string, _step: 1 | 2 | 3, at?: readonly Anchor[], aim?: string): void { this.teller.hint(text, at, aim); }
+  hint(text: string, _step: 1 | 2 | 3, at?: readonly Anchor[], aim?: string): void { this.teller.hint(text, at, settings.get().todo === 'pause' ? aim : undefined); }
   goal(text: string | null, o?: GoalMore): void { this.todo.goal(text, o); }
   strip(s: Strip | null): void { this.sentence.set(s); }
   card(c: Card): Promise<string | void> { return card(this.desk, c, (p) => this.menu.show(p)); }

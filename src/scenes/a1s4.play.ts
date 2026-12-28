@@ -115,7 +115,7 @@ export class Play {
     })();
   }
   /** One step at a time (docs/GOALS.md). Also asked 2.5 times a second: two of the steps begin when a leaf is in her bag. */
-  goals(): void { const { g } = this; g.goal(is.hugs ? GOAL.on : is.water ? GOAL.gap : is.ploughed ? (g.has('男') ? GOAL.tags : GOAL.man) : is.strong ? GOAL.field : is.heavy ? (g.has('力') ? GOAL.wear : GOAL.heavy) : is.fist ? GOAL.field : GOAL.who); }
+  goals(): void { const { g } = this, line = is.hugs ? GOAL.on : is.water ? GOAL.gap : is.ploughed ? (g.has('男') ? GOAL.tags : GOAL.man) : is.strong ? GOAL.field : is.heavy ? (g.has('力') ? GOAL.wear : GOAL.heavy) : is.fist ? GOAL.field : GOAL.who; g.goal(line, line === GOAL.tags ? { count: 'set:family' } : {}); }
   private aimT = 0;
   /** One more voice in the round for everything that has come back. */
   private score(): void { audio.layers([is.strong, is.ploughed, is.family, is.water, is.dear, is.hugs].filter(Boolean).length, 6); audio.folk(is.dear ? 7 : is.family ? 7 : 4); audio.loop('frogs', is.water ? 0.35 : 0.12); audio.loop('crickets', is.family ? 0.25 : 0.1); }

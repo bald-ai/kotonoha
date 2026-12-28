@@ -173,6 +173,11 @@ set.todo.always | Always
 set.todo.pause | On the pause page
 td.how | How this works
 nud.stuck.touch | Stuck? Touch the fox.
+nud.stuck.here | Stuck? Click here.
+hint.tag | The {thing} still needs its leaf. Look at the sign, then at the thing.
+hint.ring | Something belongs into the ring: {thing}. Try a leaf, any leaf.
+hint.leaf | There is a leaf: {thing}. Click it.
+hint.stone | Stand on the {thing} and look.
 save.title | Take your climb with you
 save.about | Everything you know, in one small file. It fits into any pocket and into any newer copy of this game.
 save.file | Keep it as a file

@@ -129,11 +129,6 @@ export class Pins {
   readonly papers: Loose[] = [];
   /** `still`: it stays where it is, the others make room. The function takes it off the list again. */
   loose(el: HTMLElement, still = false): () => void { const p = new Loose(el, still); this.papers.push(p); p.look(this.stage, this.rem, this, 0); return () => { const i = this.papers.indexOf(p); if (i >= 0) this.papers.splice(i, 1); }; }
-  /** A photograph that lies there for a moment before it goes into the notebook: here at the left edge, else higher up, else further to the right, else at the other edge. */
-  beside(w: number, h: number, x: number, y: number): [number, number] {
-    const s = this.stage, m = 1.2 * this.rem, far = s.width - w - x; begin(this.boxes(s, this.rem, new Loose(this.layer)), w, h, 0.5 * this.rem, m, m, s.width - m, s.height - this.foot * this.rem - m);
-    spot(0, x, y, UP, 0); spot(1, x, y, RIGHT, 3 * this.rem); spot(2, far, y, UP, 14 * this.rem); spot(3, x, m, RIGHT, 8 * this.rem); return [found.x, found.y];
-  }
   private readonly seen = new Boxes(); private asked = false; private world = 0;
   boxes(s: Stage, rem: number, me: Pin | Loose): Boxes {
     const b = this.seen; if (!this.asked) { this.asked = true; b.n = 0; this.eyes?.(b); this.world = b.n; } b.n = this.world;

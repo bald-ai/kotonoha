@@ -404,8 +404,8 @@ export interface GamePort {
   // ── help: also key H and a click on the fox
   help(): { readonly step: 0 | 1 | 2 | 3; readonly text: string } | null;
   askHelp(): void;
-  /** She has clicked the ribbon "what to do": the picture shows her the thing it is about, and the thing answers. */
-  seek(): void;
+  /** She has clicked the ribbon "what to do" (how: its second line): the picture shows her the thing it is about, and the thing answers. */
+  seek(how?: boolean): void;
   /** Esc was pressed and no question is open. True when the game had something of its own to leave first (a leaf in the hand, a looking stone): then no rest page. */
   back(): boolean;
   /** The mark that leads out of a close view: out means out, and the leaf in her hand goes with her. (Esc goes one step at a time.) */

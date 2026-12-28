@@ -347,7 +347,7 @@ export class Game implements GamePort {
 
   help() { return this.stage?.helpNow ?? null; }
   askHelp(): void { this.stage?.askHelp(); }
-  seek(): void { this.stage?.seek(); }
+  seek(how = false): void { this.stage?.seek(how); }
   /** Close views, the last one on top. */
   private readonly outs: (() => void)[] = [];
   /** A close view begins (a looking stone, a pool). Esc (back) and the mark at the upper edge (out) lead out of it: they call `leave`. Returns what to call when it is over. */
