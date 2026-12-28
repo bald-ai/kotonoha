@@ -14,7 +14,7 @@ test('I-4 from a fresh start: no empty place without its leaf, and one leaf goes
   const b = await open('a1s4'); await b.do('wait 6'); assert.deepEqual(await places(b), [], 'nothing waits for a leaf that she cannot have yet');
   await b.do('use father'); await b.do('wait 4'); await b.do('take 女'); await b.settle();
   assert.deepEqual(await places(b), ['tag:family/mother']); assert.deepEqual((await b.st()).game.lying, ['女']);
-  const a = await ask(b, 'tag:family/mother'); await b.settle(); assert.equal(a.asked, null, 'no question: there is only one leaf'); assert.equal((await b.st()).game.sets.find((s) => s.id === 'family').on.mother, '女');
+  await ask(b, 'tag:family/mother'); await b.settle(); const a = (await b.st()).game; assert.equal(a.asked, null, 'no question stays: there is only one leaf, and it has flown there by itself'); assert.equal(a.sets.find((s) => s.id === 'family').on.mother, '女'); // (from the wide picture the flight ends three seconds after the click)
   await b.do('leave'); await b.do('use plough'); await b.do('until heavy'); await b.settle();
   const l = await places(b); if (l.includes('ring:scarf')) { const q = await ask(b, 'ring:scarf'); assert.equal(q.asked, null); assert.equal(q.looking, null); } // the strong leaf cannot be had yet: the picture shows where it comes from
   assert.deepEqual(errors(b), []); await b.close();
