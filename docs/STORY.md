@@ -502,7 +502,6 @@ goal.2-3.e | Call the moon onto the stage.
 goal.2-3.f | Let one of them eat the moon.
 goal.2-3.g | Get the moon back into the sky.
 goal.2-3.h | Find an ending where nobody is eaten.
-goal.2-3.i | Paint the last picture.
 goal.2-3.j | Follow the moon’s road over the water.
 goal.2-3.k | Pull the cord to start the play.
 goal.2-3.l | Finish the sentence on the left door.
@@ -511,13 +510,11 @@ goal.2-3.m | Write the sign for “and”: “to”.
 goal.2-4.a | It should say shoes. Move the knot.   # then the towels are the joke, not the question
 goal.2-4.b | Show the gardener where to breathe.
 goal.2-4.c | Show him which “niwa” means two birds.
-goal.2-4.d | Listen to the gardener.
 goal.2-4.e | Cross the water on the stones.
 goal.2-4.f | The gate is open. Go in.
 # II-F
 goal.2-f.a | Write “fire flower” on the big tube.   # she puts fire first, as in English, and that is the word for sparks: the joke. Then the other way round
 goal.2-f.b | Spell the word with the floating lights.
-goal.2-f.c | Look up at the sky.
 goal.2-f.d | Write your own words on the sky.
 goal.2-f.e | Make “hi” into “bi” with two drops.
 goal.2-f.f | Light the fuse.
