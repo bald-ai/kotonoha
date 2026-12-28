@@ -505,7 +505,10 @@ export class Play {
   }
   private async snip(): Promise<void> {
     if (this.fruitAt !== 'tree') return; const c = this.ctx, m = this.fruit; this.fruitAt = 'moving';
-    this.ears.fruit?.('snip'); await c.wait(this.s.awake ? 0.9 : 0.4); audio.sfx('snip');
+    this.ears.fruit?.('snip'); await c.wait(this.s.awake ? 0.7 : 0.3); audio.sfx('snip'); void this.falls();   // it rolls by itself, and nobody has to stand there and watch: but the picture goes with it
+  }
+  private async falls(): Promise<void> {
+    const c = this.ctx, m = this.fruit;
     const y0 = m.position.y, floor = land(FRUIT[0], FRUIT[2]) + 0.60; await c.tween(0.22, (k) => { m.position.y = lerp(y0, floor, k); }, ease.in); audio.sfx('rap', { pitch: -6 });
     await c.wait(0.25);
     const frozen = ice(this.s), way = curve(frozen ? ROLL : ROLL.slice(0, 4), frozen ? 90 : 40), len = [0]; for (let i = 1; i < way.length; i++) len.push(len[i - 1] + Math.hypot(way[i][0] - way[i - 1][0], way[i][2] - way[i - 1][2]));

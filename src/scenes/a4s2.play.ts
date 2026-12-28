@@ -94,7 +94,7 @@ export class Play {
   private want(): Aim {
     const s = this.s, n = this.step(), has = (w: string): boolean => s.how.includes(w);
     if (!n) return 'l'; if (n === 1) return s.C === '小' ? 'd' : has('小') ? 'c' : s.C === '大' ? 'a' : 'b';
-    if (n === 2) return 'e'; if (n === 3) return s.A === '大' ? 'g' : 'f'; if (n === 6) return 'j'; if (n === 7) return 'k';
+    if (n === 2) return 'e'; if (n === 3) return s.A === '大' && !this.coming.has('高') ? 'g' : 'f'; /* (first he has to give her the word from the needle) */ if (n === 6) return 'j'; if (n === 7) return 'k';
     return moonOnTop(s) && (s.at === 'top' || (this.seen('along') && !this.done)) ? 'i' : s.at === 'top' ? 'm' : 'h';
   }
   private aimed: Aim | '' = '';
@@ -230,7 +230,7 @@ export class Play {
   do(op: string): boolean {
     if (this.shut || (this.hopping && op !== 'cross')) return false;
     const was = this.s, now = apply(was, op); if (!now) { audio.sfx('leaf'); return false; }
-    this.s = now; this.here = reach(now); this.asking = -1; this.changes++; this.keep(); this.g.progress(); const slot = op[0] as Slot;
+    this.s = now; this.here = reach(now); this.asking = -1; this.changes++; this.keep(); this.g.progress(); const slot = op[0] as Slot; if (isWord(op) && was[slot]) this.means(String(was[slot]));
     // the word itself
     if (isWord(op)) { if (op[1] === '-') { audio.sfx('pop', { pitch: -4 }); audio.sfx('tok', { gain: 0.9 }); } else { audio.sfx('tok', { pitch: -3 }); audio.sfx('stamp', { delay: 0.05 }); } void this.move(slot, !!was[slot], !!now[slot]); }
     else if (op === 'roll') { audio.sfx('creak', { pitch: -5 }); audio.sfx('stamp', { delay: 0.62 }); void this.stones.roll(() => this.stones.show(this.s)).then(() => this.stones.show(this.s)); }
@@ -256,7 +256,9 @@ export class Play {
     await this.ctx.tween(0.8, (k) => { v.set(p.x, p.y + 0.72, p.z).lerp(a, 1 - k); m.put(v.x, v.y + Math.sin(k * Math.PI) * 0.7, v.z, size * (1 - k) + 0.12 * k, k * 6.28); }, ease.inOut);
     m.visible = false; this.got(word);
   }
-  private got(word: string): void { if (!this.coming.delete(word)) return; audio.cue('found'); void this.her.play('nod').catch(quiet); this.show(); this.g.progress(); }
+  /** She has it in her hand: what it means stands on it from now on. (Before, five words lay in the tray and three of them said nothing to somebody who had come here in a hurry.) */
+  private means(word: string): void { this.g.confirm(FULL[word] ?? word, 'tray', { quiet: true }); }
+  private got(word: string): void { if (!this.coming.delete(word)) return; this.means(word); audio.cue('found'); void this.her.play('nod').catch(quiet); this.show(); this.aim(); this.g.progress(); }
 
   // ───────────────────────────────────────── what a change does
 
@@ -657,7 +659,7 @@ export class Play {
       q.stand[0] = v.x + (q.id === 'M' ? -0.75 : q.id === 'T' ? -0.05 : q.id === 'L' ? -1.28 * S : q.id === 'W' && S < 2 ? -0.88 : own ? (q.id === 'A' || q.id === 'C1' ? -0.44 : 0.44) : q.id === 'C1' ? 0.08 + 0.0247 * S * S : q.id === 'C2' ? -0.08 - 0.0247 * S * S : q.id === 'B' && S > 5 ? 0.38 * S : 0.08); /* (B: where she will stand beside it when she has grown) */
       q.stand[1] = v.z + (q.id === 'T' ? 2.0 : q.id === 'L' ? 0.92 * S : q.id === 'W' && S < 2 ? 0.62 : /* beside those two: in front of them her hat lay on the last sign */ own ? 0.42 : S > 5 && a.w < 0.35 ? 0.55 : Math.max(0.62, 0.35 + a.w * 0.9 * S)); /* small as she is, she stands beside the river stones, at the water */ }
     // the words ride on their stones. The one that is meant now breathes in its recess, and the one under the pointer comes out a little: it is loose
-    { const call = this.awake && !this.near ? CALLS[this.aimed] : undefined; let any = false;
+    { const call = this.awake ? CALLS[this.aimed] : undefined; let any = false;
       if (!this.tiles.length) this.tiles.push(...this.words.keys());
       for (let i = 0; i < this.tiles.length; i++) {
         const name = this.tiles[i], q = this.words.get(name)!, r = (this.seats[name] ??= st.recess(name)!), grp = GROUPS[(name[0] === 'C' ? name : stoneAt(name)) as StoneId]; w.at(r.x, r.y, r.z, grp, q.pos); q.def.r = Math.max(0.1, r.r * S);

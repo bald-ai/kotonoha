@@ -11,9 +11,9 @@ use word:B                 # P2: over the thread. 人は 小さい, and nobody e
 wait 10
 use stone:A                # P3: back over the thread, to the one who is waiting there
 tile ookii                 # his minute
-wait 11                    # the word from the top of the needle is hers; he goes on apologising to the fir
+wait 10                    # the word from the top of the needle is hers; he goes on apologising to the fir
 slot 2                     # enough. 中 was in his fist
-wait 7
+wait 6
 use word:M                 # P4 and P5: three humps, and a full moon on them. The word is out: oh. It carries her
 wait 2
 tile takai                 # up

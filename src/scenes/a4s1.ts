@@ -14,6 +14,7 @@ import { defineScene, type SceneCtx } from '../core/scene';
 import { MOODS, type MoodSpec } from '../core/mood';
 import { params } from '../core/params';
 import { stage } from '../game';
+import { legs } from '../game/legs';
 import { ink } from '../ink/app';
 import { store } from '../core/store';
 import { rng } from '../kit/geo';
@@ -87,6 +88,7 @@ export default defineScene({
     const panels = [0, 1, 2, 3].map((i) => { const g = new SGeo(6); panelFrame(g); const m = ctx.prop(g.bake(), { material: mats.solid.material, depth: mats.solid.depth }), p = panelAt(i); m.position.set(p.at[0], p.at[1], p.at[2]); m.rotation.y = p.yaw; return m; });
     await ctx.breathe();
 
+    legs(ctx, { far: 4.5, run: 4.6 });
     const play = new Play(ctx, { sea, mats, land: ground, faces, blossom, panels });
     play.light = (n, sec) => { const m = HOURS[n]; if (sec) void ctx.mood.to(m, sec); else ctx.mood.set({ ...CALM, ...m }); };
     await ctx.breathe();

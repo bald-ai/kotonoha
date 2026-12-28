@@ -79,8 +79,9 @@ export const SHOTS = {
   bowl: { look: [16.6, -1.0, 3.9], yaw: 0, pitch: 25, fov: FOV, frame: [15.4, 8.66], follow: 0, tall: { look: [15.3, -1.0, 3.9], frame: [11.6, 16.2] } },
   tarn: { look: [17.3, 0.45, 2.4], yaw: 0, pitch: 16, fov: FOV, frame: [18, 10.1], follow: 0, tall: { look: [15.3, 0.45, 2.4], frame: [12.4, 17.4] } /* (upright she stands beside the stone, on the left) */ },
   // one stone, one word that can be taken out, and what it says: the whole rule of the place in one picture
-  first: { look: [-11.8, 2.45, 2], yaw: 0, pitch: 9, fov: FOV, frame: [25, 14.06], follow: 0.9, dead: [0.38, 0.5], limit: [-21.8, 2, -11.8, 2], tall: { look: [-13.6, 3.4, 2], frame: [15, 21] } },
-  tiny: { look: [-21.2, 2.35, 2], yaw: 0, pitch: 9, fov: FOV, frame: [26.4, 14.85], follow: 0.9, dead: [0.2, 0.4], limit: [-21.8, 1, 8.8, 3], tall: { frame: [22, 30.8], dead: [0.1, 0.4] } },
+  first: { look: [-12.0, 1.75, 2], yaw: 0, pitch: 9, fov: FOV, frame: [27, 15.19], near: false, follow: 0.9, dead: [0.38, 0.5], limit: [-21.8, 2, -12.0, 2], tall: { look: [-13.6, 3.4, 2], frame: [15, 21] } },
+  // (the writing at the lower edge needs room under her feet, and the stones their heads: near: false = the lens does not come closer by itself)
+  tiny: { look: [-21.2, 1.75, 2], yaw: 0, pitch: 9, fov: FOV, frame: [27.4, 15.41], near: false, follow: 0.9, dead: [0.2, 0.4], limit: [-21.8, 1, 8.8, 3], tall: { frame: [22, 30.8], dead: [0.1, 0.4] } },
   giant: { look: [-7.8, 0.75, 2.4], yaw: 0, pitch: 24, fov: FOV, frame: [13.5, 7.6], follow: 0 },
   top: { look: [5.6, PEAK + 0.15, -2.4], yaw: 0, pitch: 7, fov: FOV, frame: [16, 9], follow: 0, tall: { frame: [10.5, 15] } },
   // the moon has come along and sits on the last stone

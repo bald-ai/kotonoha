@@ -204,7 +204,7 @@ export class Evening {
     const front = (p: { at: V3; yaw?: number }, up: number, out: number): V3 => { const y = p.yaw ?? 0; return [p.at[0] + Math.sin(y) * out, p.at[1] + up, p.at[2] + Math.cos(y) * out]; };
     for (const [k, up] of [['stone', 0.19], ['slat', 0.15], ['lamp', 0.15]] as const) { const p = fitting(k); put(front(p, up, 0.10), 0.36, p.yaw ?? 0, () => this.part === 1 && !this.at(`rack:${k}0`), () => this.held?.stuff === k); }
     for (const i of [0, 1] as const) { const p = fitting('stone', i, 2); put(front(p, 0.19, 0.10), 0.36, p.yaw ?? 0, () => !this.at(`rack:stone${i}`) && (this.part === 5 ? this.ready && this.is('drops') : i === 1 && this.part === 4 && this.is('tea') && !this.is('words')), () => !!this.held && this.fits(this.held)); }
-    for (const who of ['nagi', 'beru'] as const) { const t = this.f.tins[who], x = who === 'nagi' ? 0.115 : -0.27, y = who === 'nagi' ? 0.185 : 0.305, z = TIN[who].d / 2 + 0.05, c = Math.cos(t.yaw), s = Math.sin(t.yaw), want = who === 'nagi' ? 'me' : 'me2'; put([t.at[0] + x * c + z * s, t.at[1] + y, t.at[2] - x * s + z * c], who === 'nagi' ? 0.27 : 0.21, t.yaw, () => this.part === 2 && this.is(want) && t.open === 0, () => this.held?.id === want); }
+    for (const who of ['nagi', 'beru'] as const) { const t = this.f.tins[who], x = who === 'nagi' ? 0.115 : -0.27, y = who === 'nagi' ? 0.185 : 0.305, z = TIN[who].d / 2 + 0.05, c = Math.cos(t.yaw), s = Math.sin(t.yaw), want = who === 'nagi' ? 'me' : 'me2'; put([t.at[0] + x * c + z * s, t.at[1] + y, t.at[2] - x * s + z * c], who === 'nagi' ? 0.21 : 0.17, t.yaw, () => this.part === 2 && this.is(want) && t.open === 0, () => this.held?.id === want); }
     for (const k of ['a', 'b'] as const) { const h = hollow(k); put([h.at[0], land(h.at[0], h.at[2]) + 0.05, h.at[2]], 0.62, 0, () => this.part === 3 && this.f.plank.visible && !this.at(k), () => this.bedding, 1.35); }
   }
   private outline(): void { for (let i = 0; i < this.waits.length; i++) { const { s, on, call } = this.waits[i], v2 = on(); if (s.visible !== v2) { s.set({ visible: v2 }); if (v2) { s.grow = 0.01; s.touch(); void s.growTo(1, 0.45); } } if (v2) s.beckon(call()); } }
@@ -533,12 +533,12 @@ export class Evening {
         // she runs after it, round the stand, and the picture opens when she comes out in front of it (art: of her only a speck was left, behind the empty stand)
         const stays = this.is('me') || this.is('ame'), off = stays ? her.walkTo(OUT.sign, { face: lamp.home.at }) : null;
         await P.fly(lamp, { ...lamp.home, roll: Math.PI * 4 }, 1.25, 1.35); lamp.roll = 0; lamp.dirty = true; lamp.where = 'home'; audio.sfx('ornament'); void ctx.tween(0.4, (k) => { b.yaw = lerp(-94 * D + Math.PI * 2, yaw, k); });
-        await ctx.wait(0.45); if (stays) this.mumAt(); else await this.climb(); const out = off ?? her.walkTo(OUT.fire, { face: 0.4 }); if (!off) await ctx.wait(0.7); void this.cam('ring', 0); await Promise.race([out, ctx.wait(3)]);
+        await ctx.wait(0.2); if (stays) this.mumAt(); else await this.climb(); if (!off) { void her.walkTo(OUT.fire, { face: 0.4 }); await ctx.wait(0.6); } void this.cam('ring', 0);   // she is on her way out in front, and free already
         return;
       }
       audio.sfx('clank'); void b.play('shake'); await ctx.wait(0.8);
       void ctx.tween(0.4, (k) => { b.yaw = lerp(-94 * D + Math.PI * 2, yaw, k); }); void her.play('nod'); if (this.is('me') || this.is('ame')) this.mumAt(); else await this.climb();
-      const off = her.walkTo(OUT.fire, { face: 0.4 }); await ctx.wait(0.7); void this.cam('ring', 0); await Promise.race([off, ctx.wait(3)]);
+      void her.walkTo(OUT.fire, { face: 0.4 }); await ctx.wait(0.6); void this.cam('ring', 0);
     });
     function m1(x: Fireside): void { const m = x.mum.mesh; void ctx.tween(0.18, (k) => { m.position.y = land(LAP[0], LAP[2]) - Math.sin(k * Math.PI) * 0.03; m.rotation.z = Math.sin(k * Math.PI) * 0.03; }); }
   }
