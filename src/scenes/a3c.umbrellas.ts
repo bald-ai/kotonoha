@@ -47,7 +47,7 @@ vec3 moonWay(vec4 b, float i, float t) {
 float leaves(vec4 b, float i, float T) { float g = floor(i / 8.); return T + 3. - g * ${GAP.toFixed(2)} - abs(i - g * 8. - 3.5) * .23 - b.z * .12; }`;
 const VERT = /* glsl */ `
 { float i = float(gl_InstanceID), t = uK.y < .5 ? uK.x - ibro.x * 8.5 : leaves(ibro, i, uK.x); bool up = uK.x > 0. && t > 0.; float ph = ibro.x * 40. + i;
-  float beat = .5 + .5 * sin(uTime * (5.2 + 1.6 * ibro.z) + ph * 6.), open = up ? smoothstep(0., .45, t) * (.80 + .20 * beat) : 0.; float mode = uK.z, m = up ? 0. : uK.w;
+  float beat = .5 + .5 * sin(uTime * (5.2 + 1.6 * ibro.z) + ph * 6.), open = up ? smoothstep(0., .45, t) * (.80 + .20 * beat) : 0.; float mode = uK.z, m = up || uK.y > .5 ? 0. : uK.w;
   if (mode == 4.) open = m * (.52 + .1 * sin(uTime * 3. + ph)); if (mode == 3.) open = m * .9;
   vec3 q = position, nn = normal; float r = uv.x;
   if (ax.y < .5 && r >= 0.) { col.rgb = instanceMatrix[3].xyz; float a = uv.y * TAU2 / ${RIBS}.; float R = mix(.075 + .045 * sin(r * 3.14), .50 * sin(min(r, 1.) * 1.38) / .98, open), y = mix(.92 - r * .62, .92 - .26 * r * r, open); R *= 1. + .10 * open * r * (abs(fract(uv.y) - .5) * 2. - .5); q = vec3(sin(a) * R, y, cos(a) * R); nn = normalize(vec3(sin(a) * (.35 + .4 * r), 1.1 - r * .4, cos(a) * (.35 + .4 * r))) * (normal.y < 0. ? -1. : 1.); }
@@ -61,6 +61,7 @@ const VERT = /* glsl */ `
     float tt = t, e = .12; vec3 a0 = uK.y < .5 ? hallWay(ibro, i, tt) : moonWay(ibro, i, tt), a1 = uK.y < .5 ? hallWay(ibro, i, tt + e) : moonWay(ibro, i, tt + e); at = a0; vec3 v = (a1 - a0) / e; at.y += .12 * sin(uTime * 5.2 + ph * 6.);
     { float tip = 3.14159 * (1. - smoothstep(0., .5, t)) * step(uK.y, .5); q.y -= .5; q.xy = rot2(q.xy, tip); nn.xy = rot2(nn.xy, tip); q.y -= .05; } float bank = clamp(-v.x * .055, -.5, .5) + .16 * sin(uTime * 1.7 + ph); q.xy = rot2(q.xy, bank); nn.xy = rot2(nn.xy, bank); q.yz = rot2(q.yz, .25 * sin(uTime * 1.3 + ph * 2.)); q.xz = rot2(q.xz, ph + uTime * .3); nn.xz = rot2(nn.xz, ph + uTime * .3);
     size = uK.y < .5 ? mix(big(i), 1.30 + .45 * ibro.z, smoothstep(.1, 1.2, t)) * smoothstep(6.9, 6.3, t) : 2.3 * smoothstep(0., .8, t) * (.65 + .45 * ibro.z) * (1. + .25 * smoothstep(4., 10., t)) * step(t, 18.9);
+    if (uK.y > .5) size *= 1. - uK.w * smoothstep(-26., -44., at.z); // the sky in front of the moon clears: somebody comes home (clear())
     if (uK.y > .5) weight *= mix(1.1, .55, smoothstep(45., 100., distance(at, uEye)));
   }
   wp = at + q * size * .82; n = normalize(nn); }`;
@@ -91,6 +92,8 @@ export class Umbrellas {
   private data!: Float32Array;
   /** 0 as they lie; 1 本, 2 枚, 3 杯, 4 匹 */
   mode(n: number, k: number): void { this.u.uK.value[2] = n; this.u.uK.value[3] = k; }
+  /** Over the roof: 1 = whoever is as far away as the moon has flown on. */
+  clear(k: number): void { this.u.uK.value[3] = k; }
   fly(t: number, over: boolean): void { this.u.uK.value[0] = t; this.u.uK.value[1] = over ? 1 : 0; }
   set visible(on: boolean) { this.mesh.visible = on; }
 }

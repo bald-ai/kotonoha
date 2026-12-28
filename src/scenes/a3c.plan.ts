@@ -66,6 +66,8 @@ export const shots: { main: Shot } & Record<string, Shot> = {
   /** Out of the hatch, close: from whose eyes one sees what comes now. */
   hatch: { look: [-5.7, 16.9, -8.5], yaw: 0, pitch: -3, fov: 20, frame: [12.4, 6.98], parallax: 0.4, tall: T([7.6, 11.4]) },
   moon: { look: [0, 22.6, -10], yaw: 0, pitch: -3, fov: 20, frame: [34, 19.1], parallax: 0.5, tall: T([20, 32]) },
+  /** From the same place, only closer: who has come home there. */
+  moonnear: { look: [2.47, 23.6, -10], yaw: -2.6, pitch: -4.1, fov: 14, frame: [23.7, 13.3], parallax: 0.4, tall: T([15, 24]) },
   one: { look: [0, 1.35, 0.6], yaw: 0, pitch: 6, fov: 18, frame: [6.4, 3.6], tall: T([4.4, 6.6]) },
   end: { look: [-2.5, 1.95, 0], yaw: 0, pitch: 6, fov: 18, frame: [12, 6.75], tall: T([6.8, 10.2]) },
   /** She sits in the round window, and the moon has somebody in it again. */
