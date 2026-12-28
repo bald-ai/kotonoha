@@ -455,6 +455,7 @@ goal.1-3.d | Plant trees until you can climb up.
 goal.1-3.e | Walk over the treetops to the lanterns.
 # I-4
 goal.1-4.a | Get the man out of the mud.
+goal.1-4.put | Put the leaf where it belongs.
 goal.1-4.b | Find a leaf that makes you strong.
 goal.1-4.c | Pull the plough through the field.
 goal.1-4.d | Give the three people their words.
