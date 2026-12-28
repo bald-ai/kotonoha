@@ -69,7 +69,8 @@ export class Marks {
     const a = f.animate([{ transform: at(x - r * 2, y + r * 2.5, -9, 0.9), opacity: 0 }, { transform: at(x, y, -3, 1), opacity: 1, offset: 0.09, easing: 'linear' }, { transform: at(x, y, -2.4, 1), opacity: 1, offset: 0.82, easing: 'cubic-bezier(.5,0,.8,.4)' }, { transform: at(x1, y1, 8, 0.12), opacity: 0.4 }], { duration: 3200, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'both' });
     await new Promise<void>((done) => { let over = false; const end = (): void => { if (!over) { over = true; free(); f.remove(); done(); } }; a.onfinish = end; setTimeout(end, 3500); const look = (): void => { if (over) return; if (rude() && Number(a.currentTime ?? 0) < 2620) { a.currentTime = 2620; return; } void d.wait(0.2).then(look); }; look(); }); /* (something begins: it goes into the notebook at once) */ d.sfx('stamp', { gain: 0.35 }); this.bump(this.book);
   }
-  /** The wind has agreed: the word is stamped into the book. */
-  confirmed(): void { this.desk.sfx('stamp', { gain: 0.7 }); this.bump(this.book); this.book.classList.add('new'); }
+  /** A word has come back. Its card stands beside the thing for four seconds; when that goes, the notebook has it: a small page, and the mark stirs. (No stamp at once: that thud fell into the two notes of the yes.) */
+  confirmed(): void { this.book.classList.add('new'); const d = this.desk, t = d.stage.script.time; if (t - this.kept < 0.8 && t >= this.kept) return; this.kept = t; d.after(4.3, () => { d.sfx('keep', { pan: 0.2, to: 0.8 }); this.bump(this.book); }); }
+  private kept = -9;
   read(): void { this.book.classList.remove('new'); }
 }

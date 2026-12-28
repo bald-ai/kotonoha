@@ -101,7 +101,7 @@ export class Teller {
     if (l.kana) e.append(ja(l.kana, 'label-kana'));
     e.append(el('span', 'label-mean', curly(l.meaning)), svg('0 0 40 40', '<circle cx="9" cy="20" r="2.6" class="hole"/><path d="M9 20C2 10-4 4-16-2" class="thread"/>', 'label-string'));
     const p = d.pins.add(e, l.at, { about: 0.35, leave: 2, rank: 2 });
-    d.show(e);
+    d.show(e); d.sfx('card');
     d.after((l.seconds ?? 4) + 0.6, () => { e.classList.remove('on'); leave(e, 'out', 800); d.pins.free(p); });
   }
 
