@@ -220,7 +220,7 @@ export class Book {
   private showWord(p: BookPlace): void { const old = this.stage.querySelector('.nb-page.r:not(.turning)'); if (!old) return; const now = this.page('r', this.word(p)); now.classList.add('fresh'); old.replaceWith(now); this.root?.classList.add('detail'); }
   private word(p: BookPlace): HTMLElement {
     const id = this.picked.get(p.place), book = this.game.book(), w = book.find((x) => x.place === p.place)?.words.find((x) => x.id === id) ?? book.flatMap((x) => x.words).find((x) => x.id === id) ?? p.words[0], box = el('div', 'nb-in nb-detail'); if (!w) return box;
-    const n = [...w.glyph].length, says = w.state === 'known' && w.kanji ? pageSays(w.kanji, (t) => knows(this.game, t)) : null, big = this.em * (n === 1 ? (says ? 8.2 : 11) : n === 2 ? 7.4 : n === 3 ? 5.6 : 19 / n), k = Math.min(2.5, Math.max(1, devicePixelRatio || 1)), sheet = el('div', 'nb-square'), c = el('canvas', 'nb-canvas');
+    const n = [...w.glyph].length, says = w.state === 'known' && w.kanji ? pageSays(w.kanji, (t) => knows(this.game, t)) : null, big = this.em * (n === 1 ? (says ? 7.5 : 11) : n === 2 ? 7.4 : n === 3 ? 5.6 : 19 / n), k = Math.min(2.5, Math.max(1, devicePixelRatio || 1)), sheet = el('div', 'nb-square'), c = el('canvas', 'nb-canvas');
     for (let i = 0; i < n && n < 4; i++) sheet.append(el('i', 'nb-cross')); sheet.style.setProperty('--n', String(Math.min(n, 3))); sheet.classList.toggle('row', n > 3); if (says) box.classList.add('says');
     c.width = Math.round(big * n * 1.12 * k); c.height = Math.round(big * 1.12 * k); c.style.width = `${big * n * 1.12}px`; c.style.height = `${big * 1.12}px`; c.lang = 'ja'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', w.glyph);
     const back = button('nb-back btn small', str('book.back'), () => this.root?.classList.remove('detail'), words(str('book.back'))); back.dataset.k = 'back';
@@ -244,7 +244,7 @@ export class Book {
     if (says) box.append(says);
     if (w.story) box.append(el('p', 'nb-story', words(w.story))); if (w.note) box.append(el('p', 'nb-note', words(w.note)));
     const places = w.scenes.map((s) => CLIMB.find((q) => q.place === s)).filter((q) => q && !q.secret).map((q) => placeTitle(q!));
-    if (places.length) box.append(el('p', 'nb-met', words(`${str('book.met')} ${places.join(', ')}`)));
+    if (places.length) box.append(el('p', 'nb-met', words(`${str('book.met')} ${says && places.length > 3 ? `${places.slice(0, 3).join(', ')} …` : places.join(', ')}`)));
     if (w.state === 'known') { const all = n === 1 ? this.sums(w.glyph) : []; if (all.length) box.append(el('div', 'nb-sums', ...all)); }
     // Her own words, in pencil. They stay, whatever the wind says later.
     const pencil = svg('0 0 40 40', '<path d="M6 34l5-13L29 4l7 7-18 17zM11 21l7 7M26 7l7 7" /><path d="M6 34l3-8 5 5z" class="tip"/>', 'nb-pencil');
