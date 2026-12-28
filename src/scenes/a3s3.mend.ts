@@ -32,7 +32,7 @@ export class Mend {
   /** The giant fir: 0 = on its sleds, 1 = over his shoulder. */ private firUp = 0; private readonly firAt = new Vector3(); private readonly dir = new Vector3(); private readonly qb = new Quaternion();
   constructor(readonly p: Parts, readonly play: Play, readonly yd: Yard) {
     this.firAt.copy(yd.fir.position); this.lump.copy(p.m.at.badge);
-    const { ctx } = p; const lamp = (r: number, color: string, word: number): Lamp => new Lamp(ctx.light([0, -50, 0], { r, color, word })); this.poleLight = lamp(2.7, '#ffb455', C.litPole); this.heartLight = lamp(2.6, '#ff5a48', C.litHeart); this.eyeLight = lamp(2.2, '#ffd98c', C.litEye); this.chikaLight = lamp(1.9, '#ffb455', C.litChika);
+    const { ctx } = p; const lamp = (r: number, color: string, word: number): Lamp => new Lamp(ctx.light([0, -50, 0], { r, color, word })); this.poleLight = lamp(2.7, '#ffb455', C.litPole); this.heartLight = lamp(2.6, '#ff5a48', C.litHeart); this.eyeLight = lamp(2.2, '#ffd98c', C.litEye); this.chikaLight = lamp(2.5, '#ffb455', C.litChika);
     this.noseLight = lamp(1.1, '#ffb455', C.litPole); this.tailLight = lamp(0.9, '#ffb455', C.litPole); this.teaLight = lamp(1.0, '#ffb455', C.litTea).at(P.sled[0] + 0.1, 0.75, P.sled[2] + 0.1);
   }
   build(): void {
