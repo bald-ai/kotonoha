@@ -4,6 +4,12 @@
 
 
 
+
+## 27 Dec 23:28: NEW GOAL OF THE USER: six hours (to 28 Dec 05:28), "polishing or expanding depending on quality", one judge must approve before the lead stops
+Plan /home/claude/mail/stage4b.md, briefing for new helpers /home/claude/mail/BRIEFING.md (the helpers of stage 3 are lost). Judge = the same as before; GATE-LOG 14. Two yeses: "file may go" any time, "you may stop" only near 05:28.
+01:25 on main: five lines that slept behind comments (tools/dead.mjs guards it now), a3c + a4d + a2e (outside the gift until strangers say yes: emil, ida, …), SOMEBODY ANSWERS HER LETTER, one rule for all paper (src/ui/room.ts), I-3 III-3 II-1 III-2 II-4 lifted, sounds calmer. Coming: the gate in I-5 (a1d, stranger klara), tanuki write any name (a3d), learning (goals). 02:00 judge looks at main; 03:45 main closes; 04:00 candidate rc8.
+Machine: swap was missing (memory pressure 98 %). After a reboot: `swapon /swapfile`; governor.sh.
+
 ## 25 Dec: WRAPPED UP on the user's word (08:18: "Change of plans, start wrapping. Max 30m")
 FINAL = rc7, sha 73ae16b1..., commit d8229c11, the file he has as Kotonoha-giver.html and as his private page. Nothing newer was built. All helpers were stopped by him: do not start them again unless he asks. The 10:05 check-in is switched off.
 Not in the gift, unfinished: One Cat, Flat (branch a3c), Already Here (a4d), Two Drops (a2e, dead end after closing at step 37), "somebody answers her letter" (lights), the half page for I-5 (/home/claude/mail/idea-second-ID.md). Uncommitted work of every tree was committed on its own branch as "Saved at the wrap-up", untested. If he ever goes on: /home/claude/mail/stage4.md is the plan, his own words about the game come first.
