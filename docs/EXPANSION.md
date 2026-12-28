@@ -793,6 +793,8 @@ Walks beside her. It likes the staircase in the air best and stays on one stone 
 - *Stove and chimney stand against the house; the chimney goes past the girl's room, so the drum gets hot. One picture (`house`) holds pot, room, window, socket and roof sign.*
 - *Every answer can be read somewhere: 雲 雪 雫 on a scroll beside the stove, 雷 on father's drum, 電 with でんき under it on the post, てんき on the roof. The last puzzle is to compare two words.*
 - *The cat stays with the girl; its tail gets longer until it reaches the socket. Father's trousers are made of the same stuff as her skirt.*
+- *A bench under the house with three things and their names on boards (`a2e.two.ts`): two drops on the first sign, and ふた is ぶた, はね is ばね, さる is ざる; once more, and they roll off. The last riddle (てんき, でんき) as a joke, before it is needed. Nothing needs it.*
+- *Every other sign under 雨 rains on her as itself. The two ごろごろ stand in one picture (`room`), with 雷 on the drum and with her.*
 - *The valley stands on a low table and has a drawer with ten jars, one sign each (only those she has), instead of a pot. After the light `line` is the home picture: house below, star on the top.*
 
 **When she arrives.** The storm after the fireworks. On a rock above the river, half way to the snow, a crooked house with one huge chimney, all paper and ink. Rain as long strokes across everything. Under the eaves a row of white cloth dolls swings in the wind, upside down. Behind the house, up the black mountain, goes a line of poles with lamps, and not one of them burns.
