@@ -35,6 +35,9 @@ export const YARD: Track = { open: MAIN.open, y: MAIN.y, z: MAIN.z }, UP: Track 
 export const FAR_AT = TOP.x + 6.2;
 const ROLLS = ['toilet', 'record', 'door', 'ice', 'soup', 'pudding', 'start'] as const;
 
+/** The air of the white yard: mist lies behind the cars on the siding, so that they stand clear of the hills. The searchlight cuts it open, and then the air is that of the night (NIGHT in a3d.ts). */
+const MIST = { paper: '#d5dde8', fogNear: 3, fogFar: 40, mist: 1, mistTop: 2.6 } as const, CLEAR = { paper: '#fbf7ed', fogNear: 8, fogFar: 110, mist: 0.8, mistTop: 2.0 } as const;
+
 export class Play {
   readonly cars = {} as Record<RollId, Car>; engine!: Engine; beru!: Beru; yard!: Yard; sky!: Sky; L!: Lights; wire!: Wire; steam!: Steam; shower!: Shower; ride!: Ride; ring!: Ring; private wrongs!: Wrong; /** Only for somebody who comes back. */ private words: Toy | null = null; private voice!: Voice; private loco!: Voice; private inside!: Voice; private readonly spoke = new Vector3();
   train: CarId[] = ['light']; plug: Loose | '' = ''; hand: Loose | '' = '';
@@ -240,10 +243,10 @@ export class Play {
   private async nightfall(): Promise<void> {
     const { ctx } = this, l = this.cars.light, lens: V3 = [l.pos.x - 1, l.pos.y + 1.8, l.pos.z]; this.mark('night'); void ctx.cam.play('main', 1.5); await this.pullUp(1.2); audio.sfx('relay'); await ctx.wait(0.4); audio.sfx('light', { pitch: -5 }); audio.cue('colour'); this.g.confirm('ライト', 'train.light'); l.wake = 1; for (const x of l.lamps) { x.lit = 1; x.touch(); }
     void ctx.name('ライト', lens, { seconds: 1.0, reach: 7 }); void ctx.tween(0.7, (k) => this.ride.beam(k)); void ctx.wait(1.5).then(() => { for (const [i, k] of [G.points, G.house, G.station, G.vale, G.river, G.tree, G.eyes, G.pole, G.top].entries()) void ctx.wait(i * 0.22).then(() => this.L.fade(k, 1, 0.6)); });
-    await ctx.reveal.flood(C.ground, [l.pos.x - 1.5, 2.5, -8], { seconds: 3.4, reach: 62 }); this.dress(); await this.sweepAll();
+    void ctx.mood.to(CLEAR, 3.0); await ctx.reveal.flood(C.ground, [l.pos.x - 1.5, 2.5, -8], { seconds: 3.4, reach: 62 }); this.dress(); await this.sweepAll();
   }
   /** How the place looks at this moment of the story. */
-  private dress(): void { if (!this.up) this.sky.at(-20, 1, 0.42); const r = this.ctx.reveal, on = this.is('night') ? 1 : 0; if (on) { r.set(C.ground, 1); r.set(C.shed, 1); r.set(C.beru, 1); r.set(C.engine, 1); } if (this.plug === 'ス') r.set(C.signal, 1); for (const k of Object.values(G)) this.L.set(k, k === G.ring || k === G.star || k === G.aside ? (this.is('ring') ? on : 0) : k === G.near && this.is('ring') ? 0 : on); if (on) this.ride.beam(1); }
+  private dress(): void { if (!this.is('night')) this.ctx.mood.set(MIST); if (!this.up) this.sky.at(-20, 1, 0.42); const r = this.ctx.reveal, on = this.is('night') ? 1 : 0; if (on) { r.set(C.ground, 1); r.set(C.shed, 1); r.set(C.beru, 1); r.set(C.engine, 1); } if (this.plug === 'ス') r.set(C.signal, 1); for (const k of Object.values(G)) this.L.set(k, k === G.ring || k === G.star || k === G.aside ? (this.is('ring') ? on : 0) : k === G.near && this.is('ring') ? 0 : on); if (on) this.ride.beam(1); }
   private async sweepAll(): Promise<void> { for (const id of STAGES[this.stage - 1]) { const c = this.cars[id as RollId]; if (c.hood === 0) continue; audio.sfx('snowfall', { gain: 0.5, pan: this.pan(c.pos.x) }); fx.puff([c.pos.x, c.pos.y + 1, c.pos.z + 1], { size: 1.6, quiet: true }); void c.sweep(); await this.ctx.wait(0.35); } await this.ctx.wait(0.5); }
 
   /** Everybody thinks that it belongs in front. */
