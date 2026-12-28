@@ -209,7 +209,7 @@ class Home {
   /** Somebody has answered. It unfolds, she reads, it folds itself up again. */
   private async read(): Promise<void> {
     const { ctx, p } = this, m = p.mail; if (!m || this.busy) return; this.busy++; const first = !post.read, new_ = post.waits, was = this.now; this.now = 'mail'; this.write_(null); audio.scene(null, { fade: 2 }); audio.alone(); /* no branch lets go of its snow while she reads */
-    const reply = replyTo(post.d.said, names(), post.more), { at, w } = m.lying; await m.unfold(); const a = this.px([at[0] - w / 2, at[1], at[2]]), b = this.px([at[0] + w / 2, at[1], at[2]]), sheet = new ReplySheet(ctx, post.d.sheet, reply), done = sheet.open({ from: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, w: b.x - a.x }, read: () => post.open() }); ctx.after(0.12, () => m.lifted());
+    const reply = replyTo(post.d.said, names(), { more: post.more, before: post.before }), { at, w } = m.lying; await m.unfold(); const a = this.px([at[0] - w / 2, at[1], at[2]]), b = this.px([at[0] + w / 2, at[1], at[2]]), sheet = new ReplySheet(ctx, post.d.sheet, reply), done = sheet.open({ from: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, w: b.x - a.x }, read: () => post.open(reply.from) }); ctx.after(0.12, () => m.lifted());
     await done; await m.fold(); if (new_ && !post.waits) { const lies = m.rest(reply.from === 'two'); await ctx.wait(0.8); await Promise.all([lies, first ? this.over.narrate(str('post.back'), 3) : null]); }
     audio.scene('home', { fade: 5 }); this.now = was; this.busy--; if (new_ && !post.waits) ctx.after(6, () => this.evening());
   }

@@ -24,8 +24,9 @@ export interface PostSave {
   /** What she wrote: strokes as BrushPad keeps them (x, y, weight), rounded, and thinned out when there are too many of them. (Copies before 27 December kept nothing then: the sheet is empty.) */ sheet: number[][];
   /** What she has read already: 're:2026-12-25', the answer to the sheet of that day; 'mo:…', what was added to it. */ seen: string[];
   /** The day on which she read the answer. */ on: string;
+  /** Who has answered so far, one for each letter that she has read an answer to. */ by: string[];
 }
-const blank = (): PostSave => ({ sent: '', said: [], sheet: [], seen: [], on: '' });
+const blank = (): PostSave => ({ sent: '', said: [], sheet: [], seen: [], on: '', by: [] });
 /** Numbers kept of one sheet at most: about 60 KB in the save. A long letter is about 6,000. */
 const MOST = 9000;
 export const dayOf = (d = new Date()): string => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -44,6 +45,8 @@ export const post = {
   get back(): boolean { const d = post.d; return d.sent !== '' && (today() > d.sent || post.read); },
   get read(): boolean { const d = post.d; return d.sent !== '' && d.seen.includes(`re:${d.sent}`); },
   get waits(): boolean { return post.back && (!post.read || (post.more && !post.d.seen.includes(`mo:${post.d.sent}`))); },
-  get more(): boolean { const d = post.d; return post.read && !!d.on && days(d.on, today()) >= 2 && replyTo(d.said).from === 'moka'; },
-  open(): void { const d = post.d, k = `re:${d.sent}`; if (!d.sent) return; if (!d.seen.includes(k)) { d.seen.push(k); d.on = today(); store.save(); } else if (post.waits) { d.seen.push(`mo:${d.sent}`); store.save(); } },
+  get more(): boolean { const d = post.d; return post.read && !!d.on && days(d.on, today()) >= 2 && replyTo(d.said, {}, { before: post.before }).from === 'moka'; },
+  /** Who has answered her earlier letters. The answer to this one stays the same however often she reads it. */
+  get before(): readonly string[] { const d = post.d; return post.read ? d.by.slice(0, -1) : d.by; },
+  open(from = ''): void { const d = post.d, k = `re:${d.sent}`; if (!d.sent) return; if (!d.seen.includes(k)) { d.seen.push(k); d.on = today(); d.by.push(from); store.save(); } else if (post.waits) { d.seen.push(`mo:${d.sent}`); store.save(); } },
 };

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './_load.mjs';
 const { post, day, replyTo, gloss, REPLIES, hasGlyph, WORDS } = await load('test/_post-entry.ts');
-const letter = [[0.1, 0.1, 0.5, 0.2, 0.2, 0.5]], fresh = () => { Object.assign(post.d, { sent: '', said: [], sheet: [], seen: [], on: '' }); };
+const letter = [[0.1, 0.1, 0.5, 0.2, 0.2, 0.5]], fresh = () => { Object.assign(post.d, { sent: '', said: [], sheet: [], seen: [], on: '', by: [] }); };
 
 test('nothing on the evening on which she wrote, the answer from the next day on, once', () => {
   fresh(); day('2026-12-27'); assert.equal(post.back, false); post.sent(['月'], letter); assert.equal(post.d.sent, '2026-12-27'); assert.equal(post.back, false);
@@ -25,6 +25,13 @@ test('every word of hers has somebody, every word of theirs explains itself and 
 });
 test('Moka wakes up two days after she has read him, once; nobody else does', () => {
   fresh(); day('2026-12-27'); post.sent(['コーヒー'], letter); day('2026-12-28'); assert.equal(post.waits, true); post.open(); assert.equal(post.waits, false); day('2026-12-29'); assert.equal(post.waits, false);
-  day('2026-12-30'); assert.equal(post.waits, true); assert.equal(post.more, true); post.open(); assert.equal(post.waits, false); assert.equal(post.more, true); assert.equal(replyTo(['コーヒー'], {}, true).lines.length, 4);
+  day('2026-12-30'); assert.equal(post.waits, true); assert.equal(post.more, true); post.open(); assert.equal(post.waits, false); assert.equal(post.more, true); assert.equal(replyTo(['コーヒー'], {}, { more: true }).lines.length, 4);
   fresh(); day('2026-12-27'); post.sent(['月'], letter); day('2026-12-28'); post.open(); day('2027-01-20'); assert.equal(post.waits, false);
+});
+test('whoever has answered once lets somebody else go first; to him it is two, in turn; and an answer she reads again is the same', () => {
+  const who = (said, ...before) => replyTo(said, {}, { before }).from, text = (said, ...before) => replyTo(said, {}, { before }).lines.map((l) => l.english).join(' ');
+  assert.equal(who(['月', '雨']), 'nagi'); assert.equal(who(['月', '雨'], 'nagi'), 'frogs'); assert.equal(who(['月'], 'nagi'), 'nagi'); assert.equal(who(['大好き'], 'two', 'nagi'), 'two');
+  assert.notEqual(text(['大好き']), text(['大好き'], 'two')); assert.equal(text(['大好き']), text(['大好き'], 'two', 'two'));
+  fresh(); day('2026-12-27'); post.sent(['大好き'], letter); day('2026-12-28'); const a = text(post.d.said, ...post.before); post.open('two'); assert.equal(text(post.d.said, ...post.before), a);
+  post.sent(['大好き'], letter); day('2026-12-29'); const b = text(post.d.said, ...post.before); assert.notEqual(b, a); post.open('two'); assert.equal(text(post.d.said, ...post.before), b);
 });
