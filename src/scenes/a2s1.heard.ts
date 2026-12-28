@@ -10,8 +10,8 @@
  * What it does by itself
  *   tap a string, tap a board (or the other way round, or drag): the lights fly over and hang under the signs, blue = her guess
  *   the same sign on every other board shows the same light, smaller. Two different sounds under one sign knock together: tok, tok
- *   when every string of a set hangs the wind reads it: all right = blue turns to amber, board after board; not right = they only sway;
- *   from the third miss on the first wrong string goes home (WordSet in src/game/sets.ts; the words are its tags, the boards its leaves)
+ *   'each': the place answers every word the moment it hangs: right, and it stays, amber; not here, and it flies home (WordSet in src/game/sets.ts; the words are its tags, the boards its leaves)
+ *   a board that waits shows an empty light, dashed, under each of its signs; one that has nothing to say yet is blank (sleep, wake), and one that has its word burns low (rest)
  *   a sign she knows carries its amber light for ever, on every board in the place
  * Keys: the nearest speaker with E / Enter, then left and right choose a board, Enter hangs, Esc puts the string back.
  *
@@ -40,7 +40,7 @@ import { CH_ALWAYS, Geo, type V3 } from '../kit/geo';
 import { beats, toBeatRomaji, WORDS } from '../lang';
 import type { Lagoon } from './a2s1.water';
 
-const MAX = 72, TILES = 8, ROWS = 4;
+const MAX = 72, TILES = 8, ROWS = 4, /** Instead of a sound: an empty light, a dashed outline. */ EMPTY = -2;
 
 // ---------------------------------------------------------------- what the lights look like
 
@@ -57,6 +57,9 @@ const F_HEAD = 'in vec4 vLit; in vec3 vObj; uniform sampler2D uSyl;';
 const F_BODY = /* glsl */ `
 { float iz = 24. / dep; vec3 V = normalize(uEye - W);
   if (vObj.x > 8.) { oA = vec4(vec3(.62, .52, .40), .85); oB = vec4(iz, 0., 900., 0.); return; }
+  if (vLit.x < -1.5) { // an empty light: only its outline, in dashes, and one sees through it
+    float rim = max(dot(N, V), 0.), a = fract(atan(vObj.y, vObj.x) * 2.2282 + .25); if (rim > .52 || a > .60) discard;
+    oA = vec4(mix(vec3(.70, .47, .13), vec3(1., .84, .46), vLit.y), .85 - .75 * vLit.y); oB = vec4(iz, 0., 901., 0.); return; }
   float lit = vLit.y, hue = vLit.z, face = max(dot(N, V), 0.), am = max(hue, 0.), bl = max(-hue, 0.), up = vObj.y;
   if (luma(C) < .4) { oA = vec4(mix(C, C + vec3(.30, .15, .04) * am, lit), .74); oB = vec4(iz, vAux.x, 900., 14.); return; }
   float core = smoothstep(.15, 1., face) * (.80 + .20 * (1. - abs(up) * 1.6)), rib = smoothstep(.34, .46, abs(fract(up * 9.) - .5)) * smoothstep(.95, .45, abs(up) * 1.9);
@@ -131,8 +134,12 @@ export interface WordDef {
 export interface HeardSetDef {
   id: string; words: readonly string[]; boards: readonly string[]; is: Readonly<Record<string, string>>;
   when?: () => boolean;
-  /** 'wind' (default) or 'now' = the only light and the only hook. */
-  judge?: 'wind' | 'now';
+  /** 'wind' (default): all together, when the last one hangs. 'now' = the only light and the only hook. 'each' = every word is answered the moment it hangs. */
+  judge?: 'wind' | 'now' | 'each';
+  /** 'each': this one belongs here, and it is the n-th that does. `right` comes when the last one has finished. */
+  yes?: (word: string, board: string, n: number) => void | Promise<void>;
+  /** 'each': not here. The place plays its joke while the lights fly home. */
+  no?: (word: string, board: string) => void;
   /** Its answer is a whole journey: whoever watches from outside need not wait for the end of it. */
   long?: boolean;
   hung?: (word: string, board: string) => void; taken?: (word: string) => void;
@@ -146,6 +153,8 @@ export interface HeardSetDef {
 interface Slot { sign: string; a: Light; b: Light; hx: number; hy: number; hz: number }
 export class Board {
   readonly slots: Slot[] = []; first = 0; word: Word | null = null;
+  /** Its word is found: the lights burn low, and it steps back behind those that still wait. */ low = false;
+  /** 0 while its signs are still being written: no light under them yet. */ ready = true;
   readonly pos = new Vector3(); readonly mid = new Vector3(); shown = 1; readonly quat = new Quaternion();
   constructor(readonly def: BoardDef) { this.pos.set(...def.at); }
   get size(): number { return this.def.size; }
@@ -161,7 +170,12 @@ export class HeardSet {
   constructor(readonly h: Heard, readonly def: HeardSetDef) {
     const all = store.section('heard', none), key = `${h.ctx.id}/${def.id}`; all[key] ??= newSet();
     this.rules = new WordSet(def.words.map((w) => ({ id: w, is: [def.is[w]] })), (b) => b, all[key], () => store.touch());
+    if (def.judge === 'each') for (const w of def.words) if (!this.done && this.rules.save.on[w] !== undefined && !this.right(w)) delete this.rules.save.on[w]; // (a climb from the days when nobody said anything until the last one hung)
   }
+  /** This word hangs where it belongs. */
+  right(word: string): boolean { return this.rules.isRight(word); }
+  /** How many do. */
+  get count(): number { let n = 0; for (const w of this.def.words) if (this.right(w)) n++; return n; }
   get done(): boolean { return this.rules.done; }
   get open(): boolean { return !this.done && !this.busy && (this.def.when?.() ?? true); }
   boardOf(word: string): string | null { return this.rules.leafOn(word); }
@@ -260,6 +274,23 @@ export class Heard {
     }
     b.mid.set(at[0], at[1] - s * 0.35, at[2]);
   }
+  /** A board that nobody has asked for yet is blank, and nothing on it can be clicked. */
+  sleep(id: string): void { const b = this.boards.get(id)!; b.low = false; b.ready = false; this.show(b, 0); for (let i = 0; i < b.slots.length; i++) this.signs.setProgress(b.first + i, 0); this.refresh(); }
+  /** Its turn: the brush writes its signs, one after the other, and under each of them hangs an empty light. `sec` = 0: it has been awake for a while. */
+  async wake(id: string, sec = 0.7): Promise<void> {
+    const b = this.boards.get(id)!, n = b.slots.length, set = (k: number): void => { for (let i = 0; i < n; i++) this.signs.setProgress(b.first + i, Math.max(0, Math.min(1, k * n - i))); };
+    if (b.shown > 0.5 && b.ready) { if (sec) this.nod(b); return; } b.low = false; b.ready = sec <= 0; this.show(b, 1); if (sec <= 0) { set(1); this.refresh(); return; }
+    set(0); for (let i = 0; i < n; i++) audio.sfx('brushdown', { delay: (i * sec) / n, gain: 0.5, pan: this.pan(b.pos.x, b.pos.y, b.pos.z) });
+    await this.ctx.tween(sec, set, ease.linear); if (b.shown < 0.5) return; b.ready = true; this.refresh();
+  }
+  /** Its word is found: it steps back. */
+  rest(id: string, on = true): void { const b = this.boards.get(id)!; if (b.low === on) return; b.low = on; for (let i = 0; i < b.slots.length; i++) this.signs.setOpacity(b.first + i, on ? 0.5 : 1); this.refresh(); }
+  /** Look here: its lights swing. */
+  nod(board: Board | string): void { const b = typeof board === 'string' ? this.boards.get(board)! : board; for (const o of b.slots) { o.a.vy += 0.8; o.b.vy += 0.8; } }
+  /** She reads it out loud: sign after sign. */
+  read(id: string, gap = 0.3): void { const b = this.boards.get(id)!; b.slots.forEach((_, i) => { this.ctx.after(i * gap, () => { this.blink(b, i, true); }); }); }
+  /** Does this board wait for a word right now? */
+  private waits(b: Board): boolean { if (!b.ready || b.low || b.word || b.shown <= 0.5) return false; for (const s of this.sets) if (s.def.judge === 'each' && !s.done && s.def.boards.includes(b.def.id)) return true; return false; }
   /** How much of a board's writing is there, 0..1. */
   show(b: Board, k: number): void { const on = b.shown > 0.5; b.shown = k; if (on !== k > 0.5) this.refresh(); for (let i = 0; i < b.slots.length; i++) this.signs.setOpacity(b.first + i, k); }
   word(d: WordDef): Word {
@@ -311,7 +342,7 @@ export class Heard {
     const s = this.openSet(b); this.g.progress();
     if (!s) return b.def.tap?.();
     if (this.held && s.def.words.includes(this.held.def.id)) { this.hang(this.held, b); return; }
-    if (b.word) { const w = b.word; this.unhang(w); this.take(w); return; }
+    if (b.word) { const w = b.word; if (s.def.judge === 'each') { this.speak(w); this.says(b); return; } this.unhang(w); this.take(w); return; }
     const left = s.def.words.filter((x) => !this.words.get(x)!.board && this.here(this.words.get(x)!));
     if (left.length === 1) { const w = this.words.get(left[0])!; this.speak(w); this.hang(w, b); return; }
     // the board first: every string that could come here stirs
@@ -324,6 +355,7 @@ export class Heard {
     if (this.held === w) { this.held = null; this.listen(false); }
     this.wants = null;
     if (w.board === b) return;
+    if (s.def.judge === 'each' && b.word) { audio.sfx('no', { pan: this.pan(b.pos.x, b.pos.y, b.pos.z) }); for (const l of [...b.word.lights, ...w.lights]) l.vx += 1.2; s.def.no?.(w.def.id, b.def.id); this.refresh(); return; } // that one has its word
     if (b.word && b.word !== w) { const o = b.word; o.board = null; s.rules.take(o.def.id); s.def.taken?.(o.def.id); b.word = null; }
     if (w.board) w.board.word = null;
     s.rules.put(w.def.id, b.def.id); w.board = b; b.word = w; const round = s.touched();
@@ -332,7 +364,18 @@ export class Heard {
     this.g.progress(); game.lex.see(w.def.text, `${this.g.place}:~string`, { heard: true });
     s.def.hung?.(w.def.id, b.def.id);
     this.refresh(); const near = w.lights[0]; if (near) this.ctx.app.lens.look([near.tx, near.ty + 0.7, near.tz], 1.9, 1.3); // does it fit? The camera goes and looks
-    this.ctx.after(0.55 + w.lights.length * 0.13, () => { this.flying--; if (s.now === round && s.rules.full) void this.judge(s, round); });
+    this.ctx.after((s.def.judge === 'each' ? 0.40 : 0.55) + w.lights.length * 0.13, () => { this.flying--; if (s.def.judge === 'each') { if (w.board === b && s.now === round) void this.answer(s, w, b); } else if (s.now === round && s.rules.full) void this.judge(s, round); });
+  }
+  /** 'each': the world says at once whether this is where it belongs. */
+  private async answer(s: HeardSet, w: Word, b: Board): Promise<void> {
+    const id = w.def.id, pan = this.pan(b.pos.x, b.pos.y, b.pos.z), save = s.rules.save;
+    if (!s.right(id)) { // the lights knock together, the place has its joke, and they are back where they came from
+      save.tries++; save.misses++; audio.sfx('no', { pan }); w.lights.forEach((l, i) => { l.vx += i % 2 ? -2.6 : 2.6; l.litTo = 0.3; }); s.def.no?.(id, b.def.id); await this.ctx.wait(0.42);
+      if (w.board === b) { s.rules.take(id); s.touched(); w.board = null; b.word = null; for (const l of w.lights) l.litTo = 0.75; } this.refresh(); store.touch(); return;
+    }
+    const n = s.count, all = n === s.def.words.length; s.busy = true; this.release(); this.wants = null; if (all) { s.rules.judge(); s.rules.told(); } confirm(this.g, [...new Set(w.signs)], `boards-${s.def.id}`); store.save(); // first of all: whoever leaves now has learned them
+    audio.yes(n, s.def.words.length, { pan }); w.lights.forEach((l) => { l.hueTo = 1; l.litTo = 1; l.vy += 0.9; }); this.water?.ring(b.pos.x, b.pos.z + 0.3, 0.7); this.refresh(); this.g.progress();
+    await s.def.yes?.(id, b.def.id, n); if (all) await s.def.right?.(); s.busy = false; store.save(); this.refresh();
   }
   private async judge(s: HeardSet, round: number): Promise<void> {
     const c = this.ctx;
@@ -374,11 +417,14 @@ export class Heard {
 
   // ---------------------------------------------------------------- keyboard
 
+  /** Every board it could hang under now, from left to right. */
+  private choice(w: Word): Board[] { return this.setOf(w)!.def.boards.map((b) => this.boards.get(b)!).filter((b) => b.shown > 0.5).sort((a, b) => a.pos.x - b.pos.x); }
+
   private listen(on: boolean): void {
     this.keysOff?.(); this.keysOff = null; if (!on) return;
     const f = (e: KeyboardEvent) => {
       const w = this.held; if (!w || this.ctx.app.input.locked) return;
-      const list = this.setOf(w)!.def.boards.map((b) => this.boards.get(b)!).sort((a, b) => a.pos.x - b.pos.x), n = list.length;
+      const list = this.choice(w), n = list.length; if (!n) return;
       const d = e.code === 'ArrowRight' || e.code === 'KeyD' ? 1 : e.code === 'ArrowLeft' || e.code === 'KeyA' ? -1 : 0;
       if (d) this.focus = this.focus < 0 ? (d > 0 ? 0 : n - 1) : (this.focus + d + n) % n;
       else if ((e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyE') && this.focus >= 0) this.hang(w, list[this.focus]);
@@ -393,7 +439,7 @@ export class Heard {
   private twin(w: Word, b: Board): boolean { if (!w.def.twin || b.def.text !== w.def.text || this.setOf(w)!.def.boards.includes(b.def.id)) return false; this.g.progress(); this.speak(w); w.def.twin(); return true; }
   private aim(w: Word): Board | null {
     const s = this.setOf(w)!;
-    if (this.focus >= 0) { const list = s.def.boards.map((b) => this.boards.get(b)!).sort((a, b) => a.pos.x - b.pos.x); return list[this.focus] ?? null; }
+    if (this.focus >= 0) return this.choice(w)[this.focus] ?? null;
     const h = this.boardOf(this.ctx.app.hover?.id); return h && s.def.boards.includes(h.def.id) ? h : null;
   }
 
@@ -401,22 +447,26 @@ export class Heard {
 
   /** Works out every light from the rules: what is known, what hangs, what follows from it on the other boards. */
   refresh(now = false): void {
-    const guess = (sign: string, not: Board): string[] => { const out: string[] = []; for (const w of this.words.values()) if (w.board && w.board !== not) w.signs.forEach((_, i) => { if (w.board!.slots[i]?.sign === sign && !out.includes(w.sounds[i])) out.push(w.sounds[i]); }); return out; };
-    for (const b of this.boards.values()) b.slots.forEach((o, i) => {
+    const guess = (sign: string, not: Board): string[] => { const out: string[] = []; for (const w of this.words.values()) if (w.board && w.board !== not && w.set?.def.judge !== 'each') w.signs.forEach((_, i) => { if (w.board!.slots[i]?.sign === sign && !out.includes(w.sounds[i])) out.push(w.sounds[i]); }); return out; };
+    for (const b of this.boards.values()) { const waits = this.waits(b); b.slots.forEach((o, i) => {
       const known = this.known(o.sign) ? this.sound(o.sign) : null, mine = b.word ? b.word.sounds[i] : null, list: { s: string; hue: number; k: number }[] = [];
       if (known !== null && known !== mine && !b.def.quiet?.()) list.push({ s: known, hue: 1, k: b.word ? 1 : 0.86 });
       if (known === null) for (const s of guess(o.sign, b)) if (s !== mine && list.length < 2) list.push({ s, hue: -1, k: 0.68 });
       const clash = list.length + (mine !== null ? 1 : 0) > 1;
       for (const [n, l] of [o.a, o.b].entries()) {
-        const x = list[n], on = !!x && b.shown > 0.5; l.sizeTo = on ? b.lightSize * x.k : 0; if (!on) continue;
+        if (waits && n === 1) { // the empty place
+          if (l.tile !== EMPTY || l.size < 0.05) { l.tile = EMPTY; l.hue = 0; l.lit = 0; } l.sizeTo = b.lightSize * 1.02; l.hueTo = 0; l.litTo = this.held ? 1 : 0.42; l.knock = 0; this.under(l, o, b.lightSize, 0); if (l.size < 0.05) { l.x = l.tx; l.y = l.ty; l.z = l.tz; } l.cord = -0; continue;
+        }
+        const x = list[n], on = !!x && b.shown > 0.5 && b.ready; if (on) { if (waits) x.k = 0.60; else if (b.low) x.k *= 0.72; } l.sizeTo = on ? b.lightSize * x.k : 0; if (!on) continue;
         if (l.tile !== this.tile(x.s) || l.size < 0.05) { l.tile = this.tile(x.s); l.hue = l.hueTo = x.hue; l.lit = 0; } else l.hueTo = x.hue;
-        l.litTo = x.hue > 0 ? (this.held || this.bright > 0 || b.word ? 0.95 : 0.40) : 0.75; const side = clash ? (mine !== null ? -0.27 : n ? 0.27 : -0.27) : 0; l.knock = clash ? 1 : 0; this.under(l, o, b.lightSize * x.k, side * b.lightSize); if (l.size < 0.05) { l.x = l.tx; l.y = l.ty; l.z = l.tz; }
+        l.litTo = x.hue > 0 ? (b.low ? 0.18 : this.held || this.bright > 0 || b.word || waits ? 0.95 : 0.40) : 0.75; const side = clash ? (mine !== null ? -0.27 : n ? 0.27 : -0.27) : 0; l.knock = clash ? 1 : 0; this.under(l, o, b.lightSize * x.k, side * b.lightSize, waits ? b.lightSize : 0); if (l.size < 0.05) { l.x = l.tx; l.y = l.ty; l.z = l.tz; }
       }
-      if (b.word) { const l = b.word.lights[i]; if (l) { l.sizeTo = b.shown > 0.5 && !b.def.quiet?.() ? b.lightSize : 0; l.hueTo = known === mine ? 1 : -1; l.knock = clash ? 1 : 0; this.under(l, o, b.lightSize, (clash ? 0.27 : 0) * b.lightSize); l.link = 0; } }
-    });
+      if (b.word) { const l = b.word.lights[i]; if (l) { const k = b.lightSize * (b.low ? 0.72 : 1); l.sizeTo = b.shown > 0.5 && !b.def.quiet?.() ? k : 0; l.hueTo = known === mine ? 1 : -1; if (b.low) l.litTo = 0.18; l.knock = clash ? 1 : 0; this.under(l, o, k, (clash ? 0.27 : 0) * b.lightSize); l.link = 0; } }
+    }); }
     if (now) for (const l of this.lights) l.jump();
   }
-  private under(l: Light, o: Slot, size: number, dx: number): void { l.cord = size * 0.10; l.hook = o; l.hs = size; l.hx = dx; l.to(o.hx + dx, o.hy - size * 0.54 - l.cord, o.hz + 0.02); }
+  /** `inside`: it hangs in the middle of an empty light of that size. */
+  private under(l: Light, o: Slot, size: number, dx: number, inside = 0): void { l.cord = inside ? inside * 0.64 - size * 0.54 : size * 0.10; l.hook = o; l.hs = size; l.hx = dx; l.to(o.hx + dx, o.hy - size * 0.54 - l.cord, o.hz + 0.02); }
   known(sign: string): boolean { return game.lex.knows(sign); }
   private pan(x: number, y: number, z: number): number { const p = { x: 0, y: 0 }; this.ctx.cam.project(x, y, z, p); return Math.max(-1, Math.min(1, (p.x / this.ctx.app.width) * 2 - 1)); }
 
@@ -437,7 +487,7 @@ export class Heard {
     this.t += dt; const { t } = this, inp = this.ctx.app.input, cam = this.ctx.cam;
     if (this.bright > 0) { this.bright -= dt; if (this.bright <= 0) this.refresh(); }
     // she came back while the wind was still on its way: it reads now
-    for (let k = 0; k < this.sets.length; k++) { const s = this.sets[k]; if (this.flying || !s.open || !s.rules.unread) { s.idle = 0; continue; } s.idle += dt; if (s.idle > 1.4) { s.idle = 0; void this.judge(s, s.now); } }
+    for (let k = 0; k < this.sets.length; k++) { const s = this.sets[k]; if (this.flying || !s.open || !s.rules.unread || s.def.judge === 'each') { s.idle = 0; continue; } s.idle += dt; if (s.idle > 1.4) { s.idle = 0; void this.judge(s, s.now); } }
     for (let k = 0; k < this.all.length; k++) {
       const w = this.all[k];
       const s = this.setOf(w), on = !w.board && this.here(w) && !!s && !s.done && (s.busy || s.open), p = w.def.at(), n = w.lights.length, size = w.def.size ?? 0.68, gap = size * 1.08; w.there = on;

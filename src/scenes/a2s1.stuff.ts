@@ -1,4 +1,4 @@
-/** II-1: the things of the ferry that can be used: the crank with its two marks, the anchor, the tiny board at the boulder, and the bars of mist that slide in when the ferry gets lost. */
+/** II-1: the things of the ferry that can be used: the crank with its two marks, the anchor, the tiny board at the boulder, and the air between near and far. */
 import { BufferAttribute, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, Vector3 } from 'three';
 import { INK, PIGMENT } from '../core/look-palette';
 import { FX_HIDE } from '../core/look';
@@ -66,14 +66,4 @@ export class Veil {
   snap(): void { this.c = this.k; }
 }
 
-/** Bars of mist as in old picture scrolls: they cover what nobody needs to see. */
-export class Bars {
-  k = 0; private c = 0; private readonly l: Mesh; private readonly r: Mesh;
-  constructor(ctx: SceneCtx, word: number) {
-    const make = (seed: number, list: readonly (readonly [number, number, number, number, number])[]) => { const g = ctx.geo(seed); g.group(() => { for (const [x, y, z, w, h] of list) { const n = 9, p: V3[] = []; for (const s of [1, -1]) for (let i = 0; i <= n; i++) { const a = (s > 0 ? -Math.PI / 2 : Math.PI / 2) + (i / n) * Math.PI; p.push([x + s * (w / 2 - h / 2) + Math.cos(a) * h / 2, y + Math.sin(a) * h / 2, z]); } g.poly(p, { double: true }); } }, { kind: 'cloud', color: '#c3d2e4', line: 'thin', word, id: 0 }); const m = ctx.prop(g, { shadow: false }); m.visible = false; return m; };
-    this.r = make(86, [[13.5, 0.55, -6.3, 13, 1.35], [11.8, 1.55, -6.6, 9.5, 1.15], [15.2, 2.45, -6.9, 9, 1.0], [12.5, 3.2, -7.2, 5.5, 0.8]]);
-    this.l = make(87, [[-6.4, 0.5, -7.2, 10.5, 1.25], [-4.6, 1.45, -7.5, 7.6, 1.1], [-7.4, 2.3, -7.8, 7.2, 0.95], [-5.2, 3.0, -8.0, 4.2, 0.75]]);
-  }
-  update(dt: number, t: number): void { this.c += (this.k - this.c) * (1 - Math.exp(-dt * 2.4)); const c = this.c, on = c > 0.01; this.l.visible = this.r.visible = on; if (!on) return; this.r.position.x = (1 - c) * 22 + Math.sin(t * 0.3) * 0.3; this.l.position.x = -(1 - c) * 24 + Math.sin(t * 0.27 + 2) * 0.3; }
-}
 void curve; void DECK;

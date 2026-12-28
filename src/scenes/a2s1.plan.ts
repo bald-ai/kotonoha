@@ -16,10 +16,19 @@ export const DECK = 0.7;
 
 export const SHOTS = {
   main: { look: [0, 1.6, -1.5], yaw: 0, pitch: 13, fov: 26, frame: [34.4, 19.35], parallax: 0.5, tall: { look: [0, 3.2, -1.5], frame: [33, 40] } },
+  /** The first picture: a tree, a stone she can read, one board, and she. */
+  tree: { look: [-13.7, 2.4, 5.6], yaw: 5, pitch: 7, fov: 27, frame: [11.4, 6.42], parallax: 0.6 },
   pier: { look: [-7.2, 2.6, 5.4], yaw: -4, pitch: 9.5, fov: 25, frame: [19.8, 11.15], parallax: 0.7 },
   crank: { look: [-1.9, 1.75, 8.0], yaw: -3, pitch: 9, fov: 25, frame: [12.6, 7.1], parallax: 0.6 },
-  // closer pictures of the tour stand between the things in front, so that no board hides what is meant
-  nest: { look: [-13.1, 2.83, 5.35], yaw: 25, pitch: 5, fov: 30, frame: [3.9, 2.2], parallax: 0.4 },
+  /** The end of the pier and the boat, while everybody jumps in. */
+  board: { look: [-1.4, 1.9, 8.4], yaw: 0, pitch: 11, fov: 26, frame: [17, 9.56], parallax: 0.6 },
+  /** Boat, raft, slate rock, garden: the boards of the first two questions. */
+  ask: { look: [7.0, 2.2, 3.0], yaw: -9, pitch: 12, fov: 27, frame: [23, 12.94], parallax: 0.5 },
+  /** From the slate rock: the garden, and the board on the island. */
+  ask3: { look: [11, 2.2, -3], yaw: 8, pitch: 12, fov: 30, frame: [21, 11.8], parallax: 0.5 },
+  /** Over the island to the moon rock. From up here it looks like something. */
+  ask4: { look: [2, 2.4, -10], yaw: 14, pitch: 22, fov: 30, frame: [29, 16.3], parallax: 0.4 },
+  // closer pictures of the landings stand between the things in front, so that no board hides what is meant
   raft: { look: [4.6, 1.8, 7.2], yaw: 4, pitch: 12, fov: 27, frame: [15, 8.44], parallax: 0.6 },
   crab: { look: [12.6, 1.6, 1.0], yaw: 22, pitch: 13, fov: 38, frame: [14.4, 8.1], parallax: 0.5 },
   garden: { look: [12.6, 2.1, -10.6], yaw: 16, pitch: 11, fov: 38, frame: [15.5, 8.7], parallax: 0.5 },
@@ -73,9 +82,6 @@ export const AT = {
   heron: [3.52, 2.45, 5.05] as V3,
 } as const;
 
-/** Where the passengers wait on the pier. */
-export const QUEUE = { kachi: [-9.35, DECK, 8.85], frogs: [-7.45, DECK, 8.85], gama: [-6.02, DECK, 8.9], /** on the little roof over かわ, like the rest of her family */ crab: [-4.05, 3.86, 4.92], her: [-12.0, DECK, 9.15] } as const satisfies Record<string, V3>;
-
 /** The pier and the bank under the willow: where feet may go. */
 export const WALK = {
   pier: [[-15, 7.95], [-3.4, 7.95], [-3.4, 9.75], [-15, 9.75]] as V2[],
@@ -91,10 +97,19 @@ export const LOGS = {
   aside: [[-10.6, 0.4, 0.5], [-9.2, 1.2, 0.15], [-3.2, -4.9, 0.5], [-8.9, -5.6, 0.2]],
 } as const;
 
+export type RiderId = 'frogs' | 'gama' | 'crab' | 'kachi';
+/** Who asks when, and once round the lagoon it is, too. `wakes` = boards that remember their signs then: the one he means and others to choose from. */
+export const ROUND: readonly { id: RiderId; board: 'raft' | 'crab' | 'garden' | 'moon'; wakes: readonly (LandingId)[]; shot: 'ask' | 'ask3' | 'ask4' }[] = [
+  { id: 'kachi', board: 'raft', wakes: ['raft', 'garden'], shot: 'ask' },               // か she knows: one of the two boards has it
+  { id: 'crab', board: 'crab', wakes: ['crab', 'kame'], shot: 'ask' },                  // two boards begin with か. Round one of them sit seven crabs
+  { id: 'gama', board: 'garden', wakes: [], shot: 'ask3' },                             // に and わ she knows: this one she can read
+  { id: 'frogs', board: 'moon', wakes: ['moon'], shot: 'ask4' },
+];
+/** How the ferry lies at the landings of ROUND: x, z, yaw. */
+export const STOP: readonly (readonly [number, number, number])[] = [[2.3, 9.25, Math.PI / 2], [11.0, 2.3, -2.76], [12.0, -9.45, -2.37], [-1.0, -11.6, -1.64]];
+
 /** Ways of the ferry, [x, z]. */
 export const WAY = {
   raft: [[2.3, 9.25]], crab: [[5.0, 10.0], [9.2, 10.0], [11.9, 8.2], [12.0, 4.8], [11.0, 2.3]], garden: [[10.9, -1.5], [12.6, -5.2], [13.5, -7.9], [12.0, -9.45]],
   moon: [[8.2, -10.7], [3.6, -11.3], [-1.0, -11.6]], wani: [[-3.8, -10.8], [-5.7, -9.2], [-6.2, -7.4]], kame: [[-6.2, -3.2], [-5.9, -0.2], [-4.4, 2.0], [-1.8, 3.7], [0.9, 3.2], [2.3, 2.3]],
-  /** Once round the island, first and second half; between them nobody sees anything. */
-  out: [[4.4, 9.8], [9.2, 9.9], [11.9, 8.0], [11.6, 3.0], [12.2, -4.4], [11.2, -8.4]], back: [[-4.7, -5.2], [-4.3, -0.8], [-2.9, 2.4], [0.6, 4.7], [2.3, 6.7], [2.05, 8.8], [1.95, 9.2]],
 } as const satisfies Record<string, readonly V2[]>;
