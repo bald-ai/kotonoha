@@ -145,7 +145,7 @@ export class Play {
     for (let i = 0; i < 3; i++) ctx.interact({ id: `roof:${i}`, at: [AT.sign[i], AT.signY, AT.signZ + 0.1], r: 0.66, remote: true, touch: 'wood', sign: 'てんき', when: () => this.hands && this.is('calm'), use: () => (this.is('on') ? this.ring(i) : this.wet(i)) });
     ctx.interact({ id: 'dome', at: [AT.dome[0], AT.dome[1] + 0.4, AT.dome[2]], r: 0.5, stand: [AT.domeHer[0], UP, AT.domeHer[2]], touch: 'glass', when: () => this.hands && this.is('up'), not: high, use: () => this.dome() });
     // the ways
-    ctx.interact({ id: 'exit', at: AT.exit, r: 0.9, stand: AT.exitHer, label: 'The path goes on', when: () => this.hands && this.is('calm'), use: () => this.leave() });
+    const lit = () => this.is('on'); ctx.interact({ id: 'exit', at: AT.exit, r: 0.9, stand: AT.exitHer, get label() { return lit() ? 'The path goes on' : ''; }, when: () => this.hands && this.is('calm'), use: () => this.leave() });
     // the picture of the house ends where the line of the dolls begins: whoever goes there takes the wide one along
     ctx.zone([[-11.6, 1.5], [WEST, 1.5], [WEST, 5.6], [-11.6, 5.6]], { enter: () => { if (this.hands && this.home === 'house') void ctx.cam.play('main', 1.6); }, leave: () => { if (this.hands && this.home === 'house' && !this.valley.near) void ctx.cam.play('house', 1.6); } });
     ctx.zone([[9.7, 1.4], [10.8, 1.4], [10.8, 5.2], [9.7, 5.2]], { enter: () => { if (this.hands && this.is('on') && !this.valley.near && !ctx.app.using) void this.leave(); } });
