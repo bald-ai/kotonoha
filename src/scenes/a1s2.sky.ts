@@ -20,8 +20,8 @@ import type { V3 } from '../kit/geo';
 
 export type SkyKind = 'none' | 'day' | 'night' | 'both' | 'fire' | 'sea' | 'stars';
 const N: Record<SkyKind, number> = { none: 0, day: 1, night: 2, both: 3, fire: 4, sea: 5, stars: 6 };
-/** Where sun and moon stand when they have risen, and where they wait. */
-export const SUN = { x: 0.455, y: 0.79, low: 0.40 } as const, MOON = { x: 1.325, y: 0.79, low: 0.40 } as const;
+/** Where sun and moon stand when they have risen, and where they wait: left and right of the roof, close enough to be seen together, and below the ribbon in the upper left corner (its second line, too). */
+export const SUN = { x: 0.535, y: 0.75, low: 0.40 } as const, MOON = { x: 1.243, y: 0.75, low: 0.40 } as const;
 
 const VERT = GLOBALS + /* glsl */ `
 in vec3 position; out vec3 vW; out vec3 vQ; out float vDep;

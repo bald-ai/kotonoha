@@ -195,7 +195,7 @@ export class Shrine {
     // [1] a leaf in the ring of stones, in the middle of the picture
     g.leaf({ sign: '日', at: [AT.leaf[0], 1.6, AT.leaf[2]], size: 1.45, lean: 0.3, thing: 'ring of stones on the sand' });
     // [2] the cat keeps the second one warm until there is a better place to lie
-    g.leaf({ sign: '月', at: [AT.cat[0], 1.85, AT.cat[2] + 0.45], size: 1.35, lean: 0.55, thing: 'warm place under the little roof', when: () => this.did.sun && this.spot !== 'seat', taken: () => this.goal_() });
+    g.leaf({ sign: '月', at: [AT.cat[0] + 0.05, 1.72, AT.cat[2] + 1.5], size: 1.35, lean: 0.35, thing: 'warm place under the little roof', when: () => this.did.sun && this.spot !== 'seat', taken: () => this.goal_() });
     // [3] what the shadows write can be pulled off the ground
     this.peel('水', 'night', SHADOW.water as V3); this.peel('火', 'day', SHADOW.fire as V3);
   }
