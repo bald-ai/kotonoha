@@ -26,6 +26,7 @@ import { SHEETS } from '../print/sheets';
 import type { BlockId } from '../print/blocks';
 import { Giver } from '../giver';
 import { LetterPage } from '../letter';
+import { Ghost } from '../show';
 import { NO_GIFT, saveDraft } from '../gift';
 import { KANA } from '../../lang';
 import { blindfoldInk } from '../../ink/blindfold';
@@ -104,6 +105,15 @@ const pages: Record<string, () => void | Promise<void>> = {
   spell2: () => { const signs = KANA.filter((k) => k.script === 'hira' && k.mark === 'plain').map((k): SignView => ({ glyph: k.char, script: 'hira', state: 'known', sound: k.romaji })); void hand.spell({ signs, marks: ['rain', 'bubble'], max: 8, bare: true, leaves: game.leaves().slice(0, 7), rings: (l) => (l ? 2 : 8), changed: (t, l, f) => console.log('changed', t, l, JSON.stringify(f)) }).then((r) => console.log('spelled', JSON.stringify(r))); },
   read: () => { tell.readCard({ at: P(0.3, 0.5), base: '手紙', kana: 'てがみ', romaji: 'tegami', meaning: 'letter', giver: 'from the small stone, Nagi and Beru' }); tell.caption(['From someone who loves you', 'From someone you love']); },
   plate: () => { const mk = (turn: number) => ({ id: 'last', parts: [{ text: '手紙', kind: 'cut' as const }, { text: 'が', kind: 'cut' as const }, { text: 'ある', back: 'いる', kind: 'plate' as const, turn }], tray: [], slot: () => {}, tile: () => {} }); strip.set(mk(0)); setTimeout(() => strip.set(mk(0.3)), 500); },
+  /** A new rule, shown by the ghost: how=put|two|press|walk|write, bag=1 with the leaves at the lower edge. */
+  show: () => {
+    marks.show(true); const how = q.get('how') ?? 'put', g = new Ghost(desk, game, () => false, () => [420, 260, 470, 250, 540, 248, 620, 256, 700, 270, 780, 262]); if (q.has('bag')) hand.openBag();
+    if (how === 'two') g.set({ how: 'put', leaf: ['日', '月'], from: P(0.34, 0.66), to: [P(0.5, 0.3), P(0.6, 0.3)], size: 1.9 });
+    else if (how === 'put') g.set({ how: 'put', leaf: [q.get('leaf') ?? '山'], from: P(0.34, 0.66), to: [P(+(q.get('x') ?? 0.62), +(q.get('y') ?? 0.3))], size: 2 });
+    else if (how === 'walk') g.set({ how: 'walk', from: P(0.32, 0.72), to: [P(0.6, 0.6)] });
+    else if (how === 'write') g.set({ how: 'write', to: [] });
+    else g.set({ how: 'press', to: [P(0.4, 0.4), P(0.62, 0.5)] });
+  },
   choose: () => { void hand.choose({ at: P(0.5, 0.5), text: 'She holds out a cup.', options: [{ id: 'a', text: 'Take it' }, { id: 'b', text: 'Not yet' }] }); },
   print: () => { const s = SHEETS.find((x) => x.id === q.get('sheet')) ?? SHEETS[0], on = q.get('on') ?? ''; if (on === 'all') for (const f of s.fields) for (const b of f.want) press(s.id, f.id, b); else for (const p of on.split(',').filter(Boolean)) { const [k, v] = p.split('='); for (const b of v) press(s.id, k, b as BlockId); } if (q.has('sealed')) seal(s); for (let i = 0; i < Number(q.get('pull') ?? 0); i++) again(s.id); new PrintTable(desk).show(s); },
   /** Signs in a grid with numbers, drawn as the game draws them (with #blind=7: as a tester has seen them). For docs/playtests/LEARN.md. */

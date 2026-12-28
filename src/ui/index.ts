@@ -8,7 +8,7 @@ import { postcardLine } from '../core/postcard';
 import { store } from '../core/store';
 import { str } from '../game/strings';
 import { fresh, ready } from './print/prints';
-import type { Anchor, BookWord, Card, ChooseAsk, FanAnswer, FanAsk, GamePort, HoverCard, LeafView, Nudge, ReadCard, Said, SayLine, SpellAnswer, SpellAsk, Strip, UiPort, WordLabel } from '../game/ports';
+import type { Anchor, BookWord, Card, ChooseAsk, FanAnswer, FanAsk, GamePort, HoverCard, LeafView, Nudge, ReadCard, Said, SayLine, Shown, SpellAnswer, SpellAsk, Strip, UiPort, WordLabel } from '../game/ports';
 import { Book } from './book';
 import { card } from './cards';
 import { Cover, type CoverChoice } from './cover';
@@ -23,6 +23,7 @@ import { beforeHer, OldPage } from './old';
 import { makePaper } from './paper';
 import { Speech } from './say';
 import { settings } from './settings';
+import { Ghost } from './show';
 import { installSnaps } from './snaps';
 import { installTracks } from './tracks';
 import { StripView } from './strip';
@@ -30,6 +31,7 @@ import { Teller } from './tell';
 
 import { onScreen, standsNear } from '../game/onscreen';
 import { game } from '../game/game';
+import { ink } from '../ink/app';
 export { settings } from './settings';
 export type { CoverChoice } from './cover';
 
@@ -43,6 +45,7 @@ export class Ui implements UiPort {
   private readonly hand: Hand;
   private readonly marks: Marks;
   private readonly sentence: StripView;
+  private readonly ghost: Ghost;
   readonly menu: Menu;
   readonly book: Book;
   private readonly front: Cover;
@@ -59,6 +62,7 @@ export class Ui implements UiPort {
     if (app.params.scene || app.params.manual || game.climb() !== 'new' || beforeHer(game).length) this.ready = all(); else { this.ready = loadPrint(); app.behind(() => loadFonts()); app.behind(paper); }
     this.desk = new Desk(app, game); { const p = this.desk.pins, q = { x: 0, y: 0 }; p.eyes = (to) => onScreen(app, to); p.stands = (t, at) => p.where(at, q) && standsNear(app, t, q.x, q.y, app.height * 0.2); } app.ui.append(el('div', 'tiny', el('span', '', words(str('sys.small')))));
     this.speech = new Speech(this.desk); this.teller = new Teller(this.desk); this.hand = new Hand(this.desk, game); this.sentence = new StripView(this.desk);
+    this.ghost = new Ghost(this.desk, game, () => !this.shown || this.busy || this.sentence.open || this.hand.open, () => ink.pad.asks());
     this.book = new Book(this.desk, game); installSnaps(app); installTracks(app);
     this.menu = new Menu(this.desk, game, { book: () => this.openBook(), cover: () => { void this.toCover(); }, old: () => { void this.climbed(); }, postcard: () => postcardLine(app), quality: (q) => applyQuality(app, q) });
     this.marks = new Marks(this.desk, game, { book: () => this.openBook(), bag: () => this.hand.toggleBag(), menu: () => { this.hand.dismiss(); this.menu.show(); }, out: () => { this.hand.dismiss(); game.out(); } });
@@ -77,7 +81,7 @@ export class Ui implements UiPort {
     app.late.push((dt) => this.quietly(dt));
     // A page holds the world the moment before it appears, and then no frame comes any more: so look again when a page comes or goes.
     new MutationObserver(() => this.watch()).observe(this.desk.full, { childList: true });
-    app.report('ui', () => ({ open: this.busy ? 'page' : this.hand.open ? 'question' : this.sentence.open ? 'strip' : null, marks: this.shown }));
+    app.report('ui', () => ({ open: this.busy ? 'page' : this.hand.open ? 'question' : this.sentence.open ? 'strip' : null, marks: this.shown, ghost: this.ghost.now }));
   }
   /**
    * What the game itself has to say (something new in the notebook, a photograph, a word one may play with) is never in a hurry: it waits until nothing is going on. No bag open, no leaf in her
@@ -116,6 +120,7 @@ export class Ui implements UiPort {
   narrate(text: string, o?: { hold?: number; high?: boolean }): Promise<void> { return this.teller.narrate(text, o); }
   hush(): void { this.teller.hush(); }
   nudge(n: Nudge | null): void { this.teller.nudge(n); }
+  show(s: Shown | null): void { this.ghost.set(s); }
   hover(c: HoverCard | null): void { this.teller.hover(this.quiet ? null : c); }
   label(l: WordLabel): void { this.teller.label(l); }
   leafGained(leaf: LeafView, from?: Anchor): void { void this.marks.gained(leaf, from); }

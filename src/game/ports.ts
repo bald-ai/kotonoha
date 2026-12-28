@@ -181,6 +181,19 @@ export interface Nudge {
   readonly draw?: 'walk' | 'keys' | 'click' | 'drag' | 'hold' | 'book' | 'hint';
   readonly at?: Anchor;
 }
+/** A new rule, shown by a pale ghost (src/ui/show.ts). Places call g.show(); this is what the interface gets. */
+export interface Shown {
+  /** put = a leaf goes to its place (two leaves: side by side) · press = a finger presses one place after the other · walk = steps run there · write = a hand holds and draws the stroke that is asked for */
+  readonly how: 'put' | 'press' | 'walk' | 'write';
+  /** The signs on the ghost leaves. */
+  readonly leaf?: readonly string[];
+  /** Where they come from when they do not lie on the page: her hand. For 'walk': her feet. */
+  readonly from?: Anchor;
+  /** A point of the world, or something on the page: `k` = its data-k ('spell:あ', 'bag'). */
+  readonly to: readonly (Anchor | { readonly k: string })[];
+  /** How large the place is, in metres. */
+  readonly size?: number;
+}
 export interface Card {
   readonly kind: 'act' | 'scene' | 'end';
   readonly act?: number;
@@ -223,6 +236,8 @@ export interface UiPort {
   /** The narrator's line goes now: what it says is no longer true. */
   hush(): void;
   nudge(n: Nudge | null): void;
+  /** A ghost shows what her hand should do, three times at most; null = she has done it. */
+  show?(s: Shown | null): void;
   /** Resolves in the next quiet moment: for what the game itself has to say. One message after the other. */
   moment?(): Promise<void>;
   /** Now such a message would be in the way (bag open, a leaf in her hand, a film, somebody speaking). */

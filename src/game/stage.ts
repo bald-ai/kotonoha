@@ -37,8 +37,9 @@ import { TagSet, type SetDef } from './hang';
 import { Ladder, type Step } from './ladder';
 import { Look, type LookDef } from './look';
 import { obey, room, type Asked, type Stuff } from './obey';
-import type { Anchor, SayLine } from './ports';
+import type { Anchor, SayLine, Shown } from './ports';
 import { Ring, type RingDef } from './ring';
+import { doneRule, learnRule, type RuleId } from './rules';
 import { safely } from './safely';
 import { Sheets, type Sheet } from './sheets';
 import { Signs, type SignDef, type WrittenSign } from './signs';
@@ -131,6 +132,21 @@ export interface LeafDef {
   taken?: () => void | Promise<void>;
   /** 'the reeds', for the fox. */
   thing?: string;
+}
+/** How a rule is shown (Stage.show). A place is a name in this scene ('mountain/peak', 'ring:sky', 'leaf:山', 'look:B'), a point, or something that moves. */
+export interface ShowOptions {
+  /** The sign on the ghost leaf, or both signs when two go side by side. */
+  leaf?: string | readonly string[];
+  to?: string | Where | readonly (string | Where)[];
+  /** Instead of `to`: things on the page, by their data-k ('spell:あ', 'bag'). Give `until` with it. */
+  keys?: readonly string[];
+  /** Default: the leaf as it lies on the page, else her hand. */
+  from?: string | Where;
+  /** She has done it. Default: a leaf is there, she has the leaf, she stands on the stone, she has walked. */
+  until?: () => boolean;
+  /** Seconds before it comes. Default 1.5. */
+  after?: number;
+  how?: Shown['how'];
 }
 export interface StageOptions {
   /** Titles: 'auto' (default) when she arrives, 'later' when you call g.card(). */
@@ -454,10 +470,11 @@ export class Stage {
     game.ui.dismiss(); game.hold(null); this.looking?.dwell('');
     store.add('brushed');
     const alone = game.prefs.brush === 'skip'; // "Leave it to the fox": the brush writes by itself
+    let written = false; if (!alone) this.show('write', { until: () => written, after: 1 });
     ink.pad.free = game.prefs.brush === 'free';
     try {
-      await ink.write(char, { ...rest, color: rest.color ?? game.tint(char), hooks: { ...rest.hooks, ready: () => { if (alone) ink.pad.hold(true); rest.hooks?.ready?.(); }, settle: (i, last) => { rest.hooks?.settle?.(i, last); stroke?.(i, last); } } });
-    } finally { if (alone) ink.pad.hold(false); }
+      await ink.write(char, { ...rest, color: rest.color ?? game.tint(char), hooks: { ...rest.hooks, ready: () => { if (alone) ink.pad.hold(true); rest.hooks?.ready?.(); }, settle: (i, last) => { rest.hooks?.settle?.(i, last); written = true; stroke?.(i, last); } } });
+    } finally { written = true; if (alone) ink.pad.hold(false); }
     this.progress();
   }
 
@@ -521,6 +538,44 @@ export class Stage {
   next(spawn?: string): Promise<void> { return game.next(spawn); }
   /** Only in a detour: out by the way she came, back to the signpost. It stays open until the last picture (docs/EXPANSION.md §1.3). */
   turnBack(): Promise<void> { return game.turnBack(); }
+
+  // ───────────────────────────────────────── a new rule
+
+  private rule: RuleId | null = null;
+  /** The place with this name, for the ghost: where a leaf goes, or where one clicks. */
+  private named(to: string | Where): { at: Anchor; t?: Target; item?: Interactable; size?: number } | null {
+    if (typeof to !== 'string') return { at: 'pos' in to ? { pos: to.pos, lift: to.lift ?? 0 } : to };
+    for (const pre of ['', 'tag:', 'ring:', 'slip:', 'give:']) { const t = this.things.get(pre + to); if (t) return { at: { pos: t.pos }, t, size: t.size }; }
+    const item = this.ctx.items.get(to); return item ? { at: { pos: item.pos }, item } : null;
+  }
+  /**
+   * A new rule of the game (docs/acts/rules.md), when it is needed for the first time: the strip says its sentence, and a pale ghost does it: once, again after six seconds, three times at most,
+   * and it is gone the moment she has done it. Then never again in this climb, and it stands on the page HOW TO PLAY. A rule she has met costs nothing: call it as often as you like.
+   *
+   *   g.show('put', { leaf: '山', to: 'mountain/peak' })                       a leaf goes to its place
+   *   g.show('two', { leaf: ['日', '月'], to: ['ring:both/0', 'ring:both/1'] })   two of them, side by side
+   *   g.show('look', { to: 'look:B' })                                         a finger presses there
+   *   g.show('walk', { to: [3, 0, 2] })                                        steps run there
+   */
+  show(rule: RuleId, o: ShowOptions = {}): void {
+    if (doneRule(rule) || this.rule === rule) return; const c = this.ctx, w0 = c.player.walked, leaf = typeof o.leaf === 'string' ? [o.leaf] : o.leaf;
+    const list = (o.to === undefined ? [] : Array.isArray(o.to) && typeof o.to[0] !== 'number' ? o.to : [o.to]) as readonly (string | Where)[], how = o.how ?? (rule === 'walk' ? 'walk' : rule === 'write' ? 'write' : leaf ? 'put' : 'press');
+    const done = o.until ?? ((): boolean => (how === 'walk' ? c.player.walked - w0 > 0.8 : list.length > 0 && list.every((x) => { const n = this.named(x), id = typeof x === 'string' ? x : ''; if (id.startsWith('leaf:')) return game.bag.has(id.slice(5)); if (id.startsWith('look:')) return this.looking !== null; return !n || !!n.t && (n.t.over === true || n.t.current() !== null); })));
+    this.rule = rule;
+    this.nudge(`rule.${rule}` as StrId, { draw: ({ put: 'drag', press: 'click', walk: 'walk', write: 'hold' } as const)[how], until: done, after: o.after ?? 1.5 });
+    void (async () => {
+      await c.opened; await c.wait(o.after ?? 1.5);
+      if (!done() && this.rule === rule && !c.gone) {
+        const to = list.map((x) => this.named(x)), from = o.from !== undefined ? this.named(o.from)?.at : how === 'walk' ? { pos: c.player.pos } : { pos: c.player.pos, lift: 0.72 };
+        learnRule(rule); if (how === 'write' || to.every((x) => x)) game.ui.show?.({ how, to: o.keys ? o.keys.map((k) => ({ k })) : to.map((x) => x!.at), ...(leaf ? { leaf } : {}), ...(from ? { from } : {}), ...(to[0]?.size ? { size: to[0].size } : {}) });
+        await c.until(() => done() || this.rule !== rule || c.gone);
+        if (this.rule === rule) game.ui.show?.(null);
+      }
+      if (this.rule === rule) this.rule = null; if (!c.gone && done()) learnRule(rule, true);
+    })();
+  }
+  /** She has met a rule that needs no showing (a wrong leaf has come back): from now on it stands on the page. */
+  met(rule: RuleId): void { learnRule(rule, true); }
 
   // ───────────────────────────────────────── help
 
