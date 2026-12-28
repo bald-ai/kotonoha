@@ -36,8 +36,8 @@ export default defineScene({
   update(dt, ctx) { const h = here.get(ctx); if (!h) return; h.play.update(dt); h.play.mine.update(dt); h.p.goods.update(dt); if ((h.p.porch.mesh.visible = !h.play.inside)) h.p.porch.update(dt); else h.p.flock.update(dt); h.chute.update(dt); },
 });
 
-/** Beru is locked out of his own office, on the first free evening of his life. He has five things in his pocket that he cannot read. */
+/** Beru is locked out of his own office, on the first free evening of his life. He has a stamp in his pocket that he cannot read; five more lie on his desk. */
 async function arrive(ctx: SceneCtx, p: Parts, play: Play): Promise<void> {
-  const { g, beru } = p; g.mark('card'); void g.card().then(() => { void g.tell('d3c.arrive'); }); void ctx.until(() => ctx.player.pos.x > -39.9).then(() => { if (!p.cats.shape && !g.is('in')) void p.cats.cat.do('yawn'); });
-  await ctx.wait(1.0); void beru.play('knock'); await ctx.wait(1.3); beru.lookAt(ctx.player); await ctx.wait(0.3); await play.stamps(); // first whose door this is, then what he has in his pocket
+  const { g, beru } = p; g.mark('card'); const told = g.card().then(() => { void g.tell('d3c.arrive'); }); void ctx.until(() => ctx.player.pos.x > -39.9).then(() => { if (!p.cats.shape && !g.is('in')) void p.cats.cat.do('yawn'); });
+  await ctx.wait(1.0); void beru.play('knock'); await ctx.wait(1.3); beru.lookAt(ctx.player); await ctx.wait(0.3); await play.stamps(told); // first whose door this is, then what he has in his pocket
 }

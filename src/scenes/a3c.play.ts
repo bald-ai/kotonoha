@@ -399,8 +399,8 @@ export class Play {
 
   first(): string { const s = this.pick(); this.view = s; this.p.sky.moonAt(s === 'out' ? 'out' : 'hall'); this.p.sky.rabbit = this.is('flown') ? 1 : 0; return s; }
   /** The stamps are of stone and older than the quarrel. For a hundred years he has used them as paperweights. One of them is in his pocket: with it she learns what they do. */
-  async stamps(): Promise<void> {
-    const { ctx, g, beru } = this.p; if (this.is('stamps') || this.is('first') || this.is('in')) return; void beru.play('give'); await ctx.wait(0.5); this.hand(FIRST[0]); this.mark('first'); void g.tell('d3c.stamps'); await ctx.wait(0.4); g.show('stamp', { leaf: FIRST[0], to: 'ring:cat', after: 1.2, until: () => this.tagCat.stamp !== null || this.is('in') });
+  async stamps(first?: Promise<unknown>): Promise<void> {
+    const { ctx, g, beru } = this.p; if (this.is('stamps') || this.is('first') || this.is('in')) return; void beru.play('give'); await ctx.wait(0.5); this.hand(FIRST[0]); this.mark('first'); void Promise.resolve(first).then(() => { if (!this.is('in')) void g.tell('d3c.stamps'); }); await ctx.wait(0.4); g.show('stamp', { leaf: FIRST[0], to: 'ring:cat', after: 1.2, until: () => this.tagCat.stamp !== null || this.is('in') });
   }
   /** After a reload: whatever she should have by now. */
   async late(): Promise<void> { if (this.is('stamps')) return; if (!this.is('in')) { await this.stamps(); return; } if (this.inside) await this.rest(); }
