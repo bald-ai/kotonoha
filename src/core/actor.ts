@@ -218,7 +218,7 @@ export class Actor {
     const start = left;
     while (this.at < p.n && left > 1e-6) {
       const i = this.at * 3, last = this.at === p.n - 1, via = p.via[this.at];
-      if (via) { this.cross(this.nav!.links[Math.abs(via) - 1], via < 0); return 0; }
+      if (via && this.nav) { this.cross(this.nav.links[Math.abs(via) - 1], via < 0); return 0; } // without a floor there is no ladder either: she goes on in the air
       const dx = P[i] - this.pos.x, dz = P[i + 2] - this.pos.z, dy = this.free ? P[i + 1] - this.pos.y : 0, d = len3(dx, dz, dy);
       if (last && d <= m.stopNear) { this.finish(); return 0; }
       // Round the corners: aim for the next stretch a little early.
