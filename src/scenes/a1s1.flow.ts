@@ -99,7 +99,7 @@ export class Trailhead {
   private readonly her: Courier;
   private readonly tail: Sheet;
   private calm = false;
-  /** The view has shown itself for a breath: now the empty place is there. */
+  /** The view has shown itself for a breath: now the leaf may go there. */
   private clear = true;
   /** She has clicked before that. */
   private wish = false;
@@ -111,7 +111,7 @@ export class Trailhead {
     carryOver(ctx); g.sheets.minPx = 60; ctx.own({ dispose: () => { audio.hold(false); audio.hush(1, 0.1); audio.loop('snow', 0, 1); audio.loop('wind', 0, 1); } }); void ctx.opened.then(() => { if (this.phase === 4) audio.layers(4, 4); });      // 人 is her own colour and no channel of the place: the orchestra has to be told
     this.small = ctx.actor(new SmallStone({ word: ctx.ch('山') }), SEAT.rock, 0.25);
     this.small.nav = null;
-    const free = () => this.phase >= 1, now = (n: Phase) => () => this.phase === n && this.clear;
+    const free = () => this.phase >= 1, now = (n: Phase) => () => this.phase === n;      // (an empty place is never gone while the leaf is in the hand, not even while the picture changes)
 
     // ── one leaf, one place, one after the other. In this order the fox helps, and the line "what to do" follows it (src/game/goals.ts)
     const leaf = (sign: string, at: V3 | { readonly pos: Vector3 }, thing: string, o: { size: number; lean: number; stand?: V2; when: () => boolean; taken: () => void }): Sheet => g.leaf({ sign, at, thing, size: o.size, lean: o.lean, ...(o.stand ? { stand: o.stand } : {}), when: o.when, pick: (s) => this.rise(s), taken: () => { if (!game.held()) game.hold(sign); o.taken(); } });
@@ -122,7 +122,7 @@ export class Trailhead {
 
     const A = AT.lookA, B = AT.lookB, C = AT.lookC, gA = ground(A[0], A[2]);
     leaf('山', [A[0], gA + 0.52, A[2] - 0.14], 'leaf on the flat stone', { size: 0.5, lean: 0.7, stand: [A[0], A[2]], when: () => g.is('met') && this.phase === 0, taken: () => { void this.toView('A'); } });
-    this.mountain = single('mountain', { id: 'peak', is: '山', at: this.peak, size: HOLE_SIZE.peak, thing: 'mountain', from: SUMMIT, clue: SEAT.rock, clueName: 'small stone' }, () => g.is('met') && this.clear, { needs: 'the leaf held against the view', kanji: 'the far mountain is the sign: three peaks, three strokes', funny: 'the fox eats the first leaf' }, (s) => this.nameMountain(s));
+    this.mountain = single('mountain', { id: 'peak', is: '山', at: this.peak, size: HOLE_SIZE.peak, thing: 'mountain', from: SUMMIT, clue: SEAT.rock, clueName: 'small stone' }, () => g.is('met'), { needs: 'the leaf held against the view', kanji: 'the far mountain is the sign: three peaks, three strokes', funny: 'the fox eats the first leaf' }, (s) => this.nameMountain(s));
     leaf('川', [B[0] - 0.02, deck(B[0]) + 0.62, B[2] - 0.1], 'leaf at the end of the bridge', { size: 0.6, lean: 0.35, stand: [B[0], B[2]], when: now(1), taken: () => { void this.toView('B'); } });
     this.river = single('river', { id: 'falls', is: '川', at: HOLE.falls, size: HOLE_SIZE.falls, thing: 'waterfall', from: [3.2, 1.5, -11.2], clue: [B[0], B[1], B[2]], clueName: 'round stone' }, now(1), { needs: 'two falls and somebody who sits where the third should be', kanji: 'three falls stand like three strokes', funny: 'he plugs the third one, until a pebble comes' }, (s) => this.theRiver(s));
     leaf('木', { pos: p.beetle.back.pos }, 'beetle', { size: 0.52, lean: 0.9, when: now(2), taken: () => { void this.toView('C'); } });
@@ -152,7 +152,7 @@ export class Trailhead {
 
     // The view is still showing itself: a click is not lost, the leaf stays in her hand and goes there as soon as the place is there. While the wood does not line up yet, every click is a step to the right spot.
     const eye = { pos: new Vector3() }; ctx.onUpdate(() => { eye.pos.copy(ctx.cam.cam.position).addScaledVector(ctx.cam.fwd, 8); });
-    const early = (): boolean => { if (g.looking === this.look.C && !this.lined) this.steps++; else this.wish = true; audio.sfx('leaf', { gain: 0.4 }); return true; };
+    const early = (): boolean => { if (g.looking === this.look.C && !this.lined) { this.steps++; audio.sfx('step', { on: 'stone' }); } else { this.wish = true; audio.sfx('leaf', { gain: 0.4 }); } return true; };
     ctx.interact({ id: 'early', at: eye, lift: 0, r: 14, remote: true, pointer: true, quiet: true, not: false, priority: 4, when: () => !this.clear && g.looking !== null && g.looking.id !== 'look:S', given: early, use: () => { early(); } });
 
     ctx.onUpdate(() => {
@@ -168,8 +168,8 @@ export class Trailhead {
     g.look({ id: 'S', at: [SECRET.at[0], e0 + 0.12, SECRET.at[2]], drawn: false, mossy: true, shot: { eye: [SECRET.at[0], e0 + 1.45, SECRET.at[2]], look: mid, fov: 30, parallax: 0 }, when: free, seconds: 1.4, enter: () => this.secret(mid), leave: () => { if (this.phase < 4) this.put(SEAT_OF[this.phase], SEAT_YAW[this.phase]); else this.put('mile', -0.55); } });
 
     // ── the one small choice of this place: at the wood two things could take the leaf, and only one of them is what the sign shows. He does what he can. It costs nothing
-    const hat = { pos: new Vector3() }, his = g.sheets.add({ at: SEAT.tree, shape: EMPTY, size: 0.36 }), wants = (): boolean => this.phase === 2 && this.clear && this.lined && g.looking === this.look.C && !this.wood.done && !this.wood.busy && !this.shy;
-    his.visible = false; his.follow = hat; ctx.onUpdate(() => { const q = this.small.pos; hat.pos.set(q.x + 0.12, q.y + 0.98, q.z + 0.02); const on = wants(); if (his.visible !== on) { his.grow = on ? 0.01 : 0; his.touch(); if (on) void his.growTo(1, 0.4); } });
+    const hat = { pos: new Vector3() }, his = g.sheets.add({ at: SEAT.tree, shape: EMPTY, size: 0.5 }), wants = (): boolean => this.phase === 2 && this.clear && this.lined && g.looking === this.look.C && !this.wood.done && !this.wood.busy && !this.shy;
+    his.visible = false; his.follow = hat; ctx.onUpdate(() => { const q = this.small.pos; hat.pos.set(q.x + 0.12, q.y + 1.12, q.z + 0.02); const on = wants(); if (his.visible !== on) { his.grow = on ? 0.01 : 0; his.touch(); if (on) void his.growTo(1, 0.4); } });
     const him = g.receiver({ id: 'him', at: hat, r: 0.42, when: wants, touch: () => { void his.push(0.4); void this.small.play('surprise'); }, take: async () => { await this.notHim(); return false; } }); Object.assign(him, { beckon: (on: boolean) => his.beckon(on) });
 
     // ── the leaf held out to him instead of the mountain: he would like that. He does what he can, and then he has to admit it
@@ -269,7 +269,7 @@ export class Trailhead {
   /** Until the eye has come past the one spot from which they are the sign. Nobody can miss it: after a while it comes by itself. */
   private async lineUp(): Promise<void> {
     const { ctx, g } = this, l = this.look.C, cam = ctx.cam, off = (): number => cam.cam.position.z - EYE_C[2]; let t = 0, was = off();
-    this.steps = 0; const by = ctx.onUpdate((dt) => { t += dt; if (g.looking !== l) return; if (this.steps > 0) { this.steps--; const d = -off() / SLIDE; cam.sway += Math.sign(d) * Math.min(Math.abs(d) + 0.04, 0.24); } if (t > 6 || this.help) cam.sway -= clamp(off() * 0.9, -0.6, 0.6) * dt * (1 + Math.max(0, t - 6) * 0.4); });
+    this.steps = 0; g.nudge('nud.side', { draw: 'drag', until: () => this.lined || g.looking !== l, after: 0.5 }); const by = ctx.onUpdate((dt) => { t += dt; if (g.looking !== l) return; if (this.steps > 0) { this.steps--; const d = -off() / SLIDE; cam.sway += Math.sign(d) * Math.min(Math.abs(d) + 0.04, 0.24); } if (t > 6 || this.help) cam.sway -= clamp(off() * 0.9, -0.6, 0.6) * dt * (this.help ? 2 : 1 + Math.max(0, t - 6) * 0.4); });
     await ctx.until(() => { const now = off(), hit = Math.abs(now) < 0.12 || now * was < 0; was = now; return hit || g.looking !== l; }); by();
     if (g.looking !== l) return;
     this.lined = true; cam.sway = 0; const s = this.shotC; s.eye = [...EYE_C] as V3; s.look = [...LOOK.C.look] as V3; delete s.slide;
@@ -311,16 +311,14 @@ export class Trailhead {
     const { ctx, g, p, her } = this, f = g.fox, m = p.leaf.mesh, fx = f.body;
     p.leaf.bite(0); m.visible = true; audio.sfx('flutter');
     her.lookAt({ pos: m.position as Vector3 }); f.look({ pos: m.position as Vector3 });
-    const x0 = -11.75, z0 = 7.55;
-    const fall = ctx.tween(1.8, (k) => { const w = Math.sin(k * 7.5) * 0.5 * (1 - k * 0.5); m.position.set(x0 + w, lerp(3.7, 0.86, k), z0 + Math.cos(k * 7) * 0.2); m.rotation.set(Math.sin(k * 8) * 0.35, 0.35 + Math.sin(k * 7.5) * 0.85, Math.cos(k * 7) * 0.55); }, (t) => t);
-    await ctx.wait(0.8);
-    void her.walkTo([-12.45, 7.9], { speed: 1.6 });
-    await ctx.wait(0.5);
-    void her.play('reach');
-    await fall;
-    // hop, snap
-    const from = fx.pos.clone(), to = new Vector3(-11.6, ground(-11.6, 7.4), 7.4); void fx.play('leap'); fx.yaw = Math.atan2(to.x - from.x, to.z - from.z); audio.sfx('foxhop');
-    await ctx.tween(0.42, (k) => { fx.pos.set(lerp(from.x, to.x, k), lerp(from.y, to.y, k) + Math.sin(k * Math.PI) * 0.55, lerp(from.z, to.z, k)); if (k > 0.62) { fx.noseAt(v); m.position.set(v.x, v.y - 0.06, v.z); } }, (t) => t);
+    const x0 = -11.75, z0 = 7.55, q = ctx.app.input, n = q.presses, t0 = ctx.time, mine = q.answers(), hit = (): boolean => q.presses > n, till = (t: number): Promise<void> => ctx.until(() => hit() || ctx.time - t0 >= t); let air = true;
+    void ctx.tween(1.8, (k) => { if (!air) return; const w = Math.sin(k * 7.5) * 0.5 * (1 - k * 0.5); m.position.set(x0 + w, lerp(3.7, 0.86, k), z0 + Math.cos(k * 7) * 0.2); m.rotation.set(Math.sin(k * 8) * 0.35, 0.35 + Math.sin(k * 7.5) * 0.85, Math.cos(k * 7) * 0.55); }, (t) => t);
+    await till(0.8); if (!hit()) void her.walkTo([-12.45, 7.9], { speed: 1.6 });
+    await till(1.3); if (!hit()) void her.play('reach');
+    await till(1.8); air = false; mine();                                                      // (she has clicked it: then it is even faster)
+    // hop, snap: however high it is
+    const from = fx.pos.clone(), to = new Vector3(lerp(-11.6, m.position.x, 0.7), 0, 7.4), up = Math.max(0.55, m.position.y - 0.45); to.y = ground(to.x, to.z); void fx.play('leap'); fx.yaw = Math.atan2(to.x - from.x, to.z - from.z); audio.sfx('foxhop');
+    await ctx.tween(0.42, (k) => { fx.pos.set(lerp(from.x, to.x, k), lerp(from.y, to.y, k) + Math.sin(k * Math.PI) * up, lerp(from.z, to.z, k)); if (k > 0.55) { fx.noseAt(v); m.position.set(v.x, v.y - 0.06, v.z); } }, (t) => t);
     audio.sfx('leaf');
     let hold = true; const off = ctx.onUpdate(() => { if (hold) { fx.noseAt(v); m.position.set(v.x + Math.sin(fx.yaw) * 0.04, v.y - 0.02, v.z + Math.cos(fx.yaw) * 0.04); m.rotation.set(0.2, fx.yaw + 0.4, 1.35); } });
     void fx.turnTo([her.pos.x, her.pos.z]); fx.lookAt(null);
@@ -328,7 +326,7 @@ export class Trailhead {
     void fx.play('eat');
     for (let i = 1; i <= 3; i++) { await ctx.wait(0.34); p.leaf.bite(i / 3); audio.sfx('crunch', { gain: 0.5, pitch: 4 + 2 * i }); magic.scraps([v.x, v.y, v.z], { n: 4, size: 0.22, color: '#f6ecd2', floor: v.y - 0.4, quiet: true }); }
     hold = false; off(); m.visible = false;
-    void g.tell('fox.leaf', { hold: 3 });
+    void g.tell('fox.leaf', { hold: 3.4 });
     f.settle('innocent'); her.lookAt(fx);
     await this.beat(1.1);
   }
@@ -387,7 +385,7 @@ export class Trailhead {
       for (const n of [0, 2] as const) { audio.sfx('splash', { pan: n ? 0.4 : -0.3 }); void r.flood(FALL[n], fallTop(n), { seconds: 1.3, reach: 11 }); audio.loop('waterfall', n ? 0.3 : 0.16); await ctx.wait(n ? 0.45 : 0.6); }
       // The water rises behind him. He holds. (A click, and the pebble comes sooner.)
       const leaf = s.tags[0]; void leaf.sheet.growTo(0, 0.35).then(() => { leaf.gone = true; });      // (before the lens it would be larger than he is; it comes back with the word)
-      small.settle('plug'); void ctx.cam.play('plug', 1.3); audio.hold(true); audio.sfx('fill'); void g.tell('s11.arrive', { hold: 2.4 });      // (the music stops in the middle of a bar)
+      small.settle('plug'); void ctx.cam.play('plug', 1.3); audio.hold(true); audio.sfx('fill');      // (the music stops in the middle of a bar)
       let t = 0; const off = ctx.onUpdate((dt) => { t += dt; small.strain = clamp(t / 2.5, 0, 1); });
       await this.beat(2.7, 1.0); off();
       const m = p.pebble, A: V3 = [4.6, 2.2, -5.4], B: V3 = [SEAT.notch[0], SEAT.notch[1] + 0.12, SEAT.notch[2] + 0.18]; m.visible = true;
@@ -412,7 +410,7 @@ export class Trailhead {
     // The river goes on running while she looks round. He says what it is, and then he is somewhere else.
     const { beetle } = p; beetle.visible = true; g.mark('water');
     void small.play('川', { times: 3 }); void g.signs.stamp('川', STAMP.kawa, { size: 0.7, where: 'small' });
-    void this.her.walkTo([-3.5, 4.5], { speed: 2.6 });
+    void this.her.walkTo([-4.5, 2.9], { speed: 2.6 });
     void ctx.cam.play('woods', 2.6, ease.soft).then(() => ctx.wait(1.2)).then(() => { if (this.phase === 2 && !this.wood.busy) this.put('tree', -1.45); void this.inHand(2); });
   }
 
@@ -422,6 +420,7 @@ export class Trailhead {
   private async oneTree(s: TagSet): Promise<void> {
     const { ctx, g, p, her } = this;
     p.tree.whole(false);
+    if (g.looking === this.look.C && !this.lined) { this.help = true; await ctx.until(() => this.lined || g.looking !== this.look.C); }      // (dropped there before it was the sign)
     if (g.looking !== this.look.C) { if (!ctx.gone) await this.toView('C'); if (g.looking !== this.look.C) await ctx.cam.play('lookC', 1.0); }      // (put there from afar: she has to see it first)
     void p.hush.to(1, 0.8);
     await g.brush('木', { live: true, at: pull([11.5, 7.4, -3.5], 9), size: 1.0, stroke: (n) => { p.tree.awake(n < 3 ? (n + 1) / 4 : 1, n); audio.sfx('creak', { pitch: [4, -5, 2, 0][n], gain: 0.7 }); ctx.cam.shake(0.06, 0.25); } });
@@ -597,6 +596,7 @@ export class Trailhead {
     });
     for (const [i, c] of [...'一二三'].entries()) if (!g.knows(c)) { g.mark(`mile${i + 1}`); g.confirm(c, 'mile', { quiet: true }); } if (!g.knows('大')) g.confirm('大', 'small', { quiet: true }); // (skipped)
     g.take('大', at);
+    void g.fox.sit([16.25, 2, -5.0], { look: her }); ctx.after(1.6, () => { void g.tell('fox.meet', { hold: 3.2 }); });      // the way on: somebody is there already
   }
   /** She has passed three stones with one, two and three pebbles, and knows what is on them. Nobody has told her that she is right: the last three pebbles do. The first one hops by itself, the next two
    *  tremble and wait for her: one touch, one hop, one word. Whoever does not touch anything is not kept waiting for long. */
