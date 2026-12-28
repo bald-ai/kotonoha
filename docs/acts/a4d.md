@@ -72,7 +72,7 @@ d4.w.kachi | The plate was full a moment ago.
 d4.w.chika | One can hear very clearly what Chika is not saying.
 d4.w.kettle | Nobody saw how the shutters opened. So it may well have been the kettle.
 d4.wishes | That was the whole table. They are starting again from the beginning.
-nud.till | Pull at the wheels. Then turn the crank.
+nud.till | Pull a wheel, then turn the crank. It happens.
 goal.4-d.a | The tea house is shut. Turn the wheels and see what happens.
 goal.4-d.b | The spring is on the other side. There are plenty of stones, all falling.
 goal.4-d.c | The kettle needs an hour. You do not have to wait that long.

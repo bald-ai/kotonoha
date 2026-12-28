@@ -65,14 +65,14 @@ d3.again | The train is back, and Beru has time until it leaves. The passengers 
 d3.toy | Beru has learned a game from the passengers. He has time for it, down in the yard.
 d3.lose | It ends on ン, so the game is over. They were all hoping for it.
 d3.ring | It has no last car any more.
-goal.3-d.a | The first car has a light. Find out who can hold on to it.
-goal.3-d.b | Make the train longer. Look at the end of each word.
-goal.3-d.c | Nobody can hold on to the engine. Find out why.
-goal.3-d.d | The engine has to be last. It needs a sign to hold on to.
-goal.3-d.e | The pudding has room for one more lamp. Two are loose.
-goal.3-d.f | One car is left, and one engine. Say it.
-goal.3-d.g | The engine still looks behind itself. Look there, too.
-goal.3-d.h | One word begins with ン after all. The post says where to go now.
+goal.3-d.a | Find the car that fits behind the light.
+goal.3-d.b | Make the train longer.
+goal.3-d.c | Move the engine to the end of the train.
+goal.3-d.d | Find a car that fits before the engine.
+goal.3-d.e | Put one more lamp on the pudding car.
+goal.3-d.f | Add the last car, then start the train.
+goal.3-d.g | Clear the snow behind the engine.
+goal.3-d.h | Go up the white path, or down again.
 pic.train.a | One very long word.
 pic.ring.a | Nobody has lost.
 pic.d2moon.a | Found.
@@ -116,13 +116,13 @@ d5.dark | The road goes on up there. It is too dark to see where.
 not.2-e.up1 | It is up there. You are down here. That is the whole trouble.
 not.2-e.up2 | You stretch. It is still three metres.
 not.2-e.back | Behind you it is dark. In front of you it is not, for once.
-goal.2-e.a | The wind does not let you in. Look at who hangs in it, and how.
-goal.2-e.b | The door is up there. The pot makes weather. Which one can carry you?
-goal.2-e.c | The drum is much too hot. Cool it down.
-goal.2-e.d | She is afraid of thunder. She likes cats. Look at the two words.
-goal.2-e.e | Her cat has no tail. The mountain has no light.
-goal.2-e.f | Everything is plugged in. But what does it say on the roof?
-goal.2-e.g | Her valley stands on the low table. You may.
+goal.2-e.a | Turn every doll the right way up.
+goal.2-e.b | Make weather that can carry you up.
+goal.2-e.c | Cool down the hot drum.
+goal.2-e.d | Make something that purrs for the girl.
+goal.2-e.e | Give the cat a tail, then plug it in.
+goal.2-e.f | Make the roof say what the post says.
+goal.2-e.g | Look into the glass globe, or go on.
 pic.d5cloud.a | It purrs.
 pic.d5line.a | A hundred lamps, and the last one is a star.
 ```

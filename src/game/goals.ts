@@ -47,6 +47,7 @@ export const GOALS: Readonly<Record<string, readonly Goal[]>> = {
   ],
   a2s2: [
     ['goal.2-2.a', ['two wishes']],
+    ['goal.2-2.rain', ['two wishes'], 'ame'],
     ['goal.2-2.b', ['three presents']],
     ['goal.2-2.c', ['wake it']],
     ['goal.2-2.d', ['ha-shi']],
@@ -110,6 +111,7 @@ export const GOALS: Readonly<Record<string, readonly Goal[]>> = {
     ['goal.3-1.a', ['ring:chika']],
     ['goal.3-1.b', ['car'], 'badge'],
     ['goal.3-1.c', ['car'], 'go'],
+    ['goal.3-1.out', ['car'], 'stop'],
     ['goal.3-1.d', ['soup'], 'out'],
     ['goal.3-1.e', null, 'round2'],
     ['goal.3-1.f', ['car2']],
@@ -151,6 +153,7 @@ export const GOALS: Readonly<Record<string, readonly Goal[]>> = {
     ['goal.3-4.b', ['stalls'], 'arch'],
     ['goal.3-4.c', ['orders']],
     ['goal.3-4.d', ['words']],
+    ['goal.3-4.fire', ['words'], 'read'],
     ['goal.3-4.e', ['star']],
     ['goal.3-4.f', ['star'], 'to'],
     ['goal.3-4.g', ['gifts'], 'tree'],

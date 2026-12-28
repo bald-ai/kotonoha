@@ -458,88 +458,91 @@ goal.1-5.ring | Put a leaf into the ring on the gate.
 goal.1-5.peep | Look through the crack.
 goal.1-5.what | Tell the gate what you saw.
 # II-1
-goal.2-1.a | Give the tree its name back. The woman in the boat knows it.
-goal.2-1.b | Give the river its name back, too. No water, no boat.
-goal.2-1.c | Get the boat moving. Something holds it.
-goal.2-1.d | Four passengers, four places. Find out who wants to go where.
-goal.2-1.e | Get past the four logs. They have eyes.
-goal.2-1.f | One white island is in the way. Find out what it is called.
-goal.2-1.g | The turtle carries you now. Go up the river, to the mountain.
+goal.2-1.a | Take the light “ki” to its board.
+goal.2-1.b | Take the lights “ka wa” to their board.
+goal.2-1.c | Turn the crank to pull up the anchor.
+goal.2-1.d | Take each passenger’s word to its board.
+goal.2-1.e | Greet the four logs. They block the way.
+goal.2-1.f | Take both words to the white island.
+goal.2-1.g | Go up the river, towards the mountain.
 # II-2
-goal.2-2.a | Two frogs, two wishes. Give both of them what they want.
-goal.2-2.b | The man with the box has an empty drawer. Fill it.
-goal.2-2.c | The big pool is asleep. Wake it up.
-goal.2-2.d | Find a way across. The big pool is awake now.
-goal.2-2.e | Get to the other side. Chopsticks are better than nothing.
-goal.2-2.f | The frogs on the rocks are dry. Give them real rain.
-goal.2-2.g | It rains, and the fox is made of paper. Keep it dry.   # she does not set foot on the bridge without an umbrella
-goal.2-2.h | One sign is broken in two. Half of it is over there. Put it together.
-goal.2-2.i | The others cannot walk on chopsticks. Get them a real bridge.
-goal.2-2.j | The woman from the boat stands on the bridge. Get past her.
-goal.2-2.k | Go to the theatre. It is over there, where the light is.
+goal.2-2.a | Ask the small pool for what the frogs want.
+goal.2-2.b | Get paper for the man’s empty drawer.
+goal.2-2.c | Wake the big pool. Ask it for a hand.
+goal.2-2.d | Ask the big pool for a bridge.
+goal.2-2.e | Cross the pool on the chopsticks.
+goal.2-2.f | Make it rain for the dry frogs.
+goal.2-2.g | Ask the pool for an umbrella.   # she does not set foot on the bridge without an umbrella
+goal.2-2.h | Put the two halves of the sign together.
+goal.2-2.i | Ask the big pool for a real bridge.
+goal.2-2.j | Get past the woman on the bridge.
+goal.2-2.k | Go to the theatre, where the light is.
+goal.2-2.rain | One frog wants rain. Ask the pool for it.
 # II-3
-goal.2-3.a | The theatre needs a forest. So far it has one tree.
-goal.2-3.b | The stage is ready. Call the actors.
-goal.2-3.c | The cat always eats the fish. Give the story another ending.
-goal.2-3.d | The cat needs something else to eat. By day nobody comes.
-goal.2-3.e | It is night on the stage now. Call somebody.
-goal.2-3.f | Give the cat something to eat that is not an actor.
-goal.2-3.g | The moon is in the cat. Get it back into the sky.
-goal.2-3.h | Find an ending in which nobody gets eaten.
-goal.2-3.i | The last card is still white. Paint it.
-goal.2-3.j | The play is over. Follow the road of the moon.
+goal.2-3.a | Put two more trees on the stage.
+goal.2-3.b | Call the actors onto the stage.
+goal.2-3.c | Let the fish eat the cat this time.
+goal.2-3.d | Make it night on the stage.
+goal.2-3.e | Call the moon onto the stage.
+goal.2-3.f | Let one of them eat the moon.
+goal.2-3.g | Get the moon back into the sky.
+goal.2-3.h | Find an ending where nobody is eaten.
+goal.2-3.i | Paint the last picture.
+goal.2-3.j | Follow the moon’s road over the water.
 # II-4
-goal.2-4.a | Get them back into their clothes. They did what the sign said.
+goal.2-4.a | Move the knot until they dress again.
 goal.2-4.b | Show the gardener where to breathe.
-goal.2-4.c | He can breathe now. But one word means two things. Show him which.
-goal.2-4.d | There is nothing to do now. Listen to him.
-goal.2-4.e | The water is back. Cross it on the stones.
+goal.2-4.c | Show him which “niwa” means two birds.
+goal.2-4.d | Listen to the gardener.
+goal.2-4.e | Cross the water on the stones.
 # II-F
-goal.2-f.a | Find out what the big tube is for.
-goal.2-f.b | The tube has its picture. Now it wants to hear the word.
-goal.2-f.c | There is nothing to do now. Look up.
-goal.2-f.d | Write something on the sky.
+goal.2-f.a | Put two leaves on the big tube.
+goal.2-f.b | Spell the word with the floating lights.
+goal.2-f.c | Look up at the sky.
+goal.2-f.d | Write your own words on the sky.
 # III-1
-goal.3-1.a | The girl with the cap is a lamp. Light her.
-goal.3-1.b | Get the cable car going. The girl points at what it needs.
-goal.3-1.c | Get off at the next station. Until then, look out of the window.
-goal.3-1.d | Get the man out of the ice. He wants something hot.
-goal.3-1.e | The next cable car is waiting. Get in.
-goal.3-1.f | Get the second car going, too. The girl has her mouth full.
-goal.3-1.g | There is nothing to do now. Look out of the window.
+goal.3-1.a | Light the girl with the cap.
+goal.3-1.b | Click what the girl points at.
+goal.3-1.c | Stop at the next station.
+goal.3-1.d | Bring the frozen man something hot.
+goal.3-1.e | Get into the next cable car.
+goal.3-1.f | Start this cable car, too.
+goal.3-1.g | Look out of the window.
+goal.3-1.out | Open the door and get out.
 # III-2
-goal.3-2.a | Four shops have lost their signs. Give them back.
-goal.3-2.b | Every shop has a sign now. Get the light on.   # all four hang: only the big switch is left
-goal.3-2.c | The other parcels belong to the shops up the stairs. Take them there.
-goal.3-2.d | Every parcel has found a shop. Get the light on up here, too.
-goal.3-2.e | Get the big gate open. Its sign has a hole.
-goal.3-2.f | The man at the gate needs the toilet. Help him.
-goal.3-2.g | The gate is open. Go through.
+goal.3-2.a | Take each sign to its shop.
+goal.3-2.b | Pull the big switch.   # all four hang: only the big switch is left
+goal.3-2.c | Take each parcel to its shop, upstairs.
+goal.3-2.d | Pull the switch up here, too.
+goal.3-2.e | Fill the hole in the gate’s sign.
+goal.3-2.f | Fill the hole in the toilet sign.
+goal.3-2.g | Go through the big gate.
 # III-3
-goal.3-3.a | The robot is asleep. Wake it up.
-goal.3-3.b | Get the robot’s heart out of the shed. The snow is in the way.
-goal.3-3.c | The dog has dug something up. Go and get it.
-goal.3-3.d | Find out where the handle belongs.
-goal.3-3.e | Get some light into the shed. It is dark in there.
-goal.3-3.f | The heart is high up under the roof. Get the lift going.
-goal.3-3.g | The heart is in one of the three drawers. Find it.
-goal.3-3.h | Give the robot its heart back.
-goal.3-3.i | One beat is not enough. The robot needs a second one.
-goal.3-3.j | The robot works again, but it cannot see. Help it.
-goal.3-3.k | Find out what the robot is called.
-goal.3-3.l | He wants to carry you. Climb up.
+goal.3-3.a | Wake the robot up.
+goal.3-3.b | Clear the snow away from the shed.
+goal.3-3.c | Pick up what the dog has dug out.
+goal.3-3.d | Put the handle where it belongs.
+goal.3-3.e | Get some light into the dark shed.
+goal.3-3.f | Get the lift in the shed going.
+goal.3-3.g | Find the heart in one of the three drawers.
+goal.3-3.h | Put the heart into the robot’s chest.
+goal.3-3.i | Give the robot a second heartbeat.
+goal.3-3.j | The robot cannot see. Give it an eye.
+goal.3-3.k | Wipe the snow off the robot’s badge.
+goal.3-3.l | Climb onto the robot’s shoulder.
 # III-4
-goal.3-4.a | Get into the market. The sign over it has a hole.
-goal.3-4.b | The stalls have lost their signs. Give them back.
-goal.3-4.k | One lamp in every sign belongs to another stall. Let them change places.   # instead of b, for whoever comes from the lamp street
-goal.3-4.c | Nobody got what they ordered. Bring them the right things.
-goal.3-4.d | The old man’s papers are blank. Find out what he is selling.
-goal.3-4.e | Light the big tree. One lamp is missing.
-goal.3-4.f | All the lamps are there. Light the big tree.
-goal.3-4.g | Bring everybody their present. The labels say who gets what.
-goal.3-4.h | Everybody here has a name. Fill the empty half of your badge.
+goal.3-4.a | Fill the hole in the sign over the gate.
+goal.3-4.b | Take each sign to its stall.
+goal.3-4.k | Swap the lamps until every sign is right.   # instead of b, for whoever comes from the lamp street
+goal.3-4.c | Bring every table what it ordered.
+goal.3-4.d | Fill the empty half of the old man’s sign.
+goal.3-4.e | Fill the hole in the sign at the big tree.
+goal.3-4.f | Switch on the big tree.
+goal.3-4.g | Bring everybody the right present.
+goal.3-4.h | Fill the empty half of your badge.
 goal.3-4.i | Find out who your envelope is for.
-goal.3-4.j | Go up the stairs. The lamps show the way.
+goal.3-4.j | Go up the stairs.
+goal.3-4.fire | Hold the blank paper over the fire.
 # IV-1
 goal.4-1.a | There is a broom, and nobody to hold it. Wake somebody up.
 goal.4-1.b | The garden has no season. Give it one.
@@ -604,16 +607,16 @@ nud.wind | Put a leaf into every empty outline.
 nud.write | Hold the button and follow the light.
 nud.fuse | Put one leaf on another to join them.
 nud.word | Put a leaf on anything. It obeys for a moment.
-nud.light | Take the light to the board. One light for every sound.   # II-1, the very first word she hears
-nud.hear | One light for every sound.
-nud.spell | Put the sounds on the water, one by one.
-nud.sky | Any leaf will do. The sky is big enough.
-nud.rain | Touch a sound again. Two drops of rain make it heavier.
-nud.play | Move the words, then pull the cord. The puppets never argue.
-nud.knot | Touch a gap, and the knot moves there. Then they read again.   # II-4, the sign at the gate
-nud.cut | Show him where to breathe.
-nud.say | Read it out loud. Slowly. You may know it already.
-nud.stele | Change a word. Then look behind you.
+nud.light | Take the word you hear to its board.   # II-1, the very first word she hears
+nud.hear | Click a light. It goes into the next hole.
+nud.spell | Spell a word, and the water gives you the thing.
+nud.sky | Put any leaf on the sky.
+nud.rain | Two drops on a sign make its sound heavier.
+nud.play | Click two signs to swap them. Then pull the cord.
+nud.knot | Click between two signs. The knot jumps there.   # II-4, the sign at the gate
+nud.cut | Click between two signs: there he breathes.
+nud.say | Read the lamps out loud. You know these words.
+nud.stele | What the stone says is true. Change a word.
 nud.book | Every word you find is in the notebook.
 nud.hint | Stuck? Click the fox.
 nud.stuck | Stuck? Click the fox.

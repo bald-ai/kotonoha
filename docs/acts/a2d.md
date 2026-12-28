@@ -36,18 +36,18 @@ d2.takara | So that is where it was missing.
 d2.hundred | They hid very well. Nobody came to look.
 d2.again | They are hiding again. They have become very bad at it.
 re.ready | It also means: it is all right now.
-goal.2-d.a | Three bowls, three frogs. The boards say what must not be in them.
-goal.2-d.b | He has run into the bamboo. It does not let you in yet.
-goal.2-d.j | Somebody wants to be looked for. There is a stem with a worn place.
-goal.2-d.c | He has left a note. One of its signs should not be there.
-goal.2-d.k | He says where he is. Go and look.
-goal.2-d.d | One of these things has a name that is not quite right.
-goal.2-d.e | He is one of the stems. He has made one mistake.
-goal.2-d.f | He owes you a treasure. Read what stands in front of the fireflies.
-goal.2-d.g | The chest is empty. It says so. Do something about that.
-goal.2-d.h | One word on the old board is not finished.
-goal.2-d.i | Play again, or show them a leaf. The path goes on by the lamp.
-goal.2-d.l | They are counting. This time you hide. Any stump will do.
+goal.2-d.a | Take out what the frogs did not order.
+goal.2-d.b | Put the leaf into the ring in the bamboo.
+goal.2-d.j | Count at the thick bamboo, eyes shut.
+goal.2-d.c | Take the extra signs out of his note.
+goal.2-d.k | Go and look where the note says.
+goal.2-d.d | Find the thing with the wrong name.
+goal.2-d.e | Find the bamboo that is not real.
+goal.2-d.f | Let him dig up the treasure.
+goal.2-d.g | Fill the empty chest with treasure.
+goal.2-d.h | Finish the word on the old board.
+goal.2-d.i | Play again, or take the path by the lamp.
+goal.2-d.l | Now you hide. Stand on a stump.
 pic.d2moon | Found.
 pic.d2you.a | Found, too.
 d2.hide | Now you.

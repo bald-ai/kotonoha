@@ -95,14 +95,14 @@ d3c.also | That is right, too. He would like that to stop.
 d3c.done | Nobody is missing anything tonight. It is very bright down there.
 d3c.out | He counts everybody who goes out. The fox has never been so proud.
 d3c.moonrabbit | So that is where it belongs.
-goal.3-c.a | The key is inside. So is everything else. Get in.
-goal.3-c.b | The stove has lost its handle. The way to it begins on the other side.
-goal.3-c.c | The handle is in the pipe. Something has to go through and bring it out.
-goal.3-c.d | There is a cupboard under the roof. Find somebody who can get up there.
-goal.3-c.e | Only staff may open it. Find some.
-goal.3-c.f | Hundreds of umbrellas. Count them so that they can go home.
-goal.3-c.g | Everything has been counted. Almost everybody, too.
-goal.3-c.h | The chute has something for you. Or go on: the door is open.
+goal.3-c.a | Get into the locked house.
+goal.3-c.b | Cross the gap above the stove.
+goal.3-c.c | Get the handle out of the stove pipe.
+goal.3-c.d | Get up to the shutter under the roof.
+goal.3-c.e | Open the shutter. It says: staff only.
+goal.3-c.f | Count the umbrellas. Then they fly home.
+goal.3-c.g | Count the people, and then the cat.
+goal.3-c.h | Look what the chute brings, or go on.
 pic.d3cmoon.a | One, one, one, one, one.
 ```
 
