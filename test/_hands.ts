@@ -99,7 +99,7 @@ export class Hands implements UiPort {
   async card(c: Card): Promise<string | void> {
     this.note('card', `${c.sign ?? ''} ${c.title}${c.line ? `  ·  ${c.line}` : ''}`);
     if (c.kind === 'end') return (await this.ask<string>('end', (done) => Object.fromEntries((c.options ?? []).map((o) => [`option:${o.id}`, () => { if (!o.page) done(o.id); }])))) ?? undefined;
-    await this.app.script.wait(c.kind === 'act' ? 2.5 + reading(`${c.title} ${c.line ?? ''}`) : 4.6 + c.title.length * 0.03);
+    await this.app.script.wait(c.kind === 'act' ? 2.5 + reading(`${c.title} ${c.line ?? ''}`) : 3.1 + c.title.length * 0.03);
   }
   readCard(c: ReadCard | null): void { if (c) this.note('reads', `${c.base} ${c.kana ?? ''} ${c.meaning}`); }
   wayOut(on: boolean): void { const i = this.open.findIndex((o) => o.name === 'close view'); if (i >= 0) this.open.splice(i, 1); if (on) this.open.unshift({ name: 'close view', keys: { leave: () => { this.dismiss(); this.game.out(); } } }); }

@@ -1,6 +1,6 @@
-# GOALS.md: what the STRIP says, from when to when
+# GOALS.md: what the ribbon says, from when to when
 
-Since stage 6 (28 December) every open puzzle has one line that is **always on the screen**: the strip, upper left (src/ui, G1 in stage 6). It says what to do now. A real player had seen none of these lines, because they stood only on the pause page. The pause page and the fox's hints use the same line.
+The first real player: “I legit dont get this game, what do I do?” The lines below existed and stood only on the pause page. Since then the ribbon at the upper left says them all the time ([UI.md](UI.md) §1b), and the pause page, too. So every open puzzle has one line.
 
 - **The words** are in `docs/STORY.md`, “What to do”. Rule: a verb and a thing, at most 44 letters, in the words of the rules (put, leaf, sign, ring, round stone, sound, lamp). It says WHAT to reach. It never gives the answer to a riddle, never makes a joke, and nobody understands it only afterwards.
 - **One thing at a time.** A puzzle with two steps has two lines (`Puzzle.goal`, or `goal()` in the scene): “Knock at the gate.”, then “Put a leaf into the ring on the gate.” Several places for one line: the strip shows small leaves that fill.

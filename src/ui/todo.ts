@@ -30,7 +30,7 @@ const RIM = 'M12.4 1.6C16.600 4.200 21.600 8.300 21.700 13.700C21.800 18.600 16.
 const LEAF = `<path class="td-rim" d="${RIM}"/><g class="td-blade"><path class="td-rib" d="M12.300 18.500C12.300 20.500 11.800 22.300 10.700 23.800"/><path class="td-fill" d="${RIM}"/><path class="td-rib" d="M12.300 7V18.500M12.300 11.500L8.600 9.800M12.300 15L7.400 13.200M12.300 11.500L16 9.800M12.300 15L17.200 13.200"/></g>`;
 
 declare module '../core/events' { interface Events { /** She has clicked the small drawing beside an instruction: the page HOW TO PLAY opens at this rule ('put'). */ 'how:open': { rule: string } } }
-interface Goal { readonly text: string; of: number; done: number; readonly back: boolean; readonly rule: boolean }
+interface Goal { readonly text: string; of: number; done: number; readonly back: boolean }
 /** What it is doing: nothing · the tick is being drawn · the ribbon goes back into the edge of the picture · it comes out again, and the next line writes itself. */
 type Phase = 'rest' | 'tick' | 'back' | 'write';
 const TICKED = 0.72, BACK = 0.26, WRITTEN = 1, HOW = 0.8;
@@ -46,10 +46,10 @@ function written(text: string): HTMLSpanElement {
 export class Todo {
   readonly root = el('div', 'todo');
   private readonly bar: HTMLButtonElement; private readonly low = el('div', 'td-how'); private readonly text = el('span', 'td-text'); private readonly leaves = el('span', 'td-leaves');
-  private readonly box = el('span', 'td-box', svg('0 0 100 100', BOX), svg('0 0 24 25', LEAF, 'td-leaf full')); private readonly tick = el('canvas', 'td-tick'); private pen: InkWriter | null = null;
+  private readonly box = el('span', 'td-box', svg('0 0 100 100', BOX)); private readonly tick = el('canvas', 'td-tick'); private pen: InkWriter | null = null;
   /** What the game has said last, and what stands there. */
   private want: Goal | null = null; private now: Goal | null = null; private wantHow: Nudge | null = null; private nowHow: Nudge | null = null;
-  private phase: Phase = 'rest'; private t = 0; private howT = 9; private calm = 0; private shown = false;
+  private phase: Phase = 'rest'; private t = 0; private howT = 9; private calm = 0; private shown = false; private alone = false;
   constructor(private readonly desk: Desk, private readonly look: (how: boolean) => void, private readonly open: (rule: string) => void = () => {}) {
     this.bar = button('td-bar', '', () => this.seek(), el('i', 'td-shade'), this.box, el('span', 'td-words', this.text, this.leaves)); this.bar.dataset.k = 'goal';
     this.box.append(this.tick); this.bar.setAttribute('aria-live', 'polite'); this.low.setAttribute('aria-live', 'polite'); this.root.append(this.low, this.bar); desk.play.append(this.root);
@@ -60,21 +60,22 @@ export class Todo {
   goal(text: string | null, o: GoalMore = {}): void {
     const of = o.of ?? 0, done = Math.min(of, o.done ?? 0);
     if (text !== null && this.want?.text === text) { this.want.of = of; this.want.done = done; return; }
-    this.want = text === null ? null : { text, of, done, back: o.back === true, rule: o.rule === true };
+    this.want = text === null ? null : { text, of, done, back: o.back === true };
     if (!text) { this.clear(); } // (she has left the place: nothing has been solved)
   }
   how(n: Nudge | null): void { this.wantHow = n; }
   /** An instruction stands there or waits: then the ribbon stays while she writes. */
   get helping(): boolean { return this.wantHow !== null; }
   /** Something new is being written, or is about to be: the narrator holds his tongue. */
-  get busy(): boolean { return this.shown && (this.phase !== 'rest' || this.howT < HOW || this.due || this.dueHow); }
+  get busy(): boolean { return this.shown && !this.alone && (this.phase !== 'rest' || this.howT < HOW || this.due || this.dueHow); }
   private get due(): boolean { return this.want !== null && this.want.text !== this.now?.text; }
   private get dueHow(): boolean { return this.wantHow !== null && this.wantHow !== this.nowHow; }
   /** For bots and tests. */
   report(): unknown { return { on: this.shown, line: this.now?.text ?? null, of: this.now?.of ?? 0, done: this.now?.done ?? 0, how: this.nowHow?.text ?? null }; }
 
-  /** may: the picture is hers (no film, no page), and she wants the ribbon. told: for so many seconds somebody has been telling her something new. */
-  update(dt: number, may: boolean, told = 9): void {
+  /** may: the picture is hers (no film, no page), and she wants the ribbon. told: for so many seconds somebody has been telling her something new. alone: she writes; the leaf is where it belongs, only how one writes is still to be said. */
+  update(dt: number, may: boolean, told = 9, alone = false): void {
+    if (alone !== this.alone) { this.alone = alone; this.root.classList.toggle('td-alone', alone); }
     this.calm = may ? this.calm + dt : 0; const on = this.calm > 0.35 && (this.want !== null || this.wantHow !== null || this.now !== null);
     if (on !== this.shown) { this.shown = on; this.root.classList.toggle('on', on); this.measure(); if (on && !this.now) this.t = -0.25; }
     if (!on) return;
@@ -83,7 +84,7 @@ export class Todo {
     if (this.phase === 'back') { if (this.t > BACK) this.write(); return; }
     if (this.phase === 'write') { if (this.t > WRITTEN) this.phase = 'rest'; return; }
     // At rest: first what is done, then what is next, then how.
-    if (this.due) {
+    if (this.due && !alone) {
       if (this.nowHow && this.wantHow !== this.nowHow) this.lower();                              // (done by the same act)
       if (this.now && !this.want!.back) { this.fill(this.now.of); this.ticked(); } else if (told > 2.2 && this.t > 0) { if (this.now) this.back(); else this.write(); }
       return;
@@ -101,7 +102,7 @@ export class Todo {
   /** The ribbon comes out of the edge again, as long as the next line is, and the line writes itself. */
   private write(): void {
     const g = this.want; this.phase = 'write'; this.t = 0; this.pen = null; if (!g) { this.clear(); return; }
-    this.now = { ...g }; this.tick.width = 0; const b = this.bar; b.classList.toggle('td-rule', g.rule); b.classList.remove('td-done', 'td-on'); b.setAttribute('aria-label', g.text); this.text.replaceChildren(written(g.text)); this.grow(g.of); this.fill(g.done, true); this.snug(this.text); void b.offsetWidth; b.classList.add('td-on'); this.desk.sfx('line');
+    this.now = { ...g }; this.tick.width = 0; const b = this.bar; b.classList.remove('td-done', 'td-on', 'td-wet'); b.setAttribute('aria-label', g.text); this.text.replaceChildren(written(g.text)); this.grow(g.of); this.fill(g.done, true); this.snug(this.text); void b.offsetWidth; b.classList.add('td-on', 'td-wet'); this.desk.sfx('line');
   }
   /** A line that has to break is balanced: the ribbon is as wide as its words, not as wide as it might have been. */
   private snug(e: HTMLElement): void { e.style.width = ''; const r = document.createRange(); r.selectNodeContents(e); let a = Infinity, z = -Infinity; for (const q of r.getClientRects()) { if (q.left < a) a = q.left; if (q.right > z) z = q.right; } if (z - a < e.offsetWidth - 2) e.style.width = `${Math.ceil(z - a + 1)}px`; }
@@ -111,14 +112,14 @@ export class Todo {
   }
   private raise(n: Nudge): void {
     this.nowHow = n; this.howT = 0; const finger = this.desk.stage.input.touch || (typeof matchMedia !== 'undefined' && matchMedia('(hover: none)').matches), draw = finger && n.draw === 'click' ? 'hold' : finger && n.draw === 'keys' ? undefined : n.draw, text = finger && n.touch ? n.touch : n.text, e = this.low;
-    const rule = /^rule\.(\w+)/.exec(n.id ?? '')?.[1], pic = rule && rule in PLAYS ? ruleDrawing(rule as RuleId, rem() * 4.7, undefined, 3) : draw ? picture(draw) : null; /* a rule moves: it is the scene from the page HOW TO PLAY, small */ e.replaceChildren(el('i', 'td-shade'), pic && rule ? button('td-pic', str('td.how'), () => this.open(rule), pic) : pic ?? '', button('td-how-text', text, () => this.seek(true), written(text))); this.snug(e.lastChild as HTMLElement); e.classList.remove('up'); void e.offsetWidth; e.classList.add('up');
+    const rule = /^rule\.(\w+)/.exec(n.id ?? '')?.[1], pic = rule && rule in PLAYS ? ruleDrawing(rule as RuleId, rem() * 4.7, undefined, 3) : n.rule ? svg('0 0 24 25', LEAF, 'td-leaf full') : draw ? picture(draw) : null; /* a rule moves: it is the scene from the page HOW TO PLAY, small */ e.replaceChildren(el('i', 'td-shade'), pic && rule ? button('td-pic', str('td.how'), () => this.open(rule), pic) : pic ?? '', button('td-how-text', text, () => this.seek(true), written(text))); this.snug(e.lastChild as HTMLElement); e.classList.remove('up', 'td-wet'); void e.offsetWidth; e.classList.add('up', 'td-wet');
     if (!n.quiet) { this.box.classList.remove('td-blink'); void this.box.offsetWidth; this.box.classList.add('td-blink'); } this.desk.sfx('line'); n.shown?.();
   }
   private lower(): void { this.nowHow = null; this.low.classList.remove('up'); }
   /** She has left the place, or there is nothing to do: the ribbon goes as it is, and is empty when nobody sees it any more. */
   private clear(): void {
     this.want = this.now = this.wantHow = null; this.lower(); this.phase = 'rest'; this.howT = 9; this.pen = null;
-    this.desk.after(0.5, () => { if (this.now || this.phase !== 'rest') return; this.tick.width = 0; this.bar.classList.remove('td-done', 'td-on'); this.text.replaceChildren(); this.leaves.replaceChildren(); });
+    this.desk.after(0.5, () => { if (this.now || this.phase !== 'rest') return; this.tick.width = 0; this.bar.classList.remove('td-done', 'td-on', 'td-wet'); this.text.replaceChildren(); this.leaves.replaceChildren(); });
   }
   /** How much of the upper left corner it takes, for all other paper (pins.ts). */
   private measure(): void {
