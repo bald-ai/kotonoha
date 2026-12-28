@@ -19,6 +19,7 @@ import type { Courier } from '../chars';
 import { game } from '../game/game';
 import type { LeafView, SignView, Strip, StripPart } from '../game/ports';
 import type { Stage } from '../game';
+import type { StrId } from '../game/strings';
 import { fx } from '../fx';
 import { hasEntry } from '../game/dict';
 import { GROUP, type Lamp } from './a4s2.light';
@@ -47,6 +48,10 @@ const isWord = (op: string): boolean => op[1] === '-' || op[1] === '+';
 type Aim = 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' | 'i' | 'j' | 'k' | 'l' | 'm';
 /** The first deeds: which word on which stone is meant. Later she knows how it goes, and which stone it is becomes the question. */
 const CALLS: Readonly<Record<string, string>> = { a: 'C1', b: 'A', c: 'C1', e: 'B' };
+/** What stands in the strip meanwhile. */
+const LINE: Readonly<Record<Aim, StrId>> = {
+  a: 'goal.4-2.a', b: 'goal.4-2.b', c: 'goal.4-2.c', d: 'goal.4-2.d', e: 'goal.4-2.e', f: 'goal.4-2.f', g: 'goal.4-2.g', h: 'goal.4-2.h', i: 'goal.4-2.i', j: 'goal.4-2.j', k: 'goal.4-2.k', l: 'goal.4-2.l', m: 'goal.4-2.m',
+};
 /** Small words are heard in a sentence, not in the table of sounds: は is "wa" here. */
 const HEARD: Readonly<Record<string, string>> = { 'p.wa': 'wa', 'p.no': 'no', 'p.ni': 'ni', 'p.ga': 'ga' };
 const heardAs = (s: SignView | null, id?: string): SignView | null => (s && s.sound && id && HEARD[id] ? { ...s, sound: HEARD[id] } : s);
@@ -98,7 +103,7 @@ export class Play {
     return moonOnTop(s) && (s.at === 'top' || (this.seen('along') && !this.done)) ? 'i' : s.at === 'top' ? 'm' : 'h';
   }
   private aimed: Aim | '' = '';
-  private aim(): void { const k = this.want(); if (k === 'k' && this.s.at === 'top') void this.calls(); if (k === this.aimed) return; this.aimed = k; this.g.goal(`goal.4-2.${k}`); this.teach(k); }
+  private aim(): void { const k = this.want(); if (k === 'k' && this.s.at === 'top') void this.calls(); if (k === this.aimed) return; this.aimed = k; this.g.goal(LINE[k]); this.teach(k); }
   /** The two rules of this place, each when it is needed for the first time, and shown once (docs/acts/rules.md): what the stone says is true, and a thing without a word is itself again. */
   private teach(k: Aim): void {
     if (k === 'a') this.g.show('true', { to: 'word:C1', until: () => this.changes > 0 || !fresh(this.s), after: 2.4 });
