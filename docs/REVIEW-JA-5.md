@@ -44,7 +44,7 @@ Readings and meanings in `kanji.ts`: all nine right.
 
 **水 is never drawn inside 門.** That is a sign of its own, 閖, made for one place, Yuriage 閖上 near Sendai, which the tsunami of 11 March 2011 destroyed. 水 stands above the gate: 水門, from top to bottom. Nothing else that is not on the list is drawn in there, either.
 
-On main 40862fe9, looked at in pictures: the gold shows the sign that comes out (手 開, 月 間), the whole sign stands small on the board. Open at 01:35: 水 stands on the roof above the edge of the picture and is not seen; a1d has it by mail.
+On main 40862fe9, looked at in pictures: the gold shows the sign that comes out (手 開, 月 間), the whole sign stands small on the board. Since 1fa89987 水門 stands on that board, 水 over 門, filmed on aae18344. **Signed.**
 
 ## 3. Any name in katakana
 924 first names run through `nameReadings()` and read one by one: Czech, German, English, Polish, some Japanese and others. The table is good; what was wrong came from the sound rules, when a name was not in it and was read as if it were Czech. **91 names added** (`names.ts`, *mine*), among them: Christoph フリストフ → クリストフ · Friederike → フリーデリケ · Heiko ヘイコ → ハイコ · Lutz ルトズ → ルッツ · Chelsea ヘルセア → チェルシー · Taylor タイロル → テイラー · June ユネ → ジューン · Láďa ラダ → ラージャ · Susi スシ (that is *sushi*) → ズージ · Kenji ケンイ → ケンジ · Chika キカ → チカ.
@@ -60,6 +60,7 @@ No name that stood in the table has changed, and a gift that has been made carri
 | レイン | rein | rain | III-D, トレイン without its ト | ok. Only in front of other words (レインコート); the rain itself is あめ. The row says so |
 | {NAME}！, and た for a name nobody can read | | | II-D, the tanuki write any name | ok |
 | はし, now also *edge* (端) | hashi | bridge 橋, chopsticks 箸, edge 端 | II-2, slip beside the woman who jumps aside | ok. Without the third word nobody understands このはしわたるべからず |
+| 林 森 休 椛 橋, in gold beside a tree while she holds 木 林 人 花 喬 | not spoken | wood, forest, rest, red leaves (rare), bridge | IV-1, on main 40db65be | ok, all five real; what is not in the list slides off and nobody says that it is no sign (杣 相 柘 exist) |
 | ふた ぶた · はね ばね · さる ざる | futa buta · hane bane · saru zaru | lid, pig · feather, metal spring · monkey, bamboo sieve | II-E, two drops on a sign | ok |
 | any sign under 雨 that makes no weather | | it rains on her | II-E | ok. 林 under 雨 is a real, rare sign (霖, rain for days): it falls longer, without a label |
 | 木 き · 川 かわ · 島 しま · 雪 ゆき · いる | ki kawa shima yuki iru | tree · river · island · snow · be there (living things) | II-1, II-3, II-4: new slips | ok |
