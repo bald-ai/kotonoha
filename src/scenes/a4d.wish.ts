@@ -30,7 +30,7 @@ const W = 1.10, H = 0.60, put = new Float32Array(8);
 
 export class Wishes {
   /** So many have come true. */ done = 0; /** The table is hers now, and somebody may wish for something. */ on = false;
-  now: Wish | null = null; private rest = 9; private up = 0; private v = 0; private sway = 0; private wob = 0; private s = 1; private readonly at: [number, number, number] = [0, 0, 0];
+  now: Wish | null = null; private rest = 4.5; private up = 0; private v = 0; private sway = 0; private wob = 0; private s = 1; private readonly at: [number, number, number] = [0, 0, 0];
   readonly plate: Mesh; private readonly signs: InkGlyphs;
   /** Somebody has a wish. */ raised: (w: Wish) => void = () => { /* nobody looks */ };
   constructor(readonly ctx: SceneCtx, readonly guests: Guests, readonly kettle: { readonly pos: { x: number; y: number; z: number } }, paper: RawShaderMaterial, pick: (who: string) => void) {
