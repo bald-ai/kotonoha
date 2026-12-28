@@ -140,7 +140,7 @@ export class Shrine {
   /** What is new here is said once: every sign is a small picture (at the four), two signs side by side. (Taking and putting she knows from the first place, unless she comes out of an old climb: then these two show themselves here.) */
   rules(): void {
     const { g } = this, s = this.step;
-    if (s === 'sun') { if (!g.has('日')) g.show('take', { to: 'leaf:日' }); else g.show('put', { leaf: '日', to: 'ring:sky' }); } else if (s === 'two') g.show('two', { leaf: ['日', '月'], to: ['ring:both/0', 'ring:both/1'], after: 3.4 });      // (first a sun and a moon have shown themselves in the two places)
+    if (s === 'sun') { if (!g.has('日')) g.show('take', { to: 'leaf:日' }); else g.show('put', { leaf: '日', to: 'ring:sky' }); } else if (s === 'two') { const [a, b] = g.rings[1].slots; g.show('two', { after: 1.2, until: () => !!a.current() && !!b.current() }); }      // (the rule, and no hand that does it for her)
     // the first real riddle of the game: the rule stands on the ribbon, the answer stands nowhere
     else if (s === 'four') { const set = g.sets[0]; g.show('picture', { after: 0.4, until: () => set.tags.some((t) => t.fits) }); }
   }
@@ -458,7 +458,7 @@ export class Shrine {
         void this.catTo('day'); await ctx.wait(0.35); void pair.wake('day', 1.5).then(() => { k.lookAt([h[0], h[1], h[2] + 6]); void k.play('pat', { speed: 1.4 }); });
         await swing; await ctx.wait(0.55); k.lookAt(null);
       } else { // he has just filled her cup, and is asleep before he has straightened up. And she opens her eyes. They never see each other
-        void ctx.cam.play('pair', 1.5); void this.catTo('night'); await swing; void pair.wake('night', 1.35).then(() => k.lookAt(this.keeper.day)); await ctx.wait(1.7); void g.tell('s12.arrive'); void k.play('miss', { speed: 1.5 }); await ctx.wait(1.0);
+        void ctx.cam.play('pair', 1.5); void this.catTo('night'); await swing; void pair.wake('night', 1.35).then(() => k.lookAt(this.keeper.day)); await ctx.wait(1.7); void g.tell('s12.arrive', { high: true }); void k.play('miss', { speed: 1.5 }); await ctx.wait(1.0);
       }
       this.busy = false; void this.home(1.4);
       ctx.after(2.4, () => k.lookAt(null));
