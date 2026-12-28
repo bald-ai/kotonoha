@@ -308,42 +308,42 @@ export class Play {
   private hillNames(): void {
     const { ctx, g, v } = this, h = v.hill;
     g.set({
-      id: 'hill', when: () => is.rest, knownMayWait: true, confirms: ['火山'],
+      id: 'hill', when: () => is.rest, confirms: ['火山'],
       about: { verb: 'name', needs: '火 山', kanji: '火山 is a mountain, 山火 is a fire: the last sign says what it is', funny: 'the grass on it burns, or it poses as a painting' },
       tags: [
-        { id: 'left', is: '火', word: null, at: { pos: v.rope[0] }, cord: 0.14, size: 0.60, thing: 'left tag on the rope', clue: { at: { pos: v.breath.at }, name: 'smoke' }, stand: [-1.45, -3.0] },
-        { id: 'right', is: '山', word: null, at: { pos: v.rope[1] }, cord: 0.14, size: 0.60, thing: 'right tag on the rope', clue: { at: [1.5, 4.2, -5.6], name: 'shape of the hill' }, stand: [1.45, -3.0] },
+        { id: 'left', is: '火', word: null, at: { pos: v.rope[0] }, cord: 0.14, size: 0.60, of: [AT.hill[0], Y.terrace + 2.6, AT.hill[2]], thing: 'left place on the rope', clue: { at: { pos: v.breath.at }, name: 'smoke' }, stand: [-1.45, -3.0] },
+        { id: 'right', is: '山', word: null, at: { pos: v.rope[1] }, cord: 0.14, size: 0.60, of: [AT.hill[0], Y.terrace + 2.6, AT.hill[2]], thing: 'right place on the rope', clue: { at: [1.5, 4.2, -5.6], name: 'shape of the hill' }, stand: [1.45, -3.0] },
       ],
-      reads: async (texts, s) => {
-        const t = texts.join(''); await this.free();
-        if (t === '山火') { // Wildfire. The last sign says what the thing is.
+      // The hill is the 山 itself, so one leaf is enough for a whole joke: 火 on its right is a wildfire (the last sign says what the thing is), 水 on its right a painted landscape, 大 on its left the great mountain that gives birth to a mouse.
+      wrong: async (_miss, _texts, tag, sign) => {
+        const t = tag === 'left' ? `${sign}山` : `山${sign}`; await this.free();
+        if (t === '山火') { // Wildfire.
           this.show++; void ctx.cam.play('hill', 0.6); h.lookAt(null); audio.sfx('light'); audio.loop('fire', 0.6);
           for (let i = 0; i < 24; i++) { const a = -1.9 + 3.8 * v.fx.r(), y = v.fx.r() * 1.1, q = 2.75 - 1.1 * y; v.fx.many('flame', 2, [AT.hill[0] + Math.sin(a) * q, Y.terrace + y, AT.hill[2] + Math.cos(a) * q], { v: [0, 0.7, 0], kick: 0.2, spread: 0.1, life: 0.75, size: 0.30, delay: i * 0.085 }); }
           for (let i = 1; i < 5; i++) ctx.after(i * 0.5, () => { audio.sfx('thud', { gain: 0.5 }); ctx.cam.shake(0.18, 0.2); });
           await h.play('burn'); audio.loop('fire', 0); audio.sfx('snuff'); h.grass = 0; v.fx.many('soot', 9, [AT.hill[0], 3.4, AT.hill[2] + 1.6], { v: [0, 0.9, 0.2], kick: 0.6, life: 1.8, size: 0.5, spread: 1.3 });
-          g.confirm('山火', 'hill', { at: [AT.hill[0], 6.4, AT.hill[2]] }); await ctx.wait(1.0); s.clear(); void ctx.tween(5, (k) => { h.grass = k; }); this.show--; return true;
+          g.confirm('山火', 'hill', { at: [AT.hill[0], 6.4, AT.hill[2]] }); void ctx.tween(5, (k) => { h.grass = k; }); this.show--; return true;
         }
         if (t === '大山') { // 大山鳴動して鼠一匹: the great mountain rumbles, and out comes one mouse.
           this.show++; void ctx.cam.play({ look: [0.3, 4.5, -5.4], frame: [14.4, 8.1], yaw: 0, pitch: 13, fov: 26, follow: 0, limit: undefined }, 0.9); h.lookAt(null); h.settle('proud'); audio.sfx('rise', { pitch: -9 }); audio.sfx('drum', { delay: 0.9, gain: 0.7 }); audio.sfx('drum', { delay: 1.5, gain: 0.8 }); audio.sfx('drum', { delay: 2.0, gain: 0.9 });
           for (let i = 0; i < 6; i++) ctx.after(0.3 + i * 0.35, () => ctx.cam.shake(0.25 + i * 0.12, 0.4));
           await ctx.tween(2.6, (k) => { h.scale = 1 + 0.30 * ease.soft(k) + 0.012 * Math.sin(k * 90) * k; }, ease.linear); await ctx.wait(0.45);
           audio.sfx('pof', { gain: 0.6 }); await ctx.tween(0.25, (k) => { h.scale = 1.30 - 0.36 * k; }, ease.in); await ctx.tween(0.3, (k) => { h.scale = 0.94 + 0.06 * k; }); h.scale = 1;
-          await v.mouse.appear(v.breath.at, () => audio.sfx('pop', { pitch: 9, gain: 0.5 })); void h.play('sky'); audio.sfx('whistle', { gain: 0.5 }); await ctx.wait(0.8); s.clear(); this.show--; void this.home(1.2); return true;
+          await v.mouse.appear(v.breath.at, () => audio.sfx('pop', { pitch: 9, gain: 0.5 })); void h.play('sky'); audio.sfx('whistle', { gain: 0.5 }); this.show--; void this.home(1.2); return true;
         }
         if (t === '山水') { // A painted landscape. It holds perfectly still.
           this.show++; void ctx.cam.play({ look: [0, 4.6, -5.4], frame: [13, 7.3], yaw: 0, pitch: 13, fov: 26, follow: 0, limit: undefined }, 0.7); audio.sfx('bell', { gain: 0.5 }); audio.loop('waterfall', 0.35); const smoke = h.smoke;
           void v.sprouts.pine(2.6); for (let i = 0; i < 26; i++) v.fx.many('drop', 3, [0.98, 4.25, -5.50], { v: [0.42, 0.0, 0.52], kick: 0.07, spread: 0.10, g: 3.0, life: 1.05, size: 0.075, delay: 0.2 + i * 0.085, colors: ['#eef5f7', '#c3dbe8', '#8fb6d0'] });
           v.fx.many('steam', 12, [0, 2.7, -3.9], { v: [0.12, 0.05, 0], kick: 0.2, life: 3, size: 0.75, spread: 2.3, color: '#fbf7ed' });
-          await h.play('noble'); h.smoke = smoke; audio.loop('waterfall', 0); g.confirm('山水', 'hill', { at: [AT.hill[0], 6.4, AT.hill[2]] }); await h.play('huff'); s.clear(); this.show--; void this.home(1.2); return true;
+          await h.play('noble'); h.smoke = smoke; audio.loop('waterfall', 0); g.confirm('山水', 'hill', { at: [AT.hill[0], 6.4, AT.hill[2]] }); await h.play('huff'); this.show--; void this.home(1.2); return true;
         }
-        return false;
+        void h.play('huff'); audio.sfx('honk', { pitch: -8, gain: 0.4 }); return sign === '山'; // (what it is on the right it cannot be on the left: it snorts, and the leaf is off)
       },
-      wrong: () => { void h.play('huff'); audio.sfx('honk', { pitch: -8, gain: 0.4 }); },
       right: async (s) => {
         await this.free();
         await this.scene(async () => {
           await ctx.cam.play('hill', 0.8); h.lookAt(ctx.player);
-          void s.give('left'); await ctx.wait(0.45); void s.give('right'); await ctx.wait(0.75);
+          void s.give('left'); void s.give('right'); await ctx.wait(0.8);
           h.onSpit = () => { h.onSpit = null; this.hrrumpf(); };
           void h.play('hrrumpf'); await ctx.wait(1.35);
           const flood = ctx.name('火山', [AT.hill[0], Y.terrace + 2.8, AT.hill[2]], { reach: 9, seconds: 2.4 }); this.goals(); await flood;

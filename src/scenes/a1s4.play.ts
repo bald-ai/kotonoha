@@ -34,6 +34,8 @@ const her2 = (p: { x: number; z: number }, x: number, z: number): boolean => len
 const OUT = -0.52;
 const v3 = (p: V2, y: number): V3 => [p[0], y, p[1]];
 /** A place to stand with its height: up there and down here lie on top of each other. (Tags and leaves pass it on to walkTo as it is.) */
+/** How far the colour runs when somebody has got his word back. */
+const WHO = { child: { seconds: 1.6, reach: 3.2 }, mother: { seconds: 1.6, reach: 3.0 }, father: { seconds: 1.8, reach: 9 } } as const;
 const up = (deg: number, out: number): V2 => v3(rim(deg, POND.r + out), Y.ledge) as unknown as V2, low = (x: number, z: number): V2 => [x, 0.05, z] as unknown as V2;
 
 export class Play {
@@ -345,9 +347,10 @@ export class Play {
         { id: 'father', is: '男', at: { pos: v.father.pos, lift: 1.55, offset: [-1.35, 0, 0.1] }, cord: 0.10, size: 0.62, joke: { pos: v.father.pos, lift: 0.8 }, thing: 'blank tag in the field', leaves: true, clue: post, stand: low(CROSS[0] + 1.22, CROSS[1] + 0.92) },
         { id: 'child', is: '子', at: v.slip, cord: 0.16, size: 0.50, joke: { pos: v.child.pos, lift: 0.45 }, thing: 'blank tag on the string', leaves: true, clue: post, stand: low(AT.child[0] + 1.42, AT.child[2] + 0.30) },
       ],
-      wrong: () => { v.plug.shake(); v.kite.nod(); audio.sfx('creak', { gain: 0.6, pitch: -5 }); audio.sfx('gravel', { gain: 0.7 }); const h = Water.HOLE; fx.water([h[0] - 0.12, h[1], h[2] + 0.1], { size: 0.22, n: 5, floor: Y.ledge }); this.cast.sag(); },
-      // try it on: whoever gets a word plays it at once
-      hung: (tag, sign) => { void this.cast.tryOn(tag as 'mother' | 'father' | 'child', sign); }, known: async (tag, sign) => { if (sign !== '大' || this.show) return false; await this.cast.tryOn(tag as 'mother' | 'father' | 'child', sign); return true; },
+      // try it on: whoever gets a word plays it at once. The right one stays, and with it his colour comes back; a wrong one costs the wall a finger, and the kite dips
+      hung: (tag, sign) => { void this.cast.tryOn(tag as 'mother' | 'father' | 'child', sign); },
+      one: (tag, s) => s.give(tag, WHO[tag as 'mother' | 'father' | 'child']),
+      wrong: () => { v.plug.shake(); v.kite.nod(); audio.sfx('creak', { gain: 0.6, pitch: -5 }); audio.sfx('gravel', { gain: 0.7 }); const h = Water.HOLE; fx.water([h[0] - 0.12, h[1], h[2] + 0.1], { size: 0.22, n: 5, floor: Y.ledge }); this.cast.sag(); return true; },
       right: async (s) => { await this.free(); if (g.looking) await g.looking.leave(true); if (!is.family) await this.reunion(s); },
       done: async () => { await this.free(); if (!is.water) await this.flood(); },
     });
@@ -364,9 +367,9 @@ export class Play {
       this.cast.quiet(true); mother.settle('dam'); father.settle('stand'); child.settle('stand'); v.hugging = 0;
       const c = child.pos; if (len2(c.x - AT.child[0], c.z - AT.child[2]) > 0.3) void child.walkTo([...AT.child], { free: true, speed: 4.5 });
       await ctx.cam.play('main', 1.3);
-      audio.folk(5); void s.give('child', { seconds: 1.6, reach: 3.2, label: 1.9 }); child.lookAt(mother); await ctx.wait(1.5);
-      audio.folk(6); void s.give('mother', { seconds: 1.6, reach: 3.0, label: 1.9 }); mother.lookAt(child); await ctx.wait(1.5);
-      audio.folk(7); void s.give('father', { seconds: 1.8, reach: 9, label: 2.4 }); father.lookAt(mother); mother.lookAt(father); await ctx.wait(1.7);
+      // the word that was still missing; then they look at each other, one after the other
+      const last = (['child', 'mother', 'father'] as const).find((k) => !s.tag(k).given); if (last) { audio.folk(6); void s.give(last, { ...WHO[last], label: 1.9 }); await ctx.wait(1.3); }
+      child.lookAt(mother); mother.lookAt(child); await ctx.wait(0.7); audio.folk(7); father.lookAt(mother); mother.lookAt(father); await ctx.wait(1.0);
       child.settle('jump'); audio.sfx('boing', { gain: 0.25, pitch: 7 }); void father.play('wavesUp'); await ctx.wait(1.1);
       // up he goes
       void ctx.mood.to(EVENING, 6.5); void this.her.walkTo([AT.watch[0], AT.watch[2]], { speed: 4.2 }); void this.g.fox.sit([AT.foxWatch[0], AT.foxWatch[1], AT.foxWatch[2]], { speed: 4.5 }); audio.cue('found');

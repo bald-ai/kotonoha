@@ -81,6 +81,8 @@ export class Look implements Puzzle {
   get about(): About | undefined { return this.def.about; }
   get asks(): boolean { return !!this.def.spells; }
   get tag(): Target | undefined { return this.def.tag; }
+  /** One can look from here now. */
+  get ready(): boolean { return this.def.when?.() ?? true; }
   get seen(): boolean { return this.stage.is(`look.${this.def.id}`); }
 
   private draw(): void {
@@ -104,7 +106,7 @@ export class Look implements Puzzle {
     const h = game.held(), hung = this.def.tag && !this.def.tag.over ? this.def.tag.text() : ''; if (h) this.lay(game.bag.glyph(h));
     await c.cam.play({ follow: 0, parallax: 0, ...this.def.shot }, this.def.seconds ?? 1.2);
     if (st.looking !== this) return;
-    if (!h && hung && !game.held()) this.dwell(hung);
+    if (!h && hung && !game.held()) this.dwell(hung); else if (!h && !game.held() && this.def.tag && !this.def.tag.over && this.def.spells) this.like();
     if (this.def.spells) game.lex.see(this.def.spells, `${st.place}:look.${this.def.id}`);
     if (!this.seen) st.mark(`look.${this.def.id}`);
     await this.def.enter?.();
@@ -119,6 +121,8 @@ export class Look implements Puzzle {
     if (!quick) await c.cam.play(this.before, 0.8);
   }
   private rests = 0;
+  /** With empty hands: the sign lies over the thing in grey for a moment, as the thing itself writes it. That is the likeness she has to find among her leaves. */
+  private like(): void { const me = ++this.rests; this.lay(this.def.spells!); this.want = 0.34; void this.stage.ctx.wait(2.6).then(() => { if (me === this.rests && this.stage.looking === this && !game.held()) this.lay(''); }); }
   /** What hangs here, or has just been hung here, lies over the view for a moment: does it fit, and what is missing? '' = that is enough. */
   dwell(sign: string): void {
     const me = ++this.rests, one = [...sign].length === 1; this.lay(one ? sign : ''); if (!one) return;

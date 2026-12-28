@@ -7,7 +7,7 @@ import { store } from '../core/store';
 import type { V2, V3 } from '../kit/geo';
 import { game } from './game';
 import { safely } from './safely';
-import type { Sheet } from './sheets';
+import { EMPTY, LEAF, type Sheet } from './sheets';
 import { v3, whereTo, type Stage, type Target, type Where } from './stage';
 
 export interface SlipDef {
@@ -43,7 +43,7 @@ export class Slip implements Target {
     this.id = `slip:${def.id}`; this.key = `${c.id}/${def.id}`; this.size = def.size ?? 0.62; this.r = Math.max(0.55, this.size * 0.6); this.cord = def.cord ?? 0.3;
     if (def.stand) this.stand = def.stand;
     if (def.only) this.only = def.only;
-    this.sheet = stage.sheets.add({ at: v3(whereTo(def.at, t)), shape: 0, size: this.size, cord: this.cord });
+    this.sheet = stage.sheets.add({ at: v3(whereTo(def.at, t)), shape: EMPTY, size: this.size, cord: this.cord });
     if ('pos' in def.at) { this.sheet.follow = def.at; this.sheet.offset.set(def.at.offset?.[0] ?? 0, (def.at.lift ?? 0) + (def.at.offset?.[1] ?? 0), def.at.offset?.[2] ?? 0); }
     this.dress();
     c.onUpdate(() => { const on = def.when?.() ?? true; if (this.sheet.visible !== on) { this.sheet.grow = on ? 0.01 : 0; this.sheet.touch(); if (on) void this.sheet.growTo(1, 0.5); } if (on) stage.sheets.middle(this.sheet, this.pos); });
@@ -53,12 +53,13 @@ export class Slip implements Target {
   /** The sign that hangs here, '' = blank. */
   get value(): string { return slips()[this.key] ?? ''; }
   private set(v: string): void { if (v) slips()[this.key] = v; else delete slips()[this.key]; store.touch(); this.dress(); }
-  private dress(): void { const v = this.value; this.sheet.set({ glyph: v, shape: v ? 1 : 0 }); }
+  private dress(): void { const v = this.value; this.sheet.set({ glyph: v, shape: v ? LEAF : EMPTY }); }
   knot = (): V3 => v3(this.sheet.pos);
   active(): boolean { return !this.busy && (this.def.when?.() ?? true); }
   text(): string { return this.value; }
   current(): string | null { return this.value || null; }
   flutter(): void { void this.sheet.push(0.5, 1.2); }
+  beckon(on: boolean): void { this.sheet.beckon(on && !this.value); }
   async take(item: string, s: Sheet): Promise<void> {
     const old = this.value, g = game.bag.glyph(item) || item;
     if (old) void this.stage.home(this.stage.sheets.add({ at: v3(this.sheet.pos), glyph: old, size: this.size }));

@@ -1,21 +1,25 @@
 /**
- * The rules of "hang a word", without pictures. A set is a handful of tags that are judged together, in silence.
+ * The rules of "hang a word", without pictures. A set is a handful of tags. Every leaf is answered as soon as it hangs:
  *
- *   put a leaf, move it, take it back, as often as she likes
- *   every tag filled → judge(): all right, or not all right and nothing is said
- *   from the third miss on the first wrong leaf falls down, as help
+ *   put(tag, leaf)      it hangs there now
+ *   answer(tag)         right: it stays for good, nobody takes it down any more. Wrong: a miss, and the caller sends it home
+ *   complete            every tag has its right leaf: the finale, then told()
  *
+ * Some places read their own sets as a whole (a switch that is thrown in the lantern town, the raft): judge(). Then she puts, moves and takes back as often
+ * as she likes, all tags filled → all right, or not all right and nothing is said; from the third miss on the first wrong leaf falls down, as help.
  * Leaves have ids. A loose leaf hangs in one place at a time. Leaves of signs she already knows never run out: their id starts with '*'.
  */
 export interface SetTag { readonly id: string; /** Any of these is right. */ readonly is: readonly string[] }
 export interface SetSave {
   on: Record<string, string>; misses: number; done: boolean;
-  /** How often the wind has read it, for the ledger. */
+  /** How many answers she has had, for the ledger. */
   tries: number;
   /** The arrangement it read last, so that a reload neither forgets to read a full set nor reads the same one twice. */
   last?: string;
   /** The words have been given back to the end. A reload in the middle of that shows it again. */
   told?: boolean;
+  /** Tags whose word she has been given back, one by one. */
+  gave?: string[];
 }
 export const newSet = (): SetSave => ({ on: {}, misses: 0, done: false, tries: 0 });
 export type Verdict = { readonly right: true } | { readonly right: false; readonly misses: number; /** tag whose leaf falls, from the third miss on */ readonly drop: string | null };
@@ -37,16 +41,27 @@ export class WordSet {
   put(tag: string, leaf: string): { from: string | null; out: string | null } {
     const on = this.save.on;
     if (this.done || on[tag] === leaf) return { from: null, out: null };
-    const from = endless(leaf) ? null : this.tagOf(leaf), out = on[tag] ?? null;
+    const was = endless(leaf) ? null : this.tagOf(leaf), from = was && this.each && this.isRight(was) ? null : was, out = on[tag] ?? null; // (a leaf that is right stays: she uses another one like it)
     if (from) delete on[from];
     on[tag] = leaf;
     this.changed();
     return { from, out };
   }
+  /** Every leaf is answered by itself (hang.ts). */
+  each = false;
+  /** One leaf is answered. Right: it stays. */
+  answer(tag: string): boolean { const s = this.save, ok = this.isRight(tag); s.tries++; if (!ok) s.misses++; this.changed(); return ok; }
+  /** Every tag has its right leaf. */
+  get complete(): boolean { return this.tags.every((t) => this.isRight(t.id)); }
+  /** The last one was right: what follows is the finale. */
+  finish(): void { this.save.done = true; this.changed(); }
+  /** She has been given this word back. */
+  gave(tag: string): void { const g = (this.save.gave ??= []); if (!g.includes(tag)) { g.push(tag); this.changed(); } }
+  hasGiven(tag: string): boolean { return this.save.gave?.includes(tag) ?? false; }
   /** Take a leaf down. */
   take(tag: string): string | null {
     const l = this.save.on[tag];
-    if (this.done || l === undefined) return null;
+    if (this.done || l === undefined || (this.each && this.isRight(tag))) return null;
     delete this.save.on[tag]; this.changed();
     return l;
   }

@@ -1,11 +1,12 @@
 /**
- * Paper in the world: leaves of washi and blank slips on a string. One draw call for all of them, the sign is soaked into the paper by the same
- * shader, so it bends and swings with it. Swinging, curling and shivering happen on the graphics card; the CPU only touches a sheet that changes.
+ * Paper in the world: leaves of washi, and the EMPTY PLACES that wait for one. One draw call for all of them, the sign is soaked into the paper by the
+ * same shader, so it bends and swings with it. Swinging, curling and shivering happen on the graphics card; the CPU only touches a sheet that changes.
  *
  * Scenes don't use this directly: stage(ctx).leaf / .set / .ring do.
  *
  *   const s = sheets.add({ at: [0, 1.4, 2], glyph: '山' });     // a leaf, hanging by its stem from that point
- *   s.set({ shape: 0, glyph: '' });                              // now a blank slip
+ *   s.set({ shape: EMPTY, glyph: '' });                          // now a place where a leaf is missing: dashed outline, warm gold inside that breathes
+ *   s.lit = 1; s.touch();                                        // … and one that calls: she has a leaf in her hand
  *   await s.fly([3, 2, 0], 0.8);                                 // flutters over there
  *
  * SIZE. Wide pictures show 45 pixels per metre: a leaf of honest size would be 16 pixels. So sheets never get smaller on the screen than `minPx`;
@@ -19,19 +20,25 @@ import { worldMaterial } from '../core/materials';
 import { CH_ALWAYS, rgb, type Col, type V3 } from '../kit/geo';
 import { INK_READ, INK_TILE, NOISE, type InkAtlas } from '../ink';
 
-const NX = 6, NY = 11;
-/** Half width of a leaf (heart shape, tip down) and of a slip, for v = 0 (bottom) .. 1 (top), in units of the height. */
-const leafHalf = (v: number): number => (v < 0.6 ? 0.47 * (1 - Math.pow(1 - v / 0.6, 1.55)) : 0.47 * Math.sqrt(Math.max(0, 1 - 0.94 * Math.pow((v - 0.6) / 0.4, 2.6))));
+const NX = 8, NY = 22;
+/** `shape` of a sheet: a slip of paper, a leaf, a place where a leaf is missing. */
+export const SLIP = 0, LEAF = 1, EMPTY = 2;
+/** The linden leaf of the writing moment and of her hand (src/ink/leaf.ts, src/ui/cut.ts), tip down: radius for the angle from the tip. The knot sits in its notch; from the lobes to the tip it is one high. */
+const leafRadius = (a: number): number => 0.735 + 0.17 * Math.exp(-a / 0.2) + 0.04 * Math.exp((-a * a) / 0.5) + 0.05 * Math.exp(-(((a - 2.62) / 0.36) ** 2)) - 0.155 * Math.exp(-(((Math.PI - a) / 0.15) ** 2));
+const LEAF_K = 1 / 1.625, LEAF_C = -leafRadius(Math.PI) * LEAF_K;
 const slipHalf = (v: number): number => (v > 0.93 ? 0.21 - (v - 0.93) * 1.5 : 0.21);
 
 function sheetGeometry(): BufferGeometry {
   const pos: number[] = [], alt: number[] = [], idx: number[] = [];
-  for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) {
-    const v = j / NY, u = (i / NX) * 2 - 1;
-    // the heart: the top edge dips in the middle
-    pos.push(u * leafHalf(v), v - 1 - (j === NY ? 0.05 * (1 - Math.abs(u)) - 0.03 * Math.abs(u) : 0), 0);
-    alt.push(u * slipHalf(v), v - 1, u, v);
-    if (j < NY && i < NX) { const a = j * (NX + 1) + i; idx.push(a, a + 1, a + NX + 2, a, a + NX + 2, a + NX + 1); }
+  // Every row runs from the rib to the edge, as the veins of a leaf do: closer together at the tip and at the notch, where the edge turns.
+  const tip = LEAF_C - leafRadius(0) * LEAF_K;
+  for (let j = 0; j <= NY; j++) {
+    const t = j / NY, a = Math.PI * (t < 0.5 ? 2 * t * t * (1.6 - 1.2 * t) : 1 - 2 * (1 - t) * (1 - t) * (1.6 - 1.2 * (1 - t))), R = leafRadius(a) * LEAF_K, ex = Math.sin(a) * R, ey = LEAF_C - Math.cos(a) * R, cy = tip * (1 - t);
+    for (let i = 0; i <= NX; i++) {
+      const u = (i / NX) * 2 - 1, w = Math.abs(u);
+      pos.push(u * ex, cy + (ey - cy) * w * w, 0); alt.push(u * slipHalf(t), t - 1, u, t);
+      if (j < NY && i < NX) { const k = j * (NX + 1) + i; idx.push(k, k + 1, k + NX + 2, k, k + NX + 2, k + NX + 1); }
+    }
   }
   // the string: four corners, z = 1
   const s = pos.length / 3;
@@ -50,24 +57,24 @@ function sheetGeometry(): BufferGeometry {
 const WALKERS = 12;
 const V_HEAD = /* glsl */ `
 in vec4 slip;    // position as a slip (xy), -1..1 across, 0..1 up
-in vec4 iInk;    // tile (-1 = blank), progress, shape (0 slip, 1 leaf), length of the string
+in vec4 iInk;    // tile (-1 = blank), progress, shape (0 slip .. 1 leaf, + up to .5: gold has run so far round its edge; 2 .. 3 = an empty place, and how loud it calls), length of the string
 in vec4 iAct;    // shiver, swing, tint, light of its own (+ 2 = turns towards the eye) 
 in vec4 iTint;   // colour, height of the sheet
 uniform vec4 uPaper2;  // pixels per metre at distance 1, smallest height in pixels, gust, spare
 uniform vec4 uWalk[${WALKERS}]; // where the sheets are that follow something: a moving paper costs no upload
-out vec2 vBox; flat out vec4 vInk; flat out vec4 vTint; out vec2 vLeaf; flat out float vOwn;
+out vec2 vBox; out vec2 vAt; flat out vec4 vInk; flat out vec4 vTint; out vec2 vLeaf; flat out float vOwn;
 `;
 const V_BODY = /* glsl */ `
 {
   vec3 hang = instanceMatrix[3].xyz; if (hang.x > 8e5) hang = uWalk[int(hang.x - 9e5 + .5)].xyz;
   hang = (modelMatrix * vec4(hang, 1.)).xyz;
   float px = uPaper2.x / max(1., dot(hang - uEye, uFwd));
-  float size = iTint.a * max(1., uPaper2.y / max(1., iTint.a * px)), cord = iInk.w * size / iTint.a;
+  float size = iTint.a * max(1., uPaper2.y / max(1., iTint.a * px)), cord = iInk.w * size / iTint.a, sh = min(iInk.z, 1.), hole = step(1.5, iInk.z), call = hole * (iInk.z - 2.);
   // The pointer is on it: it leans towards us, a little larger, like a page that wants to be taken.
   float lure = 0.; for (int i = 0; i < 2; i++) if (uTouch[i].w > 0. && distance(hang, uTouch[i].xyz) < size + cord + .12) lure = i == 0 ? uTouch[2].x : uTouch[2].z; lure *= 8.;
-  size *= 1. + lure * .11;
+  size *= 1. + lure * .11 + hole * (.012 + .035 * call) * sin(uTime * (1.6 + 2.2 * call));
   bool line = position.z > .5;
-  vec2 q2 = line ? vec2(position.x * 1.1 / px, -cord * position.y) : mix(slip.xy, position.xy, iInk.z) * size - vec2(0., cord);
+  vec2 q2 = line ? vec2(position.x * 1.1 / px, -cord * position.y) : mix(slip.xy, position.xy, sh) * size - vec2(0., cord);
   float ph = iaux.y * .0246, along = -q2.y / (size + cord + .001);
   float gust = uWind.y * .5 + uPaper2.z;
   // swing around the knot, curl of the paper, shiver
@@ -84,19 +91,28 @@ const V_BODY = /* glsl */ `
   mat3 R = mat3(normalize(instanceMatrix[0].xyz), normalize(instanceMatrix[1].xyz), normalize(instanceMatrix[2].xyz));
   float grow = length(instanceMatrix[0].xyz), face = step(1.5, iAct.w);
   if (face > .5) { vec2 e = normalize(uEye.xz - hang.xz + 1e-4); R = mat3(e.y, 0., -e.x, 0., 1., 0., e.x, 0., e.y) * R; }
+  // … and it comes towards us by as much as it has grown: else the pole it hangs on would be drawn across the sign.
+  vec3 toEye = uEye - hang; hang += toEye * min(.25, (.05 + max(0., size - iTint.a) * .75) / length(toEye));
   // Paper that grows because it would be too small on this screen grows upwards when the ground is in its way.
   float room = instanceMatrix[0].w, low = R[1].y * (size + cord) * grow; if (room > .001) hang.y += max(0., low - room);
   wp = hang + R * (q * grow);
   n = normalize(R * vec3(-slip.z * .35, 0., 1.));
   // Where the sign sits: a square in the middle of the leaf, a little higher on a slip.
-  float side = mix(.40, .60, iInk.z), mid = mix(.46, .575, iInk.z);
-  vec2 local = mix(slip.xy, position.xy, iInk.z);
+  float side = mix(.40, .60, sh), mid = mix(.46, .628, sh);
+  vec2 local = mix(slip.xy, position.xy, sh); vAt = local;
   vBox = vec2(local.x / side + .5, .5 - (local.y + 1. - mid) / side);
   vLeaf = vec2(slip.z, line ? -1. : slip.w); vInk = iInk; vTint = vec4(iTint.rgb, iAct.z); vOwn = iAct.w - 2. * face;
+  if (hole > .5) { if (line) vRevX.w = 0.; else vRevX.w = max(vRevX.w * .9, call); }                // an empty place that calls: bare paper and flakes of gold around it (COMPOSITE)
 }
 `;
 const F_HEAD = /* glsl */ `
-in vec2 vBox; flat in vec4 vInk; flat in vec4 vTint; in vec2 vLeaf; flat in float vOwn;
+in vec2 vBox; in vec2 vAt; flat in vec4 vInk; flat in vec4 vTint; in vec2 vLeaf; flat in float vOwn;
+float leafR(float a) { return .735 + .17 * exp(-a / .2) + .04 * exp(-a * a / .5) + .05 * exp(-(a - 2.62) * (a - 2.62) / .1296) - .155 * exp(-(3.14159 - a) * (3.14159 - a) / .0225); }
+/** x = distance from the edge, inwards, in heights of the leaf; y = once round it, 0 .. 1 from the notch by the tip back to the notch. */
+vec2 leafEdge(vec2 p) {
+  vec2 q = vec2(p.x, ${(LEAF_C).toFixed(5)} - p.y) * 1.625; float r = length(q), w = r < 1e-4 ? 0. : atan(q.x, q.y), a = abs(w), R = leafR(a), d = (leafR(a + .02) - leafR(max(0., a - .02))) / .04;
+  return vec2((R - r) * inversesqrt(1. + d * d / (R * R)) * .61538, .5 + w * .159155);
+}
 ${NOISE}
 ${INK_READ}
 ${INK_TILE}
@@ -108,10 +124,18 @@ const F_BODY = /* glsl */ `
   float paper = 1.;
   if (vLeaf.y < -.5) base = vec3(.66, .16, .10) * (1. + uNight.x);                                 // red string
   else {
-    float rib = abs(vLeaf.x), vein = smoothstep(.05, .0, rib) + .6 * smoothstep(.10, .0, abs(fract(vLeaf.y * 5. - rib * 1.1) - .5) - .42) * step(.06, rib);
+    bool gap = vInk.z > 1.5; float sh = min(vInk.z, 1.), rib = abs(vLeaf.x), run = gap ? 0. : max(0., vInk.z - 1.) * 2.; vec2 edge = sh > .99 ? leafEdge(vAt) : vec2(1.); float hair = max(length(dFdx(vAt)), length(dFdy(vAt)));
+    if (gap) {                                                                                       // a leaf is missing here: a dashed line of ink where it would end, and inside a warm gold that breathes
+      float call = vInk.z - 2., breath = .5 + .5 * sin(uTime * (1.6 + 2.2 * call)), w = max(.0105, 1.1 * hair), in_ = w * 1.5 + .010, n = 17., s = edge.y * n - uTime * .9 * call;
+      float dash = smoothstep(w + hair * .6, w - hair * .6, abs(edge.x - in_)) * smoothstep(.0, 1.2 * hair * n * .36, .31 - abs(fract(s) - .5));
+      float far = length(vec2(vAt.x, vAt.y + .44)) * 2.1, line_ = max(.007, .55 * hair), row = abs(fract(vLeaf.y * 6. - .25) - .5) * .17, veins = max(smoothstep(line_ + hair, line_, abs(vAt.x)) * step(vAt.y, -.05), smoothstep(line_ + hair, line_, row) * step(.05, rib) * step(vLeaf.y, .88) * .8) * smoothstep(.04, .10, edge.x);
+      vec3 gold = mix(vec3(1., .965, .80), vec3(1., .82, .42), smoothstep(.25 + .25 * breath, 1.05, far)) * (.95 + .09 * nf.r); gold = mix(gold, vec3(1., .76, .30), (.04 + .24 * call) * breath); gold = mix(gold, vec3(.93, .66, .24), veins * .42);
+      base = mix(gold, vec3(.13, .085, .06), dash); emit = (.52 + .16 * breath + .22 * call - .22 * veins) * (1. - dash) * uNight.x;
+    } else {
+    float vein = smoothstep(.05, .0, rib) + .6 * smoothstep(.10, .0, abs(fract(vLeaf.y * 7. - rib * .4) - .5) - .42) * step(.06, rib);
     base = mix(washi, vTint.rgb * (.90 + .16 * nf.r), vTint.a);
-    base *= 1. - vein * .10 * vInk.z * smoothstep(1., .5, rib);
-    base = mix(base, base * vec3(.86, .74, .56), smoothstep(.80, 1., rib) * .55 * vInk.z);             // a warm edge, so that it stands out on paper
+    base *= 1. - vein * .10 * sh * smoothstep(1., .5, rib);
+    base = mix(base, base * vec3(.86, .74, .56), smoothstep(.80, 1., rib) * .55 * sh);                 // a warm edge, so that it stands out on paper
     if (vInk.x >= 0. && max(abs(vBox.x - .5), abs(vBox.y - .5)) < .57) {
       vec4 g = texture(tInk, inkUv(vBox, vInk.x), -.7);
       float px = max(length(dFdx(vBox)), length(dFdy(vBox)));
@@ -120,14 +144,22 @@ const F_BODY = /* glsl */ `
     }
     // By night the paper glows a little, the ink never does: the sign stays readable.
     base = mix(vec3(.055, .06, .075), base * mix(vec3(1.), vec3(2.2, 1.75, 1.35), uNight.x), paper); emit = .34 * vOwn * paper * uNight.x;
+    if (run > .001) {                                                                                // it belongs here: gold runs once round its edge, and stays
+      float w = max(.034, 2.2 * hair), on = smoothstep(run * 1.04, run * 1.04 - .02, edge.y), head = exp(-pow((edge.y - run * 1.04) / .05, 2.)) * step(run, .985);
+      float rim = smoothstep(w + hair, w - hair, edge.x) * max(on, head); base = mix(base, mix(vec3(.93, .66, .20), vec3(1., .90, .56), .5 * nf.r + .9 * head), rim * .95); emit = max(emit, rim * (.5 + .4 * head) * uNight.x);
+    }
+    }
   }
 }
+`;
+const F_END = /* glsl */ `
+if (vInk.z > 1.5 && vLeaf.y > -.5) line = 0.;                                                      // (its line is dashed, and drawn above)
 `;
 
 export interface SheetOptions {
   at: V3;
   glyph?: string;
-  /** 1 = leaf (default), 0 = slip. */
+  /** LEAF (default), EMPTY = a place where a leaf is missing, SLIP = a strip of paper. */
   shape?: number;
   /** Height in metres. Default 0.42. */
   size?: number;
@@ -150,6 +182,8 @@ const p0 = new Vector3(), p1 = new Vector3();
 export class Sheet {
   readonly pos = new Vector3();
   yaw = 0; lean = 0; roll = 0; size = 0.42; shape = 1; cord = 0; grow = 1; progress = 1; shiver = 0; swing = 0; tint = 0; light = 0.86; face = true;
+  /** An empty place calls, 0..1: she has a leaf in her hand. */ lit = 0;
+  /** So far gold has run round the edge of a leaf, 0..1. At 1 it stays: this leaf belongs here. */ gilt = 0;
   readonly color = new Color(1, 1, 1);
   private slot = -1;
   private text = '';
@@ -205,8 +239,13 @@ export class Sheet {
   /** One push of wind. */
   async push(amount = 0.35, seconds = 1.4): Promise<void> { await this.owner.ctx.tween(seconds, (k) => { this.swing = amount * (1 - k) * (1 - k) * Math.min(1, k * 8); this.touch(); }, ease.linear); this.swing = 0; this.touch(); }
   async tintTo(color: Col, amount = 0.72, seconds = 0.9): Promise<void> { const c = rgb(color), t0 = this.tint; this.color.setRGB(c[0], c[1], c[2]); await this.owner.ctx.tween(seconds, (k) => { this.tint = t0 + (amount - t0) * k; this.touch(); }); }
+  /** An empty place begins to call, or is quiet again. */
+  beckon(on: boolean): void { if (this.calls === on) return; this.calls = on; const l0 = this.lit, to = on ? 1 : 0; void this.owner.ctx.tween(0.3, (k) => { if (this.calls !== on) return; this.lit = l0 + (to - l0) * k; this.touch(); }); }
+  private calls = false;
+  /** It belongs here: gold runs once round its edge, and stays. */
+  async gild(seconds = 0.7): Promise<void> { const g0 = this.gilt; await this.owner.ctx.tween(seconds, (k) => { this.gilt = Math.max(g0, k); this.touch(); }, ease.linear); }
   async growTo(to: number, seconds = 0.35): Promise<void> { const g0 = this.grow; await this.owner.ctx.tween(seconds, (k) => { this.grow = g0 + (to - g0) * k; this.touch(); }, to > g0 ? ease.back : ease.in); }
-  free(): void { this.grow = 0; this.text = ''; this.slot = -1; this.follow = null; this.shiver = this.swing = this.tint = 0; this.touch(); this.owner.release(this); }
+  free(): void { this.grow = 0; this.text = ''; this.slot = -1; this.follow = null; this.shiver = this.swing = this.tint = this.lit = this.gilt = 0; this.calls = false; this.touch(); this.owner.release(this); }
 }
 
 export class Sheets {
@@ -238,7 +277,7 @@ export class Sheets {
       if (this.list.length >= this.capacity) throw new Error(`Scene ${this.ctx.id}: more than ${this.capacity} sheets of paper`);
       s = new Sheet(this, this.list.length); this.list.push(s); this.mesh.count = this.list.length;
     }
-    s.grow = 1; s.progress = 1; s.size = 0.42; s.shape = 1; s.cord = s.yaw = s.lean = s.roll = s.tint = 0; s.light = 0.86; s.face = true;
+    s.grow = 1; s.progress = 1; s.size = 0.42; s.shape = 1; s.cord = s.yaw = s.lean = s.roll = s.tint = s.lit = s.gilt = 0; s.light = 0.86; s.face = true;
     return s.set(o);
   }
   release(s: Sheet): void { if (!this.spare.includes(s)) this.spare.push(s); }
@@ -258,7 +297,7 @@ export class Sheets {
     m4.toArray(this.mesh.instanceMatrix.array, i * 16); this.mesh.instanceMatrix.needsUpdate = true;
     this.mesh.instanceMatrix.array[i * 16 + 3] = s.room;
     if (s.walk >= 0) { this.mesh.instanceMatrix.array[i * 16 + 12] = 9e5 + s.walk; this.step(s); }
-    this.ink.setXYZW(i, slot, s.progress, s.shape, s.cord); this.act.setXYZW(i, s.shiver, s.swing, s.tint, s.light + (s.face ? 2 : 0)); this.tintA.setXYZW(i, s.color.r, s.color.g, s.color.b, s.size);
+    this.ink.setXYZW(i, slot, s.progress, s.shape === EMPTY ? 2 + s.lit : s.shape === LEAF ? 1 + s.gilt * 0.5 * 0.99 : s.shape, s.cord); this.act.setXYZW(i, s.shiver, s.swing, s.tint, s.light + (s.face ? 2 : 0)); this.tintA.setXYZW(i, s.color.r, s.color.g, s.color.b, s.size);
     this.ink.needsUpdate = this.act.needsUpdate = this.tintA.needsUpdate = true;
   }
   private update(): void {
@@ -292,7 +331,7 @@ export class Sheets {
 
 function paperMaterial(atlas: InkAtlas, view: Vector4, walks: Float32Array): RawShaderMaterial {
   // The hooks are the same text in both stages, so the declarations are filled in per stage afterwards.
-  const m = worldMaterial({ inst: true, double: true, head: 'PAPER_HEAD', vert: V_BODY, surface: F_BODY, uniforms: { ...atlas.uniforms, uPaper2: { value: view }, uWalk: { value: walks } } });
+  const m = worldMaterial({ inst: true, double: true, head: 'PAPER_HEAD', vert: V_BODY, surface: F_BODY, frag: F_END, uniforms: { ...atlas.uniforms, uPaper2: { value: view }, uWalk: { value: walks } } });
   m.vertexShader = m.vertexShader.replace('PAPER_HEAD', V_HEAD); m.fragmentShader = m.fragmentShader.replace('PAPER_HEAD', F_HEAD);
   m.name = 'paper';
   return m;

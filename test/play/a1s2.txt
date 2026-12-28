@@ -8,12 +8,11 @@ take 火                    # peeled off the sand
 put 月 sky                 # the first moonrise
 expect moon
 take 水
-hang 水 step/fire          # wrong on purpose: the cat yawns
-hang 火 step/cup
+hang 水 step/fire          # wrong on purpose: the cat yawns, and the leaf comes home by itself
+hang 火 step/fire          # every leaf is answered at once, and what is right stays
 hang 日 step/round
+hang 火 step/cup
 hang 月 step/thin
-back step/fire
-hang 火 step/fire
 hang 水 step/cup
 expect set:step
 until push.night           # she pushes the door alone

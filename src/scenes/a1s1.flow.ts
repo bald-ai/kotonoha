@@ -76,7 +76,7 @@ export class Trailhead {
     // ── first the mountain, alone
     const free = () => ctx.named('山');
     this.mountain = g.set({
-      id: 'mountain', voice: false, when: () => g.is('sat'),
+      id: 'mountain', when: () => g.is('sat'),
       about: { verb: 'look, hang, write', needs: 'the leaf held against the view, and what the small stone does with his arms', kanji: 'the far mountain is the sign: three peaks, three strokes', funny: 'the fox eats the first leaf' },
       tags: [{ id: 'peak', is: '山', at: [AT.tagA[0], AT.tagA[1], AT.tagA[2]], cord: 0.07, size: 0.2, thing: 'wooden stick', from: SUMMIT, clue: { at: SEAT.rock, name: 'small stone' } }],
       right: (s) => this.nameMountain(s),

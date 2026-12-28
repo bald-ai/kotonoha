@@ -13,10 +13,10 @@ until rest
 expect known:休
 walk 0,-1.9
 put 木 r1                     # tree, burnt match, ash
-hang 山 hill/left             # the other way round is a wildfire
-hang 火 hill/right
+hang 山 hill/left             # it snorts, and the leaf is off
+hang 火 hill/right            # a fire at the end of the word: a wildfire
 expect known:山火
-hang 火 hill/left
+hang 火 hill/left             # every leaf is answered at once, and what is right stays
 hang 山 hill/right
 expect set:hill
 put 水 hill                   # hiss

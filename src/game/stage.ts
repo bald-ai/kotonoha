@@ -91,6 +91,10 @@ export interface Target {
   readonly not?: InteractDef['not'];
   /** She has nothing to hang here yet. */
   flutter?(): void;
+  /** She has a leaf in her hand (or not any more): an empty place lights up. */
+  beckon?(on: boolean): void;
+  /** The thing that has lost its word. She asks an empty place with nothing in her hand: then the picture goes there first. Default: the place itself. */
+  thing?(): Where | undefined;
 }
 /** Something the fox can help with. Sets, rings and looks register themselves; add your own with g.hint(). */
 export interface Puzzle {
@@ -324,7 +328,9 @@ export class Stage {
   /** Signs joined in the hand. Return true when this place was waiting for it (then no other effect plays). */
   onJoin(fn: (char: string, parts: readonly string[]) => boolean | void): void { this.joinHooks.push(fn); }
   joined(char: string, parts: readonly string[]): boolean { let yes = false; for (const f of this.joinHooks) if (f(char, parts)) yes = true; return yes; }
-  handChanged(id: string | null): void { for (const s of this.sets) s.beckon(id !== null); this.looking?.lay(id ? game.bag.glyph(id) : ''); }
+  handChanged(id: string | null): void { this.beckon(id !== null); this.looking?.lay(id ? game.bag.glyph(id) : ''); }
+  /** A leaf is in her hand, or on its way over the picture: every place that could take one calls. */
+  beckon(on: boolean): void { for (const t of this.targets) t.beckon?.(on && t.active()); }
 
   /** App.onClick: first say in every click on the picture. */
   click(i: Interactable | null, x: number, y: number): boolean {
@@ -415,10 +421,14 @@ export class Stage {
     if (t.touch) { t.touch(); return; }
     void this.choose(t);
   }
-  /** Opens the fan at a target. She keeps walking there meanwhile. */
+  /**
+   * An empty place is asked with nothing in her hand. First she LOOKS: what is it that has lost its word here? From the looking stone that belongs to it, when there is one, with
+   * the sign in grey over the thing; else the picture goes to the thing, and the thing stirs. Then: which leaf? She keeps walking there meanwhile.
+   */
   async choose(t: Target): Promise<void> {
     const leaves = game.leaves({ only: t.only, at: t.id }), current = t.current();
     game.ui.dismiss();
+    if (!current && !this.looking) { const view = this.looks.find((l) => l.tag === t && l.ready); if (view) { await view.enter(); if (this.looking !== view || !t.active()) return; } else this.regard(t); }
     this.approach(t);
     if (!leaves.length && !current) { t.flutter?.(); audio.sfx('leaf'); return; }
     this.asking++; this.asked = t; this.ladder.busy();
@@ -428,6 +438,12 @@ export class Stage {
       if ('takeBack' in a) { t.back?.(); audio.sfx('unhang'); return; }
       await this.bring(t, a.leaf);
     } finally { this.asking--; if (this.asked === t) this.asked = null; }
+  }
+  /** The thing that has lost its word: the picture goes there for a moment, it stirs, and the empty place calls. */
+  private regard(t: Target): void {
+    const c = this.ctx, a = c.app, at = whereTo(t.thing?.() ?? v3(t.pos), new Vector3()), far = Math.min(6, at.distanceTo(t.pos));
+    a.lens.look(at.clone().add(t.pos).multiplyScalar(0.5), 2.4, far + 1); a.touch.pop(at, 1, c.cam); a.ripple(at.x, at.y, at.z, 0.6); audio.sfx('leaf', { gain: 0.6 });
+    t.flutter?.(); t.beckon?.(true); c.after(2.4, () => { if (!game.held() && this.asked !== t) t.beckon?.(false); });
   }
   private toward: Target | null = null;
   private approach(t: Target): void {
