@@ -103,7 +103,7 @@ export class Trailhead {
 
   constructor(readonly ctx: SceneCtx, readonly p: Parts) {
     const g = (this.g = stage(ctx)), her = (this.her = ctx.player as Courier);
-    carryOver(ctx); g.sheets.minPx = 60; ctx.own({ dispose: () => { audio.hold(false); audio.hush(1, 0.1); } });
+    carryOver(ctx); g.sheets.minPx = 60; ctx.own({ dispose: () => { audio.hold(false); audio.hush(1, 0.1); audio.loop('snow', 0, 1); audio.loop('wind', 0, 1); } }); void ctx.opened.then(() => { if (this.phase === 4) audio.layers(4, 4); });      // 人 is her own colour and no channel of the place: the orchestra has to be told
     this.small = ctx.actor(new SmallStone({ word: ctx.ch('山') }), SEAT.rock, 0.25);
     this.small.nav = null;
     const free = () => this.phase >= 1, now = (n: Phase) => () => this.phase === n && this.clear;
@@ -194,6 +194,7 @@ export class Trailhead {
     if (n > 1) { for (const c of FALL) ctx.reveal.set(c, 1); if (!mute) { audio.loop('waterfall', 0.22); audio.loop('river', 0.5); } }
     if (n > 2) { p.tree.whole(true); p.tree.awake(1); p.tree.grown(1); p.tree.crown(true); p.root.grow(1); }
     if (n > 0) { ctx.reveal.set(0, n > 2 ? 1 : 0.6); if (!mute) { audio.folk(1); audio.hush(1, 0.1); } }
+    if (!mute) { audio.loop('snow', n ? 0 : 0.6); audio.loop('wind', n ? 0 : 0.3); }      // while there is no music the white must be heard, or one thinks the loudspeaker is broken
     p.beetle.visible = n === 2 || n === 4;
     if (n === 4) { this.put('mile', -0.55); small.settle('stand'); if (this.g.is('heron')) p.heron.visible = false; } else { this.put(SEAT_OF[n], SEAT_YAW[n]); small.settle(n ? 'stand' : 'sleep'); }
     ctx.cam.cut(SHOT_OF[n]);
@@ -345,7 +346,7 @@ export class Trailhead {
     soak();
     await ctx.cutscene(async () => {
       void this.look.A.leave(true);
-      audio.cue('colour'); audio.sfx('flood');
+      audio.cue('colour'); audio.sfx('flood'); audio.loop('snow', 0, 4); audio.loop('wind', 0, 4);
       void s.give('peak', { from: SUMMIT, seconds: 4.4, reach: 262 });
       await ctx.wait(0.55);
       void ctx.cam.play('main', 2.8, ease.soft);
@@ -479,7 +480,7 @@ export class Trailhead {
       const P = her.pos; void p.ring.play(p.tree.heart, her);
       her.lookAt([P.x - 1.0, P.y + 1.22, P.z + 0.2]); her.scarf.mood = 'shy';      // up, but her hat stays on her head, and the wind does not lay the scarf over her face
       void gain(ctx.reveal, 'skin', [P.x - 0.3, P.y + 0.75, P.z + 0.2], 2.4);
-      audio.cue('warm'); void s.give('me', { at: [P.x + 0.50, P.y + 1.12, P.z + 1.12] });              // beside her, over the water
+      audio.layers(4, 4); audio.cue('warm'); void s.give('me', { at: [P.x + 0.50, P.y + 1.12, P.z + 1.12] });              // beside her, over the water
       await ctx.wait(1.0);
       her.lookAt(null); void her.play('mitten');                                   // one mitten off: a warm hand
       await ctx.wait(1.2); void g.tell('name.1');
@@ -488,7 +489,7 @@ export class Trailhead {
       void her.play('delight'); void g.fox.do('joy'); magic.leaves([P.x + 0.1, P.y + 1.25, P.z + 0.15], { n: 22, size: 0.62, floor: P.y });
       await this.beat(1.4);
     });
-    her.scarf.mood = 'free'; ctx.app.rooted = false; this.put('mile', -0.55); p.beetle.visible = true;
+    her.scarf.mood = 'free'; ctx.app.rooted = false; this.put('mile', -0.55); p.beetle.visible = true; audio.cue('solved');      // the only closing chord of the valley: all four are back
     void ctx.mood.to({ windYaw: 80, leaves: 0.35, wind: 0.45 }, 3);
     g.fox.follow(); void ctx.cam.play('play', 2.6, ease.soft).then(() => { void g.card(); });
   }

@@ -39,7 +39,7 @@ export type { AudioSettings, Cue, Ground, Loop, SceneMusic, Sfx, SfxOpts, Voice 
 /** Under every piece of music hangs a net: it fades out in its last NET seconds, unless the next one arrives in time and takes that back. So a busy machine makes a pause, never a crack. */
 const NET = 0.05;
 /** What moves a little while a yes is heard: it stays, but far behind. */
-const SMALL = /^(foxhop|foxstep|fox|flutter|leaf|page|whoosh|wings|sparkle|step:\w+|say:\w+)$/;
+const SMALL = /^(foxhop|foxstep|fox|flutter|leaf|page|whoosh|wings|sparkle|step:\w+|say:\w+)$/, OWN = /^(lock|near|no|take|caught|lift|glow|hover|click|inkdrop|touch:\w+)$/;
 const RUSH = 10; // from this speed on (audio.hurry) a film is not hurried but skipped
 const AHEAD = 5, DEEP = 12;  // pieces of music in the pipe: 1.7 seconds, so that a page that builds a place cannot starve it; on a machine that stalls the pipe grows to 4 seconds
 const STOCK_MB = 32, PIECES_MB = 40, LOOPS_KEPT = 6; // effect buffers and made-to-order pieces kept in memory; endless sounds that are not playing (2 to 4 MB each)
@@ -269,8 +269,11 @@ class Engine {
   writing(on: boolean): void { this.intensity(on ? 0.15 : 0.5); if (!this.ctx) return; this.to(this.quill.gain, on ? 0.38 : 1, on ? 1.4 : 2); this.to(this.air.gain, AIR * (on ? 0.5 : 1), on ? 1.4 : 2); if (on) for (const k of ['0', '1', '2', 'z', '3', '4']) this.prepare(`stroke/${this.here()}/${k}`); }
   /** Stroke number i (from 0) has settled: a drop of ink, and one note of the chord of the place, from below upwards. After the last one the whole chord is strummed once: the sign is there. */
   stroke(i: number, last = false, pan = 0): void {
-    this.sfx('inkdrop', { gain: 0.55, pan }); const a = this.here(); this.perform(`stroke/${a}/${last ? 'z' : Math.min(11, i)}`, { pan: pan * 0.6, room: 0.36, patience: 0.25, music: false }); if (!last) this.prepare(`stroke/${a}/${Math.min(11, i + 2)}`);
+    const now = this.ctx?.currentTime ?? 0, a = this.here(), close = now < this.locked + 1.25; if (this.ran !== this.locked) { this.ran = this.locked; this.run = 0; } const delay = close ? Math.max(0, this.locked + 0.42 + 0.19 * this.run++ - now) : 0; // (a sign as large as the sky writes itself at the moment of the yes: first the two notes, then quickly after them its strokes)
+    this.sfx('inkdrop', { gain: 0.55, pan, delay }); if (last && close && this.great.rank >= 2 && now - this.since < 0.4) return; // … and the colour opens the chord itself
+    this.perform(`stroke/${a}/${last ? 'z' : Math.min(11, i)}`, { pan: pan * 0.6, room: 0.36, delay, patience: 0.25 + delay, music: false }); if (!last) this.prepare(`stroke/${a}/${Math.min(11, i + 2)}`);
   }
+  private ran = -9; private run = 0;
   /** What `sfx` began and what is still to be heard of it, stops: he had water up to his ears, and then he flew. */
   cut(name: Sfx, sec = 0.06): void { const g = this.shelf.get(name)?.now; if (g && this.ctx) this.to(g.gain, 0, sec * 4); }
   /** The orchestra lifts its bows for a moment, so that a yes or a no is heard. Not while a cue is playing: then it has stepped back already. */
@@ -338,7 +341,7 @@ class Engine {
     const c = this.ctx; if (!c || this.hidden || this.pace >= RUSH || (this.deaf && this.guest !== 'title') || this.set.sfx <= 0) return; const k = name === 'step' || name === 'land' ? `${name}:${o.on ?? 'paper'}` : name === 'say' ? `say:${o.who ?? 'stone'}` : name === 'touch' ? `touch:${o.of ?? 'paper'}` : name === 'answer' ? `answer:${o.why ?? 'no'}` : name, m = SOUNDS[k]; if (!m) return; if (this.pace > 1 && o.delay) o = { ...o, delay: o.delay / this.pace };
     const s = this.shelfOf(k), now = c.currentTime;
     // nothing lies on top of a yes: the colour runs under its second note, the card and the stroke of the strip come when both have been heard
-    if (now < this.agreed) { const w = name === 'flood' ? this.agreed - 0.3 - now : name === 'strike' || name === 'card' || name === 'line' ? this.agreed - now : 0; if (w > (o.delay ?? 0)) o = { ...o, delay: w }; else if (now + (o.delay ?? 0) < this.locked + 0.55 && SMALL.test(k)) o = { ...o, gain: (o.gain ?? 1) * 0.3 }; } // (a fox that hops, a sheet that unrolls: one sees it anyway)
+    if (now < this.agreed) { const w = name === 'flood' ? this.agreed - 0.3 - now : name === 'strike' || name === 'card' || name === 'line' ? this.agreed - now : 0; if (w > (o.delay ?? 0)) o = { ...o, delay: w }; else if (now + (o.delay ?? 0) < this.locked + 0.55 && SMALL.test(k)) o = { ...o, gain: (o.gain ?? 1) * 0.3 }; /* a fox that hops, a sheet that unrolls: one sees it anyway */ else if (now + (o.delay ?? 0) < this.locked + 0.3 && !OWN.test(k)) o = { ...o, delay: this.locked + 0.38 - now }; } // what the thing itself answers, a flame, a splash: after the second note, not on it
     if (name === 'glow' && o.take === undefined) { const g = this.glint; g.n = now - g.at > 0.8 ? 0 : (g.n + 1) % m.takes; g.at = now; o = { ...o, take: g.n }; }
     if (name === 'card' && !this.playing) this.perform(`card/${this.here()}`, { gain: o.gain ?? 1, room: 0.3, delay: (o.delay ?? 0) + 0.12, patience: 0.5 + (o.delay ?? 0), music: false });
     if (now - s.at < m.gap / 1000 && !o.delay) return; if (name === 'no') this.dip(0.55, now + (o.delay ?? 0), 0.6); if (name === 'cork') this.cut('fill'); const tired = o.band ? 1 : this.tired(k, s, now, o.pitch ?? 0); s.at = now; s.used = now; if (name === 'fuse') this.joined = now + (o.delay ?? 0);
