@@ -54,6 +54,6 @@ export class Two {
     p.ink.setChar(n, side.word[0]); this.text[k].set(side.word); g.mark(`two${k}`, on); audio.sfx('fold', { pan, gain: 0.7 });
     await ctx.tween(0.22, (q) => { from.unfolded = 1 - 0.95 * q; from.scale = from.unit * PAIRS[k][on ? 0 : 1].size * (1 - 0.6 * q); }); from.visible = false; from.unfolded = 1; from.scale = from.unit * PAIRS[k][on ? 0 : 1].size;
     to.unfolded = 0.05; to.visible = true; fx?.puff([x, y + 0.35, z + 0.2], { size: 0.45, quiet: true }); audio.sfx('unfold', { pan, gain: 0.7 }); await ctx.tween(0.5, (q) => { to.unfolded = 0.05 + 0.95 * q; }, ease.out); to.unfolded = 1; to.poke(0.25); void to.do(side.act); audio.sfx(side.sfx, { pitch: side.pitch, pan, gain: 0.6 });
-    if (on) void p.frog.play('gasp'); g.confirm(side.word, `bench${k}`, { at: [x, y + 1.35, z], quiet: g.knows(side.word) }); await ctx.wait(0.7); if (on) void g.tell('d5.two'); this.busy = false;
+    if (on) void p.frog.play('gasp'); g.confirm(side.word, `bench${k}`, { at: [k === 2 ? x - 0.75 : x, y + 1.35, z], quiet: g.knows(side.word) }); await ctx.wait(0.7); if (on) void g.tell('d5.two'); this.busy = false;
   }
 }
