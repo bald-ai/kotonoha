@@ -167,7 +167,7 @@ class Engine {
 
   // ---- music ----
   scene(name: SceneMusic | null, o: { layers?: number; of?: number; mood?: string; fade?: number } = {}): void {
-    this.hold(false); if (name) { this.quiet = false; this.lastPlace = name; } if (name === this.want.scene && this.deck) { if (o.layers !== undefined) this.layers(o.layers, o.of); if (o.mood !== undefined) this.mood(o.mood); return; }
+    const still = this.holds && performance.now() - this.holdsAt < 120; this.hold(false); if (still && name) queueMicrotask(() => this.hold(true)); /* (a place may say in its start(), a moment before its music begins, that it waits) */ if (name) { this.quiet = false; this.lastPlace = name; } if (name === this.want.scene && this.deck) { if (o.layers !== undefined) this.layers(o.layers, o.of); if (o.mood !== undefined) this.mood(o.mood); return; }
     this.want.scene = name; this.want.layers = o.layers === undefined ? 99 : share(o.layers, o.of); if (o.mood !== undefined || !knows(name, this.want.mood)) { this.want.mood = o.mood ?? (name ? THEMES[name].mood : '') ?? ''; this.want.near = ''; } this.step = this.count = o.layers ?? 0; this.of = o.of ?? 0; if (!this.on) return;
     if (!name && this.guest?.startsWith('act')) this.over(null); // (whoever asks for silence gets it)
     if (this.ctx) { this.enter(this.space()); if (!this.guest) this.play(o.fade); this.level(); } else if (name) this.room(this.space());
@@ -213,10 +213,11 @@ class Engine {
   }
   /** The music stops in the middle of a bar, and later it goes on from exactly there: somebody hides, and the tune hides with him. Rivers, steps and cues sound on. */
   hold(on: boolean): void {
-    const d = this.deck, c = this.ctx; if (!d || !c || on === !!d.kept) return; const now = c.currentTime, n = d.net.gain, R = this.rate;
+    this.holds = on; this.holdsAt = performance.now(); const d = this.deck, c = this.ctx; if (!d || !c || on === !!d.kept) return; const now = c.currentTime, n = d.net.gain, R = this.rate;
     if (on) { const cut = now + 0.12; n.cancelScheduledValues(now); n.setTargetAtTime(0, now, 0.03); d.kept = []; for (const x of d.line) { x.s.onended = () => { x.s.disconnect(); x.s.buffer = null; }; if (x.at + CHUNK / R - x.off > cut) d.kept.push({ b: x.b, off: x.off + Math.max(0, cut - x.at) }); else { d.free.push(x.b); d.owed++; } x.s.stop(Math.max(cut, x.at)); } d.line = []; return; }
     const kept = d.kept!, at = now + 0.04; d.kept = undefined; n.cancelScheduledValues(now); n.setValueAtTime(0, now); n.setValueAtTime(0, at); n.linearRampToValueAtTime(1, at + 0.06); d.at = Math.ceil(at * R); kept.forEach((k, i) => this.lay(d, k.b, k.off, !i)); for (; d.owed > 0; d.owed--) this.pull(d);
   }
+  private holds = false; private holdsAt = -1e9;
   private fading = new Map<number, Deck>();
   private tell(q: { layers?: number; mood?: string; near?: string; folk?: number; heat?: number }): void { if (this.deck && !this.guest) this.post!({ t: 'set', id: this.deck.id, ...q }); }
   private between(s: SceneMusic | null): SceneMusic | null { return s && s !== 'tree' ? (({ stone: 'act1', river: 'act2', lantern: 'act3', summit: 'act4' } as Partial<Record<string, SceneMusic>>)[bandOf(s)] ?? null) : null; }
@@ -261,15 +262,15 @@ class Engine {
   yes(n = 0, of = 0, o: { pan?: number; gain?: number; delay?: number } = {}): void {
     const c = this.ctx; if (!c) return; const last = of > 1 && n >= of, i = Math.max(0, Math.min(STEPS - 1, of > 1 || n > 1 ? n - 1 : this.count)), k = last ? (of > 4 ? 'b' : 'a') : `${i}${this.wide && i < STEPS - 1 ? 'w' : ''}`, d = o.delay ?? 0;
     if (last || of <= 1) this.wide = !this.wide; // (the next puzzle takes the other two notes)
-    const at = this.locked = c.currentTime + d, white = !!this.want.scene && !this.want.layers; this.agreed = at + (last ? 0.95 : white ? 0.75 : 0.6); this.sfx('lock', o); this.dip(white ? 0.05 : 0.42, at, last ? 1.35 : white ? 0.95 : 0.75);
+    const at = this.locked = c.currentTime + d, white = !!this.want.scene && !this.want.layers; this.agreed = at + (last ? 1 : white ? 0.8 : 0.64); this.sfx('lock', o); this.dip(white ? 0.05 : 0.42, at, last ? 1.35 : white ? 0.95 : 0.75);
     if (white) { const g = this.loops.gain; g.cancelScheduledValues(at); g.setTargetAtTime(this.calm[1] * 0.1, at, 0.03); g.setTargetAtTime(this.calm[1], at + 0.95, 0.7); } // the first word of a place: snow and wind hold their breath
-    this.perform(`yes/${this.here()}/${k}`, { gain: o.gain ?? 1, pan: (o.pan ?? 0) * 0.5, room: 0.36, delay: d + 0.06, patience: 0.25 + d, music: false });
+    this.perform(`yes/${this.here()}/${k}`, { gain: o.gain ?? 1, pan: (o.pan ?? 0) * 0.5, room: 0.36, delay: d + 0.105, patience: 0.25 + d, music: false }); // tok, di, ding: a figure of three, evenly
   }
   /** She writes: the orchestra and the wind step back until the sign lies there. */
   writing(on: boolean): void { this.intensity(on ? 0.15 : 0.5); if (!this.ctx) return; this.to(this.quill.gain, on ? 0.38 : 1, on ? 1.4 : 2); this.to(this.air.gain, AIR * (on ? 0.5 : 1), on ? 1.4 : 2); if (on) for (const k of ['0', '1', '2', 'z', '3', '4']) this.prepare(`stroke/${this.here()}/${k}`); }
   /** Stroke number i (from 0) has settled: a drop of ink, and one note of the chord of the place, from below upwards. After the last one the whole chord is strummed once: the sign is there. */
   stroke(i: number, last = false, pan = 0): void {
-    const now = this.ctx?.currentTime ?? 0, a = this.here(), close = now < this.locked + 1.25; if (this.ran !== this.locked) { this.ran = this.locked; this.run = 0; } const delay = close ? Math.max(0, this.locked + 0.42 + 0.19 * this.run++ - now) : 0; // (a sign as large as the sky writes itself at the moment of the yes: first the two notes, then quickly after them its strokes)
+    const now = this.ctx?.currentTime ?? 0, a = this.here(), close = now < this.locked + 1.25; if (this.ran !== this.locked) { this.ran = this.locked; this.run = 0; } const delay = close ? Math.max(0, this.locked + 0.46 + 0.18 * this.run++ - now) : 0; // (a sign as large as the sky writes itself at the moment of the yes: first the two notes, then quickly after them its strokes)
     this.sfx('inkdrop', { gain: 0.55, pan, delay }); if (last && close && this.great.rank >= 2 && now - this.since < 0.4) return; // … and the colour opens the chord itself
     this.perform(`stroke/${a}/${last ? 'z' : Math.min(11, i)}`, { pan: pan * 0.6, room: 0.36, delay, patience: 0.25 + delay, music: false }); if (!last) this.prepare(`stroke/${a}/${Math.min(11, i + 2)}`);
   }
@@ -341,7 +342,7 @@ class Engine {
     const c = this.ctx; if (!c || this.hidden || this.pace >= RUSH || (this.deaf && this.guest !== 'title') || this.set.sfx <= 0) return; const k = name === 'step' || name === 'land' ? `${name}:${o.on ?? 'paper'}` : name === 'say' ? `say:${o.who ?? 'stone'}` : name === 'touch' ? `touch:${o.of ?? 'paper'}` : name === 'answer' ? `answer:${o.why ?? 'no'}` : name, m = SOUNDS[k]; if (!m) return; if (this.pace > 1 && o.delay) o = { ...o, delay: o.delay / this.pace };
     const s = this.shelfOf(k), now = c.currentTime;
     // nothing lies on top of a yes: the colour runs under its second note, the card and the stroke of the strip come when both have been heard
-    if (now < this.agreed) { const w = name === 'flood' ? this.agreed - 0.3 - now : name === 'strike' || name === 'card' || name === 'line' ? this.agreed - now : 0; if (w > (o.delay ?? 0)) o = { ...o, delay: w }; else if (now + (o.delay ?? 0) < this.locked + 0.55 && SMALL.test(k)) o = { ...o, gain: (o.gain ?? 1) * 0.3 }; /* a fox that hops, a sheet that unrolls: one sees it anyway */ else if (now + (o.delay ?? 0) < this.locked + 0.3 && !OWN.test(k)) o = { ...o, delay: this.locked + 0.38 - now }; } // what the thing itself answers, a flame, a splash: after the second note, not on it
+    if (now < this.agreed) { const w = name === 'flood' ? this.agreed - 0.3 - now : name === 'strike' || name === 'card' || name === 'line' ? this.agreed - now : 0; if (w > (o.delay ?? 0)) o = { ...o, delay: w }; else if (now + (o.delay ?? 0) < this.locked + 0.55 && SMALL.test(k)) o = { ...o, gain: (o.gain ?? 1) * 0.3 }; /* a fox that hops, a sheet that unrolls: one sees it anyway */ else if (now + (o.delay ?? 0) < this.locked + 0.3 && !OWN.test(k)) o = { ...o, delay: this.locked + 0.42 - now }; } // what the thing itself answers, a flame, a splash: after the second note, not on it
     if (name === 'glow' && o.take === undefined) { const g = this.glint; g.n = now - g.at > 0.8 ? 0 : (g.n + 1) % m.takes; g.at = now; o = { ...o, take: g.n }; }
     if (name === 'card' && !this.playing) this.perform(`card/${this.here()}`, { gain: o.gain ?? 1, room: 0.3, delay: (o.delay ?? 0) + 0.12, patience: 0.5 + (o.delay ?? 0), music: false });
     if (now - s.at < m.gap / 1000 && !o.delay) return; if (name === 'no') this.dip(0.55, now + (o.delay ?? 0), 0.6); if (name === 'cork') this.cut('fill'); const tired = o.band ? 1 : this.tired(k, s, now, o.pitch ?? 0); s.at = now; s.used = now; if (name === 'fuse') this.joined = now + (o.delay ?? 0);
