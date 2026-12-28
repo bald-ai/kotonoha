@@ -63,7 +63,7 @@ async function client() {
     const o = { name, dir, file, blind: !!flags.blind, deaf: !!flags.blind && !flags['true-sounds'], scene: flags.scene ?? null, size: String(flags.size ?? '1280x720'), touch: !!flags.touch, goOn: !!flags['go-on'], sound: !!flags.sound };
     const out = fs.openSync(path.join(dir, '.daemon.txt'), 'w');
     spawn('nice', ['-n', '4', process.execPath, me, '__daemon', JSON.stringify(o)], { detached: true, stdio: ['ignore', out, out] }).unref();
-    for (let i = 0; i < 6000 && !fs.existsSync(sockOf(name)); i++) { await sleep(100); if (i % 10 === 9 && /Error|failed/.test(fs.readFileSync(path.join(dir, '.daemon.txt'), 'utf8'))) break; }
+    for (let i = 0; i < 1500 && !fs.existsSync(sockOf(name)); i++) { await sleep(100); if (i % 10 === 9 && /Error|failed/.test(fs.readFileSync(path.join(dir, '.daemon.txt'), 'utf8'))) break; }
     if (!fs.existsSync(sockOf(name))) fail(`the game did not start:\n${fs.readFileSync(path.join(dir, '.daemon.txt'), 'utf8').slice(0, 1500)}`);
     const r = await ask(name, { cmd: 'start' });
     console.log(`The game is open, ${o.size.replace('x', ' by ')} pixels${o.touch ? ', and you play with a finger' : ''}. Your name here is "${name}".`); show(r);
@@ -164,7 +164,7 @@ async function daemon(o) {
     await page.reload(); await page.waitForFunction(() => window.__k, null, { timeout: 90000 });
     // Until the first picture stands: real time for loading, hardly any game time.
     const t0 = Date.now();
-    for (;;) { await run(0.1); const r = await page.evaluate(() => { const a = globalThis.__k.app; return a.ctx && !a.busy && a.cover === 0; }); if (r) break; if (Date.now() - t0 > 480000) throw new Error("the game did not start"); }
+    for (;;) { await run(0.1); const r = await page.evaluate(() => { const a = globalThis.__k.app; return a.ctx && !a.busy && a.cover === 0; }); if (r) break; if (Date.now() - t0 > 120000) throw new Error('the game did not start'); }
   };
   await wake();
   const cdp = o.touch ? await ctx.newCDPSession(page) : null;

@@ -435,7 +435,7 @@ On the twelve-place spine; the last column is its home in the full game.
 | 四 | よっ(つ), よん | four | a1.trailhead (extra) |
 | 大 | おお(きい), だい | big | a1.trailhead |
 | 書 | か(く) | write | a1.trailhead |
-| 石 | いし | stone | a1.trailhead (extra) |
+| 石 | いし | stone | a1.trailhead (extra), otherwise a1.terraces: the round stone from the wall |
 | 岩 | いわ | rock; boulder | a1.trailhead (extra) |
 | 日 | ひ, に | sun; day | a1.shrine |
 | 月 | つき | moon; month | a1.shrine |

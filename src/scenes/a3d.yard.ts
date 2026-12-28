@@ -14,7 +14,7 @@ import type { Sky } from './a3d.sky';
 
 export interface Yard { lever: Mesh; arm: Mesh; green: Mesh }
 /** Groups of light (game/lamps.ts). */
-export const G = { station: 0, points: 1, house: 2, vale: 3, river: 4, tree: 5, eyes: 6, pole: 7, top: 8, tunnel: 9, bridge: 10, ring: 11, star: 12, near: 13, aside: 14 } as const;
+export const G = { station: 0, points: 1, house: 2, vale: 3, river: 4, tree: 5, eyes: 6, pole: 7, top: 8, tunnel: 9, bridge: 10, ring: 11, star: 12 } as const;
 const BRASS = { color: Q.goldLeaf, kind: 'metal' as const }, STONE = '#7d8494', STONE2 = '#646b80', EDGE = -8.9;
 
 /** Height of the snow. */

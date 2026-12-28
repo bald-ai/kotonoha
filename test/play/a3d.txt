@@ -12,7 +12,6 @@ use engine
 use list
 use lever
 until low
-use own             # its first lamp comes off: トレイン is レイン, and it rains
 use loose:ト &
 use socket          # a picture of a pudding
 use socket &        # out again
@@ -26,12 +25,12 @@ wait 6                     # the station master calls it out; a click on the lev
 use go
 until top
 use heap
-use engine          # it cannot brush, but it is warm
+use heap
 use heap
 use heap
 until far
 wait 14
-use deer:head       # all of it is the deer
+use deer
 until ring
 walk -1490.9,3.2 &
 wait 8

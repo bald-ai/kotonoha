@@ -446,7 +446,8 @@ export class Nav {
           closest(a.poly, x, z);
           const d = (C.x - x) ** 2 + (C.z - z) ** 2;
           if (d < bd) { // a hair inside, so the point counts as on the floor
-            const gx = (a.x0 + a.x1) / 2 - C.x, gz = (a.z0 + a.z1) / 2 - C.z, l = len2(gx, gz) || 1, qx = C.x + (gx / l) * 2e-3, qz = C.z + (gz / l) * 2e-3;
+            const gx = (a.x0 + a.x1) / 2 - C.x, gz = (a.z0 + a.z1) / 2 - C.z, l = len2(gx, gz) || 1; let qx = C.x + (gx / l) * 2e-3, qz = C.z + (gz / l) * 2e-3;
+            if (!a.has(qx, qz)) { const vx = C.x - x, vz = C.z - z, k = len2(vx, vz); if (k > 1e-7) { qx = C.x + (vx / k) * 2e-3; qz = C.z + (vz / k) * 2e-3; } } // (a floor that bends round something has its middle outside: on the inner edge of the ledge in I-4 she stood still and thought she had arrived)
             const h = a.h(qx, qz);
             if (Math.abs(h - p.y) <= STEP + 0.1) { bd = d; bx = qx; bz = qz; }
           }

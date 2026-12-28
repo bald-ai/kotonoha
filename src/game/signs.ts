@@ -48,6 +48,8 @@ export interface SignDef {
   words?: readonly string[];
   /** Runs when she clicks it. */
   use?: () => void | Promise<void>;
+  /** How far round its middle a click still means it, when what it is written on is bigger than the writing. */
+  r?: number;
   /** Can be clicked and does something, but no gold dust calls her there. */
   quiet?: boolean;
   when?: () => boolean;
@@ -93,7 +95,7 @@ export class Signs {
     };
     this.list.push(it); if (d.drawn === false) this.painted.push(it);
     if (d.touch !== false) {
-      const len = signsIn(d.text).length ? [...d.text.replace(/\s/g, '')].length : 1, r = Math.max(0.35, d.size * (0.45 + 0.35 * (len - 1)));
+      const len = signsIn(d.text).length ? [...d.text.replace(/\s/g, '')].length : 1, r = d.r ?? Math.max(0.35, d.size * (0.45 + 0.35 * (len - 1)));
       c.interact({ id: `sign:${d.id}`, at: { pos: it.pos }, lift: 0, r: Math.min(r, 1.6), remote: true, quiet: d.quiet ?? !d.use, priority: -0.4, when: d.when, not: d.not ?? false, use: async () => { this.notice(it); audio.sfx('hover'); game.read(`sign:${d.id}`); this.stage.fox.look(d.at); await d.use?.(); } });
     }
     return it;

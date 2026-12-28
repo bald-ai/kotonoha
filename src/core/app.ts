@@ -752,9 +752,9 @@ export class App {
   /** Make something of your module readable from outside: app.report('puzzles', () => [...]). What a place reports ends with the place (it would keep it in memory). */
   report(name: string, fn: () => unknown): void { this.reporters[name] = fn; (this.making ?? this.ctx)?.own({ dispose: () => { if (this.reporters[name] === fn) delete this.reporters[name]; } }); }
   state(): Record<string, unknown> {
-    const c = this.ctx, p = this.player, r: Record<string, unknown> = {
+    const c = this.ctx, p = this.player, mid = { x: 0, y: 0 }; this.cam.project(p.pos.x, p.pos.y + p.eyeLevel * p.scale * 0.6, p.pos.z, mid); const r: Record<string, unknown> = {
       scene: c?.id ?? null, title: c?.def.title ?? null, time: round(this.time), sceneTime: round(c?.time ?? 0), stopped: this.stopped, busy: this.busy, cover: round(this.cover), locked: this.input.lockNames,
-      player: { at: [round(p.pos.x), round(p.pos.y), round(p.pos.z)], yaw: round(p.yaw), walking: p.walking },
+      player: { at: [round(p.pos.x), round(p.pos.y), round(p.pos.z)], yaw: round(p.yaw), walking: p.walking, x: Math.round(mid.x), y: Math.round(mid.y) },
       words: Object.fromEntries((c?.def.words ?? []).map((w) => [w, c!.named(w)])), /** colour of what no word names: 0 paper, 1 all of it */ ground: round(c?.reveal.strength(0) ?? 0), hover: this.hover?.id ?? null, using: this.using?.id ?? null, flags: { ...store.flags() },
       near: Math.round(this.cam.nearness * 100) / 100,
       items: c?.items.list.map((i) => { const s = { x: 0, y: 0 }, on = this.cam.project(i.pos.x, i.pos.y, i.pos.z, s); return { id: i.id, label: i.def.label ?? null, active: i.active, x: Math.round(s.x), y: Math.round(s.y), onScreen: on && s.x >= 0 && s.y >= 0 && s.x < this.cssW && s.y < this.cssH, world: [round(i.pos.x), round(i.pos.y), round(i.pos.z)] }; }) ?? [],

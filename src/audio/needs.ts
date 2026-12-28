@@ -6,7 +6,7 @@ export const NEEDS: Partial<Record<SceneMusic, string>> = {
   trailhead: 'flutter foxhop pebble whoosh splash bubble cork rise creak grow wings',
   shrine: 'chime sparkle flutter pebbles foxhop purr peel snuff knock splash snore fire creak thud whoosh rin gate light rap',
   grove: 'gravel knock breathe hiccup pop pole giantstep sparkle scrape flutter dig bell foxhop grow leaves clap snore pon light crack pof whistle thud snuff drum cough splash scorch creak bubble rise wings rap',
-  terraces: 'heart creak breathe say:child drum gravel peel crow whoosh flutter whistle scrape boing laugh wring giantstep foxhop dig cork pop splash step:water rise thud rin pool tub tok sparkle',
+  terraces: 'heart creak breathe say:child drum gravel peel crow whoosh flutter whistle scrape boing laugh wring giantstep foxhop dig cork pop splash step:water rise thud rin pool tub tok sparkle grow melt wings pebble',
   gate: 'say:child knock creak cork flutter chip foxhop sparkle wings say:gate gate thud drum clap breathe leaves chime rin whoosh bolt giantstep shout barndoor sunbeam flash cricket heave mumble bigcork',
   ferry: 'leaves pole knock tok row creak thud rise splash bolt whoosh ribbit pof pon clap grow bubble pool flutter wings scrape light sparkle snuff fire laugh buzz cough boing whistle rap',
   pools: 'rise unfold pop clap sink pool xylo breathe ribbit pof bubble flutter pebble splash crack lacquer giantstep whoosh wring cough leaves sniff tok creak grow light thud knock sparkle laugh rap',

@@ -336,8 +336,10 @@ export class Stage {
   /** What a word would be said to at this point of the picture: somebody, a thing and what it is made of, the ground, or the sky. */
   private meant(item: string, i: Interactable | null, x: number, y: number): (Omit<Asked, 'sign'> & { floor: boolean }) | null {
     const c = this.ctx, cam = c.cam, o = t1, d = t2, fox = this.fox; if (!game.bag.glyph(item)) return null; cam.ray(x, y, o, d);
+    const me = met(c.player, o, d, 0.03), she = c.player.pos; // a word this place has for HER, let go exactly on her: also when the fox sits at her feet or she stands beside somebody (their rings are wider than they are)
+    if (me < Infinity && this.self?.(game.bag.glyph(item)) && !c.actors.some((a) => a !== c.player && a.visible && met(a, o, d, 0) < me)) return { ctx: c, stuff: 'person', at: [she.x, she.y + c.player.eyeLevel * 0.6, she.z], size: 0.7, who: c.player, floor: false };
     if (i?.id === 'fox' && fox.here) { const p = fox.body.pos; return { ctx: c, stuff: 'fox', at: [p.x, p.y + 0.5, p.z], size: 0.6, who: fox.body, floor: false }; }
-    const own = i && 'pos' in i.def.at ? i.def.at : null, who = (own && c.actors.find((a) => a.greets && a.visible && a.pos === own.pos)) ?? c.app.someone(x, y) ?? (met(c.player, o, d, 0.03) < Infinity ? c.player : null);
+    const own = i && 'pos' in i.def.at ? i.def.at : null, there = own && c.actors.find((a) => a.greets && a.visible && a.pos === own.pos), who = there ?? c.app.someone(x, y) ?? (me < Infinity ? c.player : null);
     if (who) return { ctx: c, stuff: /hen|sparrow|crow|heron|duck|cat|koi|crab|beetle|turtle|croc/.test(who.name) ? 'animal' : 'person', at: [who.pos.x, who.pos.y + who.eyeLevel * who.scale * 0.6, who.pos.z], size: 0.7, who, floor: false };
     const h = strike(c, o, d), far = !!h && cam.pixelsPerMetre(h.x, h.y, h.z) < 11, kind = !h || far ? 'sky' : STUFF[h.kind] ?? 'stone', of = h ? KINDS[h.kind] : undefined; // (what is said to the far mountains is said to the whole place)
     if (i) return { ctx: c, stuff: kind === 'sky' ? 'stone' : kind, of, at: v3(i.pos), size: i.def.r ?? 0.7, floor: false };
@@ -345,6 +347,8 @@ export class Stage {
     const f = c.nav.height(h.x, h.z, h.y, 0.4), floor = !Number.isNaN(f) && Math.abs(f - h.y) < 0.25, s = Math.max(0.7, Math.min(2.4, 46 / cam.pixelsPerMetre(h.x, h.y, h.z)));
     return { ctx: c, stuff: kind, of, at: [h.x - d.x * 0.1, h.y - d.y * 0.1 + (floor ? 0.25 : 0), h.z - d.z * 0.1], size: s, floor };
   }
+  /** What a word does to HER in this place, wherever on her it is let go. null: nothing of its own, the joke that everybody knows. Set by a scene; asked before anything happens. */
+  self: ((sign: string) => (() => Promise<unknown>) | null) | null = null;
   /** The leaf flies there, and whatever it is does what it says, for three seconds. A sign she cannot read yet says nothing: the leaf trembles and comes home. */
   private async word(item: string, a: Omit<Asked, 'sign'>): Promise<void> {
     if (!store.is('word.played')) store.set('word.played');
@@ -353,9 +357,10 @@ export class Stage {
     if (!p.walking && a.who !== c.player) void p.turnTo([a.at[0], a.at[2]]); if (!p.walking && !p.act && p.base === 'stand') void p.play?.('reach');
     const s = this.sheets.add({ at: this.hand(), glyph: sign, size: 0.16 }), far = Math.hypot(k[0] - s.pos.x, k[1] - s.pos.y, k[2] - s.pos.z), px = c.cam.pixelsPerMetre(k[0], k[1], k[2]); audio.sfx('flutter'); fx?.trail(s, { kind: 'gold', every: Math.max(0.2, far / 14) });
     if (a.who && a.who !== c.player) a.who.regard(s, 1.6);
-    if (this.knows(sign)) room({ ...a, sign });
+    if (this.knows(sign) && !(a.who === c.player && this.self?.(sign))) room({ ...a, sign }); // (a place with a word of its own for her has its own picture for it)
     await s.fly(k, Math.min(0.75, 0.3 + far * 0.03), { size: Math.max(0.34, 30 / px) });
     if (c.gone) return;
+    const own = a.who === c.player ? this.self?.(sign) : null; if (own) { if (game.held() === item) game.hold(null); void s.growTo(0, 0.16).then(() => s.free()); await safely('herself', own); return; }
     if (!this.knows(sign)) { // … and the blank tag beside it stirs: perhaps she meant that
       let near: Target | null = null, d = 3.5; for (const t of this.targets) { const q = t.active() ? Math.hypot(t.pos.x - a.at[0], t.pos.y - a.at[1], t.pos.z - a.at[2]) : 9; if (q < d) { d = q; near = t; } } near?.flutter?.();
       await s.shudder(0.35); await this.home(s); return; }

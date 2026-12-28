@@ -45,7 +45,7 @@ export const HER = { deg: 147.6, yaw: Math.atan2(CROSS[0] - POND.at[0], CROSS[1]
 const her = rim(HER.deg, POND.r + 0.44), at3 = (p: V2, y: number): V3 => [p[0], y, p[1]];
 
 export const AT = {
-  spawn: [-12.5, 0, 6.9], post: [-13.7, 0, 8.3],
+  spawn: [-12.5, 0, 6.9], post: [-14.2, 0, 5.2], /* (further in front half of it stood behind the bag) */
   child: [-10.2, 0, 3.0], lookChild: [-10.9, 0.02, 5.6], bucket: [-10.78, 0, 3.42],
   plough: [-6.9, 0, -3.0], father: [CROSS[0], Y.mud, CROSS[1]], lookFather: [2.45, Y.mud + 0.06, -3.75],
   mother: at3(her, Y.ledge), lookMother: at3(rim(124, POND.r + 0.56), Y.ledge + 0.03), tub: [9.35, Y.low, -7.6],
@@ -55,6 +55,8 @@ export const AT = {
   watch: [1.95, Y.bank, -1.80], foxWatch: [3.05, Y.bank, -1.86],
   /** On the ploughed bank, left of the crossing: here the child holds out its arms. The tub stops short of it, and then comes the rest of the way. */
   arms: [-0.55, Y.ridge, -4.62], gap: [-3.0, Y.water - 0.13, -5.72], there: [-1.42, Y.water - 0.13, -5.60],
+  /** Where the round stone from the wall comes down: at the foot of the stairs, where everybody passes who wants to go on. */
+  cork: [9.15, 0.12, -1.25],
   /** Where she jumps from, one terrace above the tub. */
   jump: at3(rim(130.7, POND.r + 0.78), Y.ledge),
 } as const satisfies Record<string, V3>;

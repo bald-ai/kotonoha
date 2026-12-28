@@ -14,6 +14,7 @@ import { CH_ALWAYS, circle, len2, lerp, type V3 } from '../kit/geo';
 import type { Mesh } from 'three';
 import { AT, CROSS, HER, HOME, OUT, POND, Y, rim } from './a1s4.plan';
 import { is } from './a1s4.facts';
+import { Water } from './a1s4.water';
 import { onThrees } from './a1s4.life';
 import type { Play } from './a1s4.play';
 
@@ -72,11 +73,11 @@ export class Cast {
     }
   }
   /** First she lifts her chin: there is something between her teeth. Then she shows how one is strong. */
-  async meetMother(): Promise<void> {
+  async meetMother(arm = false): Promise<void> { // (arm: she has touched the warm stone and wants to know)
     const { ctx, g, v } = this, m = v.mother; if (this.busy.mother) return;
     const mine = this.take('mother'); m.lookAt(this.her); this.p.closer('mum', [this.her.pos.x, this.her.pos.z], 6);
     try {
-      if (!g.has('子') && !this.asked) { this.asked = true; audio.sfx('say', { who: 'stone', pitch: -3 }); await m.play('teeth'); return; }
+      if (!arm && !g.has('子') && !this.asked) { this.asked = true; audio.sfx('say', { who: 'stone', pitch: -3 }); await m.play('teeth'); return; }
       m.lookAt([AT.plough[0], 0.5, AT.plough[2]]); await ctx.wait(0.7); if (!mine()) return; m.lookAt(this.her); await ctx.wait(0.45); if (!mine()) return;
       const up = m.play('力'); audio.sfx('creak', { gain: 0.7, pitch: -8 }); await ctx.wait(0.95); audio.sfx('drum', { gain: 0.6 }); audio.sfx('gravel', { gain: 0.8 }); ctx.cam.shake(0.3, 0.6); v.plug.shake();
       const a = rim(HER.deg + 7, POND.r + 0.2), b = rim(HER.deg - 14, POND.r + 0.2); fx.dust([a[0], Y.ledge + 0.1, a[1]], 'ground', { n: 6 }); fx.dust([b[0], Y.ledge + 0.1, b[1]], 'ground', { n: 6 });
@@ -159,8 +160,8 @@ export class Cast {
       v.kite.home.copy(home); if (mine()) { await c.walkTo([...AT.child], { free: true, speed: 2.3 }); if (mine()) { void c.turnTo(from); c.settle('hug'); c.grip = 0.15; v.hugging = 1; } } this.done('child', mine);
     }
   }
-  async meetChild(): Promise<void> {
-    const { v, ctx } = this, c = v.child; if (this.busy.child) return; const mine = this.take('child'); this.p.closer('child', [this.her.pos.x, this.her.pos.z], 6);
+  async meetChild(here = false): Promise<void> { // (here: the picture is with her already)
+    const { v, ctx } = this, c = v.child; if (this.busy.child) return; const mine = this.take('child'); if (!here) this.p.closer('child', [this.her.pos.x, this.her.pos.z], 6);
     try { // it lets go of the bucket and hugs a boot
       v.hugging = 0; c.lookAt(this.her); c.settle('stand'); const h = this.her.pos; await c.walkTo([h.x + 0.40, h.y, h.z - 0.06], { free: true, speed: 2 }); if (!mine()) return;
       c.yaw = -1.15; c.grip = 0.10; c.settle('hug'); audio.sfx('heart', { gain: 0.35 }); void this.voice('child').say('好'); this.g.saw('好', 'boot'); void this.her.play('surprise'); await c.play('好'); await ctx.wait(0.3);
@@ -218,6 +219,40 @@ export class Cast {
     audio.sfx('heart', { gain: 0.45 }); audio.sfx('say', { who: k === 'child' ? 'child' : 'stone', pitch: k === 'mother' ? 3 : k === 'father' ? -2 : 6, delay: 0.15 }); fx.sparkle([a.pos.x, a.pos.y + h, a.pos.z], { size: 0.6, n: 8 });
     if (k === 'mother') void v.mother.play('nod'); else if (k === 'child') { v.child.hop(0.3); void v.child.play('joy'); } else void v.father.play('wavesUp');
   }
+
+  /**
+   * Try it on. A word hangs on one of them, and he does his best to be it: the mother is a small child for a second, and nobody holds the wall; the father says it in a very high voice; the
+   * child walks about like a man of stone. Whoever got the right one is simply glad. Then all is as it was.
+   */
+  async tryOn(k: Who, sign: string): Promise<void> {
+    const { ctx, v, g } = this; if (this.still || this.p.show || is.family) return; const a = v[k], in4 = !!g.looking;
+    if (sign === { mother: '女', father: '男', child: '子' }[k]) { if (!in4) this.itsMe(k); return; } // (in a view he has shown it already)
+    if (this.offering && k === 'father') return; const mine = this.take(k), c = v.child, voice = (pitch: number, who: 'stone' | 'child' = 'stone'): void => { audio.sfx('say', { who, pitch }); };
+    const size = async (to: number, d = 0.36): Promise<void> => { const from = a.scale; audio.sfx(to < from ? 'melt' : 'grow', { gain: 0.5, pitch: to < from ? 5 : -3 }); await ctx.tween(d, (t) => { if (mine()) a.scale = from + (to - from) * ease.back(t); }, ease.linear); };
+    if (k === 'child') { v.hugging = 0; c.settle('stand'); } a.lookAt(this.her);
+    try {
+      if (sign === '大') { await size(k === 'child' ? 2.1 : 1.5, 0.5); if (!mine()) return; audio.sfx('giantstep', { gain: 0.6 }); ctx.cam.shake(0.2, 0.25); if (k === 'child') { c.settle('armsOut'); v.kite.dodge(); } else if (k === 'mother') v.plug.shake(); else void v.father.play('wavesUp'); await ctx.wait(1.2); if (mine()) await size(1); return; }
+      if (k === 'mother') {
+        if (sign === '子') { // … and who holds the wall?
+          v.mother.settle('armsTo'); voice(9, 'child'); await size(0.62); a.hop(0.22); await ctx.wait(0.6); if (!mine()) return;
+          const h = Water.HOLE; v.plug.shake(); audio.sfx('gravel', { gain: 0.5 }); fx.water([h[0] - 0.12, h[1], h[2] + 0.12], { size: 0.3, n: 9, floor: Y.ledge }); void v.child.play('surprise'); await ctx.wait(0.4); if (!mine()) return; v.mother.settle('dam'); await size(1, 0.22); audio.sfx('creak', { gain: 0.6, pitch: -5 }); ctx.cam.shake(0.25, 0.2); await ctx.wait(0.3);
+        } else { voice(-12); await size(1.16); if (mine()) await v.mother.play('力'); }
+      } else if (k === 'father') {
+        if (sign === '子') { voice(10, 'child'); await size(0.6); void v.father.play('wavesUp'); await ctx.wait(1.4); } else { if (is.ploughed) v.father.settle('dam'); else void v.father.play('wavesUp'); voice(9); await ctx.wait(0.5); voice(11); fx.sparkle([a.pos.x, a.pos.y + 1.2, a.pos.z], { size: 0.5, n: 5 }); await ctx.wait(1.1); if (mine() && is.ploughed) v.father.settle('stand'); }
+      } else if (sign === '男') { // very heavy steps
+        await size(1.55); for (let i = 0; i < 2 && mine(); i++) { c.settle(i ? 'stand' : 'armsOut'); a.hop(0.18); await ctx.wait(0.36); audio.sfx('giantstep', { gain: 0.45, pitch: 2 }); fx.dust([a.pos.x, 0.05, a.pos.z + 0.1], 'ground', { n: 6, size: 0.22 }); ctx.cam.shake(0.14, 0.15); if (!i) voice(-9); await ctx.wait(0.24); }
+      } else { c.settle('armsOut'); voice(5); await size(1.25); await ctx.wait(0.7); if (mine()) { a.hop(0.5); v.kite.dodge(); audio.sfx('flutter', { gain: 0.5 }); } await ctx.wait(0.6); } // arms along a wall that is not there: the kite takes it for wings
+      if (mine() && a.scale !== 1) await size(1, 0.25); if (mine()) { void a.play('shake'); await ctx.wait(0.7); }
+    } finally {
+      a.scale = 1; a.lookAt(null);
+      if (mine()) {
+        if (k === 'mother') v.mother.settle('dam'); else if (k === 'father') v.father.settle(is.ploughed ? 'stand' : 'stuck');
+        else if (g.looking) c.settle('armsOut'); else { c.settle('stand'); if (this.far2(c)) await c.walkTo([...AT.child], { free: true, speed: 2.4 }); if (mine()) { void c.turnTo(HOME); c.settle('hug'); c.grip = 0.15; v.hugging = 1; } }
+        this.done(k, mine); if (k === 'father') this.offered();
+      }
+    }
+  }
+  private far2(c: { pos: { x: number; z: number } }): boolean { return len2(c.pos.x - AT.child[0], c.pos.z - AT.child[2]) > 0.2; }
 
   // ─────────────────────────────────────────── bath house, crow
   /** A wooden bucket, thrown by nobody one can see. */

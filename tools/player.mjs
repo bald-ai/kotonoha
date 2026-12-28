@@ -4,12 +4,13 @@
 //   take 山                 click the leaf 山 in the world
 //   hang 山 valley/peak     click the tag (or slip), pick the leaf         put 木 guard      the same with a ring (guard/1 = its second hollow)
 //   drag 山 valley/peak     from the bag onto the tag                      give 火 chika     a leaf for somebody
+//   wear 大                 drops the leaf on herself: in the middle of her, not on a ring
 //   back valley/peak        take a leaf down again                         join 田 力         drop leaves on each other
 //   look A   leave          onto a looking stone, and back                 use bell          click a thing and wait until it is done
 //   walk 3,-2               go there                                       write             wait for the brush (it is written by itself after every step)
 //   point sign:road         only look: the pointer rests on it             say               click the speech bubble
 //   greet nagi              click somebody who is no part of a puzzle (his name, or part of it)
-//   option yes              press an answer                                type Jan Novák    write on the line that is open (then: option write)
+//   option yes              press an answer
 //   spell かわ              put sounds in the water                         spell はし+橋     with a picture beside them
 //   slot 2  tile ある        the sentence strip                             hang 人 slip:answer  any target by its full id
 //   visit a1s2              from the mountain page to a place she knows     home              back to where she was
@@ -124,6 +125,7 @@ export function steps(b, { film = false, touch = false } = {}) {
         const held = (await st()).game?.hand === a[0]; // a leaf in her hand goes straight to what she clicks, without the fan
         await b.click(id); await step(0.2); if (!held) await b.dom(`leaf:${a[0]}`); break;
       }
+      case 'wear': await b.drag(a[0], async () => { const p = (await st()).player; return { x: p.x, y: p.y }; }); await step(0.4); break;
       case 'back': await b.click(await b.find(a[0], ['tag', 'slip', 'ring'])); await step(0.2); await b.dom('back'); break;
       case 'drag': { const id = a[1].startsWith('=') ? a[1].slice(1) /* any other thing: drag 雨 =cup */ : await b.find(a[1], ['tag', 'slip', 'ring', 'give']); await b.drag(a[0], () => b.spot(id)); break; }
       case 'join': { const r = await b.call('join', a); if (!r || r.reason) throw new Stuck(`${a.join(' + ')}: ${r?.reason ?? 'nothing'}`); break; }
@@ -148,7 +150,6 @@ export function steps(b, { film = false, touch = false } = {}) {
       case 'write': await step(1); break; // settle() writes
       case 'say': await b.dom('say'); break;
       case 'option': await b.dom(`option:${a[0]}`); break;
-      case 'type': if (b.type) await b.type(a.join(' ')); else await b.dom(`line:${a.join(' ')}`); break;
       case 'spell': { // the board may need a while to come back: a thing rises out of the water first
         const [word, pic] = a[0].split('+'); if (pic) await b.dom(`leaf:${pic}`, 40);
         for (const c of word) { const [base, mark] = c.normalize('NFD'); await b.dom(`spell:${base}`, 40); await step(0.1); if (mark) { await b.dom(`option:${mark === '\u3099' ? 'rain' : 'bubble'}`); await step(0.1); } }

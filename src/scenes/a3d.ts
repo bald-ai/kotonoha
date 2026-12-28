@@ -12,8 +12,8 @@ import { Play } from './a3d.play';
 import { Ride } from './a3d.ride';
 import { Ring } from './a3d.ring';
 import { Sky } from './a3d.sky';
-import { Shower, Steam } from './a3d.steam';
-import { family, top, vale } from './a3d.vale';
+import { Steam } from './a3d.steam';
+import { top, vale } from './a3d.vale';
 import { Wire } from './a3d.wire';
 import { yard } from './a3d.yard';
 
@@ -25,7 +25,7 @@ export default defineScene({
   async build(ctx) {
     const again = !!store.get('a3d.out'), g = stage(ctx, { card: 'later', sheets: 6, signs: 60, ground: (x) => (x > -100 ? 'wood' : 'snow'), warm: '上下車力' }), letters = new LampLetters(ctx, again ? 124 : 82, { halo: 1.5 }), sky = new Sky(ctx), L = new Lights(ctx); await ctx.breathe();
     const y = await yard(ctx, sky, L); await ctx.breathe(); await vale(ctx, sky, L); await ctx.breathe(); await top(ctx, sky, L); await ctx.breathe(); await clouds(ctx, sky); await ctx.breathe(); const dark = await tunnel(ctx); await ctx.breathe();
-    const p = new Play(ctx, g, letters); p.yard = y; p.sky = sky; p.L = L; p.wire = new Wire(ctx, letters); await ctx.breathe(); p.steam = new Steam(ctx); p.shower = new Shower(ctx); await ctx.breathe(); p.beru = ctx.actor(new Beru({ word: C.beru }), P.beru, -0.3); await ctx.breathe(); p.build(again); p.ring = new Ring(p, family(ctx, L)); await ctx.breathe(); p.ride = new Ride(p); p.ride.tunnel = dark; await ctx.breathe(); L.build();
+    const p = new Play(ctx, g, letters); p.yard = y; p.sky = sky; p.L = L; p.wire = new Wire(ctx, letters); await ctx.breathe(); p.steam = new Steam(ctx); await ctx.breathe(); p.beru = ctx.actor(new Beru({ word: C.beru }), P.beru, -0.3); await ctx.breathe(); p.build(again); p.ring = new Ring(p); await ctx.breathe(); p.ride = new Ride(p); p.ride.tunnel = dark; await ctx.breathe(); L.build();
     const [lx, ly, lz] = P.lever; for (const [id, dx, dy] of [['上', -0.56, 0.72], ['下', 0.56, 0.36]] as const) g.sign({ id: `lever.${id}`, text: id, at: [lx + dx, ly + dy, lz + 0.135], size: 0.42, style: 'paint', color: '#f0c65c', touch: false });
     g.sign({ id: 'cart', text: '車', at: [P.plate[0], P.plate[1], P.plate[2] + 0.04], size: 0.74, style: 'paint', color: '#f0c65c', touch: false });
     // Beru's list: one word for every sign. He has got as far as ン

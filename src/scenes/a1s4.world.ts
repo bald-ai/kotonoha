@@ -14,7 +14,7 @@ import { buildLand, floorAt, type Valley, type Words } from './a1s4.land';
 import { AT, CROSS, HER, HOME, POND, STACKS, Y, rim } from './a1s4.plan';
 import { Furrows, Mist, Through, soil } from './a1s4.plough';
 import { green } from './a1s4.green';
-import { Band, Kite, Plug, buildThings, racks, strawBoot, type Things } from './a1s4.props';
+import { Band, Kite, Plug, buildThings, racks, strawBoot, tie, type Things } from './a1s4.props';
 import { Water } from './a1s4.water';
 
 /** Late in the day, and then the evening that comes while he wades uphill. */
@@ -33,7 +33,7 @@ export const NEAR = 0.42;
 export class Terraces {
   w!: Words; v!: Valley & { things: Things };
   mother!: Mother; father!: Father; child!: Child;
-  kite!: Kite; water!: Water; furrows!: Furrows; through!: Through; band!: Band; plug!: Plug; boot!: ReturnType<typeof strawBoot>;
+  kite!: Kite; water!: Water; furrows!: Furrows; through!: Through; band!: Band; plug!: Plug; boot!: ReturnType<typeof strawBoot>; tie!: ReturnType<typeof tie>;
   private haze!: Mist;
   mist(at: V3, size: number, seconds: number): void { void this.haze.at(at, size, seconds); }
   /** Where the string is tied: round the child's middle. */
@@ -67,7 +67,7 @@ export class Terraces {
     this.v = await buildLand(ctx, w, (st) => buildThings(ctx, w, st)); await ctx.breathe();
     this.kite = new Kite(ctx, w); await ctx.breathe();
     this.furrows = new Furrows(ctx, w); await ctx.breathe();
-    this.through = new Through(ctx); this.haze = new Mist(ctx); this.band = new Band(ctx, this.her); this.plug = new Plug(ctx, w); this.boot = strawBoot(ctx, w); await ctx.breathe();
+    this.through = new Through(ctx); this.haze = new Mist(ctx); this.band = new Band(ctx, this.her); this.plug = new Plug(ctx, w); this.boot = strawBoot(ctx, w); this.tie = tie(ctx, 0.30); await ctx.breathe();
     this.water = new Water(ctx, w); await ctx.breathe();
     for (const p of [this.mother.body, this.child.body, this.her.body]) this.water.person(p);
     this.water.thing(this.v.things.tub); await ctx.breathe();
@@ -84,7 +84,7 @@ export class Terraces {
     const { child, kite, father, mother } = this, th = this.v.things;
     child.body.point('chest', WAIST, this.hand); kite.update(dt, this.hand, this.ctx.mood.num('wind')); this.plug.update(dt); this.water.update(); this.through.update(dt);
     // the slip hangs on the string an arm above its head
-    this.t2.copy(kite.string.b.value).sub(this.hand).normalize(); this.slip.pos.copy(this.hand).addScaledVector(this.t2, 2.0); this.slip.pos.y -= 0.02;
+    this.t2.copy(kite.string.b.value).sub(this.hand).normalize(); this.slip.pos.copy(this.hand).addScaledVector(this.t2, 2.0); this.slip.pos.x += 0.14; this.slip.pos.y += 0.02; this.slip.pos.z += 0.42; /* (in front of the string: it ran across the sign) */
     // the bucket is in its arms, or stands where it was put down
     this.hug += (this.hugging - this.hug) * Math.min(1, dt * 7); const b = th.bucket, s = Math.sin(child.yaw), c = Math.cos(child.yaw), k = this.hug;
     if (this.keepBucket) { b.position.set(lerp(AT.bucket[0], child.pos.x + s * SKIN, k), lerp(0, child.pos.y + 0.10, k), lerp(AT.bucket[2], child.pos.z + c * SKIN, k)); b.rotation.y = child.yaw * k; }
@@ -131,7 +131,7 @@ export class Terraces {
     if (s.ploughed && !s.family) { father.settle('stand'); father.stop(); father.pos.set(CROSS[0], Y.ridge, CROSS[1]); father.yaw = 0.16; }
     if (s.family) { const p = rim(HER.deg, POND.r + 0.44); father.pos.set(p[0], Y.ledge, p[1]); father.yaw = HER.yaw; father.settle('dam'); ctx.mood.set(EVENING); mother.pos.set(...AT.jump); mother.yaw = HER.yaw + 0.2; mother.settle('stand'); }
     if (s.water) {
-      water.full(); water.mirror(true); water.wet(0, 0); v.mud.visible = false; plug.lie([7.4, 0.1, -3.2]); this.afloat = true; mother.settle(s.dear ? 'tub' : 'armsTo'); mother.yaw = s.dear ? NEAR : FACE; this.aboard = true;
+      water.full(); water.mirror(true); water.wet(0, 0); v.mud.visible = false; plug.lie([...AT.cork]); this.afloat = true; mother.settle(s.dear ? 'tub' : 'armsTo'); mother.yaw = s.dear ? NEAR : FACE; this.aboard = true;
       const at: V3 = s.dear ? AT.there : AT.gap; tub.position.set(...at); this.tubY = at[1]; this.keepBucket = false; v.things.bucket.position.set(...AT.bucket);
       child.pos.set(...AT.arms); child.yaw = OPEN; child.settle('armsOut'); child.lookAt(mother); this.kite.home.set(AT.arms[0] + 2.2, 7.4, AT.arms[2] - 9.5); this.kite.pos.copy(this.kite.home);
     }

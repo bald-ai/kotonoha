@@ -200,7 +200,6 @@ const ROWS: readonly Row[] = [
   ['prince', 'プリンス', 'purinsu', 'prince', 'somebody with a crown', 1, 'play'],
   ['print', 'プリント', 'purinto', 'print', 'a picture in a frame', 1, 'letter', undefined, 'At school it is any sheet of paper that is handed out.'],
   ['top', 'トップ', 'toppu', 'top', 'an arm that points straight up', 1, 'place', undefined, 'Also the one in front: first place.'],
-  ['rain', 'レイン', 'rein', 'rain', 'a cloud over one hat', 1, 'travel', undefined, 'Only in front of other words: レインコート, a raincoat. The rain itself is あめ.'],
   ['party', 'パーティー', 'paatii', 'party', 'a party hat', 1, 'play market'],
   ['musical', 'ミュージカル', 'myuujikaru', 'musical', 'a stage with a moon', 1, 'play'],
 

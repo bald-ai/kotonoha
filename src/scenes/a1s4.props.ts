@@ -87,7 +87,7 @@ export class Plug {
   /** It is no longer in the wall. */
   gone = false;
   constructor(readonly ctx: SceneCtx, w: Words) {
-    const g = ctx.geo(71), H = Water.HOLE, a = ((HER.deg - 9.5) * Math.PI) / 180; this.out = [Math.cos(a), Math.sin(a)]; this.rest = [H[0] + this.out[0] * 0.05, H[1], H[2] + this.out[1] * 0.05];
+    const g = ctx.geo(71), H = Water.HOLE, a = ((HER.deg - 9.5) * Math.PI) / 180; this.out = [Math.cos(a), Math.sin(a)]; this.rest = [H[0] + this.out[0] * 0.12, H[1], H[2] + this.out[1] * 0.12]; // (far enough out that it is a round stone in a hole, and not a black hook beside the orange one)
     g.ico(0.185, 2, { kind: 'stone', color: '#b9ad95', word: w.strength, line: 'use' }).noise(0.03, 4, 2).scale(1.05, 0.92, 0.72);
     this.mesh = ctx.prop(g); this.mesh.rotation.y = -a + Math.PI / 2; this.mesh.position.set(...this.rest);
   }
@@ -114,6 +114,17 @@ export class Band {
   }
   /** The hat goes on her back meanwhile. (Every new place dresses her again by itself.) */
   wear(on: boolean): void { if (on === this.mesh.visible) return; this.mesh.visible = on; this.her.wearing(on ? 'back' : 'hat'); this.her.chosen = on; }
+}
+
+/** Whose ring is it? The end of her own scarf is knotted to it. (Petra took it for the field's and poured water into it for three minutes.) Its middle is where the ring is. */
+export function tie(ctx: SceneCtx, r: number): Mesh {
+  const g = ctx.geo(74), a = 3.86, k: V3 = [Math.cos(a) * r, Math.sin(a) * r, 0.02]; g.paint({ color: INK.scarf, kind: 'cloth', word: CH_ALWAYS, line: 'normal' });
+  // from her neck to the rim, a few turns round it, a knot, and two ends that hang down
+  g.sheet(1, 7, (u, v) => { const x = lerp(-0.42, k[0], v), y = lerp(-0.43, k[1], v) - 0.10 * Math.sin(v * Math.PI), w = lerp(0.055, 0.035, v); return [x + (u - 0.5) * w * 0.8, y + (u - 0.5) * w * 1.6, lerp(-0.10, 0.02, v)]; }, { double: true });
+  g.tube(Array.from({ length: 9 }, (_, i): V3 => { const q = a - 0.36 + (i / 8) * 0.72; return [Math.cos(q) * r, Math.sin(q) * r, 0]; }), r * 0.17, { sides: 7 });
+  g.sphere(0.040, { seg: 8 }).scale(1.1, 0.95, 0.9).move(k[0], k[1], 0.045);
+  for (const [dx, dy] of [[-0.10, -0.20], [0.035, -0.24]] as const) g.sheet(1, 4, (u, v) => [k[0] + dx * v + (u - 0.5) * 0.05 * (0.7 + 0.5 * v), k[1] + dy * v, 0.05 + 0.014 * Math.sin(v * 4 + dx * 9)], { double: true });
+  const m = ctx.prop(g, { shadow: false }); m.visible = false; return m;
 }
 
 /** One straw boot. It has decided to stay in the field. Later it floats, and that suits it. */

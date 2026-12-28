@@ -61,6 +61,10 @@ export interface SetDef {
   done?: () => void | Promise<void>;
   /** Not all right: one harmless thing in the scenery reacts. `texts` = what hangs there, in the order of the tags. */
   wrong?: (miss: number, texts: readonly string[]) => void | Promise<void>;
+  /** A leaf has just been hung on this tag, right or wrong: whoever it belongs to may show at once what the word would make of him. Says neither yes nor no; the set is judged as ever. */
+  hung?: (tag: string, sign: string) => void | Promise<void>;
+  /** A word she knows is held against a wrong tag. Return true when the place has an answer of its own; otherwise the joke that everybody knows. The leaf comes home either way. */
+  known?: (tag: string, sign: string) => boolean | void | Promise<boolean | void>;
   /** All tags are full: read them yourself first. Return true when what hangs there was worth an answer of its own (山火, a wildfire): no miss is counted. */
   reads?: (texts: readonly string[], s: TagSet) => boolean | void | Promise<boolean | void>;
   /** true: words she knows already wait on a wrong tag like any other. Default: they turn into a two-second joke and come back. */
@@ -168,7 +172,7 @@ export class TagSet implements Puzzle {
     // A word she knows can't be a guess: it does its best to be what she called it, and comes back.
     if (!this.def.knownMayWait && game.lex.knows(glyph) && !t.right.includes(glyph)) {
       const j = typeof t.def.joke === 'function' ? t.def.joke() : t.def.joke, at = v3(j ? whereTo(j, tmp) : t.pos);
-      if (game.gag) { void game.gag(glyph, { at, size: 0.8, ctx: this.stage.ctx }); await this.stage.ctx.wait(1.6); } else { await s.shudder(); }
+      if (this.def.known && (await safely(`${this.id} known`, () => this.def.known!(t.def.id, glyph))) === true) { /* it has answered */ } else if (game.gag) { void game.gag(glyph, { at, size: 0.8, ctx: this.stage.ctx }); await this.stage.ctx.wait(1.6); } else { await s.shudder(); }
       await this.stage.home(s);
       return;
     }
@@ -179,7 +183,7 @@ export class TagSet implements Puzzle {
     t.dress(glyph); s.free(); audio.sfx('hang'); void t.sheet.push(0.35); { const a = this.stage.ctx; a.app.touch.pop(t.pos, 0.9, a.cam); a.app.ripple(t.pos.x, t.pos.y, t.pos.z, 0.42); }
     game.lex.see(glyph, `${this.stage.place}:~tag`);
     this.stage.progress();
-    this.round++;
+    this.round++; if (this.def.hung) void safely(`${this.id} hung`, () => this.def.hung!(t.def.id, glyph));
     const next = this.tags.find((x) => !x.current());
     if (next) {
       // Neither yes nor no: it hangs, a breath of wind goes on to the blank tags, all of them stir, and the first time somebody says why.
