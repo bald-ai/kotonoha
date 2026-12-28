@@ -675,9 +675,10 @@ export class Stage {
     this.hows.push(n); this.tellHow(); return c.until(() => n.until()).then(() => { const i = this.hows.indexOf(n); if (i >= 0) this.hows.splice(i, 1); if (!c.gone) this.tellHow(); });
   }
   private useful = 0;
+  /** So many small leaves behind the line have all been full. */ private brim = 0;
   /** The line that stands on the ribbon. row: the puzzles it is about, when goals.ts says so. */
   private stand(line: string | null, row: readonly string[]): void {
-    if (this.left) return; const t = line && hasStr(line) ? str(line as StrId) : line, news = t !== this.line, back = news && t !== null && this.stood.has(t); const n = t === null ? null : this.counted(row); this.line = t; if (t) this.stood.add(t);
+    if (this.left) return; const t = line && hasStr(line) ? str(line as StrId) : line, news = t !== this.line, back = news && t !== null && this.stood.has(t); let n = t === null ? null : this.counted(row); if (news || n?.of !== this.brim) this.brim = 0; if (n && this.brim) n = { of: n.of, done: n.of }; else if (n && n.done >= n.of) this.brim = n.of; /* (what was full stays full until another line comes, also when the scene has cleared the table already) */ this.line = t; if (t) this.stood.add(t);
     game.setGoal(t, { ...(n ?? {}), ...(back ? { back } : {}) });
   }
   /** How many of the things this line is about are done? row: the puzzles of this line; the first one that has something to count, best one that is open. */
