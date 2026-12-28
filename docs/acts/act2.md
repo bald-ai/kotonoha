@@ -387,6 +387,9 @@ cat chases fish, fish slaps it and swims off · dog chases cat, both asleep afte
 
 ## 4. II-3 · The Cat Loves the Fish (the Paper Theatre) · `a2s3`
 
+> **How it plays since stage 6 (28 December).** What stands below is where the ideas come from; this is what she does. *One thing to do at a time, every deed answered at once, and the theatre itself grows with the evening:* what is not needed yet is not there yet. (1) Only the stage and the beam over it. One tree hangs there, two are only drawn, one golden empty leaf over the stage: 木, 木, a wood. (2) A ray of sun, the **right door** swings open with an empty frame: 来, and cat and fish come, in colour. (3) The words come up, the **cord** falls down: she pulls it, the cat eats the fish. (4) Only が and を are awake: one click, they change places, the lamp goes over to the fish, and it is played at once. (5) Three leaves, 朝 雪 夜: each shows what it is; the night is the flood. (6) The frame is empty again: 月. (7) つき on the shelf: whatever stands before を is eaten (the moon eats the cat, too). (8) Everybody goes home while three frogs climb up: か え る, every frog is answered by its hook. (9) The moon flies home; the **left door** opens, one sign is missing: 好. (10) One word is missing, and it stands in the title: the drawer **かく** has a brush in it, she writes と, it becomes a round word. (11) cat *and* fish. Then the **chest**, and the stage is hers.
+> A sentence that says something new is played by itself after a breath (the little Hand pulls the cord); the cord plays it again. Code: `Theatre.grow`, `Rail.only`, `Rail.pair`, `Story.plays`, `Story.gapAt`.
+
 **In one line:** you are the director; the puppets do exactly what is written, and so does the sky.
 **The picture:** a dark river, no moon, and on a small stage a paper cat with a light shining in its belly, very sorry.
 
@@ -587,6 +590,8 @@ First build: ねこ さかな つき あなた with たべる みる のる ね�
 
 ## 5. II-4 · Where to Breathe (two chickens in the garden) · `a2s4`
 
+> **How it plays since stage 6 (28 December).** The gate: "It should say shoes": one click moves the knot, they read again and do what it says; when it is right the gate opens and she goes in by herself. The ribbon: four gaps are right (2, 4, 6, 10), these knots *hold* (two notes, gold, a small leaf in the strip); every other gap is a joke of its own (わに, はにわ, わ, と, とり, とりがい) and slips open again after three seconds, so nothing has to be undone. When all four hold, two golden places open on the second にわ, and 二 and 羽 wait as leaves over their old stones. He sings, she runs to the water meanwhile, the wind lays the sentence on it, and it is the way out at once. Eggs, thanks and the hunt for the fox go on behind her; the fox flees over the words to the raft and so shows the way. Code: `RIGHT`, `partner`, `slip`, `party`, `liesDown`.
+
 **In one line:** a man who never learned where to breathe says one long word, and the garden believes whatever you cut out of it.
 **The picture:** a raked gravel garden by moonlight, and in it a crocodile, a clay man with one arm up, and one very puzzled chicken.
 
@@ -707,6 +712,8 @@ So the cut shows her the words, and the pictures settle them. That is why nobody
 ---
 
 ## 6. II-F · Loud, Then Quiet (fireworks) · `a2f`
+
+> **How it plays since stage 6 (28 December).** Nobody only watches. 花 and 火 are answered one by one (another leaf is coughed out; fire first, as in English, is still 火花, sparks). Then five lights drift in; a wrong one hops back at once. The bucket calls for its two drops. **She lights the fuse**, runs over the planks with everybody, one great golden flower, five seconds in all, and **the sky is hers**: her leaves lie open, one click is one rocket, it bursts 0.45 s later where she let it go, as many as she likes; 日 and 月 fall into each other, 花 left of 火 is called はなび. Behind that the frogs sing the table of sounds in one line over the water (faster when she only watches), then all of it stands there at once. Smoke, the moon, the two sentences, the question to the fox: she may go on throwing. One spark does not go out: she can catch it, and it is snow. The lamps go on up the mountain: a click on them is the way on. Code: `a2f.own.ts`, `Play.meanwhile`.
 
 **In one line:** the loudest minute of the act, so that the next one can be quiet.
 Place: the lagoon of II-1, everything in colour, everybody on boats, lanterns on the water. No new scenery. Reveal words: `花火`. **Must hold:** the two sockets stand side by side, and most of the picture is sky.

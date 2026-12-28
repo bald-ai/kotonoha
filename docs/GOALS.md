@@ -141,15 +141,17 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
-| a2s3 | `wood` | goal.2-3.a | Put two more trees on the stage. | from the first moment until 森 stands on the stage |
-| a2s3 | `come` | goal.2-3.b | Call the actors onto the stage. | the forest stands (`forest`), until cat and fish have come |
-| a2s3 | `swap` | goal.2-3.c | Let the fish eat the cat this time. | the old ending has been played (`open3`), until the fish has eaten the cat, too |
+| a2s3 | `wood` | goal.2-3.a | Put two more trees on the stage. | from the first moment until 森 stands on the stage. Two small leaves |
+| a2s3 | `come` | goal.2-3.b | Call the actors onto the stage. | the forest stands (`forest`) and the right door is open, until cat and fish have come |
+| a2s3 | `cord` | goal.2-3.k | Pull the cord to start the play. | the words hang there (`open3`), until the old ending has been played once (`old`) |
+| a2s3 | `swap` | goal.2-3.c | Let the fish eat the cat this time. | `old`, until が and を have changed places and the fish has eaten the cat |
 | a2s3 | `night` | goal.2-3.d | Make it night on the stage. | `open4`, until 夜 hangs over the stage |
-| a2s3 | `moon` | goal.2-3.e | Call the moon onto the stage. | it is night, until the moon has come |
-| a2s3 | `eat` | goal.2-3.f | Let one of them eat the moon. | the moon is on the rail, until it is eaten |
-| a2s3 | `home` | goal.2-3.g | Get the moon back into the sky. | the moon is in the cat (`open5`), until the frogs hang there as かえる |
-| a2s3 | `and` | goal.2-3.h | Find an ending where nobody is eaten. | the last card (`open6`), until the two have dinner together |
-| a2s3 | `paint` | goal.2-3.i | Paint the last picture. | `open7`, until the last card is painted |
+| a2s3 | `moon` | goal.2-3.e | Call the moon onto the stage. | it is night (`night`), until 月 is in the frame and the moon has come |
+| a2s3 | `eat` | goal.2-3.f | Let one of them eat the moon. | the moon is on the rail (`moon`), until it is eaten |
+| a2s3 | `home` | goal.2-3.g | Get the moon back into the sky. | everybody has gone home (`open5`), until the three frogs hang there as かえる. Three small leaves |
+| a2s3 | `love` | goal.2-3.l | Finish the sentence on the left door. | the left door is open (`open6`), until 好 is in its frame |
+| a2s3 | `paint` | goal.2-3.m | Write the sign for “and”: “to”. | `love`, until と is written: it is a round word now (`to`) |
+| a2s3 | `and` | goal.2-3.h | Find an ending where nobody is eaten. | `to`, until the two have dinner together |
 | a2s3 | `road` | goal.2-3.j | Follow the moon’s road over the water. | the theatre is hers (`open8`), until she leaves |
 
 ## II-d · Nobody Came Looking (a detour behind the theatre)
