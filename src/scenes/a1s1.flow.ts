@@ -264,7 +264,7 @@ export class Trailhead {
     this.clear = false; if (id === 'C') { this.askew(); this.wood.busy = true; audio.hush(0.25, 1.5, 0.4); }      // (busy: its place is to be seen, and takes nothing before the wood is the sign)
     const go = l.enter(); await ctx.wait(1.3); if (id === 'C') { await this.lineUp(); this.idle(); }
     if (g.looking === l) await ctx.wait(1.0); this.clear = true; ctx.after(0.3, () => { if (game.held()) g.beckon(true); });
-    if (id === 'A') { audio.hush(1, 3); if (g.has('山') && !this.mountain.done) g.show('put', { leaf: '山', to: 'mountain/peak' }); }      // one string begins to remember a tune
+    if (id === 'A') { audio.hush(1, 3); ctx.after(2.5, () => { if (this.phase === 0 && g.has('山') && !this.mountain.busy && !this.mountain.done && !g.flying) g.show('put', { leaf: '山', to: 'mountain/peak' }); }); }      // one string begins to remember a tune
     await go;
   }
 
@@ -319,7 +319,7 @@ export class Trailhead {
       her.lookAt(null); f.settle('innocent');
       g.mark('met'); leaf.free(); void push;
     });
-    f.mode = 'stay'; g.show('take', { to: 'leaf:山' });
+    f.mode = 'stay'; ctx.after(3.5, () => { if (this.phase === 0 && !g.has('山')) g.show('take', { to: 'leaf:山' }); });      // (HOW is for whoever hesitates: "gone before I could read it")
   }
 
   /** A leaf with two signs comes down between them. She reaches. It is faster. */

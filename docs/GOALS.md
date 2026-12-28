@@ -14,9 +14,9 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
-| prologue | - | goal.p.open | Open the envelope. | when the lens has come down to her hands (flag `open`); before that no line |
-| prologue | - | goal.p.page | Turn the letter. | while the page is out (`out`) |
-| prologue | - | goal.p.a | Ask at the window with the light. | from `read` until the light goes out (`dark`); then no line until the white |
+| prologue | - | goal.p.page | Turn the letter. | while the page is out (`out`), until she has turned it (`turned`); before that no line: the title has said "Open" |
+| prologue | - | goal.p.a | Ask at the window with the light. | from `read` (the street) until the light goes out |
+| prologue | - | goal.p.up | Go up to the star. | from `dark` until she sets out and the star goes out (`wind`); then no line until the white |
 | prologue | - | goal.p.b | Follow the letter up the mountain. | from the white until she walks up the mountain |
 
 ## I-1 · The Smallest Stone
