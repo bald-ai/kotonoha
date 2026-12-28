@@ -34,7 +34,7 @@ goal.1-d.d | Put the dot on the sign at the big rocks.
 goal.1-d.e | Finish the big sign on the hill.
 goal.1-d.f | Stop the dog from fetching the line.
 goal.1-d.g | Light the torch.
-goal.1-d.h | Put the last dot on the burning sign.
+goal.1-d.h | Find a place for the last dot.
 goal.1-d.i | Walk over the big paw.
 goal.1-d.take | Take the black line from the small stone.
 pic.d1hill.a | It was a hill all day.
@@ -123,9 +123,9 @@ not.2-e.up1 | It is up there. You are down here. That is the whole trouble.
 not.2-e.up2 | You stretch. It is still three metres.
 not.2-e.back | Behind you it is dark. In front of you it is not, for once.
 goal.2-e.a | Turn the dolls the right way up.
-goal.2-e.b | Cook a cloud that can carry you up.
+goal.2-e.b | Make weather that can carry you up.
 goal.2-e.h | Click the cloud and ride up.
-goal.2-e.c | Cook snow, then cool the hot drum.
+goal.2-e.c | Cool down the hot drum.
 goal.2-e.d | Cook a thunder as small as a cat.
 goal.2-e.e | Give the small thunder its tail.
 goal.2-e.i | Plug the tail into the post.
