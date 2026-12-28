@@ -67,7 +67,12 @@ export class Play {
   }
   /** The wheel shows something else: the picture goes there, the till stays in it. */
   private async look(stem: StemId, seconds = 1.05): Promise<void> { await this.view(shotOf(this.s, stem), seconds); }
-  async view(id: ShotId, seconds = 1.05): Promise<void> { if (this.shot === id) return; this.shot = id; const near = id === 'wall'; if (near !== this.till.near) { const h = this.her; if (near && !this.sitting && !this.far && h.pos.z > 3.4) { h.stop(); h.place([4.4, 0, 3.1], -1.9); } /* she comes into the picture from the right, not round the wheels */ this.stand(near); this.ctx.cam.cut(id); return; } await this.ctx.cam.play(id, seconds, ease.inOut); }
+  async view(id: ShotId, seconds = 1.05): Promise<void> { if (this.shot === id) return; this.shot = id; const near = id === 'wall'; if (near !== this.till.near) { const h = this.her; if (near && !this.sitting && !this.far && h.pos.z > 3.4) { h.stop(); h.place([4.4, 0, 3.1], -1.9); } /* she comes into the picture from the right, not round the wheels */ this.stand(near); this.ctx.cam.cut(id); return; } await this.swing(id, seconds); }
+  /** The picture turns, and the crank with it. Whoever has pressed where it was, or where it is now, meant the crank. */
+  private async swing(id: ShotId, seconds: number): Promise<void> {
+    const { ctx, till: t } = this, n = ctx.app.input, c = t.spots.crank, a = { x: 0, y: 0 }, z = { x: 0, y: 0 }, before = n.presses; ctx.cam.project(c.x, c.y, c.z, a); await ctx.cam.play(id, seconds, ease.inOut);
+    if (ctx.gone || n.presses === before || t.turning || this.busy || this.shot !== id) return; ctx.cam.project(c.x, c.y, c.z, z); const r = ctx.app.height * 0.09; if (Math.min(Math.hypot(n.x - a.x, n.y - a.y), Math.hypot(n.x - z.x, n.y - z.y)) < r) void t.pull();
+  }
   /** The wheels stay as she has left them, also when she closes the game. */
   private keepWheels(): void { const t = this.till, x = `${t.verb}:${t.tailNow}:${t.whoNow ?? ''}`; if (store.get('a4d.wheels') !== x) store.set('a4d.wheels', x); this.due(''); }
   /** What the left wheel is about to turn to by itself. Whoever closes the game in those seconds finds it turned. */
