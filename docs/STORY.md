@@ -373,8 +373,8 @@ s33.fox | The fox is afraid of fire. It stays.
 s34.arrive | It is dark. In the dark you have to say your name.
 s34.signs | Karel has hung up the signs. He remembers most of the letters.   # after III-2: one letter of every stall hangs on another one
 s34.noel | This one says it does not work. Nobody ever read its name.
-s34.box | The fox sits very straight. It knows who this one is for.   # hint while she carries the present テガミへ, step 1
-s34.label | The fox has read the label twice. It has no questions.   # the same, step 2
+s34.box | The label says テガミ. The fox sits very straight. It knows who that is.   # hint while she carries the present テガミへ, step 1
+s34.label | This present is for the fox. It has read the label twice and has no questions.   # the same, step 2
 s34.almost | Everybody has a present now. Almost everybody.
 s41.arrive | Four kinds of weather. The fox has an opinion about each.
 s41.seed | The seed has looked at the weather and gone back into its box.   # sown in summer, autumn or winter

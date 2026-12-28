@@ -4,7 +4,7 @@ Owner: voice (stage 6). The player clicks the fox, or presses H. Nobody hears it
 - **`hint1.<place>.<puzzle>`** the first answer: WHERE to look and WHAT it is about. It must help by itself: many ask only once.
 - **`hint2.<place>.<puzzle>`** the second: HOW. It may name the sign. After that the fox offers to do it.
 - A puzzle that asks for one thing after the other can have one line for each: `hint1.a1d.brook.black-line` = the puzzle, then the name of the thing the fox is looking at (`look().thing`). Tried first; without it the line of the puzzle; without that the patterns `hint.tag`, `hint.ring`, `hint.leaf`, `hint.stone`, `hint.start`.
-- The ids: every run of characters that are not letters or digits becomes one `-` (`ring:guard` → `ring-guard`, `ha-shi with a sign` → `ha-shi-with-a-sign`).
+- The ids: every run of characters that are not letters or digits becomes one `-`, none at the ends (`ring:guard` → `ring-guard`, `leaf:口` → `leaf`, `ha-shi with a sign` → `ha-shi-with-a-sign`).
 - The words are those of the rules (`docs/acts/rules.md`): leaf, sign, put, ring, round stone, sound, light, lamp, click. At most two short sentences. The help comes first; a dry remark may follow, never instead of it.
 - Nothing about who the fox is (docs/STORY.md §1.4). Before IV-4 the word "letter" does not appear.
 
@@ -30,10 +30,10 @@ hint2.a1s1.set-me | Put 人 on yourself. It has two legs, like you.
 
 hint1.a1s2.ring-sky | There is an empty place in the sky. It is as large as a sun.
 hint2.a1s2.ring-sky | 日 is the sun, 月 is the moon. Put the one you want into the sky.
-hint1.a1s2.leaf-.warm-place-under-the-little-roof | The cat has left its warm place under the little roof. Something is lying there.
-hint2.a1s2.leaf-.warm-place-under-the-little-roof | Click the leaf under the little roof.
-hint1.a1s2.leaf-.big-sign-on-the-sand | The shadows of the stones have written a sign on the sand. You can take it.
-hint2.a1s2.leaf-.big-sign-on-the-sand | Click the sign on the sand. It comes off like a page.
+hint1.a1s2.leaf.warm-place-under-the-little-roof | The cat has left its warm place under the little roof. Something is lying there.
+hint2.a1s2.leaf.warm-place-under-the-little-roof | Click the leaf under the little roof.
+hint1.a1s2.leaf.big-sign-on-the-sand | The shadows of the stones have written a sign on the sand. You can take it.
+hint2.a1s2.leaf.big-sign-on-the-sand | Click the sign on the sand. It comes off like a page.
 hint1.a1s2.set-step | Four things stand on the step: two sleepers, a cup and a bowl. Each of them wants its leaf.
 hint2.a1s2.set-step | Water in the cup, fire in the bowl. And who gets up with the sun, and who with the moon?
 hint1.a1s2.set-step.cup-on-the-step | Look into the cup on the step. What is in it?
@@ -91,12 +91,12 @@ hint2.a1s4.gap | Put 女 and 子 together. The child has been saying that word a
 hint1.a1s4.on | The road goes on up there, behind the wall, where the kite hangs.
 hint2.a1s4.on | Go up the stairs and past the man. He breathes in for you.
 
-hint1.a1s5.leaf-.shouting-stone | The stone on the left is shouting. There is a leaf in its mouth.
-hint2.a1s5.leaf-.shouting-stone | Click the leaf in its mouth. Then put it into the ring on the gate.
-hint1.a1s5.leaf-.stone-with-the-big-ears | The stone on the right has a leaf behind its ear.
-hint2.a1s5.leaf-.stone-with-the-big-ears | Click the leaf behind its ear. Then put it into the ring on the gate.
-hint1.a1s5.leaf-.tall-stones-with-five-ends | The big stone hand on the left is holding a leaf.
-hint2.a1s5.leaf-.tall-stones-with-five-ends | Click the leaf in the hand. Then put it into the ring on the gate.
+hint1.a1s5.leaf.shouting-stone | The stone on the left is shouting. There is a leaf in its mouth.
+hint2.a1s5.leaf.shouting-stone | Click the leaf in its mouth. Then put it into the ring on the gate.
+hint1.a1s5.leaf.stone-with-the-big-ears | The stone on the right has a leaf behind its ear.
+hint2.a1s5.leaf.stone-with-the-big-ears | Click the leaf behind its ear. Then put it into the ring on the gate.
+hint1.a1s5.leaf.tall-stones-with-five-ends | The big stone hand on the left is holding a leaf.
+hint2.a1s5.leaf.tall-stones-with-five-ends | Click the leaf in the hand. Then put it into the ring on the gate.
 hint1.a1s5.knock | The gate is asleep. What does one do at a closed gate?
 hint2.a1s5.knock | Click the gate. Couriers knock.
 hint1.a1s5.ask | There is a ring where its mouth should be. The stone on the left has a very large mouth.
