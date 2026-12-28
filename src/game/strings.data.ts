@@ -869,7 +869,7 @@ export const STRINGS = {
   "pic.d2guest.a": "A name, as high as a house.",
   "scene.3-c": "One Cat, Flat",
   "d3c.arrive": "Everything anybody ever forgot is in here. It has to be counted once a year.",
-  "d3c.stamps": "He can say them. You can read them. That will have to do.",
+  "d3c.stamps": "He can say it. You can read it. That will have to do.",
   "d3c.flat": "The cat does not see what is so special about this.",
   "d3c.long": "The front half is here. The back half has not been told yet.",
   "d3c.wings": "It sits up there now. It does not come when it is called.",
