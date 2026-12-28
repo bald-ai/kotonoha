@@ -16,7 +16,7 @@ export class First {
 
   /** Her hands are free from the first moment. Somebody in the umbrella thinks that he has been hiding for a very long time. */
   begin(): void {
-    const { p } = this, { ctx, g } = p; g.mark('came'); void ctx.wait(0.9).then(() => this.call()); void ctx.wait(2.2).then(() => { if (!ctx.gone) void g.tell('d2.arrive'); });
+    const { p } = this, { ctx, g } = p; g.mark('came'); void ctx.wait(0.9).then(() => this.call()); void ctx.wait(2.2).then(() => { if (!ctx.gone && p.step === 'kasa') void g.tell('d2.arrive'); });
     g.show('out', { to: { pos: p.rows.kasa.slots[1].pos }, after: 1.2, until: () => p.is('n1') });
     ctx.every(6.5, () => { if (p.hands && p.step === 'kasa' && !ctx.app.input.locked) this.call(); });
   }
@@ -41,11 +41,12 @@ export class First {
   }
   /** Everybody has seen him. He does not mind: he has only been waiting for somebody to run away from. */
   private async goes(): Promise<void> {
-    const { p } = this, { ctx, g, him, crab, frogs, wood } = p; void p.say('ru', 'd2.tanuki'); for (const f of frogs) void f.play('gasp'); void crab.play('look'); await ctx.wait(0.55); p.stallOn(); p.card('たぬき', 'him', [him.pos.x + 1.3, 1.35, him.pos.z]); void crab.play('wave'); void p.say('crab', 'd2.one');
-    void him.play('tease'); audio.sfx('laugh', { pitch: 4 }); await ctx.wait(1.25); this.held = true; await him.walkTo([GAP_X - 0.5, 0, 5.35], { free: true, speed: 3.4 });
+    const { p } = this, { ctx, g, him, crab, frogs, wood } = p; void p.say('ru', 'd2.tanuki'); for (const f of frogs) void f.play('gasp'); void crab.play('look'); await ctx.wait(0.45); p.stallOn(); him.hop(0.3); await him.walkTo([him.pos.x - 0.25, 0, AT.kasa[2] + 1.75], { free: true, speed: 3.2 }); void him.turnTo(-0.15); p.card('たぬき', 'him', [him.pos.x - 1.7, 1.9, him.pos.z]);
+    void him.play('tease'); audio.sfx('laugh', { pitch: 4 }); await ctx.wait(1.3); him.hop(0.25); await him.walkTo([AT.kasa[0] - 0.05, 0, AT.kasa[2] + 0.2], { free: true, speed: 3.8 }); this.held = true; await him.walkTo([GAP_X - 0.5, 0, 5.35], { free: true, speed: 3.4 });
     // an umbrella for a whole tea party does not fit between two stems
     audio.sfx('boing', { gain: 0.6 }); this.rattle(1.0); him.hop(0.35); await ctx.wait(0.32); audio.sfx('pof', { pitch: 3 }); await ctx.tween(0.26, (k) => { p.parasol.open = 1 - 0.99 * k; }); await him.walkTo([GAP_X, 0, 2.3], { free: true, speed: 4.2 });
     for (let i = 0; i < 5; i++) audio.sfx('xylo', { pitch: 12 - i * 2, delay: i * 0.07, gain: 0.6 }); this.rattle(1.2); him.visible = false; this.held = false; p.umbrellaHome(); g.mark('met'); void ctx.cam.play('ring', 1.5); g.progress(); fx?.sparkle([AT.leaf[0], 0.3, AT.leaf[2]], { n: 10, size: 0.7 }); audio.sfx('glow', { pan: 0.3 });
+    await ctx.wait(1.3); if (!ctx.gone && p.step === 'ring') { void crab.play('wave'); void p.say('crab', 'd2.one'); } // he has heard an order
   }
   private rattle(k: number): void { const { wood, ctx } = this.p; audio.sfx('leaves', { gain: 0.6 }); wood.gust = k; void ctx.tween(1.2, (q) => { wood.gust = k * (1 - q); }); }
   update(): void { if (!this.held) return; const { him, parasol, ctx } = this.p; parasol.at.set(him.pos.x + 0.20, him.pos.y + 0.16, him.pos.z + 0.10); ctx.app.shadows.dirty = true; }

@@ -14,8 +14,8 @@ until n2
 use thing:jar                 # a jar
 use thing:false               # i-ta-shi
 until stone
-use me                        # it is you. And so is she
-use twin
+? use me                        # it is you. And so is she
+? use twin                    # (not saved: whoever closes the game here finds him among the stems)
 until stalk
 use stem:4                    # leaves
 use stem:7                    # ke

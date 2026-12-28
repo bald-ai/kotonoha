@@ -80,6 +80,15 @@ pic.d2moon.a | Found.
 
 ## II-E · Two Drops (a2e)
 
+**28 December, after a real player got lost.** Before: fourteen gold signs in the first picture, the leaves and the pot small in a wide one, 221 s of which 112 with tied hands. Now, one thing at a time, and her hands are free as soon as the deed is done:
+1. **Seven dolls hang head down.** In the storm there is nothing else to read: every other sign of the house is hardly a shadow, and comes forward when the sky is clear.
+2. **雨 and an empty place under it.** The picture goes to the pot: the lid with 雨, large, the empty place, the scroll beside it as a recipe, and only the line of the moment is lit (雲, up in the room 雪; the third one, 雷, stands on the drum). "Cook a cloud that can carry you up."
+3. What one tries first: 云 is a cloud, 下 a drop as large as a cow (for the frog), 田 a small thunder that does not dare to stay, everything else rains on her as itself. The leaf ヨ lies up in the room, where it is needed.
+4. **Click the cloud**: up. The ladder falls down by itself while she is already walking.
+5. Snow on the drum; then the girl looks out of her blanket, thunder says ごろごろ and her drawing says it with it, while the player is free to do what she likes.
+6. The tail: whoever points at the post fetches the plug and brings it there, in one go.
+7. **てんき and でんき in one picture.** Afterwards the lamps run up the mountain, and her father comes home, while the road is open.
+
 ```strings
 scene.2-e | Two Drops
 d5.arrive | This is where the weather is made. Somebody has hung it upside down.
