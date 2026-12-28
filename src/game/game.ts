@@ -435,7 +435,7 @@ export class Game implements GamePort {
     if (!i || !c) { this.ui.hover(null); return; }
     const t = s?.targets.find((x) => x.id === id), w = s?.signs.signOf(i.id), text = t ? t.text() : (w?.text ?? i.def.sign ?? '');
     if (w && s) { const n = s.signs; const it = n.entry(i.id); if (it) n.notice(it); }
-    let signs = (text ? this.signs(text) : []).map((v) => { if (!i.def.mum || v.state === 'known' || !v.sound) return v; const { sound: _mum, ...rest } = v; return rest; });
+    let signs: SignView[] = (text ? this.signs(text) : []).map((v): SignView => { if (!i.def.mum || v.state === 'known' || !v.sound) return v; const { sound: _mum, ...rest } = v; return rest; });
     // A sign of which she knows nothing yet, and has guessed nothing: no paper. ("A white slip with the sign and dots and no word: useless", the tester Petra.)
     if (!signs.some((v) => v.meaning || v.sound || v.guess)) signs = [];
     if (!signs.length && !i.def.label) { this.ui.hover(null); return; }
