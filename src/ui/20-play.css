@@ -78,7 +78,7 @@
 @keyframes flick{0%{opacity:1}22%{opacity:.25}38%{opacity:.95}56%{opacity:.4}70%{opacity:1}}
 
 /* ── title cards ── */
-.sc-card{position:absolute;right:calc(6rem + env(safe-area-inset-right));top:calc(2.5rem + env(safe-area-inset-top));display:grid;justify-items:end}
+.sc-card{position:absolute;right:calc(9rem + env(safe-area-inset-right));top:calc(2.5rem + env(safe-area-inset-top));display:grid;justify-items:end}
 .sc-sign{--field:linear-gradient(#c1301f 35%,#a3251a 72%,#d9715c);width:5.6rem;padding:1.05rem 0 2.1rem;display:grid;justify-items:center;opacity:0;transform:translateY(-1rem);transition:opacity .5s,transform .9s var(--out)}
 .sc-name{padding:.42rem 1.25rem .5rem;font-size:var(--t3);line-height:1.15;margin:-1.25rem .9rem 0 0;opacity:0;transform:translateX(1.2rem);transition:opacity .6s .4s,transform 1s .4s var(--out)}
 .on .sc-sign,.on .sc-name{opacity:1;transform:none} .sc-card.out .sc-sign,.sc-card.out .sc-name{opacity:0;transform:translateY(-.8rem);transition:opacity .8s,transform 1s var(--in)}

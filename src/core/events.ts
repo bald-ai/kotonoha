@@ -36,7 +36,7 @@ export interface Events {
   /** A cutscene that may be skipped starts / ends: show a small "skip". app.skip() runs it to its end at once. */
   cutscene: { on: boolean };
   /** An action key: 'menu' (Esc), 'book' (B/J), 'hint' (H), 'use' (Enter/Space/E). */
-  action: { name: 'menu' | 'book' | 'hint' | 'use' | 'skip' };
+  action: { name: 'menu' | 'book' | 'hint' | 'use' | 'skip' | 'how' };
   /** Something made a sound. The audio module turns names into sounds. */
   sfx: { name: string; at?: readonly [number, number, number]; gain?: number; rate?: number };
   /** A foot touches the ground. */

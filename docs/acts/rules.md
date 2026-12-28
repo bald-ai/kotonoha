@@ -13,7 +13,8 @@ A real player, 28 December: "I do not understand the mechanics, they are not exp
 how.title | How to play
 how.game | Everything here has lost its word. Find the leaf with the right sign and put it where it belongs.
 how.first | That is all you need for now. A new rule comes when you need it.
-how.name | How to play
+how.bag | Bag
+how.book | Notebook
 how.keys.walk | Click to walk
 how.keys.walk.touch | Touch to walk
 how.keys.drag | Drag a leaf
@@ -71,6 +72,8 @@ rule.bar | A bar makes the sound before it longer.
 rule.lamp | Take a lamp out of one sign, put it into another.
 rule.part | Put a sound into its mouth, its hand or its eye.
 rule.double | Two of the same sound go on and on.
+rule.swap | Click two lamps, and they change places.
+rule.swap.touch | Touch two lamps, and they change places.
 rule.paper | Hold the paper over the fire.
 rule.chain | The next word begins with the last sign.
 rule.turn | Click the word to turn it: いる lives, ある does not.

@@ -3,6 +3,7 @@
  * They get out of the way in cutscenes, and answer when something goes into them.
  */
 import { bus } from '../core/events';
+import { store } from '../core/store';
 import type { Anchor, GamePort, LeafView } from '../game/ports';
 import { str } from '../game/strings';
 import { inkGlyph } from './brush';
@@ -15,23 +16,30 @@ import { knows } from './learn';
 
 const BAG = '<path class="bg-strap" d="M20 34C24 8 60 2 78 30"/><path class="bg-back" d="M12 36c20-8 58-8 78-1l4 46c-22 9-64 9-86 0z"/><path class="bg-peek" d="M34 40C30 22 40 12 52 8c4 12 2 24-6 34z"/><path class="bg-flap" d="M10 35c22-8 60-8 82-1l-3 26c-20 9-56 10-76 1z"/><path class="bg-line" d="M12 36c20-8 58-8 78-1l4 46c-22 9-64 9-86 0zM10 35l3 26c20 9 56 8 76-1l3-26M20 34C24 8 60 2 78 30"/><path class="bg-knot" d="M46 58c2-5 11-5 12 0s-1 11-6 11-8-6-6-11z"/>';
 
+/** How often she has to open the bag or the notebook until its name goes. */
+const NAMED = 3;
+
 export class Marks {
   readonly root = el('div', 'marks');
-  readonly book: HTMLButtonElement; readonly bag: HTMLButtonElement; readonly menu: HTMLButtonElement;
+  readonly book: HTMLButtonElement; readonly bag: HTMLButtonElement; readonly menu: HTMLButtonElement; readonly how: HTMLButtonElement;
   /** Out of a close view: a stroke of the brush that turns back. */ readonly out: HTMLButtonElement;
-  constructor(private readonly desk: Desk, private readonly game: GamePort, on: { book(): void; bag(): void; menu(): void; out(): void }) {
-    const leaf = leafShape(2);
+  constructor(private readonly desk: Desk, private readonly game: GamePort, on: { book(): void; bag(): void; menu(): void; how(): void; out(): void }) {
+    const leaf = leafShape(2), named = (id: 'hud.bag' | 'book.title', go: () => void): (() => void) => () => { const k = `opened.${id}`; if (store.num(k) < NAMED) store.add(k); go(); this.named(); };
     /** Something new in it: a small golden leaf has landed on it. */
     const fresh = (x: number, y: number, turn: number): string => `<g transform="translate(${x} ${y}) rotate(${turn}) scale(.215)"><g class="mk-new"><path d="${leaf.rim}" class="nw-line"/><path d="${leaf.blade}" class="nw-leaf"/><path d="${leaf.rib}" class="nw-rib"/></g></g>`;
-    this.book = button('mark mark-book', str('book.title'), on.book, svg('0 0 100 100', `<path class="se-shade" d="${sealPath(21, 11)}"/><path class="se-ink" d="${sealPath(21, 11)}"/><path class="se-cut" d="M12 12h76v76H12z"/><g transform="translate(49 53) rotate(18) scale(.36)"><path d="${leaf.blade}" class="se-leaf"/><path d="${leaf.rib}" class="se-rib"/><path d="${leaf.veins}" class="se-vein"/><path d="${leaf.stem}" class="se-stem"/></g>${fresh(90, 10, 38)}`));
-    this.bag = button('mark mark-bag', str('hud.bag'), on.bag, svg('0 0 102 92', BAG + fresh(84, 18, 52)));
+    this.book = button('mark mark-book', str('book.title'), named('book.title', on.book), svg('0 0 100 100', `<path class="se-shade" d="${sealPath(21, 11)}"/><path class="se-ink" d="${sealPath(21, 11)}"/><path class="se-cut" d="M12 12h76v76H12z"/><g transform="translate(49 53) rotate(18) scale(.36)"><path d="${leaf.blade}" class="se-leaf"/><path d="${leaf.rib}" class="se-rib"/><path d="${leaf.veins}" class="se-vein"/><path d="${leaf.stem}" class="se-stem"/></g>${fresh(90, 10, 38)}`));
+    this.bag = button('mark mark-bag', str('hud.bag'), named('hud.bag', on.bag), svg('0 0 102 92', BAG + fresh(84, 18, 52)));
     this.menu = button('mark mark-menu', str('hud.menu'), on.menu, svg('0 0 100 100', '<path class="mn-paper" d="M50 5C78 3 97 24 95 51S77 97 49 95 4 77 6 48 22 7 50 5z"/>'));
     this.menu.append(el('span', 'mn-sign'));
+    this.how = button('mark mark-how', str('how.title'), on.how, svg('0 0 100 100', '<path class="mn-paper" d="M50 5C78 3 97 24 95 51S77 97 49 95 4 77 6 48 22 7 50 5z"/><path class="hw-ink" d="M35 38C34 20 67 18 66 37C65 49 51 48 50 62"/><circle class="hw-dot" cx="50" cy="77" r="5.4"/>'));
     this.out = button('mark mark-out none', str('hud.out'), on.out, svg('0 0 100 100', '<path class="mn-paper" d="M50 5C78 3 97 24 95 51S77 97 49 95 4 77 6 48 22 7 50 5z"/><path class="ou-ink" d="M27 47C35 41 41 34 45 26M27 47C34 52 40 58 44 66M29 47.500C45 44 64 43 71 53C76 61 71 72 58 74"/>'));
-    this.book.dataset.k = 'book'; this.bag.dataset.k = 'bag'; this.menu.dataset.k = 'menu'; this.out.dataset.k = 'leave';
-    this.root.append(this.out, el('div', 'marks-low', this.book, this.bag), this.menu); desk.play.append(this.root);
-    bus.on('book:changed', () => this.refresh()); this.refresh();
+    this.book.dataset.k = 'book'; this.bag.dataset.k = 'bag'; this.menu.dataset.k = 'menu'; this.how.dataset.k = 'how'; this.out.dataset.k = 'leave';
+    this.book.append(el('span', 'mark-name', str('how.book'))); this.bag.append(el('span', 'mark-name', str('how.bag')));
+    this.root.append(this.out, el('div', 'marks-low', this.book, this.bag), this.how, this.menu); desk.play.append(this.root);
+    bus.on('book:changed', () => this.refresh()); bus.on('climb:loaded', () => this.named()); this.refresh(); this.named();
   }
+  /** What is it called? It stands under it until she has opened it a few times; after that it is there when she points at it. */
+  private named(): void { for (const [b, id] of [[this.book, 'book.title'], [this.bag, 'hud.bag']] as const) b.classList.toggle('named', store.num(`opened.${id}`) < NAMED); }
   private had = false; private readonly told = new Set<string>();
   /** As soon as she knows 休, the button says it (docs/LANGUAGE.md §4: the interface learns with her). */
   refresh(): void {

@@ -20,7 +20,7 @@ import { settings, type Settings } from './settings';
 import { inkGlyph } from './brush';
 
 type Page = 'settings' | 'letter' | 'save' | 'credits' | 'postcard' | 'again';
-export interface MenuHooks { book(): void; cover(): void; /** The page for a climb from an older copy of the game. */ old(): void; postcard(): string; quality(q: Settings['picture']): void }
+export interface MenuHooks { how(): void; book(): void; cover(): void; /** The page for a climb from an older copy of the game. */ old(): void; postcard(): string; quality(q: Settings['picture']): void }
 
 /** A choice in a row: the one that counts is circled with the brush, as on a Japanese form. */
 export function circled<T>(name: string, options: readonly { value: T; text: string }[], now: () => T, set: (v: T) => void, sfx: () => void = () => {}): HTMLElement {
@@ -52,7 +52,7 @@ export class Menu {
       root.classList.toggle('wide', !!p); for (const x of list.querySelectorAll('.btn')) x.classList.toggle('now', (x as HTMLElement).dataset.k === `option:${p}`);
     };
     const list = el('nav', 'menu-list');
-    if (!o.fromCover) list.append(item('pause.go', () => shut(), 'go'), item('pause.book', () => shut(() => this.hooks.book()), 'book'));
+    if (!o.fromCover) list.append(item('pause.go', () => shut(), 'go'), item('how.title', () => shut(() => this.hooks.how()), 'how'), item('pause.book', () => shut(() => this.hooks.book()), 'book'));
     list.append(item('pause.settings', () => open(root.dataset.page === 'settings' ? null : 'settings'), 'settings'));
     if (this.game.climb() === 'new' || this.game.oldClimbs().some((c) => c.aside) || (this.game.places().length <= 3 && (gift().begun || beforeHer(this.game).length > 0))) list.append(item('old.title', () => shut(() => this.hooks.old()), 'old')); // not in the settings: whoever needs it does not like settings
     if (!o.fromCover) list.append(item('pause.cover', () => shut(() => this.hooks.cover()), 'cover')); else list.append(item('close', () => shut(), 'close'));

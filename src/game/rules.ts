@@ -19,7 +19,7 @@ const LIST = [
   ['cut', 2, 'a2s4'], ['throw', 2, 'a2f'], ['rain', 2, 'a2e'],
   ['loud', 3, 'a3s1'], ['press', 3, 'a3s1'], ['stamp', 3, 'a3c'],
   ['shop', 3, 'a3s2'], ['bar', 3, 'a3s2'], ['lamp', 3, 'a3s2'],
-  ['part', 3, 'a3s3'], ['double', 3, 'a3s3'], ['paper', 3, 'a3s4'], ['chain', 3, 'a3d'],
+  ['part', 3, 'a3s3'], ['double', 3, 'a3s3'], ['swap', 3, 'a3s4'], ['paper', 3, 'a3s4'], ['chain', 3, 'a3d'],
   ['turn', 4, 'a4s1'], ['season', 4, 'a4s1'], ['true', 4, 'a4s2'], ['empty', 4, 'a4s2'], ['three', 4, 'a4s3'], ['tail', 4, 'a4d'],
 ] as const;
 export type RuleId = (typeof LIST)[number][0];

@@ -28,6 +28,11 @@ import type { BlockId } from '../print/blocks';
 import { Giver } from '../giver';
 import { LetterPage } from '../letter';
 import { Ghost } from '../show';
+import { PLAYS, ruleDrawing } from '../howto.draw';
+import { RULES, type RuleId } from '../../game/rules';
+import { placesAll } from '../../game/climb';
+import { store } from '../../core/store';
+import { HowTo } from '../howto';
 import { NO_GIFT, saveDraft } from '../gift';
 import { KANA } from '../../lang';
 import { blindfoldInk } from '../../ink/blindfold';
@@ -77,7 +82,7 @@ let desk!: Desk, speech!: Speech, tell!: Teller, hand!: Hand, marks!: Marks, str
 /** A fresh interface on an empty page. */
 function mount(): void {
 desk = new Desk(stage, game); speech = new Speech(desk); tell = new Teller(desk);
-hand = new Hand(desk, game); marks = new Marks(desk, game, { book: () => {}, bag: () => hand.toggleBag(), menu: () => {}, out: () => {} }); strip = new StripView(desk); todo = new Todo(desk, () => console.log('look')); const mine = todo; late.push((dt) => mine.update(dt, true)); menu = new Menu(desk, game, { old: () => { void new OldPage(desk, game).show(); }, book: () => {}, cover: () => {}, quality: () => {}, postcard: () => 'KOTONOHA 1a2b3c4 | Intel(R) Iris(R) Xe Graphics | screen 1536x864 @1.25 | painted 1920x1080 | 60 Hz | median 16.7 ms | worst 1% 17.1 ms | longest 21.0 ms | on time 99.8% of 7200 | scene a1s2 built in 212 ms' });
+hand = new Hand(desk, game); marks = new Marks(desk, game, { book: () => {}, bag: () => hand.toggleBag(), menu: () => {}, how: () => {}, out: () => {} }); strip = new StripView(desk); todo = new Todo(desk, () => console.log('look')); const mine = todo; late.push((dt) => mine.update(dt, true)); menu = new Menu(desk, game, { how: () => { void pages.how(); }, old: () => { void new OldPage(desk, game).show(); }, book: () => {}, cover: () => {}, quality: () => {}, postcard: () => 'KOTONOHA 1a2b3c4 | Intel(R) Iris(R) Xe Graphics | screen 1536x864 @1.25 | painted 1920x1080 | 60 Hz | median 16.7 ms | worst 1% 17.1 ms | longest 21.0 ms | on time 99.8% of 7200 | scene a1s2 built in 212 ms' });
 Object.assign(window, { todo, hand, marks, strip, desk, speech, tell, game, settings, card, P });
 }
 const P = (x: number, y: number): Anchor => [x, y, 0];
@@ -108,6 +113,16 @@ const pages: Record<string, () => void | Promise<void>> = {
   spell2: () => { const signs = KANA.filter((k) => k.script === 'hira' && k.mark === 'plain').map((k): SignView => ({ glyph: k.char, script: 'hira', state: 'known', sound: k.romaji })); void hand.spell({ signs, marks: ['rain', 'bubble'], max: 8, bare: true, leaves: game.leaves().slice(0, 7), rings: (l) => (l ? 2 : 8), changed: (t, l, f) => console.log('changed', t, l, JSON.stringify(f)) }).then((r) => console.log('spelled', JSON.stringify(r))); },
   read: () => { tell.readCard({ at: P(0.3, 0.5), base: '手紙', kana: 'てがみ', romaji: 'tegami', meaning: 'letter', giver: 'from the small stone, Nagi and Beru' }); tell.caption(['From someone who loves you', 'From someone you love']); },
   plate: () => { const mk = (turn: number) => ({ id: 'last', parts: [{ text: '手紙', kind: 'cut' as const }, { text: 'が', kind: 'cut' as const }, { text: 'ある', back: 'いる', kind: 'plate' as const, turn }], tray: [], slot: () => {}, tile: () => {} }); strip.set(mk(0)); setTimeout(() => strip.set(mk(0.3)), 500); },
+  /** How to play, for somebody who is at far=a1s1 … a4s3; seen=take,put = shown in the place where she is; act=2 opens that slip; at=ring a rule. */
+  how: () => {
+    const far = q.get('far') ?? 'a1s3', all = placesAll().map((p) => p.id), been = all.slice(0, all.indexOf(far) + 1).filter((x) => !['a3c', 'a2e', 'a4d'].includes(x)); for (const r of RULES) store.set(`rule.${r.id}`, 0); for (const id of (q.get('seen') ?? '').split(',')) if (id) store.set(`rule.${id}`, 1);
+    marks.show(true); marks.book.classList.remove('none'); const h = new HowTo(desk, { ...game, places: () => been.map((id) => ({ id, title: '', act: 1 })), map: () => ({ ...game.map(), at: far, home: far }), lookup: (t: string) => game.lookup(t) }); Object.assign(window, { how: h }); h.show((q.get('at') ?? undefined) as RuleId | undefined); if (q.has('act')) document.querySelector<HTMLElement>(`[data-k="option:act${q.get('act')}"]`)?.click();
+  },
+  /** The small drawings of the rules as film strips: only=take,put… w=150; the last one is the still. */
+  draws: () => {
+    const g = el('div', ''), w = +(q.get('w') ?? 150); g.style.cssText = 'position:absolute;inset:0;overflow:auto;background:#f1ead8;display:grid;gap:4px 6px;grid-template-columns:5rem repeat(7,max-content);align-content:start;padding:6px;align-items:center'; document.getElementById('ui')!.append(g);
+    for (const id of (q.get('only')?.split(',') ?? Object.keys(PLAYS)) as RuleId[]) { const T = PLAYS[id].seconds; g.append(el('div', '', id)); for (const f of [0.12, 0.26, 0.38, 0.5, 0.64, 0.82]) { const c = ruleDrawing(id, w, T * f); c.style.outline = '1px solid #cbbf9f'; g.append(c); } const c = ruleDrawing(id, w, PLAYS[id].still); c.style.outline = '2px solid #c1301f'; g.append(c); }
+  },
   /** A new rule, shown by the ghost: how=put|two|press|walk|write, bag=1 with the leaves at the lower edge. */
   show: () => {
     marks.show(true); const how = q.get('how') ?? 'put', g = new Ghost(desk, game, () => false, () => [420, 260, 470, 250, 540, 248, 620, 256, 700, 270, 780, 262]); if (q.has('bag')) hand.openBag();

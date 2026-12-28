@@ -7,7 +7,7 @@
 import { len2 } from '../kit/geo';
 import { bus } from './events';
 
-export type Action = 'menu' | 'book' | 'hint' | 'use' | 'skip';
+export type Action = 'menu' | 'book' | 'hint' | 'use' | 'skip' | 'how';
 /** Locks that do not belong to a place: the ink between two places, the cover, open pages. */
 const STAY = new Set(['scene', 'title', 'ui']);
 const ACTIONS: Record<string, Action> = { Escape: 'menu', KeyB: 'book', KeyJ: 'book', KeyH: 'hint', Enter: 'use', Space: 'use', KeyE: 'use', NumpadEnter: 'use' };
@@ -70,7 +70,7 @@ export class Input {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (MOVES[e.code] || ACTIONS[e.code] === 'use') this.byKeys = true;
       if (MOVES[e.code]) { this.keys.add(e.code); this.sum(); if (e.code.startsWith('Arrow')) e.preventDefault(); return; }
-      const a = ACTIONS[e.code];
+      const a = e.key === '?' ? 'how' : ACTIONS[e.code]; // (? lies on another key in every country)
       if (!a || e.repeat) return;
       if (a === 'use' && t && t.tagName === 'BUTTON') return; // let the focused button have it
       if (e.code === 'Space') e.preventDefault();

@@ -48,7 +48,7 @@ export class Pin {
       x = Math.max(k, Math.min(s.width - w - k, x)); y = Math.max(head, Math.min(foot, y));
       if (all.marks) { // notebook and bag at the lower left, the rest mark at the upper right
         if (all.ribbon.b && x < all.ribbon.r + 0.4 * rem && y < all.ribbon.b + 0.4 * rem) y = all.ribbon.b + 0.4 * rem;
-        const tall = s.width < 40 * rem, away = all.close ? (tall ? 5.4 : 17.6) : 5.4, deep = all.close && tall ? 17 : 5.2;
+        const tall = s.width < 40 * rem, away = tall ? 5.4 : all.close ? 20.8 : 8.6, deep = tall ? (all.close ? 20.3 : 8.6) : 5.2;
         if (!all.close && x < 11.6 * rem && y + h > s.height - 6.4 * rem) y = s.height - 6.4 * rem - h;
         if (x + w > s.width - away * rem && y < deep * rem) y = deep * rem;
       }
@@ -142,7 +142,7 @@ export class Pins {
     before = true; for (const p of this.papers) { if (p === me) { before = false; continue; } if (p.w && (before || p.still || !(me instanceof Loose))) b.add(p.l, p.t, p.l + p.w, p.t + p.h, 1); }
     if (this.ribbon.b) b.add(0, 0, this.ribbon.r, this.ribbon.b, 1);
     if (this.marks) { // notebook and bag at the lower left, the rest mark at the upper right; in a close view all of them there, beside the way out (on a narrow screen one under the other)
-      if (!this.close) b.add(0, s.height - 6.4 * rem, 11.6 * rem, s.height, 1); const tall = s.width < 40 * rem; b.add(s.width - (this.close && !tall ? 17.6 : 5.4) * rem, 0, s.width, (this.close && tall ? 17 : 5.2) * rem, 1);
+      if (!this.close) b.add(0, s.height - 6.4 * rem, 11.6 * rem, s.height, 1); const tall = s.width < 40 * rem; b.add(s.width - (tall ? 5.4 : this.close ? 20.8 : 8.6) * rem, 0, s.width, (tall ? (this.close ? 20.3 : 8.6) : 5.2) * rem, 1);
     }
     return b;
   }

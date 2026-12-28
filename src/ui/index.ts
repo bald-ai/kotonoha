@@ -23,6 +23,7 @@ import { makePaper } from './paper';
 import { Speech } from './say';
 import { settings } from './settings';
 import { Ghost } from './show';
+import { HowTo } from './howto';
 import { installSnaps } from './snaps';
 import { installTracks } from './tracks';
 import { StripView } from './strip';
@@ -49,6 +50,8 @@ export class Ui implements UiPort {
   private readonly ghost: Ghost;
   readonly menu: Menu;
   readonly book: Book;
+  /** How to play (howto.ts). */
+  readonly how: HowTo;
   private readonly front: Cover;
   /** The giver's page: #giver, the word "giver" typed on the cover, or a finger held on its seal. */
   readonly giver: Giver;
@@ -63,10 +66,11 @@ export class Ui implements UiPort {
     if (app.params.scene || app.params.manual || game.climb() !== 'new' || beforeHer(game).length) this.ready = all(); else { this.ready = loadPrint(); app.behind(() => loadFonts()); app.behind(paper); }
     this.desk = new Desk(app, game); { const p = this.desk.pins, q = { x: 0, y: 0 }; p.eyes = (to) => onScreen(app, to); p.stands = (t, at) => p.where(at, q) && standsNear(app, t, q.x, q.y, app.height * 0.2); } app.ui.append(el('div', 'tiny', el('span', '', words(str('sys.small')))));
     this.speech = new Speech(this.desk); this.teller = new Teller(this.desk); this.hand = new Hand(this.desk, game); this.sentence = new StripView(this.desk); this.todo = new Todo(this.desk, () => game.seek(), (id) => bus.emit('how:open', { rule: id }));
-    this.ghost = new Ghost(this.desk, game, () => !this.shown || this.busy || this.sentence.open || this.hand.open, () => ink.pad.asks());
+    this.ghost = new Ghost(this.desk, game, () => !this.shown || this.busy || this.sentence.open, () => ink.pad.asks());
+    this.how = new HowTo(this.desk, game); bus.on('how:open', (e) => this.openHow(e.rule));
     this.book = new Book(this.desk, game); installSnaps(app); installTracks(app);
-    this.menu = new Menu(this.desk, game, { book: () => this.openBook(), cover: () => { void this.toCover(); }, old: () => { void this.climbed(); }, postcard: () => postcardLine(app), quality: (q) => applyQuality(app, q) });
-    this.marks = new Marks(this.desk, game, { book: () => this.openBook(), bag: () => this.hand.toggleBag(), menu: () => { this.hand.dismiss(); this.menu.show(); }, out: () => { this.hand.dismiss(); game.out(); } });
+    this.menu = new Menu(this.desk, game, { how: () => this.openHow(), book: () => this.openBook(), cover: () => { void this.toCover(); }, old: () => { void this.climbed(); }, postcard: () => postcardLine(app), quality: (q) => applyQuality(app, q) });
+    this.marks = new Marks(this.desk, game, { book: () => this.openBook(), bag: () => this.hand.toggleBag(), menu: () => { this.hand.dismiss(); this.menu.show(); }, how: () => this.openHow(), out: () => { this.hand.dismiss(); game.out(); } });
     bus.on('print', ({ id, src }) => { const p = game.pictures().find((x) => x.id === id); if (p) void this.marks.print(src, p.caption, () => this.moment(), () => this.rude()); });
     this.giver = new Giver(this.desk, game);
     this.front = new Cover(this.desk, game, () => this.menu.show(undefined, { fromCover: true }), () => { void this.giver.show(); });
@@ -74,7 +78,7 @@ export class Ui implements UiPort {
     bus.on('climb:loaded', () => settings.apply());
     // Clicks on buttons never reach the canvas, so the page tells the sound module itself.
     app.ui.addEventListener('pointerdown', () => { if (!this.woke) { this.woke = true; bus.emit('gesture'); } }, { capture: true });
-    bus.on('action', (e) => { if (this.busy) return; if (e.name === 'menu') { if (this.hand.open) this.hand.dismiss(); else if (!this.game.back()) this.menu.show(); } else if (e.name === 'book') this.openBook(); });
+    bus.on('action', (e) => { if (this.busy) return; if (e.name === 'menu') { if (this.hand.open) this.hand.dismiss(); else if (!this.game.back()) this.menu.show(); } else if (e.name === 'book') this.openBook(); else if (e.name === 'how') this.openHow(); });
     bus.on('scene:enter', () => { this.playing = true; this.refresh(); });
     bus.on('scene:leave', () => { this.speech.closeAll(); this.teller.hush(); this.playing = false; this.refresh(); });
     // Paper goes warm at night; the marks step back while the game holds the picture (cutscenes, the writing leaf).
@@ -139,6 +143,8 @@ export class Ui implements UiPort {
   /** A climb from an older copy of the game: over the cover it is one of its choices, anywhere else she goes there at once. */
   private async climbed(): Promise<void> { if (this.front.old) return this.front.old(); const c = await new OldPage(this.desk, this.game).show(); if (c) await this.game.load(c); }
   private async toCover(): Promise<void> { bus.emit('cover:wanted'); }
+  /** The page with every rule she has met. Not in a film, and not over another page. */
+  openHow(rule?: Parameters<HowTo['show']>[0]): void { if (this.busy || !this.playing) return; this.hand.dismiss(); this.how.show(rule); }
   /** Opens the notebook: where she left it, where something new has been written, or at a tab or word. */
   openBook(where?: Parameters<Book['show']>[0]): void { if (this.busy) return; this.hand.dismiss(); this.marks.read(); this.book.show(where); }
 }
