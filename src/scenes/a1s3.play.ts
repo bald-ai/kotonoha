@@ -429,7 +429,7 @@ export class Play {
   private word1(): boolean { return this.ctx.named('休火山') && !is.mori && this.standing().length > 0; }
   private crown(): void {
     const { g, ctx, v } = this; this.over = ink.signs(ctx, 1); this.over.add('木', { position: [0, -60, 0], size: 2, style: 'ink', wet: 0.3, opacity: 0 });
-    const grow = (n: number) => async (): Promise<void> => { const up = this.standing(), next = up.length === 1 ? (up[0] === 0 ? 1 : 0) : ([0, 1, 2] as I[]).find((k) => !up.includes(k)); if (next !== undefined) await this.plant(next as I, n); };
+    const grow = (n: number) => async (): Promise<void> => { const up = this.standing(), c = this.chosen; this.chosen = null; const next = c !== null && !up.includes(c) ? c : up.length === 1 ? (up[0] === 0 ? 1 : 0) : ([0, 1, 2] as I[]).find((k) => !up.includes(k)); if (next !== undefined) await this.plant(next as I, n); };
     g.ring({
       id: 'crown', at: { pos: this.free3 }, r: 0.95, stand: [AT.lift[0], AT.lift[2] + 0.05], thing: 'gold ring over the trees', clue: { at: v.place.hayashi.faces.front.at, name: 'stone with the small trees' },
       when: () => this.word1() && !this.show, wants: () => ['木'], about: { verb: 'write on a word', needs: '木 beside 木, and one more on top', kanji: '木 + 木 is 林, and a third one makes 森', funny: '人 beside the tree is 休: the fox lies down there' },
@@ -443,8 +443,9 @@ export class Play {
     });
   }
   /** 二 and 三 stand on the other two rings, and whoever brings the second tree to ring two has read them. It grows there as well, and the word over the trees writes on by itself. (Petra dropped it there and got a joke for an answer: "the ring said it wanted one too, and refused".) */
+  private chosen: I | null = null;
   private moss(i: I): void {
-    const { g } = this, P = PLACE[i], tree = (item: string): boolean => { const s = game.bag.glyph(item); if (s !== '木') return false; game.hold(null); void this.plant(i, 1); return true; };
+    const { g } = this, P = PLACE[i], tree = (item: string): boolean => { const s = game.bag.glyph(item); const crown = g.rings.find((r) => r.def.id === 'crown'); if (s !== '木' || !crown) return false; game.hold(null); this.chosen = i; void g.bring(crown.slots[0], item); return true; }; // (by way of the ring over the trees: what lies there is saved, also when she closes the game while it grows)
     this.ctx.interact({ id: `moss${i + 1}`, at: [P[0], P[1] + 0.12, P[2] + 0.2], r: 0.9, remote: true, quiet: true, priority: 0.1, when: () => is.rest && !is[DONE[i]] && !this.show && this.word1(), given: tree, use: () => { const held = game.held(), crown = g.rings.find((r) => r.def.id === 'crown'); if (held && tree(held)) return; if (crown && !held) void g.choose(crown.slots[0]); } });
   }
   /** Word and ring go where they belong: over the only tree, or between two of them. */
