@@ -72,7 +72,7 @@ export class Guest {
       this.row.show = 0; void ctx.cam.play('write', 1.4); await Promise.race([her.walkTo([a[0], a[1], a[2]], { speed: 3.4, face: AT.top }), ctx.wait(1.6)]); void her.play('lookup'); await this.all();
       if (!name) { await p.writers.hold('た', { each: () => { this.hang('た'); clack(0); }, whole: async () => { void g.tell('d2.guest.no', { again: true }); await ctx.wait(3.2); } }); return; } // nobody here has ever seen such letters
       const n = [...name.replace(/・/g, '')].length; await p.writers.hold(name, { slow: n > 6 ? 0.65 : 0.95, each: (k) => { this.hang(name, k + 1); clack(k); }, whole: async () => { fx?.gold([1.9, 5, -13], { n: 26, size: 3 }); audio.cue('word'); void her.play('delight'); this.keep(name); await ctx.wait(1.6); } });
-      await Promise.race([p.says.all.say({ text: `${name.replace(/・/g, ' ')}！`, romaji: `${toRomaji(name)}!` }, { now: true, hold: 1.4 }), ctx.wait(4)]);
+      await Promise.race([p.says.all.say({ text: `${name.replace(/・/g, ' ')}！`, romaji: `${toRomaji(name).replace(/・/g, " ")}!` }, { now: true, hold: 1.4 }), ctx.wait(4)]);
     }, { skip: true });
     const l = this.last(); if (l) this.hang(l.name); else this.row.show = 0; this.busy(false); void ctx.cam.play('play', 2.0); g.progress();
   }
