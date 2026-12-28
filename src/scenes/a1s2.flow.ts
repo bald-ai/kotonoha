@@ -110,7 +110,7 @@ export class Shrine {
       this.life(dt); this.remind(dt); if (place.rays.visible) this.shade();
       if (!this.busy && !g.rings[0]?.slots[0].current()) { const h = this.hole[this.opens ?? (this.real === 'day' ? 'night' : 'day')]; this.spotNow.set(h[0], h[1], h[2]); }      // (while a leaf hangs there its place stays where it is)
     });
-    ctx.on('scene:leave', () => audio.loop('river', 0, 1));       // a loop would follow her to the next place
+    ctx.own({ dispose: () => audio.hold(false) }); ctx.on('scene:leave', () => audio.loop('river', 0, 1));       // a loop would follow her to the next place
   }
   /** Everything there is to do here, in small bites. */
   async furnish(): Promise<this> { const { ctx } = this; await ctx.breathe(); this.leaves(); this.plates(0); await ctx.breathe(); this.puzzles(); await ctx.breathe(); this.ways(); this.toys(); await ctx.breathe(); return this; }
@@ -128,9 +128,17 @@ export class Shrine {
     const s = this.step, r = this.real; if (this.ready !== s) return null;
     return s === 'sun' ? 'day' : s === 'moon' ? 'night' : (s === 'hour' || (s === 'push' && (r === 'day' || r === 'night') && this.did[r])) ? other(r as Who) : null;
   }
-  /** One plain line for the strip: a verb and a thing. */
+  /** One plain line for the ribbon: a verb and a thing. A click on it looks at that thing. */
   private goal_(): void {
-    const s = this.step; this.g.goal(s === 'sun' ? 'goal.1-2.a' : s === 'moon' ? (this.g.has('月') ? 'goal.1-2.b2' : 'goal.1-2.b') : s === 'sand' ? 'goal.1-2.c' : s === 'hour' ? (this.real === 'night' ? 'goal.1-2.c2' : 'goal.1-2.c3') : s === 'four' ? 'goal.1-2.d' : s === 'push' ? 'goal.1-2.e' : s === 'two' ? 'goal.1-2.f' : 'goal.1-2.g');
+    const s = this.step, w = this.real, h = this.hole, moon = this.g.has('月'), up = (l: string, at: V3): void => this.g.goal(l, { at });
+    if (s === 'sun') up('goal.1-2.a', this.g.has('日') ? h.day : AT.leaf as V3); else if (s === 'moon') up(moon ? 'goal.1-2.b2' : 'goal.1-2.b', moon ? h.night : AT.cat as V3);
+    else if (s === 'sand') up('goal.1-2.c', (w === 'day' ? SHADOW.fire : SHADOW.water) as V3); else if (s === 'hour') up(w === 'night' ? 'goal.1-2.c2' : 'goal.1-2.c3', w === 'night' ? h.day : h.night);
+    else if (s === 'four') this.g.goal('goal.1-2.d'); else if (s === 'push') up('goal.1-2.e', w === 'night' ? h.day : h.night); else if (s === 'two') up('goal.1-2.f', [0, 10.5, SKY_Z]); else up('goal.1-2.g', [0, SILL + 1.5, BACK]);
+  }
+  /** What is new here is shown once: two signs side by side. (Taking and putting she knows from the first place, unless she comes out of an old climb: then these two show themselves here.) */
+  rules(): void {
+    const { g } = this, s = this.step;
+    if (s === 'sun') { if (!g.has('日')) g.show('take', { to: 'leaf:日' }); else g.show('put', { leaf: '日', to: 'ring:sky' }); } else if (s === 'two') g.show('two', { leaf: ['日', '月'], to: ['ring:both/0', 'ring:both/1'], after: 0.8 });
   }
   /** 日 and 月 on the two doors: they are there when it is about the door. */
   private plates(v: number): void { for (const id of ['door.left', 'door.right']) this.g.signs.entry(`sign:${id}`)?.opacity(v); }
@@ -151,7 +159,7 @@ export class Shrine {
       while (this.ready !== this.step && !ctx.gone) {
         const s = this.step; this.goal_(); await ctx.until(() => !this.busy && !this.visit); if (this.step !== s || ctx.gone) continue;
         if (s === 'sand') { await this.swarm(true, 2.3); if (this.step !== s) continue; this.write_(); } else if (s === 'four') { if (!this.open4) await this.look4(); this.open4 = true; } else if (s === 'push') { await this.push(); if (this.step !== s) continue; } else if (s !== 'hour' && this.place.stones.up > 0) void this.swarm(false, 1.8);
-        this.ready = s; this.since = s === 'sun' || s === 'moon' ? 0.9 : 0; this.goal_(); this.g.progress();
+        this.ready = s; this.since = s === 'sun' || s === 'moon' ? 0.9 : 0; this.goal_(); this.rules(); this.g.progress();
       }
     } finally { this.leading = false; }
   }
@@ -187,7 +195,7 @@ export class Shrine {
     // [1] a leaf in the ring of stones, in the middle of the picture
     g.leaf({ sign: '日', at: [AT.leaf[0], 1.6, AT.leaf[2]], size: 1.45, lean: 0.3, thing: 'ring of stones on the sand' });
     // [2] the cat keeps the second one warm until there is a better place to lie
-    g.leaf({ sign: '月', at: [AT.cat[0], 1.85, AT.cat[2] + 0.45], size: 1.35, lean: 0.55, thing: 'warm place under the little roof', when: () => this.did.sun && this.spot !== 'seat' });
+    g.leaf({ sign: '月', at: [AT.cat[0], 1.85, AT.cat[2] + 0.45], size: 1.35, lean: 0.55, thing: 'warm place under the little roof', when: () => this.did.sun && this.spot !== 'seat', taken: () => this.goal_() });
     // [3] what the shadows write can be pulled off the ground
     this.peel('水', 'night', SHADOW.water as V3); this.peel('火', 'day', SHADOW.fire as V3);
   }
@@ -216,9 +224,8 @@ export class Shrine {
         { id: 'round', is: '日', ...tag, at: at(sd), thing: 'round one', joke: { pos: this.keeper.day.pos, lift: 1 }, from: [AT.day[0], TERRACE + 1, AT.day[2]], stand: [-7.1, BACK + 5.4], clue: { at: this.hole.day, name: 'place of the sun' } },
         { id: 'thin', is: '月', ...tag, at: at(sn), thing: 'thin one', joke: { pos: this.keeper.night.pos, lift: 1 }, from: [AT.night[0], TERRACE + 1, AT.night[2]], stand: [7.1, BACK + 5.4], clue: { at: this.hole.night, name: 'place of the moon' } },
       ],
-      wrong: (_n, _t, id, sign) => this.sulk(id, sign),
-      one: async (id, s) => { void this.glad(id); await s.give(id); },
-      right: async (s) => { const left = s.tags.find((t) => !t.given)?.def.id; if (left) { void this.glad(left); void s.give(left); await ctx.wait(1.2); } audio.folk(3); },
+      yes: (id) => this.glad(id), no: (id, sign) => this.sulk(id, sign),
+      right: async (s) => { for (const t of s.tags) void s.give(t.def.id); await ctx.wait(1.3); audio.folk(3); },
       // [7] the four have their words. The strip goes on, and whoever is awake goes to the door
       done: () => { this.mark('named'); void this.onward(); },
     });
@@ -411,7 +418,7 @@ export class Shrine {
       this.busy = true; this.ready = null; void ctx.cam.play('main', 1); sky.paint(to); sky.light(to, 0); this.light_++; this.visits++;
       this.real = to; this.mark('real', to); this.mark(day ? 'sun' : 'moon'); g.confirm(day ? '日' : '月', 'sky', { at: [h[0], h[1] - 2.2, h[2]] });
       // four strokes the size of the sky
-      const paint = async (): Promise<void> => { for (let i = 0; i < 4; i++) { audio.sfx('flood', { gain: 0.3, pitch: i * 2 }); void ctx.tween(0.55, (q) => { sky.stroke(i, q); if (!day) { this.sink((i + q) / 4); sky.rise(1 - ((i + q) / 4) ** 1.6, 1); } }, ease.out); await ctx.wait(0.3); } };
+      const paint = async (): Promise<void> => { for (let i = 0; i < 4; i++) { if (day) audio.stroke(i, i === 3); else audio.stroke(4 - i); void ctx.tween(0.55, (q) => { sky.stroke(i, q); if (!day) { this.sink((i + q) / 4); sky.rise(1 - ((i + q) / 4) ** 1.6, 1); } }, ease.out); await ctx.wait(0.3); } };
       void paint(); if (!day) void this.goodnight('day');
       // the leaf burns, and where it was stands the light
       await ctx.wait(0.55); void leaf.growTo(0, 0.45); fx?.sparkle([h[0], h[1], h[2] + 0.3], { size: 3.4, n: 14 }); ctx.app.ripple(h[0], h[1], h[2], 2.6);
@@ -446,7 +453,7 @@ export class Shrine {
       this.busy = true; void ctx.cam.play('four', 1.7, ease.inOut); audio.sfx('pebbles', { gain: 0.6 }); void this.swarm(false, 1.9);
       void her.walkTo([1.75, 0, -3.35], { speed: 3 } as never); if (!pair.full) pair.cup(true); void pair.fire(1, 0.8);
       await ctx.wait(1.25); this.greys++;
-      for (const [i, [, sign, at, size, c]] of FOUR.entries()) { this.lay(2 + i, sign, at, size, dark ? [0.55 + c[0] * 0.45, 0.55 + c[1] * 0.45, 0.55 + c[2] * 0.45] : c, 0.88); audio.sfx('inkdrop', { pitch: i * 2, gain: 0.7 }); void ctx.tween(0.5, (k) => q.setProgress(2 + i, k), ease.soft); await ctx.wait(0.34); }
+      for (const [i, [, sign, at, size, c]] of FOUR.entries()) { this.lay(2 + i, sign, at, size, dark ? [0.55 + c[0] * 0.45, 0.55 + c[1] * 0.45, 0.55 + c[2] * 0.45] : c, 0.88); audio.stroke(i, i === 3); void ctx.tween(0.5, (k) => q.setProgress(2 + i, k), ease.soft); await ctx.wait(0.34); }
       await ctx.wait(1.15); this.open4 = true; await ctx.tween(0.45, (k) => { for (let i = 2; i < 6; i++) q.setOpacity(i, 0.88 * (1 - k)); }); this.greys--; this.unlay();
       this.busy = false;
     });
@@ -504,13 +511,13 @@ export class Shrine {
     await ctx.cutscene(async () => {
       void ctx.cam.play('door', 1.3); if (!this.did.day && !this.did.night) { audio.sfx('rin', { gain: 0.3 }); void ctx.tween(1.2, (q) => this.plates(q)); }
       if (pair.at[w] !== 'door') { if (pair.asleep(w)) await pair.wake(w, 2.4); await pair.send(w, 'door', 5.2); } else await pair.wake(w, 2);
-      void k.turnTo(Math.PI); k.settle('push'); await ctx.wait(0.35); audio.sfx('creak', { gain: 0.6 }); place.light.visible = place.rays.visible = true; place.light.position.z = -1.3;
+      void k.turnTo(Math.PI); k.settle('push'); audio.hold(true); await ctx.wait(0.35); audio.sfx('creak', { gain: 0.6 }); place.light.visible = place.rays.visible = true; place.light.position.z = -1.3;
       await ctx.tween(0.6, (q) => { leaf.rotation.y = -e * 0.44 * q; rayU.value = 0.3 * q; }, ease.out); fx?.sparkle([e * 0.1, SILL + 1.9, BACK + 0.7], { size: 1.1, n: 8 });
       await ctx.tween(0.45, (q) => { leaf.rotation.y = -e * (0.44 + 0.02 * Math.sin(q * 26)); }, ease.linear);      // it trembles; that is all he can do
       await ctx.tween(0.17, (q) => { leaf.rotation.y = -e * 0.44 * (1 - q); rayU.value = 0.3 * (1 - q); }, ease.in); audio.sfx('thud', { gain: 0.6 }); ctx.cam.shake(0.1, 0.22); fx?.dust([e * 0.8, SILL + 0.1, BACK + 0.7], 'ground', { n: 6, size: 0.22 });
       place.light.visible = place.rays.visible = false; place.light.position.z = 0; rayU.value = 0;
       // over there: the other handle, and somebody who snores
-      k.settle('stand'); void k.turnTo(-e * Math.PI * 0.62); k.lookAt(this.keeper[o]); audio.sfx('snore', { gain: 0.45, delay: 0.2 }); this.mark(`push.${w}`); if (!g.is(`push.${o}`)) void g.tell('s12.miss'); await ctx.wait(0.9);
+      k.settle('stand'); void k.turnTo(-e * Math.PI * 0.62); k.lookAt(this.keeper[o]); audio.sfx('snore', { gain: 0.45, delay: 0.2 }); this.mark(`push.${w}`); if (!g.is(`push.${o}`)) void g.tell('s12.miss'); await ctx.wait(0.9); audio.hold(false);
       this.busy = false; if (g.is(`push.${o}`)) await this.open(); else void ctx.cam.play('main', 1.3);
     });
     ctx.after(2.5, () => { if (this.real === w) k.lookAt(null); });
