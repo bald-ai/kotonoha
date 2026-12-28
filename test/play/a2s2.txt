@@ -17,6 +17,11 @@ spell かみ+紙
 until kami
 press Escape
 until note              # Kachi reads the note
+take 花                 # the tag beside it says how it sounds: は and な come up in the water
+use cup
+spell はな+花
+until hana
+press Escape
 use cup
 spell はし              # a pair to eat with
 press Escape

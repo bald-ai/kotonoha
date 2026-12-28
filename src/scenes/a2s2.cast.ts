@@ -72,6 +72,8 @@ export class Cast {
   /** The stones she has picked up here, besides every hiragana she knows. */
   get stones(): string { return String(this.ctx.flags.get('a2s2.stones') ?? ''); }
   private own(c: string): boolean { if (!/[ぁ-ん]/.test(c)) return false; const s = this.stones; if (s.includes(c) || game.lex.kana().hira.has(c)) return false; this.ctx.flags.set('a2s2.stones', s + c); return true; }
+  /** She reads it off a tag: the same as if somebody had said it, the stones come up in the water and hop to her. */
+  async reads(text: string): Promise<void> { [...text].forEach((c, i) => { this.land(i, c, this.pool); }); await this.collect(); }
   give(text: string): void { for (const c of text) this.own(DRY[c] ?? c); }
   /** Everything she can put on the water. */
   *have(): Iterable<string> { const seen = new Set<string>(); for (const c of game.lex.kana().hira) { const b = DRY[c] ?? c; if (!seen.has(b)) { seen.add(b); yield b; } } for (const c of this.stones) if (!seen.has(c)) { seen.add(c); yield c; } }

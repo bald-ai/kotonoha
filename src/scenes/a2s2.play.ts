@@ -109,7 +109,7 @@ export class Play {
     const g = this.g;
     g.leaf({ sign: '雨', at: this.d.rain, size: 0.46, lean: 0.1, thing: 'old round stone' });
     g.leaf({ sign: '紙', at: { pos: this.cast.kachi.pos, lift: 0.86, offset: [0.36, 0, 0.36] }, size: 0.34, lean: 0.1, thing: 'empty drawer', when: () => this.cast.kachi.visible && !this.is('kami') });
-    g.leaf({ sign: '花', at: this.d.hana, size: 0.36, lean: 0.1 });
+    g.leaf({ sign: '花', at: this.d.hana, size: 0.36, lean: 0.1, taken: () => { void this.cast.reads('はな'); } }); // the tag beside it says how it sounds. な is said by nobody here: without this no flower ever came out of the water (Jonas: "its second sign never came to my keyboard. A little itch")
     g.leaf({ sign: '喬', at: [this.d.kyo[0], this.d.kyo[1] - 0.05, this.d.kyo[2] + 0.12], size: 0.8, lean: 0.1, thing: 'rock on the other side', when: () => this.is('rain') && !g.has('橋') });
   }
 
@@ -390,7 +390,7 @@ export class Play {
   start(): void {
     const c = this.ctx, k = this.cast, g = this.g, F = this.is.bind(this); if (F('sticks')) for (const q of [0, 1]) { void this.daiSigns[q].write(0.01); if (F('bridge')) this.daiSigns[q].opacity(0); }
     this.way.set(F('bridge') ? 2 : F('sticks') ? 1 : 0); this.sky(true); this.far = this.moonFar = this.her.pos.x > 5.5; c.mood.set(this.air()); if (F('rain')) { this.wetWorld(false); audio.loop('rain', 0.8); } if (F('drops')) this.cup.marks = this.moon.marks = true; this.her.nose = F('hand') ? 1 : 0.6; this.moon.o.water.stir = 0;
-    if (F('hana')) this.d.bloom.value = 24; if (F('sticks') && !F('bridge')) k.nagi.settle('hatdown');
+    if (this.g.has('花')) this.cast.give('はな'); if (F('hana')) this.d.bloom.value = 24; if (F('sticks') && !F('bridge')) k.nagi.settle('hatdown');
     if (F('kasa')) { const l = this.cup.bank.make('umbrella', 'umbrella', 'かさ'); l.thing.unfolded = 1; l.thing.fx.uFx.value.set(1, 0, 0, 0.4); if (l.item) l.item.enabled = false; this.umb = l.thing; this.holdUmbrella(); }
     this.cup.restore(); if (F('kami')) this.tools.sheets.go([CUP.x, 1, CUP.z], [AT.tray[0], land(...AT.tray) + 0.07, AT.tray[1]], 1.15, true);
     if (F('sign')) { this.board.visible = true; for (const s of this.boardText) void s.write(0.01); if (!F('passed')) this.stand(0); } else if (F('bridge')) void c.opened.then(() => this.nagiComes());
