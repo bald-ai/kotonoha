@@ -53,6 +53,8 @@ export interface LeafView {
   readonly found?: boolean;
   /** Nothing here needs it now: it lies further back in her hand, and paler. */
   readonly rest?: boolean;
+  /** It hangs somewhere and has not been answered yet, or is on its way back: its place in her hand is empty. */
+  readonly away?: boolean;
   /** She has not looked at it yet. */
   readonly isNew?: boolean;
   /** Hangs on this tag or lies in this slot right now (a copy of a leaf, or the thing itself). */
@@ -272,8 +274,12 @@ export interface UiPort {
   rude?(): boolean;
   hover(c: HoverCard | null): void;
   label(l: WordLabel): void;
-  /** A leaf flies from the world into the bag. */
+  /** She has picked up a leaf: up, large for a moment, down into the visible hand. */
   leafGained(leaf: LeafView, from?: Anchor): void;
+  /** What lies in her hand has changed. id: this leaf has just come back into it. */
+  hands?(id?: string): void;
+  /** Where in the picture this leaf lies in the visible hand, and how high it is there, in CSS pixels; null = the hand is not to be seen. */
+  lies?(id: string): { readonly x: number; readonly y: number; readonly size: number } | null;
   /** Stamped into the book. */
   wordConfirmed(w: BookWord): void;
   /** What the fox is up to: step 1 look, 2 think, 3 show. `at`: the things it is busy with; the line keeps off them. */

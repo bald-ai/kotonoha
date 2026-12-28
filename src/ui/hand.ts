@@ -96,10 +96,16 @@ export class Hand {
   // ───────────────────────────────────────── the row
 
   /** What lies in it now: asked again whenever something has changed. */
-  private lay(): void { if (this.row.busy) return; const l = this.game.lying?.() ?? [], f = this.row.fan; f.fill(l); f.keep(this.coming); f.lift(this.game.held()); this.desk.row(l.length ? f.tall : 0); }
+  private lay(): void { if (this.row.busy) return; const l = this.game.lying?.() ?? [], f = this.row.fan; f.fill(l); f.keep({ has: (id) => this.coming.has(id) || l.some((x) => x.id === id && x.away) || this.back2 === id }); f.lift(this.game.held()); this.desk.row(l.length ? f.tall : 0); }
+  /** The game says: look again; and this one has just come back. */
+  changed(id?: string): void { this.lay(); if (id && this.shown) this.row.fan.bump(id); }
+  /** Where a leaf lies in the row, for one that comes home from the world. */
+  lies(id: string): { x: number; y: number; size: number } | null { const l = this.game.lying?.() ?? []; if (!this.shown || this.bag || !l.some((x) => x.id === id)) return null; const f = this.row.fan, p = f.slot(id, l); return { x: p.x, y: p.y, size: f.width * 1.144 }; }
   /** With the marks: gone in films and on pages. */
   show(on: boolean): void { this.row.fan.root.classList.toggle('on', on); this.shown = on; }
   private shown = false;
+  /** She has put it away: it is on its way from the pointer into the row. */
+  private back2: string | null = null;
   /** The leaves come up when the pointer is near them. */
   private near(): void { const f = this.row.fan; if (!this.asked) f.raise(f.reaches(this.px, this.py)); }
   /** A click on a leaf of the row. */
@@ -203,7 +209,10 @@ export class Hand {
   }
   /** The leaf in her hand: at the pointer for a mouse; a finger sees it lifted in the bag and on the bag's mark. */
   private showHeld(): void {
-    const id = this.game.held(), leaf = id ? this.game.leaves().find((l) => l.id === id) : undefined;
+    const id = this.game.held(), leaf = id ? this.game.leaves().find((l) => l.id === id) : undefined, was = this.inHand.firstElementChild, last = this.inHand.dataset.leaf;
+    // Put away: it does not vanish at the pointer, it goes back to where it lay.
+    if (!id && this.back && was && last && this.follow && !this.desk.stage.input.touch && !settings.calm) { const to = this.lies(last); if (to) { this.back2 = last; void flyLeaf(this.desk, was, rem() * 4.6, this.px, this.py + rem(), to.x, to.y, 1, to.size / (rem() * 4.6 * 1.144), 260, true).then(() => { if (this.back2 === last) this.back2 = null; this.changed(last); }); } }
+    this.inHand.dataset.leaf = id ?? '';
     this.inHand.replaceChildren(); this.follow = !!leaf; this.lx = -1; this.inHand.classList.toggle('on', !!leaf && !this.desk.stage.input.touch);
     if (leaf) { const f = leafFace(leaf, this.game.lookup(leaf.glyph), rem() * 4.6); this.inHand.append(f); }
     const bag = this.bag; bag?.fan.lift(id); this.row.fan.lift(id); if (!bag || bag.busy) return; if (leaf) bag.fan.down(); else if (this.back) bag.fan.up(); else bag.close(); // (never between her and what she aims at, or what answers)
