@@ -120,7 +120,7 @@ export class Flow {
       other: async () => { await this.rouse(); return this.chew(); },
     });
     this.slip = g.slip({
-      id: 'answer', only: ANSWERS, at: it(this.slipAt), size: 2.3, cord: 0.45, stand: [0.5, -2.7], when: () => this.awake && this.asked > 0 && !this.told && !this.turned && !this.hold,
+      id: 'answer', only: ANSWERS, at: it(this.slipAt), size: 2.3, cord: 0.45, stand: [0.5, -2.7], when: () => this.awake && this.asked > 0 && !this.told && !this.turned && !this.hold && (this.sign === '耳' || !this.g.has('耳')), // (with the ear in her bag the only gold is the gate itself, until it hears: a judge hung the ear here, and it was blown back)
       hung: (s) => { this.ctx.app.lens.wide(8); return this.answered(s); },
     });
 
