@@ -353,7 +353,7 @@ class Fan {
   /** The leaves sink to the rim of the picture: only their tips look out. They come up again when she goes there with the pointer or a finger, or puts her leaf back. */
   down(): void { if (!this.low) { this.low = true; this.root.classList.add('low'); } }
   up(): void { if (this.low) { this.low = false; this.root.classList.remove('low'); } }
-  at(y: number, held: boolean): void { const H = this.desk.stage.height; if (y > H - this.size * 0.42) this.up(); else if (held && y < H - this.size * 1.75) this.down(); }
+  at(y: number, held: boolean): void { const H = this.desk.stage.height; if (y > H - this.size * (held ? 0.42 : 1)) this.up(); /* (with free hands she only has to come near: she wants the next one) */ else if (held && y < H - this.size * 1.75) this.down(); }
   private drag(b: HTMLButtonElement, leaf: LeafView): void {
     let id = -1, x0 = 0, y0 = 0, on = false, x = 0, y = 0, queued = false;
     const other = (): string | undefined => { const h = this.size * 0.42; for (const c of this.cells) { if (c.b === b || c.b.disabled) continue; const r = c.b.getBoundingClientRect(); if (Math.abs(r.left + r.width / 2 - x) < h && Math.abs(r.top + r.height / 2 - y) < h * 1.2) return c.leaf.id; } return undefined; };

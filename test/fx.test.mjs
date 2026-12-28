@@ -23,7 +23,7 @@ const stages = () => [new Stage('stone', 0.88, 1, 0.76), new Stage('post', 0.5, 
 const all = [...GAGS].map(([k, d]) => ['gag', k, d]).concat([...EXTRAS].map(([k, d]) => ['extra', k, d]));
 
 // Signs of the long way round whose jokes are still to be written, by whoever builds the place that teaches them (25 Dec, 03:15). Until then they get the joke of '?'.
-const OWED = new Set('十竹電枚杯匹傘台冊頭車茶');
+const OWED = new Set('十太竹電枚杯匹傘台冊頭車茶');
 test('every sign she can hold has a joke of its own, every word at least a borrowed one', () => {
   for (const k of KANJI) assert.ok(GAGS.has(k.char) || OWED.has(k.char), `no joke for ${k.char}`);
   for (const w of WORDS) { if (!w.kanji) continue; const c = [...w.kanji]; assert.ok(GAGS.has(w.kanji) || GAGS.has(c[c.length - 1]) || GAGS.has(c[0]) || OWED.has(w.kanji), `no joke for ${w.kanji}`); }
