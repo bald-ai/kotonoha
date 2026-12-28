@@ -192,7 +192,7 @@ export class WritePad {
     const def = glyph(char), ideal = this.ideal = shapeGlyph(def, { seed: (char.codePointAt(0)! % 89) + 3, thirst: 0.5 });
     this.count = Math.min(MAX, ideal.strokes); this.current = 0; this.patience = 1; this.misses = 0; this.taps = 0; this.offer = false; this.shownFor = -1; this.helped = this.skipped = false;
     this.live.data.fill(0); this.live.seed = this.lost.seed = ideal.seed; this.settleT.fill(-1); this.wild = -1; this.pen.n = 0; this.drawing = false; this.front = 0;
-    this.clock = 0; this.total = 0; this.idle = 0; this.untouched = 0; this.kind = false; this.hint = 0; this.auto = 0; this.holding = false; this.rush = false; this.gap = 0; this.shown = 0; this.lift = 1; this.press = 0;
+    this.clock = 0; this.total = 0; this.idle = 0; this.untouched = 0; this.kind = false; this.hint = 0; this.auto = 0; this.holding = this.still = false; this.rush = false; this.gap = 0; this.shown = 0; this.lift = 1; this.press = 0;
     this.painter.paint(ideal, this.guide!, null, { pad: PAD });
     this.painter.clear(this.ink!); this.gpu.mips(this.ink!);
     const given = Math.max(0, Math.min(options.given ?? 0, this.count - 1));
@@ -374,7 +374,10 @@ export class WritePad {
     this.hoverX = d[at + i * STRIDE] + 0.008; this.hoverY = d[at + i * STRIDE + 1] + 0.010;
   }
 
+  /** The button is held and nothing else happens: then the brush goes by itself, stroke after stroke, for as long as it is held. ("Hold the button", says the ribbon, and somebody does exactly that.) */
+  private still = false; private began = 0;
   private drawLive(dt: number): void {
+    if (!this.free && this.pen.length < 0.03 && this.clock - this.began > 0.5) { this.drop(); this.still = this.holding = true; return; }
     if (this.clock - this.lastMove < 0.05) return;
     this.pen.linger(dt); this.touch();       // standing still lets the ink spread
     this.speed *= Math.exp(-dt * 14);
@@ -382,7 +385,7 @@ export class WritePad {
   }
   private begin(x: number, y: number): void {
     const k = this.current;
-    this.drawing = true; this.speed = 0; this.weight = 1; this.sx = this.px = x; this.sy = this.py = y; this.lastMove = this.clock; this.idle = 0; this.hint = 0;
+    this.drawing = true; this.speed = 0; this.weight = 1; this.sx = this.px = x; this.sy = this.py = y; this.lastMove = this.began = this.clock; this.idle = 0; this.hint = 0;
     this.pen.begin(k, glyph(this.char).strokes[k].width, this.live.seed, x, y, this.clock);
     this.hooks.strokeStart?.(k, x, y);
     this.touch();
@@ -563,7 +566,7 @@ export class WritePad {
     const early = this.phase === Phase.Arrive && this.t > ARRIVE * 0.8;
     if ((this.phase !== Phase.Write && !early) || this.current >= this.count) return;
     const x = this.boxX(e), y = this.boxY(e);
-    if (Math.hypot(x - 0.5, y - 0.5) > 0.88) return;
+    if (Math.hypot(x - 0.5, y - 0.5) > 0.88) { if (!this.free) this.still = this.holding = true; return; }      // held beside the leaf: that is meant, too
     if (early) { this.pose(0, 0, 1, 0, 0, 0, 0.06, 0, 0, 1); this.go(Phase.Write); }
     this.pointer = e.pointerId; this.lastEvent = e.timeStamp;
     try { this.dom.setPointerCapture(e.pointerId); } catch { /* synthetic events have no pointer to capture */ }
@@ -582,13 +585,13 @@ export class WritePad {
     this.move(this.boxX(e), this.boxY(e), dt, e.pointerType === 'pen' ? e.pressure : 0);
   }
   private readonly onUp = (e: PointerEvent): void => {
-    e.stopImmediatePropagation();
+    e.stopImmediatePropagation(); if (this.still) this.still = this.holding = false;
     if (e.pointerId !== this.pointer || !this.drawing) return;
     this.px = this.boxX(e); this.py = this.boxY(e); this.hoverX = this.px + 0.02; this.hoverY = this.py + 0.03;
     this.release();
   };
   private readonly onLost = (e: PointerEvent): void => { if (this.drawing && e.pointerId === this.pointer) this.drop(); };
-  private readonly onBlur = (): void => { this.holding = false; if (this.drawing) this.drop(); };
+  private readonly onBlur = (): void => { this.holding = this.still = false; if (this.drawing) this.drop(); };
   private readonly onKey = (e: KeyboardEvent): void => {
     const write = e.key === ' ' || e.key === 'Enter', out = e.key === 'Escape';
     if (!write && !out) return;

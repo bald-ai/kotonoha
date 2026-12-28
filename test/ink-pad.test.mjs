@@ -68,3 +68,13 @@ test('from memory the patience is three times as long', async () => {
   pad.free = true; const done = pad.write('木', { leave: false }); await run(60); assert.equal(pad.current, 0); await run(25); assert.ok(pad.current >= 1);
   pad.skip(); await run(6); await done; void pad.close(); await run(1.5);
 });
+test('guided: who only holds the button, on the leaf or beside it, sees the brush go by itself, stroke after stroke', async () => { // "Hold the button and follow the light": somebody does exactly the first half of that
+  for (const beside of [false, true]) {
+    pad.free = false; const done = pad.write('山', { leave: false }); await run(1.6); const p = pad.place, e = { clientX: beside ? p.x + p.size * 1.2 : p.x, clientY: p.y, pointerId: 1, pointerType: 'mouse', button: 0, timeStamp: (now += 40) };
+    at.fire(at.canvas, 'pointerdown', e); await run(6); assert.equal(pad.current, 3, 'all three'); at.fire(at.canvas, 'pointerup', { ...e, timeStamp: (now += 40) });
+    await run(2); assert.equal((await done).helped, true); void pad.close(); await run(1.5);
+  }
+  const done = pad.write('山', { leave: false }); await run(1.6); const p = pad.place, e = { clientX: p.x, clientY: p.y, pointerId: 1, pointerType: 'mouse', button: 0, timeStamp: (now += 40) };
+  at.fire(at.canvas, 'pointerdown', e); await run(0.9); at.fire(at.canvas, 'pointerup', { ...e, timeStamp: (now += 40) }); await run(3); assert.equal(pad.current, 1, 'let go: the stroke that has begun is finished, and then it is her turn again');
+  await draw('山', 1); await draw('山', 2); await run(2); await done; void pad.close(); await run(1.5);
+});
