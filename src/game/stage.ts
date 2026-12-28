@@ -558,7 +558,7 @@ export class Stage {
   /** A remark beside the story, said again after a while: several take turns. Silent while anybody else is telling something (asleep.ts). For the lines of docs/acts/answers.md. */
   remark(...say: StrId[]): boolean { return game.asleep.remark(say); }
   /** Instructions that are still needed; the newest one stands on the ribbon. */
-  private readonly hows: (Nudge & { until: () => boolean })[] = [];
+  private readonly hows: (Nudge & { until: () => boolean; /** a rule: so many seconds more */ left?: number })[] = [];
   /** HOW she does it: the second line of the ribbon, with a small drawing. Comes `after` seconds (1.5) when it is still needed, stays until `until` is true, and never again in this climb. */
   nudge(id: StrId, o: { draw?: Nudge['draw']; /** what it is about: a click on the ribbon looks there */ at?: Where; until: () => boolean; after?: number; /** runs in the moment in which it begins to write itself */ shown?: () => void; /** (gone: a remark that teaches nothing, without a drawing, is not said any more) */ seconds?: number }): void {
     if (store.is(`nud.${id}`) || (o.seconds && !o.draw)) return;
@@ -594,12 +594,18 @@ export class Stage {
    */
   goal(line: StrId | (string & Record<never, never>) | null, o: { of?: number; done?: () => number; count?: string; at?: Where } = {}): void { this.many = o.of ? { of: o.of, done: o.done ?? ((): number => 0) } : null; this.mine = o.count ? [o.count] : NO_ROW; this.goalAt = o.at ?? null; this.stand(line, this.mine); }
   private many: { of: number; done: () => number } | null = null; private mine: readonly string[] = []; private goalAt: Where | null = null; private line: string | null = null; private readonly stood = new Set<string>();
-  /** A RULE of the game, on the ribbon in the place of the goal line, once in a climb and for so many seconds as she can see it (films do not count). Then the goal line comes by itself. */
-  rule(id: StrId, seconds = 7): Promise<void> { if (this.left || store.is(`nud.${id}`)) return Promise.resolve(); store.set(`nud.${id}`); this.ruled = { text: str(id), left: seconds }; game.setGoal(this.ruled.text, { back: true, rule: true }); return this.ctx.until(() => !this.ruled || this.left); }
-  private ruled: { text: string; left: number } | null = null;
+  /**
+   * A RULE of the game that is no instruction ("Every sign is a small picture. Find the thing it shows."): on the second line of the ribbon, with a gold leaf, once in a climb. It stays for so many
+   * seconds as she can see it (films do not count), or until she has done something useful: then she does not need it. What she is to do goes on standing above it.
+   */
+  rule(id: StrId, seconds = 7): Promise<void> {
+    if (this.left || store.is(`nud.${id}`)) return Promise.resolve(); store.set(`nud.${id}`); const c = this.ctx, u = this.useful, n = { id, text: str(id), rule: true, left: seconds, until: (): boolean => n.left <= 0 || (this.useful !== u && n.left < seconds - 2.5) };
+    this.hows.push(n); this.tellHow(); return c.until(() => n.until()).then(() => { const i = this.hows.indexOf(n); if (i >= 0) this.hows.splice(i, 1); if (!c.gone) this.tellHow(); });
+  }
+  private useful = 0;
   /** The line that stands on the ribbon. row: the puzzles it is about, when goals.ts says so. */
   private stand(line: string | null, row: readonly string[]): void {
-    if (this.left) return; const t = line && hasStr(line) ? str(line as StrId) : line, news = t !== this.line, back = (news && t !== null && this.stood.has(t)) || this.wasRule; const n = t === null ? null : this.counted(row); this.line = t; if (t) this.stood.add(t); if (this.ruled) return; this.wasRule = false; // (a rule stands there just now: this line comes after it)
+    if (this.left) return; const t = line && hasStr(line) ? str(line as StrId) : line, news = t !== this.line, back = news && t !== null && this.stood.has(t); const n = t === null ? null : this.counted(row); this.line = t; if (t) this.stood.add(t);
     game.setGoal(t, { ...(n ?? {}), ...(back ? { back } : {}) });
   }
   /** How many of the things this line is about are done? row: the puzzles of this line; the first one that has something to count, best one that is open. */
@@ -607,7 +613,6 @@ export class Stage {
     if (this.many) return { of: this.many.of, done: this.many.done() }; let p: Puzzle | null = null; for (const q of this.puzzles) if (row.includes(q.id) && this.countOf(q)) { p = q; if (q.open()) break; } return p && this.countOf(p);
   }
   private countOf(p: Puzzle): { of: number; done: number } | null { if (p.count) return p.count(); if (!(p instanceof TagSet) || p.tags.length < 2) return null; let n = 0; for (const t of p.tags) if (p.done || p.set.isRight(t.def.id)) n++; return { of: p.tags.length, done: n }; }
-  private wasRule = false;
   private left = false; private aimed = -1; private own: StrId | null | undefined; private readonly aims: readonly Goal[] | undefined;
   /** The line of the open puzzle; while nothing is open the last one whose time has come, and never an earlier one (goals.ts). */
   private aim(): void {
@@ -679,7 +684,7 @@ export class Stage {
   /** Something useful happened: hints start from the beginning, and the game remembers where she is. */
   /** Something useful happened. The fox begins again with its first hint only when there is a new question (another puzzle, or another thing to look at): whoever tried something after every hint never got past "where". */
   progress(): void {
-    const p = this.current(), q = p ? `${p.id}|${p.look()?.thing ?? ''}` : '';
+    this.useful++; const p = this.current(), q = p ? `${p.id}|${p.look()?.thing ?? ''}` : '';
     if (q !== this.question) { this.question = q; this.ladder.progress(); this.helpNow = null; if (game.stage === this) this.fox.thanks(); } else this.ladder.busy(12);
     game.checkpoint();
   }
@@ -809,7 +814,7 @@ export class Stage {
     if (!a.input.locked && !a.input.axis.x && !a.input.axis.y && c.time > 2) { const s = this.ladder.tick(dt, a.input.presses); if (s === 'stuck') this.stuck(); else if (s) void this.help(s); }
     if (this.looking) this.looking.update(dt); else if (a.input.over && !a.input.touch && game.held()) this.prick(a.input.x, a.input.y);
     this.seeT -= dt;
-    if (this.seeT <= 0) { const t = 0.4 - this.seeT; this.note(t); this.seeT = 0.4; this.written?.watch(); if (this.ruled && !a.input.holds('cutscene') && !a.input.holds('scene') && (this.ruled.left -= t) <= 0) { this.ruled = null; this.wasRule = true; } this.aim(); }
+    if (this.seeT <= 0) { const t = 0.4 - this.seeT; this.note(t); this.seeT = 0.4; this.written?.watch(); const h = this.how as { left?: number } | null; if (h?.left !== undefined && !a.input.locked) h.left -= t; this.aim(); }
   }
   /** Called once when the place opens. */
   open(): void {
