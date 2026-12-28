@@ -31,7 +31,7 @@ test('a rule comes onto the page when it is shown, and a place that has only bee
   learnRule('look', true); learnRule('look'); assert.equal(doneRule('look'), true, 'what is done stays done');
 });
 test('a climb from an older copy of the game knows everything of the places behind her, and nothing of what is ahead', () => {
-  const got = ids(rulesMet(['prologue', 'a1s1', 'a1s2', 'a1s3'], 'a1s3')); for (const id of ['take', 'look', 'ring', 'two']) assert.ok(got.includes(id), id); for (const id of ['order', 'join', 'gate', 'carry', 'line']) assert.ok(!got.includes(id), id);
-  assert.ok(ids(rulesMet(['prologue', 'a1s1', 'a1s2', 'a1s3'], 'a1s2')).includes('ring'), 'back in a place she has been through');
+  const got = ids(rulesMet(['prologue', 'a1s1', 'a1s2', 'a1s3'], 'a1s3')); for (const id of ['take', 'look', 'again', 'two']) assert.ok(got.includes(id), id); for (const id of ['ring', 'order', 'join', 'gate', 'carry', 'line']) assert.ok(!got.includes(id), id);
+  assert.ok(ids(rulesMet(['prologue', 'a1s1', 'a1s2', 'a1s3'], 'a1s2')).includes('two'), 'back in a place she has been through');
   assert.ok(!ids(rulesMet(['prologue', 'a1s1', 'a1s2', 'a1s3', 'a1s4', 'a1s5', 'a2s1'], 'a2s1')).includes('line'), 'a detour she has not walked');
 });

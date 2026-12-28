@@ -5,7 +5,7 @@ A real player, 28 December: "I do not understand the mechanics, they are not exp
 
 - The list with place and act is `src/game/rules.ts`; the drawings are `src/ui/howto.draw.ts`, the page is `src/ui/howto.ts`, the ghost that shows a rule is `src/ui/show.ts`.
 - A place says `g.show('put', { leaf: '山', to: 'mountain/peak' })` (docs/SYSTEMS.md). A rule that needs no showing: `g.met('wrong')`.
-- **The words.** *leaf* = what she takes and puts, never tag, slip, card. *sign* = what is written on it. *put* = what she does with a leaf, everywhere. *gold ring* = where the world becomes the word.
+- **The words.** *leaf* = what she takes and puts, never tag, slip, card. *sign* = what is written on it. *put* = what she does with a leaf, everywhere. *golden place* = the dashed golden leaf that waits for one.
   *round stone* = the stone with two footprints. *light* = one sound (Act II). *lamp* = one sign that can be unscrewed (Act III).
 - At most twelve words, a verb and a thing, no joke. `….touch` = the same for a finger.
 
@@ -44,7 +44,7 @@ rule.look | Stand on the round stone to see the hidden sign.
 rule.self | You can put a leaf on yourself, too.
 rule.fox | Stuck? Click the fox.
 rule.fox.touch | Stuck? Touch the fox.
-rule.ring | Put a leaf into a gold ring and it comes true.
+rule.ring | Nothing there yet? Then your leaf makes it.
 rule.again | A leaf is never used up. Use it again.
 rule.two | Two signs side by side make a new one.
 rule.order | Two leaves can make one word. The order counts.
