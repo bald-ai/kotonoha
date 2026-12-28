@@ -265,7 +265,7 @@ export class Play {
   async arriveHere(): Promise<void> { const { ctx, g } = this; if (g.is('card')) return; g.mark('card'); void this.her.walkTo([3.9, 0, 7.2], { face: [0, 0, -1] }); await g.card(); void g.tell('d4.arrive'); if (this.shot === 'main') await ctx.cam.play('main', 4.2, ease.inOut); /* she may have been at the wheels already */ if (!this.till.touched) g.nudge('nud.till', { draw: 'click', at: [TILL.at[0], TILL.cy + 1.35, TILL.at[2]], until: () => this.till.touched, after: 2 }); }
 }
 /** Where one sees what a verb does. Tea and rest are seen from near: the same picture, first with her alone at a table for fifteen, and then with everybody. */
-const shotOf = (s: State, stem: StemId): ShotId => (s.out && (stem === 'nomi' || stem === 'yasumi') ? 'wall' : STEM_SHOT[stem]);
+const shotOf = (s: State, stem: StemId): ShotId => ((s.out && (stem === 'nomi' || stem === 'yasumi')) || (stem === 'waki' && s.here && s.how.hakobi === 'done') /* the kettle sits at the table then */ ? 'wall' : STEM_SHOT[stem]);
 /** Whoever does this moves with every single sound, so that one sees who it is. */
 const SHAKES: ReadonlySet<VerbId> = new Set<VerbId>(['tataki', 'odori', 'warai', 'tabe', 'ake']);
 const LIGHT = [[0.96, 0.84, 0.82], [1.0, 0.955, 0.87]], SHADE = [[0.64, 0.65, 0.85], [0.79, 0.765, 0.93]], FOG = [[0.93, 0.82, 0.82], [1.0, 0.92, 0.80]];
