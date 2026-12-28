@@ -376,9 +376,12 @@ function guessLang(name: string): NameLang {
   return 'cs';
 }
 
+/** Letters that no rule knows, as the nearest one that all of them know: Åsa is no サ. */
+const NEAR: Readonly<Record<string, string>> = { å: 'o', æ: 'e', ø: 'o', đ: 'ď', ð: 'd', þ: 't', ı: 'i', ş: 'š', ğ: '', ő: 'o', ű: 'u', ā: 'á', ē: 'é', ī: 'í', ō: 'ó', ū: 'ú', ă: 'a', ț: 'c', ș: 'š', ų: 'u', ķ: 'k', ģ: 'g', ņ: 'ň', ļ: 'l' };
+
 /** Rules only, no table. nameReadings() is what you normally want. */
 export function nameByRules(name: string, lang: NameLang): string {
-  return soundsToKana(RULES[lang](lower(name)));
+  return soundsToKana(RULES[lang](lower(name).replace(/[åæøđðþışğőűāēīōūățșųķģņļ]/g, (c) => NEAR[c] ?? c)));
 }
 
 export interface NameReading {

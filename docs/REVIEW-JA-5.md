@@ -48,6 +48,7 @@ On main 40862fe9, looked at in pictures: the gold shows the sign that comes out 
 
 ## 3. Any name in katakana
 924 first names run through `nameReadings()` and read one by one: Czech, German, English, Polish, some Japanese and others. The table is good; what was wrong came from the sound rules, when a name was not in it and was read as if it were Czech. **91 names added** (`names.ts`, *mine*), among them: Christoph フリストフ → クリストフ · Friederike → フリーデリケ · Heiko ヘイコ → ハイコ · Lutz ルトズ → ルッツ · Chelsea ヘルセア → チェルシー · Taylor タイロル → テイラー · June ユネ → ジューン · Láďa ラダ → ラージャ · Susi スシ (that is *sushi*) → ズージ · Kenji ケンイ → ケンジ · Chika キカ → チカ.
+Letters that no rule knew were dropped (Åsa became サ); now the nearest known one is taken: Åsa オサ, Øyvind オイヴィント, Đuro ジュロ, Şebnem シェブネム.
 No name that stood in the table has changed, and a gift that has been made carries its signs with it.
 
 ## 4. The places
@@ -58,6 +59,7 @@ No name that stood in the table has changed, and a gift that has been made carri
 | フタリ！ for her and the fox | futari! | Two people! | III-D2, when they leave | ok. Strictly one person and one small animal; that is the joke |
 | レイン | rein | rain | III-D, トレイン without its ト | ok. Only in front of other words (レインコート); the rain itself is あめ. The row says so |
 | {NAME}！, and た for a name nobody can read | | | II-D, the tanuki write any name | ok |
+| はし, now also *edge* (端) | hashi | bridge 橋, chopsticks 箸, edge 端 | II-2, slip beside the woman who jumps aside | ok. Without the third word nobody understands このはしわたるべからず |
 | ふた ぶた · はね ばね · さる ざる | futa buta · hane bane · saru zaru | lid, pig · feather, metal spring · monkey, bamboo sieve | II-E, two drops on a sign | ok |
 | any sign under 雨 that makes no weather | | it rains on her | II-E | ok. 林 under 雨 is a real, rare sign (霖, rain for days): it falls longer, without a label |
 | 木 き · 川 かわ · 島 しま · 雪 ゆき · いる | ki kawa shima yuki iru | tree · river · island · snow · be there (living things) | II-1, II-3, II-4: new slips | ok |
