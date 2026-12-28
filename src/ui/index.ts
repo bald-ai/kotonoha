@@ -123,6 +123,7 @@ export class Ui implements UiPort {
   private next = 0;
   hush(): void { this.next++; this.teller.hush(); }
   nudge(n: Nudge | null): void { this.todo.how(n); }
+  pulled(id: string): void { this.hand.pulled(id); }
   show(s: Shown | null): void { this.ghost.set(s); }
   hover(c: HoverCard | null): void { this.teller.hover(this.quiet ? null : c); }
   label(l: WordLabel): void { this.teller.label(l); }

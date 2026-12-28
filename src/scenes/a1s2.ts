@@ -62,7 +62,7 @@ export default defineScene({
     ctx.on('scene:backdrop', () => s.arrange(true));                       // behind the cover the place is as she left it
     await ctx.breathe();
     const koi = new Koi(ctx); s.fish = (on) => koi.show(on);
-    flame(ctx, () => (s.step === 'sun' || s.step === 'moon' || s.step === 'sand' || s.step === 'hour' ? 'none' : s.real));       // (not while she is looking for a leaf: one light at a time)
+    flame(ctx, () => (s.step === 'door' ? s.real : 'none'));       // (not while something is asked of her: one light at a time. When both are awake it sits on the roof and looks on)
     ctx.expose('__shrine', s);       // for film scripts
   },
 
