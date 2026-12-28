@@ -3,15 +3,15 @@
 visit a2d
 until a2d.guest
 wait 6
-use plate:guest/0
-type Jan Novák
+use plate:guest/0 &
+type Jan Novák &
 option write
 wait 14
 expect a2d.guest.name
 use plate:name/0             # once more: the next way to write it, if there is one
 wait 14
-use plate:guest/0
-type Наташа                  # nobody can read that: た
+use plate:guest/0 &
+type Наташа &                  # nobody can read that: た
 option write
 wait 10
 use plate:guest/0            # and somebody who does not want to say it
