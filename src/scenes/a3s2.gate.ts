@@ -63,7 +63,7 @@ export class Gate {
     ctx.light([P.gate[0] - 1.05, UP + 2.55, P.gate[2] - 0.75], { r: 0.8, color: '#ffe2a8', word: C.litGate }); for (const [a, b, c, q] of [[-1.4, 0.7, 1.15, 1.5], [-1.7, 3.9, 0.5, 1.5], [1.5, 5.3, 0.1, 1.3], [-0.5, 7.3, -0.5, 1.1]] as const) ctx.light([P.fir[0] + a, UP + b, P.rest[2] + c], { r: q, color: '#ffbf66', word: C.litFir });
     await ctx.breathe();
     // ── hands on
-    const near = (): boolean => this.ready && !t.busy; for (const sg of s.list) sg.lamps.forEach((l, i) => { if (!l || sg === this.plate) return; ctx.interact({ id: `lamp:${sg.word}:${i}`, at: { pos: l.pos }, lift: 0, r: 0.27, near: 1.7, stand: undefined, sign: sg.word, priority: 0.35, when: () => l.visible && this.turn && !t.is('la') && this.lies(l) !== null && s.free(this.lies(l)!.s, this.lies(l)!.i) && t.hand?.kind !== 'board' && t.hand?.kind !== 'parcel', use: () => this.touch(l) }); });
+    const near = (): boolean => this.ready && !t.busy; for (const sg of s.list) sg.lamps.forEach((l, i) => { if (!l || sg === this.plate) return; ctx.interact({ id: `lamp:${sg.word}:${i}`, at: { pos: l.pos }, lift: 0, r: 0.27, near: 1.7, stand: undefined, sign: sg.word, priority: 0.35, when: () => l.visible && this.turn && (!t.is('la') || t.is('out')) && this.lies(l) !== null && s.free(this.lies(l)!.s, this.lies(l)!.i) && t.hand?.kind !== 'board' && t.hand?.kind !== 'parcel', use: () => this.touch(l) }); });
     // a gap takes any lamp
     for (const sg of s.list) if (sg.where !== 'fixed') sg.spots.forEach((p, i) => { ctx.interact({ id: `socket:${sg.word}:${i}`, at: { pos: p }, lift: 0, r: 0.27, near: 1.7, quiet: true, priority: 0.35, when: () => t.hand?.kind === 'lamp' && sg.on && !sg.lamps[i] && !t.busy, use: () => s.put(sg, i) }); });
     ctx.interact({ id: 'lamp:イ', at: { pos: lamp.pos }, lift: 0, r: 0.3, near: 1.7, priority: 0.35, when: () => { const q = this.lies(lamp); return q !== null && q.s !== this.plate && s.free(q.s, q.i) && !(q.s === this.hut && t.is('relief')) && t.hand?.kind !== 'board' && t.hand?.kind !== 'parcel'; }, use: () => this.touch(lamp) });
@@ -238,7 +238,7 @@ export class Gate {
     const { t, s } = this, m = this.man; if (t.is('la') || t.is('open')) { const cam = s.list[0], l = cam.lamps[2]; if (l?.char === 'ラ') { cam.lamps[2] = null; this.sign.lamps[1] = l; s.rev++; s.show(this.sign); if (typeof cam.where === 'number') s.obey(cam.where, true); } t.lit(this.sign.lamps, 1); t.ctx.reveal.set(C.gate, 1); }
     if (t.is('kame')) this.out(t.g.num('kame.at'));
     if (t.is('fir')) this.grown(); if (t.is('relief')) { const l = this.plate.lamps[0]; if (l) { this.plate.lamps[0] = null; this.hut.lamps[1] = l; s.rev++; s.show(this.hut); } t.lit(this.hut.lamps, 1); this.eased(); }
-    if (t.is('open')) this.opened(); else if (t.is('relief') && t.is('la')) void t.ctx.opened.then(() => this.open());
+    if (t.is('open')) this.opened(); else if (t.is('relief')) void t.ctx.opened.then(() => (t.is('la') ? this.open() : this.word()));
     if (this.ready) t.chika.place(t.is('open') ? [P.gate[0] - 0.6, UP, P.gate[2] + 1.3] : P.chika3, -0.4);
   }
 }

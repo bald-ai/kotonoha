@@ -112,6 +112,13 @@ goal.3-c.toy | Count what comes, or go on through the door.
 pic.d3cmoon.a | One, one, one, one, one.
 ```
 
+## Since 28 December (stage 6)
+
+- **One stamp first.** Beru has only 枚 in his pocket: with it she learns what a stamp does (the ghost shows it once). The other five lie on his desk in the hall.
+- One line for every step (`goal.3-c.*`): door, enter, climb, over, walk, pour, up, staff, fly, aloft, one, two, cat, toy.
+- Films are half as long and give her hands back when the thing has happened: the lamps climb shelf by shelf while she already walks, the cat sits down on the fox while she is at the counter.
+- **The flight has a deed in the middle.** The umbrellas open and go out through the roof; the rabbit comes down and waits. She holds on to it (`aloft`), and it takes her up to where the moon is.
+
 ## Built differently from the design
 
 | What | Why |

@@ -136,7 +136,7 @@ export class Moon {
   /** What it was asked for, as hot or as cold as it is set. */
   private vending = false;
   private async vend(k: Kind): Promise<void> {
-    if (this.vending) return; this.vending = true; const { m } = this, { ctx } = m, it: Item = `${k}${this.hot ? '+' : '-'}`, o = this.items[it]; m.g.saw(WORDS[k], `label.${k}`); void this.spell(this.lamps[k]); audio.sfx('switch'); await ctx.wait(0.4); audio.sfx('whirr', { gain: 0.5 }); await ctx.wait(0.3);
+    if (this.vending) return; this.vending = true; const { m } = this, { ctx } = m, it: Item = `${k}${this.hot ? '+' : '-'}`, o = this.items[it]; m.mark('hand', it); /* (whoever closes the game now finds it in her hands) */ m.g.saw(WORDS[k], `label.${k}`); void this.spell(this.lamps[k]); audio.sfx('switch'); await ctx.wait(0.4); audio.sfx('whirr', { gain: 0.5 }); await ctx.wait(0.3);
     if (!m.is(k + '.seen')) { m.mark(k + '.seen'); const w = this.shown[k]; w.visible = true; audio.sfx('pop'); void ctx.tween(0.45, (q) => w.scale.set(1.25 * q, 1.25 * q, 0.5), ease.back); m.confirm(WORDS[k], `out.${k}`); }
     this.putDown(); const [x, y, z] = this.tray; o.visible = true; o.rotation.set(0, 0, 0); if (k === 'toast') { audio.sfx(this.hot ? 'ding' : 'clank', { gain: 0.7 }); await ctx.tween(0.55, (q) => o.position.set(x, y + Math.sin(q * Math.PI) * 0.75 - 0.02, z), ease.linear); if (!this.hot) audio.sfx('thud', { gain: 0.6 }); }
     else { audio.sfx('tray'); await ctx.tween(0.35, (q) => o.position.set(x, y + 0.35 * (1 - q * q), z), ease.linear); }
@@ -216,7 +216,7 @@ export class Moon {
     pg.visible = true; pg.position.set(...at); pg.rotation.y = TURN; audio.sfx('page'); void ctx.tween(0.35, (k) => pg.scale.setScalar(Math.max(0.01, k)), ease.back);
     f.body.nav = null; void ctx.wait(0.35).then(() => ctx.cam.play('page', 1.1)); await Promise.race([Promise.all([f.sit(on(0.31, 0.04, 0.02), { speed: 4.6, look: beru }), beru.walkTo([at[0] + 0.02, at[1], at[2] - 0.78], { speed: 2.2 }).then(() => beru.turnTo([at[0], at[2]] as never))]), ctx.wait(1.5)]);
     { const a = beru.flame, b = m.chika.flame; void ctx.tween(1.0, (k) => { beru.flame = lerp(a, 0.22, k); m.chika.flame = lerp(b, 0.42, k); }); } await ctx.wait(0.1); /* (two lamps right over a white page: they hold their breath) */ f.look([at[0], at[1] + 1.2, at[2] - 0.4]);
-    const lay = (i: number, p: V3, size: number): void => this.glyphs.place(i, p, FLAT, size);
+    const lay = (i: number, p: V3, size: number): void => this.glyphs.place(i, p, FLAT, size); f.body.stop(); f.body.yaw = -1.25; // its tail lies on its own page, and not over what is stamped on the other one
     await this.stampOn(on(-0.25, 0.045, -0.06), 0.42, () => { this.mark.visible = true; this.mark.position.set(...on(-0.25, 0.050, -0.06)); this.mark.rotation.y = TURN; }, () => { lay(this.seal[0], on(-0.25, 0.066, -0.06), 0.27); });
     lay(this.seal[1], on(-0.315, 0.062, 0.235), 0.115); lay(this.seal[2], on(-0.195, 0.062, 0.235), 0.115); this.date.forEach((i, k) => lay(i, on(-0.515, 0.062, (k - (this.date.length - 1) / 2) * 0.088), 0.078)); audio.sfx('pen', { gain: 0.5 }); await ctx.wait(0.2);
     // whoever sits on a page belongs to it

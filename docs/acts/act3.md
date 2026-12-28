@@ -126,6 +126,13 @@ The giver sets the name; it arrives here in katakana, up to 8 signs; default **�
 **The image.** The beam, the white, and a navy sky with a thousand stars pouring out of the beam.
 **Time** 8½ minutes. Part A (cabin) 4½, Part B (Moon Station) 3½, last ride ½.
 
+### 3.0 As it is played since 28 December (stage 6). Where §3.4 to §3.6 say something else, this holds
+- **The board first.** She walks up to it by herself. The third row is only chalk dust until she clicks a word: then the round signs slide down one after the other, each with its sound, and get corners on the way (か becomes カ). `a3s1.names.ts`
+- **One word at a time.** In the car only the word that is asked for glows and can be pressed, the others are grey glass: ドア (it shuts), ベル, ライト (the night), スタート. What she has read once stays warm and is a toy. A click on the word or on the thing under it means the same. No paper over the door any more; the two old stones 開 閉 under ドア are toys. The advertisements appear when the car goes.
+- **The ride is a game.** Chika calls カワ, ツキ, ヤマ, the three words of the board: click the river under the clouds (light runs down its three strands), the moon, the mountain (the sign is written over it). Whoever does not look gets them shown after a quarter of a minute.
+- テガミ、ヨシ！ (seed 12) is her last check before the start, always.
+- At the Moon Station the second car is open the moment the stamp is dry; Beru knocks on its wheels while she gets in. In that car nothing glows: she can read it.
+
 ### 3.1 Layout
 Two ledges over a gorge, joined by a cable; we stand in front (south). In all maps 2 characters are 1 m across and 1 line is 1.25 m deep; empty lines are left out, the tables count.
 ```
@@ -276,6 +283,13 @@ Likely wrong turns: all buttons before lighting Chika (dull knocks, snow slides 
 **Fantasy.** You hang a word over a dark door and the shop behind it wakes up.
 **The image.** Paper windows lighting one after another up a steep snowy street, shadows moving behind them; a turtle in the camera shop.
 **Time** 11 minutes: lower street 4, upper street 2½, the gate 4½, plus secrets.
+
+### 4.0 As it is played since 28 December (stage 6). Where §4.4 says something else, this holds
+- **Every sign is answered at once**, no switches: over its own shop the lamps, the window, the colours; over another one the keeper obeys his sign with his own thing (the coffee man takes photographs with his cup), and the sign comes back into her hands. From the left: hotel, piano, coffee, camera, so that the lamp that flickers later hangs beside the stairs. Chika tugs at the first sign: that is how one sees that somebody has to pick them up.
+- After the fourth sign the street shines and Moka gives away his last cup (the envelope he falls asleep over is only in §7 now).
+- **The parcels** wait on the sled in front of their shops, upstairs. Each one is answered at once in the same way. After the last one the hill lights up, and the picture goes to the man at the gate.
+- **A new rule, alone:** first only the hut lacks a lamp, ト_レ, and イ hangs right beside it. When the man comes out he reads his gate aloud, スライド！, and only then its hole wakes up; ラ flickers in カメラ. A wrong lamp flies home by itself.
+- When the gate is open the street is a toy: signs change places, lamps go for a walk.
 
 ### 4.1 Layout
 The street climbs from left to right in two terraces. All shop fronts face us.
