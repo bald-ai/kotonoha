@@ -13,8 +13,11 @@ d4.loose | Something rattles in the right wheel. One more has come loose.
 d4.loose2 | The last one has come loose, too. There are two of them on it.
 d4.rain | They are falling. Nobody has said until when.
 d4.again | It has to be shut first, so that somebody can open it.
+d4.slip | She fell for the length of one word. The clouds gave her back.
 d4.fall | It says that they do not fall. So they don’t.
 d4.boil | It does not boil while somebody is looking. It is like that everywhere.
+d4.hot | It has been ready for an hour. Nobody had asked.
+d4.inside | It is in there, behind the shutters. One can only hear it.
 d4.out | You did not even get tired.
 d4.cup | It is good tea. The kettle would like to hear that from more people.
 d4.closed | It says no. The shutters agree.

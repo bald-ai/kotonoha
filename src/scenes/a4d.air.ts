@@ -11,11 +11,12 @@ import { DECK, KETTLE, PARASOL, SPRING, STONES, TABLE, type StemId } from './a4d
 
 /** How tall they are where they sit. */
 export const TALL: Readonly<Record<string, number>> = { guard: 2.05, child: 0.95, moka: 1.75, cat: 0.75, gama: 1.1, kachi: 1.3, chika: 1.7, day: 1.3, night: 2.3, karel: 8.7, tanuki: 1.15, dog: 0.85, ka: 0.9, e: 0.9, ru: 0.95 };
-const SUMI = '#1b191d', GOLD = '#d79b2c';
+const SUMI = '#1b191d', GOLD = '#d79b2c', RED = '#b8321f';
 const S = {
   note: { size: 0.21, life: 1.25, color: SUMI, from: 0.4, turn: 0.12 }, wave: { size: 0.42, life: 0.55, color: SUMI, from: 0.2, alpha: 0.65, lie: 'ground' }, left: { size: 0.20, life: 0.42, color: SUMI, from: 0.7, turn: 1.5, alpha: 0.8 }, right: { size: 0.20, life: 0.42, color: SUMI, from: 0.7, turn: -1.5, alpha: 0.8 },
   curl: { size: 0.32, life: 1.2, color: SUMI, from: 0.3, alpha: 0.6 }, crumb: { size: 0.035, life: 0.6, color: '#8a5a36', pull: 4.5, from: 1 }, glint: { size: 0.30, life: 0.5, color: GOLD, from: 0.1, alpha: 1 }, pop: { size: 0.26, life: 0.5, color: SUMI, from: 0.15, alpha: 0.75 }, spoon: { size: 0.075, life: 0.42, color: '#6d6a72', pull: 7, from: 1, stretch: 1.6, lie: 'flight' },
   snore: { size: 0.20, life: 1.9, color: SUMI, from: 0.15, alpha: 0.6 }, dot: { size: 0.045, life: 0.95, color: SUMI, from: 0.3 }, h0: { size: 0.13, life: 0.5, color: SUMI, from: 0.5, turn: 0.7, stretch: 1.3 }, h1: { size: 0.15, life: 0.5, color: SUMI, from: 0.5, turn: 0, stretch: 1.3 }, h2: { size: 0.13, life: 0.5, color: SUMI, from: 0.5, turn: -0.7, stretch: 1.3 },
+  k0: { size: 0.30, life: 0.5, color: RED, from: 0.5, turn: 0.7, stretch: 1.3, alpha: 1 }, k1: { size: 0.34, life: 0.5, color: RED, from: 0.5, turn: 0, stretch: 1.3, alpha: 1 }, k2: { size: 0.30, life: 0.5, color: RED, from: 0.5, turn: -0.7, stretch: 1.3, alpha: 1 },
 } as const satisfies Record<string, MarkStyle>;
 
 /** One sound of the band: `k` is the how-manieth of its bar, `delay` when one hears it. */
@@ -24,7 +25,7 @@ export function seen(guests: Guests, other: { readonly x: number; readonly y: nu
   const m = magic, up = DECK.y + TABLE.h + 0.02, tz = Math.max(TABLE.out[2] - 0.3, Math.min(TABLE.out[2] + 0.3, z)), tx = Math.max(TABLE.out[0] - 3, Math.min(TABLE.out[0] + 3, x));
   switch (verb) {
     case 'utai': m.mark('note', x + 0.05, y + v * 0.07, z, 0.10, 0.55, 0, S.note, delay); break;
-    case 'tataki': m.mark('ring', tx, up, tz, 0, 0, 0, S.wave, delay); break;
+    case 'tataki': m.mark('ring', tx, up, tz, 0, 0, 0, S.wave, delay); m.mark('streak', tx - 0.06, up + 0.34, tz + 0.5, -0.5, 0.45, 0, S.k0, delay); m.mark('streak', tx + 0.30, up + 0.46, tz + 0.5, 0, 0.6, 0, S.k1, delay); m.mark('streak', tx + 0.66, up + 0.34, tz + 0.5, 0.5, 0.45, 0, S.k2, delay); break; // the same three strokes as on his paper
     case 'odori': m.mark('arc', x + (k % 2 ? 0.40 : -0.40), y - 0.35, z, 0, 0, 0, k % 2 ? S.left : S.right, delay); break;
     case 'nomi': m.mark('smoke', x, y, z, 0, 0.45, 0, S.curl, delay); break;
     case 'tabe': m.mark('dot', x, y - 0.35, z + 0.2, k % 2 ? 0.55 : -0.5, 1.1, 0.2, S.crumb, delay); m.mark('dot', x, y - 0.35, z + 0.2, k % 2 ? -0.25 : 0.3, 1.4, 0.2, S.crumb, delay); break;

@@ -3,6 +3,7 @@
  * any other at any moment. set(…, live = false) jumps to how it is.
  */
 import { Matrix4, Quaternion, Vector3, Euler, type InstancedMesh } from 'three';
+import { fx as magic } from '../fx';
 import { audio } from '../audio/index.ts';
 import type { Courier } from '../chars';
 import { ease } from '../core/ease';
@@ -29,7 +30,7 @@ export class Verbs {
   readonly how: Record<StemId, How>;
   /** Where the kettle was sent last: whoever comes later has the right of way. */ private errand = 0;
   guests!: Guests;
-  constructor(readonly ctx: SceneCtx, readonly g: Stage, readonly p: Place, readonly kettle: Kettle, readonly s: State) { this.how = { ...s.how }; for (let i = 0; i < STONES.n; i++) { this.sp.push({ x: 0, y: 0, z: 0, a: i * 1.3, b: 0, hx: 0, hy: 0, hz: 0, sink: 0, load: 0 }); } }
+  constructor(readonly ctx: SceneCtx, readonly g: Stage, readonly p: Place, readonly kettle: Kettle, readonly s: State) { this.how = { ...s.how }; for (let i = 0; i < STONES.n; i++) { this.sp.push({ x: 0, y: 0, z: 0, a: i * 1.3, b: 0, c: 0, hx: 0, hy: 0, hz: 0, sink: 0, load: 0 }); } }
   get her(): Courier { return this.ctx.player as Courier; }
   private pan(x: number): number { return clamp((x - 1) / 11, -0.8, 0.8); }
   sfx(n: Parameters<typeof audio.sfx>[0], x: number, gain = 0.6, pitch = 0): void { audio.sfx(n, { gain, pan: this.pan(x), pitch }); }
@@ -87,7 +88,7 @@ export class Verbs {
 
   // ─────────────────────────────────────────────────────────────── おち: the stones
 
-  private readonly sp: { x: number; y: number; z: number; a: number; b: number; /** from where it glides into its place */ hx: number; hy: number; hz: number; /** how deep it hangs under somebody's feet */ sink: number; load: number }[] = [];
+  private readonly sp: { x: number; y: number; z: number; a: number; b: number; c: number; /** from where it glides into its place */ hx: number; hy: number; hz: number; /** how deep it hangs under somebody's feet */ sink: number; load: number }[] = [];
   /** Somebody has pointed out to the hare where it is. */ fright = 0; private clock = 0; private readonly odd = [{ x: 0, y: 0, z: 0, a: 0 }, { x: 0, y: 0, z: 0, a: 0 }];
   /** Somewhere on the way down: u = 0 on the slope … 1 in the clouds. */
   private drop(i: number, u: number, out: { x: number; y: number; z: number }): void {
@@ -105,13 +106,13 @@ export class Verbs {
     const h = this.how.ochi, t = this.t.ochi, S = this.p.stones, slow = h === 'both' ? SOFT : FALL;
     for (let i = 0; i < STONES.n; i++) {
       const p = this.sp[i], step = i < STONES.steps, size = step ? 0.95 : 0.5 + 0.1 * (i % 3), was = p.y;
-      if (h === 'rest' || h === 'not') { const a = this.p.pile[i]; p.x = a[0]; p.y = a[1]; p.z = a[2]; p.b = 0; }
+      if (h === 'rest' || h === 'not') { const a = this.p.pile[i]; p.x = a[0]; p.y = a[1]; p.z = a[2]; p.b = p.c = 0; }
       else if (h === 'done') p.y = -40;
-      else if (h === 'now' || h === 'both') { const pair = h === 'both' ? i - (i % 2) : i, u = ((this.clock + 0.4 + (pair * slow) / STONES.n) % slow) / slow; this.drop(pair, u, p); p.a += dt * (h === 'both' ? 0.5 : 1.1 + (i % 4) * 0.3); p.b += dt * (h === 'both' ? 0.2 : 0.7); if (h === 'both') { const w = this.clock * 1.1 + pair, r = i % 2 ? 0.46 : -0.46; p.x += Math.cos(w) * r; p.z += Math.sin(w) * r; } if (was > -8.6 && p.y <= -8.6) this.splash(p.x, p.z, size); }
+      else if (h === 'now' || h === 'both') { const pair = h === 'both' ? i - (i % 2) : i, u = ((this.clock + 0.4 + (pair * slow) / STONES.n) % slow) / slow; this.drop(pair, u, p); p.a += dt * (h === 'both' ? 0.5 : 1.1 + (i % 4) * 0.3); p.b += dt * (h === 'both' ? 0.2 : 0.7); p.c = p.b * 0.6; if (h === 'both') { const w = this.clock * 1.1 + pair, r = i % 2 ? 0.46 : -0.46; p.x += Math.cos(w) * r; p.z += Math.sin(w) * r; } if (was > -8.6 && p.y <= -8.6) this.splash(p.x, p.z, size); }
       else { // held: a long flat curve, and a few that found no place in it
         const k = ease.soft(clamp((t - (i % 5) * 0.05) / 0.85, 0, 1)); if (step) stair((i + 0.5) / STONES.steps, o3); else { o3[0] = 8.4 + ((i * 0.77) % 1) * 4; o3[1] = 1.4 + ((i * 0.43) % 1) * 3.6; o3[2] = -1.6 - ((i * 0.29) % 1) * 1.8; }
-        const bob = Math.sin(t * 0.8 + i * 1.7) * 0.03; p.sink += (p.load - p.sink) * Math.min(1, dt * 7); p.x = lerp(p.hx, o3[0], k); p.y = lerp(p.hy, o3[1] - 0.30, k) + bob * k - p.sink; p.z = lerp(p.hz, o3[2], k); const full = Math.PI * 2; p.b = lerp(p.b, Math.round(p.b / full) * full, k * 0.12); }
-      put(S, i, p.x, p.y, p.z, p.b, p.a, p.b * 0.6, size);
+        const bob = Math.sin(t * 0.8 + i * 1.7) * 0.03; p.sink += (p.load - p.sink) * Math.min(1, dt * 7); p.x = lerp(p.hx, o3[0], k); p.y = lerp(p.hy, o3[1] - 0.30, k) + bob * k - p.sink; p.z = lerp(p.hz, o3[2], k); const full = Math.PI * 2; p.b = lerp(p.b, Math.round(p.b / full) * full, k * 0.12); p.c = lerp(p.c, Math.round(p.c / full) * full, k * 0.12); } // flat, so that one can walk on them, however long they have been falling
+      put(S, i, p.x, p.y, p.z, p.b, p.a, p.c, size);
     }
     // the hare and the small fir
     const H = this.p.hare, F = this.p.fir, a = this.odd[0], b = this.odd[1];
@@ -147,7 +148,7 @@ export class Verbs {
     if (h !== 'now') return; const k = this.kettle;
     // it does not boil while somebody is looking
     if (this.looking()) { if (this.blub > 0.2) { this.caught++; if (this.caught === 2) void this.g.tell('d4.boil'); this.sfx('tick', -7, 0.4, -6); } this.blub = 0; this.watched = 0.9; k.boil = 0; if (k.base !== 'innocent') k.settle('innocent'); return; }
-    if (this.watched > 0) { this.watched -= dt; return; } const w = this.blub; this.blub += dt; if (k.base !== 'simmer') k.settle('simmer'); k.boil = 0.7; if (Math.floor(w / 0.62) !== Math.floor(this.blub / 0.62)) this.sfx('bubble', -7, 0.6, ((Math.floor(this.blub / 0.62) * 5) % 7) - 3);
+    if (this.watched > 0) { this.watched -= dt; return; } const w = this.blub; this.blub += dt; if (k.base !== 'simmer') k.settle('simmer'); k.boil = 0.7; if (Math.floor(w / 0.62) !== Math.floor(this.blub / 0.62)) { this.sfx('bubble', -7, 0.6, ((Math.floor(this.blub / 0.62) * 5) % 7) - 3); k.hop(0.07); const F = KETTLE.fire; magic.smoke([F[0] + 0.12, F[1] + 0.78, F[2] + 0.5], { n: 2, size: 0.62, color: '#ffffff' }); }
   }
 
   // ─────────────────────────────────────────────────────────────── はこび: the table

@@ -45,7 +45,7 @@ function house(g: Geo): void {
     g.tube(Array.from({ length: 29 }, (_, i): V3 => [MOON.x + Math.cos((i / 28) * TAU) * MOON.r, F + MOON.y + Math.sin((i / 28) * TAU) * MOON.r, -D / 2 + 0.10]), 0.045, { ...dark, sides: 6 });
     for (const [dx, dy] of [[-0.22, 1], [0.26, 0.96]] as const) g.rod([MOON.x + dx, F + MOON.y - MOON.r * dy, -D / 2 + 0.08], [MOON.x + dx * 1.2, F + MOON.y + MOON.r * dy, -D / 2 + 0.08], 0.016, { ...wood, color: P.bamboo, sides: 5, line: 'thin' });
     for (const s of [-1, 1]) { g.box(0.09, H + 0.4, D - 0.1, { kind: 'matte', color: clay, word: w }).move(s * (W / 2 - 0.05), F, -0.04).shade(0.62, 0.9); g.box(0.12, 0.10, D, dark).move(s * (W / 2 - 0.02), F + 0.92, 0); g.box(0.12, 0.10, D, dark).move(s * (W / 2 - 0.02), F + H - 0.16, 0); for (const z of [-D / 2 + 0.1, 0]) g.box(0.15, H + 0.3, 0.15, dark).move(s * (W / 2 - 0.02), F, z); }
-    for (const x of [-W / 2, -W / 6, W / 6, W / 2]) g.box(0.17, H, 0.17, { ...dark, bevel: 0.02 }).move(x, F, D / 2 - 0.08);
+    for (const x of [-W / 2, -W / 6 - 0.27, W / 6, W / 2]) /* the second one a little to the left: behind it sits the kettle, and one wants to see its face */ g.box(0.17, H, 0.17, { ...dark, bevel: 0.02 }).move(x, F, D / 2 - 0.08);
     g.box(W + 0.36, 0.19, 0.19, { ...dark, bevel: 0.02 }).move(0, F + H - 0.03, D / 2 - 0.08);
     // the shelf: four tins of tea, one for every season, and cups that say what they are
     for (const y of [1.02, 1.74]) { g.box(1.95, 0.05, 0.36, { ...wood, color: '#8a5a36' }).move(-1.55, F + y, -D / 2 + 0.28); for (const s of [-1, 1]) g.box(0.05, 0.20, 0.20, dark).move(-1.55 + s * 0.88, F + y - 0.2, -D / 2 + 0.22); }

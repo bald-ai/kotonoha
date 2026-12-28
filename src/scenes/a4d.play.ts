@@ -22,7 +22,9 @@ import type { Till } from './a4d.till';
 import type { Verbs } from './a4d.verbs';
 import { WISHES, Wishes, type Wish } from './a4d.wish';
 import type { NavPiece } from '../core/nav';
+import type { StrId } from '../game/strings';
 import { store } from '../core/store';
+import { fx as magic } from '../fx';
 
 export class Play {
   readonly s: State = begin();
@@ -57,7 +59,7 @@ export class Play {
     // in the toy a click on somebody turns the third wheel to him, and pointing at him shows what he is doing
     this.band = new Band(this.guests, this.kettle, () => this.her);
     for (const p of this.band.players) { const s = this.guests.list.find((x) => x.id === p.ids[Math.floor(p.ids.length / 2)]); if (!s) continue; const def = { id: `guest:${p.who}`, not: false as const, at: { pos: s.body.pos }, lift: s.id === 'karel' ? 7.6 : s.id === 'guard' ? 2.0 : s.id === 'moka' || s.id === 'night' ? 1.2 : 0.65, r: s.id === 'karel' ? 0.9 : p.ids.length > 1 ? 0.75 : 0.36, remote: true, quiet: true, priority: -0.1, label: undefined as string | undefined, when: () => this.toy && this.guests.shown && !this.busy, use: () => { till.pick(p.who); this.guests.deed(s, 'nod'); this.guests.say(s, 0.5); } }; ctx.interact(def); this.tags.set(p.who, def); }
-    this.band.say = (who, line) => { if (!this.busy) void this.voice(who).say(line, { now: true, hold: 0.5 }); }; this.band.seen = (p, verb, v, k, delay) => { if (p.who === 'tanuki' && verb === 'tataki') { const him = this.guests.list.find((x) => x.id === 'tanuki')?.body; if (him instanceof Tanuki) void ctx.wait(delay).then(() => { him.beat_(k); }); } seen(this.guests, p.who === 'you' ? this.her.pos : this.kettle.pos, p, verb, v, k, delay); }; this.band.beat = (n, loud) => { this.wishes.beat(); this.verbs.jolt(n === 0 ? 0.03 : 0.014, loud); };
+    this.band.say = (who, line) => { if (!this.busy) void this.voice(who).say(line, { now: true, hold: 0.5 }); }; this.band.seen = (p, verb, v, k, delay) => { if (p.who === 'tanuki' && verb === 'tataki') { const him = this.guests.list.find((x) => x.id === 'tanuki')?.body; if (him instanceof Tanuki) void ctx.wait(delay).then(() => { him.beat_(k); }); } if (SHAKES.has(verb)) { const him = this.guests.list.find((x) => x.id === p.ids[k % p.ids.length])?.body; void ctx.wait(Math.max(0, delay)).then(() => { if (ctx.gone) return; if (him) him.hop(verb === 'tataki' ? 0.10 : 0.06); if (verb === 'tataki') this.verbs.jolt(0.07, 6); }); } seen(this.guests, p.who === 'you' ? this.her.pos : this.kettle.pos, p, verb, v, k, delay); }; this.band.beat = (n, loud) => { this.wishes.beat(); this.verbs.jolt(n === 0 ? 0.03 : 0.014, loud); };
     this.wishes = new Wishes(ctx, this.guests, this.kettle, till.bright, (who) => { till.pick(who); }); this.wishes.raised = (w) => { const s = this.guests.list.find((x) => x.id === (w.by ?? w.who)); if (s) { this.guests.deed(s, 'wave'); this.guests.say(s, 0.4, 2); } void g.tell('d4.wish'); };
     ctx.on('hover', (e) => { this.pointing = e.id === 'kettle'; }); ctx.interact({ id: 'kettle', not: true, at: { pos: this.kettle.pos }, lift: 0.4, r: 0.6, remote: true, quiet: true, priority: 0.1, when: () => this.kettle.visible && !this.busy, use: () => this.greet() });
     this.verbs.splash = (x, z, size) => { this.sky.puff(x, size * 1.6); audio.sfx('pof', { gain: 0.3, pan: Math.min(0.8, (x - 1) / 11), pitch: -6 + size * 3 }); void z; }; this.verbs.looking = () => this.pointing; this.verbs.guests = this.guests; this.verbs.seat = () => this.take(); ctx.own({ dispose: () => { ctx.app.rooted = false; } }); this.hints();
@@ -99,8 +101,8 @@ export class Play {
   private show(stem: StemId, h: How): void { if (stem === 'ake' && h === 'done') became.open(); else if (stem === 'ochi' && h === 'held') became.hung(); else if (stem === 'waki' && h === 'done') became.boiled(); else if (stem === 'waki' && (h === 'not' || h === 'held')) became.ice(); else if (stem === 'hakobi' && h === 'done') became.out(); }
   /** Whoever tries things that solve nothing gets an answer, too. Each of them once. */
   private remark(stem: StemId, tail: Tail, how: How): void {
-    const id = ({ 'ake:not': 'd4.closed', 'ake:both': 'd4.both', 'ochi:done': 'd4.bald', 'ochi:both': 'd4.pair', 'waki:not': 'd4.cold', 'waki:now': 'd4.boil', 'hakobi:now': 'd4.pull', 'hakobi:not': 'd4.stay', 'hakobi:both': 'd4.ends', 'yasumi:now': 'd4.doze', 'ki:both': 'd4.wave', 'yasumi:not': 'd4.awake', 'yasumi:both': 'd4.nap' } as const)[`${stem}:${how}` as 'ake:not']; if (id) void this.ctx.wait(1.6).then(() => { if (!this.ctx.gone && this.s.how[stem] === how) void this.g.tell(id); });
-    if (stem === 'nomi' && how === 'not' && !this.s.here) void this.g.tell('d4.no'); void tail; if (stem === 'ochi' && how === 'now') void this.ctx.wait(5).then(() => { if (!this.ctx.gone && !this.busy && this.s.how.ochi === 'now' && this.shot === 'gap') void this.g.tell('d4.rain'); });
+    const id = ({ 'ake:not': 'd4.closed', 'ake:held': 'd4.closed', 'waki:held': 'd4.cold', 'hakobi:held': 'd4.stay', 'yasumi:held': 'd4.awake', 'ake:both': 'd4.both', 'ochi:done': 'd4.bald', 'ochi:both': 'd4.pair', 'waki:not': 'd4.cold', 'waki:now': this.s.how.ake === 'done' || this.s.how.ake === 'both' ? 'd4.boil' : 'd4.inside', 'hakobi:now': 'd4.pull', 'hakobi:not': 'd4.stay', 'hakobi:both': 'd4.ends', 'yasumi:now': 'd4.doze', 'ki:both': 'd4.wave', 'yasumi:not': 'd4.awake', 'yasumi:both': 'd4.nap' } as Readonly<Record<string, StrId>>)[`${stem}:${how}`]; if (id) void this.ctx.wait(1.6).then(() => { if (!this.ctx.gone && this.s.how[stem] === how) void this.g.tell(id); });
+    if (stem === 'nomi' && (how === 'not' || how === 'held') && !this.s.here) void this.g.tell('d4.no'); void tail; if (stem === 'ochi' && how === 'now') void this.ctx.wait(5).then(() => { if (!this.ctx.gone && !this.busy && this.s.how.ochi === 'now' && this.shot === 'gap') void this.g.tell('d4.rain'); });
     if (stem === 'ake' && how === 'now' && this.s.open) void this.ctx.wait(3.2).then(() => { if (!this.ctx.gone && this.s.how.ake === 'now') void this.g.tell('d4.again'); });
   }
   /** The music comes back with the words, one part after another. While she plays the table herself it is silent. */
@@ -127,7 +129,7 @@ export class Play {
       case 'fell': void ctx.wait(1.8).then(() => { if (!ctx.gone) this.spring('ません'); }); break;
       case 'hung': colour(0, at(8, 0, 1), 3.0); colour(C.hills, at(16, 0, -45), 4); colour(C.slope, at(8, 1, 0), 2.2); this.sky.from(0.42, -0.10); void ctx.tween(4.2, (k) => { this.sky.wet(Math.max(0.001, k)); }, ease.linear); audio.cue('colour'); break;
       case 'over': if (this.s.open) this.loose('waki', 1.0); else this.loose('ake', 1.0); break;
-      case 'boiled': colour(C.hearth, at(-7, 1, -1)); this.loose('hakobi', 3.3); break;
+      case 'boiled': colour(C.hearth, at(-7, 1, -1)); void ctx.wait(1.4).then(() => { if (!ctx.gone) void g.tell('d4.hot'); }); this.loose('hakobi', 5.2); break;
       case 'out': colour(C.table, at(...TABLE.out)); void g.tell('d4.out'); this.loose('nomi', 2.8); break;
       case 'sip': void ctx.wait(3.2).then(() => { if (!ctx.gone) g.confirm('茶', 'cup', { at: [TABLE.out[0], 1.1, TABLE.out[2] + 0.5] }); }); void ctx.wait(6.5).then(async () => { if (ctx.gone) return; await g.tell('d4.cup'); if (!ctx.gone) this.spring('ましょう'); }); break;
       case 'two': this.due('ki'); void g.tell('d4.two'); void ctx.wait(2.6).then(() => { if (!ctx.gone) this.loose('ki', 1.2); }); break;
@@ -145,7 +147,12 @@ export class Play {
   private spring(tail: Tail): void { const l = tails(this.s), t = this.till; if (l.length === t.tails.length || !l.includes(tail)) return; t.tails = l; t.lay(); audio.sfx('boing', { gain: 0.5, pan: 0.2 }); void this.ctx.wait(0.25).then(async () => { await this.ctx.until(() => t.still); if (this.ctx.gone || this.toy) return; t.round(); shine(t.spots.tail, t.size * 2.2); void this.g.tell(tail === 'ません' ? 'd4.loose' : 'd4.loose2'); }); }
   private ways(): void { const on = bridge(this.s); if (!on) this.down(); if (this.way.on !== on) { this.way.on = on; if (!on && this.her.pos.x > GAP.from[0] + 0.4 && this.her.pos.x < GAP.to[0] - 0.3) this.slip(); } }
   /** The stones went on falling while she was on them: she sits down on the near side, wet, unhurt. */
-  private slip(): void { const h = this.her; h.stop(); h.place([GAP.from[0] - 1.0, 0, GAP.from[2] + 0.8], -Math.PI / 2); audio.sfx('pof', { gain: 0.6, pan: 0.4 }); void h.play('boot'); }
+  private slip(): void {
+    const h = this.her, { ctx } = this, [x, y, z] = [h.pos.x, h.pos.y, h.pos.z], yaw = h.yaw; h.stop(); this.busy = true; void h.play('surprise'); audio.sfx('whoosh', { gain: 0.5, pan: 0.4, pitch: -3 });
+    void ctx.tween(0.9, (k) => { const u = Math.max(0, k - 0.22) / 0.78; h.place([x, y - 7 * u * u, z], yaw); }, ease.linear).then(async () => {
+      if (ctx.gone) return; this.sky.puff(x, 1.5); audio.sfx('pof', { gain: 0.6, pan: 0.4 }); await ctx.wait(0.7); if (ctx.gone) return; h.place([GAP.from[0] - 1.0, 0, GAP.from[2] + 0.8], -Math.PI / 2); magic.dust([GAP.from[0] - 1.0, 0.3, GAP.from[2] + 0.9], 'snow', { size: 0.3, n: 8 }); audio.sfx('boing', { gain: 0.4, pan: 0.3 }); void h.play('boot'); this.busy = false; void this.g.tell('d4.slip');
+    }).finally(() => { this.busy = false; });
+  }
 
   /** Over the stones, and water for the kettle. */
   private async fetch(): Promise<void> {
@@ -252,5 +259,7 @@ export class Play {
 }
 /** Where one sees what a verb does. Tea and rest are seen from near: the same picture, first with her alone at a table for fifteen, and then with everybody. */
 const shotOf = (s: State, stem: StemId): ShotId => (s.out && (stem === 'nomi' || stem === 'yasumi') ? 'wall' : STEM_SHOT[stem]);
+/** Whoever does this moves with every single sound, so that one sees who it is. */
+const SHAKES: ReadonlySet<VerbId> = new Set<VerbId>(['tataki', 'odori', 'warai', 'tabe', 'ake']);
 const LIGHT = [[0.96, 0.84, 0.82], [1.0, 0.955, 0.87]], SHADE = [[0.64, 0.65, 0.85], [0.79, 0.765, 0.93]], FOG = [[0.93, 0.82, 0.82], [1.0, 0.92, 0.80]];
 export { SHOTS };

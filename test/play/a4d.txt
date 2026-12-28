@@ -22,7 +22,7 @@ wait 4
 use till:tail
 use till:crank             # わきました
 expect boiled
-wait 4.5
+wait 6.5
 use till:crank             # はこびます
 wait 5
 use till:tail
