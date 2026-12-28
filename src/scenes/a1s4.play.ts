@@ -247,6 +247,8 @@ export class Play {
       signs: { 力: async (a) => { await this.wear(); a.ring.solved(); } },
       other: (sign) => { if (sign !== '大') return this.worn(sign); void giant(this); return true; }, // (the leaf does not hang there while she is as tall as the kite)
     });
+    void this.ctx.until(() => is.strong || (is.heavy && !this.show && g.has('力') && scarf.slots[0].active())).then(() => { if (!is.strong) g.show('self', { leaf: '力', to: 'ring:scarf', after: 1, until: () => is.strong }); });
+    void this.ctx.until(() => g.has('男') || (is.ploughed && !this.show && g.has('田') && g.has('力'))).then(() => { if (!g.has('男')) g.show('join', { leaf: '力', keys: ['leaf:田'], after: 2.5, until: () => g.has('男') }); });
   }
   /** Does her scarf ask for a word? On the ledge only when she has the right one: there it hung in front of the orange stone. */
   /** Not before this moment: somebody is hugging her boot. */

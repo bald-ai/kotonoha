@@ -217,7 +217,7 @@ export class Ring implements Puzzle {
     this.busy = true;
     const used = !!this.def.other && (await safely(`${this.id} other`, () => this.def.other!(glyph, false))) === true;
     if (!used) {
-      audio.sfx('no', { pan: this.stage.pan(v3(slot.pos)) }); this.stage.fox.shrug(); if (game.gag && game.lex.knows(glyph)) void game.gag(glyph, { at: v3(slot.pos), size: 0.8, ctx: c });
+      audio.sfx('no', { pan: this.stage.pan(v3(slot.pos)) }); this.stage.met('wrong'); this.stage.fox.shrug(); if (game.gag && game.lex.knows(glyph)) void game.gag(glyph, { at: v3(slot.pos), size: 0.8, ctx: c });
       await slot.sheet.shudder(0.55); if (c.gone) return;
     }
     this.busy = false;

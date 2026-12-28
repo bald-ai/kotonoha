@@ -307,7 +307,7 @@ export class Play {
 
   private hillNames(): void {
     const { ctx, g, v } = this, h = v.hill;
-    g.set({
+    const rope = g.set({
       id: 'hill', when: () => is.rest, confirms: ['火山'],
       about: { verb: 'name', needs: '火 山', kanji: '火山 is a mountain, 山火 is a fire: the last sign says what it is', funny: 'the grass on it burns, or it poses as a painting' },
       tags: [
@@ -353,6 +353,7 @@ export class Play {
         h.settle('proud'); this.score(); this.goals();
       },
     });
+    void ctx.until(() => is.rest && !this.show && rope.tags.every((t) => t.active())).then(() => { g.show('order', { to: ['hill/left', 'hill/right'], after: 3, until: () => rope.done || rope.tags.some((t) => t.current()) }); });
   }
   /** One great noise. Soot all over her face. Behind them somebody waves the smoke away without waking up. */
   private hrrumpf(): void {

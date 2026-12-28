@@ -124,6 +124,7 @@ export class Flow {
       hung: (s) => { this.ctx.app.lens.wide(8); return this.answered(s); },
     });
 
+    void ctx.until(() => this.awake || (g.is('knocked') && g.has('口') && !this.hold)).then(() => { if (!this.awake) g.show('gate', { leaf: '口', to: 'ring:gate', size: 1.7, until: () => this.awake }); });
     // ---- looking stones
     this.gap = g.look({
       id: 'gap', at: [0, 0.05, EYE[2]], shot: { eye: EYE, look: [0, EYE[1] + 0.06, -7.4], fov: 40, slide: SLIDE }, seconds: 1.1, when: () => this.awake && !this.hold && !this.turned && (this.sign === '日' || this.sign === '月'), thing: 'light on the road', not: false,

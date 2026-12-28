@@ -129,6 +129,7 @@ const pages: Record<string, () => void | Promise<void>> = {
     if (how === 'two') g.set({ how: 'put', leaf: ['日', '月'], from: P(0.34, 0.66), to: [P(0.5, 0.3), P(0.6, 0.3)], size: 1.9 });
     else if (how === 'put') g.set({ how: 'put', leaf: [q.get('leaf') ?? '山'], from: P(0.34, 0.66), to: [P(+(q.get('x') ?? 0.62), +(q.get('y') ?? 0.3))], size: 2 });
     else if (how === 'walk') g.set({ how: 'walk', from: P(0.32, 0.72), to: [P(0.6, 0.6)] });
+    else if (how === 'lay') g.set({ how: 'lay', leaf: [q.get('leaf') ?? '山'], from: P(0.34, 0.66), to: [P(0.48, 0.14)], size: 4 });
     else if (how === 'write') g.set({ how: 'write', to: [] });
     else g.set({ how: 'press', to: [P(0.4, 0.4), P(0.62, 0.5)] });
   },

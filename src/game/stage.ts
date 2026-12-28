@@ -152,6 +152,8 @@ export interface ShowOptions {
   until?: () => boolean;
   /** Seconds before it comes. Default 1.5. */
   after?: number;
+  /** Metres: how large the thing is on which the sign lies down (rule 'picture'), or the place of the leaf when it has no size of its own. */
+  size?: number;
   how?: Shown['how'];
 }
 export interface StageOptions {
@@ -384,7 +386,7 @@ export class Stage {
   self: ((sign: string) => (() => Promise<unknown>) | null) | null = null;
   /** The leaf flies there, and whatever it is does what it says, for three seconds. A sign she cannot read yet says nothing: the leaf trembles and comes home. */
   private async word(item: string, a: Omit<Asked, 'sign'>): Promise<void> {
-    if (!store.is('word.played')) store.set('word.played');
+    if (!store.is('word.played')) store.set('word.played'); learnRule('word', true);
     const c = this.ctx, p = c.player as unknown as Actor & { act?: string | null; base?: string; play?(x: string): Promise<boolean> }, sign = game.bag.glyph(item), n = ++this.words, k = this.front(a.at);
     this.ladder.busy(); game.bag.look(item);
     if (!p.walking && a.who !== c.player) void p.turnTo([a.at[0], a.at[2]]); if (!p.walking && !p.act && p.base === 'stand') void p.play?.('reach');
@@ -610,22 +612,23 @@ export class Stage {
    *   g.show('put', { leaf: '山', to: 'mountain/peak' })                       a leaf goes to its place
    *   g.show('two', { leaf: ['日', '月'], to: ['ring:both/0', 'ring:both/1'] })   two of them, side by side
    *   g.show('look', { to: 'look:B' })                                         a finger presses there
+   *   g.show('picture', { leaf: '日', to: [-3, 1, -2], size: 1.6, until: … })     the sign rises from its leaf and lies down on the thing it shows, 1.6 m large
    *   g.show('walk', { to: [3, 0, 2] })                                        steps run there
    */
   show(rule: RuleId, o: ShowOptions = {}): void {
     if (doneRule(rule) || this.ruleNow === rule) return; const c = this.ctx, w0 = c.player.walked, leaf = typeof o.leaf === 'string' ? [o.leaf] : o.leaf;
-    const list = (o.to === undefined ? [] : Array.isArray(o.to) && typeof o.to[0] !== 'number' ? o.to : [o.to]) as readonly (string | Where)[], how = o.how ?? (rule === 'walk' ? 'walk' : rule === 'write' ? 'write' : leaf ? 'put' : 'press');
+    const list = (o.to === undefined ? [] : Array.isArray(o.to) && typeof o.to[0] !== 'number' ? o.to : [o.to]) as readonly (string | Where)[], how = o.how ?? (rule === 'walk' ? 'walk' : rule === 'write' ? 'write' : rule === 'picture' ? 'lay' : leaf ? 'put' : 'press');
     const done = o.until ?? ((): boolean => (how === 'walk' ? c.player.walked - w0 > 0.8 : list.length > 0 && list.every((x) => { const n = this.named(x), id = typeof x === 'string' ? x : ''; if (id.startsWith('leaf:')) return game.bag.has(id.slice(5)); if (id.startsWith('look:')) return this.looking !== null; return !n || !!n.t && (n.t.over === true || n.t.current() !== null); })));
-    this.ruleNow = rule;
-    this.nudge(`rule.${rule}` as StrId, { draw: ({ put: 'drag', press: 'click', walk: 'walk', write: 'hold' } as const)[how], until: done, after: o.after ?? 1.5 });
+    this.ruleNow = rule; const after = o.after ?? 1.5;
+    // (the ghost begins in the moment in which the sentence begins to write itself: behind a film both wait)
+    const start = (): void => {
+      if (this.ruleNow !== rule || done()) return; const to = list.map((x) => this.named(x)).filter((x) => x !== null), from = o.from !== undefined ? this.named(o.from)?.at : how === 'walk' ? { pos: c.player.pos } : { pos: c.player.pos, lift: 0.72 }, size = o.size ?? to[0]?.size;
+      if (how === 'write' || o.keys || to.length) game.ui.show?.({ how, to: o.keys ? o.keys.map((k) => ({ k })) : to.map((x) => x.at), ...(leaf ? { leaf } : {}), ...(from ? { from } : {}), ...(size ? { size } : {}) });
+    }, first = list[0] === undefined ? null : typeof list[0] === 'string' ? this.named(list[0])?.at ?? null : list[0];
+    this.nudge(`rule.${rule}` as StrId, { draw: ({ put: 'drag', press: 'click', walk: 'walk', write: 'hold', lay: 'drag' } as const)[how], until: () => done() || this.ruleNow !== rule, after, shown: start, ...(first ? { at: first } : {}) });
     void (async () => {
-      await c.opened; await c.wait(o.after ?? 1.5);
-      if (!done() && this.ruleNow === rule && !c.gone) {
-        const to = list.map((x) => this.named(x)), from = o.from !== undefined ? this.named(o.from)?.at : how === 'walk' ? { pos: c.player.pos } : { pos: c.player.pos, lift: 0.72 };
-        learnRule(rule); if (how === 'write' || to.every((x) => x)) game.ui.show?.({ how, to: o.keys ? o.keys.map((k) => ({ k })) : to.map((x) => x!.at), ...(leaf ? { leaf } : {}), ...(from ? { from } : {}), ...(to[0]?.size ? { size: to[0].size } : {}) });
-        await c.until(() => done() || this.ruleNow !== rule || c.gone);
-        if (this.ruleNow === rule) game.ui.show?.(null);
-      }
+      await c.opened; await c.wait(after);
+      if (!done() && this.ruleNow === rule && !c.gone) { learnRule(rule); await c.until(() => done() || this.ruleNow !== rule || c.gone); if (this.ruleNow === rule) game.ui.show?.(null); }
       if (this.ruleNow === rule) this.ruleNow = null; if (!c.gone && done()) learnRule(rule, true);
     })();
   }
@@ -664,7 +667,7 @@ export class Stage {
     if (this.how?.id === 'nud.stuck' && how) { this.askHelp(); return; } const c = this.ctx, l = this.looking, at = this.how?.at ?? this.goalAt ?? this.current()?.look()?.at; if (c.app.input.locked) return; if (l) { l.tag?.flutter?.(); return; } if (!at) return; const p = whereTo(at, new Vector3());
     void this.glance([at]).then(() => { if (c.gone) return; whereTo(at, p); const k = Math.max(0.5, 46 / c.cam.pixelsPerMetre(p.x, p.y, p.z)); c.app.ripple(p.x, p.y, p.z, k); fx?.sparkle(v3(p), { size: k * 1.3, quiet: true }); c.after(0.35, () => c.app.ripple(p.x, p.y, p.z, k * 1.25)); for (const t of this.targets) if (t.active() && !t.current() && t.pos.distanceTo(p) < 0.7) t.flutter?.(); });
   }
-  askHelp(): void { if (this.ctx.app.input.locked) return; this.asks++; store.set('fox.asked'); void this.help(this.ladder.ask(), true); }
+  askHelp(): void { if (this.ctx.app.input.locked) return; this.asks++; store.set('fox.asked'); learnRule('fox', true); void this.help(this.ladder.ask(), true); }
   /** What has been said about a puzzle so far: how far up, between which two things, how often she has asked, and whether the fox has offered to do it. */
   private readonly told = new Map<string, { step: number; about: string; asked: number; offered: boolean }>();
   /**

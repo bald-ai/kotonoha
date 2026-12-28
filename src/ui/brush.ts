@@ -94,7 +94,7 @@ let pad: HTMLCanvasElement | null = null;
 /** Every stroke is made on its own sheet first: the hairs of one must not scratch the other. */
 function sheet(px: number): CanvasRenderingContext2D {
   pad ??= document.createElement('canvas');
-  const n = Math.ceil(px * 1.3); if (pad.width < n) { pad.width = n; pad.height = n; }
+  const n = Math.ceil(px * 1.3); if (pad.width < n || pad.height < n) pad.width = pad.height = Math.max(n, pad.width); /* (a new canvas is 300 x 150: signs between 116 and 230 px lost their feet) */
   const c = pad.getContext('2d', { willReadFrequently: true })!; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, pad.width, pad.height); return c;
 }
 

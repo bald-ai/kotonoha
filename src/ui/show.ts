@@ -9,6 +9,7 @@
  */
 import type { Anchor, GamePort, Shown } from '../game/ports';
 import type { Desk } from './desk';
+import { inkGlyph } from './brush';
 import { LEAF_BOX, leafShape } from './cut';
 import { el, rem, svg } from './dom';
 import { leafFace } from './hand';
@@ -70,6 +71,7 @@ export class Ghost {
       e.style.width = `${this.S}px`; e.style.height = `${this.S * 1.14}px`; e.style.margin = `${-this.S * 0.57}px ${-this.S * 0.5}px`;
       const lies = this.lying(sign); let s0 = 0.72;
       if (lies) { from.x = lies.left + lies.width / 2; from.y = lies.top + lies.height / 2; s0 = lies.width / this.S; } else if (!s.from || !d.pins.where(s.from, from)) { from.x = d.stage.width * (0.46 + i * 0.08); from.y = d.stage.height - R * 4; s0 = 1; }
+      if (s.how === 'lay') { const big = Math.max(R * 4, Math.min(d.stage.height * 0.62, (s.size ?? 1.6) * this.ppm(s.to[0]))); e.replaceChildren(inkGlyph(sign, big, { color: '#c1301f', weight: 1.05 })); e.className = 'gh-sign'; e.style.width = e.style.height = `${big}px`; e.style.margin = `${-big / 2}px`; s0 = (this.S * s0 * 0.5) / big; }
       this.root.insertBefore(e, this.ring); this.leaves.push({ e, from, s0 });
     });
     if (s.how === 'walk' && s.from) for (let i = 0; i < 7; i++) { const e = el('div', 'gh-step', svg('0 0 26 40', STEP)); this.root.insertBefore(e, this.ring); this.steps.push(e); }
@@ -82,12 +84,13 @@ export class Ghost {
     if ((s.how !== 'write' && this.busy()) || this.game.held() || document.querySelector('.fan-leaf.held')) { if (this.on) { this.end(); this.times = Math.max(0, this.times - 1); } this.t = -1.4; return; }
     this.t += dt; if (this.t < 0) return;
     if (!this.on) { if (this.times >= TIMES) { this.ask = null; return; } this.t = 0; if (!this.begin(s)) { this.t = -0.5; return; } }
-    const over = settings.calm ? this.quiet(s) : s.how === 'put' ? this.put(s) : s.how === 'walk' ? this.walk(s) : s.how === 'write' ? this.write() : this.press(s);
+    const over = settings.calm ? this.quiet(s) : s.how === 'put' ? this.put(s) : s.how === 'walk' ? this.walk(s) : s.how === 'write' ? this.write() : s.how === 'lay' ? this.lay(s) : this.press(s);
     if (over) { this.end(); this.t = -AGAIN; }
   }
 
   private where(p: Place, to: P): boolean {
     if (!('k' in p)) return this.desk.pins.where(p, to);
+    if (p.k.startsWith('leaf:')) { const l = this.lying(p.k.slice(5)); if (!l) return false; to.x = l.left + l.width / 2; to.y = l.top + l.height / 2; return true; }
     const r = this.desk.play.querySelector<HTMLElement>(`[data-k="${CSS.escape(p.k)}"]`)?.getBoundingClientRect(); if (!r?.width) return false; to.x = r.left + r.width / 2; to.y = r.top + r.height / 2; return true;
   }
   private move(e: HTMLElement, x: number, y: number, k: number, turn: number, o: number): void { e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${turn.toFixed(1)}deg) scale(${k.toFixed(3)})`; e.style.opacity = o.toFixed(3); }
@@ -98,6 +101,12 @@ export class Ghost {
   /** How large a leaf is at its place, as a part of its size on the page. */
   private scale(s: Shown, i: number): number { const t = s.to[Math.min(i, s.to.length - 1)]; if ('k' in t) return 0.8; const p = 'pos' in t ? t.pos : { x: t[0], y: t[1], z: t[2] }; return s.size ? Math.max(0.66, Math.min(1.5, (s.size * this.desk.stage.cam.pixelsPerMetre(p.x, p.y, p.z)) / this.S)) : 0.8; }
 
+  private ppm(t: Place): number { if ('k' in t) return 40; const p = 'pos' in t ? t.pos : { x: t[0], y: t[1], z: t[2] }; return this.desk.stage.cam.pixelsPerMetre(p.x, p.y, p.z); }
+  /** The sign rises from its leaf, grows, and lies down on the thing it shows. No hand: this one is for the eyes. */
+  private lay(s: Shown): boolean {
+    const t = this.t, l = this.leaves[0], { b } = this; if (!l || !this.where(s.to[0], b)) return true; const k = soft(t, 0.35, 1.5), x = l.from.x + (b.x - l.from.x) * k, y = l.from.y + (b.y - l.from.y) * k - Math.sin(k * Math.PI) * this.R * 3;
+    this.move(l.e, x, y, l.s0 + (1 - l.s0) * k + 0.05 * Math.sin(clamp((t - 1.5) / 0.5) * Math.PI), 0, soft(t, 0, 0.35) * (1 - 0.4 * soft(t, 2, 2.6)) * (1 - soft(t, 3.4, 4))); return t > 4.1;
+  }
   /** One leaf goes to its place; two of them go one after the other and lean towards each other. */
   private put(s: Shown): boolean {
     const t = this.t, n = this.leaves.length, { a, b } = this, late = 1.15; let last = 0;
@@ -133,7 +142,7 @@ export class Ghost {
   /** Less movement: everything stands where it should be in the end, for three seconds. */
   private quiet(s: Shown): boolean {
     const t = this.t, o = soft(t, 0, 0.3) * (1 - soft(t, 3, 3.4)), { b } = this, p = s.how === 'write' ? this.pen() : null; if (p) { b.x = p[0]; b.y = p[1]; } else if (s.how === 'write' || !this.where(s.to[0], b)) return true;
-    this.leaves.forEach((l, i) => { const at = s.to[Math.min(i, s.to.length - 1)], q = { x: 0, y: 0 }; if (this.where(at, q)) this.move(l.e, q.x, q.y, this.scale(s, i), 0, 0.8 * o); });
-    this.finger(b.x + (this.leaves.length ? this.S * 0.1 : 0), b.y + (this.leaves.length ? this.S * 0.28 : 0), 0, o); if (!this.leaves.length) this.move(this.ring, b.x, b.y, 1.2, 0, 0.8 * o); return t > 3.5;
+    this.leaves.forEach((l, i) => { const at = s.to[Math.min(i, s.to.length - 1)], q = { x: 0, y: 0 }; if (this.where(at, q)) this.move(l.e, q.x, q.y, s.how === 'lay' ? 1 : this.scale(s, i), 0, 0.8 * o); });
+    if (s.how === 'lay') return t > 3.5; this.finger(b.x + (this.leaves.length ? this.S * 0.1 : 0), b.y + (this.leaves.length ? this.S * 0.28 : 0), 0, o); if (!this.leaves.length) this.move(this.ring, b.x, b.y, 1.2, 0, 0.8 * o); return t > 3.5;
   }
 }

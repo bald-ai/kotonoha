@@ -345,6 +345,7 @@ export class Play {
 
   private uses(): void {
     const { ctx, g, L } = this, line = L.line, dot = L.dot;
+    void ctx.until(() => this.is.over || (!this.show && ['stone', 'hand'].includes(this.line))).then(() => { g.show('line', { to: ['lose:line', 'hollow:one'], how: 'press', after: 3, until: () => this.is.over || !['stone', 'hand'].includes(this.line) }); });
     for (const s of L.slabs) for (const [i, h] of s.def.hollows.entries()) { const l = s.lies[i]; ctx.interact({ id: `hollow:${h.id}`, at: l.at, r: h.takes === 'dot' ? 0.36 : Math.min(0.5, l.len * 0.45), near: 5.2, priority: 0.35, label: h.takes === 'dot' ? 'A small round hollow' : 'A long hollow', when: () => this.fits(h) && !L.taken(s.def), not: () => { if (this.show || L.taken(s.def) || L.where[h.takes] === 'hand') return false; void this.nothing(s.def.id); return true; }, use: () => this.lay(h.id) }); }
     const near = (w: Loose): number => this.reach(w), stand = (w: Loose): V3 | undefined => this.before(w);
     const lose = (w: Loose, m: typeof line) => { ctx.interact({ id: `lose:${w}`, at: { position: m.position }, r: w === 'line' ? 0.55 : 0.42, get near(): number { return near(w); }, get stand(): V3 | undefined { return stand(w); }, priority: 0.3, label: w === 'line' ? 'A thick black line' : 'A black dot', when: () => !this.show && this.loose(w), not: () => false, use: () => this.take(w) }); }; lose('line', line); lose('dot', dot);

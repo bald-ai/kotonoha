@@ -202,8 +202,8 @@ export interface GoalMore {
 }
 /** A new rule, shown by a pale ghost (src/ui/show.ts). Places call g.show(); this is what the interface gets. */
 export interface Shown {
-  /** put = a leaf goes to its place (two leaves: side by side) · press = a finger presses one place after the other · walk = steps run there · write = a hand holds and draws the stroke that is asked for */
-  readonly how: 'put' | 'press' | 'walk' | 'write';
+  /** put = a leaf goes to its place (two leaves: side by side) · press = a finger presses one place after the other · walk = steps run there · write = a hand holds and draws the stroke that is asked for · lay = the sign rises from its leaf and lies down on the thing it shows */
+  readonly how: 'put' | 'press' | 'walk' | 'write' | 'lay';
   /** The signs on the ghost leaves. */
   readonly leaf?: readonly string[];
   /** Where they come from when they do not lie on the page: her hand. For 'walk': her feet. */

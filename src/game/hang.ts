@@ -207,7 +207,7 @@ export class TagSet implements Puzzle {
   /** Not this one. The thing answers, the leaf shakes its head and comes back into her hand by itself. */
   private async refuse(t: Tag, item: string, glyph: string): Promise<void> {
     const { ctx } = this.stage, j = typeof t.def.joke === 'function' ? t.def.joke() : t.def.joke, at = v3(j ? whereTo(j, tmp) : t.pos), texts = this.texts(), { no, wrong } = this.def;
-    audio.sfx('no', { pan: this.stage.pan(v3(t.pos)) }); this.stage.fox.shrug(); fx?.puff([t.pos.x, t.pos.y - t.size * 0.3, t.pos.z], { size: t.size * 0.55, n: 5, quiet: true });
+    audio.sfx('no', { pan: this.stage.pan(v3(t.pos)) }); this.stage.met('wrong'); this.stage.fox.shrug(); fx?.puff([t.pos.x, t.pos.y - t.size * 0.3, t.pos.z], { size: t.size * 0.55, n: 5, quiet: true });
     void (no ? safely(`${this.id} no`, () => no(t.def.id, glyph, this)) : wrong ? safely(`${this.id} wrong`, () => wrong(this.set.save.misses, texts)) : Promise.resolve(false)).then((own) => { if (own !== true && !ctx.gone && game.gag && game.lex.knows(glyph)) void game.gag(glyph, { at, size: 0.8, ctx }); });
     await t.sheet.shudder(0.55); if (ctx.gone) return;
     if (this.set.leafOn(t.def.id) === item) this.takeDown(t, true); // (its way home is part of the no)
