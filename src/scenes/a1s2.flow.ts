@@ -163,7 +163,7 @@ export class Shrine {
       while (this.ready !== this.step && !ctx.gone) {
         const s = this.step; this.goal_(); await ctx.until(() => !this.busy && !this.visit); if (this.step !== s || ctx.gone) continue;
         if (s === 'sand') { await this.swarm(true, 2.3); if (this.step !== s) continue; this.write_(); } else if (s === 'four') { if (!this.open4) await this.look4(); this.open4 = true; } else if (s === 'push') { await this.push(); if (this.step !== s || !this.did[this.real as Who]) continue; } else if (s !== 'hour' && this.place.stones.up > 0) void this.swarm(false, 1.8);
-        this.ready = s; this.since = s === 'sun' || s === 'moon' ? 0.9 : 0; this.goal_(); this.rules(); this.g.progress();
+        this.ready = s; this.since = s === 'four' ? 13 : s === 'sun' || s === 'moon' ? 0.9 : 0; this.goal_(); this.rules(); this.g.progress();
       }
     } finally { this.leading = false; }
   }
