@@ -14,8 +14,9 @@ export class Places {
   constructor(private readonly t: Town, private readonly kind: Held['kind'], private readonly size: number) { t.ctx.onUpdate(() => this.update()); }
   add(at: V3, empty: () => boolean): void { const s = this.t.g.sheets.add({ at: [at[0], at[1] + this.size * 0.5, at[2]], shape: EMPTY, glyph: '', size: this.size }); s.grow = 0; s.touch(); this.list.push({ s, empty, on: false }); }
   private update(): void {
-    const { t } = this, up = !t.busy && t.hand?.kind === this.kind;
-    for (const p of this.list) { const e = p.empty(); if (e !== p.on) { p.on = e; if (t.ctx.time < 0.5) { p.s.grow = e ? 1 : 0; p.s.touch(); } else void p.s.growTo(e ? 1 : 0, 0.3); } p.s.beckon(e && up); }
+    const { t } = this, up = !t.busy && t.hand?.kind === this.kind; let any = false;
+    for (const p of this.list) { const e = p.empty(); if (e !== p.on) { p.on = e; if (t.ctx.time < 0.5) { p.s.grow = e ? 1 : 0; p.s.touch(); } else void p.s.growTo(e ? 1 : 0, 0.3); } p.s.beckon(e && up); any ||= e && up; }
+    if (any) t.ctx.app.lens.wide(0.4); // she has it in her hands: the picture steps back, so that every place where it could go is in it
   }
 }
 
