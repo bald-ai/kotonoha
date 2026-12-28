@@ -18,7 +18,7 @@ test('str fills slots, strs collects numbered lines', async () => {
   assert.equal(str('pro.1'), 'One letter left.');
   assert.match(str('hint.look1', { thing: 'bell' }), /Look at the bell/);
   assert.equal(fill('{a} and {b}', { a: 'x' }), 'x and {b}');
-  assert.ok(strs('wind.no').length >= 3);
+  assert.ok(strs('hint.look').length >= 2);
   assert.throws(() => strs('no.such.thing'));
 });
 test('the goal lines: docs/GOALS.md says the same as STORY.md, each line has its row, and none is long or gives something away', () => {

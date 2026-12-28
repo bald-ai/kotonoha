@@ -624,12 +624,6 @@ nud.stuck | Stuck? Click the fox.
 
 ### Answers from the world
 ```strings
-wind.wait | The leaf waits. The wind only reads when every tag has one.   # the first leaf on a set of several tags: not a no, not a yes
-wind.no1 | The wind disagrees.
-wind.no2 | The leaves shiver. Something is not happy.
-wind.no3 | Not like this. It looked good, though.
-wind.no4 | The wind has read it twice. No.
-wind.point | The wind is not sure about this one.   # third miss: the first mistaken leaf drops
 fuse.no1 | These two have nothing to say to each other.
 fuse.no2 | They stand there. Nothing happens. It is a bit awkward.
 fuse.extra | You did not need that one. It is still true.
@@ -1280,7 +1274,7 @@ gp.done | Done. Kotonoha.html is her present. Look in your downloads. Keep this 
 
 ### Where to import from
 - **Interface lead:** every UI line is in §3 and §6, compiled into `src/game/strings.data.ts`: `str('id')` for cover.* pro.* pause.* set.* sys.* rest.* part.end book.* emp.* pic.* let.* end.* cred.* after.* re.* gp.* give.*. How the page and the personal slots look: §5. The text of the Letter: `src/lang/letter.ts`. Hard rule before IV-3: no screen, label, tab title or link preview connects the fox or "Tegami" with a letter, and `scene.4-4` is never listed.
-- **Puzzle systems lead:** wind.* (`wind.point` only from the third miss) · fuse.* · hint.* (always look, sit, do) · nud.* · acc.* · fox.* · name.1 to name.3 · sNN.* per scene. Who says what, and which clue it is: §4. Hard rule: 手 + 紙 side by side and てがみ in the pool stay silent until §1.5 beat 7 (answers `fox.between`, `pool.tegami`, `fox.tag`), so `joinKanji` must not label 手紙 before then.
+- **Puzzle systems lead:** fuse.* · hint.* (always look, sit, do) · nud.* · acc.* · fox.* · name.1 to name.3 · sNN.* per scene. Who says what, and which clue it is: §4. Hard rule: 手 + 紙 side by side and てがみ in the pool stay silent until §1.5 beat 7 (answers `fox.between`, `pool.tegami`, `fox.tag`), so `joinKanji` must not label 手紙 before then.
 
 ### Japanese needed (language lead)
 - **New for the Letter:** でも · 来ました · きれい · ね · だから · 言います · さむい · のみましょう (ましょう first in いきましょう, はじめましょう) · 大好き (never taught, never listed: she finds it) · より · あなたが好きな人より (both readings are attested; please confirm the wording).

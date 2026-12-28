@@ -11,7 +11,25 @@ const { ROAD, SPINE } = await load('src/lang/index.ts');
 const TAGS = [{ id: 'hill', is: ['山'] }, { id: 'brook', is: ['川'] }, { id: 'tree', is: ['木'] }];
 const glyph = (l) => l.replace(/^\*/, '').replace(/#\d+$/, '');
 
-test('a set is judged as a whole and says nothing until the third miss', () => {
+test('every leaf is answered as soon as it hangs: a right one stays, a wrong one can go', () => {
+  const s = new WordSet(TAGS, glyph, newSet()); s.each = true;
+  s.put('hill', '川'); assert.equal(s.answer('hill'), false); assert.equal(s.save.misses, 1);
+  assert.equal(s.take('hill'), '川'); assert.equal(s.leafOn('hill'), null);
+  s.put('hill', '山'); assert.equal(s.answer('hill'), true); s.gave('hill');
+  assert.equal(s.take('hill'), null, 'a right leaf is not taken down any more'); assert.equal(s.complete, false);
+  assert.deepEqual(s.put('brook', '山'), { from: null, out: null }, 'the same sign for another tag: the right one stays where it is'); assert.equal(s.answer('brook'), false); s.take('brook');
+  const half = new WordSet(TAGS, glyph, structuredClone(s.save)); half.each = true; // closed in the middle
+  assert.equal(half.isRight('hill'), true); assert.equal(half.hasGiven('hill'), true); assert.equal(half.done, false);
+  half.put('brook', '川'); half.answer('brook'); half.put('tree', '木'); half.answer('tree'); assert.equal(half.complete, true);
+  half.finish(); const film = new WordSet(TAGS, glyph, structuredClone(half.save)); assert.equal(film.done, false, 'closed in the finale: it runs once more'); assert.equal(film.complete, true);
+  half.told(); assert.equal(new WordSet(TAGS, glyph, structuredClone(half.save)).done, true); assert.equal(half.save.tries, 5); assert.equal(half.save.misses, 2);
+});
+test('a half-full set of an older version: right leaves count, wrong ones can go', () => {
+  const s = new WordSet(TAGS, glyph, { on: { hill: '山', brook: '木' }, misses: 0, done: false, tries: 0 }); s.each = true;
+  assert.equal(s.isRight('hill'), true); assert.equal(s.isRight('brook'), false); assert.equal(s.take('brook'), '木'); assert.equal(s.take('hill'), null);
+  const full = new WordSet(TAGS, glyph, { on: { hill: '川', brook: '山', tree: '木' }, misses: 2, done: false, tries: 2, last: '川|山|木' }); full.each = true; assert.equal(full.complete, false); assert.equal(full.take('hill'), '川');
+});
+test('a place that reads its whole set by itself: judged together, nothing said until the third miss', () => {
   const s = new WordSet(TAGS, glyph, newSet());
   s.put('hill', '川'); s.put('brook', '山');
   assert.equal(s.full, false);

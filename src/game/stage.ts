@@ -316,10 +316,15 @@ export class Stage {
 
   /** Where in this place is this leaf hanging right now? For the marks in the fan. */
   spotOf(item: string): string | null { for (const t of this.targets) if (t.current() === item) return t.id; return null; }
-  targetAt(x: number, y: number): Target | null {
-    const c = this.ctx, i = c.items.pick(x, y, c.cam, c.app.input.touch), t = i && this.things.get(i.id);
-    return t && (t.active() || t.soon?.()) ? t : (this.looking?.tag && this.looking.tag.active() && this.looking.covers(x, y) ? this.looking.tag : null);
+  targetAt(x: number, y: number, item = game.held()): Target | null {
+    const c = this.ctx, i = c.items.pick(x, y, c.cam, c.app.input.touch), t = i && this.things.get(i.id), own = item && !this.looking ? this.catch?.(game.bag.glyph(item), x, y, t ?? null) : null;
+    return own ? own : t && (t.active() || t.soon?.()) ? t : (this.looking?.tag && this.looking.tag.active() && this.looking.covers(x, y) ? this.looking.tag : null);
   }
+  /**
+   * Set by a place where a leaf belongs to something large: "let go anywhere in the sky, and it is the sky's". Asked for every leaf that is over the picture, before anything else is:
+   * sign, where on the page, and the empty place right under it, if there is one. What it returns takes the leaf (and lights up); null = the usual.
+   */
+  catch: ((sign: string, x: number, y: number, hit: Target | null) => Target | null) | null = null;
   /** A leaf dropped on something that is no target, but has an answer of its own (InteractDef.given), exactly as when she clicks it with the leaf in her hand. */
   answers(item: string, x: number, y: number): boolean { const i = this.ctx.items.pick(x, y, this.ctx.cam, this.ctx.app.input.touch); return i?.def.given?.(item) === true; }
   /** Something asks for this sign with a tag here, so only the wind may confirm it. */
@@ -477,8 +482,8 @@ export class Stage {
   }
   /** A hand's breadth in front of it, seen from the camera: an arriving leaf never slides behind the paper that is there. */
   private front(k: V3): V3 { const e = this.ctx.cam.cam.position, l = Math.hypot(e.x - k[0], e.y - k[1], e.z - k[2]) || 1; return [k[0] + ((e.x - k[0]) / l) * 0.06, k[1] + ((e.y - k[1]) / l) * 0.06, k[2] + ((e.z - k[2]) / l) * 0.06]; }
-  /** Back into her bag. */
-  async home(s: Sheet): Promise<void> { audio.sfx('unhang'); await s.fly(this.hand(), 0.6, { size: 0.14, up: 0.6 }); s.free(); }
+  /** Back into her hand. quiet: its sound has been made already (the no of a wrong leaf). */
+  async home(s: Sheet, quiet = false): Promise<void> { if (!quiet) audio.sfx('take', { gain: 0.6 }); await s.fly(this.hand(), 0.6, { size: 0.14, up: 0.6 }); s.free(); }
 
   // ───────────────────────────────────────── writing
 

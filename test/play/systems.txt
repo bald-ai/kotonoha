@@ -6,11 +6,9 @@ take 人
 look peak
 hang 山 valley/peak
 leave
-hang 木 valley/brook      # wrong on purpose
-hang 川 valley/tree
+hang 木 valley/brook      # wrong on purpose: it comes home by itself
+hang 川 valley/brook      # right: it stays, and its word comes back at once
 hang 人 valley/me
-back valley/brook
-hang 川 valley/brook
 hang 木 valley/tree
 expect set:valley
 expect known:山

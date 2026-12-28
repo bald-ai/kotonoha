@@ -49,8 +49,9 @@ Lines live in `docs/acts/answers.md`; what needs no secret of the scene can stan
 |---|---|---|
 | Clue | `g.sign({ id, text, at, size, style })` | Writing in the world (`vertical: true`: from top to bottom, ー 、 。 and small signs sit as they should). Pointing at it shows what she knows. Painted it yourself? `drawn: false` makes it a clue all the same. Seen from close by it counts as a situation |
 | Leaf | `g.leaf({ sign, at, thing, when?, taken? })` | Picks it up, it goes into her bag. Never used up. `at: { pos }` follows something that moves |
-| Tags | `g.set({ id, tags, right?, wrong?, done? })` | "What is this?" The wind reads the whole set, in silence |
+| Tags | `g.set({ id, tags, yes?, no?, right?, done? })` | "What is this?" Every leaf is answered as soon as it hangs |
 | Ring | `g.ring({ id, at or slots, signs?, makes?, wants? })` | "What should this be?" The world obeys at once |
+| A place that waits for a word | nothing to call: tags, rings, slips draw it | A leaf that is missing: dashed outline, warm gold inside that breathes (`sheets.ts`, `EMPTY`). The same everywhere. A target of your own: `const s = g.sheets.add({ at, shape: EMPTY, size }); … beckon: (on) => s.beckon(on)` |
 | Somebody takes it | `g.receiver({ id, at, take })` | 火 for the lantern girl, soup for the stationmaster |
 | Looking stone | `g.look({ id, at, shot, spells?, fit?, tag? })` | From here the world spells a sign |
 | One slip you judge | `g.slip({ id, at, when?, hung: (sign, slip) => … })` | The gate's question. `slip.blow([x, y, z])` blows the leaf off, it goes home by itself |
@@ -74,31 +75,31 @@ Lines live in `docs/acts/answers.md`; what needs no secret of the scene can stan
 
 Situations are named by the ids you give (`a1.trailhead:signpost`). **Two clues with different ids = two situations**, which is what GATE B5 counts. Use `where: 'milestones'` to let several signs count as one.
 
-### 2.1 Tags
+### 2.1 Tags: every leaf is answered at once
 
 ```ts
 g.set({
-  id: 'valley', tags: [...],
-  when: () => g.is('path'),                       // tags appear only then
-  wrong: (miss, texts) => heron.tuck(),           // one harmless thing reacts. Never point at a tag
-  right: async (s) => {                           // your own order of events; leave it out for the usual one-after-another
+  id: 'valley', tags: [{ id: 'falls', is: '川', at, thing: 'broken bridge', from: [3, 2, -12], of: [3, 2, -12] }, …],
+  when: () => g.is('path'),                       // the places are there only then
+  yes: (tag) => { if (tag === 'falls') void water.runs(); },   // this leaf is right. Card and colour come by themselves
+  no: (tag, sign) => heron.tuck(),                // this one is not it: the thing answers. return true = that was the whole joke
+  right: async (s) => {                           // the last one was right: your finale
     await ctx.cam.play('falls', 1.2);
-    await s.give('falls');                        // colour from `from`, label, stamp, rising note. Resolves when the flood has passed
+    await s.give('falls');                        // gives the word that is still missing; one that is back already: does nothing
     await ctx.cam.play('main', 1.4);
-  },                                              // tags you did not give are given for you
+  },                                              // what you did not give is given for you
   done: () => { g.mark('river'); },
 });
 ```
-- `is` may be a word (`'かわ'`) or several right answers (`['日', '月']`). Every sign and word that hangs there is confirmed when the set is right; kana words also teach the sound of each sign in them.
-- The colour channel is `is`; use `word: '川'` for another one, `word: null` for none.
-- A word she **already knows** on a wrong tag becomes a two-second joke and comes back (no guessing with old words). `knownMayWait: true` switches that off.
-- Two slips on one string (火 + 山): two tags close together, `confirms: ['火山']`, `knownMayWait: true`; `wrong` gets the texts, so 山火 can be its own scene.
-- `reads: (texts, s) => …` runs before the judging when the set is full but not right. Return true if it was worth an answer of its own (山火, a wildfire): no miss is counted. `s.clear()` sends all leaves home and the slips are blank again.
-- `judge: 'hand'` when somebody else is the judge (Chika's switch): call `await set.test()`.
-- `right` and `done` run once more, from the start, if she reloads the page while they are playing: the set only counts as solved when `done` has finished. The same goes for `hung` of a slip. (`taken` of a leaf is not repeated: hang your story on `g.has('山')`, not on `taken`.)
+- **An empty place asked with nothing in her hand: first she looks.** With a looking stone whose `tag` it is, the picture goes to that view and the sign lies over the thing in grey for a moment; else the picture goes to the thing itself (`of`, else `joke`) and it stirs. Then: which leaf?
+- **Right** (0.35 s after the leaf hangs): it stays for good, gold runs once round its edge, `audio.yes(n, of)`, colour (`is`, or `word`), card. In a close view the view closes by itself after the card. **Wrong**: `audio.sfx('no')`, `no` (or `wrong`), and a word she knows does its best to be what she called it; the leaf shakes its head and flies home by itself. She never waits, and nothing she does is without an answer.
+- `yes` may call `s.give(tag, { seconds, reach, label })` at once, if you want colour or card otherwise. With `right` the last word comes back in the finale, so that the great moment is not over before it begins.
+- `is` may be a word (`'かわ'`) or several right answers (`['日', '月']`). Kana words also teach the sound of each sign in them. The colour channel is `is`; use `word: '川'` for another one, `word: null` for none.
+- Two leaves for one word (火 + 山): two tags close together, `confirms: ['火山']`. A single wrong leaf can be a joke of the whole word: 火 on the right of the hill is a wildfire (`no` in a1s3.play.ts).
+- `judge: 'hand'`: nobody answers until you call `await set.test()` for the whole set (somebody throws a switch).
+- `right` and `done` run once more, from the start, if she reloads the page while they are playing: the set only counts as solved when `done` has finished. The same goes for `hung` of a slip. (`taken` of a leaf is not repeated: hang your story on `g.has('山')`, not on `taken`.) A wrong leaf that hung there when the page was closed comes home when it opens.
 - A mistake in your callback is printed and the puzzle goes on; it never stays locked.
-- When a set is solved its leaves can still be pointed at: the card shows the word. On a touch screen a tap on any writing does the same.
-- From the third miss the first wrong leaf falls. Lines `wind.no*` and `wind.point` come by themselves; `voice: false` for silence.
+- A leaf that is right can be pointed at: the card shows the word. On a touch screen a tap on any writing does the same.
 
 ### 2.2 Rings
 
@@ -110,6 +111,9 @@ g.ring({ id: 'guard', at: [3.9, 0.9, 3], thing: 'empty ring', wants: ['木'], si
 g.ring({ id: 'sky', slots: [[-0.9, 9.4, -12.4], [0.9, 9.4, -12.4]], makes: { 明: async () => {…} } });     // two hollows: the parts melt together
 g.ring({ id: 'gate', at: [0, 2.9, -7.4], fixed: ['門'], keep: true, makes: { 問: (a) => ask(a.live), 聞: …, 間: …, 開: … } });
 ```
+- An empty hollow is drawn while the ring waits for a word: `usable`, and `wants` names one (a function that returns null: she may play with it, but nothing is missing). `r` is its size; `drawn: false` only says that something stands there anyway.
+- What `wants` names is a yes. Any other sign with an act of its own is obeyed for the fun of it, and the leaf comes home. A sign that can never fit is spat out at once, from the first of two hollows, too; one that fits stays there and glows, and the other one calls. `own: ['日', '月']`: each hollow has its own sign, and whichever of them she puts it on, the leaf goes to its own.
+- `g.catch = (sign, x, y, hit) => target | null`: a place where a leaf belongs to something large ("anywhere in the sky").
 - `keep: true`: the leaf stays in and is there again after a reload; your handler is then called with `a.live === false` (jump to the end, no show). Without `keep` the ring is free again afterwards, so remember the result with `g.mark()`.
 - `wants` (list or function) is what solves it now: for the fox and the bot. `a.ring.solved()` ends its interest.
 - Joined signs melt together between the hollows, in front of everything, never smaller than a quarter of the picture, on a patch of white; `melt: 'ink'` leaves the white out.
@@ -171,7 +175,7 @@ Give every set, ring, look and `g.hint()` an `about: { verb, needs, kanji, funny
 
 ## 3. Rules that keep it a game
 1. A meaning is never shown before she has worked it out: no English name on a tag, no `label` that gives it away.
-2. A sign with a tag in the scene is confirmed only by the wind; one without a tag by the first real thing it does in a ring.
+2. A sign with a tag in the scene is confirmed when it hangs there and is right; one without a tag by the first real thing it does in a ring.
 3. Every order of play must work. Test yours with `--wild`.
 4. Nothing allocates per frame. Everything here obeys that; keep your `update()` clean.
 5. The left button alone, or one finger, is enough for everything. Test yours with `--no-keys`.

@@ -4,7 +4,7 @@
  *
  *   str('pro.1')                                       'One letter left.'
  *   str('hint.look1', { thing: 'tall tree' })          'The fox is looking at the tall tree. …'
- *   strs('wind.no')                                    wind.no1, wind.no2, … as a list
+ *   strs('fuse.no')                                    fuse.no1, fuse.no2, … as a list
  */
 import { STRINGS } from './strings.data';
 

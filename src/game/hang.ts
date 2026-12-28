@@ -8,8 +8,8 @@
  *       { id: 'tree', is: '木', at: [-5.6, 1.55, -2.7], thing: 'dead twig' },
  *       { id: 'me', is: '人', at: { pos: ctx.player.pos, lift: 0.95 }, thing: 'end of your scarf' },
  *     ],
- *     wrong: (miss, texts, tag, sign) => heron.tuck(),                       // this leaf is not it: the thing answers. return true = that was the joke, no other one on top
- *     one: async (tag, s) => { await ctx.cam.play('falls', 1.2); await s.give(tag); },   // this leaf is right. Leave it out for the usual: its word comes back at once
+ *     yes: (tag) => { if (tag === 'falls') void water.runs(); },             // this leaf is right: whatever the place does with it. Card and colour come by themselves
+ *     no: (tag, sign) => { void heron.tuck(); },                             // this one is not it: the thing answers. return true = that was the joke, no other one on top
  *     right: async (s) => { … },                                             // the last one was right: the finale of the place
  *   });
  *
@@ -61,14 +61,16 @@ export interface SetDef {
   when?: () => boolean;
   /** 'each' (default): every leaf is answered as soon as it hangs. 'hand': you call set.test() for the whole set, e.g. when she throws a switch. */
   judge?: 'each' | 'hand';
-  /** This leaf is right (not the last one, when there is a finale): your own order of events. Call s.give(tag); left out, its word comes back at once. */
-  one?: (tag: string, s: TagSet) => void | Promise<void>;
+  /** This leaf is right and stays: whatever the place does with it. Card and colour come by themselves; call s.give(tag, …) at once if you want them otherwise. Nobody waits for you. */
+  yes?: (tag: string, s: TagSet) => void | Promise<void>;
+  /** This leaf is not it: what the thing says to that. Return true when that was the whole joke; otherwise a word she knows also does its best to be what she called it. The leaf comes home by itself. */
+  no?: (tag: string, sign: string, s: TagSet) => boolean | void | Promise<boolean | void>;
   /** The last leaf was right: the finale. Call s.give(tag) for the word that is still missing (for one that is back already it does nothing); what you leave out follows by itself. */
   right?: (s: TagSet) => void | Promise<void>;
   /** After every word has been given back. */
   done?: () => void | Promise<void>;
-  /** This leaf is wrong: something in the scenery reacts. `texts` = what hangs there, in the order of the tags; `tag`, `sign` = this one. Return true when that was the whole joke; otherwise a word she knows also does its best to be what she called it. */
-  wrong?: (miss: number, texts: readonly string[], tag: string, sign: string) => boolean | void | Promise<boolean | void>;
+  /** One harmless thing in the scenery reacts to every miss, the first, the second … (when there is no `no`, or for judge 'hand'). `texts` = what hangs there, in the order of the tags. */
+  wrong?: (miss: number, texts: readonly string[]) => void | Promise<void>;
   /** A leaf has just been hung on this tag, right or wrong, before it is answered. */
   hung?: (tag: string, sign: string) => void | Promise<void>;
   /** Which signs may be hung here. Default: everything she has. */
@@ -182,10 +184,10 @@ export class TagSet implements Puzzle {
     // A leaf hangs in one place at a time: where it was until now the place is empty again, and one must SEE that (blind1 waited for ever for a set that only looked full).
     if (from) { const o = this.tag(from); o.dress(''); void o.sheet.push(0.6, 1.4); }
     if (out && out !== item) { const old = this.stage.sheets.add({ at: v3(s.pos), glyph: game.bag.glyph(out) || out, size: t.size }); void this.stage.home(old); }
-    t.dress(glyph); s.free(); audio.sfx('hang'); void t.sheet.push(0.35); ctx.app.touch.pop(t.pos, 0.9, ctx.cam); ctx.app.ripple(t.pos.x, t.pos.y, t.pos.z, 0.42);
+    t.dress(glyph); s.free(); void t.sheet.push(0.35); ctx.app.touch.pop(t.pos, 0.9, ctx.cam); ctx.app.ripple(t.pos.x, t.pos.y, t.pos.z, 0.42);
     game.lex.see(glyph, `${this.stage.place}:~tag`);
     if (this.def.hung) void safely(`${this.id} hung`, () => this.def.hung!(id, glyph));
-    if (!this.each) { this.stage.progress(); return; }
+    if (!this.each) { audio.sfx('hang'); this.stage.progress(); return; }
     t.busy = true; game.ui.dismiss();
     const right = this.set.answer(id); // (known, and saved, before anybody sees it: she may close the game in this third of a second)
     await ctx.wait(BREATH); if (ctx.gone) return;
@@ -194,26 +196,27 @@ export class TagSet implements Puzzle {
   }
   /** It belongs here: it stays, gold runs once round its edge, its word comes back. */
   private lock(t: Tag): void {
-    t.busy = false; void t.sheet.gild(); audio.sfx('right'); this.stage.ctx.app.ripple(t.pos.x, t.pos.y, t.pos.z, 0.7); this.stage.fox.cheer();
+    t.busy = false; void t.sheet.gild(); { const of = this.tags.length, n = this.tags.filter((x) => x.fits).length, pan = this.stage.pan(v3(t.pos)); if (of > 1) audio.yes(n, of, { pan }); else audio.yes(0, 0, { pan }); } this.stage.ctx.app.ripple(t.pos.x, t.pos.y, t.pos.z, 0.7); this.stage.fox.cheer();
+    const own = this.def.yes; if (own) void safely(`${this.id} yes`, () => own(t.def.id, this));
     if (this.set.complete) { void this.finale(); return; }
     if (!this.def.confirms) game.lex.confirm([t.right[0]], this.situation);
     store.save();
     const view = this.stage.looking; if (view?.tag === t) this.stage.ctx.after(2.8, () => { if (this.stage.looking === view && !this.busy && !game.held()) void view.leave(); }); // she has seen it: back to the picture, and to what is next
-    const own = this.def.one; void (own ? safely(`${this.id} one`, () => own(t.def.id, this)) : Promise.resolve()).then(() => { if (!t.given) void this.give(t.def.id); });
+    if (!t.given) void this.give(t.def.id);
   }
   /** Not this one. The thing answers, the leaf shakes its head and comes back into her hand by itself. */
   private async refuse(t: Tag, item: string, glyph: string): Promise<void> {
-    const { ctx } = this.stage, j = typeof t.def.joke === 'function' ? t.def.joke() : t.def.joke, at = v3(j ? whereTo(j, tmp) : t.pos), texts = this.texts();
-    audio.sfx('wrong'); this.stage.fox.shrug(); fx?.puff([t.pos.x, t.pos.y - t.size * 0.3, t.pos.z], { size: t.size * 0.55, n: 5, quiet: true });
-    void (this.def.wrong ? safely(`${this.id} wrong`, () => this.def.wrong!(this.set.save.misses, texts, t.def.id, glyph)) : Promise.resolve(false)).then((own) => { if (own !== true && !ctx.gone && game.gag && game.lex.knows(glyph)) void game.gag(glyph, { at, size: 0.8, ctx }); });
+    const { ctx } = this.stage, j = typeof t.def.joke === 'function' ? t.def.joke() : t.def.joke, at = v3(j ? whereTo(j, tmp) : t.pos), texts = this.texts(), { no, wrong } = this.def;
+    audio.sfx('no', { pan: this.stage.pan(v3(t.pos)) }); this.stage.fox.shrug(); fx?.puff([t.pos.x, t.pos.y - t.size * 0.3, t.pos.z], { size: t.size * 0.55, n: 5, quiet: true });
+    void (no ? safely(`${this.id} no`, () => no(t.def.id, glyph, this)) : wrong ? safely(`${this.id} wrong`, () => wrong(this.set.save.misses, texts)) : Promise.resolve(false)).then((own) => { if (own !== true && !ctx.gone && game.gag && game.lex.knows(glyph)) void game.gag(glyph, { at, size: 0.8, ctx }); });
     await t.sheet.shudder(0.55); if (ctx.gone) return;
-    if (this.set.leafOn(t.def.id) === item) this.takeDown(t);
+    if (this.set.leafOn(t.def.id) === item) this.takeDown(t, true); // (its way home is part of the no)
     t.busy = false;
   }
-  takeDown(t: Tag): void {
+  takeDown(t: Tag, quiet = false): void {
     const l = this.set.take(t.def.id); if (!l) return;
     const s = this.stage.sheets.add({ at: v3(t.sheet.pos), glyph: game.bag.glyph(l) || l, size: t.size, cord: t.cord });
-    t.dress(''); void this.stage.home(s); void t.sheet.push(0.3);
+    t.dress(''); void this.stage.home(s, quiet); void t.sheet.push(0.3);
     this.stage.progress();
   }
   /** All leaves that are not right let go and fly home. */
@@ -227,9 +230,9 @@ export class TagSet implements Puzzle {
     this.busy = true; game.ui.dismiss(); audio.sfx('windtest');
     const v = this.set.judge(); store.save();
     if (v.right) { await this.finale(); return true; }
-    audio.sfx('wrong'); this.stage.fox.shrug(); this.stage.stir(false); const texts = this.texts();
+    audio.sfx('no'); this.stage.fox.shrug(); this.stage.stir(false); const texts = this.texts();
     await Promise.all(this.tags.map((t) => t.sheet.shudder(0.6)));
-    if (this.def.wrong) void safely(`${this.id} wrong`, () => this.def.wrong!(v.misses, texts, '', ''));
+    if (this.def.wrong) void safely(`${this.id} wrong`, () => this.def.wrong!(v.misses, texts));
     if (v.drop) this.takeDown(this.tag(v.drop)); // help from the third miss on: the first leaf that is wrong lets go
     this.busy = false; game.checkpoint();
     return false;
@@ -238,7 +241,7 @@ export class TagSet implements Puzzle {
   private async finale(): Promise<void> {
     const c = this.stage.ctx; this.busy = true;
     game.lex.confirm(this.confirms(), this.situation); this.set.finish(); store.save();
-    if (!this.each) audio.sfx('right');
+    if (!this.each) audio.yes(this.tags.length, this.tags.length);
     this.stage.fox.cheer(); this.stage.stir(true);
     if (this.def.right) await safely(`${this.id} right`, () => this.def.right!(this));
     const left = this.tags.filter((t) => !t.given); // their labels must not lie on top of each other

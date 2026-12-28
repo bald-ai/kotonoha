@@ -102,7 +102,7 @@ const V_BODY = /* glsl */ `
   vec2 local = mix(slip.xy, position.xy, sh); vAt = local;
   vBox = vec2(local.x / side + .5, .5 - (local.y + 1. - mid) / side);
   vLeaf = vec2(slip.z, line ? -1. : slip.w); vInk = iInk; vTint = vec4(iTint.rgb, iAct.z); vOwn = iAct.w - 2. * face;
-  if (hole > .5) { if (line) vRevX.w = 0.; else vRevX.w = max(vRevX.w * .9, call); }                // an empty place that calls: bare paper and flakes of gold around it (COMPOSITE)
+  if (hole > .5) { vRevX.w = line ? 0. : .6; }                                                      // around an empty place there is bare paper with flakes of gold on it (COMPOSITE): it stands out on any ground
 }
 `;
 const F_HEAD = /* glsl */ `
@@ -129,8 +129,9 @@ const F_BODY = /* glsl */ `
       float call = vInk.z - 2., breath = .5 + .5 * sin(uTime * (1.6 + 2.2 * call)), w = max(.0105, 1.1 * hair), in_ = w * 1.5 + .010, n = 17., s = edge.y * n - uTime * .9 * call;
       float dash = smoothstep(w + hair * .6, w - hair * .6, abs(edge.x - in_)) * smoothstep(.0, 1.2 * hair * n * .36, .31 - abs(fract(s) - .5));
       float far = length(vec2(vAt.x, vAt.y + .44)) * 2.1, line_ = max(.007, .55 * hair), row = abs(fract(vLeaf.y * 6. - .25) - .5) * .17, veins = max(smoothstep(line_ + hair, line_, abs(vAt.x)) * step(vAt.y, -.05), smoothstep(line_ + hair, line_, row) * step(.05, rib) * step(vLeaf.y, .88) * .8) * smoothstep(.04, .10, edge.x);
-      vec3 gold = mix(vec3(1., .965, .80), vec3(1., .82, .42), smoothstep(.25 + .25 * breath, 1.05, far)) * (.95 + .09 * nf.r); gold = mix(gold, vec3(1., .76, .30), (.04 + .24 * call) * breath); gold = mix(gold, vec3(.93, .66, .24), veins * .42);
-      base = mix(gold, vec3(.13, .085, .06), dash); emit = (.52 + .16 * breath + .22 * call - .22 * veins) * (1. - dash) * uNight.x;
+      vec3 gold = mix(vec3(1., .985, .93), vec3(1., .80, .36), smoothstep(.22 + .30 * breath, 1.10, far)) * (.95 + .09 * nf.r); gold = mix(gold, vec3(1., .76, .30), (.02 + .22 * call) * breath); gold = mix(gold, vec3(.93, .68, .28), veins * .40);
+      float cut = smoothstep(in_ - w * .9, in_ - w * .9 - hair, edge.x); gold = mix(gold, vec3(1., .985, .94), cut * .85);      // outside the dashes a hair of white paper: it stands on gold and on black as well
+      base = mix(gold * mix(vec3(1.), vec3(2.6, 2.15, 1.6), uNight.x), vec3(.13, .085, .06), dash); emit = (.20 + .42 * smoothstep(.25, 1., far) + .14 * breath + .16 * call - .12 * veins) * (1. - dash) * uNight.x;      // (by night it glows from the middle)
     } else {
     float vein = smoothstep(.05, .0, rib) + .6 * smoothstep(.10, .0, abs(fract(vLeaf.y * 7. - rib * .4) - .5) - .42) * step(.06, rib);
     base = mix(washi, vTint.rgb * (.90 + .16 * nf.r), vTint.a);
@@ -153,7 +154,7 @@ const F_BODY = /* glsl */ `
 }
 `;
 const F_END = /* glsl */ `
-if (vInk.z > 1.5 && vLeaf.y > -.5) line = 0.;                                                      // (its line is dashed, and drawn above)
+if (vInk.z > 1.5 && vLeaf.y > -.5) { line = 0.; tone *= .2; shadeOf = 0.; }                        // (its line is dashed, and drawn above; no brush stroke of shade across the light in it)
 `;
 
 export interface SheetOptions {

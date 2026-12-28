@@ -64,6 +64,8 @@ export interface RingDef {
   tap?: (sign: string, ring: Ring) => boolean | void;
   /** The slip with the meaning waits until the place has obeyed: first she sees what it does, then she reads what it is called. A function shows it itself. */
   slow?: boolean | ((sign: string) => void);
+  /** Two hollows that each have a sign of their own: ['日', '月']. Whichever of them she puts it on, the leaf goes to its own. */
+  own?: readonly string[];
   /** Leaves stay in the ring (the gate). Default false: they are used up and the ring is free again. */
   keep?: boolean;
   /** What solves it, for the fox: the signs to put in, in order. */
@@ -126,11 +128,11 @@ class Slot implements Target {
   take(item: string, s: Sheet): Promise<void> { return this.ring.put(this, game.bag.glyph(item) || item, s); }
   back(): void { this.ring.takeOut(this); }
   touch(): void { const g = this.current(); if (g && this.ring.def.tap?.(g, this.ring)) { audio.sfx('click'); return; } void this.ring.stage.choose(this); }
-  show(glyph: string | null): void { const p = this.sheet; p.gilt = p.tint = 0; p.set({ glyph: glyph ?? '', shape: glyph ? LEAF : EMPTY }); if (glyph) p.grow = 1; else if (!this.ring.usable) p.grow = 0; p.touch(); }
+  show(glyph: string | null): void { const p = this.sheet; p.gilt = p.tint = 0; p.set({ glyph: glyph ?? '', shape: glyph ? LEAF : EMPTY }); if (glyph) p.grow = 1; else if (!this.ring.waits) p.grow = 0; p.touch(); }
   flutter(): void { void this.sheet.push(0.5, 1.2); }
   beckon(on: boolean): void { this.sheet.beckon((on || this.ring.half) && !this.current()); }
-  /** Every frame: the empty place is there while the ring can be used. */
-  watch(): void { if (this.current()) return; const p = this.sheet, on = this.ring.usable; if (p.visible !== on) { p.grow = on ? 0.01 : 0; p.touch(); if (on) void p.growTo(1, 0.45); } }
+  /** Every frame: the empty place is there while the ring waits for a word. (One that can be used, but only for fun, takes leaves without asking for any.) */
+  watch(): void { if (this.current()) return; const p = this.sheet, on = this.ring.waits; if (p.visible !== on) { p.grow = on ? 0.01 : 0; p.touch(); if (on) void p.growTo(1, 0.45); } }
 }
 
 export class Ring implements Puzzle {
@@ -149,6 +151,8 @@ export class Ring implements Puzzle {
   }
   get id(): string { return `ring:${this.def.id}`; }
   get usable(): boolean { return !this.busy && (this.def.when?.() ?? true); }
+  /** It waits for a word now: `wants` names one, or there is no `wants`. */
+  get waits(): boolean { return this.usable && (this.def.wants === undefined || this.wants() !== null); }
   /** The character it shows now, or null. */
   get value(): string | null { return this.hollows.result()?.char ?? null; }
 
@@ -164,15 +168,16 @@ export class Ring implements Puzzle {
   private async obey(sign: string, live: boolean): Promise<boolean> { const f = this.actFor(sign); if (!f) return false; await safely(`${this.id} ${sign}`, () => f({ live, ring: this, sign })); return true; }
 
   async put(slot: Slot, glyph: string, s: Sheet): Promise<void> {
+    const mine = this.def.own?.indexOf(glyph) ?? -1; if (mine >= 0 && mine !== slot.n && !this.slots[mine].current()) { slot = this.slots[mine]; await s.fly(slot.knot(), 0.45, { size: slot.size }); }
     const c = this.stage.ctx, situation = `${this.stage.place}:${this.def.id}`, old = this.hollows.put(slot.n, glyph);
-    s.free(); slot.show(glyph); audio.sfx('hang'); c.app.touch.pop(slot.pos, 0.9, c.cam); c.app.ripple(slot.pos.x, slot.pos.y, slot.pos.z, 0.5);
+    s.free(); slot.show(glyph); c.app.touch.pop(slot.pos, 0.9, c.cam); c.app.ripple(slot.pos.x, slot.pos.y, slot.pos.z, 0.5);
     if (old) { const o = this.stage.sheets.add({ at: slot.knot(), glyph: old, size: slot.size }); void this.stage.home(o); }
     game.lex.see(glyph, situation);
     this.stage.progress();
     this.def.put?.(glyph, this);
     const m = this.hollows.result();
     if (!m) {
-      if (!this.hollows.full && this.fits()) { void slot.sheet.gild(); audio.sfx('right', { gain: 0.7 }); this.stage.beckon(game.held() !== null); return; } // it waits for its other half
+      if (!this.hollows.full && this.fits()) { void slot.sheet.gild(); audio.yes(1, this.slots.length, { pan: this.stage.pan(v3(slot.pos)) }); this.stage.beckon(game.held() !== null); return; } // it waits for its other half
       await this.refuse(slot, glyph);
       return;
     }
@@ -181,10 +186,12 @@ export class Ring implements Puzzle {
       if (!this.def.keep) this.pop(slot);
       return;
     }
-    this.busy = true; if (!this.def.mute) void slot.sheet.gild(0.5);
-    const joined = m.parts.length > 1;
+    // What the place asks for is a yes. Any other sign the world obeys all the same, for the fun of it, and the leaf comes home.
+    const joined = m.parts.length > 1, w = this.wants(), yes = this.def.wants === undefined || (!!w && (w.includes(glyph) || w.includes(m.char)));
+    this.busy = true; if (!this.def.mute && yes) void slot.sheet.gild(0.5);
     if (joined && this.slots.length > 1) await this.melt(m.parts, m.char);
-    else if (!this.def.mute) audio.sfx(joined ? 'fuse' : 'right');
+    else if (!this.def.mute && joined) audio.sfx('fuse');
+    if (!this.def.mute) { const n = this.slots.length, pan = this.stage.pan(v3(slot.pos)); if (yes) { if (n > 1) audio.yes(n, n, { pan }); else audio.yes(0, 0, { pan }); } else audio.sfx('hang', { pan }); }
     this.hollows.made(m.char);
     if (joined && !m.parts.includes(m.char)) game.lex.made(m.char, m.parts, situation);
     // A sign without a tag in this place is confirmed by the first real thing it does.
@@ -195,9 +202,9 @@ export class Ring implements Puzzle {
     if (!used && this.def.other) used = (await safely(`${this.id} other`, () => this.def.other!(m.char, joined))) === true;
     if (!used && joined) { audio.cue('secret'); void game.extra?.(m.char, c); void game.tell('fuse.extra'); }
     if (this.def.slow && !c.gone) name();
-    if (used) this.stage.fox.cheer();
+    if (used && yes) this.stage.fox.cheer();
     this.busy = false;
-    if (!this.def.keep) this.clear();
+    if (!this.def.keep) { this.clear(); if (!yes && !joined && !c.gone) void this.stage.home(this.stage.sheets.add({ at: slot.knot(), glyph, size: slot.size })); }
     this.stage.progress();
   }
   /** What lies here can still become something this place waits for. (Without a list of its own: any real character.) */
@@ -210,7 +217,7 @@ export class Ring implements Puzzle {
     this.busy = true;
     const used = !!this.def.other && (await safely(`${this.id} other`, () => this.def.other!(glyph, false))) === true;
     if (!used) {
-      audio.sfx('wrong'); this.stage.fox.shrug(); if (game.gag && game.lex.knows(glyph)) void game.gag(glyph, { at: v3(slot.pos), size: 0.8, ctx: c });
+      audio.sfx('no', { pan: this.stage.pan(v3(slot.pos)) }); this.stage.fox.shrug(); if (game.gag && game.lex.knows(glyph)) void game.gag(glyph, { at: v3(slot.pos), size: 0.8, ctx: c });
       await slot.sheet.shudder(0.55); if (c.gone) return;
     }
     this.busy = false;

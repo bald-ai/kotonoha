@@ -23,20 +23,20 @@ One autumn day goes by: morning, noon and midnight, afternoon, gold, dusk. Behin
 ### 0.1 Units
 Metres. +x right, +z toward the viewer, y up, yaw 0 faces the viewer. `main` shots are in the engine's Shot format. Art may move anything as long as the **Must hold** lines of a scene stay true.
 
-### 0.2 Leaves, tags, rings
+### 0.2 Leaves, and the places where one is missing
 | | **Tag** (`sets.ts`) | **Ring** (`hollows.ts`) |
 |---|---|---|
-| Looks like | a blank slip of paper on a string | a gold ring with a leaf-shaped hollow |
+| Looks like | a leaf that is missing: dashed outline, warm gold inside, on a string | the same outline, in a ring, a mirror, a frame |
 | Asks | *What is this?* | *What should this be?* |
-| Answers | the wind, for the whole set, in silence | at once: the world obeys |
+| Answers | at once, every single leaf: right, or not this one | at once: the world obeys |
 
-- **A leaf is never used up.** Hanging, planting and joining use copies. `seen → known`. Before that no meaning is shown, only her own guess.
-- **Who confirms a word?** If it has a tag in the scene, only the wind does. If it has none (明 休 林 森 力 田 好 問 聞 間 開 and compounds), its first real effect does.
-- **Unknown word on a tag:** it hangs and waits. A thin ink line of wind runs from it to the next empty tag of the set, which flutters: "there are more, and there is one".
-- **Set full:** 0.8 s of stillness, then the wind. All right: confirmed one after another. Not all right: every leaf shivers for 0.6 s and stays where it is (`wind.no*`); one harmless thing in the scenery reacts, listed per scene, never pointing at a tag. The wind comes again when something was changed and all tags are full. From the third miss on, the first wrong leaf drops (`wind.point`).
-- **Known word where it does not belong:** an instant word gag (§0.7) and the leaf comes back. She knows the word already, so nothing is given away.
-- **A word in a ring that has no use for it:** the same gag; the leaf pops out after 2 s.
-- **Drag, or click the leaf and click the target.** Both always work. In a looking view a leaf dropped anywhere hangs on the one tag in that view.
+- **A leaf is never used up.** Putting, planting and joining use copies. `seen → known`. Before that no meaning is shown, only her own guess.
+- **Look first.** An empty place clicked with nothing in her hand shows the thing that has lost its word, with the sign lying over it in grey where there is a round stone for it.
+- **Right:** 0.35 s after the leaf hangs. It stays for good, gold runs once round its edge, two warm notes, the thing gets its colour, the card says what it means. The last one opens the finale of the place.
+- **Wrong:** the thing answers (`no`, per scene), a word she knows does its best to be what she called it (§0.7), the leaf shakes its head and flies back into her hand by itself. Nobody ever says "neither yes nor no", nobody waits until everything is full (stage 6: a real player lost three minutes to that).
+- **Who confirms a word?** If it has a place in the scene, that place does. If it has none (明 休 林 森 力 田 好 問 聞 間 開 and compounds), its first real effect does.
+- **A sign in a ring that has no use for it:** the same joke, and the leaf pops out at once.
+- **Drag, or click the leaf and click the place.** Both always work, wherever she stands: the leaf flies ahead, she follows. In a looking view a leaf dropped on the sign lands in the one place of that view.
 
 ### 0.3 The looking stone
 A flat stone with **人** carved in it and two worn footprints. Click it: she steps on it and the camera glides to that eye point in 1.2 s. A leaf she holds now grows to the size of the picture and turns see-through, so she can lay the sign over the world. Any walking key, Esc or a click on the edge leaves (0.8 s).

@@ -315,7 +315,7 @@ export class Play {
         { id: 'right', is: '山', word: null, at: { pos: v.rope[1] }, cord: 0.14, size: 0.60, of: [AT.hill[0], Y.terrace + 2.6, AT.hill[2]], thing: 'right place on the rope', clue: { at: [1.5, 4.2, -5.6], name: 'shape of the hill' }, stand: [1.45, -3.0] },
       ],
       // The hill is the 山 itself, so one leaf is enough for a whole joke: 火 on its right is a wildfire (the last sign says what the thing is), 水 on its right a painted landscape, 大 on its left the great mountain that gives birth to a mouse.
-      wrong: async (_miss, _texts, tag, sign) => {
+      no: async (tag, sign) => {
         const t = tag === 'left' ? `${sign}山` : `山${sign}`; await this.free();
         if (t === '山火') { // Wildfire.
           this.show++; void ctx.cam.play('hill', 0.6); h.lookAt(null); audio.sfx('light'); audio.loop('fire', 0.6);
