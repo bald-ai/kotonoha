@@ -154,6 +154,12 @@ export class Theatre {
   // ───────────────────────── who is on the rail stands on the stage
   /** The puppets take their places, a little to the right of their words. */
   preview(now = false): void { this.show.cast(this.places(), now); }
+  /** The lamp and the hook change places for a moment, as if the two round words had: that is what one can do here. */
+  async tease(): Promise<void> {
+    if (this.playing || this.stale || !this.rail.open) return; const my = ++this.teasing; this.show.sfx('unhang', { gain: 0.5 });
+    this.show.cast(this.places().map((p) => ({ ...p, job: p.job === 'ga' ? 'o' as const : p.job === 'o' ? 'ga' as const : p.job }))); await this.ctx.wait(1.7); if (my === this.teasing && !this.playing && !this.stale) this.preview();
+  }
+  private teasing = 0;
   places(): Placed[] {
     const r = this.rail, out: Placed[] = [], seen = new Map<string, number>(), wide = r.hooks.length > 5; let size = 1, owner: ActorId | undefined;
     r.row.forEach((id, i) => {

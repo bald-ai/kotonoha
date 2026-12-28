@@ -179,8 +179,8 @@ export class Stage {
   private readonly ladder = new Ladder(game.prefs.help);
   /** Something is being shown for so many seconds: the fox keeps its hint to itself at least as long. */
   showing(seconds = 8): void { this.ladder.busy(seconds); }
-  /** What she has just tried did not help, and she can not know why: the fox comes so much earlier. */
-  hasten(seconds = 25): void { this.ladder.idle += seconds; }
+  /** What she has tried did not help, twice, and she can not know why: the fox comes now, with the next thing it has to say (never the same twice). */
+  offer(): void { if (!this.ctx.app.input.locked && !this.looking) void this.help(1); }
   private written: Signs | null = null;
   private asking = 0;
   /** The fan is open for this one: which leaf? */
