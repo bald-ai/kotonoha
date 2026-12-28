@@ -659,15 +659,20 @@ export class Stage {
     const list = (o.to === undefined ? [] : Array.isArray(o.to) && typeof o.to[0] !== 'number' ? o.to : [o.to]) as readonly (string | Where)[], how = o.how ?? (rule === 'walk' ? 'walk' : rule === 'write' ? 'write' : rule === 'picture' ? 'lay' : leaf ? 'put' : 'press');
     const done = o.until ?? ((): boolean => (how === 'walk' ? c.player.walked - w0 > 0.8 : list.length > 0 && list.every((x) => { const n = this.named(x), id = typeof x === 'string' ? x : ''; if (id.startsWith('leaf:')) return game.bag.has(id.slice(5)); if (id.startsWith('look:')) return this.looking !== null; return !n || !!n.t && (n.t.over === true || n.t.current() !== null); })));
     this.ruleNow = rule; const after = o.after ?? 1.5;
-    // (the ghost begins in the moment in which the sentence begins to write itself: behind a film both wait)
+    // (the ghost begins in the moment in which the sentence begins to write itself: behind a film both wait. Of several leaves it shows only those that are still to be put)
+    const full = (x: string | Where): boolean => { const t = this.named(x)?.t; return !!t && t.current() !== null; }, open = (i: number): boolean => !leaf || leaf.length < 2 || leaf.length !== list.length || !full(list[i]);
     const start = (): void => {
-      if (this.ruleNow !== rule || done()) return; const to = list.map((x) => this.named(x)).filter((x) => x !== null), from = o.from !== undefined ? this.named(o.from)?.at : how === 'walk' ? { pos: c.player.pos } : { pos: c.player.pos, lift: 0.72 }, size = o.size ?? to[0]?.size;
-      if (how === 'write' || o.keys || to.length) game.ui.show?.({ how, to: o.keys ? o.keys.map((k) => ({ k })) : to.map((x) => x.at), ...(leaf ? { leaf } : {}), ...(from ? { from } : {}), ...(size ? { size } : {}) });
+      if (this.ruleNow !== rule || done()) return; const todo = list.map((_, i) => i).filter(open), to = todo.map((i) => this.named(list[i])).filter((x) => x !== null), from = o.from !== undefined ? this.named(o.from)?.at : how === 'walk' ? { pos: c.player.pos } : { pos: c.player.pos, lift: 0.72 }, size = o.size ?? to[0]?.size, signs = leaf && leaf.length === list.length ? todo.map((i) => leaf[i]) : leaf;
+      if (how === 'write' || o.keys || to.length) game.ui.show?.({ how, to: o.keys ? o.keys.map((k) => ({ k })) : to.map((x) => x.at), ...(signs ? { leaf: signs } : {}), ...(from ? { from } : {}), ...(size ? { size } : {}) });
     }, first = list[0] === undefined ? null : typeof list[0] === 'string' ? this.named(list[0])?.at ?? null : list[0];
     this.nudge(`rule.${rule}` as StrId, { draw: ({ put: 'drag', press: 'click', walk: 'walk', write: 'hold', lay: 'drag' } as const)[how], until: () => done() || this.ruleNow !== rule, after, shown: start, ...(first ? { at: first } : {}) });
     void (async () => {
       await c.opened; await c.wait(after);
-      if (!done() && this.ruleNow === rule && !c.gone) { learnRule(rule); await c.until(() => done() || this.ruleNow !== rule || c.gone); if (this.ruleNow === rule) game.ui.show?.(null); }
+      if (!done() && this.ruleNow === rule && !c.gone) {
+        learnRule(rule); const there = (): number => list.filter(full).length;
+        for (let n = there(); !done() && this.ruleNow === rule && !c.gone; n = there()) { await c.until(() => done() || this.ruleNow !== rule || c.gone || there() !== n); if (there() > n && !done()) start(); }
+        if (this.ruleNow === rule) game.ui.show?.(null);
+      }
       if (this.ruleNow === rule) this.ruleNow = null; if (!c.gone && done()) learnRule(rule, true);
     })();
   }
