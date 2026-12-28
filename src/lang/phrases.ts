@@ -53,7 +53,7 @@ const RIVER: readonly Row[] = [
   ['gomenne', 'ごめんね。', 'gomen ne.', 'Sorry.'],
   ['yoisho', 'よいしょ。', 'yoisho.', 'Heave-ho. (Said when lifting anything, including yourself.)'],
   ['yukida', 'ゆきだ！', 'yuki da!', 'Snow!'],
-  ['ameda', 'あめだ！', 'ame da!', 'Rain! (Or candy.)'],
+  ['ameda', 'あめだ！', 'ame da!', 'Rain! (Or sweets.)'],
   ['tegamigairu', 'てがみが いる！', 'tegami ga iru!', 'Tegami is here!', 'SPOILER for translators of the code only: also "a letter is needed". Never explain it.'],
   ['hajimarihajimari', 'はじまり はじまり！', 'hajimari hajimari!', 'The show begins!', 'What the kamishibai man calls out before the first picture.'],
   ['oshimai', 'おしまい。', 'oshimai.', 'The end.', 'What the kamishibai man says after the last picture.'],
