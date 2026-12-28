@@ -27,9 +27,10 @@ export const LOOK = { A: eyeShot(L['a1s1.A'], 40), B: eyeShot(L['a1s1.B']), C: e
 /**
  * The three places that wait for a word are ON the things themselves, as large as the things (28 December: a tag on a pole at the edge of the picture said nothing to a real player).
  * `peak`: a point of the far mountain; its leaf hangs on the line of sight to it, `PEAK_AT` metres before whatever eye looks, so that it lies on the mountain in every picture.
- * `falls`: over the dry gully in the middle, where the third stroke is missing. `trunk`: on the dead mast, below the fork of the strokes. Each point is the stem, the leaf hangs down from it.
+ * `falls`: over the dry gully in the middle, where the third stroke is missing. `trunk`: on the dead mast, below the fork of the strokes: on its front in the big picture, on its side for eye C.
+ * Each point is the stem, the leaf hangs down from it.
  */
-export const HOLE = { peak: [-11.4, 16.2, -194] as V3, falls: [3.02, 3.62, -10.9] as V3, trunk: [10.6, 4.35, -3.12] as V3 } as const;
+export const HOLE = { peak: [-11.4, 16.2, -194] as V3, falls: [3.02, 3.62, -10.9] as V3, trunk: [11.5, 4.35, -2.9] as V3, trunkC: [10.85, 4.35, -3.46] as V3 } as const;
 export const PEAK_AT = 40, HOLE_SIZE = { peak: 2.5, falls: 2.3, trunk: 2.3, her: 0.36 } as const;
 
 /** Water level of the river. */
