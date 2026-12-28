@@ -37,9 +37,9 @@ export function learnRule(id: RuleId, done = false): void { const n = done ? 2 :
 
 /**
  * What stands on the page: everything she has met, and everything that belongs to a place she has left behind. `been` = the places she has been to, `at` = where she is: a place she has only just
- * entered teaches nothing yet, one she has come back to does.
+ * entered teaches nothing yet, one she has come back to does. To take a leaf and to put it where it belongs is the game itself: that is there from the first moment.
  */
 export function rulesMet(been: readonly string[], at: string | null): readonly Rule[] {
   const order = placesAll().map((p) => p.id), last = Math.max(-1, ...been.map((id) => order.indexOf(id)));
-  return RULES.filter((r) => !r.basic && (knowsRule(r.id) || (been.includes(r.place) && r.place !== at) || (r.place === at && order.indexOf(r.place) < last)));
+  return RULES.filter((r) => !r.basic && (r.id === 'take' || r.id === 'put' || knowsRule(r.id) || (been.includes(r.place) && r.place !== at) || (r.place === at && order.indexOf(r.place) < last)));
 }

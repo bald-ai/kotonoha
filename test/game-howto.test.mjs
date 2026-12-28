@@ -18,10 +18,17 @@ test('they stand in the order of the climb, and every place exists', () => {
   assert.ok(at.every((i) => i >= 0)); assert.equal(new Set(ids(RULES)).size, RULES.length); assert.ok(RULES.every((r, i) => !i || r.act >= RULES[i - 1].act));
   assert.ok(Math.max(...[1, 2, 3, 4].map((a) => RULES.filter((r) => r.act === a && !r.basic).length)) <= 15, 'one sheet holds fifteen');
 });
+test('every rule has a drawing, and it is a scene of three to seven seconds with a still that says it', async () => {
+  globalThis.Path2D ??= class {}; const { PLAYS } = await load('src/ui/howto.draw.ts');
+  assert.deepEqual(Object.keys(PLAYS).sort(), ids(RULES).sort()); for (const [id, p] of Object.entries(PLAYS)) { assert.ok(p.seconds >= 3 && p.seconds <= 7, id); assert.ok(p.still > 0 && p.still < p.seconds, id); }
+});
+test('the grid of the page: it fits on a screen without scrolling, one column on a phone', async () => {
+  const { layout } = await load('src/ui/howto.ts'); for (let n = 1; n <= 15; n++) { const l = layout(n, true, false), rows = Math.ceil(n / l.cols), high = rows * (l.draw * 0.75 + (l.under ? 3.2 : 0.6)); assert.ok(high <= 26.5, `${n}: ${high} rem`); } assert.equal(layout(9, false, false).cols, 1); assert.equal(layout(9, true, true).cols, 2);
+});
 test('a rule comes onto the page when it is shown, and a place that has only been entered teaches nothing', () => {
-  assert.deepEqual(ids(rulesMet(['prologue', 'a1s1'], 'a1s1')), []);
-  learnRule('put'); assert.equal(knowsRule('put'), true); assert.equal(doneRule('put'), false); assert.deepEqual(ids(rulesMet(['prologue', 'a1s1'], 'a1s1')), ['put']);
-  learnRule('put', true); learnRule('put'); assert.equal(doneRule('put'), true, 'what is done stays done');
+  assert.deepEqual(ids(rulesMet([], 'prologue')), ['take', 'put'], 'the game itself is there from the first moment'); assert.deepEqual(ids(rulesMet(['prologue', 'a1s1'], 'a1s1')), ['take', 'put']);
+  learnRule('look'); assert.equal(knowsRule('look'), true); assert.equal(doneRule('look'), false); assert.deepEqual(ids(rulesMet(['prologue', 'a1s1'], 'a1s1')), ['take', 'put', 'look']);
+  learnRule('look', true); learnRule('look'); assert.equal(doneRule('look'), true, 'what is done stays done');
 });
 test('a climb from an older copy of the game knows everything of the places behind her, and nothing of what is ahead', () => {
   const got = ids(rulesMet(['prologue', 'a1s1', 'a1s2', 'a1s3'], 'a1s3')); for (const id of ['take', 'look', 'ring', 'two']) assert.ok(got.includes(id), id); for (const id of ['order', 'join', 'gate', 'carry', 'line']) assert.ok(!got.includes(id), id);

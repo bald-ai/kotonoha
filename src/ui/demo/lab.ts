@@ -116,7 +116,7 @@ const pages: Record<string, () => void | Promise<void>> = {
   /** How to play, for somebody who is at far=a1s1 … a4s3; seen=take,put = shown in the place where she is; act=2 opens that slip; at=ring a rule. */
   how: () => {
     const far = q.get('far') ?? 'a1s3', all = placesAll().map((p) => p.id), been = all.slice(0, all.indexOf(far) + 1).filter((x) => !['a3c', 'a2e', 'a4d'].includes(x)); for (const r of RULES) store.set(`rule.${r.id}`, 0); for (const id of (q.get('seen') ?? '').split(',')) if (id) store.set(`rule.${id}`, 1);
-    marks.show(true); marks.book.classList.remove('none'); const h = new HowTo(desk, { ...game, places: () => been.map((id) => ({ id, title: '', act: 1 })), map: () => ({ ...game.map(), at: far, home: far }), lookup: (t: string) => game.lookup(t) }); Object.assign(window, { how: h }); h.show((q.get('at') ?? undefined) as RuleId | undefined); if (q.has('act')) document.querySelector<HTMLElement>(`[data-k="option:act${q.get('act')}"]`)?.click();
+    marks.show(true); marks.book.classList.remove('none', 'bump'); const h = new HowTo(desk, { ...game, places: () => been.map((id) => ({ id, title: '', act: 1 })), map: () => ({ ...game.map(), at: far, home: far }), lookup: (t: string) => game.lookup(t) }); Object.assign(window, { how: h }); h.show((q.get('at') ?? undefined) as RuleId | undefined); if (q.has('act')) document.querySelector<HTMLElement>(`[data-k="option:act${q.get('act')}"]`)?.click();
   },
   /** The small drawings of the rules as film strips: only=take,put… w=150; the last one is the still. */
   draws: () => {
