@@ -4,10 +4,10 @@
  * Order inside a frame (always the same): input → player control → scripts → scene → actors → camera → colour and mood → hover → shadows → picture.
  */
 import { InstancedMesh, Mesh, Scene, Vector3, type Object3D, type RawShaderMaterial } from 'three';
-import { len2, clamp, Geo } from '../kit/geo';
+import { len2, clamp, Geo, KIND } from '../kit/geo';
 import { Actor } from './actor';
 import { CameraRig } from './camera';
-import { ease } from './ease';
+import { damp, ease } from './ease';
 import { View } from './lean';
 import { bus } from './events';
 import { Drops, Flecks, Passing, Weather } from './fx';
@@ -23,7 +23,7 @@ import { params, type Params } from './params';
 import { Pipeline, TIERS } from './pipeline';
 import { Reveal } from './reveal';
 import { SceneCtx, type SceneDef } from './scene';
-import { beside, covered, met } from './sight';
+import { beside, covered, hidden, met, strike } from './sight';
 import { Script } from './script';
 import { FrameStats } from './stats';
 import { store } from './store';
@@ -32,6 +32,8 @@ import { Touch } from './touch';
 const DEG = Math.PI / 180;
 const MACHINE = () => ({ step: Governor.STEPS.length - 1, tier: 0 });
 const o = new Vector3(), d = new Vector3(), hit = new Vector3(), sun = new Vector3();
+/** Heights at which leaves must hide her to count (app.leafy). */
+const LEAFY = [0.92, 0.6, 0.3];
 
 export class App {
   readonly canvas: HTMLCanvasElement;
@@ -305,6 +307,29 @@ export class App {
     w[j] = a.pos.x; w[j + 1] = a.pos.y; w[j + 2] = a.pos.z; w[j + 3] = Math.floor((j ? 52 : 104) * a.scale) + this.nightK[0];
   }
   private readonly nightK = new Float64Array(1);
+  /** How open the hole is, how open it should be, when to look again; where she stood when somebody looked, and for which picture. */
+  private readonly hole = new Float64Array(8);
+  /**
+   * Wherever she stands she is to be seen: whatever hides her gets a hole, as if torn into the paper, for as long as it does (look.ts, torn). No draw call. Whether something hides her is
+   * asked of the real triangles (sight.ts), four times a second at most, and only when she or the picture has moved.
+   */
+  private peek(dt: number): void {
+    const h = this.hole, u = U.uPeek.value, p = this.player, c = this.cam, ctx = this.ctx, at = p.pos; if (!ctx || !p.visible || at.y <= -50 || ctx.only) { h[0] = h[1] = 0; h[6] = -1; u.w = 0; return; }
+    h[2] -= dt; if ((h[2] <= 0 && (h[6] !== c.version || h[3] !== at.x || h[4] !== at.y || h[5] !== at.z)) || h[6] < 0) { h[2] = 0.25; h[3] = at.x; h[4] = at.y; h[5] = at.z; h[6] = c.version; h[1] = hidden(ctx, at.x, at.y, at.z, p) > (h[1] ? 0.2 : 0.45) || this.leafy(at) ? 1 : 0; if (h[1]) h[7] = this.joints(ctx, at) ? 1 : -1; }
+    h[0] = damp(h[0], h[1], 6, dt); if (h[1] === 0 && h[0] < 0.02) { h[0] = 0; u.w = 0; return; }
+    if (!c.project(at.x, at.y + 0.6 * p.scale, at.z, this.spot)) { u.w = 0; return; } const k = U.uRes.value.w / this.cssH, e = c.cam.position, f = c.fwd;
+    u.set(this.spot.x * k, U.uRes.value.w - this.spot.y * k, ((at.x - e.x) * f.x + (at.y + 0.6 - e.y) * f.y + (at.z - e.z) * f.z - 0.12) * h[7], 0.6 * p.scale * c.pixelsPerMetre(at.x, at.y, at.z) * k * h[0]);
+  }
+  private readonly spot = { x: 0, y: 0 };
+  /** Does a thing with joints (a cabin, a boat) stand well in front of her? People and animals are never torn. */
+  private joints(ctx: SceneCtx, p: Vector3): boolean {
+    const e = this.cam.cam.position; d.set(p.x - e.x, p.y + 0.6 - e.y, p.z - e.z); const far = d.length(); d.multiplyScalar(1 / far);
+    for (const a of ctx.actors) if (a !== this.player && !a.greets && a.visible && !this.crew.includes(a) && met(a, e, d, 0.1) < far - 1) return true; return false;
+  }
+  /** All of her is behind leaves or needles (those are cards, hidden() does not know them). */
+  private leafy(p: Vector3): boolean {
+    const c = this.ctx!, e = this.cam.cam.position; for (const h of LEAFY) { d.set(p.x - e.x, p.y + h - e.y, p.z - e.z); const far = d.length(), s = strike(c, e, d.multiplyScalar(1 / far)); if (!s || s.kind !== KIND.foliage || Math.hypot(s.x - e.x, s.y - e.y, s.z - e.z) > far - 0.4) return false; } return true;
+  }
   private uniforms(): void {
     const c = this.cam, m = this.mood, ctx = this.ctx, r = ctx?.reveal, dt = this.time - this.lastT, at = this.lookAt;
     this.lastT = this.time;
@@ -323,6 +348,7 @@ export class App {
     // She and the fox are white on white paper: the painter darkens the sheet around them (look.ts, around()). By night the snow is dark enough.
     if (this.moodSeen !== m.version) this.nightK[0] = 0.99 - 0.8 * m.num('night');
     this.aura(0, this.player); this.aura(4, this.crew[0]);
+    this.peek(dt);
     const wind = U.uWind.value; wind.w += dt * (0.6 + wind.y * 1.6);
     this.weather.update(m, at); this.flecks.update(r ? r.front : null);
     this.passing.update(dt, c.cam.position, c.fwd, c.right, c.up, c.cam.fov, this.width / this.height, U.uNight.value.x, !!ctx && !ctx.only && !this.lens.busy && !this.input.holds('cutscene') && !(r && r.front[5] > 0) && this.pipe.lean.calls < 79);

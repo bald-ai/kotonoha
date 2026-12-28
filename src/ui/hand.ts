@@ -65,7 +65,7 @@ export class Hand {
     desk.play.append(this.inHand);
     // where the pointer is, is known before a leaf is in the hand: a leaf that the place itself gives her must not start in the corner of the page
     const at = (e: PointerEvent) => { this.px = e.clientX; this.py = e.clientY; }; window.addEventListener('pointerdown', at, { passive: true, capture: true });
-    window.addEventListener('pointermove', (e) => { at(e); if (!this.follow) return; if (e.pointerType !== 'mouse') this.inHand.classList.remove('on'); else this.inHand.classList.add('on'); }, { passive: true });
+    window.addEventListener('pointermove', (e) => { at(e); if (!this.follow) return; if (e.pointerType !== 'mouse') this.inHand.classList.remove('on'); else { this.inHand.classList.add('on'); this.bag?.fan.sink(this.px, this.py); } }, { passive: true });
     // The leaf in her hand has weight, and is drawn a little to what would take it.
     const w = new Dangle(); let held = false; desk.stage.late.push((dt) => {
       if (!this.follow) { held = false; return; } if (!held) { held = true; w.start(); }
@@ -114,8 +114,8 @@ export class Hand {
     const d = this.desk, g = this.game, fan = new Fan(d, g, g.leaves()), table = el('div', 'fuse');
     fan.root.prepend(table); fan.root.classList.add('bag');
     // The lesson stands where her fingers are, until two signs have become one for the first time. Three times is enough: it lies across the picture.
-    const tip = g.canJoin() && !craft().joined && !document.querySelector?.('.nudge.on') /* one strip of paper at a time */ && (craft().told = (craft().told ?? 0) + 1) <= 3 ? el('div', 'fan-tip paper s', el('i', 'shade'), picture('drag'), verse(str('nud.fuse'))) : null; if (tip) fan.root.append(tip);
-    const bag = { fan, table, tip, busy: false, close: () => { if (this.bag !== bag) return; this.bag = null; offKeys(); this.answered(q); fan.close(); } }, q: Question = { close: bag.close };
+    const tip = g.canJoin() && !craft().joined && !document.querySelector?.('.nudge.on') /* one strip of paper at a time */ && (craft().told = (craft().told ?? 0) + 1) <= 3 ? el('div', 'fan-tip paper s', el('i', 'shade'), picture('drag'), verse(str('nud.fuse'))) : null; let free: (() => void) | null = null; if (tip) { fan.root.append(tip); free = d.pins.loose(tip); }
+    const bag = { fan, table, tip, busy: false, close: () => { if (this.bag !== bag) return; this.bag = null; free?.(); offKeys(); this.answered(q); fan.close(); } }, q: Question = { close: bag.close };
     this.ask(q); this.bag = bag;
     fan.onPick = (id) => {
       const held = g.held();
@@ -136,7 +136,7 @@ export class Hand {
   /** The leaf in her hand: at the pointer for a mouse; a finger sees it lifted in the bag and on the bag's mark. */
   private showHeld(): void {
     const id = this.game.held(), leaf = id ? this.game.leaves().find((l) => l.id === id) : undefined;
-    this.inHand.replaceChildren(); this.follow = !!leaf; this.lx = -1; this.inHand.classList.toggle('on', !!leaf && !this.desk.stage.input.touch);
+    this.inHand.replaceChildren(); this.follow = !!leaf; if (!leaf) this.bag?.fan.sink(0, -1); this.lx = -1; this.inHand.classList.toggle('on', !!leaf && !this.desk.stage.input.touch);
     if (leaf) { const f = leafFace(leaf, this.game.lookup(leaf.glyph), rem() * 4.6); this.inHand.append(f); }
     this.bag?.fan.lift(id);
   }
@@ -341,13 +341,18 @@ class Fan {
   private dragged = false;
   private nearest: string | null = null;
   private near(id: string | null): void { if (this.nearest === id) return; this.nearest = id; bus.emit('leaf:near', { id }); }
+  private low = false;
+  /** Where the leaf in her hand is: far from the others they sink out of the picture, back at the rim they come up again. y < 0 = there is none. */
+  sink(_x: number, y: number): void {
+    const H = this.desk.stage.height, low = y >= 0 && (this.low ? y < H - this.size * 0.45 : y < H - this.size * 1.75); if (low !== this.low) { this.low = low; this.root.classList.toggle('low', low); }
+  }
   private drag(b: HTMLButtonElement, leaf: LeafView): void {
     let id = -1, x0 = 0, y0 = 0, on = false, x = 0, y = 0, queued = false;
     const other = (): string | undefined => { const h = this.size * 0.42; for (const c of this.cells) { if (c.b === b || c.b.disabled) continue; const r = c.b.getBoundingClientRect(); if (Math.abs(r.left + r.width / 2 - x) < h && Math.abs(r.top + r.height / 2 - y) < h * 1.2) return c.leaf.id; } return undefined; };
     const w = new Dangle(); let t0 = 0, lit = false;
     // One picture after another while it is in the air: it swings on when the hand stops.
     const move = (t: number): void => {
-      queued = false; if (!on) return; const dt = t0 ? Math.min(0.05, Math.max(0, (t - t0) / 1000)) : 0; t0 = t; const a = this.onDrag(leaf.id, x, y), hit = a !== false;
+      queued = false; if (!on) return; this.sink(x, y); const dt = t0 ? Math.min(0.05, Math.max(0, (t - t0) / 1000)) : 0; t0 = t; const a = this.onDrag(leaf.id, x, y), hit = a !== false;
       if (hit && !lit) this.desk.sfx('tick', { gain: 0.5 }); lit = hit; b.style.setProperty('--dx', `${x - x0}px`); b.style.setProperty('--dy', `${y - y0}px`); b.classList.toggle('lit', hit);
       if (!settings.calm) { w.step(dt, x, y, typeof a === 'object' ? a : null); w.write(b); queued = true; requestAnimationFrame(move); }
     };
@@ -362,6 +367,7 @@ class Fan {
       this.dragged = true; setTimeout(() => { this.dragged = false; }, 60);
       if (e.type !== 'pointercancel') { const o = other(); if (o || y < y0 - this.size * 0.5 || Math.abs(x - this.desk.stage.width / 2) > this.half) this.onDrop(leaf.id, x, y, o); } /* (out of the fan sideways, too: the tree on the left stands as low as the leaves) */
       b.classList.remove('held', 'lit'); for (const k of ['--dx', '--dy', '--rot', '--tx', '--ty', '--mx', '--my']) b.style.removeProperty(k); this.onDrag('', -1, -1); this.near(null);
+      b.classList.remove('held', 'lit'); for (const k of ['--dx', '--dy', '--rot', '--tx', '--ty', '--mx', '--my']) b.style.removeProperty(k); this.onDrag('', -1, -1); this.sink(0, -1);
     };
     b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
   }

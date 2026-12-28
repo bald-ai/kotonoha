@@ -85,3 +85,9 @@ test('throws at many things: it only ever steps back, and all of the last ones a
   for (const J of all) holds(o, J); const at = place(o); o.lens.joke(...all[1], 3.4); o.run(3.4); assert.deepEqual(place(o), at);
   o.run(9); assert.ok(o.cam.nearness < near + 1e-6); inside(o.cam, 'main');
 });
+
+test('while she aims with a leaf nothing moves under her hand, not even a move that has begun; at the rim everything is shown', () => {
+  const o = world(); o.run(2); o.s.using = o.thing(-2.4, 1.2, 1.4); o.run(3); o.s.using = null; o.run(0.3); o.cam.px = 0.2; o.cam.py = 0.3; o.lens.still = 2; o.run(1 / 60);
+  const q = { x: 0, y: 0 }, at = () => { o.cam.project(-2.4, 1.2, 1.4, q); return [q.x, q.y]; }, [x, y] = at(); o.run(2.5, () => { o.lens.still = 2; o.cam.px = Math.sin(o.lens.since * 3) * 0.6; const [a, b] = at(); assert.ok(Math.hypot(a - x, b - y) < 0.01, `${a - x} ${b - y}`); });
+  o.cam.px = 0.97; o.run(4, () => { o.lens.still = 2; }); assert.ok(o.cam.nearness < 0.01, String(o.cam.nearness));
+});

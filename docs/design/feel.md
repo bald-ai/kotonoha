@@ -11,9 +11,10 @@ Owner: feel. In order of joy per hour. [x] = on main, [~] = written, not proven,
 7. [x] **Right and wrong**: the thing jumps, the picture breathes in, people nod; wrong is a puff of paper and a tug at the scarf. Never filmed.
 8. [x] **Between two places**: the white runs together towards her, footprints cross the empty sheet (`ui/tracks.ts`), the next place soaks out of the paper from where she stands.
 9. [x] **The leaf in the hand has weight** (`ui/dangle.ts`). Never tried in a browser: my one test did not get hold of a leaf.
-10. [~] **THE WORD IN THE HAND WORKS ON EVERYTHING** (`game/obey.ts`; bigger.md 1 to 4). Branch `feel`. One film (I-4) looked at. To do before it may land: all leaves on everything (`tools/sweep.mjs`, through the dry queue of `tools/slot.sh`), `dry --all`, `--first hand`, `--first drag`, `--wild`, `--garbage`, and films of at least ten pairs.
-11. [ ] **A name that is called** (Act III) and **a sentence**: two leaves on one thing within three seconds, 石 then 大 (Act IV). After the end: the whole mountain.
-12. [ ] **Traces**: puddle rings, leaves that whirl up behind her when she runs.
-13. [ ] Frame cost of 2 to 5 measured with and without, in a browser. Only the triangles and draw calls are known (one call more per place).
+10. [x] **THE WORD IN THE HAND WORKS ON EVERYTHING** (`game/obey.ts`; bigger.md 1 to 4). On main since rc6.
+11. [x] **Quiet pictures** (28 December): one rule for all paper (`ui/room.ts`), a row of throws is one picture (`lens.joke`), the picture stands still while a leaf is in the air, the bag sinks out of the way, and whatever hides her is torn open (`App.peek`). Measured by `tools/labels.mjs`: in 19 places 326 sheets lay on her, on a sign or on a face for more than half a second, now 45, most of them for less than one.
+12. [ ] **A name that is called** (Act III) and **a sentence**: two leaves on one thing within three seconds, 石 then 大 (Act IV). After the end: the whole mountain.
+13. [ ] **Traces**: puddle rings, leaves that whirl up behind her when she runs.
+14. [ ] Frame cost of 2 to 5 measured with and without, in a browser. Only the triangles and draw calls are known (one call more per place).
 
 **For scene builders.** While a word is at work the mood *dreams* (`mood.dream`): `mood.num()` is what one sees, `mood.real()` what the place has set. Whoever keeps a value to put it back later must take `real()`, or call `mood.wake()` first.

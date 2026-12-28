@@ -106,7 +106,7 @@ export class Lens {
   still = 0; private inner = false;
   update(dt: number, s: LensSees): void {
     this.sees = s; const c = s.cam, far = Math.max(Math.abs(c.px), Math.abs(c.py)); this.still -= dt; c.steady = this.still > 0 && !s.her.walking && !s.using && !s.scripted && !this.playing && !(s.act[3] > 0);
-    if (c.steady) { this.inner ||= far < 0.8; this.rim = far > 0.9 ? this.rim + dt : 0; c.ask[5] = 0; if (this.rim > (this.inner ? 0.6 : 1.5)) { c.ask[3] = 0; this.open = 1.5; } this.since += dt; return; } this.inner = false;
+    if (c.steady) { this.inner ||= far < 0.8; this.rim = far > 0.9 ? this.rim + dt : 0; c.ask[5] = 0; if (this.rim > (this.inner ? 0.6 : 1.5)) { c.ask[3] = 0; c.steady = false; this.open = 1.5; } this.since += dt; return; } this.inner = false;
     this.aim(dt, s); this.clear(dt, s);
   }
   /** As near as asked, unless something would hide her (or what she uses): then as near as that allows. */

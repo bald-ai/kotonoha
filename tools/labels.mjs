@@ -22,7 +22,7 @@ for (const id of places) {
     for (const i of s.items) { if (!i.active || !i.onScreen || k > 9 || /^flame|^leaf/.test(i.id)) continue; k++; await b.move(i.x, i.y); await b.step(0.35); }
     await b.move(3, 3); await b.step(0.1);
   };
-  try { await b.settle(); while (n < end && n < steps.length) { if (!o.quick) await point(); await b.do(steps[n++]); await b.settle(); } } catch (e) { why = ` (stopped at step ${n}: ${String(e.message).slice(0, 120)})`; } await b.step(6); await b.close();
+  try { await b.settle(); while (n < end && n < steps.length) { if (!o.quick) await point(); await b.do(steps[n++]); } } catch (e) { why = ` (stopped at step ${n}: ${String(e.message).slice(0, 120)})`; } await b.step(6); await b.close();
   const l = fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).map((x) => JSON.parse(x)), half = (x) => x > 0.45, now = l.filter((x) => half(x.bad)), old = l.filter((x) => half(x.badWas)); all += l.length; bad += now.length; was += old.length;
   console.log(`${id}: ${l.length} sheets, before ${old.length}, now ${now.length} on something for more than half a second${why}`);
   const seen = new Map(); for (const x of (o['all-lines'] ? l : now).sort((p, q) => q.bad - p.bad)) { const k = `${x.kind} ${x.text}`, y = seen.get(k); if (y) { y.times++; continue; } seen.set(k, { ...x, times: 1 }); }

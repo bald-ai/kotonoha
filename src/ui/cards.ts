@@ -15,8 +15,8 @@ async function scene(desk: Desk, c: Card): Promise<void> {
   const e = el('div', 'sc-card'), slip = el('div', 'sc-sign block v');
   if (c.sign) { for (const [i, g] of [...c.sign].entries()) slip.append(inkGlyph(g, rem() * 3.5, { color: '#fdf5e3', seed: i + 5, weight: 1.06 })); e.append(slip); }
   e.append(el('div', 'sc-name paper t', el('i', 'shade'), words(c.title)));
-  desk.play.append(e); desk.show(e);
-  await desk.wait(4.6 + c.title.length * 0.03);
+  desk.play.append(e); desk.show(e); const free = desk.pins.loose(e);
+  await desk.wait(4.6 + c.title.length * 0.03); free();
   e.classList.remove('on'); leave(e, 'out', 1100);
 }
 async function act(desk: Desk, c: Card): Promise<void> {

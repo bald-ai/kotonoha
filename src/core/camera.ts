@@ -75,7 +75,7 @@ export class CameraRig {
   /** Pointer position -1..1, set by the engine: right and DOWN are positive. */
   px = -0;
   py = -0;
-  /** She is aiming with a leaf: the picture does not turn with the pointer (lens.ts sets it). */
+  /** She is aiming with a leaf: the picture stands still, and does not turn with the pointer (lens.ts sets it). */
   steady = false;
   // --- the lens: nearer, inside the picture of the shot (lens.ts asks for it)
   /** What the lens wants to see: a point xyz, how many metres high the picture should be there (0 = the whole picture), how fast; and whether it slides towards the pointer (0..1). */
@@ -106,6 +106,7 @@ export class CameraRig {
       const go = Math.min(d - Math.max(h, w / this.aspect) / half, d - 2.2, D0 * 0.86) * (this.py > 0 ? 1 - ey : 1); // what lies in the foreground is behind the eye by now: pointing down there takes it back
       if (go > D0 * 0.06) { const sx = go * half * this.aspect, sy = go * half; t[0] = go; t[1] = clamp(r, -sx, sx); t[2] = clamp(u, -sy, sy); }
     }
+    if (this.steady) { for (let i = 0; i < 3; i++) { t[i] = n[i]; n[i + 3] = 0; } return; } // (not even to the end of a move that has begun)
     const w = 3.1 * (a[4] || 1); let calm = true;
     if (this.jump) { this.jump = false; for (let i = 0; i < 3; i++) { n[i] = t[i]; n[i + 3] = 0; } } else if (dt > 0) for (let i = 0; i < 3; i++) { // a spring without bounce: it starts and stops softly
       const e = t[i] - n[i]; if (Math.abs(e) < 1e-3 && Math.abs(n[i + 3]) < 1e-3) { n[i] = t[i]; n[i + 3] = 0; continue; } calm = false; const q = i && a[5] > 0 && edge(i === 1 ? this.px : this.py) > 0 ? w * 1.7 : w; n[i + 3] = (n[i + 3] + q * q * e * dt) / (1 + q * dt) ** 2; n[i] += n[i + 3] * dt;
