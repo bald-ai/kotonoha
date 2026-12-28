@@ -259,17 +259,19 @@ export class Stage {
     return s;
   }
   /**
-   * Pressed where it lies, pulled, and let go over its place: one movement, and the leaf is in ("I have to drag a second time from the bottom": Tomas, 28 December). While the finger is down it hangs at the
-   * pointer like one out of the row, and she does not run after it. Not pulled: it goes into her hand, as after every click.
+   * Pressed where it lies, pulled, and let go over its place: one movement, and the leaf is in ("I have to drag a second time from the bottom": Tomas, 28 December). While the button or the finger is
+   * down it hangs at the pointer like one out of the row. Let go where nothing takes it: into the row. Not pulled at all: into the row as well, as after every click.
    */
   private pull(id: string): void {
     const c = this.ctx, n = c.app.input, k = n.presses, x = n.x, y = n.y; if (!n.down) return; let on = false;
-    const end = (): void => { off(); if (n.onRelease === go) n.onRelease = null; }, go = (u: number, v: number): void => { end(); if (n.presses !== k || !game.bag.has(id) || (!on && Math.hypot(u - x, v - y) <= 16)) return; game.drop(id, u, v); if (game.held() === id) game.hold(null); };
     const off = c.onUpdate(() => {
-      if (n.presses !== k || !n.down) { end(); if (on && game.held() === id) game.hold(null); return; }
-      n.held = 0; if (!on && !n.locked && game.bag.has(id) && Math.hypot(n.x - x, n.y - y) > 16) { on = true; game.hold(id); game.ui.pulled?.(id); }
+      const mine = n.presses === k; n.held = 0;
+      if (mine && !on && game.bag.has(id) && Math.hypot(n.x - x, n.y - y) > 16) { on = true; game.hold(id); game.ui.pulled?.(id); }
+      if (mine && n.down) return;
+      off(); if (!on || game.held() !== id) return;
+      if (mine) game.drop(id, n.x, n.y);
+      if (game.held() === id) { game.ui.pulled?.(null); game.hold(null); }
     });
-    n.onRelease = go;
   }
   /** Give her something at once. */
   take(item: string | Item, from?: V3): boolean { const got = game.gain(item, from ? { at: from } : undefined); if (got) this.progress(); return got; }
@@ -510,6 +512,8 @@ export class Stage {
       await this.bring(t, a.leaf, a.sent);
     } finally { this.asking--; if (this.asked === t) this.asked = null; }
   }
+  /** What has just got its word back: no paper lies on it while its colour comes, least of all its own card (onscreen.ts). */
+  subject: { readonly x: number; readonly y: number; readonly z: number; readonly k: number; readonly until: number } | null = null;
   /** Leaves that lie in this place, or will. */
   private readonly loose: { readonly sign: string; readonly s: Sheet; readonly pos: Vector3; readonly free: () => boolean }[] = [];
   /** She asks an empty place, and the leaf for it is not in her hand yet: it hops and glitters where it lies, she and the fox look at it, and when it is outside the picture, the picture goes there. When it cannot be had yet, the thing itself answers. */

@@ -232,7 +232,7 @@ export class LeafSheet {
 }
 
 function sheetUniforms(tex: LeafTextures) {
-  const LEAN = 0.34;
+  const LEAN = Math.PI - 0.30; // tip down, stem up, as every leaf hangs in the world and lies in her hand; the sign stays upright
   return {
     tLeaf: { get value() { return tex.leaf.tex; } }, tBody: { get value() { return tex.body.tex; } }, tInk: { value: null as WebGLTexture | null }, tGuide: { value: null as WebGLTexture | null },
     uBend: { value: new Vector4(0.06, -0.02, 0, 0) }, uTurn: { value: new Vector2(Math.cos(LEAN), Math.sin(LEAN)) }, uInkMap: { value: new Vector4(1, 0, 64, 0) },

@@ -265,7 +265,8 @@ export class TagSet implements Puzzle {
     audio.cue('word');
     fx?.sparkle(v3(t.pos), { size: t.size * 1.4, quiet: true });
     void t.sheet.push(0.4); void t.sheet.tintTo(game.tint(g), 0.62);
-    const page = game.lex.lookup(g);
+    const page = game.lex.lookup(g), it = whereTo(o.from ?? t.def.from ?? t.thing() ?? v3(t.pos), new Vector3());
+    this.stage.subject = { x: it.x, y: it.y, z: it.z, k: Math.max(0.35, Math.min(1.2, it.distanceTo(t.pos) * 0.55)), until: c.time + 3.4 };
     if (page?.meaning) game.ui.label({ at: o.at ?? { pos: t.pos }, ...(page.script === 'kanji' ? { kanji: g } : { kana: g }), meaning: page.meaning, seconds: o.label ?? 4 });
     const book = game.lex.pageOf(g); if (book) game.ui.wordConfirmed(book);
     if (t.def.leaves) void c.wait(6).then(() => t.sheet.growTo(0, 0.6)).then(() => { t.gone = true; });

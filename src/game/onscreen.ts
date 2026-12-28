@@ -33,6 +33,7 @@ export function onScreen(a: App, to: Boxes): void {
   for (const s of game.stage?.painted ?? []) { const d = s.def; if (d.when && !d.when()) continue; const k = d.size * 0.5, n = [...d.text].length * (d.advance ?? 1); e.set(-(d.lean ?? 0), d.yaw ?? 0, 0); q.setFromEuler(e); flat(a, s.pos.x, s.pos.y, s.pos.z, q.x, q.y, q.z, q.w, d.vertical ? k : k * n, d.vertical ? k * n : k, to); }
   // a ring that waits for its sign: paper on it hides the very thing it talks about ("put two signs together" lay on the gold ring of I-3)
   for (const g of game.stage?.rings ?? []) if (g.open()) { const k = g.def.r ?? 0.42; for (const s of g.slots) upright(a, s.pos.x, s.pos.y - k, s.pos.z, k * 2, k, to, 1); }
+  const it = game.stage?.subject; if (it && it.until > c.time) upright(a, it.x, it.y - it.k, it.z, it.k * 2, it.k, to, 1);
   for (const { ctx, g } of ink.boards) {
     if (ctx !== c || !g.mesh.visible) continue;
     for (let i = 0; i < g.count; i++) { g.read(i, one); if (one[9] * Math.min(1, one[8] * 5) > 0.2 && one[3] > 0.02) flat(a, one[0], one[1], one[2], one[4], one[5], one[6], one[7], one[3] * 0.47, one[3] * 0.47, to, g.mesh.matrixWorld); }

@@ -64,6 +64,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
 | a1s4 | `fist`, `look:father`, `look:mother`, `look:child`, `heavy`, `lift`, `set:family` | goal.1-4.a | Get the man out of the mud. | from the first moment until she has been with him (`fist`) |
+| a1s4 | `set:family`, `look:father`, `look:mother`, `look:child`, `heavy`, `lift`, `ring:scarf`, `plough`, `man` | goal.1-4.put | Put the leaf where it belongs. | she carries the leaf of one of the three and its place is open (before the man has his) |
 | a1s4 | `ring:scarf`, `set:family`, `lift` | goal.1-4.b | Find a leaf that makes you strong. | the plough did not move (`heavy`), until 力 is in her bag |
 | a1s4 | `ring:scarf`, `set:family` | goal.1-4.wear | Put the strong leaf on yourself. | 力 is in her bag, until it is tied to her scarf |
 | a1s4 | `look:father`, `look:mother`, `look:child`, `heavy`, `lift`, `plough`, `set:family` | goal.1-4.c | Pull the plough through the field. | `fist`, until the plough did not move; again when she is strong, until the field is ploughed |

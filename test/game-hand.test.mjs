@@ -24,3 +24,11 @@ test('I-3 from a fresh start: every empty place answers a click with empty hands
   await b.dom('leaf:木'); await b.do('until rest'); await b.settle(90); await b.do('walk 0,-1.9'); const h = await ask(b, 'tag:hill/left'); assert.equal(h.asked, 'tag:hill/left'); assert.ok(h.lying.includes('火') && h.lying.includes('山'));
   await b.dom('leaf:火'); await b.settle(); assert.equal((await b.st()).game.sets.find((s) => s.id === 'hill').on.left, '火'); assert.deepEqual(errors(b), []); await b.close();
 });
+/** Presses there, pulls through the picture without letting go, and lets go here. */
+const pull = async (b, from, to) => { const p = await b.spot(from), q = await b.spot(to); await b.trace([p.x, p.y, p.x + 8, p.y - 30, (p.x + q.x) / 2, (p.y + q.y) / 2, q.x, q.y]); };
+test('a leaf pulled straight out of the world is in its place where it is let go (Tomas, 28 December), and falls into the row where nothing takes it', { timeout: 240000 }, async () => {
+  const b = await open('a1s2'); await b.do('wait 6'); await b.settle(); const sky = (await places(b)).find((i) => i.startsWith('ring:')); assert.ok(sky, 'the sun has an empty place');
+  const p = await b.spot('leaf:日'); await b.trace([p.x, p.y, p.x + 40, p.y + 8, p.x + 90, p.y + 10]); await b.step(0.6); let g = (await b.st()).game; assert.ok(g.lying.includes('日'), 'it lies in the row'); assert.equal(g.held ?? null, null);
+  await b.close();
+  const c = await open('a1s2'); await c.do('wait 6'); await c.settle(); await pull(c, 'leaf:日', sky); await c.settle(60); g = (await c.st()).game; assert.equal(g.held ?? null, null); assert.ok((await c.st()).flags?.['named.a1s2.日'] ?? (await c.call('knows', '日')), 'and it is day'); assert.deepEqual(errors(c), []); await c.close();
+});
