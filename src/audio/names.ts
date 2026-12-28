@@ -100,6 +100,14 @@ export const SFX = [
   'rap',
   // the day after the letter: the small fox shakes the snow off its ears; one sheet is turned over
   'shakesnow', 'turnover',
+  // THE LANGUAGE OF YES AND NO, the same everywhere (yesno.ts). A leaf comes off and flies into the hand (it lies there after 0.3 s) · she takes one out of the hand · it snaps into the empty place as a preview (once, not per frame)
+  'take', 'lift', 'near',
+  // no: a wobble, a shrug, and the leaf is back in the hand (0.8 s; four of them). A yes is audio.yes(n, of, { pan }); 'lock' is its first half, the "tok", and hardly ever wanted alone
+  'no', 'lock',
+  // the large card 山 mountain appears (a breath, and one string if no music of a moment is playing) · it flies into the notebook: { pan, to }
+  'card', 'keep',
+  // the strip: what is done is ticked off with one stroke of the brush · the next line writes itself · a place that waits for the leaf in her hand: one glint from where it stands, { pan, delay: i * 0.1 }
+  'strike', 'line', 'glow',
 ] as const;
 export type Sfx = (typeof SFX)[number];
 export type Ground = 'stone' | 'wood' | 'grass' | 'snow' | 'water' | 'leaves' | 'paper';

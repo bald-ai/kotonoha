@@ -7,6 +7,7 @@ import { READ, readSound, type Giver } from './read.ts';
 import { Studio } from './studio.ts';
 import { THEMES } from './themes/index.ts';
 import { tuneOf } from './tunes.ts';
+import { cardSound, yesSound } from './yesno.ts';
 
 export type Act = 'home' | 'stone' | 'river' | 'lantern' | 'summit';
 export const actOf = (s: SceneMusic): Act => (['act1', 'trailhead', 'shrine', 'grove', 'terraces', 'gate', 'quarry'].includes(s) ? 'stone' : ['act2', 'ferry', 'pools', 'theatre', 'garden', 'finale', 'bamboo'].includes(s) ? 'river' : ['act3', 'cablecar', 'shops', 'robot', 'market'].includes(s) ? 'lantern' : ['act4', 'seasons', 'steles', 'elders'].includes(s) ? 'summit' : 'home'); // (the last place sounds like home already)
@@ -38,9 +39,10 @@ const up = (n: string, k = 1): string => n.replace(/(-?\d)$/, (d) => String(+d +
 /** The three notes. */
 const TE = ['D', 'A', 'B'];
 
-/** Everything that is composed on demand, by key: 'cue/word/stone/3' · 'beat/か/river' · 'tune/アナタへ/lantern/box' · 'read/12/stone'. */
+/** Everything that is composed on demand, by key: 'cue/word/stone/3' · 'beat/か/river' · 'tune/アナタへ/lantern/box' · 'read/12/stone' · 'yes/stone/2' · 'card/stone'. */
 export function* piece(key: string, sr: number, rack: Rack): Work<Float32Array<ArrayBuffer>[]> {
   const [kind, a, b, c, place] = key.split('/'); if (kind === 'cue') return yield* cueSound(a as Cue, b as Act, +(c ?? 0), sr, rack, (place ?? FIRST[b as Act]) as SceneMusic);
+  if (kind === 'yes') { const s = yesSound(sr, a, b, BAND[a as Act].ladder); return s.stereo ? [s.l, s.r] : [s.l]; } if (kind === 'card') return [cardSound(sr, a).l];
   if (kind === 'beat') { const q = beatsOf(a)[0]; if (!q) return [new Float32Array(1)]; return [beatSound(sr, q, b as Act).l]; }
   const go = (sec: number, p: Record<string, string>, bpm?: number): Work<Studio> => play(sr, rack, BAND.home.scale, sec, p, bpm, 0.5), end = (s: Studio, sec: number, lufs: number): Float32Array<ArrayBuffer>[] => { const n = s.n / sr; s.shape((t) => 1 - smooth((t - n + sec) / sec)).level(lufs); return [s.l, s.r]; };
   if (kind === 'flames') return end(yield* flames(+a, +b, go), 1.4, -27);

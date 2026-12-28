@@ -8,6 +8,7 @@ import { LIFE_SOUNDS } from './life.ts';
 import { HITS } from './perc.ts';
 import { Studio } from './studio.ts';
 import type { Ground, Loop, Sfx, Touch, Voice } from './names.ts';
+import { leafSounds } from './yesno.ts';
 
 export interface Sound { takes: number; make: (sr: number, take: number) => Studio; send: number; vary: number; gap: number }
 interface More { send?: number; vary?: number; gap?: number; stereo?: boolean }
@@ -250,6 +251,7 @@ export const SOUNDS = {
   whoosh: S(3, 0.7, -30, (s) => { s.noise(0, 0.65, 'bp', (t) => 380 + 1500 * Math.sin((Math.PI * t) / 0.65), 0.9, 0.8, (t) => Math.sin((Math.PI * Math.min(t, 0.65)) / 0.65) ** 2); }, { vary: 1 }),
   // (last: the grain of a sound depends on its place in this list, and nobody wants the old ones to change)
   ...(Object.fromEntries(Object.entries(DETOUR_SOUNDS as Record<string, [number, number, number, (s: Studio, take: number) => void, More?]>).map(([k, [n, sec, lufs, make, o]]) => [k, S(n, sec, lufs, make, o)])) as Record<keyof typeof DETOUR_SOUNDS, Sound>),
+  ...(Object.fromEntries(Object.entries(leafSounds({ crackle, rustle, snap })).map(([k, [n, sec, lufs, make, o]]) => [k, S(n, sec, lufs, make, o)])) as Record<keyof ReturnType<typeof leafSounds>, Sound>),
 } satisfies Record<Key, Sound> as Record<string, Sound>;
 
 // ---- things that go on ----
