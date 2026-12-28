@@ -18,10 +18,11 @@ export type Goal = readonly [line: StrId | null, puzzles?: readonly string[] | n
 export const GOALS: Readonly<Record<string, readonly Goal[]>> = {
   prologue: [
     [null],
-    ['goal.p.open', null, 'open'],
     ['goal.p.page', null, 'out'],
+    [null, null, 'turned'],
     ['goal.p.a', null, 'read'],
-    [null, null, 'dark'],
+    ['goal.p.up', null, 'dark'],
+    [null, null, 'wind'],
     ['goal.p.b', null, 'white'],
   ],
   a1s1: [
@@ -31,8 +32,8 @@ export const GOALS: Readonly<Record<string, readonly Goal[]>> = {
     ['goal.1-1.c', ['leaf:川']],
     ['goal.1-1.d', ['look:B', 'set:river']],
     ['goal.1-1.e', ['leaf:木']],
-    ['goal.1-1.j', ['line']],
-    ['goal.1-1.f', ['look:C', 'set:tree']],
+    ['goal.1-1.j', ['line', 'look:C']],
+    ['goal.1-1.f', ['set:tree']],
     ['goal.1-1.g', ['leaf:人']],
     ['goal.1-1.h', ['set:me']],
     ['goal.1-1.i', null, 'whole'],

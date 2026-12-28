@@ -88,8 +88,8 @@ export default defineScene({
 
     // ── what happens where she walks. (`calm`: she is not in the close picture with a leaf on her back)
     const calm = () => t.phase !== 3 && g.looking === null;
+    ctx.zone([[5.2, 11], [13.4, 11], [13.4, -1.5], [5.2, -1.5]], { enter: () => { t.stroll(true); void t.farewell(); }, leave: () => { t.stroll(false); } });
     ctx.zone([[6.4, 11], [12.5, 11], [12.5, -1.5], [6.4, -1.5]], { enter: () => { void t.heron(); } });
-    ctx.zone([[9.7, 9], [16, 9], [16, -1.5], [9.7, -1.5]], { enter: () => { void t.farewell(); } });
     ctx.zone([[14.6, -5.2], [19.4, -5.2], [19.4, -8.4], [14.6, -8.4]], { enter: () => { if (t.phase === 4) void ctx.until(() => !ctx.app.input.holds('cutscene')).then(() => { if (!g.has('大')) g.take('大'); return g.next(); }); } });
     ctx.zone([[-5.9, 13], [-5.0, 13], [-5.0, -11], [-5.9, -11]], { enter: () => { if (!ctx.named('山')) { ctx.player.stop(); void (ctx.player as Courier).play('peek'); } } });
     // the gate says where it leads before anybody walks through it

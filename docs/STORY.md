@@ -421,9 +421,9 @@ end.2 | The other one is mine.   # three seconds after end.1. The only "mine" in
 **Two voices, never mixed.** The STRIP tells what to do, always on the screen; the NARRATOR tells the story, below, one line at a time, and never gives an instruction. One line for every puzzle: **a verb and a thing, at most 44 letters**, in the words of the rules (put, leaf, sign, ring, round stone, sound, lamp, click). It says what to reach, never the answer of a riddle. No joke, no metaphor, nothing about who the fox is. Whoever has read nothing, clicked through and looks up now must know from this line alone what to do next. When each one stands: `src/game/goals.ts` and `docs/GOALS.md`. IV-4 has none.
 ```strings
 # Prologue
-goal.p.open | Open the envelope.
 goal.p.page | Turn the letter.
 goal.p.a | Ask at the window with the light.
+goal.p.up | Go up to the star.   # nobody down here can read it; she sets out, and in that moment it goes out
 goal.p.b | Follow the letter up the mountain.
 # I-1
 goal.1-1.a | Take the leaf.
