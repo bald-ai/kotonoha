@@ -505,3 +505,16 @@ His words, 27 December 23:28, as the lead gave them to me:
 5. The answer to her letter must promise nothing in his name, and the message tells him that it exists. The message: at most 150 words, nothing in it that I can't check.
 
 If the candidate is not good enough at 05:15, rc7 stays his file, and we tell him so.
+
+## 2026-12-28 01:59 · Entry 15 · First look at main (40862fe9), no handoff requested
+
+File `/home/claude/strangers/main-40862fe9.html`, 6,839,527 bytes. The machine had a load of about 20, so I played one place only: I-5, by hand, at 1366x625, from an old save, 154 s of game time plus a second session of 28 s, 0 errors. The rest is from pictures and from the raw notes of Klara, Emil, Ida, Petra, Jonas and Mia.
+
+**The gate in I-5: YES,** with two cures before 03:45.
+- Seen by me: she knocks, one word 門 · 人 in her hand stands in gold on the door and 閃 on the board · the first sign wakes it, whichever it is · 口, 耳 and 手 (too early) · closed with 耳 in it and opened: all as before. Not seen by me: 日, the answer, the turning. Klara went to the end without the fox's last hint: 4:51 of game time.
+- Must: the open bag hides the place. The raised leaf stands in front of the gold (I clicked the gate and hit the leaf), and after she has laid a sign the leaves cover what it does: the question 人？, the two hands. The bag has to go down while a leaf is in her hand and stay down when it has been laid.
+- Must: "Push two signs together" is wrong advice here and lay on the golden sign, on the eyes and on the mouth. `fan-tip` does not follow the paper rule. (It comes three times in a game at most.)
+
+**The answer to her letter:** read (all entries of the table in `replies.ts`) and seen in pictures. It promises nothing in his name. Yes.
+
+**Story, open:** IV-D stands between IV-2 and IV-3. Guests of all three peoples drink tea at one table there, and one place later three of them have not spoken for years. That takes the best moment of IV-3 away.

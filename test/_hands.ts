@@ -23,7 +23,7 @@ export class Hands implements UiPort {
   constructor(private readonly app: App, private readonly game: Game) { if ((globalThis as unknown as { process?: { env: Record<string, string | undefined> } }).process?.env.KOTONOHA_PAPERS) this.papers = new Papers(app, game); }
 
   buttons(): string[] { return this.open.flatMap((o) => Object.keys(o.keys)); }
-  press(k: string): boolean { for (let i = this.open.length - 1; i >= 0; i--) { const f = this.open[i].keys[k]; if (f) { f(); return true; } } return false; }
+  press(k: string): boolean { if (k.startsWith('line:')) { if (!this.buttons().includes('line')) return false; this.written = k.slice(5).trim(); return true; } for (let i = this.open.length - 1; i >= 0; i--) { const f = this.open[i].keys[k]; if (f) { f(); return true; } } return false; }
   /** Esc: the question first, then the game's own things. */
   escape(): void { const q = this.open.findLast((o) => o.close); if (q) q.close!(); else this.game.back(); }
 
@@ -49,7 +49,11 @@ export class Hands implements UiPort {
     a.control?.({ set, go });
     return p;
   }
-  choose(a: ChooseAsk): Promise<string | null> { if (a.text) this.note('asks', a.text); const gone = this.papers?.choose(a); return this.ask<string>('choose', (done) => Object.fromEntries(a.options.map((o) => [`option:${o.id}`, () => done(o.id)]))).then((x) => { gone?.(); return x; }); }
+  /** What stands on the line she is asked to write on. */ private written = 'Martin';
+  choose(a: ChooseAsk): Promise<string | null> {
+    if (a.text) this.note('asks', a.text); if (a.line) { this.written = 'Martin'; this.note('asks', a.line.hint); } const gone = this.papers?.choose(a);
+    return this.ask<string>('choose', (done) => ({ ...Object.fromEntries(a.options.map((o) => [`option:${o.id}`, () => done(a.line ? this.written || null : o.id)])), ...(a.line ? { line: () => { /* a click into it */ } } : {}) })).then((x) => { gone?.(); return x; });
+  }
 
   // statements
   say(at: Anchor, line: SayLine): Said {

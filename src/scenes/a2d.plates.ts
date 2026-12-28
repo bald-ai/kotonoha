@@ -39,14 +39,14 @@ export interface RowDef {
   /** The pointer on a plate: this is what the card says something about. Default: the word as it stands. */ priority?: number;
 }
 export class Slot {
-  on: boolean; hop = -1; k = 1; x = 0; v = 0; a = 0; w = 0; readonly pos = new Vector3(); hit: Interactable | null = null; read = ''; hollow = -1; /** half turns: 0 = one can read it, 1 = its back */ turn = 0;
+  on: boolean; hop = -1; k = 1; x = 0; v = 0; a = 0; w = 0; readonly pos = new Vector3(); hit: Interactable | null = null; read = ''; hollow = -1; /** a plate with nothing on it */ blank = false; /** half turns: 0 = one can read it, 1 = its back */ turn = 0;
   constructor(public c: string, readonly plate: number, readonly glyph: number, public gap: boolean, readonly hook: boolean, on: boolean) { this.on = on; this.k = on ? 1 : 0; }
 }
 export class Row {
   readonly slots: Slot[] = []; shown: number; show: number; awake = 2; readonly stick: number; /** pushes and pulls it, metres */ readonly off = new Vector3(); readonly size: number; readonly mid = new Vector3(); back = false; since = 9; breath = 0;
   constructor(readonly def: RowDef, stick: number) { this.size = def.size ?? 0.42; this.show = this.shown = def.shown ?? 1; this.stick = stick; this.mid.set(...def.at); }
   /** What it says now, a space where two words meet. */
-  get text(): string { let t = ''; for (const s of this.slots) { if (s.gap && t) t += ' '; if (s.on && s.hop < 0) t += s.c; } return t.trim(); }
+  get text(): string { let t = ''; for (const s of this.slots) { if (s.gap && t) t += ' '; if (s.on && s.hop < 0 && !s.blank) t += s.c; } return t.trim(); }
   /** The same without the space. */
   get word(): string { let t = ''; for (const s of this.slots) if (s.on && s.hop < 0) t += s.c; return t; }
   index(c: string): number { return this.slots.findIndex((s) => s.on && s.c === c); }
@@ -101,7 +101,9 @@ export class Plates {
     this.rows.push(r); this.settle(r); return r;
   }
   /** Another word on the same stick (as long as there are plates enough). A space = a wider gap. */
-  write(r: Row, text: string): void { let gap = false, i = 0; for (const c of text) { if (c === ' ') { gap = true; continue; } const s = r.slots[i++]; if (!s) break; s.c = c; s.gap = gap; gap = false; s.on = true; s.hop = -1; this.signs.setChar(s.glyph, c); } for (; i < r.slots.length; i++) r.slots[i].on = false; this.settle(r); }
+  write(r: Row, text: string): void { let gap = false, i = 0; for (const c of text) { if (c === ' ') { gap = true; continue; } const s = r.slots[i++]; if (!s) break; s.c = c; s.gap = gap; gap = false; s.on = true; s.hop = -1; s.blank = false; this.signs.setChar(s.glyph, c); } for (; i < r.slots.length; i++) r.slots[i].on = false; this.settle(r); }
+  /** One plate, and nothing stands on it. */
+  blank(r: Row): void { this.write(r, r.slots[0].c); r.slots[0].blank = true; r.wake(); this.reads(r); this.pose(r); }
   /** What one is asked about is as light as paper; what looks away sinks into the dusk. */
   private tone(s: Slot): void { const a = this.mesh.geometry.getAttribute('iaux') as InstancedBufferAttribute, k = s.turn > 0.5 ? 88 : 140; if (a.getZ(s.plate) !== k) { a.setZ(s.plate, k); a.needsUpdate = true; } }
   /** Shows its back, or its face again. */
@@ -151,7 +153,7 @@ export class Plates {
       } else px += Math.sin(s.a) * 0.55 * S * c;
       s.pos.set(hx, Y, hz); if (s.on || s.hook) { x0 = Math.min(x0, s.x); x1 = Math.max(x1, s.x); }
       if (size < 0.004) { lay(0, -40, 0, 0.001, 0, 0, 0); this.put(s.plate, s.glyph); continue; }
-      lay(px, py, pz, size, yaw + s.turn * Math.PI, lean, roll); if (s.turn > 0.5) SPOT[1] = -40; this.put(s.plate, s.glyph);
+      lay(px, py, pz, size, yaw + s.turn * Math.PI, lean, roll); if (s.turn > 0.5 || s.blank) SPOT[1] = -40; this.put(s.plate, s.glyph);
     }
     for (const s of r.slots) if (s.hook && s.hollow >= 0) { const on = !s.on && k > 0.05; lay(on ? X + c * s.x : 0, on ? Y : -40, on ? Z - q * s.x : 0, S * k * (1 + 0.16 * Math.sin(r.breath * Math.PI)), yaw, 0, 0); (this.hollows.instanceMatrix.array as Float32Array).set(M, s.hollow * 16); }
     const bar = Y + S * (H / 2 + 0.10), len = Math.max(0.01, x1 - x0 + S * 1.55) * (k > 0.02 && !def.bare ? k : 0.001), m = (x0 + x1) / 2, bx = X + c * m, bz = Z - q * m, th = S * 0.10 + 0.012, B = -0.02;

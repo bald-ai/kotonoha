@@ -22,7 +22,7 @@ export const SHOTS = {
   gap: { look: [2.4, 2.3, 4.2], yaw: 0, pitch: 6, fov: 24, frame: [12.6, 7.1], parallax: 0.4 },
   /** Her forehead on the stem, and what he has written. */
   note: { look: [6.5, 1.75, 0.6], yaw: 0, pitch: 9, fov: 24, frame: [10.2, 5.74], parallax: 0.4, tall: { look: [6.5, 2.4, 0.6], frame: [8.6, 12.4] } },
-  umbrella: { look: [-4.0, 1.75, -4.3], yaw: 0, pitch: 7, fov: 40, frame: [12.6, 7.1], parallax: 0.4 },
+  /** (wide enough for the whole second note) */ umbrella: { look: [-3.55, 1.85, -4.3], yaw: 0, pitch: 7, fov: 40, frame: [13.8, 7.77], parallax: 0.4, near: false },
   bridge: { look: [2.75, 1.6, -4.2], yaw: 0, pitch: 10, fov: 24, frame: [15.2, 8.55], parallax: 0.4, tall: { look: [2.7, 2.6, -4.2], frame: [13.6, 18.4] } },
   stems: { look: [1.6, 2.35, -8.6], yaw: 0, pitch: 7, fov: 24, frame: [17.6, 9.9], parallax: 0.4, tall: { look: [1.6, 3.4, -8.6], frame: [16.6, 23] } },
   chest: { look: [-2.2, 1.35, 0.1], yaw: 0, pitch: 11, fov: 24, frame: [8.8, 4.95], parallax: 0.4, tall: { look: [-2.3, 1.9, 0.1], frame: [7.4, 10.4] } },

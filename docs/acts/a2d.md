@@ -16,6 +16,7 @@ Design: `docs/EXPANSION.md` §5.1. This file owns the lines of the place, and wh
 | The hunt grows harder for eight evenings | Six rounds: た, た, wrong names, whole notes, drops, everything. A wrong name only ever hangs on a thing whose right name has stood before her (tested) | Whole notes were the best of all and came too late; new things could only be guessed |
 | Twenty friends sit on the hill, the end | Then they put their paws before their eyes: it is **her** turn. She becomes a thing with a scarf, and her name has a た too many, too. He reads it, takes it out: みつけた！ | The title is turned round: somebody came looking |
 | The film ends with twenty drummers | They climb on each other before the moon and write みつけた, a sign on every first beat; た has a hole, and he is the one who fits into it. Then a ring in the grass: any leaf she holds up, they are it (more than six strokes: they roll down the hill). After III-4 they write her name by themselves | 人文字. All evening he could not write one word without his own name getting into it. With friends he can (design, 25 December) |
+| | After III-4: a plate with nothing on it. Any name, by ear, before the moon (`a2d.guest.ts`, docs/design/a2d-calm.md) | tomorrow.md: "whoever sits beside her says *and me?* within a minute" |
 | | Glow-worms at the old stem: as many as are still to be found | "The round just ends without saying so" |
 | | Every belly on the hill is a drum with its own note, low on the left, high on the right | "Is that me or them?" |
 | Toy: a band for each evening | The band grows from round to round until all twenty are there, then they hide again | "Drummers grow in number" |
@@ -47,8 +48,12 @@ goal.2-d.h | One word on the old board is not finished.
 goal.2-d.i | Play again, or show them a leaf. The path goes on by the lamp.
 goal.2-d.l | They are counting. This time you hide. Any stump will do.
 pic.d2moon | Found.
-pic.d2you | Found, too.
+pic.d2you.a | Found, too.
 d2.hide | Now you.
 d2.write | They have never written anything together before.
 d2.you | Somebody came looking.
+d2.guest.line | a name
+d2.guest.go | Hang it up
+d2.guest.no | Nobody here has seen such letters before. So they write what they can always write.
+pic.d2guest.a | A name, as high as a house.
 ```
