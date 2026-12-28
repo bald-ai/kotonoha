@@ -348,7 +348,7 @@ class Fan {
   }
   private dragged = false;
   private nearest: string | null = null;
-  private near(id: string | null): void { if (this.nearest === id) return; this.nearest = id; bus.emit('leaf:near', { id }); }
+  private near(id: string | null): void { if (this.nearest === id) return; this.nearest = id; this.root.classList.toggle('near', id !== null); bus.emit('leaf:near', { id }); }
   private low = false;
   /** The leaves sink to the rim of the picture: only their tips look out. They come up again when she goes there with the pointer or a finger, or puts her leaf back. */
   down(): void { if (!this.low) { this.low = true; this.root.classList.add('low'); } }

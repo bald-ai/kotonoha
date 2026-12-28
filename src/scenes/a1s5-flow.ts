@@ -798,7 +798,7 @@ const BIG = 8.4, MIDDLE: V3 = [0, 4.1, 0.12], EDGE = 0.15;
 let names = 0xea80; const insides = new Map<string, string>();
 function inside(sign: string): string {
   const hit = insides.get(sign); if (hit) return hit;
-  const l = glyph(sign).strokes.slice(glyph('門').strokes.length) /* (8; under the testers' blindfold another number) */, X = 20.4, Y = 18.4, top = sign === '開' ? M.bar + 0.2 : 7.2, low = 0.6; if (!l.length) return sign;
+  const l = glyph(sign).strokes.slice(glyph('門').strokes.length) /* (8; under the testers' blindfold another number) */, X = 20.4, Y = 18.4, top = sign === '開' ? M.bar + 0.2 : 6.5 /* the whole first stroke stands under the wooden bar, or 日 has no roof */, low = 0.65; if (!l.length) return sign;
   let a = 9, b = 9, x = -9, y = -9; for (const s of l) for (let i = 0; i < s.curve.length; i += 2) { a = Math.min(a, s.curve[i]); x = Math.max(x, s.curve[i]); b = Math.min(b, s.curve[i + 1]); y = Math.max(y, s.curve[i + 1]); }
   const k = Math.min(1, (top - low) / Math.max(0.01, (y - b) * Y)), h = (y - b) * Y * k, from = sign === '開' ? top : Math.min(top, Math.max(low + h, M.low - (b - 0.385) * Y)), name = String.fromCharCode(names++);
   addDrawing(name, l.map((s) => ({ ...s, width: (s.width * X * k) / BIG, curve: s.curve.map((c, i) => (i % 2 ? 0.5 - (from - (c - b) * Y * k - MIDDLE[1]) / BIG : 0.5 + ((c - (a + x) / 2) * X * k) / BIG)) })));
