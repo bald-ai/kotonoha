@@ -49,6 +49,10 @@ d3c.p.cold | Cold. There is a square pin where its handle should be.
 d3c.p.warm | It looks at you. It is in a much better mood.
 d3c.p.mouth | Too narrow for an arm. Something rattles, a long way down.
 d3c.p.tiny | You would fit. But it is dark, it has two bends, and there is only one of you.
+d3c.p.mouse | A clockwork mouse. The cat has come all this way for it.
+d3c.p.slit | You get one hand through. Everything in there is folded, and wet.
+d3c.under | It slides under, and comes back wet. It does not say what is in there.
+d3c.smallrabbit | That is right, too. The rabbit had hoped for more.
 d3c.p.out | Dark in there. Something rattles, two bends further up.
 d3c.p.outwarm | It still smells a little of cat.
 d3c.p.shutter | Staff only. It is written there in the voice of a door.
