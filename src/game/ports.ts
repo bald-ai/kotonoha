@@ -373,6 +373,7 @@ export interface GamePort {
   // ── the climb
   /** new = first visit · going = there is a saved climb · done = she has read the letter */
   climb(): 'new' | 'going' | 'done';
+  /** The place that opens on the morning after the climb, for the cover. */ readonly morning: string | null;
   /** Places she has been to, for the cover. */
   places(): readonly { readonly id: string; readonly title: string; readonly act: number }[];
   /** From the cover: go on, or start again from the first snow. */

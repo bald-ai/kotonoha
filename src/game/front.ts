@@ -5,6 +5,7 @@
  *   first time      the first page of the story lies behind the cover, "Open" begins it
  *   with a climb    the place where she stopped lies behind it, exactly as she left it, "Go on"
  *   after the end   the window (docs/acts/act4.md §4)
+ *   the morning after  the tea house, when she closed the game up there: "Go on", and it is as she left it
  *   an answer waits the window alone, no title before it (docs/acts/post.md): somebody sits there. The sky brings the title, as always
  *
  * A climb from an older copy of the game (src/ui/old.ts) is taken in here as well, over the first page.
@@ -20,7 +21,7 @@ import { post } from './post';
 import type { OldClimb } from './ports';
 
 export type FrontChoice = { go: 'begin' | 'fresh' | 'read' | 'answer' | 'look' } | { visit: string } | { climb: OldClimb };
-export interface FrontUi { cover(o?: { extras?: boolean }): Promise<FrontChoice> }
+export interface FrontUi { cover(o?: { extras?: boolean; going?: boolean }): Promise<FrontChoice> }
 
 /** Pictures of the last chapter that are not places of the climb. */
 export const HOME = 'a4s4-home', LETTER = 'a4s4-letter';
@@ -34,12 +35,12 @@ async function run(app: App, game: Game, ui: FrontUi, later: boolean, up: () => 
   if (later) await wanted();
   let quiet = !later && post.waits && !app.params.has('giver'); // only when she opens the game, not when she comes back to the title
   for (;;) {
-    const again = wanted(), home = game.climb() === 'done' && has(HOME), id = home ? HOME : game.where;
+    const again = wanted(), home = game.climb() === 'done' && has(HOME) && !game.upThere, id = home ? HOME : game.where;
     let free: (() => void) | null = null, going: Promise<void> | null = null;
     // The title comes up while the ink opens over the picture, not after it.
     if (app.ctx?.id === id) free = app.input.lock('title'); else { const there = new Promise<void>((r) => { bus.once('scene:ready', () => r()); }); going = app.go(id, undefined, { backdrop: true }); await Promise.race([there, going]); }
     if (quiet && home && going) { quiet = false; const all = going; void all.then(() => up()); await all; app.begin(); await again; continue; } quiet = false;
-    const choice = ui.cover({ extras: home && has(LETTER) }); up();
+    const choice = ui.cover({ extras: home && has(LETTER), going: game.upThere }); up();
     if (!home) audio.over('title'); // (heard from her first click or key on; the window after the end has a music of its own)
     const c = await choice; audio.over(null, 3);
     free?.(); app.hasten(); await app.settled;

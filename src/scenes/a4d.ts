@@ -24,7 +24,7 @@ import { Verbs } from './a4d.verbs';
 const here = new WeakMap<SceneCtx, Play>();
 
 export default defineScene({
-  id: 'a4d', title: 'Already Here', words: WORDS, base: 'manual', mood: { ...MOODS.dawn, sunYaw: 175.8, sunPitch: 12, night: 0, snow: 0.55, fogNear: 40, fogFar: 200, mist: 0, melt: 0, disc: 0, cast: 1, wind: 0.22, windYaw: 80, glow: 0.8, ink: '#1f1a22' }, shots: SHOTS, spawns, next: ['a4s3'],
+  id: 'a4d', title: 'Already Here', words: WORDS, base: 'manual', mood: { ...MOODS.dawn, sunYaw: 175.8, sunPitch: 12, night: 0, snow: 0.55, fogNear: 40, fogFar: 200, mist: 0, melt: 0, disc: 0, cast: 1, wind: 0.22, windYaw: 80, glow: 0.8, ink: '#1f1a22' }, shots: SHOTS, spawns, next: ['a4s4-home'],
   async build(ctx) {
     const g = stage(ctx, { card: 'later', ground: 'snow' }), play = new Play(ctx, g); play.sky = new Sky(ctx); await ctx.breathe(); play.p = await place(ctx); await ctx.breathe();
     signs(ctx, g, touched(g)); g.signs.stampRoom(5, '#c99763', '来'); play.kettle = ctx.actor(new Kettle({ word: C.hearth }), KETTLE.start, 0.5); await ctx.breathe(); play.till = new Till(ctx); play.till.build(); await ctx.breathe();

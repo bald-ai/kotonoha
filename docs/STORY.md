@@ -976,6 +976,7 @@ meta.about | A mountain in winter. Nobody can read the signs.   # link preview. 
 cover.go | Go on   # when there is a saved climb
 cover.home | おかえり。   # after the end, every time she opens the file. The answer to Chika's いってらっしゃい. No translation unless she taps it
 cover.read | Read it again   # after the end
+cover.breakfast | Breakfast is ready   # after the end, when the tea house is in this copy: she walks up to it, and it ends at the window again
 cover.walk | Walk up again
 cover.answer | Write back
 ```

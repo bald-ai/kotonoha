@@ -39,7 +39,7 @@ export function mockGame(): GamePort {
       pics: ALBUM[id].map((n, i) => { const taken = (i + k) % 3 !== 2; if (taken) fake(`${id}.${n}`, i + k); return { id: `${id}.${n}`, caption: str(`pic.${n}.${taken ? 'a' : 'q'}` as StrId), taken }; }),
     }))), pictures: () => [{ id: 'nagi', caption: '"Tegami is here. Your Tegami?"' }, { id: 'frogs', caption: '"A fox?" "No. That\'s Tegami."' }, { id: 'stone', caption: 'A very small stone.' }],
     envelope: () => (FULL ? 'テレザへ' : ''), goal: () => null, said: () => [], help: () => null, askHelp: () => {}, back: () => false, out: () => {},
-    climb: () => (/climb=done/.test(location.hash) ? 'done' : 'going'), places: () => [{ id: 'a1s1', title: 'The Smallest Stone', act: 1 }, { id: 'a1s2', title: 'Two Who Never Met', act: 1 }, { id: 'a1s3', title: 'The Guard Is Not Tired', act: 1 }],
+    morning: null, climb: () => (/climb=done/.test(location.hash) ? 'done' : 'going'), places: () => [{ id: 'a1s1', title: 'The Smallest Stone', act: 1 }, { id: 'a1s2', title: 'Two Who Never Met', act: 1 }, { id: 'a1s3', title: 'The Guard Is Not Tired', act: 1 }],
     oldClimbs: () => { // #found=2
       const n = Number(new URLSearchParams(location.hash.slice(1)).get('found') ?? 0), one = (id: string, words: number, when: number, aside = false): OldClimb => { const p = placesAll().find((x) => x.id === id)!; return { title: placeTitle(p), view: { id: p.id, sign: p.sign, act: p.act, whole: true }, far: 0, words, when, made: Date.UTC(2026, 11, 24, 17, 31), who: when ? 'テレザ' : '', aside, key: 'kotonoha.her.x', save: { v: 1, scene: id, spawn: '', flags: {}, sec: {} } }; };
       return [one('a2s2', 58, Date.UTC(2026, 11, 21, 12)), one('a1s3', 12, 0), one('a1s1', 3, 0, true)].slice(0, n);

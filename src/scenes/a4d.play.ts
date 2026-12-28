@@ -50,8 +50,8 @@ export class Play {
           await h.walkTo([EXIT[0] + 0.7, 0, EXIT[2] + 0.5], { face: [TABLE.out[0] - 1, 0, TABLE.out[2]] }); void h.play('wave' as never); all(); void ctx.wait(0.7).then(() => { if (!ctx.gone) void this.voice('kachi').say('ka.mata', { now: true }); }); await ctx.wait(2.4);
         }
         await h.walkTo([EXIT[0] - 2.6, 0, EXIT[2] + 0.2]); await g.next(); } finally { this.busy = false; } };
-    ctx.interact({ id: 'on', not: false as const, at: [GUIDE[0] - 0.12, GUIDE[1] + 0.80, GUIDE[2]], r: 0.50, stand: [-2.55, 1.62], label: 'Go on', when: () => this.s.cheers && !this.busy && this.p.guide.visible, use: on });
-    ctx.interact({ id: 'on2', not: false as const, at: [EXIT[0], 0.6, EXIT[2]], r: 0.9, stand: [EXIT[0] + 0.3, EXIT[2]], label: 'Go on', when: () => this.s.cheers && !this.busy && this.shot !== 'wall', use: on });
+    ctx.interact({ id: 'on', not: false as const, at: [GUIDE[0] - 0.12, GUIDE[1] + 0.80, GUIDE[2]], r: 0.50, stand: [-2.55, 1.62], label: 'Home', when: () => this.s.cheers && !this.busy && this.p.guide.visible, use: on });
+    ctx.interact({ id: 'on2', not: false as const, at: [EXIT[0], 0.6, EXIT[2]], r: 0.9, stand: [EXIT[0] + 0.3, EXIT[2]], label: 'Home', when: () => this.s.cheers && !this.busy && this.shot !== 'wall', use: on });
     ctx.interact({ id: 'back', not: true, at: [BACK[0], 0.6, BACK[2]], r: 0.7, stand: [BACK[0] - 0.4, BACK[2]], label: 'The way back', when: () => !this.busy && ctx.time - till.last > 6, // (the crank was there a moment ago, before the picture turned)
       use: () => { void g.turnBack(); } });
     ctx.interact({ id: 'parasol', not: false as const, at: [PARASOL[0], 3.2, PARASOL[2]], r: 1.0, remote: true, quiet: true, priority: -0.2, when: () => this.toy && !this.busy && this.p.parasol.visible, use: () => { this.band.clear(); this.name(); this.tune(); g.mark('band', ''); audio.sfx('rin', { gain: 0.4 }); this.till.lower(); } });

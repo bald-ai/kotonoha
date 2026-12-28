@@ -1,11 +1,11 @@
 # IV-D · Already Here (the tea house): the lines
 
-A detour between IV-2 and IV-3. Design: `docs/EXPANSION.md` §5.3; places and shots: `src/scenes/a4d.plan.ts`; rules: `src/scenes/a4d.rules.ts`. **Spoilers.**
+**The morning after:** it opens from the cover of the window when the climb is over ("Breakfast is ready"), and it ends at the window again. Not on the road: IV-3 needs three people who have not spoken for years, and here everybody drinks tea together. Design: `docs/EXPANSION.md` §5.3; places and shots: `src/scenes/a4d.plan.ts`; rules: `src/scenes/a4d.rules.ts`. **Spoilers.**
 Every word on the wheels and on the flags is made by `src/lang/till.ts` (checked by the language lead). This file has the English only.
 
 ```strings
 scene.4-d | Already Here
-d4.arrive | Everything is ready for guests. It has been for some time.
+d4.arrive | The morning after. Everything is ready for guests. It has been for some time.
 d4.shut | It is opening. At this speed you will be old.
 d4.open | It has always been open. You were just not here yet.
 d4.bald | They have fallen. That was that.
@@ -44,7 +44,7 @@ d4.rest | They have walked all night.
 d4.asleep | They lift their cups in their sleep. It is not the same.
 d4.gone | It is over. It was probably very nice.
 d4.score | They will go on like this until somebody stops them. Nobody wants to.
-d4.on | The path goes on behind the house. The breakfast goes on as well.
+d4.on | The way home goes behind the house. The breakfast goes on as well.
 d4.tins | One tin for every season. Whoever drinks slowly needs a year for them.
 d4.bird | It is about to land. It has been about to land for some time.
 d4.hare | It has noticed that there is nothing under it. It tries not to think about that.
@@ -64,7 +64,7 @@ d4.k.far | It is too far to call. There must be a shorter word for it.
 d4.k.way | A lamp at every bend. Somebody lights them every evening, in case.
 d4.k.echo | The mountain says the same thing, only later.
 d4.k.drawer | The drawer is stuck. It has not sold anything for a hundred years.
-d4.k.on | The path goes on behind the house. But the kettle looks like somebody who has put out fifteen cups.
+d4.k.on | The way home goes behind the house. But the kettle looks like somebody who has put out fifteen cups.
 d4.k.on2 | You cannot go now. They have only just come.
 d4.wish | Somebody at the table has a wish. It is only two pictures long.
 d4.w.cat | That one was easy. The cat had already begun.
@@ -80,8 +80,8 @@ goal.4-d.d | The table has to go out into the sun. It is much too heavy.
 goal.4-d.e | The tea is ready. There is one tail you have not tried yet.
 goal.4-d.f | There are fifteen cups. Somebody should come.
 goal.4-d.g | They are all here, and they are all asleep. After that: tea, for everybody.
-goal.4-d.i | Everybody here has a wish, and the till can write it. The path goes on.
-goal.4-d.h | You can stay as long as you like. The path goes on behind the house.
+goal.4-d.i | Everybody here has a wish, and the till can write it.
+goal.4-d.h | You can stay as long as you like. The way home goes behind the house.
 pic.d4table.a | They had been there for a while.
 pic.d4song.a | Nobody remembers who started it.
 ```

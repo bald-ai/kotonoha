@@ -37,7 +37,7 @@ Every new place is a **detour between two old places**: it begins where place A 
 | **a2e** Two Drops | II-F → III-1 | storm, then lamps | 雨 |
 | **a3c** One Cat, Flat | III-1 → III-2 | night, snow | 本 |
 | **a3d** Nothing Begins with N | III-4 → IV-1 | deep night | 車 |
-| **a4d** Already Here | IV-2 → IV-3 | after sunrise | 茶 |
+| **a4d** Already Here | after the end, from the window | after sunrise | 茶 |
 
 ### 1.2 The fork (one small scene for all of them, `fork.ts`)
 When A calls `g.next()` and a detour lies there that this build has, she does not go to B at once but comes to a fork in the road: fifteen seconds, one picture, no puzzle.
@@ -645,7 +645,7 @@ Does not want to be counted; it turns its tag to the wall (`fox.tag`). When the 
 **Done when:** any stamp on anything never strands her (long cat taken away while she is on it: she sits down on the right side); `--wild 600`; `dry --reload`; umbrellas at 60 pictures a second on the budget machine; the moon picture at 240 px.
 **Ask:** character artist (four shapes, rabbit), music (`lostfound`), language lead (readings, スタッフ オンリー, the list of 40 things with their counters), fonts 杯 匹.
 
-### 5.3 a4d · ALREADY HERE (Act IV, after the steles, before the three elders) · 茶 · **complete**
+### 5.3 a4d · ALREADY HERE (since 28 December: the morning after the last evening, opened from the last cover; no fork) · 茶 · **complete**
 
 **The hook.** *A verb has a tail. Turn the tail, and it has already happened.*
 
@@ -730,7 +730,7 @@ goal.4-d.d | The table has to go out into the sun. It is much too heavy.
 goal.4-d.e | The tea is ready. There is one tail you have not tried yet.
 goal.4-d.f | There are fifteen cups. Somebody should come.
 goal.4-d.g | They are all here, and they are all asleep. After that: tea, for everybody.
-goal.4-d.h | You can stay as long as you like. The path goes on behind the house.
+goal.4-d.h | You can stay as long as you like. The way home goes behind the house.
 pic.d4table.a | They had been there for a while.
 ```
 Speech (language lead): `おいしい！` `オイシイ！` · guest words of their own when 言います is set (each has one in STORY §4) · flag texts are the words themselves.

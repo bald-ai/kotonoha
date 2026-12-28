@@ -42,7 +42,7 @@ export const PLACES: readonly Place[] = [
   { id: 'a2.weather', act: 2, title: 'The weather house', after: 'a2.finale' },
   { id: 'a3.office', act: 3, title: 'Lost property', after: 'a3.cablecar' },
   { id: 'a3.nighttrain', act: 3, title: 'The night train', after: 'a3.market' },
-  { id: 'a4.teahouse', act: 4, title: 'The tea house', after: 'a4.steles' },
+  { id: 'a4.teahouse', act: 4, title: 'The tea house', after: 'a4.tree' },
 ];
 
 /** The road: what everybody walks. */

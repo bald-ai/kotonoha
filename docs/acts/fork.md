@@ -9,7 +9,6 @@ Owner: the frame of the longer climb (docs/EXPANSION.md §1). Code: `src/scenes/
 | a2e-fork | II-F → III-1 | ゆき | 雨 |
 | a3c-fork | III-1 → III-2 | 人: where the people are | 本 |
 | a3d-fork | III-4 → IV-1 | 庭 | 車 |
-| a4d-fork | IV-2 → IV-3 | 上 | 茶 |
 
 ```strings
 fork.first | Two ways. One is longer. It is not the wrong one.
@@ -18,7 +17,6 @@ fork.a2d | Something in there is trying very hard to be quiet.
 fork.a2e | Behind that window somebody is counting the seconds after the lightning.
 fork.a3c | The umbrella has waited a long time. It is not the only one.
 fork.a3d | Far up there something whistles. Nobody whistles back.
-fork.a4d | Somebody up there has put water on. It smells of morning.
 goal.fork | Two ways, and a sign on each. One of them is easy.
 map.title | The mountain
 book.mountain | The mountain

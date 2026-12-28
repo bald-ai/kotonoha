@@ -1,7 +1,7 @@
 /**
  * The cover. First time: the title, one word, "Open", over the picture of two mittens and a blank envelope. No menu.
  * In a copy for somebody who has begun already (gift().begun): "I have climbed before" comes first (old.ts).
- * With a saved climb: "Go on" and the places she knows. After the end: おかえり, read it again, walk up again, write back; and a touch beside the slip only
+ * With a saved climb: "Go on" and the places she knows. After the end: おかえり, read it again, breakfast above the clouds (a4d, the morning after), walk up again, write back; and a touch beside the slip only
  * takes the title away, so that she can sit at her window (the sky brings it back).
  * The scene behind it is live (app.go(..., { backdrop: true })); its first click also wakes the sound.
  */
@@ -29,8 +29,8 @@ export class Cover {
   old: (() => void) | null = null;
 
   /** Shows the cover and waits for her choice. It fades as soon as she has chosen; what happens then is the caller's business. */
-  show(o: { extras?: boolean } = {}): Promise<CoverChoice> {
-    const d = this.desk, state = this.game.climb(), day = d.stage.mood.num('night') < 0.5, root = el('div', `cover ${state}${day ? ' day' : ''}`), name = el('h1', 'cover-name'), brush = el('canvas', 'cover-brush'), px = Math.min(rem() * 8.2, d.stage.height * 0.205), k = Math.min(3, Math.max(1, devicePixelRatio || 1));
+  show(o: { extras?: boolean; going?: boolean } = {}): Promise<CoverChoice> {
+    const d = this.desk, state = o.going ? 'going' : this.game.climb(), day = d.stage.mood.num('night') < 0.5, root = el('div', `cover ${state}${day ? ' day' : ''}`), name = el('h1', 'cover-name'), brush = el('canvas', 'cover-brush'), px = Math.min(rem() * 8.2, d.stage.height * 0.205), k = Math.min(3, Math.max(1, devicePixelRatio || 1));
     this.root = root;
     brush.width = Math.round(px * 1.3 * k); brush.height = Math.round(px * 3.15 * k); brush.style.width = `${px * 1.3}px`; brush.style.height = `${px * 3.15}px`; brush.setAttribute('aria-hidden', 'true');
     const seal = el('div', 'cover-seal seal', svg('0 0 100 100', `<path d="${sealPath(8, 10, 1.6)}" fill="var(--shu)"/>`)); for (const c of 'ことのは') seal.append(inkGlyph(c, rem() * 1.12, { color: '#fff4e0', weight: 1.5, hairs: false }));
@@ -45,7 +45,7 @@ export class Cover {
     return new Promise((done) => {
       let over = false;
       const go = (c: CoverChoice) => { if (over) return; over = true; off(); away?.(); this.old = null; bus.emit('gesture'); d.sfx('click'); this.root = null; root.classList.remove('on'); leave(root, 'out', 1300); done(c); };
-      const item = (id: 'cover.open' | 'old.open' | 'cover.go' | 'cover.read' | 'cover.walk' | 'cover.answer', c: CoverChoice, cls = '') => { const b = button(`btn ${cls}`, str(id), () => go(c), words(str(id))); b.dataset.k = `option:${'go' in c ? c.go : 'visit'}`; menu.append(b); return b; };
+      const item = (id: 'cover.open' | 'old.open' | 'cover.go' | 'cover.read' | 'cover.walk' | 'cover.answer' | 'cover.breakfast', c: CoverChoice, cls = '') => { const b = button(`btn ${cls}`, str(id), () => go(c), words(str(id))); b.dataset.k = `option:${'go' in c ? c.go : 'visit'}`; menu.append(b); return b; };
       this.old = () => { void new OldPage(d, this.game).show().then((climb) => { if (climb) go({ climb }); }); };
       if (state === 'new') { // one word. Only a copy that finds another climb in this browser asks, and says whose it is; nothing is taken over by itself
         const other = (id: 'old.title' | 'old.mine' | 'old.else', cls: string) => { const b = button(`btn ${cls}`, str(id), () => this.old?.(), words(str(id))); b.dataset.k = 'option:old'; menu.append(b); }, one = before.length === 1 ? before[0] : null;
@@ -57,7 +57,7 @@ export class Cover {
       else if (state === 'going') item('cover.go', { go: 'begin' }, 'first');
       else {
         const home = button('cover-home', str('cover.home'), () => { hello.hidden = !hello.hidden; }, ja(str('cover.home'))), hello = el('span', 'cover-hello it', str('cover.home.en')); hello.hidden = true;
-        menu.append(el('div', 'cover-hi', home, hello)); if (o.extras !== false) item('cover.read', { go: 'read' }, 'first'); item('cover.walk', { go: 'fresh' }); if (o.extras !== false) item('cover.answer', { go: 'answer' });
+        menu.append(el('div', 'cover-hi', home, hello)); if (o.extras !== false) item('cover.read', { go: 'read' }, 'first'); if (this.game.morning) item('cover.breakfast', { visit: this.game.morning }); item('cover.walk', { go: 'fresh' }); if (o.extras !== false) item('cover.answer', { go: 'answer' });
       }
       const places = this.game.places();
       if (state !== 'new' && places.length > 1) { const b = button('btn small', str('cover.places'), () => this.places((id) => go({ visit: id })), words(str('cover.places'))); b.dataset.k = 'option:places'; menu.append(b); }

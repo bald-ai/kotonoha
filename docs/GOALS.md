@@ -302,8 +302,8 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a4d | `two` | goal.4-d.e | The tea is ready. There is one tail you have not tried yet. | until the second cup stands there (`two`) |
 | a4d | `come` | goal.4-d.f | There are fifteen cups. Somebody should come. | until they are here (`here`) |
 | a4d | `tea` | goal.4-d.g | They are all here, and they are all asleep. After that: tea, for everybody. | until fifteen cups are in the air (`cheers`) |
-| a4d | `wish` | goal.4-d.i | Everybody here has a wish, and the till can write it. The path goes on. | while a wish hangs over somebody (eleven of them, nobody has to) |
-| a4d | - | goal.4-d.h | You can stay as long as you like. The path goes on behind the house. | from then until she leaves |
+| a4d | `wish` | goal.4-d.i | Everybody here has a wish, and the till can write it. | while a wish hangs over somebody (eleven of them, nobody has to) |
+| a4d | - | goal.4-d.h | You can stay as long as you like. The way home goes behind the house. | from then until she leaves |
 
 ## IV-3 · Three People Not Speaking
 

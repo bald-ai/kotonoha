@@ -12,7 +12,7 @@ import { ink, tintOf } from '../ink/app';
 import { fuse, joinKanji, kanji, newIn } from '../lang';
 import type { SceneId } from '../lang/types';
 import { Bag, type Item, type Rec } from './bag';
-import { CLIMB, climbOf, forkId, forkOf, nextPlace, onward, opensAct, passed, placeDef, placesAll, placeTitle, roadOf, type PlaceDef } from './climb';
+import { CLIMB, climbOf, forkId, forkOf, morningOf, nextPlace, onward, opensAct, passed, placeDef, placesAll, placeTitle, roadOf, type PlaceDef } from './climb';
 import { inOrder, lookAt } from './old';
 import { entry, entryOf, scriptOf, signsIn } from './dict';
 import { Diary } from './diary';
@@ -164,6 +164,7 @@ export class Game implements GamePort {
     if (h.back) { await this.goBack(); return; }
     const n = onward(c.id, this.have, h.been);
     if (n) { h.at = false; await this.app.go(n, spawn); return; }
+    if (await this.homeAgain(c.id)) return;
     if (placeDef(c.id)?.secret) this.here.done = true;
     store.touch(); store.save();
     // A part of the game for testing (tools/release.mjs) brings its own closing card.
@@ -177,10 +178,18 @@ export class Game implements GamePort {
     const c = this.app.ctx, d = c && forkOf(c.id); if (!d) return;
     const to = way === 'detour' && this.have.includes(d.id) ? d.id : nextPlace(d.id, this.have)?.id; if (to) { this.here.at = false; await this.app.go(to); }
   }
+  /** The breakfast on the morning after, opened from the cover of the window or when she closed the game up there. null: the climb is not over, or it is not in this file. */
+  get morning(): string | null { return this.here.done ? morningOf(this.have) : null; }
+  /** She is up there now, also when the game has just been opened again. */
+  get upThere(): boolean { return this.morning !== null && this.here.scene === this.morning; }
+  /** The morning after ends at her window. (With a visit goBack() does that; this is for a page that was opened right there.) */
+  private async homeAgain(id: string): Promise<boolean> { if (id !== morningOf(this.have) || !this.have.includes('a4s4-home')) return false; this.here.at = false; await this.app.go('a4s4-home'); return true; }
+
   /** Out of a detour by the way she came: to its fork, or to where she was before she walked here from the map. */
   async turnBack(): Promise<void> {
     const c = this.app.ctx, d = c && placeDef(c.id); if (!d?.after) return;
     if (this.here.back) { await this.goBack(); return; }
+    if (await this.homeAgain(d.id)) return;
     const f = forkId(d.id), to = this.have.includes(f) ? f : nextPlace(d.id, this.have)?.id; if (to) { this.here.at = false; await this.app.go(to); }
   }
 
@@ -396,7 +405,7 @@ export class Game implements GamePort {
   /** The mountain page: every place she has been to, the detours she has passed, and where she is. Nothing of what lies ahead. */
   map(): MapView {
     const L = this.lights, h = this.here, been = h.been, c = this.app.ctx, home = h.back?.scene ?? c?.id ?? h.scene, road = CLIMB.map((p) => p.id), far = h.done || h.before ? CLIMB.length : Math.max(-1, ...been.map((id) => road.indexOf(id)));
-    const known = placesAll(this.have).filter((p) => h.before || (p.after ? passed(p, been) : been.includes(p.id) && (!p.secret || h.done)));
+    const known = placesAll(this.have).filter((p) => h.before || (p.after ? passed(p, been) || p.id === this.morning : been.includes(p.id) && (!p.secret || h.done)));
     const over = (p: PlaceDef): boolean => h.over.includes(p.id) || (!p.after && road.indexOf(p.id) < far) || (h.done && !p.after);
     const places = known.map((p): MapPlace => ({ id: p.id, title: placeTitle(p), sign: p.sign, act: p.act, detour: !!p.after, state: over(p) ? 'colour' : been.includes(p.id) ? 'ink' : 'dark', lamp: !L || L.has(p.id) ? (store.is(`flame.${p.id}`) ? 'lit' : 'white') : 'none' })), stands = (id: string): string => (id.startsWith('a4s4') ? 'a4s4' : (forkOf(id)?.after ?? id));
     const last = placeDef('a4s4')?.secret === true && !h.done && home.startsWith('a4s4'); // the last evening: nobody walks away from it

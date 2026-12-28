@@ -114,7 +114,7 @@ export class Ui implements UiPort {
 
   // ───────────────────────────────────────── for main.ts
   /** Shows the cover over whatever scene is on stage and resolves with what she chose. */
-  async cover(o?: { extras?: boolean }): Promise<CoverChoice> { await this.ready; this.playing = false; this.refresh(); const c = this.front.show(o); if (this.app.params.has('giver') && !this.asked) { this.asked = true; void this.giver.show(); } const r = await c; if ('go' in r && r.go === 'begin') { this.playing = true; this.refresh(); } return r; }
+  async cover(o?: { extras?: boolean; going?: boolean }): Promise<CoverChoice> { await this.ready; this.playing = false; this.refresh(); const c = this.front.show(o); if (this.app.params.has('giver') && !this.asked) { this.asked = true; void this.giver.show(); } const r = await c; if ('go' in r && r.go === 'begin') { this.playing = true; this.refresh(); } return r; }
   private asked = false;
   /** A climb from an older copy of the game: over the cover it is one of its choices, anywhere else she goes there at once. */
   private async climbed(): Promise<void> { if (this.front.old) return this.front.old(); const c = await new OldPage(this.desk, this.game).show(); if (c) await this.game.load(c); }

@@ -63,8 +63,10 @@ export const DETOURS: readonly PlaceDef[] = [
   D('a2e', 'a2.weather',    '2-e', 2, 'weather',  '雨', 'a2f'),
   D('a3c', 'a3.office',     '3-c', 3, 'lostfound', '本', 'a3s1'),
   D('a3d', 'a3.nighttrain', '3-d', 3, 'nighttrain', '車', 'a3s4'),
-  D('a4d', 'a4.teahouse',   '4-d', 4, 'teahouse', '茶', 'a4s2'),
+  D('a4d', 'a4.teahouse',   '4-d', 4, 'teahouse', '茶', 'a4s4'), // the morning after: behind the last place there is no road and no fork. The cover of the window has a line for it
 ];
+/** The place that opens when the climb is over (src/ui/cover.ts), and closes again onto the window. null: it is not in this file. */
+export const morningOf = (have: readonly string[]): string | null => { const last = CLIMB[CLIMB.length - 1].id, d = DETOURS.find((x) => x.after === last); return d && have.includes(d.id) ? d.id : null; };
 /** Everything there is, detours behind the place they begin at. */
 const ALL: readonly PlaceDef[] = CLIMB.flatMap((p) => [p, ...DETOURS.filter((d) => d.after === p.id)]);
 const BY_ID = new Map(ALL.map((p) => [p.id, p]));
