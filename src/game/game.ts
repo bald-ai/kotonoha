@@ -18,7 +18,7 @@ import { entry, entryOf, scriptOf, signsIn } from './dict';
 import { Diary } from './diary';
 import { Lexicon } from './lexicon';
 import { ALBUM } from './album';
-import { NullUi, type AlbumPage, type BookPlace, type GamePort, type JoinAnswer, type LeafView, type MapPlace, type MapView, type OldClimb, type SignView, type UiPort } from './ports';
+import { NullUi, type AlbumPage, type BookPlace, type GamePort, type GoalMore, type JoinAnswer, type LeafView, type MapPlace, type MapView, type OldClimb, type SignView, type UiPort } from './ports';
 import { hasStr, str, strs, type StrId } from './strings';
 import { installAsleep, type Asleep } from './asleep';
 import { FoxMind } from './fox';
@@ -56,7 +56,7 @@ export class Game implements GamePort {
   gag: Gag | null = null;
   extra: Extra | null = null;
   private hand: string | null = null;
-  private goalText: string | null = null;
+  private goalText: string | null = null; private goalMore: GoalMore = {};
   private dirty = false;
   /** She was put back at her last checkpoint. */
   private returned = false;
@@ -340,13 +340,14 @@ export class Game implements GamePort {
   }
   envelope(): string { return String(store.get('envelope') ?? ''); }
   goal(): string | null { return this.goalText; }
-  setGoal(text: string | null): void { if (text === this.goalText) return; this.goalText = text; this.ui.goal(text); }
+  setGoal(text: string | null, o: GoalMore = {}): void { const m = this.goalMore; if (text === this.goalText && (o.of ?? 0) === (m.of ?? 0) && (o.done ?? 0) === (m.done ?? 0)) return; this.goalText = text; this.goalMore = o; this.ui.goal(text, o); }
   said() { return this.stage?.saidHere ?? []; }
 
   // ───────────────────────────────────────── GamePort: help and the climb
 
   help() { return this.stage?.helpNow ?? null; }
   askHelp(): void { this.stage?.askHelp(); }
+  seek(): void { this.stage?.seek(); }
   /** Close views, the last one on top. */
   private readonly outs: (() => void)[] = [];
   /** A close view begins (a looking stone, a pool). Esc (back) and the mark at the upper edge (out) lead out of it: they call `leave`. Returns what to call when it is over. */
@@ -467,7 +468,7 @@ export class Game implements GamePort {
 
   /** For bots and the keeper: __k.state().game */
   report(): unknown {
-    return { hand: this.hand, bag: this.leaves().map((l) => l.id), goal: this.goalText, known: this.lex.knownKanji().join(''), ...(this.stage ? this.stage.report() : {}) };
+    return { hand: this.hand, bag: this.leaves().map((l) => l.id), goal: this.goalText, strip: { line: this.goalText, of: this.goalMore.of ?? 0, done: this.goalMore.done ?? 0, how: this.stage?.how?.text ?? null }, known: this.lex.knownKanji().join(''), ...(this.stage ? this.stage.report() : {}) };
   }
 }
 

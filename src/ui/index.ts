@@ -7,8 +7,7 @@ import { bus } from '../core/events';
 import { postcardLine } from '../core/postcard';
 import { store } from '../core/store';
 import { str } from '../game/strings';
-import { fresh, ready } from './print/prints';
-import type { Anchor, BookWord, Card, ChooseAsk, FanAnswer, FanAsk, GamePort, HoverCard, LeafView, Nudge, ReadCard, Said, SayLine, Shown, SpellAnswer, SpellAsk, Strip, UiPort, WordLabel } from '../game/ports';
+import type { Anchor, BookWord, Card, ChooseAsk, FanAnswer, FanAsk, GamePort, GoalMore, HoverCard, LeafView, Nudge, ReadCard, Said, SayLine, Shown, SpellAnswer, SpellAsk, Strip, UiPort, WordLabel } from '../game/ports';
 import { Book } from './book';
 import { card } from './cards';
 import { Cover, type CoverChoice } from './cover';
@@ -28,6 +27,7 @@ import { installSnaps } from './snaps';
 import { installTracks } from './tracks';
 import { StripView } from './strip';
 import { Teller } from './tell';
+import { Todo } from './todo';
 
 import { onScreen, standsNear } from '../game/onscreen';
 import { game } from '../game/game';
@@ -44,6 +44,7 @@ export class Ui implements UiPort {
   private readonly teller: Teller;
   private readonly hand: Hand;
   private readonly marks: Marks;
+  /** WHAT TO DO: the ribbon at the upper left. */ private readonly todo: Todo;
   private readonly sentence: StripView;
   private readonly ghost: Ghost;
   readonly menu: Menu;
@@ -61,7 +62,7 @@ export class Ui implements UiPort {
     const paper = () => makePaper(() => app.breathe()), all = () => Promise.all([loadFonts(), paper()]).then(() => undefined);
     if (app.params.scene || app.params.manual || game.climb() !== 'new' || beforeHer(game).length) this.ready = all(); else { this.ready = loadPrint(); app.behind(() => loadFonts()); app.behind(paper); }
     this.desk = new Desk(app, game); { const p = this.desk.pins, q = { x: 0, y: 0 }; p.eyes = (to) => onScreen(app, to); p.stands = (t, at) => p.where(at, q) && standsNear(app, t, q.x, q.y, app.height * 0.2); } app.ui.append(el('div', 'tiny', el('span', '', words(str('sys.small')))));
-    this.speech = new Speech(this.desk); this.teller = new Teller(this.desk); this.hand = new Hand(this.desk, game); this.sentence = new StripView(this.desk);
+    this.speech = new Speech(this.desk); this.teller = new Teller(this.desk); this.hand = new Hand(this.desk, game); this.sentence = new StripView(this.desk); this.todo = new Todo(this.desk, () => game.seek(), (id) => bus.emit('how:open', { rule: id }));
     this.ghost = new Ghost(this.desk, game, () => !this.shown || this.busy || this.sentence.open || this.hand.open, () => ink.pad.asks());
     this.book = new Book(this.desk, game); installSnaps(app); installTracks(app);
     this.menu = new Menu(this.desk, game, { book: () => this.openBook(), cover: () => { void this.toCover(); }, old: () => { void this.climbed(); }, postcard: () => postcardLine(app), quality: (q) => applyQuality(app, q) });
@@ -74,14 +75,14 @@ export class Ui implements UiPort {
     // Clicks on buttons never reach the canvas, so the page tells the sound module itself.
     app.ui.addEventListener('pointerdown', () => { if (!this.woke) { this.woke = true; bus.emit('gesture'); } }, { capture: true });
     bus.on('action', (e) => { if (this.busy) return; if (e.name === 'menu') { if (this.hand.open) this.hand.dismiss(); else if (!this.game.back()) this.menu.show(); } else if (e.name === 'book') this.openBook(); });
-    bus.on('scene:enter', () => { this.playing = true; this.refresh(); this.proof(); });
+    bus.on('scene:enter', () => { this.playing = true; this.refresh(); });
     bus.on('scene:leave', () => { this.speech.closeAll(); this.teller.hush(); this.playing = false; this.refresh(); });
     // Paper goes warm at night; the marks step back while the game holds the picture (cutscenes, the writing leaf).
     app.late.push(() => { const n = app.mood.num('night') > 0.5; if (n !== this.night) { this.night = n; app.ui.classList.toggle('night', n); } this.watch(); });
-    app.late.push((dt) => this.quietly(dt));
+    app.late.push((dt) => { this.todo.update(dt, (this.shown || (this.playing && this.todo.helping && app.input.holds('write') && !this.desk.full.childElementCount)) && settings.get().todo !== 'pause', this.teller.told); this.quietly(dt); });
     // A page holds the world the moment before it appears, and then no frame comes any more: so look again when a page comes or goes.
     new MutationObserver(() => this.watch()).observe(this.desk.full, { childList: true });
-    app.report('ui', () => ({ open: this.busy ? 'page' : this.hand.open ? 'question' : this.sentence.open ? 'strip' : null, marks: this.shown, ghost: this.ghost.now }));
+    app.report('ui', () => ({ open: this.busy ? 'page' : this.hand.open ? 'question' : this.sentence.open ? 'strip' : null, marks: this.shown, todo: this.todo.report(), ghost: this.ghost.now }));
   }
   /**
    * What the game itself has to say (something new in the notebook, a photograph, a word one may play with) is never in a hurry: it waits until nothing is going on. No bag open, no leaf in her
@@ -97,13 +98,6 @@ export class Ui implements UiPort {
     this.pause -= dt; this.still = this.rude() || this.app.player.walking || this.teller.talking ? 0 : this.still + dt; if (this.still < 3 || this.pause > 0 || !this.waits.length) return;
     this.pause = 12; this.still = 0; this.waits.shift()!();
   }
-  /** The first sheet of the prints is there and she has walked on without a look: in the next place, in a quiet moment, one line. Once. When something begins meanwhile it goes, and comes another time. */
-  private proof(): void {
-    const n = ++this.visit, due = (): boolean => { if (n !== this.visit || store.is('nud.print')) return false; const all = ready(this.game); if (!all.length) return false; if (!fresh(all[0].id)) { store.set('nud.print'); return false; } return true; };
-    const say = async (): Promise<void> => { while (due()) { await this.moment(); if (!due()) return; this.teller.nudge({ text: str('prt.nudge'), draw: 'book' }); let t = 0; while (t < 9 && n === this.visit && !this.rude()) { await this.desk.wait(0.2); t += 0.2; } this.teller.nudge(null); if (t >= 4) { store.set('nud.print'); return; } } };
-    this.desk.after(14, () => { void say(); });
-  }
-  private visit = 0;
   private woke = false; private night = false; private shown = false;
   /** Something else has the picture: a cutscene, a card, a page. No slips next to things then. */
   private quiet = false;
@@ -117,16 +111,21 @@ export class Ui implements UiPort {
   choose(a: ChooseAsk): Promise<string | null> { return this.hand.choose(a); }
   dismiss(): void { this.hand.dismiss(); }
   say(at: Anchor, line: SayLine): Said { return this.speech.say(at, line); }
-  narrate(text: string, o?: { hold?: number; high?: boolean }): Promise<void> { return this.teller.narrate(text, o); }
-  hush(): void { this.teller.hush(); }
-  nudge(n: Nudge | null): void { this.teller.nudge(n); }
+  /** Never while the ribbon writes something new: the narrator waits until it has been read (at most four seconds). */
+  narrate(text: string, o?: { hold?: number; high?: boolean }): Promise<void> {
+    if (!this.todo.busy) return this.teller.narrate(text, o); const n = ++this.next, t = this.app.script.time;
+    return (async () => { while (this.todo.busy && this.app.script.time - t < 4) await this.desk.wait(0.1); if (n === this.next) await this.teller.narrate(text, o); })();
+  }
+  private next = 0;
+  hush(): void { this.next++; this.teller.hush(); }
+  nudge(n: Nudge | null): void { this.todo.how(n); }
   show(s: Shown | null): void { this.ghost.set(s); }
   hover(c: HoverCard | null): void { this.teller.hover(this.quiet ? null : c); }
   label(l: WordLabel): void { this.teller.label(l); }
   leafGained(leaf: LeafView, from?: Anchor): void { void this.marks.gained(leaf, from); }
   wordConfirmed(_w: BookWord): void { this.marks.confirmed(); }
   hint(text: string, _step: 1 | 2 | 3, at?: readonly Anchor[], aim?: string): void { this.teller.hint(text, at, aim); }
-  goal(_text: string | null): void { /* the rest page and the notebook ask game.goal() when they open */ }
+  goal(text: string | null, o?: GoalMore): void { this.todo.goal(text, o); }
   strip(s: Strip | null): void { this.sentence.set(s); }
   card(c: Card): Promise<string | void> { return card(this.desk, c, (p) => this.menu.show(p)); }
   readCard(c: ReadCard | null): void { this.teller.readCard(c); }

@@ -90,6 +90,7 @@ export class Menu {
         row('set.motion', circled(str('set.motion'), yes, () => settings.calm, (v) => settings.set({ calm: v }), tick)),
         el('div', 'set-links', link('save.title', 'save'), link('set.again', 'again'), this.game.climb() === 'done' || store.scene.startsWith('a4s4') ? link('set.letter', 'letter') : null),
       ], [
+        row('set.todo', circled(str('set.todo'), (['always', 'pause'] as const).map((v) => ({ value: v, text: str(`set.todo.${v}` as StrId) })), () => settings.get().todo ?? 'always', (v) => settings.set({ todo: v }), tick)),
         row('set.hints', circled(str('set.hints'), ([1, 2, 3] as const).map((v) => ({ value: v, text: str(`set.hints.${v}` as StrId) })), () => settings.get().help, (v) => settings.set({ help: v }), tick)),
         row('set.brush', ...(knows(this.game, '書') ? [inkGlyph('書', rem() * 1.5, { weight: 1.12 })] : []), circled(str('set.brush'), (['guided', 'free', 'skip'] as const).map((v) => ({ value: v, text: str(`set.brush.${v}` as StrId) })), () => settings.get().brush, (v) => settings.set({ brush: v }), tick)),
         row('set.picture', circled(str('set.picture'), (['auto', 'light', 'fine', 'full'] as const).map((v) => ({ value: v, text: str(`set.picture.${v}` as StrId) })), () => settings.get().picture, (v) => { settings.set({ picture: v }); this.hooks.quality(v); }, tick)),

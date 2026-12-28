@@ -5,7 +5,7 @@
 import type { App } from '../src/core/app';
 import { bus } from '../src/core/events';
 import type { Game } from '../src/game/game';
-import type { Anchor, BookWord, Card, ChooseAsk, FanAnswer, FanAsk, HoverCard, LeafView, Nudge, ReadCard, Said, SayLine, SignView, SpellAnswer, SpellAsk, Strip, UiPort, WordLabel } from '../src/game/ports';
+import type { Anchor, BookWord, Card, ChooseAsk, FanAnswer, FanAsk, GoalMore, HoverCard, LeafView, Nudge, ReadCard, Said, SayLine, SignView, SpellAnswer, SpellAsk, Strip, UiPort, WordLabel } from '../src/game/ports';
 import { heardBeats } from '../src/lang';
 import { Papers } from './_papers';
 
@@ -74,7 +74,8 @@ export class Hands implements UiPort {
     this.saying?.(); this.note('narrator', text); this.papers?.narrate(text, o.hold ?? reading(text));
     return new Promise((r) => { let over = false; const end = () => { if (over) return; over = true; if (this.saying === end) this.saying = null; r(); }; this.saying = end; const hold = o.hold ?? reading(text); if (Number.isFinite(hold)) void this.app.script.wait(hold).then(end); });
   }
-  nudge(n: Nudge | null): void { this.papers?.nudge(n); if (n) this.note('nudge', n.text); }
+  /** The ribbon "what to do", second line: how. */ private how: Nudge | null = null;
+  nudge(n: Nudge | null): void { if (n === this.how) return; this.how = n; this.papers?.nudge(n); if (n) { this.note('how', n.text); n.shown?.(); } }
   hover(c: HoverCard | null): void { this.hovered = c; this.papers?.hover(c); for (const s of c?.signs ?? []) this.fair(s, 'the card'); }
   label(l: WordLabel): void { this.papers?.label(l); const w = l.kanji ?? l.kana ?? ''; this.note('label', `${w}  ${l.kana && l.kanji ? `${l.kana}  ` : ''}${l.meaning}`); if (w && !this.game.lex.knows(w)) this.problems.push(`a label says ${w} = "${l.meaning}" before she knows it`); void this.watch(l, w); }
   /** A slip that lies outside the picture has not been read by anybody (II-1, the crocodiles: found by a beginner). The same border as in src/ui/tell.ts; `dry.mjs --read` prints the line "unseen". */
@@ -86,7 +87,8 @@ export class Hands implements UiPort {
   leafGained(l: LeafView, _from?: Anchor): void { this.note('leaf', l.glyph || l.label || l.id); }
   wordConfirmed(w: BookWord): void { this.note('book', `${w.glyph}${w.meaning ? `  ${w.meaning}` : ''}${w.kana && w.kana !== w.glyph ? `  ${w.kana}` : ''}`); }
   hint(text: string, step: 1 | 2 | 3, _at?: unknown, aim?: string): void { this.papers?.narrate(text, reading(text) + 1.2); this.note(`fox ${step}`, aim ? `[${aim}] ${text}` : text); }
-  goal(t: string | null): void { if (t) this.note('goal', t); }
+  private what = '';
+  goal(t: string | null, o: GoalMore = {}): void { this.papers?.goal(t, o.of, o.done); const now = `${t ?? ''}${o.of ? ` (${o.done ?? 0} of ${o.of})` : ''}`; if (t && now !== this.what) this.note('goal', now); this.what = now; }
   strip(s: Strip | null): void {
     const i = this.open.findIndex((o) => o.name === 'strip'); if (i >= 0) this.open.splice(i, 1); this.papers?.foot(s ? 14.6 : 0);
     if (!s) return;

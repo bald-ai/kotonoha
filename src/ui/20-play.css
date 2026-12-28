@@ -19,12 +19,6 @@
 .tell-draw .k{fill:none;stroke:var(--sumi);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round} .tell-draw .thin{stroke-width:1.6} .tell-draw .fill{fill:var(--sumi);stroke:none}
 .tell-draw .dash{stroke-dasharray:.5 5} .tell-draw .v{fill:var(--shu)} .tell-draw .v.line{fill:none;stroke:var(--shu);stroke-width:2.2;stroke-linecap:round} .tell-draw .i{fill:var(--ai)} .tell-draw .p{fill:var(--fibre)}
 
-/* ── nudges ── */
-.nudge{display:flex;align-items:center;gap:.9rem;padding:.7rem 1.5rem .74rem 1.1rem;font-size:var(--t2);line-height:1.26;max-width:min(27rem,88vw);opacity:0;transition:opacity .4s}
-.nudge-text{max-width:18.500rem} .nudge .tell-draw{flex:none;width:4.4rem;height:3.4rem;margin:-.25rem 0}
-.nudge.on{opacity:1} .nudge.out{opacity:0;transition-duration:.3s}
-.nudge.free{position:absolute;left:0;right:0;margin-inline:auto;width:max-content;bottom:calc(6.7rem + env(safe-area-inset-bottom))}
-
 /* ── a word has come back: always the same size and place ── */
 .label{display:flex;align-items:center;gap:.95rem;padding:.5rem 1.35rem .55rem 1.5rem;opacity:0;transition:opacity .35s}
 .label.on{opacity:1} .label.out{opacity:0;transition-duration:.7s}
@@ -95,7 +89,7 @@
 .on .act-sheet{opacity:1;transform:rotate(-.5deg)} .out .act-sheet{opacity:0;transform:translate(3rem,-1rem) rotate(1.5deg);transition:opacity .7s,transform .9s var(--in)}
 .act-sign{--field:linear-gradient(#c1301f 40%,#9c2316 78%,#cf6a55);padding:.85rem .9rem 1.5rem;display:grid;justify-items:center;flex:none}
 /* centred lines share the width; lines that start at the left only avoid a lonely last word */
-.end-title,.end-line,.narr-strip,.gv-door p,.nb-empty p,.nb-caption,.fan-none,.choose-text{text-wrap:balance} .act-line,.act-title,.nudge-text,.menu-title,.menu-goal,.menu-foot,.cover-small,.nb-story,.nb-note,.nb-met,.page-text{text-wrap:pretty}
+.end-title,.end-line,.narr-strip,.gv-door p,.nb-empty p,.nb-caption,.fan-none,.choose-text{text-wrap:balance} .act-line,.act-title,.menu-title,.menu-goal,.menu-foot,.cover-small,.nb-story,.nb-note,.nb-met,.page-text{text-wrap:pretty}
 .act-text{display:grid;gap:.7rem;max-width:23rem} .act-title{font-size:calc(3.3rem*var(--ts));line-height:1.02} .act-line{font-size:var(--t3);color:var(--sumi-2);line-height:1.3}
 /* what lies behind a page: the picture, darker. A sheet of its own, so that only its opacity ever changes */
 .end-card::before,.menu::before,.nb::before,.gv::before,.places::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:rgb(24 19 28/var(--dark,.5));opacity:0;transition:opacity .4s} .end-card.on::before,.menu.on::before,.nb.on::before,.gv.on::before,.places.on::before{opacity:1}
@@ -114,7 +108,7 @@
 @media (hover:none){.btn::after{transform:scaleX(.5)}}
 .calm #ui *,.calm #ui *::before,.calm #ui *::after{animation-duration:.01s!important;transition-delay:0s!important}
 .calm .narr-strip,.calm .act-sheet,.calm .end-sheet,.calm .sc-sign,.calm .sc-name{transform:none!important}
-@media (max-width:640px){.act-sheet{flex-direction:column;gap:1.1rem;padding:1.7rem 1.6rem 1.8rem;text-align:center}.narr{bottom:calc(5.4rem + env(safe-area-inset-bottom))}.narr-strip,.narr-strip.fox{padding-inline:1.1rem;max-width:90vw}.nudge.free{bottom:calc(10rem + env(safe-area-inset-bottom));width:88vw}}
+@media (max-width:640px){.act-sheet{flex-direction:column;gap:1.1rem;padding:1.7rem 1.6rem 1.8rem;text-align:center}.narr{bottom:calc(5.4rem + env(safe-area-inset-bottom))}.narr-strip,.narr-strip.fox{padding-inline:1.1rem;max-width:90vw}}
 @media (max-height:480px){.end-draw{max-height:5rem;margin-bottom:.4rem}.end-sheet{padding:1.3rem 2.4rem 1rem}.end-row{margin-top:.5rem}.end-small{margin-top:.4rem}}
 /* What she is here for: the small line above the first word of the fox. */
 .narr-text .aim { display: block; font-size: .84em; opacity: .72; margin-bottom: .16em; }

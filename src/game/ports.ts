@@ -175,11 +175,30 @@ export interface WordLabel {
   readonly meaning: string;
   readonly seconds?: number;
 }
+/** HOW: the second line of the ribbon "what to do" (src/ui/todo.ts), with a small drawing. It stays until the game takes it away. */
 export interface Nudge {
+  /** Name of the string: 'rule.put'. */
+  readonly id?: string;
   readonly text: string;
+  /** The same for a finger, where that needs other words. */
+  readonly touch?: string;
   /** The little ink drawing that does the real explaining. */
   readonly draw?: 'walk' | 'keys' | 'click' | 'drag' | 'hold' | 'book' | 'hint';
+  /** What it is about: a click on the ribbon looks there. */
   readonly at?: Anchor;
+  /** Not news: it comes without a blink and without a sound ("Stuck? Click the fox."). */
+  readonly quiet?: boolean;
+  /** Runs in the moment in which it begins to write itself (never, when it was done before that). */
+  readonly shown?: () => void;
+}
+/** WHAT: the first line of the ribbon. */
+export interface GoalMore {
+  /** Several things of one kind: so many small leaves behind the line, and so many of them are full. */
+  readonly of?: number; readonly done?: number;
+  /** This line has stood there before, nothing has been solved: the old one is not ticked, it only changes. */
+  readonly back?: boolean;
+  /** No task but a rule of the game, for a few seconds: a gold leaf stands in front of it, and no box. */
+  readonly rule?: boolean;
 }
 /** A new rule, shown by a pale ghost (src/ui/show.ts). Places call g.show(); this is what the interface gets. */
 export interface Shown {
@@ -235,6 +254,7 @@ export interface UiPort {
   narrate(text: string, o?: { hold?: number; high?: boolean }): Promise<void>;
   /** The narrator's line goes now: what it says is no longer true. */
   hush(): void;
+  /** How she does it: the second line of the ribbon. */
   nudge(n: Nudge | null): void;
   /** A ghost shows what her hand should do, three times at most; null = she has done it. */
   show?(s: Shown | null): void;
@@ -250,8 +270,8 @@ export interface UiPort {
   wordConfirmed(w: BookWord): void;
   /** What the fox is up to: step 1 look, 2 think, 3 show. `at`: the things it is busy with; the line keeps off them. */
   hint(text: string, step: 1 | 2 | 3, at?: readonly Anchor[], /** what she is here for, as a small line above it */ aim?: string): void;
-  /** What she is trying to do, for the book and the pause page. null = nothing in particular. */
-  goal(text: string | null): void;
+  /** What she is to do now: the ribbon at the upper left, always there, and the pause page. null = nothing. Told again whenever a number changes. */
+  goal(text: string | null, o?: GoalMore): void;
   /** Show, replace or roll up (null) the sentence strip. Called again after every change. */
   strip(s: Strip | null): void;
   /** Resolves when it has left; for 'end' with the id of the option. */
@@ -384,6 +404,8 @@ export interface GamePort {
   // ── help: also key H and a click on the fox
   help(): { readonly step: 0 | 1 | 2 | 3; readonly text: string } | null;
   askHelp(): void;
+  /** She has clicked the ribbon "what to do": the picture shows her the thing it is about, and the thing answers. */
+  seek(): void;
   /** Esc was pressed and no question is open. True when the game had something of its own to leave first (a leaf in the hand, a looking stone): then no rest page. */
   back(): boolean;
   /** The mark that leads out of a close view: out means out, and the leaf in her hand goes with her. (Esc goes one step at a time.) */

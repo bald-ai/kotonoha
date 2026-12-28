@@ -1,12 +1,11 @@
 /**
- * The quiet voices: the narrator's line, nudges with a small ink drawing, what the fox is up to, the label of a word that has come back,
- * and the slip that appears next to whatever the pointer is on. None of them ever blocks her.
+ * The quiet voices: the narrator's line, what the fox is up to, the label of a word that has come back, and the slip that appears next to whatever the pointer is on. None of them ever
+ * blocks her. What she is to do stands somewhere else, and looks like nothing else: the ribbon (todo.ts).
  */
 import type { Anchor, HoverCard, Nudge, ReadCard, SignView, WordLabel } from '../game/ports';
-import { str } from '../game/strings';
 import { inkGlyph } from './brush';
 import { readingTime, type Desk } from './desk';
-import { asked, curly, el, ja, leave, rem, sentencesOf, svg, verse, words } from './dom';
+import { asked, curly, el, ja, leave, rem, sentencesOf, svg, words } from './dom';
 import type { Pin } from './pins';
 import { verticalForm } from '../lang/kana';
 import { verbSign } from './learn';
@@ -59,7 +58,6 @@ export class Teller {
 
   /** One line at a time. A new one takes the place of the old one. high: at the upper edge, because something happens below. */
   narrate(text: string, o: { hold?: number; draw?: NonNullable<Nudge['draw']>; cls?: string; high?: boolean; /** a small line above it: what it is all about */ aim?: string } = {}): Promise<void> {
-    if (this.shown && !this.shown.at && this.nudged) { const n = this.shown; this.nudge(null); this.waiting = n; } // one slip at a time: the hint steps aside while somebody tells something
     const after = !!this.stop; this.stop?.(); if (after) for (const l of [this.line, this.high]) for (const old of l.children) old.classList.add('quick');      // two sheets on top of each other are read by nobody
     const d = this.desk, strip = el('div', `narr-strip paper s ${o.cls ?? ''}${after ? ' next' : ''}`, el('i', 'shade')), t = el('span', 'narr-text');
     if (o.draw) strip.append(picture(o.draw));
@@ -76,30 +74,18 @@ export class Teller {
     strip.append(t); (o.high ? this.high : this.line).append(strip); snug(strip, t); d.show(strip); d.lined(true); const free = d.pins.loose(strip);
     return new Promise((done) => {
       let over = false;
-      const end = () => { if (over) return; over = true; cancel(); free(); if (this.stop === end) { this.stop = null; if (!this.held) d.lined(false); if (this.waiting) d.after(0.6, () => { if (this.waiting && !this.stop) this.nudge(this.waiting); }); } strip.classList.remove('on'); leave(strip, 'out', 700); done(); };
+      const end = () => { if (over) return; over = true; cancel(); free(); if (this.stop === end) { this.stop = null; if (!this.held) d.lined(false); } strip.classList.remove('on'); leave(strip, 'out', 700); done(); };
       const cancel = d.after(o.hold ?? readingTime(text), end);
-      this.stop = end;
+      this.stop = end; this.since = d.stage.script.time;
     });
   }
   hush(): void { this.stop?.(); }
-  /** Somebody tells something, or a hint lies there. */
-  get talking(): boolean { return !!this.stop || !!this.nudged || !!this.held; }
+  /** Somebody tells something. */
+  get talking(): boolean { return !!this.stop || !!this.held; }
+  private since = -99;
+  /** For so many seconds somebody has been telling her this line; long ago = nobody does. */
+  get told(): number { return this.stop ? this.desk.stage.script.time - this.since : 99; }
 
-  // ───────────────────────── nudges
-  private nudged: HTMLElement | null = null;
-  private nudgePin: Pin | null = null; private nudgeFree: (() => void) | null = null;
-  /** What the hint says, and one that waits until the narrator has finished. */ private shown: Nudge | null = null; private waiting: Nudge | null = null;
-  nudge(n: Nudge | null): void {
-    if (this.nudged) { this.nudged.classList.remove('on'); leave(this.nudged, 'out', 500); if (this.nudgePin) this.desk.pins.free(this.nudgePin); this.nudgeFree?.(); this.nudged = this.nudgePin = this.nudgeFree = null; }
-    this.waiting = null; this.shown = n; if (!n) return; if (!n.at && this.stop) { this.shown = null; this.waiting = n; return; }
-    // With a finger nobody clicks, and there are no keys. The story has words for that.
-    const finger = this.desk.stage.input.touch || (typeof matchMedia !== 'undefined' && matchMedia('(hover: none)').matches); if (finger && n.draw === 'keys') return;
-    const text = finger && n.text === str('nud.walk') ? str('nud.walk.touch') : n.text, draw = finger && n.draw === 'click' ? 'hold' : n.draw;
-    const e = el('div', 'nudge paper s', el('i', 'shade')); if (draw) e.append(picture(draw)); e.append(verse(text, 'nudge-text'));
-    this.nudged = e;
-    if (n.at) this.nudgePin = this.desk.pins.add(e, n.at, { about: 0.5, rank: 1 }); else { e.classList.add('free'); this.desk.play.append(e); this.nudgeFree = this.desk.pins.loose(e); }
-    this.desk.show(e);
-  }
   /** The fox shows something: its line goes to the upper edge when that is where the line would lie. */
   hint(text: string, at: readonly Anchor[] = [], aim?: string): void {
     const { stage, pins } = this.desk, on = { x: 0, y: 0 }, low = at.some((a) => pins.where(a, on) && on.y > stage.height * 0.62), top = at.some((a) => pins.where(a, on) && on.y < stage.height * 0.2);

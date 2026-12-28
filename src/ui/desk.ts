@@ -13,7 +13,7 @@ export interface Stage {
   readonly height: number;
   readonly cam: { project(x: number, y: number, z: number, out: { x: number; y: number }): boolean; pixelsPerMetre(x: number, y: number, z: number): number };
   readonly late: ((dt: number) => void)[];
-  readonly script: { wait(s: number): Promise<void>; after(s: number, fn: () => void): () => void; tween(s: number, fn: (k: number) => void): Promise<void> };
+  readonly script: { readonly time: number; wait(s: number): Promise<void>; after(s: number, fn: () => void): () => void; tween(s: number, fn: (k: number) => void): Promise<void> };
   readonly input: { lock(name: string): () => void; readonly touch: boolean };
   readonly mood: { num(k: 'night'): number };
   readonly frames: number;

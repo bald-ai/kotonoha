@@ -47,8 +47,10 @@ export class Pin {
       const w = this.w, h = this.h, foot = s.height - Math.max(k, all.foot * rem) - h, head = Math.max(k, all.head * rem);
       x = Math.max(k, Math.min(s.width - w - k, x)); y = Math.max(head, Math.min(foot, y));
       if (all.marks) { // notebook and bag at the lower left, the rest mark at the upper right
-        if (all.close) { if (x < 13.6 * rem && y < 5.4 * rem) y = 5.4 * rem; } else if (x < 11.6 * rem && y + h > s.height - 6.4 * rem) y = s.height - 6.4 * rem - h;
-        if (x + w > s.width - 5.4 * rem && y < 5.2 * rem) y = 5.2 * rem;
+        if (all.ribbon.b && x < all.ribbon.r + 0.4 * rem && y < all.ribbon.b + 0.4 * rem) y = all.ribbon.b + 0.4 * rem;
+        const tall = s.width < 40 * rem, away = all.close ? (tall ? 5.4 : 17.6) : 5.4, deep = all.close && tall ? 17 : 5.2;
+        if (!all.close && x < 11.6 * rem && y + h > s.height - 6.4 * rem) y = s.height - 6.4 * rem - h;
+        if (x + w > s.width - away * rem && y < deep * rem) y = deep * rem;
       }
       for (let j = 0; j < i; j++) { // what was there first stays; the newer one goes above it, or below when there is no room
         const p = all.list[j]; if (p.hidden || !p.w || p.o.keep === false || p.o.about !== undefined || x >= p.x + p.w || x + w <= p.x || y >= p.y + p.h || y + h <= p.y) continue;
@@ -110,7 +112,8 @@ export class Pins {
   /** How much of the lower edge is taken (fan, sentence strip, spelling board), in rem: pins stay above it. */ foot = 0;
   /** The same for the upper edge. */ head = 0;
   /** The three marks are on the picture. */ marks = false;
-  /** A close view: they stand at the upper left. */ close = false;
+  /** A close view: they stand at the upper right, beside the way out. */ close = false;
+  /** The ribbon "what to do" (todo.ts) comes out of the left edge at the top: its right and lower edge in pixels, 0 = it is not there. */ readonly ribbon = { r: 0, b: 0 };
   private readonly sizes: ResizeObserver | null;
   private rem = 16;
   constructor(private readonly stage: Stage, private readonly layer: HTMLElement) {
@@ -137,7 +140,10 @@ export class Pins {
     const mine = me instanceof Loose ? 2.5 : (me.o.rank ?? 0); let before = true;
     for (const p of this.list) { if (p === me) { before = false; continue; } const q = p.o.rank ?? 3; if (!p.hidden && p.w && p.o.keep !== false && (q > mine || (q === mine && before))) b.add(p.x, p.y, p.x + p.w, p.y + p.h, 1); }
     before = true; for (const p of this.papers) { if (p === me) { before = false; continue; } if (p.w && (before || p.still || !(me instanceof Loose))) b.add(p.l, p.t, p.l + p.w, p.t + p.h, 1); }
-    if (this.marks) { if (this.close) b.add(0, 0, 13.6 * rem, 5.4 * rem, 1); else b.add(0, s.height - 6.4 * rem, 11.6 * rem, s.height, 1); b.add(s.width - 5.4 * rem, 0, s.width, 5.2 * rem, 1); }
+    if (this.ribbon.b) b.add(0, 0, this.ribbon.r, this.ribbon.b, 1);
+    if (this.marks) { // notebook and bag at the lower left, the rest mark at the upper right; in a close view all of them there, beside the way out (on a narrow screen one under the other)
+      if (!this.close) b.add(0, s.height - 6.4 * rem, 11.6 * rem, s.height, 1); const tall = s.width < 40 * rem; b.add(s.width - (this.close && !tall ? 17.6 : 5.4) * rem, 0, s.width, (this.close && tall ? 17 : 5.2) * rem, 1);
+    }
     return b;
   }
   private measure(): void { this.rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; }
