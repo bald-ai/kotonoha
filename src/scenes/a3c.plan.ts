@@ -43,18 +43,20 @@ export const P = {
 };
 
 const T = (frame: V2, look?: V3) => ({ frame, ...(look ? { look } : {}) });
+/** Upright the picture is too narrow for the room: it goes with her, from x0 to x1. (The camera also rises by 0.8 of her height: `up` = the floor on which this shot is used.) */
+const F = (frame: V2, [x, y, z]: V3, x0: number, x1: number, up = 0) => ({ frame, look: [x, y - up * 0.8, z] as V3, follow: 1, dead: [0.3, 9] as const, limit: [x0, z, x1, z] as const });
 export const shots: { main: Shot } & Record<string, Shot> = {
   /** The whole room. */
-  main: { look: [0, 5.95, -1], yaw: 0, pitch: 4, fov: 18, frame: [24.2, 13.6], parallax: 0.6, tall: T([13, 21], [0, 6.05, -1]) },
-  out: { look: [-36.0, 1.78, -0.4], yaw: 3, pitch: 9.5, fov: 20, frame: [13.5, 7.6], tall: T([8.6, 13], [-34.9, 2.3, -0.4]) },
+  main: { look: [0, 5.95, -1], yaw: 0, pitch: 4, fov: 18, frame: [24.2, 13.6], parallax: 0.6, tall: F([13, 21], [0, 6.05, -1], -3.4, 3.4) },
+  out: { look: [-36.0, 1.78, -0.4], yaw: 3, pitch: 9.5, fov: 20, frame: [13.5, 7.6], tall: F([8.8, 13], [-34.9, 2.3, -0.4], -37.4, -34.6) },
   door: { look: [-33.9, 1.25, -0.6], yaw: 3, pitch: 14, fov: 20, frame: [8.4, 4.73], tall: T([5.6, 8.4]) },
   bench: { look: [-36.6, 1.0, 0.1], yaw: 6, pitch: 15, fov: 20, frame: [6.2, 3.5], tall: T([4.4, 6.6]) },
   /** On the ground: the stove, the desk, the ladder. */
-  low: { look: [-3.0, 2.8, -1.4], yaw: 0, pitch: 7, fov: 18, frame: [15.8, 8.89], parallax: 0.7, tall: T([9.4, 14]) },
+  low: { look: [-3.0, 2.8, -1.4], yaw: 0, pitch: 7, fov: 18, frame: [15.8, 8.89], parallax: 0.7, tall: F([9.8, 14], [-3.0, 2.8, -1.4], -5.2, 1.2) },
   /** Both galleries, the cat, the shelf that says it, the round window. */
-  gap: { look: [0, 5.5, -1.6], yaw: 0, pitch: 5, fov: 18, frame: [14, 7.9], parallax: 0.7, tall: T([10, 15]) },
+  gap: { look: [0, 5.5, -1.6], yaw: 0, pitch: 5, fov: 18, frame: [14, 7.9], parallax: 0.7, tall: F([10, 15], [0, 5.5, -1.6], -4.8, 3.6, G1) },
   /** The way through the pipe: from the mouth on the right gallery down to the floor on the left. */
-  pipe: { look: [1.2, 3.1, -1.6], yaw: 0, pitch: 5, fov: 18, frame: [13.6, 7.65], tall: T([9, 13.5]) },
+  pipe: { look: [1.2, 3.1, -1.6], yaw: 0, pitch: 5, fov: 18, frame: [13.6, 7.65], tall: F([9.4, 14], [1.2, 3.1, -1.6], 1.0, 4.8, G1) },
   glass: { look: [2.35, 2.35, -2.2], yaw: 0, pitch: 3, fov: 18, frame: [4.6, 2.6], tall: T([3.4, 5.1]) },
   fire: { look: [-0.7, 1.9, -1.8], yaw: 0, pitch: 7, fov: 18, frame: [9.4, 5.3], tall: T([6.2, 9.3]) },
   right: { look: [6.0, 5.6, -1.8], yaw: 0, pitch: 5, fov: 18, frame: [9.6, 5.4], tall: T([7, 10.5]) },
@@ -68,14 +70,14 @@ export const shots: { main: Shot } & Record<string, Shot> = {
   moon: { look: [0, 22.6, -10], yaw: 0, pitch: -3, fov: 20, frame: [34, 19.1], parallax: 0.5, tall: T([20, 32]) },
   /** From the same place, only closer: who has come home there. */
   moonnear: { look: [2.47, 23.6, -10], yaw: -2.6, pitch: -4.1, fov: 14, frame: [23.7, 13.3], parallax: 0.4, tall: T([15, 24]) },
-  one: { look: [0, 1.35, 0.6], yaw: 0, pitch: 6, fov: 18, frame: [6.4, 3.6], tall: T([4.4, 6.6]) },
-  end: { look: [-2.5, 1.95, 0], yaw: 0, pitch: 6, fov: 18, frame: [12, 6.75], tall: T([6.8, 10.2]) },
+  one: { look: [0, 1.35, 0.6], yaw: 0, pitch: 6, fov: 18, frame: [6.4, 3.6], tall: T([6.4, 9.6]) },
+  end: { look: [-2.5, 1.95, 0], yaw: 0, pitch: 6, fov: 18, frame: [12, 6.75], tall: T([9.8, 14.7], [-3.0, 1.95, 0]) },
   /** She sits in the round window, and the moon has somebody in it again. */
   sill: { look: [0, 5.35, -3.4], yaw: 0, pitch: 3, fov: 18, frame: [10.4, 5.85], parallax: 0.7, tall: T([6.4, 9.6]) },
   /** Under the roof, in a boat. */
   boat: { look: [-6.2, 10.15, -1.2], yaw: 0, pitch: 3, fov: 18, frame: [6.4, 3.6], tall: T([4.8, 7.2]) },
   /** The counter, the chute, the big window with the valley in it. */
-  counter: { look: [5.35, 2.3, -1.6], yaw: 0, pitch: 4, fov: 18, frame: [10.6, 5.96], parallax: 0.6, tall: T([6, 9]) },
+  counter: { look: [5.35, 2.3, -1.6], yaw: 0, pitch: 4, fov: 18, frame: [10.6, 5.96], parallax: 0.6, tall: F([7.4, 11], [5.3, 2.3, -1.6], 5.2, 6.6) },
 };
 export const spawns = {
   gate: { at: [-40.9, 0, 1.2] as V3, yaw: 95 }, inside: { at: P.enter, yaw: 95 }, left: { at: [-4.4, G1, -1.7] as V3, yaw: 90 }, right: { at: [4.6, G1, -1.7] as V3, yaw: -90 },
