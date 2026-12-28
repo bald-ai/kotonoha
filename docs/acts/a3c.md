@@ -42,6 +42,7 @@ d3c.cat | Nobody had lost it. It came by itself.
 d3c.next | People forget things all the time. It is a good thing somebody is here.
 d3c.p.window | The key hangs inside, on its hook. It can see you, too.
 d3c.p.piano | It did not go through the door. It practises outside.
+d3c.p.lamp | A lamp for whoever comes last. Tonight that is you.
 d3c.p.horse | It is looking at the moon. It has time.
 d3c.p.locked | He has tried pulling, pushing and waiting. Waiting went best.
 d3c.p.after | After you. He has waited all evening, he can wait one more minute.

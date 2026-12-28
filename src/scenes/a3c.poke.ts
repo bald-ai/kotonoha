@@ -39,6 +39,7 @@ export function pokes(p: Parts, play: Play): void {
   poke('window', [P.window[0], P.window[1], P.window[2] + 0.1], 0.55, () => out() && !is('in'), () => 'd3c.p.window', () => { audio.sfx('glass', { gain: 0.5 }); nudge(p.out.key, 0.35, 2, 1.6); }, { touch: 'glass' });
   let key = 0; poke('piano', [-29.75, 0.7, -0.8], 0.7, out, () => 'd3c.p.piano', () => { audio.sfx('xylo', { pitch: [0, 4, 7, 12, 9, 5][key++ % 6] - 5 }); fx?.note([-29.7, 1.1, -0.5], key, { quiet: true }); }, { touch: false });
   poke('horse', [-38.95, 0.6, -0.9], 0.45, out, () => 'd3c.p.horse', () => { audio.sfx('knock', { pitch: 4, gain: 0.6 }); fx?.dust([-38.95, 0.75, -0.7], 'snow', { size: 0.16 }); }, { touch: 'wood' });
+  poke('lamp', [P.lampOut[0] + 0.56, 2.2, P.lampOut[2] + 0.1], 0.5, out, () => 'd3c.p.lamp', () => { audio.sfx('rin', { gain: 0.35, pitch: -3 }); fx?.sparkle([P.lampOut[0] + 0.56, 2.15, P.lampOut[2] + 0.2], { size: 0.35, n: 5, quiet: true }); }, { touch: 'metal' });
   poke('locked', { pos: beru.pos }, 0.6, () => out() && !is('in') && is('stamps'), () => 'd3c.p.locked', () => { void beru.play('scratch'); }, { lift: 0.9 });
 
   poke('after', { pos: beru.pos }, 0.6, () => out() && is('in') && !is('page'), () => 'd3c.p.after', () => { void beru.play('bow'); }, { lift: 0.9 });
