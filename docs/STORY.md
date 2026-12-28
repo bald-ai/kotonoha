@@ -110,7 +110,7 @@ The way they speak *is* the quarrel: it was carved, it was only a word, it is on
 
 ### 1.4 The twist: fair seeds
 
-What she must believe until IV-3: *there is a paper fox, everybody here knows it, it is called Tegami.* Every sentence below is correct Japanese in **both** readings. Six would do. The rows marked + are the six I would keep.
+What she must believe until IV-3: *there is a paper fox, everybody here knows it, it is called Tegami.* Every sentence below is correct Japanese in **both** readings. Six would do. The rows marked + are the six I would keep. `test/game-seeds.test.mjs` knows every line that IV-3 and IV-4 answer, and goes red when a place no longer says it.
 
 | # | Where | What she sees | What she thinks | What it is |
 |---|---|---|---|---|
@@ -418,7 +418,7 @@ end.2 | The other one is mine.   # three seconds after end.1. The only "mine" in
 ```
 
 ### What to do (the strip)
-**Two voices, never mixed.** The STRIP tells what to do, always on the screen; the NARRATOR tells the story, below, one line at a time, and never gives an instruction. One line for every puzzle: **a verb and a thing, at most 44 letters**, in the words of the rules (put, leaf, sign, ring, round stone, sound, lamp, click). It says what to reach, never the answer of a riddle. No joke, no metaphor, nothing about who the fox is. Whoever has read nothing, clicked through and looks up now must know from this line alone what to do next. When each one stands: `src/game/goals.ts` and `docs/GOALS.md`. IV-4 has none.
+**Two voices, never mixed.** The STRIP tells what to do, always on the screen; the NARRATOR tells the story, below, one line at a time, and never gives an instruction. One line for every puzzle: **a verb and a thing, at most 44 letters**, in the words of the rules (put, leaf, sign, golden place, round stone, sound, lamp, click). It says what to reach, never the answer of a riddle. (In I-1 and I-2, where she learns to play, it may say where a leaf goes. **From I-3 on it names the goal only**: two testers called the rest “too easy”. Which leaf, and where, is the first hint of the fox, `docs/acts/hints.md`.) No joke, no metaphor, nothing about who the fox is. Whoever has read nothing, clicked through and looks up now must know from this line alone what to do next. When each one stands: `src/game/goals.ts` and `docs/GOALS.md`. IV-4 has none.
 ```strings
 # Prologue
 goal.p.open | Open the envelope.
