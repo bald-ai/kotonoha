@@ -620,12 +620,13 @@ First time only, and only if she has not already done it. A small ink drawing ne
 ```strings
 nud.walk | Click where you want to go.
 nud.walk.touch | Touch where you want to go.
-nud.tag | Every empty outline is waiting for a leaf.
+nud.tag | Every golden place is waiting for a leaf.
 nud.hang | Drag the leaf to the place where it belongs.
 nud.back | Click a leaf to take it down again.
-nud.wind | Put a leaf into every empty outline.
+nud.wind | Put a leaf on every golden place.
 nud.write | Hold the button and follow the light.
 nud.side | Move the mouse left and right.   # I-1, the view of the four pieces of wood: her head follows the pointer
+nud.side.touch | Move your finger left and right.
 nud.side.touch | Move your finger left and right.
 nud.fuse | Put one leaf on another to join them.
 nud.word | Put a leaf on anything. It obeys for a moment.
