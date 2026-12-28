@@ -154,6 +154,8 @@ export class Play {
   // ───────────────────────────────────────────────────────────── three looks: each of them holds somebody else's word
 
   private threeLooks(): Record<'father' | 'mother' | 'child', LookDef> {
+    // Out of the mud he owes her something: whoever has not taken his leaf out of his hand gets it now (a tester had two of three words and looked for the third for two minutes)
+    this.ctx.every(5, () => { const f = this.v.father; if (is.ploughed && !is.family && !this.show && !this.g.has('女') && !this.ctx.app.input.locked) { this.fact('fist'); this.g.take('女', [f.pos.x, f.pos.y + 0.9, f.pos.z + 0.3]); this.cast.gave('father'); } });
     const { ctx, g, v } = this, th = v.v.things, here = (k: 'father' | 'mother' | 'child' | 'secret'): V3 => { const f = th.looks[k].at.stand; return [f[0], f[1], f[2]]; };
     // ── he opens his hand
     const pit = low(CROSS[0] + 1.22, CROSS[1] + 0.92), wall = up(135.5, 0.74); ctx.interact({ id: 'father', at: v.father, lift: 0.62, r: 0.75, get stand() { return is.family ? wall : pit; }, when: () => !this.show, use: () => this.cast.meetFather() });

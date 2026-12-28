@@ -7,14 +7,14 @@ import { MOODS } from '../core/mood';
 import { stage } from '../game';
 import { AT, BACK, ENTRY, SAND, TERRACE, WALK } from './a1s2.data';
 import { flame } from './a1s2.flame';
-import { AIR, PORCH, Shrine } from './a1s2.flow';
+import { AIR, PORCH, Shrine, WHITE } from './a1s2.flow';
 import { cast } from './a1s2.pair';
 import { buildPlace } from './a1s2.place';
 import { Sky } from './a1s2.sky';
 import { Koi, Prints } from './a1s2.stuff';
 import { U } from '../core/materials';
 
-const CALM = { ...MOODS.day, ...AIR.day, disc: 0, mist: 0.35, melt: 0, leaves: 0, wind: 0.22, fogNear: 34, fogFar: 190, glow: 1, sunYaw: 0, sunPitch: 58, cast: 0 };
+const CALM = { ...MOODS.day, ...AIR.none, ...WHITE, disc: 0, leaves: 0, wind: 0.22, glow: 1, sunYaw: 0, sunPitch: 58, cast: 0 };
 const made = new WeakMap<SceneCtx, Shrine>();
 
 export default defineScene({

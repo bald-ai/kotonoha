@@ -39,7 +39,7 @@ import { Sky } from './a2s4.sky';
 import { Tube } from './a2f.things';
 import { easy, Haniwa, Small, Wardrobe, type Guest } from './a2s4.things';
 
-export const NIGHT = { ...MOODS.moonNight, disc: 0, light: '#93aed6', shade: '#354d79', fog: '#8ea8cc', fogNear: 16, fogFar: 95, mist: 0.5, mistTop: 0.2, wind: 0.24, windYaw: 95, sunYaw: 158, sunPitch: 31, horizon: 0 };
+export const NIGHT = { ...MOODS.moonNight, disc: 0, light: '#d0daf2', shade: '#2a3f74', fog: '#8ea8cc', fogNear: 16, fogFar: 95, mist: 0.5, mistTop: 0.2, wind: 0.24, windYaw: 95, sunYaw: 158, sunPitch: 24, horizon: 0 };
 /** Outside, the light comes over her shoulder: the wall is a clean sheet of paper. */
 /** Outside: the light comes low from the side, along the wall (from the front it threw torn shadows over the signs of the ribbon), and the garden behind it is still in the mist. Whoever looks over the ribbon sees a pine and a ring, no more. */
 const STREET = { sunYaw: -100, sunPitch: 16, fogNear: 4, fogFar: 34, mist: 1, mistTop: 2.6 };

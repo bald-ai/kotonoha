@@ -354,7 +354,7 @@ s22.wet | Your bag is full of paper. You stay where it is dry.
 s23.arrive | The cat loves the fish. It always ends the same way.
 s23.wood | He wants a forest. He has one tree.
 s23.together | They have dinner together. Nobody knows what they talk about.
-s23.over | The play is over. The moon has left its road on the water.
+s23.over | The play is over. Nobody has put the moon’s road away.
 s24.arrive | He says everything in one breath. He is turning blue.
 s24.breathe | There is air between the words. Nobody had told him.
 s2f.left | They have powder left, and no words. You have a bag full.
@@ -363,7 +363,7 @@ s2f.ask | She asks if Tegami has read it. The fox finds the sky interesting.
 s31.three | One word, written three ways. The third way is new.   # III-1, the board: the first word she has clicked
 s31.arrive | The timetable is a hundred years old. You are the first passenger.
 s31.check | She points at things and says what they are. It is her job.
-s31.badge | The badge has room for a name. It is empty.
+s31.badge | The badge has room for a name. She has checked it twice, and it is empty.
 s32.arrive | He drinks his own coffee to stay awake. It is not working.
 s32.sign | He has changed his sign. This one he likes better.   # III-2, later: コーヒー and ホテル have changed places, and he sleeps in his cup
 s32.cup | It is his last cup. He gives it to you.
@@ -454,9 +454,9 @@ goal.1-3.c | Make the volcano fall asleep.
 goal.1-3.d | Get up to the two lanterns on the cliff.
 goal.1-3.e | Walk over the treetops to the lanterns.
 # I-4
-goal.1-4.a | Get the man out of the mud.
+goal.1-4.a | Help the man in the mud.
 goal.1-4.put | Put the leaf where it belongs.
-goal.1-4.b | Find a leaf that makes you strong.
+goal.1-4.b | Somebody here knows how to be strong.
 goal.1-4.c | Pull the plough through the field.
 goal.1-4.d | Give the three people their leaves.
 goal.1-4.stone | Pull the loose stone out of the wall.
@@ -504,7 +504,7 @@ goal.2-3.c | Let the fish eat the cat this time.
 goal.2-3.d | Make it night on the stage.
 goal.2-3.e | Call the moon onto the stage.
 goal.2-3.f | Let one of them eat the moon.
-goal.2-3.g | Spell “go home” with the three frogs.
+goal.2-3.g | Get the moon back into the sky.
 goal.2-3.h | Find an ending where nobody is eaten.
 goal.2-3.j | Follow the moon’s road over the water.
 goal.2-3.k | Pull the cord to start the play.
@@ -513,7 +513,7 @@ goal.2-3.m | Write the sign for “and”: “to”.
 # II-4
 goal.2-4.a | It should say shoes. Move the knot.   # then the towels are the joke, not the question
 goal.2-4.b | Give his sentence four gaps to breathe.
-goal.2-4.c | Put the two leaves on the second “niwa”.
+goal.2-4.c | Show him which “niwa” means two birds.
 goal.2-4.e | Cross the water on the stones.
 goal.2-4.f | The gate is open. Go in.
 # II-F

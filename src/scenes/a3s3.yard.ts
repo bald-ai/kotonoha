@@ -24,6 +24,9 @@ export function land(x: number, z: number): number {
 /** Where many feet have gone, 0..1: from the gate past the machine to the way out. */
 const trod = (x: number, z: number): number => { const way = 4.9 + 1.0 * Math.sin(x * 0.21 + 0.8) - 5.4 * Math.exp(-(((x - 2.6) / 3.4) ** 2)); return clamp(Math.exp(-(((z - way) / 0.95) ** 2)) * 0.95 + 0.4 * Math.exp(-(((x - 2.6) / 2.4) ** 2 + ((z + 1.9) / 1.5) ** 2)) + (fbm2(x * 0.45, z * 0.45, 3, 9) - 0.4) * 0.4, 0, 1); };
 
+/** The moon lies on the snow round him; towards the edges, and towards us, the yard sinks into the night. */
+const deep = (x: number, z: number): number => clamp(0.80 + 0.22 * Math.exp(-(((x - 0.5) / 12) ** 2 + ((z + 0.4) / 4.6) ** 2)) - 0.24 * smoothstep(4.6, 9.6, z) - 0.10 * smoothstep(9, 21, Math.abs(x - 3)), 0.46, 1);
+
 /** Snow the wind has left against something: a long back with a sharp lee side. */
 export function drift(g: Geo, x: number, y: number, z: number, w: number, d: number, h: number): Part {
   const s = x * 1.7 + z; return g.sheet(14, 5, (u, v) => { const a = u * 2 - 1, e = Math.pow(Math.max(0, 1 - Math.abs(a) ** 2.2), 0.62) * (0.72 + 0.5 * noise2(a * 2.3 + s, 4)), b = v * 2 - 1, k = Math.cos(b * Math.PI * 0.5); return [x + a * w * 0.5, y - 0.05 + h * e * Math.pow(k, 0.7) * (0.8 + 0.35 * noise2(a * 3 + s, 9)), z + d * 0.5 * -b * e * (b > 0 ? 0.75 : 1.15)]; }, { color: SNOW, kind: 'snow', line: 'thin', word: C.ground }).smooth(60);
@@ -89,7 +92,7 @@ function plan(g: Geo, ink: Strokes): void {
     for (const s of [-1, 1]) g.box(0.15, Y + H / 2 + 0.25, 0.15, { color: TIMBER, kind: 'wood', bevel: 0.02 }).move(s * (W / 2 + 0.02), -0.1, -0.05); g.box(W + 0.5, 0.13, 0.16, { color: TIMBER2, kind: 'wood', bevel: 0.015 }).move(0, Y + H / 2 + 0.02, 0); g.box(W + 0.12, H, 0.05, { color: '#7d6350', kind: 'wood' }).move(0, Y - H / 2, -0.015);
     // the sheet: old paper, one corner curled, a hole in the middle
     const e = (x: number, y: number): V2 => [x * W * 0.47, y * H * 0.475], hole: V2[] = [[-0.20, -0.02], [-0.12, 0.10], [0.02, 0.07], [0.10, 0.12], [0.22, 0.03], [0.17, -0.10], [0.21, -0.17], [0.04, -0.15], [-0.08, -0.21], [-0.17, -0.13]].map((p) => [p[0] * W * 0.95 + 0.02, p[1] * H * 0.62 + 0.02] as V2);
-    g.plate([e(-1, -0.98), e(-0.3, -1), e(0.35, -0.985), e(0.80, -1), e(1, -0.80), e(0.985, 0.2), e(1, 1), e(0.1, 0.985), e(-1, 1), e(-0.985, 0)], 0.012, { color: '#efe3c4', kind: 'paper', holes: [hole], line: 'normal' }).move(0, Y, 0.028); for (const [x, y] of [[-0.93, 0.94], [0.93, 0.94], [-0.93, -0.92]] as const) g.sphere(0.035, { seg: 6, ...BRASS }).move(x * W * 0.47, Y + y * H * 0.475, 0.045);
+    g.plate([e(-1, -0.98), e(-0.3, -1), e(0.35, -0.985), e(0.80, -1), e(1, -0.80), e(0.985, 0.2), e(1, 1), e(0.1, 0.985), e(-1, 1), e(-0.985, 0)], 0.012, { color: '#e6fbbc', kind: 'paper', holes: [hole], line: 'normal' }).move(0, Y, 0.028); for (const [x, y] of [[-0.93, 0.94], [0.93, 0.94], [-0.93, -0.92]] as const) g.sphere(0.035, { seg: 6, ...BRASS }).move(x * W * 0.47, Y + y * H * 0.475, 0.045);
     for (const s of [-1, 1]) g.box(W * 0.62, 0.06, 0.62, { color: TIMBER2, kind: 'wood', bevel: 0.012 }).rotZ(-s * 0.34).move(s * W * 0.28, Y + H / 2 + 0.36, 0.05);
   }, { word: w }).rotY(P.planYaw).move(P.plan[0], land(P.plan[0], P.plan[2]), P.plan[2]);
   for (const s of [-1, 1]) snowSlab(g, W * 0.68, 0.74, 0.20, { seed: 60 + s, sag: 0.12 }).rotZ(-s * 0.34).move(s * W * 0.29, Y + H / 2 + 0.42, 0.05).rotY(P.planYaw).move(P.plan[0], 0, P.plan[2]);
@@ -124,7 +127,7 @@ function fir(g: Geo, ink: Strokes): void {
 export interface Yard { /** where the fir lies, and what it is made of */ fir: { position: Vector3 }; firs: { tree: Mesh; ink: Mesh | null }; roof: V3; /** flames of the lamps along the way out */ lane: V3[]; /** and of the others in the yard, left to right */ lamps: V3[] }
 export async function yard(ctx: SceneCtx, L: Lights, shed: Shed): Promise<Yard> {
   const out: Partial<Yard> = {}, ink = new Strokes();
-  { const g = ctx.geo(3); g.paint({ kind: 'snow', word: C.ground, line: 'thin' }); g.terrain(82, 54, 112, 68, (x, z) => land(x + 10, z + 9), { tint: (x, z) => { const k = trod(x + 10, z + 9); return [lerp(0.975, 0.80, k), lerp(0.975, 0.85, k), lerp(0.96, 0.92, k)]; }, keep: (_x, z) => z + 9 > -14.5 }).move(10, 0, 9); ctx.add(g); } // (far towards the viewer: a phone held upright sees a lot of ground)
+  { const g = ctx.geo(3); g.paint({ kind: 'snow', word: C.ground, line: 'thin' }); g.terrain(82, 54, 112, 68, (x, z) => land(x + 10, z + 9), { tint: (x, z) => { const k = trod(x + 10, z + 9), d = deep(x + 10, z + 9); return [lerp(0.975, 0.80, k) * d ** 1.35, lerp(0.975, 0.85, k) * d ** 1.12, lerp(0.975, 0.92, k) * d ** 0.86]; }, keep: (_x, z) => z + 9 > -14.5 }).move(10, 0, 9); ctx.add(g); } // (far towards the viewer: a phone held upright sees a lot of ground)
   await ctx.breathe();
   { const g = ctx.geo(5); g.paint({ word: C.yard });
     // a wall of field stones with snow on it closes the back; at two places it has fallen down
