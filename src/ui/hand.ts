@@ -140,10 +140,13 @@ export class Hand {
     ], { duration: calm ? 300 : 1300, delay: n * 160, fill: 'both' });
     this.coming.set(leaf.id, a); this.lay();
     await new Promise<void>((done) => { let over = false; const end = (): void => { if (!over) { over = true; done(); } }; a.onfinish = end; setTimeout(end, 1700 + n * 160); });
-    this.coming.delete(leaf.id); fly.remove(); d.sfx('caught'); this.lay(); this.row.fan.bump(leaf.id);
+    this.coming.delete(leaf.id); fly.remove(); this.lay(); if (this.game.held() === leaf.id) return; d.sfx('caught'); this.row.fan.bump(leaf.id);
   }
-  /** Pulled out of the world with the finger still down: it hangs at the pointer, for a finger too, and does not fly into the row. */
-  pulled(id: string): void { this.drawn = true; this.coming.get(id)?.finish(); if (this.follow) this.inHand.classList.add('on'); }
+  /** Pulled out of the world with the button or the finger still down: it hangs at the pointer, for a finger too, and does not fly into the row. null: let go over nothing, and there it goes. */
+  pulled(id: string | null): void {
+    if (id === null) { this.putAway(); this.drawn = false; return; }
+    this.drawn = true; this.coming.get(id)?.finish(); if (this.follow) this.inHand.classList.add('on'); this.inHand.classList.toggle('finger', this.desk.stage.input.touch);
+  }
   private drawn = false;
   private hurry(): void { for (const a of this.coming.values()) if (Number(a.currentTime ?? 0) > 200 && Number(a.currentTime) < 806) a.currentTime = 806; }
   private answered(q: Question): void { if (this.question === q) { this.question = null; this.desk.asking(false); } }
@@ -214,9 +217,9 @@ export class Hand {
   private showHeld(): void {
     const id = this.game.held(), leaf = id ? this.game.leaves().find((l) => l.id === id) : undefined, was = this.inHand.firstElementChild, last = this.inHand.dataset.leaf;
     // Put away: it does not vanish at the pointer, it goes back to where it lay.
-    if (!id && this.back && was && last && this.follow && !this.desk.stage.input.touch && !settings.calm) { const to = this.lies(last); if (to) { this.back2 = last; void flyLeaf(this.desk, was, rem() * 4.6, this.px, this.py + rem(), to.x, to.y, 1, to.size / (rem() * 4.6 * 1.144), 260, true).then(() => { if (this.back2 === last) this.back2 = null; this.changed(last); }); } }
+    if (!id && this.back && was && last && this.follow && (!this.desk.stage.input.touch || this.drawn) && !settings.calm) { const to = this.lies(last); if (to) { this.back2 = last; void flyLeaf(this.desk, was, rem() * 4.6, this.px, this.py + rem(), to.x, to.y, 1, to.size / (rem() * 4.6 * 1.144), 260, true).then(() => { if (this.back2 === last) this.back2 = null; this.changed(last); }); } }
     this.inHand.dataset.leaf = id ?? '';
-    this.inHand.replaceChildren(); this.follow = !!leaf; this.lx = -1; this.inHand.classList.toggle('on', !!leaf && !this.desk.stage.input.touch);
+    this.inHand.replaceChildren(); this.follow = !!leaf; this.lx = -1; this.inHand.classList.toggle('on', !!leaf && (!this.desk.stage.input.touch || this.drawn)); if (!leaf || !this.drawn) this.inHand.classList.remove('finger');
     if (leaf) { const f = leafFace(leaf, this.game.lookup(leaf.glyph), rem() * 4.6); this.inHand.append(f); }
     const bag = this.bag; bag?.fan.lift(id); this.row.fan.lift(id); if (!bag || bag.busy) return; if (leaf) bag.fan.down(); else if (this.back) bag.fan.up(); else bag.close(); // (never between her and what she aims at, or what answers)
   }
