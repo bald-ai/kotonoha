@@ -27,7 +27,8 @@ export const STONES = {
 } as const satisfies Record<string, { at: V2; h: number; w: number; c: number }>;
 export type StoneId = keyof typeof STONES;
 
-export const FOX: V2 = [-11.92, 2.46], FOX_EAST: V2 = [-7.02, 2.60], SPAWN: V2 = [-11.22, 3.06];
+/** She comes in on the left of the river's stone and walks round its foot to the water (AT_SEA): the first picture of the place is one stone with one pale word, the sea, and she. */
+export const FOX: V2 = [-11.92, 2.46], FOX_EAST: V2 = [-7.02, 2.60], SPAWN: V2 = [-10.34, 3.20], AT_SEA: V2 = [-9.77, 3.01];
 /** Places of the small stone. 0..3: closer every time nobody looks, 3 = beside A, in front of the recess. 4: at her knee on the other bank. 5, 6: where there is room when she stands on 3. */
 export const KID: readonly V2[] = [[-11.36, 1.72], [-11.42, 2.0], [-11.40, 2.28], [-11.62, 2.56], [-8.05, 3.12], [-9.98, 3.62], [-11.5, 3.35], [-11.10, 2.52]];
 export const KOISHI = KID[0];
@@ -77,6 +78,8 @@ export const SHOTS = {
   // the lake is nearly empty: one looks down into it
   bowl: { look: [16.6, -1.0, 3.9], yaw: 0, pitch: 25, fov: FOV, frame: [15.4, 8.66], follow: 0, tall: { look: [15.3, -1.0, 3.9], frame: [11.6, 16.2] } },
   tarn: { look: [17.3, 0.45, 2.4], yaw: 0, pitch: 16, fov: FOV, frame: [18, 10.1], follow: 0, tall: { look: [15.3, 0.45, 2.4], frame: [12.4, 17.4] } /* (upright she stands beside the stone, on the left) */ },
+  // one stone, one word that can be taken out, and what it says: the whole rule of the place in one picture
+  first: { look: [-11.8, 2.45, 2], yaw: 0, pitch: 9, fov: FOV, frame: [25, 14.06], follow: 0.9, dead: [0.38, 0.5], limit: [-21.8, 2, -11.8, 2], tall: { look: [-13.6, 3.4, 2], frame: [15, 21] } },
   tiny: { look: [-21.2, 2.35, 2], yaw: 0, pitch: 9, fov: FOV, frame: [26.4, 14.85], follow: 0.9, dead: [0.2, 0.4], limit: [-21.8, 1, 8.8, 3], tall: { frame: [22, 30.8], dead: [0.1, 0.4] } },
   giant: { look: [-7.8, 0.75, 2.4], yaw: 0, pitch: 24, fov: FOV, frame: [13.5, 7.6], follow: 0 },
   top: { look: [5.6, PEAK + 0.15, -2.4], yaw: 0, pitch: 7, fov: FOV, frame: [16, 9], follow: 0, tall: { frame: [10.5, 15] } },

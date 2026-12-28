@@ -109,11 +109,14 @@ export interface StripPart {
 export interface Strip {
   readonly id: string;
   readonly parts: readonly StripPart[];
-  readonly tray: readonly (LeafView & { readonly shape?: StripPart['shape'] })[];
+  /** `sign`: what the word means, written on the tile itself (nobody has to remember which of five words is "low"). */
+  readonly tray: readonly (LeafView & { readonly shape?: StripPart['shape']; readonly sign?: SignView })[];
   /** A recess or plate was clicked. */
   slot(n: number): void;
   /** A tile was clicked, or dropped on a recess. */
   tile(id: string, slot?: number): void;
+  /** A tile was dropped out in the picture, not on the strip: on a stone, perhaps. */
+  drop?(id: string, x: number, y: number): void;
 }
 export interface SpellAnswer { readonly text: string; /** The picture leaf she laid beside the word. */ readonly leaf: string | null }
 export interface SpellAsk {

@@ -22,10 +22,10 @@ import type { Stage } from '../game';
 import { fx } from '../fx';
 import { hasEntry } from '../game/dict';
 import { GROUP, type Lamp } from './a4s2.light';
-import { advice, apply, FULL, goal, idOf, keyOf, line, moonOnTop, moonSet, reach, sentence, sizeOf, small, start, sunStone, sunUp, trayOf, wordOf, type How, type Slot, type State, type Stone } from './a4s2.model';
+import { advice, apply, fresh, FULL, goal, idOf, keyOf, line, moonOnTop, moonSet, reach, sentence, sizeOf, small, start, sunStone, sunUp, trayOf, wordOf, type How, type Slot, type State, type Stone } from './a4s2.model';
 import { DAY, HAZE, NIGHT, TINY } from './a4s2.mood';
 import type { Ways } from './a4s2.nav';
-import { FIR, FOV, FOX, FOX_EAST, HILL, KID, LEDGE, NEEDLE, riverX, SEAT, SHOTS, SPAWN, STONES, TARN, type StoneId } from './a4s2.plan';
+import { AT_SEA, FIR, FOV, FOX, FOX_EAST, HILL, KID, LEDGE, NEEDLE, riverX, SEAT, SHOTS, SPAWN, STONES, TARN, type StoneId } from './a4s2.plan';
 import type { Gust, Loose } from './a4s2.props';
 import type { Small } from './a4s2.small';
 import type { StoneSet } from './a4s2.stones';
@@ -43,14 +43,22 @@ const GROUPS: Readonly<Record<StoneId, number>> = { A: GROUP.west, C1: GROUP.wes
 const slotOf = (st: Stone, n: number, s: State): Slot | 'roll' | null => { const p = line(s, st)[n]; return !p || p.kind === 'cut' ? null : p.kind === 'roll' ? 'roll' : p.slot!; };
 const stoneOf = (slot: Slot): Stone => (slot === 'N' || slot === 'L' ? 'L' : slot);
 const isWord = (op: string): boolean => op[1] === '-' || op[1] === '+';
-/** What her notebook says she is after, by puzzle (8: on top, and the moon came along). It says what is odd, never what to do. */
-const AIM: Readonly<Record<number, string>> = { 1: 'goal.4-2.a', 2: 'goal.4-2.b', 3: 'goal.4-2.c', 4: 'goal.4-2.d', 5: 'goal.4-2.e', 6: 'goal.4-2.g', 7: 'goal.4-2.h', 8: 'goal.4-2.f' };
+/** What is to be done now, as the strip says it: a verb and a thing, one line for every single deed (docs/STORY.md, IV-2). */
+type Aim = 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g' | 'h' | 'i' | 'j' | 'k' | 'l' | 'm';
+/** The first deeds: which word on which stone is meant. Later she knows how it goes, and which stone it is becomes the question. */
+const CALLS: Readonly<Record<string, string>> = { a: 'C1', b: 'A', c: 'C1', e: 'B' };
 /** Small words are heard in a sentence, not in the table of sounds: は is "wa" here. */
 const HEARD: Readonly<Record<string, string>> = { 'p.wa': 'wa', 'p.no': 'no', 'p.ni': 'ni', 'p.ga': 'ga' };
 const heardAs = (s: SignView | null, id?: string): SignView | null => (s && s.sound && id && HEARD[id] ? { ...s, sound: HEARD[id] } : s);
 const quiet = (): void => { /* cut short by the next thing */ };
 const v = new Vector3(), v2 = new Vector3();
-type Tile = LeafView & { shape: 'thing' | 'how' | 'where' };
+type Tile = LeafView & { shape: 'thing' | 'how' | 'where'; sign?: SignView };
+/** The first thing a word means, short enough for a tile: 'high, tall; expensive' → 'high'. */
+const brief = (s: SignView): SignView => { const { sound, ...o } = s; void sound; return { ...o, ...(s.meaning ? { meaning: s.meaning.split(/[,;(]/)[0].trim() } : {}) }; };
+/** Every word that can be taken out, by the name of its tile (a4s2.stones.ts), and the stone it sits on. */
+export const WORDS = ['A', 'C1', 'C2', 'B', 'W', 'M', 'N', 'L', 'T', 'roll0', 'roll1'] as const;
+export const stoneAt = (tile: string): Stone => (tile[0] === 'C' ? 'C' : tile === 'N' || tile === 'L' ? 'L' : tile === 'T' || tile.startsWith('roll') ? 'T' : (tile as Stone));
+const slotAt = (tile: string): Slot => (tile[0] === 'C' ? 'C' : (tile as Slot));
 interface Spot { id: StoneId; st: Stone; pos: Vector3; stand: [number, number]; def: InteractDef; near: number }
 
 export class Play {
@@ -76,21 +84,25 @@ export class Play {
   day = false;
   constructor(readonly ctx: SceneCtx, readonly g: Stage, readonly lamp: Lamp, readonly world: World, readonly stones: StoneSet, readonly ways: Ways, readonly kid: Small, readonly gust: Gust, readonly t: Things) {
     this.s = save().s; this.shown = this.s; this.here = reach(this.s);
-    ctx.on('use:start', (e) => { if (e.id.startsWith('stone:')) this.open(e.id.slice(6, 7) as Stone); });
+    ctx.on('use:start', (e) => { if (e.id.startsWith('stone:')) this.open(e.id.slice(6, 7) as Stone); else if (e.id.startsWith('word:')) this.open(stoneAt(e.id.slice(5))); });
     const key = (e: KeyboardEvent) => { if (e.key !== 'Tab') this.lastKey = ctx.time; }, point = () => { this.lastKey = -99; }; window.addEventListener('keydown', key); window.addEventListener('pointerdown', point);
     ctx.own({ dispose: () => { window.removeEventListener('keydown', key); window.removeEventListener('pointerdown', point); game.ui.strip(null); game.ui.caption(null); } });
     kid.boom = () => { if (!this.her.air) this.her.hop(0.13); const f = this.g.fox; if (f.here) f.body.hop(0.16); this.splash(); };
   }
-  /** What she is after now, for the notebook. */
-  private aimed = -1;
-  private aim(): void {
-    const n = this.step(), k = this.s.at === 'top' && moonOnTop(this.s) && n ? 8 : n; if (n === 7 && this.s.at === 'top') void this.calls(); if (k === this.aimed) return; this.aimed = k; this.since = this.ctx.time; this.g.goal(AIM[k] ?? 'goal.4-2.i');
+  /** What she is to do now. a: the river's word · b: the other stone's · c: into the river's stone · d: over the water · e: her own stone · f: he wants to be big · g: and small again · h: the mountain · i: the moon
+   *  that came along · m: no moon, too dark to read · j: the sun · k: the river below · l: the way goes on */
+  private want(): Aim {
+    const s = this.s, n = this.step(), has = (w: string): boolean => s.how.includes(w);
+    if (!n) return 'l'; if (n === 1) return s.C === '小' ? 'd' : has('小') ? 'c' : s.C === '大' ? 'a' : 'b';
+    if (n === 2) return 'e'; if (n === 3) return s.A === '大' ? 'g' : 'f'; if (n === 6) return 'j'; if (n === 7) return 'k';
+    return moonOnTop(s) && (s.at === 'top' || (this.seen('along') && !this.done)) ? 'i' : s.at === 'top' ? 'm' : 'h';
   }
-  private since = 0;
-  /** Whoever has not got on for a while hears once what is wanted here: the line of the pause page, which nobody opens. The last one, a river, comes soon: that picture looks finished. */
-  private remind(): void {
-    if (this.done || this.aimed < 1 || this.near || this.film || this.unlock || this.hopping || this.pending.length || this.ctx.time < this.calm || this.ctx.time - this.since < (this.aimed === 7 ? 9 : 45)) return;
-    this.since = Infinity; const line = AIM[this.aimed]; if (line) void this.g.tell(line as Parameters<Stage['tell']>[0]);
+  private aimed: Aim | '' = '';
+  private aim(): void { const k = this.want(); if (k === 'k' && this.s.at === 'top') void this.calls(); if (k === this.aimed) return; this.aimed = k; this.g.goal(`goal.4-2.${k}`); this.teach(k); }
+  /** The two rules of this place, each when it is needed for the first time, and shown once (docs/acts/rules.md): what the stone says is true, and a thing without a word is itself again. */
+  private teach(k: Aim): void {
+    if (k === 'a') this.g.show('true', { to: 'word:C1', until: () => this.changes > 0 || !fresh(this.s), after: 2.4 });
+    else if (k === 'e') this.g.show('empty', { to: 'word:B', until: () => this.s.B !== '小', after: 1.2 });
   }
   /** Nagi, very far below. He has a boat, and no river. */
   private nagi: ReturnType<Stage['speaker']> | null = null; private calling = false; private readonly nagiAt = new Vector3(11.3, LEDGE.y + 1.75, -2.4);
@@ -120,7 +132,7 @@ export class Play {
   // ───────────────────────────────────────── the strip
 
   /** Stones she could change now, or after a step over the water. */
-  can(st: Stone): boolean { if (this.shut) return false; if (this.canFor !== this.s) { this.canFor = this.s; const over = apply(this.s, 'cross'), l = [...reach(this.s), ...(over ? reach(over) : [])]; this.cans.clear(); for (const k of l) this.cans.add(stoneOf(k)); } return this.cans.has(st); }
+  can(st: Stone): boolean { if (this.shut || (st === 'A' && this.stones.asleep)) return false; if (this.canFor !== this.s) { this.canFor = this.s; const over = apply(this.s, 'cross'), l = [...reach(this.s), ...(over ? reach(over) : [])]; this.cans.clear(); for (const k of l) this.cans.add(stoneOf(k)); } return this.cans.has(st); }
   private canFor: State | null = null; private readonly cans = new Set<Stone>();
   /** While the world puts on a show the sentence stays rolled up (until then, scene time): it would lie over the picture. A click on a stone unrolls it at once. */
   private calm = 0;
@@ -147,18 +159,39 @@ export class Play {
   /** (scene time) when the word is down there */
   private landed = 0;
   private open(st: Stone): void { this.far = false; this.calm = 0; this.clicked = st; if (!this.here.some((k) => stoneOf(k) === st)) return; this.asking = -1; if (this.near !== st) this.turn(st); }
+  /**
+   * The words can be taken where they are: a click on the pale word of a stone, she goes there, and it is out. A click on the empty recess: the word that fits drops in; if there are several the
+   * tray asks which one. (The sentence at the lower edge does the same, with what it means under every word.)
+   */
+  pluck(tile: string): void {
+    const st = stoneAt(tile), n = line(this.s, st).findIndex((p, i) => (tile === 'roll0' ? i === 0 : tile === 'roll1' ? i > 0 && p.kind === 'roll' : p.slot === (tile === 'C1' || tile === 'C2' ? 'C' : tile)));
+    if (this.near !== st) this.turn(st); if (n >= 0) this.slot(st, n); this.focus();
+  }
+  /** Dropped out in the picture: onto the nearest recess it fits into. She goes there and puts it in. */
+  private async drop(id: string, x: number, y: number): Promise<void> {
+    const w = wordOf(id), s = this.s, c = this.ctx, bag = (['how', 'where', 'thing'] as const).find((b) => s[b].includes(w)), q = { x: 0, y: 0 }; let best: Slot | null = null, d0 = 1e9;
+    for (const t of WORDS) { const st = stoneAt(t); if (t.startsWith('roll') || trayOf(slotAt(t)) !== bag || !this.can(st) || (t === 'C1') !== (s.at === 'west') && st === 'C') continue; const p = this.words.get(t)!; if (!c.cam.project(p.pos.x, p.pos.y, p.pos.z, q)) continue; const d = Math.hypot(q.x - x, q.y - y) - p.def.r! * c.cam.pixelsPerMetre(p.pos.x, p.pos.y, p.pos.z); if (d < d0) { d0 = d; best = slotAt(t); } }
+    if (!best || d0 > 46) { audio.sfx('leaf'); return; } const st = stoneOf(best); if (s[best] === w) { audio.sfx('leaf'); return; }
+    if (this.near !== st) { const i = c.items.get(`stone:${st === 'C' ? (s.at === 'west' ? 'C1' : 'C2') : st}`); if (!i?.active) { audio.sfx('leaf'); return; } await c.app.use(i); if (this.near !== st) return; }
+    this.do(`${best}+${w}`);
+  }
+  /** The word under the pointer. */
+  over: string | null = null;
+  private readonly lifts: Record<string, number> = {}; private readonly seats: Record<string, { x: number; y: number; z: number; r: number }> = {}; private glintAt = 3;
+  /** Where each word sits now: things to click, moved along by update(). */
+  readonly words = new Map<string, { pos: Vector3; def: InteractDef }>(); private readonly tiles: string[] = [];
   /** She walked up to a stone and pressed the key: the first loose word gets the focus. */
   focus(): void { if (this.ctx.time - this.lastKey > 12) return; this.ctx.after(0.1, () => { document.querySelector<HTMLElement>('.strip [data-k^="slot"]')?.focus({ preventScroll: true }); }); }
   private turn(st: Stone | null): void {
     this.near = st; this.asking = -1; this.show(); if (!st) return;
-    const l = line(this.s, st); game.lex.see(l.map((x) => x.text).join(' '), `${this.g.place}:stone.${st}`, { words: l.map((x) => x.id).filter((x): x is string => !!x && hasEntry(x)) }); this.see(`read${st}`);
+    if (st === 'A' && small(this.s)) void this.hello(); const l = line(this.s, st); game.lex.see(l.map((x) => x.text).join(' '), `${this.g.place}:stone.${st}`, { words: l.map((x) => x.id).filter((x): x is string => !!x && hasEntry(x)) }); this.see(`read${st}`);
   }
   private watch(): void {
     if (!this.awake || this.film || this.ctx.time < this.calm) { if (this.near) this.turn(null); return; }   // (not behind the title: whoever had closed the game at a stone found its sentence under 'Go on')
     if (this.far) { const p = this.ctx.player.pos; if (this.shut || this.s.at !== 'top' || len2(p.x - this.farX, p.z - this.farZ) > 0.45) { this.far = false; this.clicked = null; } else { if (this.near !== 'C') this.turn('C'); return; } }
     const p = this.ctx.player.pos, app = this.ctx.app, l = this.spots; let best: Stone | null = null, d0 = 1e9;
     if (!this.shut && !this.unlock) for (let i = 0; i < l.length; i++) {
-      const q = l[i]; let ok = false; if (this.way && q.st !== this.clicked && q.st !== this.near) continue; for (let k = 0; k < this.here.length; k++) if (stoneOf(this.here[k]) === q.st) ok = true; if (!ok) continue;
+      const q = l[i]; let ok = false; if ((this.way && q.st !== this.clicked && q.st !== this.near) || (q.st === 'A' && this.stones.asleep)) continue; for (let k = 0; k < this.here.length; k++) if (stoneOf(this.here[k]) === q.st) ok = true; if (!ok) continue;
       let d = len2(q.stand[0] - p.x, q.stand[1] - p.z); if (d > q.near) d = 1e3; /* the stone she stands in front of, not the one that happens to be close */ if (q.st === this.near) d -= 0.25; if (q.st === this.clicked && (app.using || (d < 1e2 && len2(p.x - this.cx, p.z - this.cz) < 0.3))) d = -99;
       if (d < 1e2 && d < d0) { d0 = d; best = q.st; }
     } else if (this.unlock && this.near && this.here.some((k) => stoneOf(k) === this.near)) best = this.near;
@@ -167,13 +200,13 @@ export class Play {
   }
   private tray(): Tile[] {
     const s = this.s, out: Tile[] = [], want = this.near && this.asking >= 0 ? line(s, this.near)[this.asking]?.shape : null;
-    for (const [bag, shape] of [[s.how, 'how'], [s.where, 'where'], [s.thing, 'thing']] as const) { const n: Record<string, number> = {}; for (const w of bag) { const k = (n[w] = (n[w] ?? 0) + 1); if (k === 1 && this.coming.has(w)) continue; out.push({ id: idOf(w) + (k > 1 ? `#${k}` : ''), kind: 'tile', glyph: FULL[w] ?? w, script: 'kanji', shape, here: shape === want }); } }
+    for (const [bag, shape] of [[s.how, 'how'], [s.where, 'where'], [s.thing, 'thing']] as const) { const n: Record<string, number> = {}; for (const w of bag) { const k = (n[w] = (n[w] ?? 0) + 1); if (k === 1 && this.coming.has(w)) continue; const sign = game.lookup(FULL[w] ?? w); out.push({ id: idOf(w) + (k > 1 ? `#${k}` : ''), kind: 'tile', glyph: FULL[w] ?? w, script: 'kanji', shape, here: shape === want, isNew: shape === want, ...(sign ? { sign: brief(sign) } : {}) }); } }
     return out;
   }
   private show(): void {
     const st = this.near; if (!st || this.shut) { game.ui.strip(null); return; }
     const parts: StripPart[] = line(this.s, st).map((p) => { const sign = heardAs(p.text ? game.lookup(p.text) : null, p.id); return { text: p.text, kind: p.kind === 'cut' ? 'cut' : p.kind === 'roll' ? 'plate' : 'slot', ...(p.shape ? { shape: p.shape } : {}), ...(sign ? { sign } : {}) }; });
-    const strip: Strip = { id: st, parts, tray: this.tray(), slot: (n) => this.slot(st, n), tile: (id, n) => this.tile(st, id, n) }; game.ui.strip(strip);
+    const strip: Strip = { id: st, parts, tray: this.tray(), slot: (n) => this.slot(st, n), tile: (id, n) => this.tile(st, id, n), drop: (id, x, y) => { void this.drop(id, x, y); } }; game.ui.strip(strip);
   }
   private slot(st: Stone, n: number): void {
     const x = slotOf(st, n, this.s); if (!x) return; if (x === 'roll') { this.do('roll'); return; }
@@ -234,7 +267,7 @@ export class Play {
     if (!hill || all) w.apply(s, true); this.ways.set(s, !w.width.moving); this.tagging();
     if (ops.includes('cross')) this.other(was);
     if (hit('A')) { this.name('石', this.spot('A'), { reach: 60 }); this.stone(was); }
-    if (hit('C') && s.C !== was.C) { if (s.at === 'top' && !hill) { if (this.thirsty) { this.duck(); this.t.ducks.visible = false; } await this.sail(s.C, job); if (job !== this.wj) return; } else this.river(); }
+    if (hit('C') && s.C !== was.C) { if (s.at === 'top' && !hill) { if (this.thirsty) { this.duck(); this.t.ducks.visible = false; } await this.sail(s.C, job); if (job !== this.wj) return; } else { this.river(); if (fresh(was)) void this.second(); } }
     if (hit('W') && s.W !== was.W) { this.name('水', this.world.at(TARN.at[0], 0, TARN.at[1], GROUP.east, v2)); this.tarn(true); if (s.W === '高') this.ctx.after(1.2, () => { if (this.s.W === '高') void this.g.tell('s42.lake'); }); else if (s.W === '低' || s.W === '小') void this.aside('s42.bowl', 'bowl', () => this.s.W === '低' || this.s.W === '小', 2.4); }
     if (hit('N') || hit('L')) { this.name('月', w.moonPos, { reach: 60 }); if (s.N === '木') this.name('木', [FIR[0], 3, FIR[2]]); this.moon(was); }
     if (all) { void this.gust.blow([this.ctx.player.pos.x + 4, 1.5, 0], 16, 5); audio.sfx('rin'); audio.sfx('whoosh', { gain: 0.6 }); }
@@ -242,6 +275,21 @@ export class Play {
     if (this.sky() !== this.skyNow) void this.sun(true);
     if (hill) { await this.ride(was, job); return; }
     void this.finish();
+  }
+
+  /**
+   * The first word is out, and the sea is a brook: that is the rule, and it has been seen before it is said. Only now the other stone of this bank wakes, with a smaller word on it.
+   */
+  private async second(): Promise<void> {
+    const { ctx, g } = this; this.stay = ctx.time + 2.0; audio.yes(1, 3, { pan: 0.2 }); await ctx.wait(1.3); if (ctx.gone) return; void g.tell('s42.arrive');
+    await ctx.wait(0.8); if (ctx.gone) return; this.stones.sleep(false, true); audio.sfx('glow', { pan: -0.35 }); const q = this.words.get('A')!.pos; fx.sparkle([q.x, q.y, q.z + 0.4], { size: 1.4 });
+  }
+  /** (scene time) until then the picture stays where it is: something is answering in it */
+  private stay = 0;
+  /** While she is tiny and comes to his stone for the first time: he looks round, to be sure that they are alone, and throws both arms up. */
+  private async hello(): Promise<void> {
+    const k = this.kid, ctx = this.ctx, job = k.job, ok = (): boolean => job === k.job && this.s.k === 0 && small(this.s) && !ctx.gone; if (!ok() || !this.see('hello2')) return;
+    k.body.pose('stand'); k.lookAt([-60, 40]); await ctx.wait(0.8); if (!ok()) return; k.lookAt([20, 40]); await ctx.wait(0.8); if (!ok()) return; k.lookAt(this.her); k.body.pose('arms'); void this.voice(2).say('大');
   }
 
   /** The world grows, or shrinks: the wow of this place. She keeps her size, everything else goes. */
@@ -254,7 +302,7 @@ export class Play {
       void ctx.reveal.flood(0, [ctx.player.pos.x, 0, ctx.player.pos.z], { seconds: 5.6, reach: 95 }); this.ctx.after(3.4, () => this.name('木', [FIR[0], 3, FIR[2]], { seconds: 3, reach: 60 }));
     }
     if (from === 'tiny') audio.cue('shrink'); else if (to === 'tiny') { audio.sfx('whoosh', { pitch: -6 }); audio.sfx('gong', { pitch: -9, gain: 0.5, delay: 0.4 }); } else audio.sfx('whoosh', { pitch: to === 'giant' ? 7 : -3 });
-    this.rest(first ? sec + 6.5 : sec); if (first) this.wide = ctx.time + sec + 5.5; this.where(); void this.frame(sec); this.light(sec); this.kidFor(was); this.foxFor(sec); this.river(false);
+    this.rest(first ? sec + 3.2 : sec); if (first) this.wide = ctx.time + sec + 2.6; /* (one look at all of it, and she can walk already) */ this.where(); void this.frame(sec); this.light(sec); this.kidFor(was); this.foxFor(sec); this.river(false);
     void her.play(from === 'tiny' ? 'around' : 'surprise').catch(quiet);
     const job = ++this.job; void ctx.until(() => job !== this.job || !w.size.moving).then(() => { if (job !== this.job) return; this.lock(false); this.ways.set(this.s, !w.width.moving); this.place(); void this.finish(); });
   }
@@ -282,7 +330,7 @@ export class Play {
       this.film = true; void ctx.cam.play('far', 3.0, ease.inOut); await ctx.wait(7.2); this.film = false; if (!alive()) return; this.rest(3); void this.frame(2.4);
     } else { this.where(); void this.frame(up || down ? 2.4 : 1.4); }
     const j2 = ++this.job; await ctx.until(() => j2 !== this.job || !(w.hk.moving || w.hy.moving || w.lift.moving)); if (j2 !== this.job || !alive()) return;
-    if (carried) { this.lock(false); this.place(); } if (up) { void this.her.play('look').catch(quiet); if (moonOnTop(s)) { void this.g.fox.do('scratch'); if (this.see('along')) { this.rest(9); void this.g.tell('s42.moon').then(() => { this.calm = Math.min(this.calm, this.ctx.time + 0.4); }); } } } if (down) { audio.sfx('land'); this.splash(); if (s.C === '低' && !this.thirsty) void this.queue(); } if (s.M === '小' && was.M !== '小') void this.rice(job); void this.finish();
+    if (carried) { this.lock(false); this.place(); } if (up) { void this.her.play('look').catch(quiet); if (moonOnTop(s)) { void this.g.fox.do('scratch'); if (this.see('along')) { this.rest(6); void this.g.tell('s42.moon').then(() => { this.calm = Math.min(this.calm, this.ctx.time + 0.4); }); } } } if (down) { audio.sfx('land'); this.splash(); if (s.C === '低' && !this.thirsty) void this.queue(); } if (s.M === '小' && was.M !== '小') void this.rice(job); void this.finish();
   }
 
   /** 山は 小さい, as small as a rice ball. Somebody has been waiting for that all evening. */
@@ -346,7 +394,7 @@ export class Play {
   // ───────────────────────────────────────── light, camera, water
 
   shot(): string {
-    const s = this.s; if (s.at === 'top') return moonOnTop(s) ? 'topmoon' : 'top'; if (s.B === '小') return 'tiny'; if (s.B === '大') return 'giant';
+    const s = this.s; if (s.at === 'top') return moonOnTop(s) ? 'topmoon' : 'top'; if (s.B === '小') return fresh(s) ? 'first' : 'tiny'; if (s.B === '大') return 'giant';
     return this.ctx.time < this.wide ? 'plateau' : s.A === '大' && this.zone === 'corner' ? 'minute' : this.zone === 'tarn' && (s.W === '低' || s.W === '小') ? 'bowl' : this.zone !== 'hill' ? this.zone : s.M === '小' && this.local()[0] > 0.9 && this.local()[1] < 1.0 ? 'hillrice' /* (only close to it: from there one does not see the lake and its stone) */ : s.N === '木' && s.L === '上' ? 'hillfir' : s.M === '大' ? 'hillbig' : 'hill';
   }
   /** Which part of the plateau she is in: each has its own picture. Until `wide` it is all of it, for a look round. */
@@ -355,7 +403,7 @@ export class Play {
   private framed = ''; private film = false;
   private frame(sec: number, e: Ease = ease.soft): Promise<void> { this.framed = this.shot(); return this.ctx.cam.play(this.framed, sec, e); }
   private where(): void { const l = this.local(), x = l[0], z = l[1], q = this.zone; this.zone = q === 'corner' ? (x > -6.2 ? 'hill' : q) : q === 'hill' ? (x < -7.0 ? 'corner' : x > 10.9 && z > 1.6 ? 'tarn' : q) : x < 9.7 + 0.26 * Math.max(0, z - 4) /* (the nearer she comes, the narrower the picture of the lake is, and she walked out of it) */ || z < 0.2 ? (x < -7.0 ? 'corner' : 'hill') : q; }
-  private follow(): void { if (this.film || this.hold || this.s !== this.shown) return; const was = this.zone; this.where(); if (was !== 'hill' && this.zone === 'hill' && this.s.M === '低' && this.s.k === 2 && moonOnTop(this.s) && this.see('hill')) void this.g.tell('s42.hill'); if (this.shot() !== this.framed) void this.frame(this.zone === 'corner' && this.s.A === '大' ? 2.6 : 2.0); }
+  private follow(): void { if (this.film || this.hold || this.s !== this.shown || this.ctx.time < this.stay) return; const was = this.zone; this.where(); if (was !== 'hill' && this.zone === 'hill' && this.s.M === '低' && this.s.k === 2 && moonOnTop(this.s) && this.see('hill')) void this.g.tell('s42.hill'); if (this.shot() !== this.framed) void this.frame(this.zone === 'corner' && this.s.A === '大' ? 2.6 : 2.0); }
   /** The air of the state she is in. While it changes nobody else touches it. */
   moodFree = 0;
   private light(sec: number): void { this.moodFree = this.ctx.time + sec + 0.1; const sky = this.sky(), base = sky === 'dawn' ? DAY : this.s.B === '小' ? (this.seen('night') ? TINY : HAZE) : NIGHT, m = sky === 'disc' ? { ...base, light: '#a8503c', shade: '#3a1420' } : sky === 'fire' ? { ...base, light: '#7a5a78' } : base; if (sec > 0) void this.ctx.mood.to(m, sec); else this.ctx.mood.set(m); }
@@ -403,7 +451,7 @@ export class Play {
     const k = this.kid, s = this.s, job = ++k.job, ctx = this.ctx, ok = () => job === k.job && !ctx.gone; this.deliver(); if (s.A === '大') { this.sit(true); return; } k.settle();
     if (was.B === '小' && s.k === 0 && s.A !== '低') void (async () => {
       await ctx.wait(1.6); if (!ok()) return; this.kidAt(s.at === 'west' ? 3 : 4, 0.4); k.body.pose('arms'); k.lookAt(this.her);
-      await ctx.wait(4.6); if (!ok()) return; k.body.pose('sad'); audio.sfx('say', { who: 'stone', pitch: -3 }); await ctx.wait(2.8); if (!ok()) return; await this.wish(job);
+      await ctx.wait(3.6); if (!ok()) return; k.body.pose('sad'); audio.sfx('say', { who: 'stone', pitch: -3 }); await ctx.wait(1.6); if (!ok()) return; await this.wish(job);
     })(); else if (s.B === '小') { k.lookAt(this.her); k.body.pose(s.k ? 'stand' : 'arms'); if (s.k === 0) void this.closer(job); }
   }
   /** He stands at A, in front of the empty recess. He looks at it, looks at her, looks at it. */
@@ -444,30 +492,33 @@ export class Play {
     const k = this.kid, ctx = this.ctx, ok = () => job === k.job && !ctx.gone; await ctx.wait(2.6); if (!ok()) return; const say = this.voice(1);
     for (;;) { k.lookAt(this.her); await say.say('小'); if (!ok()) return; await ctx.wait(1.1); if (!ok()) return; await say.say('小'); if (!ok()) return; await ctx.wait(3); if (!ok()) return; k.lookAt(null); k.body.once('look'); await ctx.wait(9); if (!ok()) return; }
   }
-  /** He is as tall as the trees, for as long as she lets him. A giant cannot do it in secret. */
+  /**
+   * He is as tall as the trees, for as long as she lets him. A giant cannot do it in secret. The word from the top of the needle is hers nine seconds after she has made him big; from then on the
+   * stones listen again, and everything else (the fir, two apologies, how lonely it is up there) goes on beside whatever she does.
+   */
   private async minute(first: boolean, job: number): Promise<void> {
-    const k = this.kid, ctx = this.ctx, ok = () => job === k.job && !ctx.gone, t = this.t.takai, x0 = k.x, z0 = k.z, tiny = small(this.s), show = first && !tiny ? 25 : 3.4, x1 = tiny ? -15.4 : SEAT[0], z1 = tiny ? -4.6 : SEAT[1]; this.ways.kid = -1; this.ways.set(this.s, !this.world.width.moving);
-    if (x0 > -9.3) k.put(-11.6, 1.6, 0.6); k.body.pose('arms'); const a = k.x, b = k.z; this.rest(show); void ctx.tween(2.6, (q) => { if (ok()) { k.x = a + (x1 - a) * q; k.z = b + (z1 - b) * q; } }, ease.soft); void z0; ctx.cam.shake(0.12, 2.4); if (!tiny) void this.her.play('surprise').catch(quiet);
-    await ctx.wait(3.0); if (!ok()) return; if (tiny) { k.body.pose('stand'); this.deliver(); return; }
-    void this.g.tell('s42.giant'); k.body.pose('stand'); k.body.once('look'); this.g.fox.look(k.body); await ctx.wait(2.7); if (!ok()) return;
+    const k = this.kid, ctx = this.ctx, ok = () => job === k.job && !ctx.gone, t = this.t.takai, tiny = small(this.s), gift = first && !tiny, x1 = tiny ? -15.4 : SEAT[0], z1 = tiny ? -4.6 : SEAT[1]; this.ways.kid = -1; this.ways.set(this.s, !this.world.width.moving);
+    if (k.x > -9.3) k.put(-11.6, 1.6, 0.6); k.body.pose('arms'); const a = k.x, b = k.z; this.rest(gift ? 14 : 3.4); void ctx.tween(2.6, (q) => { if (ok()) { k.x = a + (x1 - a) * q; k.z = b + (z1 - b) * q; } }, ease.soft); ctx.cam.shake(0.12, 2.4); if (!tiny) void this.her.play('surprise').catch(quiet);
+    await ctx.wait(2.7); if (!ok()) return; if (tiny) { k.body.pose('stand'); this.deliver(); return; }
+    k.body.pose('stand'); k.body.once('look'); this.g.fox.look(k.body); await ctx.wait(1.0); if (!ok()) return;
     if (first && this.coming.has('高')) {
-      k.lookAt([NEEDLE[0], NEEDLE[2]]); k.face(NEEDLE[0], NEEDLE[2]); await ctx.wait(0.8); if (!ok()) return; if (!(await k.hop(-12.6, -5.8, 1.5, 0.62, job))) return; if (!(await k.hop(-9.6, -7.4, 1.5, 0.6, job))) return;
-      k.face(NEEDLE[0] + 0.3, NEEDLE[2] + 0.4); k.body.pose('pick'); await ctx.wait(1.35); if (!ok()) return; audio.sfx('pop'); k.body.pose('down'); k.face(-8.6, 3.5); const h = this.her; h.lookAt({ pos: k.body.pos, eyeLevel: 6 } as unknown as Actor);
-      let q = 0; const off = ctx.onUpdate((dt) => { q = Math.min(1, q + dt * 1.6); if (!ok() || !this.coming.has('高')) return; k.hand(v); v2.copy(t.position).lerp(v, q); t.visible = true; t.put(v2.x + 0.2 * q, v2.y + 1.5 * q, v2.z + 2.6 * q, 0.62 + 0.30 * q, 0.1 * q, 0.05 * Math.sin(ctx.time * 2)); });
-      await ctx.wait(1.9); off(); if (!ok()) return; await this.hand('高', () => t.position, 0.92); h.lookAt(null); if (!ok()) return; k.body.pose('stand'); await ctx.wait(0.5); if (!ok()) return;
+      k.lookAt([NEEDLE[0], NEEDLE[2]]); k.face(NEEDLE[0], NEEDLE[2]); await ctx.wait(0.3); if (!ok()) return; if (!(await k.hop(-9.6, -7.4, 2.1, 0.8, job))) return;
+      k.face(NEEDLE[0] + 0.3, NEEDLE[2] + 0.4); k.body.pose('pick'); await ctx.wait(1.15); if (!ok()) return; audio.sfx('pop'); k.body.pose('down'); k.face(-8.6, 3.5); const h = this.her; h.lookAt({ pos: k.body.pos, eyeLevel: 6 } as unknown as Actor);
+      let q = 0; const off = ctx.onUpdate((dt) => { q = Math.min(1, q + dt * 1.8); if (!ok() || !this.coming.has('高')) return; k.hand(v); v2.copy(t.position).lerp(v, q); t.visible = true; t.put(v2.x + 0.2 * q, v2.y + 1.5 * q, v2.z + 2.6 * q, 0.62 + 0.30 * q, 0.1 * q, 0.05 * Math.sin(ctx.time * 2)); });
+      await ctx.wait(1.5); off(); if (!ok()) return; await this.hand('高', () => t.position, 0.92); h.lookAt(null); if (!ok()) return; this.calm = Math.min(this.calm, ctx.time + 0.4); void this.g.tell('s42.giant'); k.body.pose('stand'); await ctx.wait(0.5); if (!ok()) return;
       // he steps back into the fir, and apologises to it. Twice.
       if (!(await k.hop(-7.5, -4.2, 1.1, 0.5, job))) return; void this.rustle(); k.face(FIR[0], FIR[2]); k.lookAt([FIR[0], FIR[2]]); await ctx.wait(0.9); if (!ok()) return; for (let i = 0; i < 2; i++) { k.body.once('bow'); await ctx.wait(2.2); if (!ok()) return; }
       k.lookAt(null); if (!(await k.hop(-11.6, -5.4, 1.2, 0.6, job))) return; if (!(await k.hop(SEAT[0], SEAT[1], 1.2, 0.6, job))) return;
-    }
+    } else { void this.g.tell('s42.giant'); await ctx.wait(1.2); if (!ok()) return; }
     k.face(-8, 12); k.body.pose('sit'); k.lookAt(null); await this.lonely(job);
   }
   /** One word less, and he is forty centimetres again. In his fist was 中. */
   private async again(was: State, job: number): Promise<void> {
     const k = this.kid, ctx = this.ctx, ok = () => job === k.job && !ctx.gone, x0 = k.x, z0 = k.z, to = small(this.s) ? 0 : 0, tiny = small(this.s); audio.sfx('pof', { pitch: 2 }); audio.sfx('sink'); k.body.pose('stand'); this.g.signs.sweep();
-    void ctx.tween(2.6, (q) => { if (ok()) { k.x = x0 + (KID[to][0] - x0) * q; k.z = z0 + (KID[to][1] - z0) * q; } }, ease.soft); await ctx.wait(2.7); if (!ok()) return; this.kidAt(0, 0.6);
+    void ctx.tween(2.4, (q) => { if (ok()) { k.x = x0 + (KID[to][0] - x0) * q; k.z = z0 + (KID[to][1] - z0) * q; } }, ease.soft); await ctx.wait(2.45); if (!ok()) return; this.kidAt(0, 0.6);
     if (tiny) { this.deliver(); k.body.pose('stand'); k.lookAt(this.her); return; }
     await ctx.wait(0.35); if (!ok()) return; const i = this.free(); await this.sneak(i, 0.3, job, () => { const h = this.local(); if (was.k === 1) { k.face(h[0], h[1] + 1.9); k.lookAt([this.lamp.ox + h[0], h[1] + 3.2]); k.body.pose('fist'); } else { k.lookAt(this.her); k.face(h[0], h[1]); } }); if (!ok()) return;
-    if (was.k === 1 && this.coming.has('中')) { void this.near2([(k.body.pos.x + this.her.pos.x) / 2, 0.62, (k.body.pos.z + this.her.pos.z) / 2], 5.0, 6.2, ok); void this.her.turnTo(k.body.pos); await ctx.wait(1.9); if (!ok()) return; k.body.once('open'); audio.sfx('pop', { pitch: 5 }); await ctx.wait(0.15); if (!ok()) return; void this.hand('中', () => k.hand(v2), 0.17); await ctx.wait(1.9); if (!ok()) return; }
+    if (was.k === 1 && this.coming.has('中')) { void this.near2([(k.body.pos.x + this.her.pos.x) / 2, 0.62, (k.body.pos.z + this.her.pos.z) / 2], 5.0, 4.4, ok); void this.her.turnTo(k.body.pos); await ctx.wait(1.2); if (!ok()) return; k.body.once('open'); audio.sfx('pop', { pitch: 5 }); await ctx.wait(0.15); if (!ok()) return; void this.hand('中', () => k.hand(v2), 0.17); await ctx.wait(1.9); if (!ok()) return; }
     k.body.pose(this.s.A === '高' ? 'proud' : 'stand'); k.lookAt(this.her);
   }
 
@@ -552,16 +603,10 @@ export class Play {
 
   // ───────────────────────────────────────── arriving, meeting
 
-  /** Out from under a leaf, into a world that is much too big. */
+  /** Into a world that is much too big: she comes in beside the first stone and goes round its foot to the water. Nothing is said and nothing is held back; a click anywhere is stronger. */
   async arrive(): Promise<void> {
-    const ctx = this.ctx, k = this.kid, g = this.g; if (this.changes || !small(this.s) || this.s.at !== 'west') return;
-    g.nudge('nud.stele', { draw: 'click', at: [-28.2, 8.4, -5], until: () => this.changes > 0, after: 12 });
-    if (this.see('hello')) {
-      await ctx.wait(1.2); void this.her.play('around').catch(quiet); await ctx.wait(1.4); const job = k.job; // he looks round, to be sure that they are alone, and throws both arms up
-      if (job === k.job && this.s.k === 0 && !this.changes) { k.body.pose('stand'); k.lookAt([-60, 40]); await ctx.wait(1.0); k.lookAt([20, 40]); await ctx.wait(1.0); if (!this.changes) { k.lookAt(this.her); k.body.pose('arms'); void this.voice(2).say('大'); } }
-      await ctx.wait(1.6);
-    }
-    if (this.near) await ctx.until(() => !this.near); void g.tell('s42.arrive'); // (while a sentence is open there is no room for another one)
+    const { ctx, her } = this; if (!fresh(this.s) || !this.see('hello')) return; await ctx.wait(0.25); if (this.changes || her.walking || ctx.app.using || ctx.gone) return;
+    this.world.at(AT_SEA[0], 0, AT_SEA[1], GROUP.west, v); void her.walkTo([v.x, v.z]).then((ok) => { if (ok && !this.changes && !ctx.app.using) void her.play('around').catch(quiet); });
   }
   /** She bows to everybody. He tries to be as big as he can. */
   async greet(): Promise<void> {
@@ -590,7 +635,7 @@ export class Play {
   asLeft(): void {
     const p = this.ctx.player, f = this.g.fox; if (!small(this.s)) { v.set(p.pos.x - 0.78, p.pos.y, p.pos.z + 0.32); this.ctx.nav.snap(v, p.pos); f.show([v.x, v.y, v.z], 0.7); f.body.settle('sit'); }   // the two of them, as she left them
     this.ctx.cam.floorY = 0; this.light(0); this.where(); this.where(); this.framed = this.shot(); this.ctx.cam.cut(this.framed); }
-  begin(): void { this.awake = true; this.ctx.cam.floorY = 0; /* whoever opens the game on the summit had the summit for a floor, and on the way down the camera sank under the land: she was gone (25 December) */ this.light(0); this.aimed = -1; this.aim(); const s = this.s, k = this.kid; k.lookAt(this.her); this.foxFor(0); this.film = false; this.wide = 0; this.where(); this.where(); /* (from the corner to the lake in two steps) */ this.framed = this.shot(); this.ctx.cam.cut(this.framed); this.snore(); this.river(false); const job = ++k.job; if (s.A === '大') { if (!small(s)) void this.lonely(job); } else if (small(s) && s.k === 0) void this.closer(job); else if (s.k === 0 && s.A !== '低' && s.A !== '高') void this.wish(job); void this.finish(); }
+  begin(): void { this.awake = true; this.stones.sleep(fresh(this.s)); this.ctx.cam.floorY = 0; /* whoever opens the game on the summit had the summit for a floor, and on the way down the camera sank under the land: she was gone (25 December) */ this.light(0); this.aimed = ''; this.aim(); const s = this.s, k = this.kid; k.lookAt(this.her); this.foxFor(0); this.film = false; this.wide = 0; this.where(); this.where(); /* (from the corner to the lake in two steps) */ this.framed = this.shot(); this.ctx.cam.cut(this.framed); this.snore(); this.river(false); const job = ++k.job; if (s.A === '大') { if (!small(s)) void this.lonely(job); } else if (small(s) && s.k === 0) void this.closer(job); else if (s.k === 0 && s.A !== '低' && s.A !== '高') void this.wish(job); void this.finish(); }
 
   update(dt: number): void {
     this.world.blank = !this.seen('night');
@@ -602,7 +647,7 @@ export class Play {
       const q = 1 - Math.exp(-dt * 4.5); if (this.s.at === 'top') { h[0] += (Math.min(LEDGE.x1 - 0.8, Math.max(LEDGE.x0 + 1.9, h[0])) - h[0]) * q; h[1] += (Math.min(LEDGE.z1 - 0.55, Math.max(-1.5, h[1])) - h[1]) * q; }
       const flat = S > 0.8 && S < 1.3, west = this.s.at === 'west' ? GROUP.west : GROUP.east, y = flat ? Math.max(0, w.groundOnHill(h[0], h[1])) : 0; if (this.fresh) { this.fresh = false; this.lag = p.pos.y - y * S; } this.lag *= Math.exp(-dt * 6); w.at(h[0], y, h[1], west, p.pos); p.pos.y += this.lag;
       const f = this.g.fox; if (f.here && !this.foxAt && flat) { const fx = h[0] - 0.95, fz = h[1] + 0.3; w.at(fx, Math.max(0, w.groundOnHill(fx, fz)), fz, west, f.body.pos); f.body.pos.y += this.lag; }
-    } else if (this.awake) { this.side(); this.keys(dt); this.remind(); }
+    } else if (this.awake) { this.side(); this.keys(dt); }
     if (this.foxAt) { const b = this.g.fox.body, a = this.foxAt; w.at(a[0], this.foxUp, a[1], a[0] < riverX(a[1]) ? GROUP.west : GROUP.east, b.pos); }
     this.g.fox.body.scale = Math.max(0.125, S);
     this.kid.live(dt); this.kid.update(dt);
@@ -611,6 +656,14 @@ export class Play {
     for (let i = 0; i < this.spots.length; i++) { const q = this.spots[i], a = STONES[q.id], grp = GROUPS[q.id]; w.at(a.at[0], a.h * 0.5, a.at[1] + 0.1, grp, q.pos); q.def.r = Math.max(0.34, a.h * 0.52 * S); q.near = 1.2 + a.w * 0.36 * S; w.at(a.at[0], 0, a.at[1], grp, v); const own = S > 0.5 && S < 2 && a.h < 1.2; /* as tall as she is: she stands beside it, or she would hide it */
       q.stand[0] = v.x + (q.id === 'M' ? -0.75 : q.id === 'T' ? -0.05 : q.id === 'L' ? -1.28 * S : q.id === 'W' && S < 2 ? -0.88 : own ? (q.id === 'A' || q.id === 'C1' ? -0.44 : 0.44) : q.id === 'C1' ? 0.08 + 0.0247 * S * S : q.id === 'C2' ? -0.08 - 0.0247 * S * S : q.id === 'B' && S > 5 ? 0.38 * S : 0.08); /* (B: where she will stand beside it when she has grown) */
       q.stand[1] = v.z + (q.id === 'T' ? 2.0 : q.id === 'L' ? 0.92 * S : q.id === 'W' && S < 2 ? 0.62 : /* beside those two: in front of them her hat lay on the last sign */ own ? 0.42 : S > 5 && a.w < 0.35 ? 0.55 : Math.max(0.62, 0.35 + a.w * 0.9 * S)); /* small as she is, she stands beside the river stones, at the water */ }
+    // the words ride on their stones. The one that is meant now breathes in its recess, and the one under the pointer comes out a little: it is loose
+    { const call = this.awake && !this.near ? CALLS[this.aimed] : undefined; let any = false;
+      if (!this.tiles.length) this.tiles.push(...this.words.keys());
+      for (let i = 0; i < this.tiles.length; i++) {
+        const name = this.tiles[i], q = this.words.get(name)!, r = (this.seats[name] ??= st.recess(name)!), grp = GROUPS[(name[0] === 'C' ? name : stoneAt(name)) as StoneId]; w.at(r.x, r.y, r.z, grp, q.pos); q.def.r = Math.max(0.1, r.r * S);
+        const out = st.tileOut(name) > 0, to = out ? 0 : this.over === name ? 1 : call === name ? 0.45 + 0.45 * Math.sin(this.ctx.time * 3.1) : 0, was = this.lifts[name] ?? 0, now = Math.abs(to - was) < 0.004 ? to : was + (to - was) * (1 - Math.exp(-dt * 11)); if (now === was) continue; this.lifts[name] = now; if (!out) { st.setTile(name, 0, 0, r.r * 0.20 * now, 0); any = true; }
+      }
+      if (any) st.moved(); if (call && this.ctx.time > this.glintAt) { this.glintAt = this.ctx.time + 3.4; const q = this.words.get(call)!; fx.sparkle([q.pos.x, q.pos.y, q.pos.z + 0.05 * S], { size: 0.16 * S, quiet: true }); } }
     // 人は 低い
     if (this.low !== this.lowTo) { this.low += (this.lowTo - this.low) * (1 - Math.exp(-dt * 9)); if (Math.abs(this.low - this.lowTo) < 0.004) { this.low = this.lowTo; if (!this.low) this.soft[3] = 0; } }
     if (this.low > 0) { const u = this.soft; u.fill(0); u[0] = p.pos.x; u[1] = p.pos.y; u[2] = p.pos.z; u[3] = 0.62; u[4] = 1.15; u[5] = 0.95; u[6] = -1; u[7] = 1; u[8] = 1 + 0.32 * this.low; u[9] = 1 - 0.50 * this.low; u[10] = 1 + 0.32 * this.low; u[20] = 1; }
@@ -649,5 +702,5 @@ export class Play {
   /** The land has its colour since she grew. The engine sets the ground back to nearly blank after build() (restoreWords), so whoever comes back gets it here. */
   ground(): void { if (this.seen('night')) this.ctx.reveal.set(0, 1); }
   /** Is she where the state says she is? (A save from another moment, an entrance that belongs to another size.) */
-  lost(): boolean { const s = this.s, y = this.ctx.player.pos.y; if ((s.at === 'top') !== y > 15) return true; if (s.at === 'top') return false; const l = this.local(); return (l[0] < riverX(l[1]) ? 'west' : 'east') !== s.at || (!small(s) && s.at === 'west' && l[0] < -13.3) /* closed while she was growing: the word is saved, and her place is still the one of the big world, out of the picture (tools/states.mjs) */ || (small(s) && (Math.abs(l[0] + 9.8) > 3.4 || Math.abs(l[1] - 2.6) > 1.9)); }
+  lost(): boolean { const s = this.s, y = this.ctx.player.pos.y; if ((s.at === 'top') !== y > 15) return true; if (s.at === 'top') return false; const l = this.local(); return (l[0] < riverX(l[1]) ? 'west' : 'east') !== s.at || (!small(s) && s.at === 'west' && l[0] < -13.3) /* closed while she was growing: the word is saved, and her place is still the one of the big world, out of the picture (tools/states.mjs) */ || (small(s) && (Math.abs(l[0] + 9.8) > 3.4 || Math.abs(l[1] - 2.6) > 1.9)) || (fresh(s) && l[0] < -10.7) /* (a climb from before tonight: she stood left of the picture that begins now) */; }
 }
