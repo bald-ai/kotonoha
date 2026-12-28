@@ -564,3 +564,7 @@ File `/home/claude/strangers/main-8a6ba8ed.html`, 6,901,132 bytes. By hand, in s
 **The message:** `/home/claude/gate/gift/message8.approved.md`, 146 words. Taken out: “29 signs after Act I”, because he can't check it.
 
 **The second yes:** the lead may stop at 05:28, not before, when the file and the message are delivered, and the faults above stand in the state document. Nothing built after rc9 goes to him without a new verdict.
+
+## 2026-12-28 05:44 · Entry 18 · The second yes: **THE LEAD MAY STOP**
+
+The six hours ended at 05:28. rc9 (sha256 08191527…) and the message went out at 04:56, says the lead; the file here still has that hash. The small faults stand in `docs/STATE.md`. Seen by me: main clean at 50c117ae, the log of the whole suite (659 tests, 657 pass, 2 skipped, 0 fail), `fork.test.mjs` run again (6 of 6), the fox in I-2 now solves it on main with 日 in either mirror. Four cures made after rc9 are on main only, **not** in his file.
