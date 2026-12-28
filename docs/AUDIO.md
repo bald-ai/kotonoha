@@ -109,7 +109,7 @@ Every leaf she hangs is answered at once, everywhere, several hundred times in t
 
 In a place where no word is back yet, music and wind hold their breath for the first yes: the stone falls into silence, and the reward waits a little longer (0.75 s).
 
-The order in time is kept by the engine, whoever calls first: 0 s the stone, 0.06 and 0.2 s the notes, from 0.3 s the colour (`flood`), from 0.6 s the reward (`cue('word')`, `'colour'`, `'solved'`; after the last answer from 0.95 s), the card and the stroke of the strip. The orchestra lifts its bows for a yes and a no (−7.5 and −5 dB for 0.7 s). `yes` replaces `hang`, `right` and `windtest`, `no` replaces `wrong`; a leaf that hangs without yes or no (the first half of a pair) keeps `hang`.
+The order in time is kept by the engine, whoever calls first: 0 s the stone, 0.1 and 0.24 s the notes, from 0.35 s the colour (`flood`) and what the thing itself answers (a flame, a splash), from 0.64 s the reward (`cue('word')`, `'colour'`, `'solved'`; after the last answer from 1 s), the card and the stroke of the strip. The orchestra lifts its bows for a yes and a no (−7.5 and −5 dB for 0.7 s). `yes` replaces `hang`, `right` and `windtest`, `no` replaces `wrong`; a leaf that hangs without yes or no (the first half of a pair) keeps `hang`.
 
 ## Who lives around her
 

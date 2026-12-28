@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Where does something move and nobody hears it? No browser.
-//   nice -n 15 node tools/audio-mute.mjs a2s4 [a3s1 …] [--least 0.5] [--all]
+//   nice -n 15 node tools/audio-mute.mjs a2s4 [a3s1 …] [--least 0.5] [--all] [--pace 4 --dir /tmp/hear: also leaves the diary for tools/audio-hear.mjs --again]
 // Plays the play file of a place (tools/dry.mjs) with two recorders: everything that moves (tools/pace.mjs) and every call of the sound module (tools/audio-log.mjs).
 // The list: movements of at least half a second that begin without a sound (nothing from 0.3 s before to 0.5 s after their beginning, steps not counted, and no cue is playing), with the line of the script. The
 // camera, light and fading are left out as far as the line says so. What is left is for a human: most of it needs no sound, but a door does.
@@ -16,7 +16,8 @@ const open = await player({ probe: path.join(here, 'pace.mjs'), hear: true }); l
 const LONG = { colour: 5, solved: 4, word: 3, onetree: 7, warm: 6, forest: 8, steps: 11, wind: 12, treelight: 12, name: 14, sunrise: 14, blossom: 14, umbrellas: 24, breakfast: 10, signs: 14, lampline: 11, act: 11, moon: 7, almost: 9, dear: 5, nightfall: 5, twist: 6, climb: 7, shrink: 4, unfold: 7, scale: 6, deep: 5, ride: 3 }, DULL = /cam\.|mood|setOpacity|opacity|\.fov|hush\.to|walk|turnTo|audio\.|shade|\.lit\b|glow|light|smoke|snow|wind/i;
 for (const id of o._) {
   const b = await open(id, { fresh: true }); map ??= (() => { const m = new SourceMap(JSON.parse(fs.readFileSync(`${b.file}.map`, 'utf8'))), memo = new Map(), dir = path.dirname(b.file); return (p) => { let r = memo.get(p); if (r === undefined && p) { const [l, c] = p.split(':').map(Number), e = m.findEntry(l - 1, c - 1); r = e.originalSource ? `${path.relative(root, path.resolve(dir, e.originalSource.replace(/^file:\/\//, '')))}:${e.originalLine + 1}` : ''; memo.set(p, r); } return r ?? ''; }; })();
-  let bad = ''; try { await play(b, id, {}); } catch (e) { bad = e.message.split('\n')[0]; } const rec = await b.probe('take'), log = await b.sounds(); await b.close();
+  let bad = ''; try { await play(b, id, { pace: Number(o.pace ?? 0) }); } catch (e) { bad = e.message.split('\n')[0]; } const rec = await b.probe('take'), log = await b.sounds(); await b.close();
+  if (o.dir) { fs.mkdirSync(o.dir, { recursive: true }); fs.writeFileSync(path.join(o.dir, `${id}.log.json`), JSON.stringify({ id, log, bad })); } // for tools/audio-hear.mjs --again: one play, both answers
   const loud = log.filter((x) => ['sfx', 'cue', 'beat', 'tune', 'read', 'yes', 'stroke', 'writing', 'flames'].includes(x[2]) && !(x[2] === 'sfx' && /^(step|foxstep|hover|touch)$/.test(x[3])) || (x[2] === 'brush' && x[3] > 0.05) || x[2] === 'loop').map((x) => [x[0], x[2] === 'cue' ? LONG[x[3]] ?? 2 : x[2] === 'tune' ? 3 : 0]);
   const heard = (t) => loud.some(([u, d]) => u > t - 0.3 - d && u < t + 0.5), home = (at) => { const f = at.split(' ').filter(Boolean).map(map); return f.find((x) => /^src\/scenes\//.test(x)) ?? f.find((x) => /^src\/(game|chars|fx)\//.test(x)) ?? ''; }, by = new Map(), lines = new Map();
   const text = (w) => { const [f, n] = w.split(':'); let l = lines.get(f); if (!l) lines.set(f, (l = fs.readFileSync(path.join(root, f), 'utf8').split('\n'))); return l[Number(n) - 1]?.trim() ?? ''; };
