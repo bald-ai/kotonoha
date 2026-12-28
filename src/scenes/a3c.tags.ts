@@ -55,8 +55,8 @@ export interface TagDef {
   again?: boolean;
   /** Clicked with empty hands. Default: the fan. */
   touch?: () => void;
-  /** Is this the tag it is about just now? Then its hollow breathes as long as she has a stamp in her hand, and letting go beside it counts. */
-  wanted?: () => boolean;
+  /** Is this the tag it is about just now? Then its hollow is golden like every empty place of the game, it breathes as long as she has a stamp in her hand, and letting go beside it counts. 'num': it is about the number. */
+  wanted?: () => boolean | 'num';
   /** It sleeps at first: no tag is to be seen, and a click on the thing only stirs it (`stir`). Tags.wake() brings all of these at once. */
   late?: boolean;
   stir?: () => boolean;
@@ -73,7 +73,7 @@ export class Tag implements Target {
   /** (declare: without `stir` there must be no such field at all, or the stage thinks that something is standing there) */ declare not?: () => boolean;
   constructor(readonly T: Tags, readonly def: TagDef) {
     if (def.late) this.seen = false; if (def.stir) this.not = () => !this.seen && def.stir!();
-    if (def.wanted) this.beckon = (on) => { this.calls = on && def.wanted!(); };
+    if (def.wanted) this.beckon = (on) => { this.calls = on && !!def.wanted!(); };
     this.id = `ring:${def.id}`; this.size = def.size ?? 0.32; this.r = Math.max(0.34, this.size * 1.1); this.only = def.only ?? FIRST; if (def.stand) this.stand = def.stand; if (def.body) this.foot = { pos: new Vector3(...def.body.at), r: def.body.r }; this.pos.set(def.at[0], def.at[1], def.at[2]); this.key = `${T.ctx.id}.tag.${def.id}`;
     const s = def.forget ? undefined : store.get(this.key); this.stamp = typeof s === 'string' ? (s === '-' ? null : s) : (def.was ?? null);
   }
@@ -81,7 +81,9 @@ export class Tag implements Target {
   make(paper: Geo): void {
     const { T, size: s, def } = this, g = def.loose ? T.ctx.geo(71) : paper; draw(g, s, def.thread, def.loose ? [0, 0, 0] : [this.pos.x, this.pos.y, this.pos.z]); if (def.loose) { this.mesh = T.ctx.prop(g, { shadow: false }); this.mesh.position.copy(this.pos); }
     const p = this.pos; this.n0 = T.glyphs.add(def.num ?? '一', { position: [p.x + NX * s, p.y, p.z + Z], size: s * 0.80, color: BLACK, opacity: this.seen ? 1 : 0 }); this.n1 = T.glyphs.add(this.stamp ?? '枚', { position: [p.x + HX * s, p.y, p.z + Z], size: s * 0.80, color: SEAL, opacity: this.stamp && this.seen ? 1 : 0 }); if (this.mesh) this.mesh.visible = this.seen;
+    if (def.wanted) { const q = T.ctx.geo(73); q.paint({ word: CH_ALWAYS }); q.plate(circle(s * 0.37, 24).map(([x, y]) => [x, y] as V2), 0.003, { color: '#ffcb5e', kind: 'paper', line: 'thin' }); this.gold = T.ctx.prop(q, { shadow: false }); this.gold.visible = false; }
   }
+  /** The gold in the hollow it is about. */ private gold: Mesh | null = null; private want: boolean | 'num' = false; private wantT = 0;
   /** Moves it, paper, writing and all. */
   at(x: number, y: number, z: number): void { const p = this.pos; if (p.x === x && p.y === y && p.z === z) return; p.set(x, y, z); if (this.mesh) this.mesh.position.set(x, y, z); this.write(); }
   private write(): void { const p = this.pos, s = this.size * this.z, G = this.T.glyphs, L = this.T.row; L[0] = p.x + NX * s; L[1] = p.y; L[2] = p.z + Z; L[3] = s * 0.80; L[4] = L[5] = L[6] = 0; L[7] = 1; G.put(this.n0, L); L[0] = p.x + HX * s; L[3] = s * 0.80 * this.k; G.put(this.n1, L); }
@@ -90,6 +92,8 @@ export class Tag implements Target {
   preview(sign: string): void { if (this.stamp) return; if (sign) this.T.glyphs.setChar(this.n1, sign); this.T.glyphs.setOpacity(this.n1, sign && this.seen ? 0.42 : 0); }
   /** Every frame, as long as it calls or has not lain down again. */
   breathe(time: number, dt: number): void {
+    const G = this.gold; this.wantT -= dt; if (this.wantT < 0) { this.wantT = 0.2; this.want = this.def.wanted?.() ?? false; }
+    if (G) { const w = this.want, on = this.seen && !this.busy && (w === 'num' || (w && !this.stamp)); if (G.visible !== on) G.visible = on; if (on) { const p = this.pos, s = this.size * this.z; G.position.set(p.x + (w === 'num' ? NX : HX) * s, p.y, p.z + 0.013); G.scale.setScalar(this.z * (1 + 0.05 * Math.sin(time * 2.2))); } }
     if (this.z === 1 && !this.calls) return; const on = this.calls && this.seen && !this.busy, to = on ? 1.13 + 0.07 * Math.sin(time * 4.4) : 1; this.z += (to - this.z) * (1 - Math.exp(-dt * 10)); if (!on && Math.abs(this.z - 1) < 0.003) this.z = 1;
     this.mesh?.scale.setScalar(this.z); this.write();
   }
