@@ -658,10 +658,10 @@ hint.sit5 | First the {a}, then the {b}. The fox is not saying anything.
 hint.sit6 | It is about the {thing}. The fox sits down there. It likes the view.
 hint.eyes2 | Look at the {a}, then at the {b}. The fox thinks they should meet.
 hint.nose2 | It is about the {thing}. A paper nose has to point somewhere.
-hint.orange | The envelope still smells of oranges.   # III-4, first hint
-hint.snore | Something in your bag is snoring.   # III-4, second hint while the envelope is still in the bag
+hint.orange | The envelope still smells of oranges. So did the blank papers over the fire.   # III-4, first hint
+hint.snore | Open your bag. Something in there is snoring.   # III-4, second hint while the envelope is still in the bag
 hint.wake | You look into the bag. Somebody has to get out first.   # third
-hint.warm | Paper talks when it is warm. Not hot. Warm.   # III-4, second hint with the envelope in her hands
+hint.warm | Warm the envelope. Not hot: warm. The smallest lamp is the right one.   # III-4, second hint with the envelope in her hands
 hint.noel | The smallest lamp holds its flame a little higher.   # third: Noel does it, the fox has its back to her
 ```
 
