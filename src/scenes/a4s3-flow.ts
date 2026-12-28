@@ -368,7 +368,7 @@ export class Evening {
     await ctx.opened; void g.card(); if (dark) { audio.cue('colour'); void sky.go(1, 6.5); void ctx.tween(6.0, (k) => sky.wet(k), ease.inOut); ctx.after(1.6, () => { void r.flood(0, [2.4, 2.0, -9], { seconds: 6.2, reach: 34 }); audio.sfx('flood', { gain: 0.5 }); }); }
     ctx.after(0.7, () => { void g.tell('s43.arrive', { high: true }); }); // (at the lower edge it lay on 火 and 日)
     const t0 = ctx.time; await ctx.wait(0.5); if (!her.walking && !ctx.app.using) void her.walkTo([-6.9, 4.8], { speed: 0.9 });
-    await ctx.until(() => ctx.gone || Math.hypot(her.pos.x, her.pos.z) < 6.6 || ctx.time - t0 > 8); if (!ctx.gone) await this.greeting();
+    await ctx.until(() => ctx.gone || Math.hypot(her.pos.x, her.pos.z) < 6.6 || ctx.time - t0 > 5); if (!ctx.gone) await this.greeting();
   }
   /** Three waves, one after the other, and each of them hears that he is not the only one. She walks on meanwhile, and the picture comes nearer with her. */
   private async greeting(): Promise<void> {

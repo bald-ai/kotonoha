@@ -134,8 +134,8 @@ export class GardenerLife {
     void c.reveal.flood(c.ch('石'), [w.pos.x, w.pos.y, w.pos.z], { seconds: 0.8, reach: 3 });
     audio.sfx('gravel'); w.settle('stand'); w.lookAt(c.player); await w.play('surprise'); if (job !== this.job) { if (first) this.give(); return; }
     if (!first) { this.think(); return; }
-    this.met = true; this.play.g.confirm('石', 'plate', { quiet: true }); /* it says 石 on him, and he has opened his eyes */ void this.play.g.tell('s42.iru'); await this.voice.say('stone.hito'); w.broom = true; await w.play('seek'); w.lookAt([AT.S[0], 1.6, AT.S[2]]); await c.wait(0.9);
-    w.lookAt(c.player); c.after(2.0, () => this.give()); await w.play('dig'); this.give(); if (job === this.job) { await w.play('shrug'); if (job === this.job) this.think(); }
+    this.met = true; this.play.g.confirm('石', 'plate', { quiet: true }); /* it says 石 on him, and he has opened his eyes */ void this.play.g.tell('s42.iru'); void this.voice.say('stone.hito'); await c.wait(0.8); w.broom = true;
+    c.after(1.2, () => this.give()); await w.play('dig'); w.lookAt([AT.S[0], 1.6, AT.S[2]]); this.give(); if (job === this.job) { await w.play('shrug'); if (job === this.job) this.think(); }
   }
   private met = false;
   private given = false;
@@ -143,7 +143,7 @@ export class GardenerLife {
   private give(): void {
     if (this.given || game.bag.has('冬')) return; this.given = true; const c = this.ctx, g = this.play.g, w = this.who, at: V3 = [w.pos.x + 0.35, w.pos.y + 0.95, w.pos.z + 0.45];
     const s = g.sheets.add({ at, glyph: '冬', size: 0.5 }); s.grow = 0.01; audio.sfx('leaf');
-    void (async () => { await s.growTo(1, 0.4); await c.wait(0.7); game.gain({ id: '冬', glyph: '冬', once: true }, { at }); const p = c.player; await s.fly([p.pos.x, p.pos.y + 0.75, p.pos.z], 0.7, { size: 0.2, up: 0.5 }); s.free(); g.progress(); })();
+    void (async () => { await s.growTo(1, 0.4); await c.wait(0.4); game.gain({ id: '冬', glyph: '冬', once: true }, { at }); const p = c.player; await s.fly([p.pos.x, p.pos.y + 0.75, p.pos.z], 0.7, { size: 0.2, up: 0.5 }); s.free(); g.progress(); this.play.teach(); })();
   }
   /** What a stone with a broom does all day. */
   private think(): void { const job = ++this.job; void this.day(job).catch(() => undefined); }
@@ -201,10 +201,10 @@ export class FoxLife {
   /** She walks in; it walks past her, up to a stone, and sits down on one of the words. */
   async opening(): Promise<void> {
     const f = this.play.g.fox, c = this.ctx, w = this.play.p.faces.plate.at, b = f.body, top = 0.98; this.busy = true;
-    await f.sit([w[0] + 0.3, w[2] + 0.75], { pose: 'stand', look: null, speed: 2.2 }); if (c.gone || this.play.s.got) { this.busy = false; return; }
-    await b.turnTo([w[0], w[2]]); const a = b.pos.clone(), to: V3 = [w[0] + 0.42, 0, w[2] - 0.20]; this.play.show('plate', 7.5, 1.9); audio.sfx('foxhop');
+    await f.sit([w[0] + 0.3, w[2] + 0.75], { pose: 'stand', look: null, speed: 3.6 }); if (c.gone || this.play.s.got || this.play.s.awake) { this.busy = false; f.follow(); return; }
+    await b.turnTo([w[0], w[2]]); const a = b.pos.clone(), to: V3 = [w[0] + 0.42, 0, w[2] - 0.20]; audio.sfx('foxhop');
     await c.tween(0.42, (k) => { b.pos.x = lerp(a.x, to[0], k); b.pos.z = lerp(a.z, to[2], k); b.air = top * k + Math.sin(k * Math.PI) * 0.35; }, ease.linear); this.up = top; b.air = top;
-    for (let i = 0; i < 3; i++) await b.turnTo(b.yaw + 2.1); void b.turnTo(0.2); f.settle('sit'); f.look(c.player);
+    for (let i = 0; i < 2; i++) await b.turnTo(b.yaw + 3.1); void b.turnTo(0.2); f.settle('sit'); f.look(c.player);
     audio.sfx('creak', { gain: 0.5 }); await this.play.sag(); void this.play.g.tell('acc.4'); this.busy = false;
   }
   private up = 0;
@@ -242,8 +242,8 @@ export class FoxLife {
 
 // ───────────────────────────────────────────────────────────── help
 
-/** What she wants while this is missing, for the pause page (docs/GOALS.md). */
-const AIM: Readonly<Record<Exclude<Need, 'winter'>, StrId>> = { plate: 'goal.4-1.a', hang: 'goal.4-1.b', mark: 'goal.4-1.c', spring: 'goal.4-1.d', sow: 'goal.4-1.e', thaw: 'goal.4-1.e', summer: 'goal.4-1.f', warm: 'goal.4-1.f', autumn: 'goal.4-1.f', ripen: 'goal.4-1.f', roll: 'goal.4-1.g', wake: 'goal.4-1.g', vines: 'goal.4-1.h', more: 'goal.4-1.i', go: 'goal.4-1.j' };
+/** What is to be done while this is missing: one line for every single deed, as the strip says it (docs/GOALS.md). */
+const AIM: Readonly<Record<Need, StrId>> = { plate: 'goal.4-1.a', hang: 'goal.4-1.b', mark: 'goal.4-1.c', spring: 'goal.4-1.d', thaw: 'goal.4-1.e', sow: 'goal.4-1.f', summer: 'goal.4-1.g', warm: 'goal.4-1.h', autumn: 'goal.4-1.i', ripen: 'goal.4-1.j', winter: 'goal.4-1.k', roll: 'goal.4-1.l', wake: 'goal.4-1.m', vines: 'goal.4-1.n', more: 'goal.4-1.p', go: 'goal.4-1.q' };
 /** What the fox helps with: the first thing the model says is missing. */
 export function help(play: Play): void {
   const { g, ctx } = play, use = (id: string) => { const i = ctx.items.get(id); if (i?.active) void ctx.app.use(i); };
@@ -263,7 +263,7 @@ export function help(play: Play): void {
   ];
   for (const l of LIST) {
     const now = (): Need | null => { if (play.over) return null; const n = need(play.s); return l.on.includes(n) ? n : null; };
-    g.hint({ id: l.id, open: () => now() !== null, look: () => { const n = now(); return n ? { at: l.at(n), thing: l.thing(n) } : null; }, ...(l.walk ? { think: () => { const n = now(); if (!n || n === 'go' || (n === 'more')) return null; const [a, aName, b, bName] = l.walk!(n); return { a, aName, b, bName }; } } : {}), sign: () => { const n = now(); return n ? (l.sign?.(n) ?? null) : null; }, show: async () => { const n = now(); if (n) await l.show(n); }, goal: () => { const n = need(play.s); return AIM[n !== 'winter' ? n : play.s.got.includes('秋') ? 'roll' : 'mark']; }, about: l.about });
+    g.hint({ id: l.id, open: () => now() !== null, look: () => { const n = now(); return n ? { at: l.at(n), thing: l.thing(n) } : null; }, ...(l.walk ? { think: () => { const n = now(); if (!n || n === 'go' || (n === 'more')) return null; const [a, aName, b, bName] = l.walk!(n); return { a, aName, b, bName }; } } : {}), sign: () => { const n = now(); return n ? (l.sign?.(n) ?? null) : null; }, show: async () => { const n = now(); if (n) await l.show(n); }, goal: () => { const n = need(play.s); return n === 'vines' && play.place() === 'N' ? 'goal.4-1.o' : AIM[n]; }, about: l.about });
   }
   void YEAR;
 }

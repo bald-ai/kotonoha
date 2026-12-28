@@ -15,12 +15,12 @@ import type { NavLink, NavPiece } from '../core/nav';
 import type { SceneCtx } from '../core/scene';
 import { store } from '../core/store';
 import { game, stage, type Stage } from '../game';
-import type { Sheet } from '../game/sheets';
+import { EMPTY, type Sheet } from '../game/sheets';
 import type { Target } from '../game/stage';
 import { clamp, curve, Geo, inPoly, lerp, smoothstep, type V3 } from '../kit/geo';
 import { AT, LEDGE, POND, QUARTERS, TOP, WATER, inPond, isle, land, quarterOf, shore, type Quarter } from './a4s1.data';
 import type { Land } from './a4s1.land';
-import { apply, ice, present, seasonOf, seasonsOf, sentence, solved, start, TREES, ways, YEAR, type Garden, type Move, type PlaceId, type Sign } from './a4s1.model';
+import { apply, ice, need, present, seasonOf, seasonsOf, sentence, solved, start, TREES, ways, YEAR, type Garden, type Move, type PlaceId, type Sign } from './a4s1.model';
 import { plateOf } from './a4s1.plants';
 import { NONE, type SeaMats, type Seasons, type States } from './a4s1.season';
 import { FUSED, HALF, MORE, PAPER_INK, Plates, SUMI, Writing, type Block } from './a4s1.signs';
@@ -51,6 +51,8 @@ export interface Parts { sea: Seasons; mats: SeaMats; land: Land; faces: Faces; 
 /** What the people of the garden are told. a4s1.life.ts listens. */
 export interface Ears { changed?(was: Garden, live: boolean, from: V3 | null): void; plate?(awake: boolean, live: boolean): void; sown?(ok: boolean, season: number): void; fruit?(at: 'grows' | 'snip' | 'plop' | 'bear' | 'eaten'): void; year?(): Promise<void> | void; /** she stands in front of the screen with the whole year behind her */ top?(): Promise<void> | void }
 
+/** What the white garden draws firmly (x, z, metres round it) and how much of the rest is there: the stone; the first tree; everything. */
+const STONE = [-3.9, 8.3, 3.0, 0.10] as const, TREE = [1.7, 7.1, 3.4, 0.17] as const, FREE = [1.7, 7.1, 3.4, 0.36] as const;
 type FruitAt = 'none' | 'tree' | 'moving' | 'bear' | 'gone';
 const PANELS = ['panel0', 'panel1', 'panel2', 'panel3'] as const;
 
@@ -105,18 +107,18 @@ export class Play {
     this.plates = new Plates(w, QUARTERS.map(plateAt), p.sea.uniforms.uGap);
     this.text.box.set('中に\nたねが ある。'); this.text.tag.set('水');
     this.panel = YEAR.map((s, i) => { const [r, c, b] = i === 3 ? [0.96, 0.95, 0.90] : SUMI; return w.g.add(s, { position: [0, 0, 0], size: 0.44, opacity: 0, style: 'paint', color: [r, c, b] }); }); this.paper = w.g; YEAR.forEach((_, i) => this.panelSign(i));
-    g.sign({ id: 'lid', text: '春', at: faces.lid.at, size: 0.5, drawn: false, touch: false, notice: 4 }); g.sign({ id: 'writer', text: '今は です。', at: faces.writer.at, size: 0.6, drawn: false, touch: false, notice: 9.5, where: 'writer0', when: () => !present(this.s.t).length }); // as long as it is empty
-    g.sign({ id: 'pole', text: '高', at: faces.pole.at, size: 0.46, style: 'ink', color: '#1b191d', notice: 7 });
+    g.sign({ id: 'lid', text: '春', at: faces.lid.at, size: 0.5, drawn: false, touch: false, notice: 4 }); 
+    g.sign({ id: 'pole', text: '高', at: faces.pole.at, size: 0.46, style: 'ink', color: '#1b191d', notice: 7, when: () => this.ever !== '' });
     // the old stone at the gate: four lines from top to bottom, right to left. Somebody's handwriting
-    ['言葉は', '小さい葉。', '一つ、', 'また一つ。'].forEach((line, i) => { const f = faces.old, S = 0.168, n = [...line].length; g.sign({ id: `old${i}`, text: line, at: [f.at[0] + (1.5 - i) * 0.205, f.at[1] + 0.40 - (n * S) / 2, f.at[2] + 0.008 - (1.5 - i) * 0.010], size: S, yaw: 0.05, vertical: true, style: 'paint', color: '#efe3c4', touch: false, where: 'old', notice: 5 }); });
-    this.readable('old', [faces.old.at[0], faces.old.at[1] - 0.1, faces.old.at[2]], () => '言葉は 小さい 葉。一つ、また 一つ。', 0.62, () => { this.show('old', 7); });
-    this.readable('box', faces.box.at, () => '中に たねが ある。', 0.8, () => this.openBox());
+    ['言葉は', '小さい葉。', '一つ、', 'また一つ。'].forEach((line, i) => { const f = faces.old, S = 0.168, n = [...line].length; g.sign({ id: `old${i}`, text: line, at: [f.at[0] + (1.5 - i) * 0.205, f.at[1] + 0.40 - (n * S) / 2, f.at[2] + 0.008 - (1.5 - i) * 0.010], size: S, yaw: 0.05, vertical: true, style: 'paint', color: '#efe3c4', touch: false, where: 'old', notice: 5, when: () => this.ever !== '' }); });
+    this.readable('old', [faces.old.at[0], faces.old.at[1] - 0.1, faces.old.at[2]], () => '言葉は 小さい 葉。一つ、また 一つ。', 0.62, () => { this.show('old', 7); }, () => this.ever !== '');
+    this.readable('box', faces.box.at, () => '中に たねが ある。', 0.8, () => this.openBox(), () => this.ever !== '');
     this.readable('writer', faces.writer.at, () => this.text.writer.text, 1.6);
     this.readable('board', faces.board.at, () => this.text.board.text, 0.9);
     this.readable('tag', faces.tag.at, () => this.text.tag.text, 0.42, undefined, () => this.crystalAt !== 'rest');
 
-    // ---- the four trees
-    for (const q of QUARTERS) this.tree(q);
+    // ---- the four trees, and on each the place that waits for a leaf
+    for (const q of QUARTERS) { this.tree(q); const a = plateAt(q); this.gaps[q] = g.sheets.add({ at: P(a[0] + HALF.w / 2 + HALF.gap, a[1] + HALF.h * 0.42, a[2] + 0.012), shape: EMPTY, size: 0.70, face: false, visible: false }); }
     // ---- the plate that wakes a stone
     const f = faces.plate;
     g.sign({ id: 'stone', text: '石が', at: [f.at[0] - 0.70, f.at[1], f.at[2] + 0.01], size: 0.42, yaw: 0.06, style: 'paint', color: '#f2cc70', where: 'plate' });
@@ -159,6 +161,26 @@ export class Play {
     ctx.on('scene:enter', () => this.storey()); ctx.on('leaf:near', (e) => { this.nearLeaf = e.id; });
     ctx.own({ dispose: () => { this.wayOut?.(); ctx.player.speed = this.speed0; ctx.player.surface = 'ground'; } });
   }
+  private readonly gaps = {} as Record<Quarter, Sheet>;
+  /** 0..1: how far the writing of the garden is there. */ private waking = 0;
+  /**
+   * Nothing is there before she can do something with it. First one stone with one word. With the first leaf in her hand the trees she can reach wait for it. With the first season everything else:
+   * the word of the pond, the box, the stone that writes down what time of year it is. A tree across the water carries no sign before there is a way.
+   */
+  private rouse(dt: number, live = true): void {
+    const s = this.s, any = this.ever !== '', u = this.p.sea.uniforms.uMeant.value, k = live ? 1 - Math.exp(-dt * 2.2) : 1, on = any ? 1 : 0;
+    if (this.waking !== on) { this.waking = live ? Math.min(1, this.waking + dt / 1.4) : on; for (const b of [this.text.tag, this.text.box, this.text.lid]) b.come(this.waking); }
+    const [x, z, r, hint] = any ? FREE : s.got ? TREE : STONE; u.x += (x - u.x) * k; u.y += (z - u.y) * k; u.z += (r - u.z) * k; u.w += (hint - u.w) * k;
+    const id = this.nearLeaf ?? game.held(), leaf = id ? game.bag.glyph(id) : '', mine = YEAR.includes(leaf as Sign);
+    for (const q of QUARTERS) {
+      const on2 = s.t[q] !== '' || (s.got !== '' && !this.ended && this.reach(HOME[q])); this.plates.awake(q, on2 ? 1 : 0); const e = this.gaps[q], w = on2 && !s.t[q] && this.busy !== q && this.plates.waits(q) && this.hungry(q);
+      if (e.visible !== w) { e.set({ visible: w }); if (w) { e.grow = live ? 0.01 : 1; e.touch(); if (live) void e.growTo(1, 0.45); } } if (w) e.beckon(mine);
+    }
+  }
+  /** The second rule of the garden, shown once, as soon as there is a leaf for it. */
+  teach(): void { if (this.s.got && this.ever === '') this.g.show('season', { leaf: '冬', to: 'ring:S', until: () => this.ever !== '', after: 1.4 }); }
+  /** A tree waits for a leaf while there is one for it: at first both that she can reach; later the one whose season is asked for now (a4s1.model.ts, need). */
+  private hungry(q: Quarter): boolean { const n = need(this.s); return n === 'hang' ? q === 'S' || q === 'E' : n === 'thaw' || n === 'warm' || n === 'ripen' ? q === 'E' : n === 'winter' ? q === 'S' : n === 'wake' ? q === 'W' : n === 'vines' ? q === 'N' : n === 'more'; }
   private readonly board: Mesh;
   private readonly panel: number[];
   private readonly paper: Writing['g'];
@@ -225,11 +247,11 @@ export class Play {
     this.under = quarterOf(c.player.pos.x, c.player.pos.y, c.player.pos.z);
     this.p.sea.jump(zones(s, this.ever, this.under));
     for (const q of QUARTERS) this.plates.set(q, s.t[q]);
-    this.text.writer.set(sentence(s.t)); this.text.tag.set(s.mark ? '氷' : '水');
+    this.text.writer.set(present(s.t).length ? sentence(s.t) : ''); this.text.tag.set(s.mark ? '氷' : '水');
     this.text.board.set(s.planted && s.got.includes('秋') ? '木は\n高い。' : '');
     this.follow(s, false, null);
     if (s.planted && s.got.includes('夏') && this.now.E !== '春' && !this.g.is('board')) void this.ctx.opened.then(() => this.tellBoard()); // the page was closed in the middle of it
-    this.weather(0); this.opened = true; this.at_ = this.place();
+    this.weather(0); this.opened = true; this.at_ = this.place(); this.rouse(0, false); this.view = this.want(c.player.pos.x, c.player.pos.y, c.player.pos.z);
   }
 
   /** The save knows x and z, not the storey. Runs after the game has put her where she stood. */
@@ -264,8 +286,9 @@ export class Play {
     this.hangFruit(live, E, from);
     if (live && s.fruit === 'eaten' && was.fruit === 'atBear') { this.fruitAt = 'gone'; this.ears.fruit?.('eaten'); }
     // writing
+    if (live && changed && this.ever.length === 1 && !this.g.is('told')) { this.g.mark('told'); c.after(4.5, () => { void this.g.tell('s41.arrive'); }); }
     if (live && changed) {
-      const t = sentence(s.t), n = this.run;
+      const t = present(s.t).length ? sentence(s.t) : '', n = this.run;
       c.after(0.75, () => { if (n !== this.run) return; void this.text.writer.write(t, 0.5 + t.length * 0.16, () => audio.sfx('scrape', { gain: 0.25 })); this.wrote(t.replace('\n', ' '), `writer${this.ever.length}${present(s.t).length}`); });
       const fresh = present(s.t).filter((w) => !present(was.t).includes(w) && !this.g.knows(w));
       for (const w of fresh) c.after(1.5, () => this.g.saw(w, 'screen'));
@@ -549,19 +572,27 @@ export class Play {
   /** A close view begins, or the wide picture comes back. */
   private look(view: string, glide: number): void {
     this.view = view; this.wayOut?.(); this.wayOut = null; void this.ctx.cam.play(view, glide);
-    if (view !== 'main' && view !== 'all' && view !== 'roll' && !view.startsWith('tree')) this.wayOut = game.closeUp(() => { this.enough = view; this.hold = 0; this.lookT = 1; });
+    if (view !== 'main' && view !== 'all' && view !== 'roll' && view !== 'plate' && view !== 'first' && !view.startsWith('tree')) this.wayOut = game.closeUp(() => { this.enough = view; this.hold = 0; this.lookT = 1; });
   }
   /** A closer look where there is something small to see. */
+  /** The picture for where she stands and for how far she is: one stone and one word; one tree and one leaf; and then the garden. */
+  private want(x: number, y: number, z: number): string {
+    const s = this.s, T = y > TOP - 1; if (T) return solved(s) ? 'top' : 'main'; if (this.ever === '' && y < 2) { const d = Math.hypot(x - AT.plate[0], z - AT.plate[2]); if (!s.got) return d < 6.0 ? 'plate' : 'main'; return x > -8.6 && x < 7.2 && z > 3.4 ? 'first' : 'main'; }
+    return x > 4.4 && x < 10.6 && z < 3.9 && z > -4 && y < 2 && s.got.includes('春') && s.fruit === 'tree' ? 'bed' : 'main';
+  }
+  get seen(): string { return this.view; }
   private camera(dt: number, x: number, y: number, z: number): void {
-    const c = this.ctx, s = this.s, T = y > TOP - 1; if (c.cam.target !== c.player || c.time < this.hold) return;
+    const c = this.ctx; if (c.cam.target !== c.player) return;
+    if (c.time < this.hold) { if (Math.hypot(x - this.heldX, z - this.heldZ) < 2.2) return; this.hold = 0; } // whoever walks on has seen enough of it
     const ask = this.g.asked?.id ?? (this.busy ? `ring:${this.busy}` : undefined); if (ask?.startsWith('ring:') && !this.ended) { const v2 = `tree${ask.slice(5)}`; if (this.view !== v2) { this.lookT = 0; this.look(v2, 1.0); } return; }   // the fan is open for this tree, or it is acting out what she hung there
-    const want = T ? (solved(s) ? 'top' : 'main') : !s.got && Math.hypot(x - AT.plate[0], z - AT.plate[2]) < 3.4 ? 'plate' : x > 4.4 && x < 10.6 && z < 3.9 && z > -4 && y < 2 && s.got.includes('春') && s.fruit === 'tree' ? 'bed' : 'main';
+    const want = this.want(x, y, z);
     if (want !== this.enough) this.enough = ''; const go = want === this.enough ? 'main' : want;
     if (go === this.view) { this.lookT = 0; return; }
-    this.lookT += dt; if (this.lookT > 0.35 && !c.cam.moving) { this.lookT = 0; this.look(go, 1.7); }
+    this.lookT += dt; if (this.lookT > 0.35 && !c.cam.moving) { this.lookT = 0; this.look(go, this.view === 'first' ? 2.8 : 1.7); }
   }
   /** Shows something for a while, then goes back by itself. */
-  show(shot: string, seconds: number, glide = 1.4): void { this.hold = this.ctx.time + seconds; this.look(shot, glide); }
+  show(shot: string, seconds: number, glide = 1.4): void { this.hold = this.ctx.time + seconds; const p = this.ctx.player.pos; this.heldX = p.x; this.heldZ = p.z; this.look(shot, glide); }
+  private heldX = 0; private heldZ = 0;
   private update(dt: number): void {
     if (!this.opened) return;
     const c = this.ctx, p = c.player, x = p.pos.x, y = p.pos.y, z = p.pos.z; this.at_ = this.place();
@@ -570,7 +601,7 @@ export class Play {
     if (this.carrying) { const s = this.seed; s.position.set(p.pos.x + Math.sin(p.yaw) * 0.36, p.pos.y + 0.60 + Math.sin(c.time * 6) * 0.01 * p.gait, p.pos.z + Math.cos(p.yaw) * 0.36); s.rotation.set(0, p.yaw, 0); }
     if (this.crystalAt === 'rest') { const m = this.crystal, k = 1 + 0.10 * Math.sin(c.time * 2.4); m.scale.setScalar(k); m.rotation.z = 0.3 + c.time * 0.35; if (c.time > this.glint) { this.glint = c.time + 3.2; fx.sparkle([m.position.x + 0.12, m.position.y + 0.16, m.position.z + 0.12]); } }
     const f = y > TOP - 1 ? TOP : y > 1.7 && z < -4 ? LEDGE : 0; if (f !== this.floor && Math.abs(y - f) < 0.2) { this.floor = f; this.g.mark('floor', f); }
-    this.camera(dt, x, y, z); this.golden(dt);
+    this.camera(dt, x, y, z); this.golden(dt); this.rouse(dt);
     for (let i = 0; i < 4; i++) { const m = this.p.panels[i].position, t = this.p.sea.at(PANELS[i], m.x, m.y + 1.5, m.z), a = t === 0 ? 1 : t === 1 ? 0.3 : 0; if (this.ink[i] !== a) { const d = a - this.ink[i]; this.ink[i] = Math.abs(d) < 0.02 ? a : this.ink[i] + d * Math.min(1, dt * 3); this.paper.setOpacity(this.panel[i], this.ink[i]); } }
     if (this.folded && z < AT.screen[2] - 0.9 && y > TOP - 1 && !this.ended) void this.leave();
     if (y > TOP - 0.3 && !this.up && !p.walking && solved(this.s) && !this.ended) { this.up = true; void this.ears.top?.(); }

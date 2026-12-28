@@ -294,30 +294,41 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
-| a4s1 | `plate` | goal.4-1.a | There is a broom, and nobody to hold it. Wake somebody up. | from the first moment until ある is いる |
-| a4s1 | `dress` | goal.4-1.b | The garden has no season. Give it one. | until a season hangs anywhere |
-| a4s1 | `ice`, `breakfast` | goal.4-1.c | Get across the pond. There is no bridge. | until the pond is frozen; again when it has thawed before she has 春 |
-| a4s1 | `islet` | goal.4-1.d | Something pink is out there on the small island. Get it. | until she has 春 |
-| a4s1 | `sow` | goal.4-1.e | Plant the seed from the box. It does not like every season. | until the seed is in the ground |
-| a4s1 | `grow` | goal.4-1.f | Make the small tree grow until it has fruit. | until the tree bears fruit in autumn |
-| a4s1 | `breakfast` | goal.4-1.g | A bear sleeps in front of the tunnel. Bring him breakfast. | until the bear has eaten |
-| a4s1 | `vines` | goal.4-1.h | Get up to the white screen. You need something to climb on. | until summer hangs on the rock |
-| a4s1 | `vines` | goal.4-1.i | One picture on the screen is still white. Its season is missing. | summer is there, but a panel is still white |
-| a4s1 | `vines` | goal.4-1.j | All four seasons are there. Go through the screen. | all four are there, until she leaves |
+| a4s1 | `plate` | goal.4-1.a | Wake the stone. Turn its word over. | from the first moment until ある is いる |
+| a4s1 | `dress` | goal.4-1.b | Put winter on the tree. | until a season hangs anywhere |
+| a4s1 | `ice` | goal.4-1.c | Freeze the pond. | until the crystal has made 氷 of 水 |
+| a4s1 | `islet` | goal.4-1.d | Take the leaf from the island. | until she has 春 |
+| a4s1 | `sow` | goal.4-1.e | Put spring on the tree beside the box. | while it is not spring where the box stands |
+| a4s1 | `sow` | goal.4-1.f | Plant the seed from the box. | until the seed is in the ground |
+| a4s1 | `grow` | goal.4-1.g | Take the leaf from the new plant. | until she has 夏 |
+| a4s1 | `grow` | goal.4-1.h | Make it summer for the small tree. | until it is summer there |
+| a4s1 | `grow` | goal.4-1.i | Take the red leaf from the top of the tree. | until she has 秋 |
+| a4s1 | `grow` | goal.4-1.j | Now make it autumn for the tree. | until the tree bears fruit |
+| a4s1 | `breakfast` | goal.4-1.k | Put winter back on the first tree. | whenever there is no ice and she needs it |
+| a4s1 | `breakfast` | goal.4-1.l | Roll the big fruit over the ice to the bear. | until the fruit lies before the bear |
+| a4s1 | `breakfast` | goal.4-1.m | Wake the bear with spring. | until the bear has eaten |
+| a4s1 | `vines` | goal.4-1.n | Go through his cave to the last tree. | until she stands on the ledge |
+| a4s1 | `vines` | goal.4-1.o | Put summer on the last tree. | until summer hangs on the rock |
+| a4s1 | `vines` | goal.4-1.p | Give the white picture its season. | summer is there, but a panel is still white |
+| a4s1 | `vines` | goal.4-1.q | Climb up to the screen and go through it. | all four are there, until she leaves |
 
 ## IV-2 · Careful What You Write
 
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
-| a4s2 | `p1` | goal.4-2.a | Get to the other side of the sea. | from the first moment until the sea is a brook and she is across |
-| a4s2 | `p2` | goal.4-2.b | Everything here is much too big. Do something about it. | until 小さい is off her stone |
-| a4s2 | `p3` | goal.4-2.c | The small stone has a wish. Find out what it is. | until he has been big, and small again |
-| a4s2 | `p4` | goal.4-2.d | The moon is sitting on a molehill. Find out why. | until she has been at the stone in the hill |
-| a4s2 | `p5` | goal.4-2.e | It is a very small mountain. Make it grow. | until the mountain is high and the moon is not in the way |
-| a4s2 | `p5` | goal.4-2.f | The moon sits on the last stone. Put it somewhere else. | on top, while the moon sits on the last stone |
-| a4s2 | `p6` | goal.4-2.g | Up here it is still night. Make it morning. | the last stone can be read, until the sun is up |
-| a4s2 | `p7` | goal.4-2.h | The morning has everything except a river. Bring it back. | until the river is big again |
-| a4s2 | - | goal.4-2.i | The path goes on over the clouds. | from then until she leaves |
+| a4s2 | `p1` | goal.4-2.a | Take the word out of the stone. | from the first moment until 大きい is out of the river’s stone |
+| a4s2 | `p1` | goal.4-2.b | Find a smaller word for the river. | until she has 小さい |
+| a4s2 | `p1` | goal.4-2.c | Put the small word into the river’s stone. | until the river is small |
+| a4s2 | `p1` | goal.4-2.d | Step over the river. | until she is across |
+| a4s2 | `p2` | goal.4-2.e | This stone is about you. Take its word out. | until 小さい is off her stone |
+| a4s2 | `p3` | goal.4-2.f | The small stone wants to be big. Help him. | until he is big |
+| a4s2 | `p3` | goal.4-2.g | Make the giant small again. | until he is small again |
+| a4s2 | `p4`, `p5` | goal.4-2.h | Make the mountain high. | until the mountain is high |
+| a4s2 | `p5`, `p4` | goal.4-2.i | Get the moon off the mountain. | while the moon sits on the last stone, and until its own stone says something else |
+| a4s2 | `p5` | goal.4-2.m | It is too dark to read. Give the moon a place. | on top, and no moon in the sky |
+| a4s2 | `p6` | goal.4-2.j | Make the sun rise. | the last stone can be read, until the sun is up |
+| a4s2 | `p7` | goal.4-2.k | Make the river in the valley big again. | until the river is big again |
+| a4s2 | - | goal.4-2.l | Go on over the clouds. | from then until she leaves |
 
 ## IV-D · Already Here (detour)
 
@@ -337,13 +348,19 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
-| a4s3 | `fire` | goal.4-3.a | They are all cold. Get the fire going. | from the first moment until 火 ひ ヒ stand at the bowl (`fire`) |
-| a4s3 | `labels` | goal.4-3.b | Two presents, and each label has lost a sign. Find both signs. | until both tins are open (`kin`) |
-| a4s3 | `plank` | goal.4-3.c | Lay the long board across the water. It has to stay there. | until the board lies on both stones (`bridge`) |
-| a4s3 | `tea` | goal.4-3.d | Nobody wants to speak first. Make some tea. | until the tea is poured (`tea`) |
-| a4s3 | `words` | goal.4-3.e | They all want to say something. Find the word for it. | until 言葉 stands there (`words`) |
-| a4s3 | `drops` | goal.4-3.f | Almost. The word does not sound right yet. | until the two drops have fallen (`kotoba`) |
-| a4s3 | `tag` | goal.4-3.g | One tag is left. Find out how to write the fox’s name. | until 手 and 紙 stand side by side |
+| a4s3 | `hello` | goal.4-3.a | Say hello to the three people. | from the first moment until they have turned away again (`met`) |
+| a4s3 | `fire` | goal.4-3.b | Light the fire. One word, three ways. | until 火 ひ ヒ stand on the stand (`fire`): three small leaves |
+| a4s3 | `labels` | goal.4-3.c | Carry the old lady to the warm water. | until め has come off the old lady (`me`) |
+| a4s3 | `labels` | goal.4-3.d | Carry her to the man with the hammer. | until メ has come off her, too (`me2`) |
+| a4s3 | `labels` | goal.4-3.e | Each box has lost a sign. Put them back. | until both tins are open (`kin`): two small leaves |
+| a4s3 | `plank` | goal.4-3.f | Put a stone under each end of the board. | until both stones lie in their hollows: two small leaves |
+| a4s3 | `plank` | goal.4-3.g | Lay the board across the water. | until the board lies on both (`bridge`) |
+| a4s3 | `tea` | goal.4-3.h | The kettle sings. Make tea. | until the cups are there (`cups`) |
+| a4s3 | `tea` | goal.4-3.i | Pour tea for the others. | until the tea is poured (`tea`): three small leaves |
+| a4s3 | `words` | goal.4-3.j | Put the leaf from your cup beside the stone. | until 言葉 stands there (`words`) |
+| a4s3 | `drops` | goal.4-3.k | One sign needs two drops. Look up. | until the two drops have fallen (`kotoba`) |
+| a4s3 | `tag` | goal.4-3.l | Take the two drops off the middle sign. | until が is か (`drops`) |
+| a4s3 | `tag` | goal.4-3.m | Find the two stones for this word. | until 手 and 紙 stand side by side: two small leaves |
 
 ## IV-4 · A Letter
 
