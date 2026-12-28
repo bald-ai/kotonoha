@@ -162,7 +162,7 @@ export class Shrine {
     try {
       while (this.ready !== this.step && !ctx.gone) {
         const s = this.step; this.goal_(); await ctx.until(() => !this.busy && !this.visit); if (this.step !== s || ctx.gone) continue;
-        if (s === 'sand') { await this.swarm(true, 2.3); if (this.step !== s) continue; this.write_(); } else if (s === 'four') { if (!this.open4) await this.look4(); this.open4 = true; } else if (s === 'push') { await this.push(); if (this.step !== s) continue; } else if (s !== 'hour' && this.place.stones.up > 0) void this.swarm(false, 1.8);
+        if (s === 'sand') { await this.swarm(true, 2.3); if (this.step !== s) continue; this.write_(); } else if (s === 'four') { if (!this.open4) await this.look4(); this.open4 = true; } else if (s === 'push') { await this.push(); if (this.step !== s || !this.did[this.real as Who]) continue; } else if (s !== 'hour' && this.place.stones.up > 0) void this.swarm(false, 1.8);
         this.ready = s; this.since = s === 'sun' || s === 'moon' ? 0.9 : 0; this.goal_(); this.rules(); this.g.progress();
       }
     } finally { this.leading = false; }
@@ -200,9 +200,9 @@ export class Shrine {
     g.sign({ id: 'door.left', text: '日', at: [-0.66, 4.05, BACK + 0.16], size: 0.72, style: 'paint', color: '#f3d58a', notice: 11 });
     g.sign({ id: 'door.right', text: '月', at: [0.66, 4.05, BACK + 0.16], size: 0.72, style: 'paint', color: '#dfe6f2', notice: 11 });
     // [1] a leaf in the ring of stones, in the middle of the picture
-    this.lies.日 = g.leaf({ sign: '日', at: [AT.leaf[0], 1.6, AT.leaf[2]], size: 1.45, lean: 0.3, thing: 'ring of stones on the sand' });
+    this.lies.日 = g.leaf({ sign: '日', at: [AT.leaf[0], 1.6, AT.leaf[2]], size: 1.45, lean: 0.3, next: true, thing: 'ring of stones on the sand' });
     // [2] the cat keeps the second one warm until there is a better place to lie
-    this.lies.月 = g.leaf({ sign: '月', at: [AT.cat[0] + 0.05, 1.72, AT.cat[2] + 1.5], size: 1.35, lean: 0.35, thing: 'warm place under the little roof', when: () => this.did.sun && this.spot !== 'seat', taken: () => this.goal_() });
+    this.lies.月 = g.leaf({ sign: '月', at: [AT.cat[0] + 0.05, 1.72, AT.cat[2] + 1.5], size: 1.35, lean: 0.35, next: true, thing: 'warm place under the little roof', when: () => this.did.sun && this.spot !== 'seat', taken: () => this.goal_() });
     // [3] what the shadows write can be pulled off the ground
     this.peel('水', 'night', SHADOW.water as V3); this.peel('火', 'day', SHADOW.fire as V3);
   }
@@ -262,11 +262,11 @@ export class Shrine {
       const id = `sky:${i}`; g.alias(id, air);
       ctx.interact({ id, at: [x, 10.4, SKY_Z], r: 5.2, remote: true, pointer: true, quiet: true, priority: -0.45, not: false, when: () => air.active() || !!air.soon?.(), use: () => { g.touch(air); } });
     }
-    // … and of two that are open, each leaf means its own, wherever up there it is. At the step the nearest open place is meant, also a little beside it
-    const p = { x: 0, y: 0 };
+    // … and of two that are open, each leaf means its own, wherever up there it is. At the step the nearest open place is meant: a little beside it, and also on the thing under it, for whoever gives the leaf to the stone itself
+    const p = { x: 0, y: 0 }, thing: Readonly<Record<string, V3>> = { round: [AT.day[0], 2.5, AT.day[2]], thin: [AT.night[0], 2.8, AT.night[2]], cup: [AT.cup[0], 1.8, AT.cup[2]], fire: [AT.fire[0], 2, AT.fire[2]] };
     g.catch = (sign, x, y, hit) => {
       if (this.did.met) return null;
-      if (this.step === 'four') { if (hit) return null; let best: Target | null = null, d = Math.min(110, ctx.app.height * 0.17); for (const t of g.sets[0].tags) if (t.active() && ctx.cam.project(t.pos.x, t.pos.y, t.pos.z, p)) { const q = Math.hypot(p.x - x, p.y - y); if (q < d) { d = q; best = t; } } return best; }
+      if (this.step === 'four') { if (hit) return null; let best: Target | null = null, d = ctx.app.height * 0.17; for (const t of g.sets[0].tags) if (t.active()) for (const c of [v3of(t.pos), thing[t.def.id]]) if (ctx.cam.project(c[0], c[1], c[2], p)) { const q = Math.hypot(p.x - x, p.y - y); if (q < d) { d = q; best = t; } } return best; }
       if (!hit || (hit !== air && !hit.id.startsWith('ring:'))) return null; const t = !this.did.apart ? sky.slots[0] : both.slots[sign === '日' ? 0 : sign === '月' ? 1 : -1] ?? open(); return t.current() ? null : t;
     };
 
@@ -319,9 +319,9 @@ export class Shrine {
       const lay = (a: number): void => { s.lean = a; s.pos.y = 0.12 + S * Math.cos(a); s.pos.z = foot - S * Math.sin(a); s.touch(); };
       lay(1.54); audio.sfx('peel'); ctx.player.lookAt([at[0], 3, at[2]]);
       await ctx.tween(0.7, (k) => { s.shiver = 0.3 * (1 - k); lay(lerp(1.54, 0.12, k)); mood.set({ cast: lerp(1, PALE, k) }); }, ease.back);
-      g.take(sign, [at[0], 3, at[2]]); await ctx.wait(0.3);
-      await s.fly(g.hand(), 0.6, { size: 0.3, up: 0.9, lean: 0.1 }); s.free(); ctx.player.lookAt(null); ctx.player.hop(0.18);
-      this.busy = false; void this.onward();
+      await ctx.wait(0.45);                                    // there it stands, as tall as the gate: what is it that she has got?
+      g.take(sign, [at[0], 3.6, at[2] + 1.9]); await s.growTo(0, 0.14); s.free(); ctx.player.hop(0.18);      // … and then what every leaf does: large for a moment, and down into her hand
+      await ctx.wait(0.75); ctx.player.lookAt(null); this.busy = false; void this.onward();
     };
     // one click is one deed, wherever she stands, and wherever on the sign it goes: its middle, its two legs, the loose corner that glitters. A leaf that hangs on the pointer meanwhile does not matter
     const it = { remote: true, quiet: true, when: there, not: false as const, use: pull, given: () => { game.hold(null); const i = ctx.items.get(`leaf:${sign}`); if (i) void ctx.app.use(i); return true; } };
@@ -434,13 +434,13 @@ export class Shrine {
       this.busy = true; this.ready = null; void ctx.cam.play('main', 1); sky.paint(to); sky.light(to, 0); this.light_++; this.visits++;
       this.real = to; this.mark('real', to); this.mark(day ? 'sun' : 'moon'); g.confirm(day ? '日' : '月', 'sky', { at: [h[0], h[1] - 2.2, h[2]] });
       // four strokes the size of the sky
-      const paint = async (): Promise<void> => { for (let i = 0; i < 4; i++) { if (day) audio.stroke(i, i === 3); else audio.stroke(4 - i); void ctx.tween(0.55, (q) => { sky.stroke(i, q); if (!day) { this.sink((i + q) / 4); sky.rise(1 - ((i + q) / 4) ** 1.6, 1); } }, ease.out); await ctx.wait(0.3); } };
+      const paint = async (): Promise<void> => { for (let i = 0; i < 4; i++) { if (day) audio.stroke(i, i === 3); else audio.stroke(4 - i); void ctx.tween(0.62, (q) => { sky.stroke(i, q); if (!day) { this.sink((i + q) / 4); sky.rise(1 - ((i + q) / 4) ** 1.6, 1); } }, ease.out); await ctx.wait(0.36); } };
       void paint(); if (!day) void this.goodnight('day');
       // the leaf burns, and where it was stands the light
-      await ctx.wait(0.55); void leaf.growTo(0, 0.45); fx?.sparkle([h[0], h[1], h[2] + 0.3], { size: 3.4, n: 14 }); ctx.app.ripple(h[0], h[1], h[2], 2.6);
+      await ctx.wait(0.65); void leaf.growTo(0, 0.45); fx?.sparkle([h[0], h[1], h[2] + 0.3], { size: 3.4, n: 14 }); ctx.app.ripple(h[0], h[1], h[2], 2.6);
       void ctx.tween(0.95, (q) => sky.light(to, q < 0.45 ? 1.28 * ease.out(q / 0.45) : 1 + 0.28 * Math.cos(((q - 0.45) / 0.55) * Math.PI * 0.5)), ease.linear); void this.gleam(day ? 1 : 2);
       await ctx.wait(0.35); audio.mood(to);
-      if (from === 'none') { r.set(0, 0); void r.flood(0, [h[0], h[1], -10], { seconds: 2.7, reach: 64 }); audio.cue('colour'); void this.pair.fire(1, 0.8); } else audio.cue('nightfall');
+      if (from === 'none') { r.set(0, 0); void r.flood(0, [h[0], h[1], -10], { seconds: 3.2, reach: 64 }); audio.cue('colour'); void this.pair.fire(1, 0.8); } else audio.cue('nightfall');
       const swing = this.swing(from, to, day ? 2.6 : 2.2, day ? 1 : 0.55);
       await ctx.wait(0.55); void ctx.tween(1.2, (q) => sky.soak(q), ease.soft).then(() => sky.jump(to));
       if (day) { // the round one opens his eyes; the cat has seen a better place to lie
