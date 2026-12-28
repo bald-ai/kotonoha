@@ -197,23 +197,60 @@ export const PLAYS: Readonly<Record<RuleId, Play>> = {
 const W = 160, H = 120;
 /** Everything that plays on the page now, in one loop. It ends by itself when nothing is left. */
 const reels = new Set<Reel>(); let going = false, last = 0;
+const go = (r: Reel): void => { reels.add(r); if (!going) { going = true; requestAnimationFrame(loop); } };
 function loop(now: number): void {
   let any = false; if (now - last > 30) { last = now; for (const r of reels) { if (!r.canvas.isConnected) { if (r.seen || (r.born ||= now) < now - 4000) reels.delete(r); else any = true; continue; } r.seen = true; any = true; r.show(now / 1000); } } else any = reels.size > 0;
   if (any) requestAnimationFrame(loop); else going = false;
 }
+/** Seconds in which the picture that stands still melts into the first one of the scene, and the last one into the picture that stands still. */
+const MELT = 0.28;
 class Reel {
-  /** It has been on the page. */ seen = false; /** since when it waits to come onto the page */ born = 0; private readonly pen: Pen; private t0 = -1; private drawn = false;
-  constructor(readonly canvas: HTMLCanvasElement, private readonly play: Play, k: number, bold: number, private readonly dense: number, /** so many times, then it stands still until the pointer comes */ private readonly rounds = Infinity) { this.pen = new Pen(canvas.getContext('2d')!, k); this.pen.bold = bold; }
-  show(now: number): void {
-    if (this.t0 < 0) this.t0 = now; if (settings.calm) { if (!this.drawn) { this.drawn = true; this.paint(this.play.still); } return; } this.drawn = false;
-    const T = this.play.seconds + 0.08; if (now - this.t0 > this.rounds * T) { this.paint(this.play.still); reels.delete(this); this.t0 = -1; return; }
-    this.paint((now - this.t0) % T);
+  /** It has been on the page. */ seen = false; /** since when it waits to come onto the page */ born = 0;
+  private readonly pen: Pen; private t0 = -1; /** it stands still now, at its most telling moment */ private rests = false; private drawn = false; /** it was called away at this second of its scene */ private cut = -1; private left = Infinity; private then: (() => void) | null = null;
+  constructor(readonly canvas: HTMLCanvasElement, private readonly play: Play, k: number, bold: number, private readonly dense: number, private readonly rounds = Infinity) { this.pen = new Pen(canvas.getContext('2d')!, k); this.pen.bold = bold; }
+  /** Plays so many rounds and stands still again. */
+  start(rounds = this.rounds, then: (() => void) | null = null): void { this.left = rounds; this.then = then; this.t0 = this.cut = -1; go(this); }
+  /** Another one's turn: back to the picture that stands still. */
+  stop(): void { this.then = null; if (reels.has(this) && this.t0 >= 0 && this.cut < 0) { this.cut = Math.max(0, Math.min(this.play.seconds - 0.4, this.now)); this.t0 = -1; } }
+  private now = 0;
+  show(at: number): void {
+    const { seconds, still } = this.play; if (settings.calm) { if (!this.drawn) { this.drawn = true; this.still(); } return; } this.drawn = false; if (this.t0 < 0) this.t0 = at + (this.rests && this.cut < 0 ? MELT : 0);
+    if (this.cut >= 0) { const k = (at - this.t0) / MELT; if (k >= 1) return this.end(); this.melt(this.cut, still, k); return; }
+    const u = at - this.t0; if (u < 0) { this.melt(still, 0, 1 + u / MELT); return; } this.rests = false;
+    const T = seconds + 0.08, n = Math.floor(u / T); this.now = u - n * T; if (n < this.left - 1) { this.paint(this.now); return; }
+    const over = this.now - (seconds - 0.4); if (n > this.left - 1 || over >= MELT) return this.end(); if (over > 0) this.melt(seconds - 0.4, still, over / MELT); else this.paint(this.now);
   }
-  paint(t: number): void { const { c } = this.pen, T = this.play.seconds; c.setTransform(this.dense, 0, 0, this.dense, 0, 0); c.clearRect(0, 0, W, H); this.play.draw(this.pen, Math.min(t, T), 1 - s(t, T - 0.4, T)); }
+  private end(): void { this.still(); this.t0 = this.cut = -1; reels.delete(this); const f = this.then; this.then = null; f?.(); }
+  still(): void { this.rests = true; this.paint(this.play.still); }
+  paint(t: number): void { const T = this.play.seconds; this.clear(); this.play.draw(this.pen, Math.min(t, T), this.rests ? 1 : 1 - s(t, T - 0.4, T)); }
+  /** One moment of the scene melts into another. */
+  private melt(a: number, b: number, k: number): void { const { c } = this.pen; this.clear(); c.globalAlpha = 1 - k * k; this.play.draw(this.pen, a, 1); c.globalAlpha = k; this.play.draw(this.pen, b, 1); c.globalAlpha = 1; }
+  private clear(): void { const { c } = this.pen; c.setTransform(this.dense, 0, 0, this.dense, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, W, H); }
 }
-/** The drawing of a rule, `width` CSS pixels wide, 4:3. `at`: a picture that stands still at that second. `rounds`: it plays so many times and then stands still at its most telling moment, until the pointer comes. */
+const reelOf = new WeakMap<HTMLCanvasElement, Reel>();
+/** The drawing of a rule, `width` CSS pixels wide, 4:3. `at`: a picture that stands still at that second. `rounds`: it plays so many times and then stands still at its most telling moment, until the pointer comes; 0 = it stands still until it is its turn (inTurn). */
 export function ruleDrawing(id: RuleId, width: number, at?: number, rounds?: number): HTMLCanvasElement {
   const c = document.createElement('canvas'), dpr = Math.min(3, Math.max(1, devicePixelRatio || 1)), k = (width * dpr) / W; c.width = Math.round(width * dpr); c.height = Math.round((width * dpr * H) / W); c.style.width = `${width}px`; c.style.height = `${(width * H) / W}px`; c.className = 'rule-draw';
-  const r = new Reel(c, PLAYS[id], k, Math.max(1, Math.min(1.9, 125 / width)), k, rounds), go = (): void => { reels.add(r); if (!going) { going = true; requestAnimationFrame(loop); } }; if (at !== undefined) { r.paint(at); return c; }
-  r.paint(settings.calm ? PLAYS[id].still : 0); go(); if (rounds) c.addEventListener('pointerenter', go); return c;
+  const r = new Reel(c, PLAYS[id], k, Math.max(1, Math.min(1.9, 125 / width)), k, rounds); reelOf.set(c, r); if (at !== undefined) { r.paint(at); return c; }
+  if (rounds === 0) { r.still(); return c; } if (settings.calm) r.still(); else r.paint(0); r.start(); if (rounds) c.addEventListener('pointerenter', () => { if (!reels.has(r)) r.start(1); }); return c;
+}
+
+/** Whose turn it is after number i: the next one that can be seen, from the beginning again after the last; -1 = there is none. */
+export function nextTurn(i: number, seen: readonly boolean[]): number { const n = seen.length; for (let j = 1; j <= n; j++) if (seen[(i + j) % n]) return (i + j) % n; return -1; }
+/**
+ * The drawings of a sheet play one after the other, in the order in which one reads them, and the others stand still: the eye always knows where to look, and three of them tell one story.
+ * The one she points at (or touches) plays at once and again as long as she stays there; then it goes on from there. `first`: with this one it begins. It ends when the sheet is gone.
+ */
+export function inTurn(list: readonly HTMLCanvasElement[], first = 0): void {
+  if (settings.calm || !list.length) return; let at = -1, over = -1, wait = 0;
+  const seen = (c: HTMLCanvasElement): boolean => { const r = c.getBoundingClientRect(); return r.bottom > r.height * 0.6 && r.top < innerHeight - r.height * 0.6; }, plays = (i: number): boolean => list[i].classList.contains('plays');
+  const later = (ms: number, f: () => void): void => { clearTimeout(wait); wait = window.setTimeout(() => { if (list[0].isConnected) f(); }, ms); };
+  const play = (i: number): void => { clearTimeout(wait); if (at >= 0 && at !== i) { list[at].classList.remove('plays'); reelOf.get(list[at])?.stop(); } at = i; list[i].classList.add('plays'); reelOf.get(list[i])!.start(1, next); };
+  const next = (): void => { list[at].classList.remove('plays'); if (over >= 0) return later(900, () => (over >= 0 ? play(over) : next())); const n = nextTurn(at, list.map(seen)); if (n < 0) later(600, next); else later(n <= at ? 1600 : 160, () => play(n)); };
+  list.forEach((c, i) => {
+    const f = c.closest('figure') ?? c, turn = (): void => { if (!plays(i)) play(i); };
+    // (a pointer that only happens to lie there when the page opens has not asked for anything)
+    f.addEventListener('pointermove', (e) => { const p = e as PointerEvent; if (p.pointerType === 'mouse' && over !== i && (p.movementX || p.movementY)) { over = i; turn(); } }); f.addEventListener('pointerleave', () => { if (over === i) over = -1; }); f.addEventListener('pointerdown', turn);
+  });
+  later(650, () => play(first));
 }
