@@ -387,7 +387,7 @@ export class Flow {
     for (const h of hands) h.set({ curl: 0.95, thumb: 0.9, spread: 0 }); await c.wait(0.5);
     for (let i = 0; i < 4; i++) { audio.sfx('thud', { pitch: -9 + i * 2, pan: i % 2 ? 0.5 : -0.5 }); hands[i % 2].air = 0.12; gate.shock(0.25); await c.wait(0.13); hands[i % 2].air = 0; }
     for (const h of hands) h.set({ curl: -0.12, spread: 1.4, thumb: 0, wave: 0 }); for (const s of stones) s.bump(0.5); audio.sfx('drum', { gain: 0.6 }); await c.wait(0.55);
-    for (const h of hands) h.set({});
+    for (const h of hands) h.set(this.told && !this.turned ? { wave: 2.4 } : {}); // it is their turn, and they can hardly wait
   }
   /** The hands applaud: fingers on palm, twice. Everything hops. */
   async clap(): Promise<void> {
