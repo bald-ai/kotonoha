@@ -6,6 +6,13 @@
 
 
 
+
+## 28 Dec 17:32: THE USER HAS PLAYED. NEW GOAL: six more hours (17:32 to 23:32), judge must approve before the lead stops and every file that goes out
+His words, the diagnosis, the grammar G1 to G8 and who does what: /home/claude/mail/stage6.md. Helpers with ids: /home/claude/mail/agents6.txt. Trees wt/<name>-6.
+In short: "brilliant idea but so confusing early ... spammed with tips and yet totally confused ... I like it over all ... focus on polish: sound, visuals, gameplay, pacing". Plan: 20:15 file A (new first quarter of an hour) for him tonight; then the same grammar through all acts; 22:30 main closes, 22:40 candidate, 23:25 verdict.
+He has rc9 (sha 08191527...), artifact version 1798430120-1e98. His climb stands in I-1 after the mountain.
+Machine after a reboot: `swapon /swapfile`, zram0 3G, /home/claude/governor.sh. Old pictures of testers were deleted (17 GB free).
+
 ## 28 Dec 04:56: STAGE 4 DELIVERED = rc9 (goal of 27 December, six hours to 05:28)
 rc9 = rc8 (a32022d3) + one line (8429ccda, actor.ts: III-C could freeze after its end; found by closings --seed 8, cure by the judge). /home/claude/releases/kotonoha-gift-rc9.html = Kotonoha-giver.html, 6,839,808 bytes, sha256 08191527f8c319801d6d04fe263e0c2181703abf14e51f14a2f12bab033f9296. APPROVED by the judge 04:54 (GATE-LOG 17), sent 04:56 with message8.approved.md, artifact version 1798430120-1e98. First file ever climbed from cover to window in one piece (1282 clicks, 0 stuck).
 Second yes of the judge: the lead may stop at 05:28. Nothing built after rc9 goes to him without a new verdict.
