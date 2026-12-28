@@ -31,7 +31,7 @@ const CSS = `
 .fin-tok{position:absolute;display:block;margin:0;padding:0;border:0;background:none;cursor:var(--cur-pointer,pointer);border-radius:.5rem;outline:none} .fin-tok>canvas{position:absolute;pointer-events:none} .fin-tok::before{content:"";position:absolute;inset:-4% 6%;border-radius:.7rem;background:rgb(226 168 78/.0);transition:background .2s} .fin-tok.on::before,.fin-tok:focus-visible::before{background:rgb(226 168 78/.26)}
 .fin-re-seal{position:absolute;display:grid;place-items:center;pointer-events:none;rotate:2deg} .fin-re-seal>svg{position:absolute;inset:0;width:100%;height:100%} .fin-re-seal>span{position:relative;display:grid;grid-auto-flow:column;direction:rtl;place-items:center}
 .fin-re-say{min-height:2.9rem;display:grid;place-items:center;text-align:center;color:#fdf4e2;text-shadow:0 0 .8rem rgb(8 10 28/.9);font-size:var(--t3);line-height:1.2;pointer-events:none;transition:opacity .45s;opacity:0} .fin-re-say.on{opacity:1} .fin-re-say.hint{font-size:var(--t2)}
-.fin-re .fin-card{z-index:3;transform:none;font-size:clamp(17px,2.9vh,34px);padding:.42em 1em .5em}
+.fin-re .fin-card{z-index:3;transform:none;font-size:clamp(17px,2.9vh,34px);padding:.42em .8em .5em;white-space:normal;width:max-content;max-width:8.2em}
 @media (max-height:480px){.fin-re{gap:.3rem;padding-top:.6rem;padding-bottom:.35rem} .fin-re-sheet{width:min(100%,calc((100vh - 4.6rem)*${SHEET_RATIO}))} .fin-re-say{min-height:2.2rem;font-size:var(--t2)}}
 `;
 const INK = '#2b2530', HERS = '#a8391f';
