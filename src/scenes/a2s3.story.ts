@@ -356,7 +356,7 @@ private async foxWedding(): Promise<void> { if (this.c.t.playing) return; this.g
       if (sign !== '好') { show(); return; } for (const id of ['neko', 'sakana'] as const) t.show.emote('heart', t.show.make(id), { n: 2 }); audio.sfx('heart', { gain: 0.4 }); this.ctx.after(1.5, () => { if (this.step === 3 && !t.playing) show(); }); return;
     }
     if (this.step === 4 && this.hour !== 'night') { const i = this.beam.findIndex((c) => c === '日' || c === '朝' || c === '明'); if (i >= 0) t.cards.nod(i, 1.8); frogs.forEach((f) => { f.settle('moon'); }); this.ctx.after(2.2, () => { frogs.forEach((f) => { if (this.step === 4) f.settle('sit'); }); }); audio.sfx('tok', { gain: 0.5, pitch: 5 }); // it is day: everybody looks up at the card that says so,
-      const h = this.hour; void this.ctx.mood.to({ ...NIGHT, ...this.air }, 0.8); this.ctx.after(1.9, () => { if (this.step === 4 && this.hour === h) void this.mood(null, 1.1); }); } // and for a moment the evening tries it out
+      const h = this.hour; void this.ctx.cam.play('main', 1.4); void this.ctx.mood.to({ ...NIGHT, ...this.air }, 0.8); this.ctx.after(1.9, () => { if (this.step === 4 && this.hour === h) void this.mood(null, 1.1); }); } // and for a moment the evening tries it out
   }
   /** The second time something falls off, the fox comes by itself, as soon as everybody has looked; the third time it draws what is on the right leaf. */
   private misses = { step: 0, n: 0 };
@@ -470,7 +470,7 @@ private async foxWedding(): Promise<void> { if (this.c.t.playing) return; this.g
     if (s === 4 && this.hour !== 'night') this.longing(); else this.rest(1.2); await t.fresh();
   }
   /** Both ways round are sad, and it is still day: the picture opens until everybody who longs for something is in it, and they show where. */
-  private longing(): void { void this.ctx.cam.play('main', 1.7); this.ctx.after(2.4, () => { if (this.step === 4 && this.hour !== 'night' && this.hands && !this.c.t.playing) this.missing(); }); }
+  private longing(): void { this.ctx.after(1.6, () => { if (this.step === 4 && this.hour !== 'night' && this.hands && !this.c.t.playing) this.missing(); }); }
   /** In the free show the narrator reads out what the row meant, once for every new one. */
   private watched(k: string, english: string): void { const seen = store.section('a2s3.plays', unseen); if (seen[k]) return; seen[k] = 1; store.touch(); if (english) void game.ui.narrate(english); if (Object.keys(seen).length % 10 === 0) { audio.cue('secret'); this.react('clap', 1); } }
 

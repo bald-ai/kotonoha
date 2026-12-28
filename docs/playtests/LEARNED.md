@@ -39,7 +39,10 @@ rock opens its eye ("that one I will still know tomorrow"). が and を swapped,
 | "Tree on ring two only gave a joke: the ring said it wanted one, and refused" | 二 and 三 take the second and the third tree | I-3 |
 | "Everything pulls you to the dotted trees" (half a minute) | a leaf brought there goes up to its hook | II-3 |
 | 来 was found by trying: "3 of 4 leaves wrong, solved without understanding" | the cat, then the fish, looks out of the wings until it is called; any other word makes it duck | II-3 |
-| 雪 was only shown | the card is hers now, the slip comes when she makes it snow | II-3 |
+| 雪 was only shown | he lets it snow once, the slip says it, and the card is hers | II-3 |
+| "Another ending" cost 3:25, 好 fell off without a word; Vera, the same night: the token dragged too early did nothing | hearts for 好, then the lamp and the hook change places for a moment on the stage | II-3 |
+| After both sad endings nobody asked for the night: Vera stood there for two and a half minutes (showman, chest, poster: nothing one could see), only the fox helped | the picture opens, all look up at 日, and for a moment the evening tries itself out with all its lamps; showman, chest and rope do the same | II-3 |
+| The rope before its time gave no answer (Jonas, Vera) | the whole rope can be pressed, and swings | II-3 |
 | いる woke everybody, and nothing said what it was | a slip | II-4 |
 | "tree" said to the small stone: "no answer that I can see", three times | in a wide picture the joke plays along with his small gesture | everywhere |
 | つき was not on the page of II-1 (it stood in I-2) | the notebook page of a place shows, in pencil, older signs that stand there again: for whoever comes back after three days as well | notebook |
