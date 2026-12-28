@@ -21,6 +21,7 @@ import { ease } from '../core/ease';
 import type { SceneCtx } from '../core/scene';
 import { store } from '../core/store';
 import { game, stage, type Stage } from '../game';
+import { legs } from '../game/legs';
 import { EMPTY, type Sheet } from '../game/sheets';
 import { str } from '../game/strings';
 import { fx } from '../fx';
@@ -78,6 +79,7 @@ export class Evening {
     this.cuts = new Cuts(ctx, f.writing, [[-0.26, 0, 2.74]], CHAN.koishi);
     this.say = { nagi: g.speaker({ id: 'nagi', name: 'Nagi', folk: 'river', at: { pos: three.nagi.pos, lift: 1.62 } }), beru: g.speaker({ id: 'beru', name: 'Beru', folk: 'lantern', at: { pos: three.beru.pos, lift: 1.80 } }) };
     this.plankUp = this.floors(); this.things(); this.outlines(); this.hints();
+    legs(ctx, { far: 4.2, run: 4.2, when: () => !this.carrying });
     ctx.onUpdate((dt) => this.update(dt));
   }
   private is(n: string): boolean { return this.g.is(n); }
@@ -171,8 +173,8 @@ export class Evening {
       ctx.interact({ id: `piece:${p.id}`, at: p, lift: 0.2, r: 0.31, near: me ? 1.3 : 0.95, priority: 0.35, sign: p.glyph, when: () => this.free && p.show > 0.5 && (p.where === 'home' || rackish() || ((p.where === 'a' || p.where === 'b') && !this.sliding)) && !this.fixed(p) && !(this.held && rackish() && this.held.stuff !== p.stuff), use: () => this.take(p) });
     }
     // what she holds can be put down again: a click on it, or on the place where it stood (or beside it), and it stands there. Dragged out of her hands it goes where it is let go
-    ctx.interact({ id: 'piece:held', at: this.inHand, lift: 0.2, r: 0.31, remote: true, pointer: true, quiet: true, when: () => this.free && !!this.held, use: async () => { const n = ctx.app.input, x = n.x, y = n.y; await ctx.until(() => !n.down); if (Math.hypot(n.x - x, n.y - y) <= 40) await this.putBack(); } });
-    ctx.interact({ id: 'place', at: this.itsPlace, lift: 0.1, r: 0.6, near: 1.1, quiet: true, priority: -0.1, when: () => this.free && !!this.held, use: () => this.putBack() });
+    ctx.interact({ id: 'piece:held', at: this.inHand, lift: 0.2, r: 0.31, remote: true, pointer: true, quiet: true, when: () => this.free && !!this.held && ctx.time - this.took > 0.7, use: async () => { const n = ctx.app.input, x = n.x, y = n.y; await ctx.until(() => !n.down); if (Math.hypot(n.x - x, n.y - y) <= 40) await this.putBack(); } });
+    ctx.interact({ id: 'place', at: this.itsPlace, lift: 0.1, r: 0.6, near: 1.1, quiet: true, priority: -0.1, when: () => this.free && !!this.held && ctx.time - this.took > 0.7, use: () => this.putBack() });
     ctx.interact({ id: 'rack', at: [RACK.at[0], 0.95, RACK.at[2]], r: 0.95, stand: [RACK_STAND[0], RACK_STAND[2]], when: () => this.free && !!this.held && this.fits(this.held), use: () => this.put() });
     // two halves of the hollow, when a word needs two stones
     for (const i of [0, 1] as const) { const at = fitting('stone', i, 2).at; ctx.interact({ id: `rack:${i ? 'right' : 'left'}`, at: [at[0], at[1] + 0.2, at[2]], r: 0.30, priority: 0.5, stand: [RACK_STAND[0], RACK_STAND[2]], when: () => this.free && !!this.held && this.two && this.fits(this.held), use: () => this.put(i) }); }
@@ -221,10 +223,12 @@ export class Evening {
   private keep(): void { const o: string[] = []; if (this.held) o.push(`${this.held.id}=held`); for (const [k, p] of this.slots) o.push(`${p.id}=${k}`); if (this.carrying) o.push('mother=held'); store.set('a4s3.at', o.join(' ')); }
   private free1(p: Piece): void { for (const [k, q] of this.slots) if (q === p) this.slots.delete(k); }
 
+  /** (scene time) when she picked something up: whoever clicks twice wants to have it, and not to put it down again. */
+  private took = -9;
   /** Up over her head. What she had goes back where it belongs. */
   private async take(p: Piece): Promise<void> {
     const P = this.f.pieces, old = this.held; if (old) void P.back(old); if (this.carrying) await this.setDown();
-    this.free1(p); P.lift(p); this.keep();
+    this.free1(p); P.lift(p); this.took = this.ctx.time; this.keep();
   }
   /** Out of her hands, back to where it stood. */
   private async putBack(): Promise<void> { const p = this.held; if (!p) return; await this.f.pieces.back(p); this.keep(); }
