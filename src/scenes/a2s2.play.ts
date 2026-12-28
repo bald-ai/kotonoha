@@ -147,18 +147,18 @@ export class Play {
     if (r.kind !== 'answer') return; const g = this.g, k = this.cast, c = this.ctx, is = this.is.bind(this);
     if (p === this.moon) { if (is('hand') && !is('sticks') && !is('note')) { k.give('はし'); void this.readNote(); await c.wait(0.4); } return; }
     if (r.result.id === 'candy' && is('ame') && !is('rain1')) {
-      await c.wait(is('asked2') ? 0.4 : 1.3); k.ka.settle('moon'); void k.ka.play('gasp'); void k.says.ka.say('fr.ame', { now: true }); g.mark('asked2'); await c.wait(0.9);
-      if (!g.has('雨')) { this.later(['rain'], 0.6); g.take('雨', [k.ka.pos.x + 0.1, k.ka.pos.y + 0.9, k.ka.pos.z + 0.3]); await c.wait(0.7); }
+      await p.pause(is('asked2') ? 0.4 : 1.0); k.ka.settle('moon'); void k.ka.play('gasp'); void k.says.ka.say('fr.ame', { now: true }); g.mark('asked2'); await p.pause(0.7);
+      if (!g.has('雨')) { this.later(['rain'], 0.6); g.take('雨', [k.ka.pos.x + 0.1, k.ka.pos.y + 0.9, k.ka.pos.z + 0.3]); await p.pause(0.5); }
       g.show('which', { keys: ['spell:あ', 'spell:め', 'leaf:雨'], until: () => this.is('rain1') }); return;
     }
     if (r.result.id === 'rain' && !is('kami')) { k.ka.settle('stand'); await c.wait(0.2); this.later(['tray'], 0.6); void k.kachi.play('drawer'); k.give('かみ'); await k.says.kachi.say({ text: 'かみ…', romaji: 'kami…' }); return; }
     if (r.kana === 'かみ' && !is('kami') && !g.has('紙')) { // hair. It is not hair he wanted
       void g.tell('s22.arrive');
-      await c.wait(0.8); void k.kachi.play('shake'); void k.says.kachi.say({ text: 'かみ！', romaji: 'kami!' }, { now: true }); await c.wait(0.8); g.take('紙', [k.kachi.pos.x + 0.36, k.kachi.pos.y + 0.86, k.kachi.pos.z + 0.36]); await c.wait(0.6); return;
+      await p.pause(0.6); void k.kachi.play('shake'); void k.says.kachi.say({ text: 'かみ！', romaji: 'kami!' }, { now: true }); await p.pause(0.7); g.take('紙', [k.kachi.pos.x + 0.36, k.kachi.pos.y + 0.86, k.kachi.pos.z + 0.36]); await p.pause(0.5); return;
     }
     if (!this.small && !is('hand') && (r.result.id === 'paper' || r.result.id === 'rain')) { p.leave(); void this.bigOne(); return; }
     // something else came out. It is his now, but it is not what he meant: he says it once more
-    if (this.small) { const who = !is('ame') ? 'e' : !is('rain1') ? 'ka' : 'kachi'; await c.wait(0.5); void (k[who] as Frog).play(who === 'kachi' ? 'shake' : 'gasp'); void k.says[who].say(who === 'kachi' ? { text: 'かみ…', romaji: 'kami…' } : 'fr.ame', { now: true }); await c.wait(0.4); }
+    if (this.small) { const who = !is('ame') ? 'e' : !is('rain1') ? 'ka' : 'kachi'; await p.pause(0.4); void (k[who] as Frog).play(who === 'kachi' ? 'shake' : 'gasp'); void k.says[who].say(who === 'kachi' ? { text: 'かみ…', romaji: 'kami…' } : 'fr.ame', { now: true }); await p.pause(0.4); }
   }
   /** The picture opens, and there is a second bowl, as large as a house. The frogs know what one shouts to it. */
   private async bigOne(): Promise<void> {
@@ -261,17 +261,17 @@ export class Play {
     await p.tween(0.9, (k) => { p.hand.hold('palm', v2); m.position.set(v2.x, v2.y + 0.15 + 0.25 * k, v2.z); m.scale.setScalar(0.05 + 0.27 * k); }, ease.back); audio.sfx('breathe'); await p.pause(0.2); const a = m.position.clone(); void p.hand.play('wave');
     await p.tween(1.2, (k) => { m.position.set(a.x + (to.x - a.x) * k, a.y + (to.y - a.y) * k + 0.25 * Math.sin(k * 3.14), a.z + (to.z - a.z) * k); }); void p.down(); audio.loop('rain', 0.35); f.settle('moon'); f.voice = 0;
     let n = 0; const y0 = to.y, drops = c.every(0.04, () => { n++; m.position.y = y0 + 0.05 * Math.sin(n * 0.21); for (let q = 0; q < 3; q++) this.tools.drops.drop([m.position.x + (dice() - 0.5) * 1.05, m.position.y - 0.10, m.position.z + 0.05 + dice.bell() * 0.22], [0, -3.4, 0], 0.021 + 0.008 * dice(), f.pos.y + 0.02, (n + q) % 3 ? '#5fa3e0' : '#cfe9f8', dice() * 0.04); if (n % 5 === 0) this.tools.drops.splash(f.pos.x + dice.bell() * 0.25, f.pos.y + 0.52, f.pos.z + 0.12, 0.09, 3); if (n % 24 === 6) { void f.play('sing'); audio.sfx('ribbit', { pitch: (n / 24 | 0) % 3 * 2 }); } });
-    await p.pause(0.8); if (first) { this.g.mark('rain1'); this.sky(); void c.name('あめ', [CUP.x, 0.3, CUP.z]); this.g.confirm(['雨'], 'cup', { at: [f.pos.x, f.pos.y + 1.2, f.pos.z] }); this.g.sound('雨', 'cup'); await c.wait(1.6); await this.cast.says.ka.say({ text: 'あめ！', romaji: 'ame!' }); } else await p.pause(1.4);
+    await p.pause(0.8); if (first) { this.g.mark('rain1'); this.sky(); void c.name('あめ', [CUP.x, 0.3, CUP.z]); this.g.confirm(['雨'], 'cup', { at: [f.pos.x, f.pos.y + 1.2, f.pos.z] }); this.g.sound('雨', 'cup'); await p.pause(1.1); void this.cast.says.ka.say({ text: 'あめ！', romaji: 'ame!' }); await p.pause(0.7); } else await p.pause(1.4);
     drops(); audio.loop('rain', this.is('rain') ? 0.8 : 0); void c.tween(0.7, (k) => { m.scale.setScalar(0.32 * (1 - k) + 0.001); }).then(() => { m.visible = false; }); void w;
   }
   // ───────────────────────────────────────── E3: forty sheets
   private async paper(p: EchoPool): Promise<void> {
     const c = this.ctx, w = p.o.water, big = p === this.moon, k = this.cast.kachi, first = !this.is('kami'); p.caption('Paper. The fox pretends not to know it.'); p.o.water.glow = 1; await p.up('fist'); p.hand.settle('open'); audio.sfx('flutter'); audio.sfx('pof'); p.hand.hold('top', v); this.tools.sheets.go([v.x, v.y, v.z], big ? [w.at[0], w.at[1], w.at[2]] : [AT.tray[0], land(...AT.tray) + 0.07, AT.tray[1]], big ? 4 : 1.15); for (let i = 0; i < 7; i++) audio.sfx('page', { delay: 0.2 + i * 0.22, gain: 0.5 }); void k.play('surprise'); this.cast.e.settle('stand');
-    await p.pause(1.6); await p.down(); if (big && first) { // much too large for him, and he shows where he wants it: from the small bowl
+    await p.pause(1.3); await p.down(); if (big && first) { // much too large for him, and he shows where he wants it: from the small bowl
       const c0: V3 = [CUP.x, 0.9, CUP.z]; await p.pause(0.5); await c.cam.play({ look: [(k.pos.x + CUP.x) / 2, 0.95, (k.pos.z + CUP.z) / 2], frame: [8.4, 4.7], pitch: 15, follow: 0 }, 1.5); void k.play('shake'); await c.wait(0.9); await k.turnTo([CUP.x, CUP.z]); void k.play('point'); void this.cast.say('kachi', { text: 'かみ…', romaji: 'kami…' }); for (const d of [-0.5, 0, 0.5]) fx.sparkle([c0[0] + d, c0[1], c0[2] + 0.3], { size: 0.9, n: 7, quiet: d !== 0 }); await c.wait(2.0); k.settle('stand'); await c.cam.play(p.open ? p.o.shot : this.shot(), 1.4); return;
     }
     if (big || !first) { await p.pause(0.8); return; }
-    this.g.mark('kami'); this.sky(); void c.name('かみ', [k.pos.x, k.pos.y + 0.8, k.pos.z]); this.g.confirm(['紙'], 'cup', { at: [k.pos.x, k.pos.y + 1.7, k.pos.z] }); this.g.sound('紙', 'cup'); await c.wait(0.9); void k.play('happyTears'); void this.cast.say('kachi', { text: 'ありがとう。', romaji: 'arigatou.' }).then(() => { if (!this.is('rain')) this.cast.settle(); if (!k.walking) k.settle('stand'); }); await c.wait(0.9);
+    this.g.mark('kami'); this.sky(); void c.name('かみ', [k.pos.x, k.pos.y + 0.8, k.pos.z]); this.g.confirm(['紙'], 'cup', { at: [k.pos.x, k.pos.y + 1.7, k.pos.z] }); this.g.sound('紙', 'cup'); await p.pause(0.8); void k.play('happyTears'); void this.cast.say('kachi', { text: 'ありがとう。', romaji: 'arigatou.' }).then(() => { if (!this.is('rain')) this.cast.settle(); if (!k.walking) k.settle('stand'); }); await p.pause(0.7);
   }
   /** He folds one: it comes out as a ball. What he wants is written with a stone that nobody has. */
   private async kachiFolds(): Promise<void> { const k = this.cast.kachi; this.talking = true; try { await k.play('foldBall'); if (this.busyAnywhere) return; this.cast.pool = this.cup; await this.cast.say('kachi', { text: 'おりがみ', romaji: 'origami' }); this.g.mark('heardOri'); void k.play('despair'); } finally { this.talking = false; } }
