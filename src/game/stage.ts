@@ -238,8 +238,8 @@ export class Stage {
     const free = () => !game.bag.has(d.sign) && (d.when?.() ?? true), pos = new Vector3();
     s.visible = free(); if (d.next) s.gilt = 1;
     c.onUpdate(() => { if (s.glyph !== d.sign) return; if (d.next && s.visible) { s.swing = 0.05 + 0.05 * Math.sin(c.time * 2.2); s.touch(); } const f = free(); if (f !== s.visible) { s.visible = f; if (f) { s.grow = 0.01; void s.growTo(1); } } if (f) this.sheets.middle(s, pos); });
-    c.interact({ id: `leaf:${id}`, at: { pos }, lift: 0, r: 0.5, sign: d.sign, stand: d.stand, near: 1.1, priority: 0.3, when: free, not: false, use: async () => {
-      if (game.bag.has(d.sign)) return;
+    c.interact({ id: `leaf:${id}`, at: { pos }, lift: 0, r: 0.5, sign: d.sign, stand: d.stand, near: 1.1, priority: 0.3, remote: true, when: free, not: false, use: async () => { // one click, one deed: it comes at once, wherever she stands, and she goes where it was
+      if (game.bag.has(d.sign)) return; this.after(pos, d.stand);
       audio.sfx('take', { pan: this.pan(v3(pos)) });
       s.follow = null;
       await d.pick?.(s);
@@ -488,14 +488,13 @@ export class Stage {
     t.flutter?.(); t.beckon?.(true); c.after(2.4, () => { if (!game.held() && this.asked !== t) t.beckon?.(false); });
   }
   private toward: Target | null = null;
-  private approach(t: Target): void {
-    const p = this.ctx.player, d = Math.hypot(t.pos.x - p.pos.x, t.pos.z - p.pos.z);
-    if (this.looking) return;
-    if (p.walking && this.toward === t) return; // she is on her way there
-    const face = v3(t.pos), go = (to: V2 | V3, near = 0): void => { this.toward = t; void p.walkTo(to, { near, face }).then(() => { if (this.toward === t) this.toward = null; }); };
-    if (t.stand) { if (Math.hypot(t.stand[0] - p.pos.x, t.stand[1] - p.pos.z) > 0.3) go(t.stand); return; }
-    const side = beside(this.ctx, p, t.pos, 1.5, 2.4); // where she can be seen
-    if (side) go(v3(side), 0.05); else if (d > 2.4) go([t.pos.x, p.pos.y, t.pos.z], 1.5); else void p.turnTo([t.pos.x, t.pos.z]);
+  private approach(t: Target): void { if (!this.looking && !(this.ctx.player.walking && this.toward === t)) this.after(t.pos, t.stand, t); } // (she is on her way there)
+  /** The leaf is quicker than she is: she comes after it. */
+  private after(at: Vector3, stand?: V2, t: Target | null = null): void {
+    const p = this.ctx.player, d = Math.hypot(at.x - p.pos.x, at.z - p.pos.z), face = v3(at), go = (to: V2 | V3, near = 0): void => { this.toward = t; void p.walkTo(to, { near, face }).then(() => { if (this.toward === t) this.toward = null; }); };
+    if (stand) { if (Math.hypot(stand[0] - p.pos.x, stand[1] - p.pos.z) > 0.3) go(stand); return; }
+    const side = beside(this.ctx, p, at, 1.5, 2.4); // where she can be seen
+    if (side) go(v3(side), 0.05); else if (d > 2.4) go([at.x, p.pos.y, at.z], 1.5); else void p.turnTo([at.x, at.z]);
   }
   /** Her hand. */
   hand(): V3 { const p = this.ctx.player; return [p.pos.x + Math.sin(p.yaw) * 0.25, p.pos.y + 0.72, p.pos.z + Math.cos(p.yaw) * 0.25]; }
