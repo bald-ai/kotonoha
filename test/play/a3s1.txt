@@ -1,28 +1,27 @@
-# III-1 One Passenger: the sign, the conductor, the board, the ride, the machine, the second car
+# III-1 One Passenger: the board, the conductor, one word after the other, the ride, the machine, the second car
 use sign1:0
 use sign1:1
 use sign1:2
 walk -19.7,1.4
-use car:light
 put 火 chika
 until badge
 expect known:光
-use car:paper
-use car:open
-use car:start
-use car:light
-use car:shut
+use car:door
 until door
-use car:start
+use car:bell
 use car:light
 until night
-use car:bell
 use car:start
+until ask1
+? use see:kawa
+until ask2
+? use see:tsuki
+until ask3
+? use see:yama
 until yama
-wait 11
 use car:stop
 until stop
-use car:open
+use car:door
 until zero
 use vend:soup
 use beru
@@ -33,9 +32,8 @@ use vend:soup
 use beru
 until round2
 walk 17.1,-1.0
-wait 3
-use car2:shut
+use car2:door
 use car2:light
 use car2:start
-wait 14
+wait 9
 expect left

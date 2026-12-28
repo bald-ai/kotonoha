@@ -209,14 +209,15 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
-| a3s1 | `ring:chika` | goal.3-1.a | Light the girl with the cap. | from the first moment until 火 burns in her |
-| a3s1 | `car` | goal.3-1.b | Click what the girl points at. | she has the badge (`badge`), until the car starts |
-| a3s1 | `car` | goal.3-1.c | Stop at the next station. | `go`, until the car stands still (`stop`) |
-| a3s1 | `car` | goal.3-1.out | Open the door and get out. | `stop`, until she stands on the station (`out`) |
-| a3s1 | `soup` | goal.3-1.d | Bring the frozen man something hot. | until he has his soup (`soup`) |
-| a3s1 | - | goal.3-1.e | Get into the next cable car. | the stamp is in the book (`round2`), until she is in the second car |
-| a3s1 | `car2` | goal.3-1.f | Start this cable car, too. | in the second car, until it starts |
-| a3s1 | - | goal.3-1.g | Look out of the window. | `go2`, until she arrives |
+| a3s1 | `sign` | goal.3-1.sign | Click a word on the board. | from the first moment until she has clicked one, or goes into the car |
+| a3s1 | `ring:chika` | goal.3-1.lamp | The girl with the cap is a lamp. Light her. | until 火 burns in her (`lit`) |
+| a3s1 | `car` | goal.3-1.car | Read the word that glows, then click it. | she has the badge (`badge`), until the car starts: ドア, ベル, ライト, スタート, four small leaves |
+| a3s1 | `calls` | goal.3-1.look | She calls three things. Click them outside. | `go`, until カワ, ツキ and ヤマ are found (`yama`) |
+| a3s1 | `car` | goal.3-1.car | Read the word that glows, then click it. | at the upper station: ストップ, ドア, two small leaves, until she stands outside (`out`) |
+| a3s1 | `soup` | goal.3-1.soup | Give the frozen man what he asks for. | until he has his soup (`soup`) |
+| a3s1 | `soup` | goal.3-1.hot | The soup is frozen. Make the machine hot. | something frozen has come out (`cold`), as long as the lever stands on 水 |
+| a3s1 | - | goal.3-1.next | Get into the next cable car. | `round2`, until she is in the second car |
+| a3s1 | `car2` | goal.3-1.again | Get this one going, too. You can read it. | in the second car, until it starts, three small leaves |
 
 ## III-c · One Cat, Flat (the long way round behind III-1)
 

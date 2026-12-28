@@ -360,6 +360,7 @@ s24.breathe | There is air between the words. Nobody had told him.
 s2f.left | They have powder left, and no words. You have a bag full.
 s2f.ne | She puts one small sound at the end. It means: you see it too.
 s2f.ask | She asks if Tegami has read it. The fox finds the sky interesting.
+s31.three | One word, written three ways. The third way is new.   # III-1, the board: the first word she has clicked
 s31.arrive | The timetable is a hundred years old. You are the first passenger.
 s31.check | She points at things and says what they are. It is her job.
 s31.badge | The badge has room for a name. It is empty.
@@ -521,14 +522,14 @@ goal.2-f.f | Light the fuse.
 goal.2-f.g | One spark is still up there. Catch it.
 goal.2-f.h | Follow the lights up the mountain.
 # III-1
-goal.3-1.a | Light the girl with the cap.
-goal.3-1.b | Click what the girl points at.
-goal.3-1.c | Stop at the next station.
-goal.3-1.d | Bring the frozen man something hot.
-goal.3-1.e | Get into the next cable car.
-goal.3-1.f | Start this cable car, too.
-goal.3-1.g | Look out of the window.
-goal.3-1.out | Open the door and get out.
+goal.3-1.sign | Click a word on the board.
+goal.3-1.lamp | The girl with the cap is a lamp. Light her.
+goal.3-1.car | Read the word that glows, then click it.   # four small leaves: ドア ベル ライト スタート, one after the other; at the upper station two more: ストップ ドア
+goal.3-1.look | She calls three things. Click them outside.   # during the ride: カワ ツキ ヤマ, the three words of the board
+goal.3-1.soup | Give the frozen man what he asks for.
+goal.3-1.hot | The soup is frozen. Make the machine hot.   # while the lever stands on 水 and something frozen has come out
+goal.3-1.next | Get into the next cable car.
+goal.3-1.again | Get this one going, too. You can read it.
 # III-2
 goal.3-2.a | Take each sign to its shop.
 goal.3-2.b | Pull the big switch.   # all four hang: only the big switch is left
