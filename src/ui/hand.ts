@@ -450,14 +450,14 @@ class Fan {
       b.classList.toggle('snapped', typeof a === 'object' && !!a.snapped); b.style.setProperty('--dx', `${x - x0}px`); b.style.setProperty('--dy', `${y - y0}px`); b.classList.toggle('lit', hit);
       if (!settings.calm) { w.step(dt, x, y, typeof a === 'object' ? a : null); w.write(b); queued = true; requestAnimationFrame(move); }
     };
-    b.addEventListener('pointerdown', (e) => { if (e.button) return; id = e.pointerId; x0 = x = e.clientX; y0 = y = e.clientY; on = false; });
+    b.addEventListener('pointerdown', (e) => { if (e.button) return; id = e.pointerId; x0 = x = e.clientX; y0 = y = e.clientY; on = false; window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up); });      // (the window hears her let go even when this leaf has been taken out of the page meanwhile)
     b.addEventListener('pointermove', (e) => {
       if (e.pointerId !== id) return; x = e.clientX; y = e.clientY;
       if (!on && Math.hypot(x - x0, y - y0) > 9) { on = true; t0 = 0; w.start(); b.classList.add('held'); this.near(leaf.id); try { b.setPointerCapture(id); } catch { /* synthetic */ } }
       if (on && !queued) { queued = true; requestAnimationFrame(move); }
     });
     const up = (e: PointerEvent) => {
-      if (e.pointerId !== id) return; id = -1; if (!on) return; on = false;
+      if (e.pointerId !== id) return; id = -1; window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); if (!on) return; on = false;
       this.dragged = true; setTimeout(() => { this.dragged = false; }, 60);
       if (e.type !== 'pointercancel') { const o = other(); if ((o || y < y0 - this.size * 0.5 || Math.abs(x - this.desk.stage.width / 2) > this.half) && !this.onDrop(leaf.id, x, y, o)) this.up(); } else this.up(); /* (out of the fan sideways, too: the tree on the left stands as low as the leaves) */
       b.classList.remove('held', 'lit', 'snapped'); for (const k of ['--dx', '--dy', '--rot', '--tx', '--ty', '--mx', '--my']) b.style.removeProperty(k); this.onDrag('', -1, -1); this.near(null);
