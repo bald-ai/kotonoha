@@ -80,9 +80,9 @@ goal.4-d.g | Get the table out into the sun.
 goal.4-d.h | Drink some tea.
 goal.4-d.i | Drink the next cup together.   # のみましょう
 goal.4-d.j | Make the guests come.   # 来ました: nobody arrives while somebody watches
-goal.4-d.k | They all sleep. Make it that they have slept.   # 休みました
+goal.4-d.k | They sleep. Make it that they have slept.   # 休みました
 goal.4-d.l | Drink the tea together, all of you.
-goal.4-d.m | Read the card. Crank that sentence.
+goal.4-d.m | Read the card and make its wish come true.
 goal.4-d.n | Stay as long as you like, or go home.
 pic.d4table.a | They had been there for a while.
 pic.d4song.a | Nobody remembers who started it.

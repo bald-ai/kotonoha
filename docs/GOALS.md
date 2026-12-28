@@ -344,9 +344,9 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a4d | `two` | goal.4-d.h | Drink some tea. | until she has had her first cup (`sip`) |
 | a4d | `two` | goal.4-d.i | Drink the next cup together. | until the second cup stands there (`two`) |
 | a4d | `come` | goal.4-d.j | Make the guests come. | until they are here (`here`) |
-| a4d | `tea` | goal.4-d.k | They all sleep. Make it that they have slept. | until they are awake (`rested`) |
+| a4d | `tea` | goal.4-d.k | They sleep. Make it that they have slept. | until they are awake (`rested`) |
 | a4d | `tea` | goal.4-d.l | Drink the tea together, all of you. | until fifteen cups are in the air (`cheers`) |
-| a4d | `wish` | goal.4-d.m | Read the card. Crank that sentence. | while a wish hangs over somebody (five of them, nobody has to) |
+| a4d | `wish` | goal.4-d.m | Read the card and make its wish come true. | while a wish hangs over somebody (five of them, nobody has to) |
 | a4d | - | goal.4-d.n | Stay as long as you like, or go home. | from then until she leaves |
 
 ## IV-3 · Three People Not Speaking

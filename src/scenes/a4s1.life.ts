@@ -201,11 +201,11 @@ export class FoxLife {
   /** She walks in; it walks past her, up to a stone, and sits down on one of the words. */
   async opening(): Promise<void> {
     const f = this.play.g.fox, c = this.ctx, w = this.play.p.faces.plate.at, b = f.body, top = 0.98; this.busy = true;
-    await f.sit([w[0] + 0.3, w[2] + 0.75], { pose: 'stand', look: null, speed: 3.6 }); if (c.gone || this.play.s.got || this.play.s.awake) { this.busy = false; f.follow(); return; }
-    await b.turnTo([w[0], w[2]]); const a = b.pos.clone(), to: V3 = [w[0] + 0.42, 0, w[2] - 0.20]; audio.sfx('foxhop');
+    await f.sit([w[0] + 0.3, w[2] + 0.75], { pose: 'stand', look: null, speed: 3.6 }); const late = (): boolean => { if (c.gone) return true; if (!this.play.s.got && !this.play.s.awake) return false; this.busy = false; f.follow(); return true; }; if (late()) return;
+    await b.turnTo([w[0], w[2]]); if (late()) return; const a = b.pos.clone(), to: V3 = [w[0] + 0.42, 0, w[2] - 0.20]; audio.sfx('foxhop');
     await c.tween(0.42, (k) => { b.pos.x = lerp(a.x, to[0], k); b.pos.z = lerp(a.z, to[2], k); b.air = top * k + Math.sin(k * Math.PI) * 0.35; }, ease.linear); this.up = top; b.air = top;
-    for (let i = 0; i < 2; i++) await b.turnTo(b.yaw + 3.1); void b.turnTo(0.2); f.settle('sit'); f.look(c.player);
-    audio.sfx('creak', { gain: 0.5 }); await this.play.sag(); void this.play.g.tell('acc.4'); this.busy = false;
+    for (let i = 0; i < 2; i++) { await b.turnTo(b.yaw + 3.1); if (c.gone) return; } void b.turnTo(0.2); f.settle('sit'); f.look(c.player);
+    audio.sfx('creak', { gain: 0.5 }); await this.play.sag(); if (c.gone) return; void this.play.g.tell('acc.4'); this.busy = false;
   }
   private up = 0;
   /** Deep in a pile of leaves. */

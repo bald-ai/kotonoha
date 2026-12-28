@@ -206,10 +206,10 @@ export class Play {
   /** The verbs of the table that she has seen somebody do. At first the three from the riddles; 見 聞き 言い she can guess from their signs, the others she has to try. */
   private readonly did = new Set<string>(['nomi', 'ake', 'yasumi']);
   /**
-   * What is on the left wheel while the table plays: the words from the riddles, whatever somebody has wished for so far, and what she has tried. So the one she is looking for is never more than
+   * What is on the left wheel while the table plays: singing (the frog begins with it), the words from the riddles, whatever somebody has wished for so far, and what she has tried. So the one she is looking for is never more than
    * two or three clicks away. After the last wish all twelve are there, for whoever stays.
    */
-  private words(): VerbId[] { const n = this.wishes.done, now = new Set<string>([...this.did, ...WISHES.slice(0, n + 1).map((w) => w.verb)]); return VERBS.filter((v) => n >= WISHES.length || now.has(v)); }
+  private words(): VerbId[] { const n = this.wishes.done, now = new Set<string>(['utai', ...this.did, ...WISHES.slice(0, n + 1).map((w) => w.verb)]); return VERBS.filter((v) => n >= WISHES.length || now.has(v)); }
   private grow(): void { const t = this.till, l = this.words(); if (!this.toy || l.length === t.verbs.length) return; void this.ctx.until(() => t.still || this.ctx.gone).then(() => { if (this.ctx.gone || !this.toy) return; const v = t.verb; t.verbs = l; t.lay(v); audio.sfx('screw', { gain: 0.5, pan: -0.1 }); }); }
   /** A whole sentence from the till: from the next step on it is played. */
   private sentence(who: string, verb: VerbId, tail: Tail): void { if (tail !== 'ません' && !this.did.has(verb)) { this.did.add(verb); store.set('a4d.did', [...this.did].join(' ')); void this.ctx.wait(1.1).then(async () => { const t = this.till; await this.ctx.until(() => t.still); if (this.ctx.gone || !this.toy) return; t.lay(); audio.sfx('page', { gain: 0.35, pan: -0.2 }); }); } const first = !this.band.playing; this.band.set(who, verb, tail); this.g.saw(this.till.flagged, 'till'); if (first) this.tune(); this.name(); this.g.mark('band', this.band.save()); if (this.band.rows.size >= 4) void this.g.tell('d4.score'); const w = WISHES[this.wishes.done]; if (w && this.wishes.heard(who, verb, tail)) this.granted(w); this.g.progress(); }
