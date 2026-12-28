@@ -858,7 +858,7 @@ export const STRINGS = {
   "d3c.p.horse": "It is looking at the moon. It has time.",
   "d3c.p.locked": "He has tried pulling, pushing and waiting. Waiting went best.",
   "d3c.p.after": "After you. He has waited all evening, he can wait one more minute.",
-  "d3c.p.cold": "Cold. There is a square pin where its handle should be.",
+  "d3c.p.cold": "The stove is cold. Its handle has gone, and something rattles in the pipe.",
   "d3c.p.warm": "It looks at you. It is in a much better mood.",
   "d3c.p.mouth": "Too narrow for an arm. Something rattles, a long way down.",
   "d3c.p.tiny": "You would fit. But it is dark, it has two bends, and there is only one of you.",
