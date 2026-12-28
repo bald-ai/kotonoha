@@ -35,9 +35,9 @@ import { Lagoon } from './a2s1.water';
 /** Before the moon has come back, and after. */
 export const NIGHT = { ...MOODS.moonNight, disc: 0, wet: 0.6, light: '#6480ae', shade: '#2a3d63', fog: '#8ea8cc', fogNear: 16, fogFar: 95, mist: 0.55, mistTop: 0.4, wind: 0.22, windYaw: 95, sunYaw: -118, sunPitch: 34, horizon: 0, paper: '#b7c3d6' };
 /** The moon is back, and with it the white of everything that has no name yet. */
-const MOONLIT = { light: '#93aed6', shade: '#374f7c', fog: '#a9c0dc', paper: '#f3f1ea' }, DAYLESS = { paper: '#fbf7ed' };
+const MOONLIT = { light: '#93aed6', shade: '#374f7c', fog: '#a9c0dc', paper: '#f3f1ea' }, MISTY = { paper: '#c9d6e4' } /* the mist of a night without a river: pale blue paper, so that a light in it is really a light */;
 /** Beyond the pier there is nothing yet. */
-const CLOSED = { ...DAYLESS, dusk: 0, fogNear: 3.4, fogFar: 40, mist: 1, mistTop: 11 }, OPEN = { paper: NIGHT.paper, dusk: 0.7, fogNear: NIGHT.fogNear, fogFar: NIGHT.fogFar, mist: NIGHT.mist, mistTop: NIGHT.mistTop };
+const CLOSED = { ...MISTY, dusk: 0, fogNear: 3.4, fogFar: 40, mist: 1, mistTop: 11 }, OPEN = { paper: NIGHT.paper, dusk: 0.7, fogNear: NIGHT.fogNear, fogFar: NIGHT.fogFar, mist: NIGHT.mist, mistTop: NIGHT.mistTop };
 
 interface Rider { id: RiderId; who: { a: Actor; seat: SeatId }[]; in: boolean }
 const P2 = Math.PI / 2, v = new Vector3(), w3 = new Vector3(), q0 = new Quaternion(), q1 = new Quaternion(), P0: [number, number, number] = [0, 0, 0], Q0: [number, number, number, number] = [0, 0, 0, 1];
