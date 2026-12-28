@@ -11,6 +11,7 @@
 .how-grid.big .how-rule{grid-template-columns:1fr;justify-items:center;gap:.35rem;text-align:center;font-size:calc(1.36rem*var(--ts))} .how-grid.big .how-rule figcaption{max-width:18rem;min-height:2.5em;text-wrap:balance}
 .how-grid.many{gap:.5rem 1.1rem} .how-grid.many .how-rule{font-size:var(--t1);gap:.2rem;line-height:1.2} .how-grid.many .how-rule figcaption{max-width:13.5rem;min-height:2.4em}
 .how-rule.this .how-draw::after{content:"";position:absolute;left:12%;right:12%;bottom:-.25rem;height:.24rem;background:var(--shu);clip-path:polygon(0 45%,8% 12%,40% 0,74% 18%,100% 40%,93% 62%,66% 74%,30% 96%,6% 80%)}
+.how-grid.steps{counter-reset:step} .how-grid.steps .how-rule{counter-increment:step} .how-grid.steps .how-rule::before{content:counter(step);font-size:calc(2.1rem*var(--ts));line-height:1;color:var(--shu-deep);font-style:italic;margin-bottom:-.2rem} .how.tall .steps .how-rule::before{position:absolute;left:-.1rem;top:0;font-size:1.7rem}
 .how-first{margin:0 0 1.1rem;text-align:center;font-size:var(--t2);font-style:italic;color:var(--sumi-2)} .how-first.none{display:none}
 .how-low{display:flex;align-items:center;justify-content:space-between;gap:1.6rem;padding-top:.5rem;border-top:.09rem solid rgb(90 81 87/.32)}
 .how-foot{display:flex;flex-wrap:wrap;gap:.2rem 1.45rem;font-size:var(--t1);line-height:1.3;color:var(--sumi-2)} .how-do{display:inline-flex;align-items:center;gap:.5rem;white-space:nowrap}

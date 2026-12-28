@@ -34,8 +34,8 @@ test('every rule is shown (or learned by doing) in the place where the list says
   assert.deepEqual(missing.filter((m) => !SOON.has(m.split(' ')[0])), []);
 });
 test('a rule comes onto the page when it is shown, and a place that has only been entered teaches nothing', () => {
-  assert.deepEqual(ids(rulesMet([], 'prologue')), ['take', 'put', 'picture'], 'the heart of the game is there from the first moment'); assert.deepEqual(ids(rulesMet(['prologue', 'a1s1'], 'a1s1')), ['take', 'put', 'picture']);
-  learnRule('self'); assert.equal(knowsRule('self'), true); assert.equal(doneRule('self'), false); assert.deepEqual(ids(rulesMet(['prologue', 'a1s1'], 'a1s1')), ['take', 'put', 'picture', 'self']);
+  assert.deepEqual(ids(rulesMet([], 'prologue')), ['take', 'picture', 'put'], 'the heart of the game is there from the first moment'); assert.deepEqual(ids(rulesMet(['prologue', 'a1s1'], 'a1s1')), ['take', 'picture', 'put']);
+  learnRule('self'); assert.equal(knowsRule('self'), true); assert.equal(doneRule('self'), false); assert.deepEqual(ids(rulesMet(['prologue', 'a1s1'], 'a1s1')), ['take', 'picture', 'put', 'self']);
   learnRule('self', true); learnRule('self'); assert.equal(doneRule('self'), true, 'what is done stays done');
 });
 test('a climb from an older copy of the game knows everything of the places behind her, and nothing of what is ahead', () => {

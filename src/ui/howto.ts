@@ -46,7 +46,8 @@ export class HowTo {
     const root = el('div', 'how'), sheet = el('section', 'how-sheet paper l', el('i', 'shade')), grid = el('div', 'how-grid'), tabs = el('nav', 'how-tabs'), rest = el('p', 'how-first', words(str('how.first'))); this.root = root; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', str('how.title'));
     const fill = (first = false): void => {
       const list = met.filter((r) => r.act === act), W = d.stage.width, H = d.stage.height, wide = W > H && W >= 640, { cols, draw, under } = layout(list.length, wide, wide && H < 480), px = draw * rem(); root.dataset.n = String(list.length); root.classList.toggle('tall', !wide);
-      grid.style.setProperty('--cols', String(cols)); grid.style.setProperty('--draw', `${draw}rem`); grid.classList.toggle('big', under); grid.classList.toggle('many', list.length > 12);
+      grid.style.setProperty('--cols', String(cols)); grid.style.setProperty('--draw', `${draw}rem`); grid.classList.toggle('big', under); grid.classList.toggle('many', list.length > 12); grid.classList.toggle('steps', list.length === 3 && act === 1); // (the first sheet: one, two, three, that is the game)
+     
       grid.replaceChildren(...list.map((r) => { const e = el('figure', `how-rule${r.id === at ? ' this' : ''}`, el('div', 'how-draw', ruleDrawing(r.id, px), news.has(r.id) ? svg(LEAF_BOX, NEW, 'how-new') : null), el('figcaption', '', words(ruleText(r.id, finger)))); e.dataset.rule = r.id; return e; }));
       rest.classList.toggle('none', acts.length > 1 || list.length > 6); for (const b of tabs.children) (b as HTMLElement).setAttribute('aria-pressed', String((b as HTMLElement).dataset.k === `option:act${act}`)); if (!first) d.sfx('page', { gain: 0.6 });
       if (at) grid.querySelector('.this')?.scrollIntoView({ block: 'nearest' });

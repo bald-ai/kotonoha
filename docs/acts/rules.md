@@ -34,9 +34,9 @@ rule.use | Click a thing to look at it.
 rule.use.touch | Touch a thing to look at it.
 rule.take | Click a leaf to take it.
 rule.take.touch | Touch a leaf to take it.
+rule.picture | Every sign is a small picture. Find the thing it shows.
 rule.put | Drag the leaf to the golden place, or click there.
 rule.put.touch | Drag the leaf to the golden place, or touch it.
-rule.picture | Every sign is a small picture. Find the thing it shows.
 rule.write | Hold the button and follow the light.
 rule.write.touch | Follow the light with your finger.
 rule.wrong | A wrong leaf comes back. Try another one.
