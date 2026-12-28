@@ -25,7 +25,7 @@ const INK = P_INK.black, RED = P_INK.red;
 /** One face of a wheel: a picture, a word, and the small signs that say how its kanji is read. */
 interface Face { icon?: Icon; text: string; ruby: string }
 const VERB = new Map(STEMS.map((s) => [s.id, s])), WHO = new Map(GUESTS.map((g) => [g.id, g]));
-const isKanji = (c: string): boolean => c >= '一' && c <= '鿿';
+const isKanji = (c: string): boolean => c >= '一' && c <= '\u9fff';
 const face = (text: string, kana: string, pic?: Icon): Face => ({ ...(pic ? { icon: pic } : {}), text, ruby: isKanji(text[0] ?? '') ? kana.slice(0, kana.length - (text.length - 1)) : '' });
 
 /** A drum on a lying axle. Its faces are where they are, k is how far it has been turned. */
