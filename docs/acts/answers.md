@@ -79,7 +79,7 @@ not.3-4.tree2 | Every lamp on it says something. Nobody has ever read all of the
 not.3-4.table | They have what they wanted. They are busy now.
 not.3-4.moka | Everybody has something hot. Moka wipes the counter for the second time.
 not.3-4.socket | One lamp is missing here. The machine has been waiting for it all evening.
-not.3-4.lamp | It is screwed in tightly. It says one letter, and it is happy with that.
+not.3-4.lamp | It is screwed in tightly. It says one sound, and it is happy with that.
 not.3-4.slip | Somebody has hung up words to dry.
 not.3-4.stall | It says what it sells. That was all it needed.
 not.3-4.stones | The sign is whole. These are left over.

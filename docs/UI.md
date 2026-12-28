@@ -148,7 +148,7 @@ hud.bag | Your bag
 hud.out | Step back
 hud.fox | Ask the fox
 hud.menu | A short rest
-fan.back | Take it down
+fan.back | Take it back
 fan.none | The bag is empty. The wind did a good job.
 fan.more | More
 fan.less | Back

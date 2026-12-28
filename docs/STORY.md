@@ -373,7 +373,7 @@ s33.forgot | Then it forgot their names.
 s33.plate | Robot is what he is. Karel is who he is.
 s33.fox | The fox is afraid of fire. It stays.
 s34.arrive | It is dark. In the dark you have to say your name.
-s34.signs | Karel has hung up the signs. He remembers most of the letters.   # after III-2: one letter of every stall hangs on another one
+s34.signs | Karel has hung up the signs. Most of the lamps are right.   # after III-2: one letter of every stall hangs on another one
 s34.noel | This one says it does not work. Nobody ever read its name.
 s34.box | The label says テガミ. The fox sits very straight. It knows who that is.   # hint while she carries the present テガミへ, step 1
 s34.label | This present is for the fox. It has read the label twice and has no questions.   # the same, step 2
@@ -399,7 +399,7 @@ s43.stones | All this time they were writing with the same stones.
 s43.carry | You are carrying an old lady now. She knows exactly where she wants to go.   # the first time she takes the small stone's mother on her back
 s43.one | One end lies on a stone, the other on air. Air is not good at this.   # the plank with only one stone under it
 s43.plank | The fox walks from his stone to hers and back. For exercise.   # hint: 箸 and 橋
-s43.tag | One tag left.
+s43.tag | One word left.
 s43.drops1 | The woman from the boat points at the two drops. The fox hides behind your legs.   # the last word: the fox does not help with this one
 s43.drops2 | The two drops are loose. Without them the sound is lighter.
 s43.half1 | The woman from the boat points at your hand. The fox looks at something else.
