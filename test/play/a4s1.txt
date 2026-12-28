@@ -2,6 +2,10 @@
 wait 8                     # the fox sits down on one of the words
 use plate:gardener         # ある → いる: the stone wakes and digs out 冬
 wait 14
+put 花 S                   # no season, and a real sign all the same: 椛. It shows in gold before she lets go
+wait 5
+put 人 S                   # 休: somebody takes a nap
+wait 6
 put 冬 S                   # first flood: winter everywhere
 wait 5
 use crystal                # 水 + one mark = 氷, the pond freezes
