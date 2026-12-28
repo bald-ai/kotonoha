@@ -295,6 +295,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
 | a4s1 | `plate` | goal.4-1.a | Wake the stone. Turn its word over. | from the first moment until ある is いる |
+| a4s1 | `dress` | goal.4-1.a | Wake the stone. Turn its word over. | until he has found the leaf for her |
 | a4s1 | `dress` | goal.4-1.b | Put winter on the tree. | until a season hangs anywhere |
 | a4s1 | `ice` | goal.4-1.c | Freeze the pond. | until the crystal has made 氷 of 水 |
 | a4s1 | `islet` | goal.4-1.d | Take the leaf from the island. | until she has 春 |
@@ -325,7 +326,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a4s2 | `p3` | goal.4-2.g | Make the giant small again. | until he is small again |
 | a4s2 | `p4`, `p5` | goal.4-2.h | Make the mountain high. | until the mountain is high |
 | a4s2 | `p5`, `p4` | goal.4-2.i | Get the moon off the mountain. | while the moon sits on the last stone, and until its own stone says something else |
-| a4s2 | `p5` | goal.4-2.m | It is too dark to read. Give the moon a place. | on top, and no moon in the sky |
+| a4s2 | `p5` | goal.4-2.m | Too dark to read. Give the moon a place. | on top, and no moon in the sky |
 | a4s2 | `p6` | goal.4-2.j | Make the sun rise. | the last stone can be read, until the sun is up |
 | a4s2 | `p7` | goal.4-2.k | Make the river in the valley big again. | until the river is big again |
 | a4s2 | - | goal.4-2.l | Go on over the clouds. | from then until she leaves |
@@ -334,15 +335,20 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
-| a4d | `open` | goal.4-d.a | The tea house is shut. Turn the wheels and see what happens. | from the first moment until the shutters are up (`open`) |
-| a4d | `over` | goal.4-d.b | The spring is on the other side. There are plenty of stones, all falling. | until the kettle has water (`over`) |
-| a4d | `boil` | goal.4-d.c | The kettle needs an hour. You do not have to wait that long. | until it has boiled (`boiled`) |
-| a4d | `table` | goal.4-d.d | The table has to go out into the sun. It is much too heavy. | until it stands outside (`out`) |
-| a4d | `two` | goal.4-d.e | The tea is ready. There is one tail you have not tried yet. | until the second cup stands there (`two`) |
-| a4d | `come` | goal.4-d.f | There are fifteen cups. Somebody should come. | until they are here (`here`) |
-| a4d | `tea` | goal.4-d.g | They are all here, and they are all asleep. After that: tea, for everybody. | until fifteen cups are in the air (`cheers`) |
-| a4d | `wish` | goal.4-d.i | Everybody here has a wish, and the till can write it. | while a wish hangs over somebody (eleven of them, nobody has to) |
-| a4d | - | goal.4-d.h | You can stay as long as you like. The way home goes behind the house. | from then until she leaves |
+| a4d | `open` | goal.4-d.a | Turn the crank. | from the first moment until the crank has gone round once |
+| a4d | `open` | goal.4-d.b | Turn the right wheel, then the crank. | until the shutters are up (`open`) |
+| a4d | `over` | goal.4-d.c | Make the stones fall. | until the stones fall |
+| a4d | `over` | goal.4-d.d | Stop the stones in the air. | until they hang (`hung`) |
+| a4d | `over` | goal.4-d.e | Walk over the stones to the spring. | until the kettle has water (`over`) |
+| a4d | `boil` | goal.4-d.f | Make the kettle boil. | until it has boiled (`boiled`) |
+| a4d | `table` | goal.4-d.g | Get the table out into the sun. | until it stands outside (`out`) |
+| a4d | `two` | goal.4-d.h | Drink some tea. | until she has had her first cup (`sip`) |
+| a4d | `two` | goal.4-d.i | Drink the next cup together. | until the second cup stands there (`two`) |
+| a4d | `come` | goal.4-d.j | Make the guests come. | until they are here (`here`) |
+| a4d | `tea` | goal.4-d.k | They all sleep. Make it that they have slept. | until they are awake (`rested`) |
+| a4d | `tea` | goal.4-d.l | Drink the tea together, all of you. | until fifteen cups are in the air (`cheers`) |
+| a4d | `wish` | goal.4-d.m | Read the card. Crank that sentence. | while a wish hangs over somebody (five of them, nobody has to) |
+| a4d | - | goal.4-d.n | Stay as long as you like, or go home. | from then until she leaves |
 
 ## IV-3 · Three People Not Speaking
 

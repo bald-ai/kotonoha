@@ -21,6 +21,7 @@ import { ease } from '../core/ease';
 import type { SceneCtx } from '../core/scene';
 import { store } from '../core/store';
 import { game, stage, type Stage } from '../game';
+import { EMPTY, type Sheet } from '../game/sheets';
 import { str } from '../game/strings';
 import { fx } from '../fx';
 import { ink } from '../ink/app';
@@ -37,7 +38,7 @@ type Kind = 'stone' | 'slat' | 'lamp';
 /** One word, three ways to write it, and whose way it is. */
 const FIRE: Readonly<Record<string, string>> = { stone: '火', slat: 'ひ', lamp: 'ヒ' }, OWNER = { stone: 'koishi', slat: 'nagi', lamp: 'beru' } as const;
 /** How high it burns with none, one and two of them. */
-const SPARK = [0, 0.13, 0.28] as const;
+const SPARK = [0, 0.26, 0.46] as const;
 const D = Math.PI / 180;
 const v = new Vector3();
 /** Where she puts her feet for things. */
@@ -76,7 +77,7 @@ export class Evening {
     const g = this.g = stage(ctx, { warm: '火日水女箸橋言葉手紙犬花心', card: 'later' }), { three } = f; g.full = () => !!this.held || this.carrying; this.her = ctx.player as Courier; teach(this.her);
     this.cuts = new Cuts(ctx, f.writing, [[-0.26, 0, 2.74]], CHAN.koishi);
     this.say = { nagi: g.speaker({ id: 'nagi', name: 'Nagi', folk: 'river', at: { pos: three.nagi.pos, lift: 1.62 } }), beru: g.speaker({ id: 'beru', name: 'Beru', folk: 'lantern', at: { pos: three.beru.pos, lift: 1.80 } }) };
-    this.plankUp = this.floors(); this.things(); this.hints();
+    this.plankUp = this.floors(); this.things(); this.outlines(); this.hints();
     ctx.onUpdate((dt) => this.update(dt));
   }
   private is(n: string): boolean { return this.g.is(n); }
@@ -127,7 +128,7 @@ export class Evening {
   }
   private readonly back = new Vector3();
   private update(dt: number): void {
-    this.drag(); this.holding(dt);
+    this.drag(); this.holding(dt); this.outline();
     if (this.free && this.part > 0 && !this.ctx.behind && this.ctx.time >= this.stay) { const want = this.frame(); if (this.quietCam && want === 'ring') { /* the three have the picture for a moment */ } else if (want !== this.shot) { this.quietCam = false; void this.cam(want, 1.9); } }
     if (this.carrying) {
       const h = this.her, m = this.f.mum.mesh, s = Math.sin(h.yaw), c = Math.cos(h.yaw), bob = Math.abs(Math.sin((h.walked / h.stride) * Math.PI)) * 0.03 * h.gait;
@@ -196,6 +197,17 @@ export class Evening {
     const now: Now = { get part() { return me.part; }, get held() { return me.held; }, get carrying() { return me.carrying; }, is: (k) => me.is(k), fixed: (p) => me.fixed(p), at: (k) => me.at(k), piece: (id) => P.list.find((p) => p.id === id) }, me = this;
     for (const i of ctx.items.list) if (i.def.not === undefined) i.def.not = () => (this.free ? mute(i.id, now) : null);
   }
+  /** What waits for a word up here looks as it does everywhere: a leaf is missing. The three fittings of the stand, the free half of its hollow, the gaps on two labels, two hollows in the snow. */
+  private readonly waits: { readonly s: Sheet; readonly on: () => boolean; readonly call: () => boolean }[] = [];
+  private outlines(): void {
+    const S = this.g.sheets, put = (c: V3, size: number, yaw: number, on: () => boolean, call: () => boolean, lean = 0): void => { this.waits.push({ s: S.add({ at: [c[0] - Math.sin(yaw) * Math.sin(lean) * size * 0.5, c[1] + Math.cos(lean) * size * 0.52, c[2] - Math.cos(yaw) * Math.sin(lean) * size * 0.5], shape: EMPTY, size, face: false, yaw, lean, visible: false }), on, call }); };
+    const front = (p: { at: V3; yaw?: number }, up: number, out: number): V3 => { const y = p.yaw ?? 0; return [p.at[0] + Math.sin(y) * out, p.at[1] + up, p.at[2] + Math.cos(y) * out]; };
+    for (const [k, up] of [['stone', 0.19], ['slat', 0.15], ['lamp', 0.15]] as const) { const p = fitting(k); put(front(p, up, 0.10), 0.36, p.yaw ?? 0, () => this.part === 1 && !this.at(`rack:${k}0`), () => this.held?.stuff === k); }
+    for (const i of [0, 1] as const) { const p = fitting('stone', i, 2); put(front(p, 0.19, 0.10), 0.36, p.yaw ?? 0, () => !this.at(`rack:stone${i}`) && (this.part === 5 ? this.ready && this.is('drops') : i === 1 && this.part === 4 && this.is('tea') && !this.is('words')), () => !!this.held && this.fits(this.held)); }
+    for (const who of ['nagi', 'beru'] as const) { const t = this.f.tins[who], x = who === 'nagi' ? 0.115 : -0.27, y = who === 'nagi' ? 0.185 : 0.305, z = TIN[who].d / 2 + 0.05, c = Math.cos(t.yaw), s = Math.sin(t.yaw), want = who === 'nagi' ? 'me' : 'me2'; put([t.at[0] + x * c + z * s, t.at[1] + y, t.at[2] - x * s + z * c], who === 'nagi' ? 0.27 : 0.21, t.yaw, () => this.part === 2 && this.is(want) && t.open === 0, () => this.held?.id === want); }
+    for (const k of ['a', 'b'] as const) { const h = hollow(k); put([h.at[0], land(h.at[0], h.at[2]) + 0.05, h.at[2]], 0.62, 0, () => this.part === 3 && this.f.plank.visible && !this.at(k), () => this.bedding, 1.35); }
+  }
+  private outline(): void { for (let i = 0; i < this.waits.length; i++) { const { s, on, call } = this.waits[i], v2 = on(); if (s.visible !== v2) { s.set({ visible: v2 }); if (v2) { s.grow = 0.01; s.touch(); void s.growTo(1, 0.45); } } if (v2) s.beckon(call()); } }
   /** The hollow has room for two stones. */
   private get two(): boolean { return this.part === 5 || (this.part === 4 && this.is('tea')); }
   /** Pieces that stay where they are. */

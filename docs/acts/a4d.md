@@ -67,21 +67,23 @@ d4.k.drawer | The drawer is stuck. It has not sold anything for a hundred years.
 d4.k.on | The way home goes behind the house. But the kettle looks like somebody who has put out fifteen cups.
 d4.k.on2 | You cannot go now. They have only just come.
 d4.wish | Somebody at the table has a wish. It is only two pictures long.
-d4.w.cat | That one was easy. The cat had already begun.
 d4.w.kachi | The plate was full a moment ago.
 d4.w.chika | One can hear very clearly what Chika is not saying.
-d4.w.kettle | Nobody saw how the shutters opened. So it may well have been the kettle.
 d4.wishes | That was the whole table. They are starting again from the beginning.
-nud.till | Pull a wheel, then turn the crank. It happens.
-goal.4-d.a | The tea house is shut. Turn the wheels and see what happens.
-goal.4-d.b | The spring is on the other side. There are plenty of stones, all falling.
-goal.4-d.c | The kettle needs an hour. You do not have to wait that long.
-goal.4-d.d | The table has to go out into the sun. It is much too heavy.
-goal.4-d.e | The tea is ready. There is one tail you have not tried yet.
-goal.4-d.f | There are fifteen cups. Somebody should come.
-goal.4-d.g | They are all here, and they are all asleep. After that: tea, for everybody.
-goal.4-d.i | Everybody here has a wish, and the till can write it.
-goal.4-d.h | You can stay as long as you like. The way home goes behind the house.
+goal.4-d.a | Turn the crank.   # 開けます: by the width of a hand
+goal.4-d.b | Turn the right wheel, then the crank.   # 開けました
+goal.4-d.c | Make the stones fall.   # おちます
+goal.4-d.d | Stop the stones in the air.   # おちません, while they fall
+goal.4-d.e | Walk over the stones to the spring.
+goal.4-d.f | Make the kettle boil.   # わきました: it does not while she looks
+goal.4-d.g | Get the table out into the sun.
+goal.4-d.h | Drink some tea.
+goal.4-d.i | Drink the next cup together.   # のみましょう
+goal.4-d.j | Make the guests come.   # 来ました: nobody arrives while somebody watches
+goal.4-d.k | They all sleep. Make it that they have slept.   # 休みました
+goal.4-d.l | Drink the tea together, all of you.
+goal.4-d.m | Read the card. Crank that sentence.
+goal.4-d.n | Stay as long as you like, or go home.
 pic.d4table.a | They had been there for a while.
 pic.d4song.a | Nobody remembers who started it.
 ```
@@ -97,6 +99,6 @@ pic.d4song.a | Nobody remembers who started it.
 | 5 | のみます, then のみましょう | tea for one; a second cup, and nobody | `d4.cup` `d4.two` |
 | 6 | 来ます, then 来ました | somebody very far away; nobody; a cup clinks | `d4.far` `d4.here` |
 | 7 | 休みました, のみましょう (not のみました) | everybody wakes; fifteen cups | `d4.rest` `d4.gone` |
-| 8 | sentences with が | the table is an instrument, and seven of them have a wish | `d4.wish` `d4.wishes` |
+| 8 | sentences with が | the table is an instrument, and five of them have a wish | `d4.wish` `d4.wishes` |
 
-Wishes, in this order: 石が たたきます · 子が おどります · ねこが 休みます · かちが たべました · チカは 言いません · やかんが 開けました · みんなで うたいましょう. All of them come out of `flag()` in `src/lang/till.ts`.
+Wishes, in this order: 石が たたきます · 子が おどります · かちが たべました · チカは 言いません · みんなで うたいましょう. The left wheel carries only the words from the riddles, the ones that have been wished for and the ones she has tried; after the last wish all twelve. All of them come out of `flag()` in `src/lang/till.ts`.

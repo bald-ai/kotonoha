@@ -591,7 +591,7 @@ goal.4-2.f | The small stone wants to be big. Help him.
 goal.4-2.g | Make the giant small again.   # as soon as she has the word from the needle
 goal.4-2.h | Make the mountain high.
 goal.4-2.i | Get the moon off the mountain.   # it came along, and sits on the last stone
-goal.4-2.m | It is too dark to read. Give the moon a place.   # on top, and the moon's stone lacks a word
+goal.4-2.m | Too dark to read. Give the moon a place.   # on top, and the moon's stone lacks a word
 goal.4-2.j | Make the sun rise.
 goal.4-2.k | Make the river in the valley big again.
 goal.4-2.l | Go on over the clouds.
