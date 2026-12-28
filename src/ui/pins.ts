@@ -101,7 +101,7 @@ export class Loose {
     const m = 1.2 * rem, w = this.w, h = this.h, high = Math.min(y, 1.5 * rem); begin(all.boxes(s, rem, this), w, h, 0.4 * rem, m, high, s.width - m, Math.max(y + h, s.height - m));
     this.l = x + this.dx; this.t = y + this.dy; this.bad = this.way >= 0 && hides(this.l, this.t) > 0.012 * w * h + 40 ? this.bad + 0.25 : 0; const moved = Math.abs(y - this.was) > rem; this.was = y; if (this.way >= 0 && this.bad < 1 && !moved) return; // (moved: a question has opened, and the style sheet has put it elsewhere)
     // (as if it stood in the very middle: whoever slides a little stays near it)
-    spot(0, x, y, RIGHT, 0); spot(1, x, y, LEFT, 0); spot(2, x, high, RIGHT, 5 * rem); spot(3, x, high, LEFT, 5 * rem); this.bad = 0;
+    spot(0, x, y, RIGHT, 0); spot(1, x, y, LEFT, 0); spot(2, x, high, RIGHT, 5 * rem); spot(3, x, high, LEFT, 5 * rem); spot(4, x, high, DOWN, 5 * rem); this.bad = 0;
     const first = this.way < 0; this.way = found.way; const dx = Math.round(found.x - x), dy = Math.round(found.y - y); if (dx === this.dx && dy === this.dy) return;
     this.dx = dx; this.dy = dy; this.l = x + dx; this.t = y + dy; if (!first) this.el.style.transitionProperty = 'opacity,transform,translate'; this.el.style.translate = `${dx}px ${dy}px`;
   }
@@ -135,7 +135,7 @@ export class Pins {
     const mine = me instanceof Loose ? 2.5 : (me.o.rank ?? 0); let before = true;
     for (const p of this.list) { if (p === me) { before = false; continue; } const q = p.o.rank ?? 3; if (!p.hidden && p.w && p.o.keep !== false && (q > mine || (q === mine && before))) b.add(p.x, p.y, p.x + p.w, p.y + p.h, 1); }
     before = true; for (const p of this.papers) { if (p === me) { before = false; continue; } if (p.w && (before || p.still || !(me instanceof Loose))) b.add(p.l, p.t, p.l + p.w, p.t + p.h, 1); }
-    if (this.ribbon.b) b.add(0, 0, this.ribbon.r, this.ribbon.b, 1);
+    if (this.ribbon.b) b.add(0, 0, this.ribbon.r, this.ribbon.b, 8); // (that corner belongs to it, whatever else has to be covered)
     if (this.marks) { // notebook and bag at the lower left, the rest mark at the upper right; in a close view all of them there, beside the way out (on a narrow screen one under the other)
       if (!this.close) b.add(0, s.height - 6.4 * rem, 11.6 * rem, s.height, 1); const tall = s.width < 40 * rem; b.add(s.width - (tall ? 5.4 : this.close ? 20.8 : 8.6) * rem, 0, s.width, (tall ? (this.close ? 20.3 : 8.6) : 5.2) * rem, 1);
     }

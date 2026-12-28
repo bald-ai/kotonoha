@@ -13,7 +13,7 @@ const { args } = await import('./chrome.mjs'), o = args(), root = typeof o.root 
 const think = Number(o.think ?? 8), make = await player({}), rows = [];
 for (const id of o._) {
   const b = await make(id), steps = stepsOf(id); let why = '', n = 0;
-  try { await b.settle(); for (const s of steps) { n++; if (id !== 'prologue' && /^(take|hang|put|walk|look|use|spell|pick|give|drag|turn|write|slot|tile|choose)/.test(s)) await b.step(think); // (the prologue goes on by itself) await b.do(s); if ((await b.st()).scene !== id) break; } } catch (e) { why = ` stopped at step ${n}: ${String(e.message).slice(0, 90)}`; }
+  try { await b.settle(); for (const s of steps) { n++; if (id !== 'prologue' && /^(take|hang|put|walk|look|use|spell|pick|give|drag|turn|write|slot|tile|choose)/.test(s)) await b.step(think); await b.do(s); if ((await b.st()).scene !== id) break; } } catch (e) { why = ` stopped at step ${n}: ${String(e.message).slice(0, 90)}`; }
   const log = await b.said(), save = (await b.saved()).map(([, v]) => v).find((v) => /"list":\[/.test(v) && /prints/.test(v)) ?? '', time = Number(/^ *([\d.]+)/.exec(log.at(-1) ?? '')?.[1] ?? 0), of = (r) => log.filter((l) => r.test(l.slice(8))).length; let photos = 0; try { const find = (x) => { if (!x || typeof x !== 'object') return; if (Array.isArray(x.prints?.list)) photos = x.prints.list.length; for (const v of Object.values(x)) find(v); }; find(JSON.parse(save)); } catch { /* none */ }
   await b.close(); if (o.list) for (const l of log) console.log(l);
   rows.push({ place: id, minutes: +(time / 60).toFixed(1), narrator: of(/^narrator/), tips: of(/^nudge/), 'fox unasked': of(/^fox \d/), photographs: photos, words: of(/^label/), 'ribbon: what': of(/^goal/), 'ribbon: how': of(/^how/), note: why });
