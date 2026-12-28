@@ -39,7 +39,7 @@ expect laid
 use word                  # he shows her the torch
 put 火 torch
 expect lit
-use hollow:dot            # the last dot
+use hollow:dot &          # the last dot
 use nose                  # it is awake, and she says hello
 until hill                 # (the hill gets up first: a long film)
 walk 13,-13
