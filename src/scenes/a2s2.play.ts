@@ -90,7 +90,6 @@ export class Play {
     const inset = (rim: readonly V2[], e: number) => rim.filter(([, z]) => z > -7.5 && z < 12).map(([x, z]) => [x + e, z] as V2);
     this.banks = [c.nav.area([[-20, -7.5], ...inset(RIM_L, -0.62), [-20, 12]], land), c.nav.area([...inset(RIM_R, 0.62), [21, 12], [21, -7.5]], land)];
     this.dry = [c.nav.area(circle(DRY_NEAR, 1.05), land, { on: false }), c.nav.area(circle(DRY_FAR, 0.95), land, { on: false })];
-    const v0 = this.her.speed; this.her.speed = v0 * 1.4; c.own({ dispose: () => { this.her.speed = v0; } }); // the pool is wide, and she has to go round and over it a few times
     this.leaves(); this.pools(); this.puzzles(); this.guard();
     c.onUpdate((dt) => this.update(dt));
     c.expose('__play', this); return this;
