@@ -169,7 +169,7 @@ export class Play {
     g.hint({ id: 'fist', open: () => !is.fist && !g.has('女'), look: () => ({ at: { pos: v.father.pos, lift: 0.7 }, thing: 'closed fist' }), show: () => { this.use('father'); }, about: { verb: 'visit', needs: 'a click', funny: 'he pulls at his own leg' } });
     g.leaf({ sign: '女', at: { pos: v.palm.pos }, size: 0.36, lean: 0.35, thing: 'leaf in his hand', when: () => is.fist && !this.show && this.cast.offering, stand: low(CROSS[0] + 1.22, CROSS[1] + 0.92), taken: () => this.cast.gave('father') });
     const father: LookDef = {
-      id: 'father', at: here('father'), drawn: false, shot: SHOTS.her, spells: '女', seconds: 1.5, thing: 'flat stone in the mud', fit: FIT.her, when: () => !is.family,
+      id: 'father', at: here('father'), drawn: false, shot: SHOTS.her, spells: '女', seconds: 1.5, thing: 'flat stone in the mud', fit: FIT.her, when: () => !is.family && (is.fist || g.has('女')),
       fits: () => this.cast.itsMe('mother'), enter: () => { this.cast.herArms(true); }, leave: () => { this.cast.herArms(false); },
       about: { verb: 'look', needs: 'to stand where he stands', kanji: 'a broad woman with her arms spread is 女', funny: 'he waves at her with both arms and nearly loses his balance' },
     };
@@ -178,14 +178,14 @@ export class Play {
     const bank = this.bank; ctx.interact({ id: 'mother', at: v.mother, lift: 0.85, r: 0.85, get stand() { return is.hugs ? bank : wall; }, when: () => !this.show && !this.hugging && (!is.family || is.hugs), use: () => (is.hugs ? this.cast.callOn('mother') : this.cast.meetMother()) });
     g.leaf({ sign: '子', at: { pos: v.teeth.pos }, size: 0.34, lean: 0.1, thing: 'leaf between her teeth', when: () => !this.show && !is.water, stand: up(135.5, 0.74), taken: () => this.cast.gave('mother') });
     const mother: LookDef = {
-      id: 'mother', at: here('mother'), drawn: false, shot: SHOTS.kid, spells: '子', seconds: 2.0, thing: 'flat stone at the wall', fit: FIT.kid, when: () => !is.family,
+      id: 'mother', at: here('mother'), drawn: false, shot: SHOTS.kid, spells: '子', seconds: 2.0, thing: 'flat stone at the wall', fit: FIT.kid, when: () => !is.family && (g.has('子') || is.lifted),
       fits: () => this.cast.itsMe('child'), enter: () => { this.cast.childArms(true); }, leave: () => { this.cast.childArms(false); },
       about: { verb: 'look', needs: 'to stand where she stands', kanji: 'a big head and two arms wide open is 子', funny: 'it waves with the bucket' },
     };
     g.look(mother);
     // ── up the string, and down again through the paper
     const child: LookDef = {
-      id: 'child', at: here('child'), drawn: false, shot: SHOTS.up, spells: '男', seconds: 1.3, thing: 'flat stone beside the child', fit: over(2.4), when: () => !is.family,
+      id: 'child', at: here('child'), drawn: false, shot: SHOTS.up, spells: '男', seconds: 1.3, thing: 'flat stone beside the child', fit: over(2.4), when: () => !is.family && (is.fist || is.heavy || g.has('女')),
       fits: () => this.cast.itsMe('father'), enter: () => this.upTheString(child), leave: () => { v.through.show(false); v.kite.hidden = false; },
       about: { verb: 'look', needs: 'to look through the kite', kanji: 'the whole valley is 男: the field is 田, the rope is 力', funny: 'the dot in the middle waves' },
     };
@@ -389,7 +389,7 @@ export class Play {
   private async letsGo(): Promise<void> {
     const { ctx, v } = this, { mother, father } = v, a = rim(HER.deg, POND.r + 0.44), x0 = father.pos.x, z0 = father.pos.z, y0 = father.yaw, ok = (): boolean => !is.water && !this.show;
     mother.lookAt(null); void ctx.tween(1.1, (k) => { if (!is.water) { father.pos.x = lerp(x0, a[0], k); father.pos.z = lerp(z0, a[1], k); father.yaw = lerp(y0, HER.yaw, k); } });
-    await mother.walkTo(AT.jump, { free: true, speed: 2.0 }); if (!ok()) return; await mother.turnTo(HER.yaw + 0.2); audio.hush(0.4, 0.4); mother.lookAt(father); await ctx.wait(0.6); audio.hush(1, 0.8); if (!ok()) return; audio.sfx('breathe', { pitch: -8 }); await mother.play('nod');
+    await mother.walkTo(AT.wait, { free: true, speed: 2.0 }); if (!ok()) return; await mother.turnTo(HER.yaw - 0.3); void ctx.tween(0.5, (k) => { if (!is.water) v.plug.loose(k); }, ease.back); audio.sfx('pop', { pitch: -6, gain: 0.6 }); audio.hush(0.4, 0.4); mother.lookAt(father); await ctx.wait(0.6); audio.hush(1, 0.8); if (!ok()) return; audio.sfx('breathe', { pitch: -8 }); await mother.play('nod');
   }
   /** It shakes and drips until somebody touches it. */
   private drip = 0.6; private drips = 0;
@@ -411,7 +411,7 @@ export class Play {
     const put = (k: number): void => { v.ride(k, q); tub.position.set(q.x, q.y, q.z); v.tubY = q.y; mother.pos.set(q.x, q.y + 0.09, q.z); mother.yaw = lerp(HER.yaw + 0.2, FACE + Math.PI * 2, k * (2 - k)); tub.rotation.y = mother.yaw; };
     await this.scene(async () => {
       this.cast.quiet(true); her.lookAt(mother); if (len2(her.pos.x - AT.watch[0], her.pos.z - AT.watch[2]) > 0.8 || her.pos.y > 2) void her.walkTo([...AT.watch], { speed: 5 }); this.g.fox.show([...AT.foxWatch], -0.6); void this.g.fox.sit([...AT.foxWatch], { look: mother });
-      const w = rim(HER.deg, POND.r + 0.44); father.pos.set(w[0], Y.ledge, w[1]); father.yaw = HER.yaw; father.settle('dam'); mother.stop(); mother.settle('stand'); if (len2(mother.pos.x - AT.jump[0], mother.pos.z - AT.jump[2]) > 0.2) mother.place([...AT.jump], HER.yaw + 0.2);
+      const w = rim(HER.deg, POND.r + 0.44); father.pos.set(w[0], Y.ledge, w[1]); father.yaw = HER.yaw; father.settle('dam'); mother.stop(); mother.settle('stand'); void mother.walkTo(AT.jump, { free: true, speed: 2.4 }).then(() => mother.turnTo(HER.yaw + 0.2));
       plug.shake(); audio.sfx('creak', { pitch: 4 }); father.lookAt([H[0] - 0.3, H[1], H[2] + 0.4]); await ctx.wait(0.4);
       // the stone flies
       audio.sfx('cork'); void plug.fly([...AT.cork], 1.15).then(() => { audio.sfx('thud', { gain: 0.6 }); fx.dust([...AT.cork], 'ground', { n: 6 }); }); void ctx.cam.play(this.shot({ look: [5.6, 2.9, -7.6], yaw: -8, pitch: 19, frame: [21, 11.8] }), 1.4); await ctx.wait(0.3);
@@ -425,7 +425,7 @@ export class Play {
       v.v.mud.visible = false; v.afloat = true; await ctx.wait(0.4);
       // the tub. The child. The tub
       void ctx.cam.play(this.shot({ look: [9.5, 4.0, -9.0], yaw: -16, pitch: 13, frame: [9.4, 5.3] }), 0.9);
-      const leap = mother.play('leapIn', { speed: 1.3 }), J = AT.jump, T = AT.tub; await ctx.wait(1.8); audio.sfx('whoosh', { gain: 0.5 });
+      mother.stop(); if (len2(mother.pos.x - AT.jump[0], mother.pos.z - AT.jump[2]) > 0.3) mother.place([...AT.jump], HER.yaw + 0.2); mother.yaw = HER.yaw + 0.2; const leap = mother.play('leapIn', { speed: 1.3 }), J = AT.jump, T = AT.tub; await ctx.wait(1.8); audio.sfx('whoosh', { gain: 0.5 });
       await ctx.tween(0.72, (k) => { mother.pos.set(lerp(J[0], T[0], k), lerp(J[1], T[1] + 0.12, k * k), lerp(J[2], T[2], k)); }, ease.linear);
       // boing, over the edge, boing, and it is out on the field
       v.sound(T, 'boing'); v.sound(T, 'tub'); ctx.cam.shake(0.3, 0.3); v.rock = 1.6; v.aboard = true; mother.settle('tub'); audio.cue('ride'); void leap;

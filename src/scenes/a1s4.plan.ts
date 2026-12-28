@@ -59,6 +59,8 @@ export const AT = {
   cork: [9.15, 0.12, -1.25],
   /** Where she jumps from, one terrace above the tub. */
   jump: at3(rim(130.7, POND.r + 0.78), Y.ledge),
+  /** Until then she waits here: the loose stone behind her must be seen. */
+  wait: at3(rim(116, POND.r + 0.86), Y.ledge),
 } as const satisfies Record<string, V3>;
 /** Where the child looks while it hugs its bucket. (In a hug it turns its head to its left, so this way one sees its face.) */
 export const HOME = -0.85;
@@ -95,7 +97,7 @@ export const SHOTS = {
   /** Where it begins: she at the left edge, and the man in the mud in the middle, large enough to see that he is stuck. */
   first: { ...lens, look: [-4.6, 1.9, -1.6], pitch: 16, frame: [20.6, 11.6], parallax: 0.7, tall: { look: [-5.4, 3.2, -1.6], frame: [16.5, 27] } },
   /** The last stone in the wall, the two beside it, and she below them on the bank. */
-  stone: { ...lens, yaw: -11, look: [7.3, 3.15, -6.8], pitch: 14, frame: [15.6, 8.8], parallax: 0.6, tall: { look: [7.6, 4.2, -6.8], frame: [12.6, 21] } },
+  stone: { ...lens, yaw: -13, look: [6.5, 2.45, -6.0], pitch: 13, frame: [17.2, 9.7], parallax: 0.6, tall: { look: [7.0, 4.2, -6.2], frame: [13.2, 22] } },
   /** From the flat stones: father to mother, mother to child, and down through the kite. */
   her: { eye: [CROSS[0] + 0.9, 1.45, CROSS[1] + 0.35], look: [her[0], Y.ledge + 0.72, her[1]], fov: 13, parallax: 0 },
   kid: { eye: [her[0] + 0.25, Y.ledge + 1.32, her[1] + 0.62], look: [AT.child[0], 0.52, AT.child[2]], fov: 4.8, parallax: 0 },
