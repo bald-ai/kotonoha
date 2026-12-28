@@ -2,7 +2,7 @@
 until open1
 hang 木 stage/beam2          # two of them are a grove
 hang 木 stage/beam2          # and a third one: a wood (dragged onto the pencilled tree it works, too: --first drag)
-until open2                  # a paper sun, a real one, and the right door opens: in it an empty frame, and 来 lies in her hand
+until open2                  # a paper sun, a real one, and the right door opens: in it an empty frame, and 来 is the one leaf at the lower edge
 # K1b: come
 hang 来 stage/stand
 until fish

@@ -22,6 +22,7 @@ import { store } from '../core/store';
 import { stage, type Stage } from '../game';
 import { game } from '../game/game';
 import type { Target } from '../game/stage';
+import type { LeafView } from '../game/ports';
 import { EMPTY, LEAF, type Sheet } from '../game/sheets';
 import type { Voice } from '../game/speech';
 import { type Part, drawerAt, DRAWERS, FRAME, WING_YAW, freeHook, kanaOf, GLOW, melt, onWing, pool, pushed, STAND, type Drawer, type Play, type Theatre } from '../game/theatre';
@@ -196,7 +197,7 @@ export class Story {
     // the beam: three hooks that behave like one
     const hooks = [0, 1, 2].map((i) => this.target(`tag:stage/beam${i}`, () => t.cards.mid(i, v), t.cards.size(i), () => this.beam[i], (s) => this.hang(i, s), () => { this.unhang(i); }));
     // Her leaves lie at the lower edge only while the evening asks for one. At all other times the words of the play need that room: the ledge under them is exactly there.
-    { const all = g.lying.bind(g); g.lying = (most) => (this.hands && (this.asksWhat || this.asksWho || (this.step === 6 && !g.is('love'))) ? all(most) : []); }
+    { const all = g.lying.bind(g); g.lying = (most) => this.lies(all, most); }
     // where a leaf is missing: one place at a time, the next free one over the stage, or the frame
     for (let i = 0; i < 4; i++) { const q = t.cards.mid(i, new Vector3()), n = t.cards.size(i); this.empty.push(g.sheets.add({ at: [q.x, q.y + n * 0.44, q.z + (i === STAND ? 0.10 : 0.06)], shape: EMPTY, size: n * 0.98, visible: false, face: i !== STAND, ...(i === STAND ? { yaw: -WING_YAW } : {}) } as never)); }
     // The trees that are only pencilled ask louder than the empty hooks over them: a leaf brought there goes up to a hook and means the same. (Jonas lost a minute and a half: "everything pulls you to the dotted trees".)
@@ -246,6 +247,11 @@ export class Story {
   private get asksWhat(): boolean { return this.step === 1 || (this.step === 4 && this.hour !== 'night'); }
   /** The frame in the door wants a name now: come, or the moon. */
   private get asksWho(): boolean { const g = this.g; return (this.step === 2 && g.is('gift') && !g.is('fish')) || (this.step === 4 && this.hour === 'night' && g.is('night') && !g.is('moon') && !this.dusk); }
+  /** What lies in her hand at this moment of the evening: the one or the few that he has just given her (one leaf, one golden place: one click), else what the place thinks of. What hangs over the stage or in the door is not in her hand any more, but of trees she has as many as she likes. */
+  private lies(all: (most?: number) => LeafView[], most?: number): LeafView[] {
+    if (!this.hands) return []; const s = this.step, love = s === 6 && !this.g.is('love'), few = s === 2 && this.asksWho ? '来' : s === 4 && this.asksWhat ? '朝雪夜' : love ? '好' : '', hangs = (c: string): boolean => c !== '木' && (this.beam.includes(c) || this.c.t.cards.char(STAND) === c);
+    return few ? game.leaves().filter((l) => l.glyph !== '' && few.includes(l.glyph) && !hangs(l.glyph)) : this.asksWhat || this.asksWho ? all(most).filter((l) => !hangs(l.glyph)) : [];
+  }
   /** An outline where the next leaf belongs, one at a time. */
   gapAt(i: number): boolean { const t = this.c.t; return !t.playing && (i === STAND ? this.asksWho && !t.cards.char(STAND) && !this.calling : this.asksWhat && i === freeHook(this.beam)); }
   /** The first frame over the stage is needed now, or in a moment: whoever sits in it (a2s3.flame.ts) moves up to the roof. */
@@ -351,7 +357,7 @@ private async foxWedding(): Promise<void> { if (this.c.t.playing) return; this.g
       await this.hang(2, '日', 'kachi'); audio.sfx('chime', { gain: 0.5 }); frogs.forEach((f) => f.settle('moon')); void ctx.tween(1.6, (k) => { heaven.sunbeam = k; }).then(() => ctx.wait(1.2)).then(() => { frogs.forEach((f) => f.settle('sit')); return ctx.tween(3, (k) => { heaven.sunbeam = Math.max(0, heaven.sunbeam * (1 - k * 0.6)); }); });
       await ctx.wait(0.5); void t.grow('frame', 0.9); await ctx.wait(0.8); void kachi.play('give'); if (!game.bag.has('来')) g.take('来', [AT.kachi[0] + 0.6, 1.6, AT.kachi[2] + 0.75]); g.saw('来', 'drawer'); g.mark('gift'); await ctx.wait(0.5);
     }
-    this.hands = true; if (this.gapAt(STAND) && !game.held() && game.bag.has('来')) game.hold('来'); /* it lies in her hand already: one leaf, one empty frame */ g.mark('open2'); g.progress();
+    this.hands = true; g.mark('open2'); g.progress();
     await ctx.until(() => g.is('cat') && g.is('fish') && !this.calling); game.hold(null); this.step = 3;
   }
   /** Something is on the stand: only 来 means anything there. */
@@ -563,7 +569,7 @@ private async foxWedding(): Promise<void> { if (this.c.t.playing) return; this.g
     if (!g.is('love')) t.show.loves = false; const saved = this.savedRow(); if (saved?.includes('to')) g.mark('to');
     await t.curtain(0, 0.3); t.board.hooks(false); t.show.cancel(); t.show.reset(); t.show.tags.hidden = false; const now = fresh || !saved || saved.length < 5 || saved.includes('tsuki') || saved.includes('sora') ? row : saved; t.rail.set(now, g.is('to') ? ['to', 'ga', 'o'].filter((x) => !now.includes(x)) : [], { locked: row }); this.last = now.join(); g.mark('last'); g.mark('row', now.join(',')); t.preview(true); void t.curtain(1, 0.4);
     // The left door: he has written down why it always ends the same way, and one sign is missing
-    this.frame(!g.is('love')); void t.grow('script', 0.9); void kachi.play('clack'); void this.say('ka.owari'); if (!game.bag.has('好')) g.take('好', [AT.kachi[0], 1.4, AT.kachi[2]]); if (g.is('love')) ctx.after(0.2, () => { this.rest(1.8); }); /* else the picture stays wide and still while she aims, and comes closer as the answer (love) */ await ctx.wait(fresh ? 1.2 : 0.7); this.hands = true; t.rail.open = false; if (!g.is('love') && !game.held()) game.hold('好'); g.mark('open6'); g.progress();
+    this.frame(!g.is('love')); void t.grow('script', 0.9); void kachi.play('clack'); void this.say('ka.owari'); if (!game.bag.has('好')) g.take('好', [AT.kachi[0], 1.4, AT.kachi[2]]); if (g.is('love')) ctx.after(0.2, () => { this.rest(1.8); }); /* else the picture stays wide and still while she aims, and comes closer as the answer (love) */ await ctx.wait(fresh ? 1.2 : 0.7); this.hands = true; t.rail.open = false; g.mark('open6'); g.progress();
     if (!g.is('love')) { await ctx.until(() => g.is('love') && !this.loving); game.hold(null); }
     if (!g.is('to')) await this.paint();
     t.rail.open = !t.playing; t.rail.only(['to', 'ga', 'o']); g.progress(); await ctx.until(() => g.is('together') && !t.playing); this.step = 7;
