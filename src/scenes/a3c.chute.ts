@@ -57,8 +57,10 @@ export class Chute {
 
   /** The evening begins, or goes on where it stopped. */
   begin(live: boolean): void {
-    const S = this.save, { ctx } = this.p; if (!S.seed) { S.seed = 1 + Math.floor((game.app.time ?? 1) * 1000) % 100000; store.touch(); } this.order = evening(S.seed); this.on = true; for (const g of this.goods) g.mesh.visible = true; this.stamps.visible = true; this.board.visible = true; this.glyphs.setOpacity(this.numeral, 0); for (let i = 0; i < S.lit; i++) this.sky.lit(this.house(i), 1); if (live) { this.busy = true; void ctx.wait(1.6).then(() => { this.play.toy = 40; void this.p.ctx.player.walkTo([3.55, 0, 0.35], { face: [6, -1] }); void this.p.beru.walkTo([1.5, 0, 1.25], { speed: 1.7 }).then(() => this.p.beru.walkTo([6.8, 0, 1.25], { speed: 1.7 })).then(() => this.p.beru.walkTo(P.beruCounter, { speed: 1.4, face: -0.6 })); return ctx.wait(1.4); }).then(() => { void this.p.g.tell(this.play.is('mine') ? 'd3c.next' : 'd3c.mine1'); return this.next(); }); } else void this.next(true);
+    const S = this.save, { ctx } = this.p; if (!S.seed) { S.seed = 1 + Math.floor((game.app.time ?? 1) * 1000) % 100000; store.touch(); } this.order = evening(S.seed); this.on = true; for (const g of this.goods) g.mesh.visible = true; this.stamps.visible = true; this.board.visible = true; this.glyphs.setOpacity(this.numeral, 0); for (let i = 0; i < S.lit; i++) this.sky.lit(this.house(i), 1); if (live) { this.busy = true; void this.toCounter(); void ctx.wait(1.6).then(() => { this.play.toy = 40; void this.p.ctx.player.walkTo([3.55, 0, 0.35], { face: [6, -1] }); return ctx.wait(1.4); }).then(() => { void this.p.g.tell(this.play.is('mine') ? 'd3c.next' : 'd3c.mine1', { high: true }); return this.next(); }); } else void this.next(true);
   }
+  /** Beru hurries ahead: he is at the counter before she is, and nobody walks past in front of the stamps she needs now. */
+  private async toCounter(): Promise<void> { const { beru } = this.p, C = P.beruCounter; await beru.walkTo([C[0] - 0.4, 0, 0.9], { speed: 2.6 }); await beru.walkTo(C, { speed: 1.4, face: -0.6 }); }
   /** The windows do not light up from left to right, as in a row of buttons, but here and there, as in a valley. */
   private house(i: number): number { return (i * 17 + 5) % HOUSES.length; }
 

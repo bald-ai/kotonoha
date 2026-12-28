@@ -376,7 +376,7 @@ export class Play {
   /** The cat has watched all this from the ledger. */
   private async atDesk(s: CatShape): Promise<void> {
     const { cats, ctx, g } = this.p, c = cats.cat, fox = game.foxMind; await cats.become(s, true, { at: ONDESK, yaw: 0.4 }); if (!s) { c.pose('loaf'); return; } if (s !== '匹') { if (s === '本') { c.long = 2.2; audio.sfx('boing'); } await ctx.wait(1); this.line(s); return; }
-    void g.tell('d3c.cat'); await ctx.wait(0.8); void c.do('stretch'); await ctx.wait(2.2); await this.glide(c, [P.desk[0] + 0.9, 0, 0.35], 0.6, 0.4); if (fox.here) { await g.fox.sit([P.desk[0] + 1.35, 0, 0.45]); c.nav = ctx.nav; await c.sitOn(fox.body); c.nav = null; void ctx.wait(9).then(() => { c.getUp(); c.pos.y = 0; c.pose('sleep'); g.fox.follow(); }); } else c.pose('loaf'); this.mark('end'); audio.cue('solved'); this.onEnd(true);
+    void g.tell('d3c.cat'); await ctx.wait(0.8); void c.do('stretch'); await ctx.wait(2.2); await this.glide(c, [P.desk[0] - 1.45, 0, 0.45], 0.7, 0.4); if (fox.here) { await g.fox.sit([P.desk[0] - 1.9, 0, 0.55]); c.nav = ctx.nav; await c.sitOn(fox.body); c.nav = null; void ctx.wait(9).then(() => { c.getUp(); c.pos.y = 0; c.pose('sleep'); g.fox.follow(); }); } else c.pose('loaf'); this.mark('end'); audio.cue('solved'); this.onEnd(true);
   }
 
   // ───────────────────────────────────────── ways in and out
@@ -410,7 +410,7 @@ export class Play {
     rabbit.place(this.is('up') ? [-3.4, LEDGE, -3.5] : P.rabbit, this.is('up') ? 0.4 : 0); if (this.is('up')) this.tagRabbit.show(false); if (this.is('staff')) { this.doors(1); umb.visible = !this.is('flown'); this.tagKasa.show(true); } SHELVED.forEach((s, i) => { const t = T.get(s.id).stamp; R.set(C.thing0 + i, this.is('flown') || (t && right(s.id, t)) ? 1 : 0); }); PORCH.forEach((d, i) => { R.set(C.porch0 + i, T.get(d.id).stamp === d.was ? 1 : 0); }); BIRDS.forEach((_, i) => { R.set(C.bird[i], this.is('flown') || T.get(`bird${i}`).stamp === '羽' ? 1 : 0); });
     // the page was closed in the middle of a show: the stamp comes out again, so that she can do it once more
     const undo = (t: Tag, s: string): void => { if (t.stamp === s) t.set(null); }; if (!this.is('in')) undo(this.tagCat, '枚'); else if (this.is('over') && !this.is('handle')) { undo(this.tagCat, '杯'); undo(this.tagCat, '本'); } else if (this.is('up') && !this.is('staff')) undo(this.tagCat, '人'); if (!this.is('flown')) undo(this.tagKasa, '羽');
-    T.restore(); this.catHomeNow(); if (this.is('flown')) { this.empty(); beru.place(this.is('end') ? P.beruCounter : [0, 0, 0.35], this.is('end') ? -0.6 : this.is('two') ? 0.2 : Math.PI); this.stays = this.is('two') && !this.is('end'); if (!this.is('two') && this.inside) void ctx.opened.then(() => { if (!this.is('two')) this.foxWaits(); }); this.tagBeru.show(!this.is('two')); if (this.is('two')) this.setBowls(); if (!this.is('two')) { this.tagBeru.set(this.is('one') ? '人' : null); beru.morph.goal = SELF; beru.morph.jump(); } } if (this.is('end')) { const { cats } = this.p; cats.place([P.desk[0] + 0.9, 0, 0.35], 0.6); cats.cat.pose('sleep'); this.tagCat.set('匹'); this.onEnd(false); } void goods; void WORDS;
+    T.restore(); this.catHomeNow(); if (this.is('flown')) { this.empty(); beru.place(this.is('end') ? P.beruCounter : [0, 0, 0.35], this.is('end') ? -0.6 : this.is('two') ? 0.2 : Math.PI); this.stays = this.is('two') && !this.is('end'); if (!this.is('two') && this.inside) void ctx.opened.then(() => { if (!this.is('two')) this.foxWaits(); }); this.tagBeru.show(!this.is('two')); if (this.is('two')) this.setBowls(); if (!this.is('two')) { this.tagBeru.set(this.is('one') ? '人' : null); beru.morph.goal = SELF; beru.morph.jump(); } } if (this.is('end')) { const { cats } = this.p; cats.place([P.desk[0] - 1.45, 0, 0.45], 0.6); cats.cat.pose('sleep'); this.tagCat.set('匹'); this.onEnd(false); } void goods; void WORDS;
   }
   /** The page may be closed at any moment, also between two floors: she never wakes up where no way leads on. */
   stranded(): void {
@@ -464,7 +464,7 @@ export class Play {
   /** He stays beside her until she goes. */ private stays = false;
   /** What goes on while nobody does anything. */
   private live(dt: number): void {
-    if (this.stays && !this.busy && this.her.walking) { this.stays = false; if (!this.is('end')) void this.p.beru.walkTo([P.beruDesk[0] + 1.6, 0, 0.2], { speed: 1.2 }).then(() => this.p.beru.turnTo(0.6)); }
+    if (this.stays && !this.busy && this.her.walking) { this.stays = false; if (!this.is('end')) void this.p.beru.walkTo([P.desk[0] + 3.0, 0, 0.1], { speed: 1.2 }).then(() => this.p.beru.turnTo(0.6)); }
     const { beru, cats, g } = this.p, still = !this.busy && beru.act === null && !beru.walking; this.still += dt; if (this.toy > 0) { this.toy -= dt; if (this.her.walking && this.her.pos.x < 2.5) this.toy = 0; } if (this.inside && !this.is('flown')) beru.lookAt(this.her);
     if (still && this.still > 9) { this.still = 0; const k = this.counted++ % 5; void beru.play((['tally', 'look', 'scratch', 'tally', 'yawn'] as const)[k]); }
     // a flat cat: for the first time somebody else is the one who is sat on
