@@ -54,7 +54,7 @@ export class Menu {
     const list = el('nav', 'menu-list');
     if (!o.fromCover) list.append(item('pause.go', () => shut(), 'go'), item('pause.book', () => shut(() => this.hooks.book()), 'book'));
     list.append(item('pause.settings', () => open(root.dataset.page === 'settings' ? null : 'settings'), 'settings'));
-    if (this.game.climb() === 'new' || (this.game.places().length <= 3 && (gift().begun || beforeHer(this.game).length > 0))) list.append(item('old.title', () => shut(() => this.hooks.old()), 'old')); // not in the settings: whoever needs it does not like settings
+    if (this.game.climb() === 'new' || this.game.oldClimbs().some((c) => c.aside) || (this.game.places().length <= 3 && (gift().begun || beforeHer(this.game).length > 0))) list.append(item('old.title', () => shut(() => this.hooks.old()), 'old')); // not in the settings: whoever needs it does not like settings
     if (!o.fromCover) list.append(item('pause.cover', () => shut(() => this.hooks.cover()), 'cover')); else list.append(item('close', () => shut(), 'close'));
     const goal = o.fromCover ? null : this.game.goal();
     a.append(svg('0 0 120 60', '<path class="mz-l" d="M6 46c14-3 18-16 30-24 6-4 9 2 14 6 6 4 10-6 16-10 10-6 14 14 24 20 8 5 14 7 24 8"/><path class="mz-w" d="M4 26c20-6 26 6 44 2M60 8c16-4 24 4 42 0M82 22c10-3 18 1 30-2"/>', 'menu-draw'), words(str('pause.title'), 'menu-title'), goal ? el('p', 'menu-goal it', sentences(goal)) : el('span'), list, el('p', 'menu-foot', words(str(store.persistent ? 'pause.saved' : 'sys.nosave'))));

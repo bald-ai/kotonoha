@@ -27,6 +27,11 @@ test('it is taken in; the old drawer stays; the same climb is not offered twice;
   cupboard['kotonoha.her.old1'] = JSON.stringify({ ...mid, flags: { ...mid.flags, more: true } }); assert.ok(again.others().some((x) => x.key === 'kotonoha.her.old1'), 'she has played on in the old one: then it is another climb');
   const back = again.others().find((x) => x.aside); assert.ok(again.take(back.save, back.key)); assert.ok(again.is('fresh.start')); assert.ok(again.others().find((x) => x.aside)?.save.flags.further, 'and there and back');
 });
+test('from the beginning: the climb that was here lies beside the new one, and there and back again', () => {
+  const s = new Store(); s.open(); s.take(early); s.putAside(); s.reset(); assert.equal(s.scene, ''); assert.equal(Object.keys(s.flags()).length, 0);
+  const kept = s.others().find((x) => x.aside); assert.equal(kept.save.scene, early.scene); s.set('new.one'); s.save();
+  assert.ok(s.take(kept.save, kept.key)); assert.equal(s.scene, early.scene); assert.ok(s.others().find((x) => x.aside)?.save.flags['new.one']);
+});
 test('what may be said about a climb', () => {
   assert.equal(lookAt({ v: 1, scene: 'prologue', spawn: '', flags: {}, sec: { here: { been: ['prologue'], scene: 'prologue' } } }), null, 'the first page alone is no climb');
   assert.equal(lookAt({ v: 1, scene: '', spawn: '', flags: {}, sec: {} }), null); assert.equal(lookAt({ v: 1, scene: '', spawn: '', flags: {}, sec: { here: { been: 'x', over: 4 } } }), null);

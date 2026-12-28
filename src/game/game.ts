@@ -368,6 +368,7 @@ export class Game implements GamePort {
     const a = this.app;
     if (fresh) {
       const before = this.here.done || this.here.before, keep = [...KEEP, ...(before ? ['prints'] : [])].map((n) => [n, store.section(n, nothing)] as const); // who walks up again takes the album along: there are corners left in it
+      if (this.climb() === 'going') store.putAside(); // she begins again in the middle: nothing is lost, it lies under "I have climbed before"
       store.reset();
       for (const [n, v] of keep) Object.assign(store.section(n, nothing), v);
       this.here.before = before; bus.emit('book:changed');

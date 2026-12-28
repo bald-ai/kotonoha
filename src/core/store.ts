@@ -112,10 +112,12 @@ export class Store {
   take(s: SaveFile, from = ''): boolean {
     const next = whole(JSON.parse(JSON.stringify(s))); if (!next) return false;
     let size = 0; try { size = (from && this.disk?.getItem(from)?.length) || 0; } catch { /* closed */ }
-    if (this.data.scene || Object.keys(this.data.flags).length) { try { this.disk?.setItem(KEY + ASIDE, JSON.stringify(this.data)); } catch { /* full: then without */ } }
+    this.putAside();
     this.data = next; if (size && from !== KEY + ASIDE) this.data.from = `${from}@${size}`; else delete this.data.from;
     this.save(); return true;
   }
+  /** The climb that is here lies beside this one from now on: others() has it, "I have climbed before" brings it back. */
+  putAside(): void { if (this.data.scene || Object.keys(this.data.flags).length) { try { this.disk?.setItem(KEY + ASIDE, JSON.stringify(this.data)); } catch { /* full: then without */ } } }
   private adopt(x: unknown): boolean { const s = whole(x); if (s) this.data = s; return !!s; }
 }
 /** A save of any version, brought up to date; null when it is none. */

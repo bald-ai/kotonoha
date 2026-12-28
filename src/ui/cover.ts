@@ -45,7 +45,7 @@ export class Cover {
     return new Promise((done) => {
       let over = false;
       const go = (c: CoverChoice) => { if (over) return; over = true; off(); away?.(); this.old = null; bus.emit('gesture'); d.sfx('click'); this.root = null; root.classList.remove('on'); leave(root, 'out', 1300); done(c); };
-      const item = (id: 'cover.open' | 'old.open' | 'cover.go' | 'cover.read' | 'cover.walk' | 'cover.answer' | 'cover.breakfast', c: CoverChoice, cls = '') => { const b = button(`btn ${cls}`, str(id), () => go(c), words(str(id))); b.dataset.k = `option:${'go' in c ? c.go : 'visit'}`; menu.append(b); return b; };
+      const item = (id: 'cover.open' | 'old.open' | 'cover.go' | 'cover.read' | 'cover.walk' | 'cover.answer' | 'cover.breakfast' | 'cover.fresh.yes' | 'cover.fresh.no', c: CoverChoice, cls = '') => { const b = button(`btn ${cls}`, str(id), () => go(c), words(str(id))); b.dataset.k = `option:${'go' in c ? c.go : 'visit'}`; menu.append(b); return b; };
       this.old = () => { void new OldPage(d, this.game).show().then((climb) => { if (climb) go({ climb }); }); };
       if (state === 'new') { // one word. Only a copy that finds another climb in this browser asks, and says whose it is; nothing is taken over by itself
         const other = (id: 'old.title' | 'old.mine' | 'old.else', cls: string) => { const b = button(`btn ${cls}`, str(id), () => this.old?.(), words(str(id))); b.dataset.k = 'option:old'; menu.append(b); }, one = before.length === 1 ? before[0] : null;
@@ -61,6 +61,10 @@ export class Cover {
       }
       const places = this.game.places();
       if (state !== 'new' && places.length > 1) { const b = button('btn small', str('cover.places'), () => this.places((id) => go({ visit: id })), words(str('cover.places'))); b.dataset.k = 'option:places'; menu.append(b); }
+      if (state === 'going' && this.game.climb() === 'going') { // from the first page again. Asked twice, and the climb that is here is put aside, not thrown away
+        const ask = button('btn small', str('cover.fresh'), () => { d.sfx('click'); menu.querySelector<HTMLElement>('[data-k="option:begin"]')!.hidden = true; for (const b of menu.querySelectorAll<HTMLElement>('.btn.small')) b.hidden = true; menu.append(el('p', 'cover-whose cover-kept', words(str('cover.fresh.line')))); item('cover.fresh.yes', { go: 'fresh' }); item('cover.fresh.no', { go: 'begin' }, 'small'); menu.querySelector<HTMLElement>('[data-k="option:fresh"]')?.focus({ preventScroll: true }); }, words(str('cover.fresh')));
+        ask.dataset.k = 'option:again'; menu.append(ask);
+      }
       root.append(el('div', 'cover-small paper s', el('i', 'shade'), svg('0 0 64 48', '<path d="M10 8h15v30H10z" class="k"/><path d="M32 24h27v14H32z" class="p"/><path d="M32 24h27v14H32z" class="k"/><path d="M31 9c8-4 15-1 17 7M52 11l-4 6-6-4" class="v line"/>', 'tell-draw'), words(str('sys.small'))));
       const foot = el('div', 'cover-foot'), sound = button('cover-sound', str('set.mute'), () => { settings.set({ muted: !settings.get().muted }); paint(); }, svg('0 0 40 24', '<path class="bell" d="M4 9h5l7-6v18l-7-6H4z"/><path class="wave" d="M21 8c2 2 2 6 0 8M26 5c4 4 4 10 0 14M31 2c6 6 6 14 0 20"/><path class="x" d="M22 7l9 10M31 7l-9 10"/>'), state === 'new' ? words(str('cover.sound'), 'cover-hint') : null), paint = () => sound.setAttribute('aria-pressed', String(settings.get().muted));
       sound.dataset.k = 'mute'; paint(); foot.append(sound); root.append(foot);
