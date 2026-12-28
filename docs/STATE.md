@@ -213,6 +213,17 @@ wave 3, launched 07:21 (scene builders; each owns src/scenes/<id>*.ts, worktree 
 - His words 17:32: brilliant idea, but confusing early; too many tips; what are these things that follow me? Six hours, polish: sound, visuals, gameplay, pacing. 21:35: "Work on polish, work on fun. Close out the game if you did not, its already long enough", and BOTH READINGS (kun and on) on the card in the moment of learning and in the notebook (approved showcase of 山 and 水). End 23:32.
 - 21:13 rc10 (sha ab977aa1..., commit fd612339) approved "for him to try, not for her" (GATE-LOG 19), given at 21:15 as an artifact, his current version.
 - Grammar of the game since then (mail/stage6.md G1 to G8): one goal line at the upper left, golden waiting places, every click answers, nothing follows her, no tips before they are needed, wide standing pictures with everything in them that the line asks for.
-- 22:46 rc11 = /home/claude/releases/kotonoha-gift-rc11.html, sha bbae6d136a2178b3d8209e9645105774b92994e38ee9b0a352078a944f8359a7, commit 27bcf64c. Proofs: /home/claude/gate/gift/rc11-proof.md. The judge climbs it in one piece in Chrome.
-- New tools: tools/gold.mjs (every golden place, asked at 9 points: who gets a click and a leaf there), test/voices (121 signs, both readings), tools/dry.mjs --goals (is there always one line that says what to do).
-- Left open, all small: IV-3 rim of the tin behind the old lady (patch /tmp/gold/iv3-rim.patch), II-1 lights under the island's board glow a moment too early, III-4 81 draw calls at the arch, I-4 the ribbon while the man holds the leaf out (branch fix6 f8e39881).
+- 22:46 rc11 (sha bbae6d13..., commit 27bcf64c): the judge climbed it in one piece in Chrome, cover to window, all five detours, 22:48 to 23:15, 1259 clicks, 0 stops. Approved 23:16.
+- **23:16 rc12 = THE FINAL FILE, approved 23:20 as the file for her (GATE-LOG 20), delivered 23:20:** /home/claude/releases/kotonoha-gift-rc12.html = Kotonoha-giver.html, 7,178,159 bytes, sha256 **9a9e3ae3e586df550b71dc2b300010804126e17dc1b5d4d56fa41708e7b3777f**, commit 837c6bba. Artifact slug 171ca049-902c-4f82-9939-ab50eeef3ee8, version 1798496410-6af3 (private, hash compared after the upload). rc12 = rc11 + two lines (I-4: "Take the leaf." while the man holds it out; I-5: with the ear in her bag the answer place sleeps until the gate hears).
+- Proofs: /home/claude/gate/gift/rc11-proof.md; dry climb on 837c6bba 30 of 30; the way of the giver on the delivered file (tools/giftcheck.mjs, 23:20): form, "Make the gift", her copy opens, also through Claude's viewer.
+- New tools: tools/gold.mjs (every golden place, asked at 9 points: who gets a click and a leaf there), the tests of the readings (121 signs), tools/dry.mjs --goals (is there always one line that says what to do).
+- **Nothing goes to him after rc12 without a new verdict. If he writes, his words come first.**
+
+### Open points, none blocks (for whoever goes on)
+- I-5: the fox does not say where the ear goes when it is already in the bag.
+- III-1: the girl's golden place lies mostly behind her cap.
+- IV-3: the old lady covers 1 to 2 of 8 rim points of the tin behind her (patch /tmp/gold/iv3-rim.patch). II-1: the lights under the island's board glow a moment before their word is there. III-4: 81 draw calls at the arch, one over the limit.
+- A word card can lie under a speech banner (II-2, paper) or over the two buttons at the upper right (II-4) for a few seconds.
+- Old climbs in II-4, II-F, II-E, III-1, III-3 and III-D were tried with saves of rc9 only or not at all.
+- No impatient tester has played I-4 since its cure, nor I-5 at all; only the judge and the lead, both AIs.
+- Never proven: a human who plays it to the end, ears, a finger, Windows, Safari, a real graphics card, a native speaker.
