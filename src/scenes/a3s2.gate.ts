@@ -80,7 +80,7 @@ export class Gate {
     // the empty place in a sign, with nothing in her hand: it only crackles
     for (const [id, sg, stand] of [['gate', this.sign, [P.gateSign[0] - 0.9, P.gate[2] + 1.35]], ['hut', this.hut, flat(onHut(-0.9, 0, 1.75))]] as const) ctx.interact({ id: `gap:${id}`, at: v3(s.socket(sg, 1, this.v)), r: 0.42, stand, quiet: true, priority: 0.36, when: () => near() && !t.hand && !sg.lamps[1] && (id === 'hut' || this.turn), use: async () => { const q = s.socket(sg, 1, this.v); void t.her.play('reach'); audio.sfx('buzz', { gain: 0.35, pitch: 5 }); fx.sparkle([q.x, q.y, q.z + 0.1], { size: 0.5, n: 5, quiet: true }); await ctx.wait(0.5); } });
     ctx.interact({ id: 'kame', at: this.kame as never, lift: 0.3, r: 0.55, near: 1.0, when: () => this.kame.visible && !t.busy, use: () => this.photo() });
-    ctx.interact({ id: 'gate', at: [P.gate[0], UP + 1.2, P.gate[2]], r: 0.9, stand: [P.gate[0], P.gate[2] + 1.1], when: () => !t.busy, use: () => this.push() });
+    ctx.interact({ id: 'gate', at: [P.gate[0], UP + 1.2, P.gate[2]], r: 0.9, stand: [P.gate[0], P.gate[2] + 1.1], get priority() { return t.is('out') ? 0.7 : 0; } /* (open: a click into it means the way, whoever stands in it) */, when: () => !t.busy, use: () => this.push() });
     ctx.interact({ id: 'post', at: [P.post[0], P.post[1] + 0.9, P.post[2]], r: 0.5, stand: [P.post[0] - 0.05, P.post[2] - 1.15], quiet: true, when: () => !t.busy, use: () => this.bow() });
     s.watch.set(this.sign, () => this.slide()); s.watch.set(this.hut, () => this.toilet()); s.watch.set(this.plate, () => { this.tree.opacity(1); });
     // ── floors: the way through opens with the gate; a tree stands where a shop was
