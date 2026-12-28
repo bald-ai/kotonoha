@@ -80,7 +80,7 @@ class Prologue {
     ctx.nav.area(FLOOR, ground);
     for (const [x, , z, r] of [[...BARREL, 0.5], [...MILESTONE, 0.4], [...SNOWMAN, 0.42], [...LAST_LAMP, 0.24], [1.35, 0, -4.4, 0.24]] as const) ctx.nav.block({ x, z, r });
     ctx.on('step', (e) => { if (e.who !== 'player' || !this.her.visible) return; this.feet.add(e.x, ground(e.x, e.z), e.z, ctx.player.yaw); });
-    ctx.on('scene:backdrop', () => { const s = store.num('prologue.s'); if (s) this.still(s); else this.toCover(); }); ctx.on('scene:enter', () => { if (this.now === 'still') this.still(this.kept); else this.arrive(); });
+    ctx.on('scene:backdrop', () => { const s = store.num('prologue.s'); if (s) this.still(s); else this.toCover(); }); ctx.on('scene:enter', () => { if (this.now === 'still') this.still(this.kept); else this.arrive(); const s = store.num('prologue.s'); if (s && s < 5) this.air(2); });
     ctx.on('scene:leave', () => { audio.hold(false); audio.loop('snow', 0, 1); audio.loop('wind', 0, 1); });       // also when she leaves early, by the map
     ctx.own({ dispose: () => { const { her } = this; this.stand(false); her.dark = false; her.wearing('hat'); her.visible = true; her.scarf.mood = 'free'; her.span = SPAN; her.surface = 'ground'; her.prints = true; her.lookAt(null); her.settle('stand'); } }); // the next place wants her by day, on her feet
     ctx.on('action', (e) => { if (e.name === 'hint') this.called = true; });
@@ -161,9 +161,8 @@ class Prologue {
     const { ctx, st } = this;
     this.toCover();
     await ctx.cutscene(async () => {
-      audio.hold(true); await ctx.wait(0.05); this.toCover();        // the game has put her where she stood; the lens stays with the hands. No music yet: thirteen lamps in the snow, a note each, and it begins with the star
+      audio.greet(); await ctx.wait(0.05); this.toCover();        // the game has put her where she stood; the lens stays with the hands. No music yet: thirteen lamps in the snow, a note each, and it begins with the star
       await ctx.wait(0.3);
-      audio.loop('snow', 0.5, 2); audio.loop('wind', 0.16, 3);
       this.opening = true; const lit = this.light(); void ctx.mood.to(UNDIM, 2.6);
       void ctx.wait(2.0).then(() => this.g.tell('pro.1', { hold: 2.2 }));                      // while the way up is being lit
       await this.fly(RISE, 4.8, ease.inOut, (k) => { this.rig(k); if (k > 0.45 && this.hold.isClose) { this.hold.close(false); this.her.settle('holdOut'); } });
@@ -171,17 +170,19 @@ class Prologue {
       await lit;
       await this.line('pro.2', 2.8);
     }, { skip: true });
-    this.allLit(); audio.hold(false);
+    this.allLit(); audio.hold(false); this.air(3);
   }
+  /** Under the music the snow and the wind of the street are only a breath. */
+  private air(fade: number): void { audio.loop('snow', 0.5, fade); audio.loop('wind', 0.16, fade); }
   /** Somebody lights the way up the mountain, bend by bend, while the lens moves back; the last light is a star. Resolves with the star. */
   private async light(): Promise<void> {
     const { ctx, st } = this;
     await ctx.wait(1.75);
     for (let n = 0; n < LAMPS - 1; n++) {
       const i = LAMPS - 2 - n, top = i === 0; void ctx.tween(top ? 0.9 : 0.42, (k) => st.lamp(i, k < 0.3 ? k * 4.4 : 1.32 - 0.32 * smoothstep(0.3, 1, k)), ease.linear);
-      if (n < 2) audio.sfx('light', { gain: 0.5 });
-      audio.sfx('ding', { take: 0, pitch: UP[n], gain: top ? 0.8 : 0.34 + 0.02 * n, pan: clamp((st.lights[i][0] - 4) * 0.05, -0.6, 0.6) });
-      if (top) { audio.hold(false); audio.sfx('sparkle', { gain: 0.5, delay: 0.1 }); void ctx.tween(1.1, (k) => this.shine(k < 0.25 ? k * 6 : lerp(1.5, 1, smoothstep(0.25, 1, k))), ease.linear); } else await ctx.wait(0.30 - 0.010 * n);
+      if (n < 2) audio.sfx('light', { gain: 0.7 });
+      audio.sfx('ding', { take: 0, pitch: UP[n], gain: top ? 1.1 : 0.52 + 0.026 * n, pan: clamp((st.lights[i][0] - 4) * 0.05, -0.6, 0.6) });
+      if (top) { audio.hold(false); this.air(5); audio.sfx('sparkle', { gain: 0.6, delay: 0.1 }); void ctx.tween(1.1, (k) => this.shine(k < 0.25 ? k * 6 : lerp(1.5, 1, smoothstep(0.25, 1, k))), ease.linear); } else await ctx.wait(0.30 - 0.010 * n);
     }
   }
   private allLit(): void { for (let i = 0; i < LAMPS; i++) this.st.lamp(i, 1); this.shine(1); this.ctx.player.visible = true; }
