@@ -99,7 +99,7 @@ export class Play {
     R.note1 = p.row({ id: 'note1', text: 'かたさの たなか', at: [n[0], 1.78, n[2] + 0.05], size: 0.46, legs: 1.7, floor: 0, when: at('note1') });
     R.face = p.row({ id: 'face', text: 'た ぬき', at: [n[0], 0.27, n[2] + 0.12], size: 0.34, bare: true, floor: 0, when: at('note1') });
     R.note2 = p.row({ id: 'note2', text: 'たはしの うたえ', at: [AT.note2[0], 1.92, AT.note2[2]], size: 0.42, legs: 1.8, floor: 0, shown: 0, when: at('names') });
-    for (const t of THINGS) R[t.id] = p.row({ id: t.id, text: t.text, at: [t.x, 0.54, t.z + 0.98], size: 0.44, legs: 0.42, floor: 0, when: () => this.hands && this.step === 'names' && this.is('n2') });
+    for (const t of THINGS) R[t.id] = p.row({ id: t.id, text: t.text, at: [t.x, t.id === 'tortoise' ? 0.28 : 0.54 /* or it stands before the tortoise */, t.z + 0.98], size: 0.44, legs: t.id === 'tortoise' ? 0.16 : 0.42, floor: 0, when: () => this.hands && this.step === 'names' && this.is('n2') });
     STEMS.forEach(([x, z], i) => { if (named(i)) R[`stem${i}`] = p.row({ id: `stem${i}`, text: i === HIS_STEM ? 'け' : 'たけ', at: [x, 1.42, z + 0.24], size: 0.46, bare: true, floor: land(x, z), shown: i === HIS_STEM ? 0 : 1, when: at('stems') }); });
     R.shoot = p.row({ id: 'shoot', text: 'たけのこ', at: [SHOOT[0], 0.36, SHOOT[2] + 0.72], size: 0.34, legs: 0.28, floor: 0, when: at('stems') }); R.owl = p.row({ id: 'owl', text: 'ふくろう', at: [OWL[0] - 0.05, 0.98, OWL[2] + 0.24], size: 0.36, bare: true, floor: 0, when: at('stems') });
     const c = AT.chest; R.fire = p.row({ id: 'fire', text: 'ほたる', at: [c[0], 0.62, c[2] + 1.35], size: 0.48, legs: 0.5, floor: 0, shown: 0, when: at('dig') });
