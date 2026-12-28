@@ -31,6 +31,8 @@ export const CUES = [
   'fold',       // the page folds itself: ear, ear, nose, tail (0, 0.5, 1.0, 1.55 s)
   'onetree',    // I-1: creak, climbing plucked notes, 2.0 the first full chord, 2.6 the root, 4.5 leaves
   'warm',       // I-1: 人 on her own chest: 0 s a heart, 1.0 (the mitten) a flute sings the tune of the place, 4.1 (red leaves) a run upwards; it stays open at 5.5, for 'solved'
+  'nightfall',  // I-2: the first moon: 0 s a bowl, 0.5 s the tune of the night on one string, stars from 1.8 s, the night stands at 4.5 s (7 s)
+  'eyes',       // I-2, in the great silence: two people see each other. He begins the tune of the place on his flute (0 s), she ends it on her string (0.75 s)
   'forest',     // I-3: 0.5 three struck notes, 1.2 the biggest drum, every string climbs, 4.2 one long chord
   'ride',       // I-4: drums for the tub, 3 s
   'almost',     // I-4: one flute, small water; the tune stops one note before its end (9 s)
@@ -101,14 +103,16 @@ export const SFX = [
   'rap',
   // the day after the letter: the small fox shakes the snow off its ears; one sheet is turned over
   'shakesnow', 'turnover',
-  // THE LANGUAGE OF YES AND NO, the same everywhere (yesno.ts). A leaf comes off and flies into the hand (it lies there after 0.3 s) · she takes one out of the hand · it snaps into the empty place as a preview (once, not per frame)
-  'take', 'lift', 'near',
+  // THE LANGUAGE OF YES AND NO, the same everywhere (yesno.ts). A leaf comes off and flies · it lies in the hand (call it when it is there) · she takes one out of the hand · it snaps into the empty place as a preview (once, not per frame)
+  'take', 'caught', 'lift', 'near',
   // no: a wobble, a shrug, and the leaf is back in the hand (0.8 s; four of them). A yes is audio.yes(n, of, { pan }); 'lock' is its first half, the "tok", and hardly ever wanted alone
   'no', 'lock',
   // the large card 山 mountain appears (a breath, and one string if no music of a moment is playing) · it flies into the notebook: { pan, to }
   'card', 'keep',
   // the strip: what is done is ticked off with one stroke of the brush · the next line writes itself · a place that waits for the leaf in her hand: one glint from where it stands, { pan, delay: i * 0.1 }
   'strike', 'line', 'glow',
+  // II-F: a firework that she throws herself: 0.4 s of whistle, the burst exactly at 0.42 s, sparks for 1.5 s; soft enough for twenty in half a minute ('rocket' is the great one: 1.15 s of whistle)
+  'shot',
   // I-1: water rises behind a very small stone, higher and higher, 2.7 s; 'cork' cuts it off · a leaf sticks to her back: paper on wool
   'fill', 'stick',
 ] as const;

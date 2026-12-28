@@ -2,7 +2,7 @@
  * The language of yes and no (stage 6, G4). Every leaf that she hangs is answered at once, several hundred times in the game, so these have to be a pleasure the hundredth time:
  * short, dry, warm, and never twice exactly the same.
  *
- *   take  a leaf comes off and flies into the hand   ·  lift  she takes one out of the hand  ·  near  it snaps into the empty place, as a preview
+ *   take  a leaf comes off and flies  ·  caught  it lies in the hand  ·  lift  she takes one out of the hand  ·  near  it snaps into the empty place, as a preview
  *   lock  the "tok" of a yes: a go stone on a board of kaya wood. Then two notes (yesSound below): one hand with one string in the whole game, and on top the light of the act
  *   no    four of them, funny and soft, and the leaf is back in the hand at the end
  *   card  the large card: a breath of paper (its one string is cardSound)  ·  keep  the card flies into the notebook, which closes on it
@@ -24,9 +24,9 @@ const WOOD: [number, number, number][] = [[1, 0, 0.12], [1.72, -4, 0.08], [2.61,
 const pat = (k: Kit, s: Studio, at: number, g: number): Studio => { s.noise(at, 0.09, 'lp', 460, 0.8, g, [0.004, 0.06]); return k.snap(s, at + 0.004, g * 0.32, 2100); };
 type Recipe = [takes: number, sec: number, lufs: number, make: (s: Studio, take: number) => void, o?: { send?: number; vary?: number; gap?: number; stereo?: boolean }];
 
-export const leafSounds = (k: Kit): Record<'take' | 'lift' | 'near' | 'lock' | 'no' | 'card' | 'keep' | 'strike' | 'line' | 'glow' | 'fill' | 'stick', Recipe> => ({
-  // the stalk lets go, the air carries it, and it lies in the hand after 0.3 s
-  take: [4, 0.46, -33, (s, i) => { k.snap(s, 0, 0.75, 3300 + 200 * i); s.modes(0.001, 1180 + 60 * i, WOOD, 0.16, 0, 0.4); s.noise(0.02, 0.27, 'bp', (t) => 900 + 9200 * t, 1.1, 0.5, (t) => smooth(t / 0.17) * (1 - smooth((t - 0.18) / 0.09))); k.crackle(s, 0.03, 0.24, 700, (t) => 2400 + 7000 * t, 0.9, 0.45, [0.1, 0.05, 0.08]); pat(k, s, 0.29, 1); }, { send: 0.12, vary: 0.8 }],
+export const leafSounds = (k: Kit): Record<'take' | 'lift' | 'near' | 'lock' | 'no' | 'card' | 'keep' | 'strike' | 'line' | 'glow' | 'fill' | 'stick' | 'caught', Recipe> => ({
+  // the stalk lets go, and the air carries it. (That it lies in the hand is 'caught', at the end of the list: only the picture knows when)
+  take: [4, 0.46, -33, (s, i) => { k.snap(s, 0, 0.75, 3300 + 200 * i); s.modes(0.001, 1180 + 60 * i, WOOD, 0.16, 0, 0.4); s.noise(0.02, 0.27, 'bp', (t) => 900 + 9200 * t, 1.1, 0.5, (t) => smooth(t / 0.17) * (1 - smooth((t - 0.18) / 0.09))); k.crackle(s, 0.03, 0.24, 700, (t) => 2400 + 7000 * t, 0.9, 0.45, [0.1, 0.05, 0.08]); }, { send: 0.12, vary: 0.8 }],
   lift: [4, 0.2, -37, (s, i) => { k.rustle(s, 0, 0.11, 0.7, 2300 + 150 * i, 4700); k.snap(s, 0.052, 0.5, 3500); }, { send: 0.08, vary: 1 }],
   // felt rather than heard: a small lid that finds its box
   near: [4, 0.1, -38, (s, i) => { k.snap(s, 0, 0.34, 3700 + 250 * i); s.modes(0.003, [1175, 1319, 1175, 988][i], [[1, 0, 0.05], [1.72, -7, 0.03]], 0.5, 0, 0.6); s.modes(0.004, 420, WOOD, 0.2, 0, 1.2); }, { send: 0.06, vary: 0.5, gap: 90 }],
@@ -65,6 +65,8 @@ export const leafSounds = (k: Kit): Record<'take' | 'lift' | 'near' | 'lock' | '
     s.tone(1.75, D - 1.75, (t) => 760 + 420 * (t / 0.97) + 26 * Math.sin(TAU * 17 * t), 0.05, (t) => smooth(t / 0.4) * (1 - smooth((t - 0.93) / 0.04)), 0, [-8, -14]); }, { send: 0.2, vary: 0.2, gap: 200 }],
   // paper on wool: it lands, it clings, one hair crackles
   stick: [3, 0.4, -32, (s, i) => { s.noise(0, 0.13, 'lp', 520 - 30 * i, 0.8, 1, [0.006, 0.085]); s.tone(0, 0.12, (t) => 148 * (1 + 0.3 * Math.exp(-t / 0.012)), 0.3, [0.003, 0.07]); k.snap(s, 0.003, 0.32, 1900); k.crackle(s, 0.045, 0.24, 900, 4600, 0.9, 0.13, [0.03, 0.2]); }, { send: 0.08, vary: 0.5 }],
+  // it lies in the hand
+  caught: [3, 0.2, -36, (s, i) => { pat(k, s, 0, 1); s.tone(0, 0.09, (t) => (172 + 9 * i) * (1 + 0.25 * Math.exp(-t / 0.01)), 0.22, [0.002, 0.055]); k.rustle(s, 0.02, 0.09, 0.16, 2600, 3600); }, { send: 0.06, vary: 0.7 }],
 });
 
 /** The light that an act puts on top of the string: which bell, how many octaves higher, how strong. */

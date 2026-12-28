@@ -98,7 +98,7 @@ Every leaf she hangs is answered at once, everywhere, several hundred times in t
 
 | call | what one hears | how loud (LUFS, 0.4 s) |
 |---|---|---|
-| `sfx('take', { pan })` | the stalk lets go, air, and after 0.3 s the leaf lies in the hand (four) | −33 |
+| `sfx('take', { pan })` · `sfx('caught')` | the stalk lets go, and air · it lies in the hand: called when it is there | −33 · −36 |
 | `sfx('lift')` · `sfx('near')` | she takes one out of the hand · it snaps into the empty place as a preview: once, when it snaps in | −37 · −38 |
 | `yes(n, of, { pan })` | a go stone on a board of kaya wood (`lock`, six of them), then two notes of a string plucked with the finger, a third or a fourth upwards, with the light of the act on top: ringing stone, jar of water, music box, celesta. Right answer number `n` begins on step `n` of the ladder of the act. The last one is three notes over the dominant and does not come to rest: the finale walks in | −24, the last one −22.5 |
 | `yes()` | a puzzle of one leaf: it climbs with the words of the place instead | |

@@ -84,4 +84,12 @@ export const DETOUR_SOUNDS = {
   shakesnow: [2, 1.4, -38, (s, k) => { const r = 15 + k; s.noise(0, 0.5, 'bp', 3300, 0.8, 0.5, (t) => { const c = 0.5 + 0.5 * Math.sin(TAU * (r * t - 5 * t * t)); return smooth(t / 0.03) * (1 - smooth((t - 0.18) / 0.3)) * c * c * c; }); for (const [t, g] of [[0.66, 0.9], [0.77, 0.6], [1.05, 1]]) s.noise(t, 0.09, 'lp', 900, 0.8, 0.5 * g, [0.004, 0.06]).noise(t, 0.1, 'bp', 3600, 0.8, 0.2 * g, [0.003, 0.07]); }, { send: 0.1, vary: 0.2 }],
   // one sheet, turned over slowly by somebody who wants to know
   turnover: [2, 1.3, -36, (s, k) => { const e = (t: number): number => Math.sin(Math.PI * Math.min(1, t / 0.95)) ** 1.3 * (0.72 + 0.28 * Math.sin(t * (21 + 2 * k))); s.noise(0, 0.95, 'bp', (t) => 1500 + 2300 * Math.sin((Math.PI * t) / 0.95), 0.7, 0.55, e); let q = 0; s.noise(0, 0.95, 'bp', 3400, 0.8, 1.6, e, 0, () => { q = s.rng.u(); return q < 0.012 ? s.rng.r(-1, 1) : 0; }); s.noise(0.93, 0.16, 'lp', 700, 0.8, 0.3, [0.03, 0.11]); }, { send: 0.12, vary: 0.2 }],
+  // ---- II-F: the sky is hers, and she throws as many as she likes ----
+  // 0.4 s of whistle, the burst exactly at 0.42, and five notes of the evening in its sparks: many of them, one after the other, are a tune and not a battle
+  shot: [5, 2.3, -26, (s, k) => {
+    const b = 0.42, up = [620, 700, 560, 780, 660][k], c = [[76, 83, 88], [74, 79, 86], [71, 79, 83], [79, 83, 91], [74, 81, 86]][k], w = (k - 2) * 0.12;
+    s.tone(0, 0.4, (t) => up * (1 + 1.35 * smooth(t / 0.4)), 0.075, [0.03, 0.22, 0.14], w, [-20]).noise(0, 0.4, 'bp', (t) => (up + 500) * (1 + 1.3 * smooth(t / 0.4)), 2, 0.11, [0.03, 0.22, 0.14], w);
+    s.tone(b, 0.34, (t) => (66 + 3 * k) * (1 + 0.6 * Math.exp(-t / 0.014)), 0.85, [0.002, 0.26], w).noise(b, 0.4, 'lp', (t) => 220 + 1500 * Math.exp(-t / 0.045), 0.8, 0.75, [0.002, 0.28], w);
+    for (const p of [-0.6, 0.6]) s.noise(b + 0.05, 1.5, 'bp', (t) => 5000 - 1100 * t, 0.9, 2.3, (t) => smooth(t / 0.12) * Math.exp(-t / 0.42), p, () => (s.rng.u() < 0.0032 ? (s.rng.u() < 0.5 ? -1 : 1) * s.rng.u() ** 2 : 0));
+    c.forEach((m, i) => s.bell(b + 0.05 + 0.07 * i, 'celesta', m, 0.42 - 0.05 * i, w - 0.35 + 0.35 * i, 1.5, 0.9)); s.bell(b + 0.3, 'celesta', c[0] + 12, 0.2, 0.6, 1.2, 0.8).bell(b + 0.42, 'celesta', c[1] + 12, 0.16, -0.6, 1.2, 0.8); }, { stereo: true, send: 0.45, vary: 0, gap: 55 }],
 } satisfies Record<string, Recipe>;
