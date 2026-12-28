@@ -76,7 +76,7 @@ export default defineScene({
     for (const [x, z, r] of [[-20.2, 0.6, 0.9], [AT.smallA[0], AT.smallA[2], 1.25], [-13.2, 3.8, 0.5], [-4.2, 10.3, 0.75], [AT.tree[0], AT.tree[2], 0.6], [AT.mile3[0], AT.mile3[2], 0.3], [10.4, 6.6, 0.8], [-4.0, -2.3, 0.75], [-1.75, -1.2, 1.35], [-3.4, -5.0, 0.9]] as const) ctx.nav.block({ x, z, r });
 
     // ── who lives here
-    const beetle = ctx.actor(new Beetle(-3.3, -0.1, 0.6)), heron = ctx.actor(new Heron(), [AT.heron[0], ground(AT.heron[0], AT.heron[2]) - 0.1, AT.heron[2]], -0.7);
+    const beetle = ctx.actor(new Beetle(-3.2, 0.2, 0.6)), heron = ctx.actor(new Heron(), [AT.heron[0], ground(AT.heron[0], AT.heron[2]) - 0.1, AT.heron[2]], -0.7);
     beetle.nav = null; heron.nav = null;
     const pb = ctx.geo(60); pb.ico(0.07, 2, { color: '#efe8d8', kind: 'stone', word: W.yama, line: 'normal' }).scale(1.15, 0.75, 1); const pebble = ctx.prop(pb, { shadow: 'live' }); pebble.visible = false;
     here.set(ctx, new Trailhead(ctx, { beetle, heron, blank: blank(ctx, turf), hush: hush(ctx), ring: ring(ctx), drops: drops(ctx), tree: wood, root: bridgeRoot, falls: water, foam: white, leaf: eatenLeaf(ctx), west, east, pebble, three: made.pebbles[2], late: made.late }));
