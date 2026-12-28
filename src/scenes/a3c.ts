@@ -21,7 +21,7 @@ import { Umbrellas } from './a3c.umbrellas';
 
 const here = new WeakMap<SceneCtx, { p: Parts; play: Play; chute: Chute }>();
 export default defineScene({
-  id: 'a3c', title: 'One Cat, Flat', words: WORDS, base: 'manual', mood: { ...MOODS.lanternNight, snowfall: 0.3, snow: 0, wind: 0.05, mist: 0, disc: 0, skyLow: '#33457c', skyHigh: '#0f1738', fog: '#3b4d80', light: '#a9b2d6', shade: '#4a4f7c', sunYaw: -35, sunPitch: 30 }, shots, spawns, next: ['a3s2'],
+  id: 'a3c', title: 'One Cat, Flat', words: WORDS, base: 'manual', mood: { ...MOODS.lanternNight, snowfall: 0.3, snow: 0, wind: 0.05, mist: 0, disc: 0, dusk: 0.6, skyLow: '#33457c', skyHigh: '#0f1738', fog: '#3b4d80', light: '#a9b2d6', shade: '#4a4f7c', sunYaw: -35, sunPitch: 30 }, shots, spawns, next: ['a3s2'],
   async build(ctx) {
     ctx.quiet = true; // no live birds in here: four that do not move are a clue, and two that hop across the carpet spoil the quietest moment
     const g = stage(ctx, { card: 'later', sheets: 12, signs: 24, warm: '枚本羽杯匹人一二傘台冊足頭', ground: (x) => (x < -20 ? 'snow' : 'wood') }); await ctx.breathe();

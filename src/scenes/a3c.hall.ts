@@ -36,8 +36,8 @@ function drawers(g: Geo, x0: number, x1: number, y0: number, y1: number, z: numb
   for (let i = 0; i < n; i++) for (let k = 0; k < m; k++) {
     const x = x0 + (i + 0.5) * dx, y = y0 + k * dy, a = r(), dim = (c: string): string => (under ? mix(c, '#3f2a2c', under * Math.pow((k + 1) / m, 1.6)) as unknown as string : c); // dark under a floor
     if (a < 0.035) { g.box(dx * 0.86, dy * 0.80, 0.02, { color: '#2a2027', word, line: 'thin' }).move(x, y + dy * 0.1, z + 0.055); continue; }
-    const out = a > 0.95 ? 0.16 + 0.2 * r() : a > 0.88 ? 0.05 : 0; g.box(dx * 0.92, dy * 0.88, 0.07 + out, { color: dim(((i * 7 + k * 5 + seed * 3) % 11 < 2 ? mix(PAINTED[(i * 3 + k + seed) % 6], OAK_L, 0.28) : mix(OAK, OAK_L, r())) as unknown as string), kind: 'wood', word, line: 'thin' }).move(x, y + dy * 0.06, z + 0.05 + out / 2);
-    const f = z + 0.088 + out; g.quad([-dx * 0.24, 0, 0], [dx * 0.24, 0, 0], [dx * 0.24, dy * 0.26, 0], [-dx * 0.24, dy * 0.26, 0], { color: dim(LABEL), kind: 'matte', word, line: 'thin' }).move(x, y + dy * 0.54, f); g.box(0.045, 0.045, 0.04, { ...BRASS, word, line: 'thin' }).move(x, y + dy * 0.24, f + 0.01);
+    const out = a > 0.95 ? 0.16 + 0.2 * r() : a > 0.88 ? 0.05 : 0; g.group(() => { g.box(dx * 0.92, dy * 0.88, 0.07 + out, { color: dim(((i * 7 + k * 5 + seed * 3) % 11 < 2 ? mix(PAINTED[(i * 3 + k + seed) % 6], OAK_L, 0.28) : mix(OAK, OAK_L, r())) as unknown as string), kind: 'wood', word, line: 'thin' }).move(x, y + dy * 0.06, z + 0.05 + out / 2);
+    const f = z + 0.088 + out; g.quad([-dx * 0.24, 0, 0], [dx * 0.24, 0, 0], [dx * 0.24, dy * 0.26, 0], [-dx * 0.24, dy * 0.26, 0], { color: dim(LABEL), kind: 'matte', word, line: 'thin' }).move(x, y + dy * 0.54, f); g.box(0.045, 0.045, 0.04, { ...BRASS, word, line: 'thin' }).move(x, y + dy * 0.24, f + 0.01); }, { oneId: true }); // one line round the whole front: label and knob come with the colour. 132 of them in ink were a wall of noise
   }
 }
 const lampAt: V3[] = [];
