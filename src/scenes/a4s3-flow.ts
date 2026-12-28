@@ -121,15 +121,17 @@ export class Evening {
   private cam(shot: string, s = 1.8): Promise<void> { this.shot = shot; if (s === 0) { this.ctx.cam.cut(shot as unknown as Shot); return Promise.resolve(); } return this.ctx.cam.play(shot as unknown as Shot, s); }
 
   // Pressing a piece and letting go somewhere else means: take this there.
-  private pressed = false; private grab = false; private px = 0; private py = 0; private letGo = false; private asks = 0; private onRack = false; private dx = 0; private dy = 0;
+  private pressed = false; private grab = false; private px = 0; private py = 0; private letGo = false; private asks = 0; private onto: string | null = null; private dx = 0; private dy = 0;
   private drag(): void {
     const c = this.ctx, n = c.app.input;
-    if (n.down && !this.pressed) { this.pressed = true; this.px = n.x; this.py = n.y; this.letGo = false; this.grab = this.free && !!c.items.pick(n.x, n.y, c.cam, n.touch)?.id.startsWith('piece:'); } else if (!n.down && this.pressed) { this.pressed = false; if (this.grab && Math.hypot(n.x - this.px, n.y - this.py) > 40) { this.letGo = true; this.asks = 0; this.dx = n.x; this.dy = n.y; this.onRack = this.overRack(n.x, n.y); } this.grab = false; }
+    if (n.down && !this.pressed) { this.pressed = true; this.px = n.x; this.py = n.y; this.letGo = false; this.grab = this.free && !!c.items.pick(n.x, n.y, c.cam, n.touch)?.id.startsWith('piece:'); } else if (!n.down && this.pressed) { this.pressed = false; if (this.grab && Math.hypot(n.x - this.px, n.y - this.py) > 40) { this.letGo = true; this.asks = 0; this.dx = n.x; this.dy = n.y; this.onto = this.under(n.x, n.y); } this.grab = false; }
     if (!this.letGo || !this.held || !this.free || n.locked) return;
     // (the stand takes a piece only from the moment she holds it, and that is one picture later: ask again until something answers, for a second)
-    const i = this.onRack ? c.items.get('rack') : c.items.pick(this.dx, this.dy, c.cam, n.touch); if (i?.active && !i.id.startsWith('piece:')) { this.letGo = false; void c.app.use(i); } else if ((this.asks += 1) > 60) this.letGo = false;
+    const i = this.onto ? c.items.get(this.onto) : c.items.pick(this.dx, this.dy, c.cam, n.touch); if (i?.active && !i.id.startsWith('piece:')) { this.letGo = false; void c.app.use(i); } else if ((this.asks += 1) > 60) this.letGo = false;
   }
-  /** Did she let go over the stand? Asked at once: the picture moves while she fetches the piece. */
+  /** What did she let go over? Asked at once: the picture moves while she fetches the piece. The gold of a place means the place. */
+  private under(x: number, y: number): string | null { if (this.overRack(x, y)) return 'rack'; const id = this.ctx.items.pick(x, y, this.ctx.cam, this.ctx.app.input.touch)?.id; return id && !id.startsWith('piece:') && id !== 'fox' ? this.golden.get(id) ?? id : null; }
+  private readonly golden = new Map<string, string>();
   private overRack(x: number, y: number): boolean { const o = new Vector3(), d = new Vector3(), m = new Vector3(RACK.at[0], 0.95, RACK.at[2]); this.ctx.cam.ray(x, y, o, d); d.normalize(); return o.addScaledVector(d, m.clone().sub(o).dot(d)).distanceTo(m) < 1.0; }
   private readonly back = new Vector3();
   private update(dt: number): void {
@@ -219,7 +221,7 @@ export class Evening {
    * walk (the judge's NO in II-1, 28 December, looked for in all places). So each outline is a click area of its own: whatever would go in there stirs where it lies, and the stand says what it always says.
    */
   private area(id: string, mid: Vector3, size: number, when: () => boolean, like: string, fit: (p: Piece) => boolean): void {
-    this.ctx.interact({ id, at: { pos: mid }, lift: 0, r: size * 0.62, remote: true, pointer: true, quiet: true, not: false, priority: 0.3, when: () => this.free && when(), use: () => {
+    this.golden.set(id, like); this.ctx.interact({ id, at: { pos: mid }, lift: 0, r: size * 0.62, remote: true, pointer: true, quiet: true, not: false, priority: 0.3, when: () => this.free && when(), use: () => {
       const { ctx, f } = this; audio.sfx('leaf'); if (ctx.time - this.stirred > 0.8) { this.stirred = ctx.time; const l = f.pieces.list.filter((p) => p.show > 0.5 && p.where === 'home' && fit(p)); if (l.length) void f.pieces.shiver(l, 0.7); }
       const n = this.now ? mute(like, this.now) : null, say = typeof n === 'string' || Array.isArray(n) ? n as StrId | readonly StrId[] : null; if (say) game.asleep.remark(say);
     } });
