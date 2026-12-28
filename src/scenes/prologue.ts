@@ -278,9 +278,11 @@ class Prologue {
     const { ctx, st } = this, busy = () => this.now === 'window' && !ctx.gone;
     ctx.interact({ id: 'flap', at: HOLD, r: 0.5, remote: true, quiet: true, when: () => this.want === 'flap', use: () => { this.want = ''; } });
     // Once round: it does not help. The next click puts it away.
-    ctx.interact({ id: 'page', at: HOLD, r: 0.5, remote: true, quiet: true, when: () => this.want === 'page' && this.up === 0 && !this.enough, use: () => { if (this.turns > 0) this.enough = true; else void this.turn(); } });
+    ctx.interact({ id: 'page', at: HOLD, r: 0.5, remote: true, quiet: true, when: () => this.want === 'page' && !this.enough, use: () => { if (this.turns > 0) this.enough = true; else void this.turn(); } });
     for (const [i, pos] of this.foldAt.entries()) ctx.interact({ id: `fold${i || ''}`, at: { pos } as never, lift: 0, r: 0.032, remote: true, quiet: true, priority: 0.6, when: () => this.want === 'page' && this.up === 0 && !this.folded && this.turns === 0 && ctx.time - this.since > 5, use: () => { void this.fold(); } });
     ctx.interact({ id: 'window', at: st.windowAt, r: 1.05, stand: [KNOCK[0], KNOCK[2]], when: busy, use: () => this.knock() });
+    // The whole house means the window: whoever clicks the wall or the roof wants the same. (She ran there and stood still: "nothing happens".)
+    for (const [i, h] of ([[LAST.w * -0.2, 1.7], [LAST.w * 0.24, 1.7], [0, 3.6]] as const).entries()) ctx.interact({ id: `house${i}`, at: inHouse(LAST, h[0], h[1], LAST.d / 2), r: i === 2 ? 1.9 : 1.6, stand: [KNOCK[0], KNOCK[2]], quiet: true, priority: -0.4, when: busy, use: () => this.knock() });
     // Who knocks at the door is heard, too: steps, a shadow, and it is the window where somebody looks out.
     ctx.interact({ id: 'door', at: inHouse(LAST, DOOR, 1.0, LAST.d / 2 + 0.1), r: 0.95, stand: [DOORSTEP[0], DOORSTEP[2]], when: busy, use: async () => {
       audio.sfx('knock'); await this.her.play('knock');
@@ -481,7 +483,7 @@ class Prologue {
     const { ctx } = this;
     // Late ones come past her and up the mountain, again and again: that way.
     let t = 2; ctx.every(0.1, () => { if (this.now === 'leave' && ((t -= 0.1) <= 0 || this.called)) { t = 7; this.called = false; this.late.fly.value = 0; audio.sfx('flutter', { gain: 0.35 }); } });
-    this.now = 'leave'; this.her.speed = 3.1;
+    this.now = 'leave'; this.her.speed = 3.1; void this.g.tell('pro.9', { hold: 3.4 });      // (she may walk meanwhile. The last picture of the game answers it)
     ctx.zone([[-1.2, -3.2], [4, -3.2], [4, -7], [-1.2, -7]], { enter: () => { void this.leave(); } });
   }
   private async leave(): Promise<void> { if (this.now !== 'leave') return; this.now = 'gone'; await this.g.next(); }

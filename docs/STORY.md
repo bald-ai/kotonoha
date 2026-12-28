@@ -262,8 +262,8 @@ cover.open | Open
 pro.1 | One letter left.
 pro.2 | There is no name on it. It smells of oranges.
 pro.3 | You were not supposed to open it.   # she has opened it, and the page comes out
-pro.4 | It does not help.   # a page she cannot read
-pro.5 | It does not help upside down, either.   # she taps the page, the courier turns it round
+pro.4 | You cannot read a word of it.   # the page is out
+pro.5 | Upside down does not help, either.   # she taps the page, the courier turns it round
 pro.6 | There is a fold in the middle. It stays shut.   # if she touches the fold
 pro.7 | Well.   # white, silence, two seconds after the last colour has gone
 pro.8 | The words are gone. So is the letter.
@@ -429,8 +429,8 @@ goal.1-1.a | Take the leaf.
 goal.1-1.b | Put the leaf on the mountain.
 goal.1-1.c | Take the leaf at the end of the bridge.
 goal.1-1.d | Put the leaf on the river.
-goal.1-1.e | Take the leaf from the beetle.
-goal.1-1.j | Move until the wood becomes the sign.
+goal.1-1.e | Take the next leaf.
+goal.1-1.j | Walk until the wood becomes the sign.
 goal.1-1.f | Put the leaf where it belongs.   # two things could take it: the wood that is the sign, and a very small stone
 goal.1-1.g | One leaf is left. It is stuck to your back.
 goal.1-1.h | Whose word is this? Put it there.
@@ -596,8 +596,8 @@ goal.4-3.g | One tag is left. Find out how to write the fox’s name.
 
 ### The fox
 ```strings
-fox.meet | A small fox. It looks at you as if you were late.
-fox.leaf | There were two signs on that leaf. The fox has eaten it.
+fox.meet | The fox is there first. It looks at you as if you were late.   # I-1, at the red gate after the great flood
+fox.leaf | The fox has eaten a leaf with two signs. It gives you another one, by accident.   # I-1, the first leaf. IV-3 answers it: it was never an accident
 fox.name | Everyone calls it Tegami. So that is its name, you decide.   # Act II, after the second person has said it
 fox.brush | It runs from your hand. It comes back for your brush.
 fox.hand1 | It has seen hands before.
@@ -625,6 +625,8 @@ nud.hang | Drag the leaf to the place where it belongs.
 nud.back | Click a leaf to take it down again.
 nud.wind | Put a leaf into every empty outline.
 nud.write | Hold the button and follow the light.
+nud.side | Move the mouse left and right.   # I-1, the view of the four pieces of wood: her head follows the pointer
+nud.side.touch | Move your finger left and right.
 nud.fuse | Put one leaf on another to join them.
 nud.word | Put a leaf on anything. It obeys for a moment.
 nud.light | Take the word you hear to its board.   # II-1, the very first word she hears
