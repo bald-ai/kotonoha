@@ -83,7 +83,7 @@ export const STOOL = [0.96, 0.68, 0.42] as const;
 // ─────────────────────────────────────────────────────────── a parasol for a whole tea party
 const HUES: readonly Col[] = ['#e9a04a', '#5f8fc0', '#c86a8e', '#7fb06a', '#f0cf6a', '#6a69ab', '#d9704a', '#57a79a', '#e8b3b9', '#8b5a8c'];
 export class Parasol {
-  readonly u = { value: 0.11 }; readonly mesh: Mesh; private readonly ctx: SceneCtx;
+  readonly u = { value: 0.11 }; readonly mesh: Mesh; private readonly ctx: SceneCtx; /** Its foot. It can be carried. */ readonly at = new Vector3(...AT.umbrella);
   constructor(ctx: SceneCtx, readonly word: number, readonly first: number) {
     this.ctx = ctx; const g = ctx.geo(340), n = 20, T = [0.02, 0.22, 0.40, 0.56, 0.70, 0.82, 0.92, 1.0], R = rng(4);
     // paper in rings and patches, every one another colour: uv = around, out. The shader opens it
@@ -91,7 +91,7 @@ export class Parasol {
     const nv = g.nv; void nv; g.rod([0, 0, 0], [0, 3.12, 0], 0.045, { sides: 8, kind: 'wood', color: '#8c5a3c', word: this.word }); g.cyl(0.07, 0.05, 0.16, { sides: 9, kind: 'wood', color: '#33231f', word: this.word }).move(0, 3.02, 0); g.lathe([[0, 0], [0.34, 0], [0.30, 0.12], [0.09, 0.18], [0, 0.18]], { sides: 14, kind: 'stone', color: '#8b8a86', word: this.word }); for (let v = nv; v < g.nv; v++) { g.uvs[v * 2] = -1; g.uvs[v * 2 + 1] = 0; }
     const vert = /* glsl */ `if (uv.x > -.5) { float a = uv.x * ${(TAU / n).toFixed(5)}, t = uv.y, k = uOpen, half_ = abs(fract(uv.x) - .5) * 2.; float th = mix(.135, 1.12, k) * (.93 + .12 * t), L = 2.62 * t, r = sin(th) * L, y = 3.06 - cos(th) * L;
       float pleat = (1. - half_) * (1. - k) * .38 + (1. - half_) * k * .022; r *= 1. - pleat; r += .05 * step(.01, t); wp = vec3(sin(a) * r, y, cos(a) * r) + uFoot; n = normalize(vec3(sin(a) * cos(th), sin(th), cos(a) * cos(th))); wp.x += sin(uTime * 1.1 + wp.z) * .012 * k; } else wp += uFoot;`;
-    const o = { uniforms: { uOpen: this.u, uFoot: { value: new Vector3(...AT.umbrella) } }, head: 'uniform float uOpen; uniform vec3 uFoot;', vert };
+    const o = { uniforms: { uOpen: this.u, uFoot: { value: this.at } }, head: 'uniform float uOpen; uniform vec3 uFoot;', vert };
     this.mesh = ctx.add(g, { material: ctx.own(worldMaterial(o)), depth: ctx.own(depthMaterial(o)) }); this.mesh.frustumCulled = false; this.mesh.name = 'parasol';
   }
   /** Even when it is shut it is not a pole: 0 = as shut as an old umbrella gets. */
@@ -141,7 +141,7 @@ export class Chest {
 }
 
 // ─────────────────────────────────────────────────────────── small things
-export function buildSmall(ctx: SceneCtx, W: { wood: number; soba: number }): { face: { at: V3; yaw: number; lean: number }; stem: V3; owl: Mesh; shoot: Mesh; note: Mesh; stone: Mesh } {
+export function buildSmall(ctx: SceneCtx, W: { wood: number; soba: number }): { face: { at: V3; yaw: number; lean: number }; stem: V3; owl: Mesh; shoot: Mesh; note: Mesh; stone: Mesh; arrow: Mesh } {
   const g = ctx.geo(370), sg = ctx.geo(369), s = place(signStone(sg, { shape: 'slab', height: 1.55, width: 1.0, word: W.wood, seed: 6, line: 'bold' }), AT.stone, -0.12), f = s.faces.front, stone = ctx.prop(sg); stone.name = 'old stone'; for (const b of s.block) ctx.nav.block(b);
   // the old stem where one closes one's eyes: thicker than anybody's arms, and worn at the height of a forehead
   const [cx, , cz] = AT.count, id = g.newId(); for (let i = 0; i < 13; i++) { const y0 = i * 1.05, r = 0.235 * (1 - i * 0.03); g.lathe([[r * 0.96, y0 + 0.05], [r * 0.93, y0 + 0.5], [r * 0.96, y0 + 0.96], [r * 1.13, y0 + 1.02], [r * 1.10, y0 + 1.07]], { sides: 18, kind: 'matte', color: '#8a9f57', word: W.wood, id, line: 'bold' }).tint((_x, y) => (y - y0 > 0.99 ? '#4f6637' : y - y0 > 0.90 ? '#dfe6b2' : undefined)).move(cx + 0.012 * i * i * 0.4, 0, cz); }
@@ -149,7 +149,7 @@ export function buildSmall(ctx: SceneCtx, W: { wood: number; soba: number }): { 
   // a stone lamp where the path goes on
   const l = place(stoneLantern(g, { height: 1.55, word: W.wood }), [11.0, land(11.0, 1.1), 1.1], -0.2); for (const q of l.lights) ctx.light(q.at, { r: 2.8, color: q.color, word: W.wood });
   // the way back: an arrow on a post, for whoever has seen enough
-  { const [x, , z] = AT.back; g.cyl(0.045, 0.05, 1.02, { sides: 7, kind: 'wood', color: '#7a5236', word: W.wood }).move(x, 0, z); g.group(() => { g.plate([[0.30, -0.13], [0.30, 0.13], [-0.14, 0.13], [-0.36, 0], [-0.14, -0.13]], 0.05, { kind: 'wood', color: '#d9b27c', word: W.wood, line: 'use', bevel: 0.012 }); }, {}).move(x, 0.95, z + 0.05); ctx.nav.block({ x, z, r: 0.14 }); }
+  const aw = ctx.geo(375); { const [x, , z] = AT.back; aw.cyl(0.045, 0.05, 1.02, { sides: 7, kind: 'wood', color: '#7a5236', word: W.wood }); aw.group(() => { aw.plate([[0.30, -0.13], [0.30, 0.13], [-0.14, 0.13], [-0.36, 0], [-0.14, -0.13]], 0.05, { kind: 'wood', color: '#d9b27c', word: W.wood, line: 'use', bevel: 0.012 }); }, {}).move(0, 0.95, 0.05); ctx.nav.block({ x, z, r: 0.14 }); } const arrow = ctx.prop(aw); arrow.position.set(...AT.back); arrow.name = 'way back';
   ctx.add(g);
   // a bamboo child, in its first coat
   const t = ctx.geo(371); t.group(() => { for (let i = 0; i < 6; i++) { const y = i * 0.13, r = 0.17 * (1 - i * 0.155); t.lathe([[r * 1.02, y], [r * 0.96, y + 0.10], [r * 0.55, y + 0.235], [0, y + 0.25]], { sides: 11, kind: 'straw', color: i % 2 ? '#a87b4c' : '#8f6540' }); t.cone(r * 0.34, 0.16, { sides: 5, kind: 'matte', color: '#7fae5a' }).rotZ(i % 2 ? -0.7 : 0.7).move((i % 2 ? 1 : -1) * r * 0.72, y + 0.15, r * 0.35); } for (const e of [-1, 1]) t.sphere(0.017, { seg: 7, kind: 'ink', color: INK.sumi, word: CH_ALWAYS }).move(e * 0.055, 0.30, 0.150); }, { word: W.wood, line: 'bold' }); const shoot = ctx.prop(t); shoot.position.set(SHOOT[0], land(SHOOT[0], SHOOT[2]), SHOOT[2]);
@@ -165,6 +165,6 @@ export function buildSmall(ctx: SceneCtx, W: { wood: number; soba: number }): { 
     for (const e of [-1, 1]) { blot(e * 0.105, 0.430, 0.033, 0.037, 0, '#fffaf0'); n.sphere(1, { ...ink, seg: 9 }).scale(0.016, 0.021, 0.006).move(e * 0.102, 0.428, 0.050); for (const [y0, y1] of [[0.335, 0.375], [0.315, 0.318], [0.295, 0.262]] as const) n.tube([[e * 0.135, y0, 0.051], [e * 0.30, y1, 0.049]], 0.0062, { ...ink, sides: 4 }); } n.sphere(1, { ...ink, seg: 10 }).scale(0.040, 0.027, 0.006).move(0, 0.352, 0.052);
     n.tube([[-0.055, 0.292, 0.052], [-0.03, 0.268, 0.052], [0, 0.292, 0.052], [0.03, 0.268, 0.052], [0.055, 0.292, 0.052]], 0.008, { ...ink, sides: 4 }); ring(0, 0.40, 0.305, 0.235, 0.0105);
     n.poly([[0, 0.62, 0.046], [0.075, 0.69, 0.046], [0.085, 0.76, 0.046], [0.02, 0.815, 0.046], [-0.045, 0.76, 0.046], [-0.05, 0.69, 0.046]], { kind: 'matte', color: '#7fae5a', word: W.wood, line: 'normal', double: true }); }, {}).move(0, 0, 0);
-  const note = ctx.prop(n, { shadow: false }); note.position.set(AT.note[0], 0.56, AT.note[2] + 0.02); void smoothstep; void mix;
-  return { face: { at: [f.at[0] + f.normal[0] * 0.02, f.at[1] + f.normal[1] * 0.02, f.at[2] + f.normal[2] * 0.02], yaw: Math.atan2(f.normal[0], f.normal[2]), lean: Math.asin(Math.max(-1, Math.min(1, f.normal[1]))) }, stem: [cx, 0.8, cz + 0.2], owl, shoot, note, stone };
+  const note = ctx.prop(n, { shadow: false }); note.position.set(AT.note2[0], 0.60, AT.note2[2] + 0.02); void smoothstep; void mix;
+  return { face: { at: [f.at[0] + f.normal[0] * 0.02, f.at[1] + f.normal[1] * 0.02, f.at[2] + f.normal[2] * 0.02], yaw: Math.atan2(f.normal[0], f.normal[2]), lean: Math.asin(Math.max(-1, Math.min(1, f.normal[1]))) }, stem: [cx, 0.8, cz + 0.2], owl, shoot, note, stone, arrow };
 }
