@@ -145,11 +145,11 @@ export const GOALS: Readonly<Record<string, readonly Goal[]>> = {
     ['goal.3-c.h', null, 'end'],
   ],
   a3s2: [
-    ['goal.3-2.a', ['lower']],
-    ['goal.3-2.c', ['upper'], 'lower'],
-    ['goal.3-2.e', ['gate'], 'upper'],
-    ['goal.3-2.f', ['hut']],
-    ['goal.3-2.g', ['out'], 'out'],
+    ['goal.3-2.shops', ['lower']],
+    ['goal.3-2.parcels', ['upper'], 'cup'],
+    ['goal.3-2.hut', ['hut'], 'upper'],
+    ['goal.3-2.gate', ['gate'], 'relief'],
+    ['goal.3-2.out', ['out'], 'out'],
   ],
   a3s3: [
     ['goal.3-3.a', ['bark']],

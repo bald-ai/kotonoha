@@ -236,13 +236,11 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
-| a3s2 | `lower` | goal.3-2.a | Take each sign to its shop. | from the first moment until all four hooks have a sign |
-| a3s2 | `lower` | goal.3-2.b | Pull the big switch. | all four are taken, right or not, until the big switch has turned the light on (`lower`) |
-| a3s2 | `upper` | goal.3-2.c | Take each parcel to its shop, upstairs. | from there, through the coffee, until every shop has a parcel |
-| a3s2 | `upper` | goal.3-2.d | Pull the switch up here, too. | every shop has one, until the light is on (`upper`) |
-| a3s2 | `gate` | goal.3-2.e | Fill the hole in the gate’s sign. | `upper`, until ラ is in the sign of the gate |
-| a3s2 | `hut` | goal.3-2.f | Fill the hole in the toilet sign. | until イ is in トイレ (`relief`). If she does this first, the line of the gate stays |
-| a3s2 | `out` | goal.3-2.g | Go through the big gate. | `out`, until she leaves |
+| a3s2 | `lower` | goal.3-2.shops | Put each sign over its shop. | from the first moment until all four are right (`lower`), four small leaves |
+| a3s2 | `upper` | goal.3-2.parcels | Take each parcel to its shop. | from the cup of coffee (`cup`) until everybody upstairs has his thing (`upper`), one small leaf for each |
+| a3s2 | `hut` | goal.3-2.hut | The little house has lost a lamp. Find it. | until イ is in トイレ (`relief`) |
+| a3s2 | `gate` | goal.3-2.gate | The gate has lost a lamp, too. Find it. | until ラ is in スライド (`la`) |
+| a3s2 | `out` | goal.3-2.out | Go through the gate. | `out`, until she leaves |
 
 ## III-3 · It Used to Know Everybody
 

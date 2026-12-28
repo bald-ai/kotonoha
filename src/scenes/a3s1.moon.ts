@@ -196,11 +196,11 @@ export class Moon {
     const { m } = this, { ctx, beru, chika } = m; m.mark('soup'); m.busy = true;
     try {
       await ctx.cutscene(async () => {
-        this.now = 'beru'; void ctx.cam.play('beru', 1.2); beru.settle('stand'); void beru.play('sip'); fx.hush(1.4); await ctx.wait(1.1); beru.flame = 0.45; audio.sfx('light', { pitch: -7 }); await ctx.wait(0.35);
-        for (let i = 0; i < 4; i++) { audio.sfx('glass', { pitch: i * 3, gain: 0.5 }); ctx.cam.shake(0.03, 0.12); await ctx.wait(0.14); } audio.sfx('crack'); await ctx.wait(0.28); audio.sfx('crack', { pitch: 4 }); await ctx.wait(0.18);
+        this.now = 'beru'; void ctx.cam.play('beru', 1.2); beru.settle('stand'); void beru.play('sip'); fx.hush(1.2); await ctx.wait(0.9); beru.flame = 0.45; audio.sfx('light', { pitch: -7 }); await ctx.wait(0.25);
+        for (let i = 0; i < 3; i++) { audio.sfx('glass', { pitch: i * 4, gain: 0.5 }); ctx.cam.shake(0.03, 0.12); await ctx.wait(0.13); } audio.sfx('crack'); await ctx.wait(0.24); audio.sfx('crack', { pitch: 4 }); await ctx.wait(0.18);
         this.burst = 0; void m.flood(C.ice, [BY[0], BY[1] + 0.4, BY[2]], 0.35, 5); audio.sfx('pof'); audio.sfx('glass', { pitch: -5 }); ctx.cam.shake(0.10, 0.4); beru.flame = 1.35; audio.sfx('fire'); audio.yes(); this.icicle.visible = false; void beru.play('joy'); void chika.play('fall');
-        void m.give('スープ', [BY[0], BY[1] + 0.8, BY[2]], { seconds: 1.8, reach: 9 }); m.lamp(C.litFire, true, [BY[0], BY[1] + 1.4, BY[2]]); void m.flood(C.beruHut, P.hut, 1.8, 7); m.lamp(C.litHut, true); m.g.confirm('スープ', 'works.beru', { at: [BY[0] - 1.1, BY[1] + 1.55, BY[2] + 0.4] }); await ctx.wait(1.5);
-        this.iceBlock.on = false; void m.say('beru', 'スープ… ヨシ！', { hold: 0.6, romaji: 'suupu… yoshi!' }); void beru.play('salute'); await ctx.wait(1.1); chika.settle('stand');
+        void m.give('スープ', [BY[0], BY[1] + 0.8, BY[2]], { seconds: 1.8, reach: 9 }); m.lamp(C.litFire, true, [BY[0], BY[1] + 1.4, BY[2]]); void m.flood(C.beruHut, P.hut, 1.8, 7); m.lamp(C.litHut, true); m.g.confirm('スープ', 'works.beru', { at: [BY[0] - 1.1, BY[1] + 1.55, BY[2] + 0.4] }); await ctx.wait(1.25);
+        this.iceBlock.on = false; void m.say('beru', 'スープ… ヨシ！', { hold: 0.6, romaji: 'suupu… yoshi!' }); void beru.play('salute'); await ctx.wait(0.85); chika.settle('stand');
         await this.stampIt();
       }, { skip: true });
     } finally { this.solvedNow(); m.busy = false; }
@@ -209,7 +209,7 @@ export class Moon {
   private solvedNow(): void { const { m } = this, { beru } = m; this.ice.visible = false; this.iceBlock.on = false; this.icicle.visible = false; this.counter.visible = false; this.shut(); this.moonlet.visible = true; m.her.scarf.mood = 'free'; m.her.lookAt(null); m.chika.lookAt(null); beru.flame = Math.max(0.22, Math.min(0.75, beru.flame)); if (!m.busy || beru.flame < 0.3) beru.flame = 0.75; beru.settle('stand'); beru.stop(); m.chika.settle('stand'); m.chika.flame = 1; m.mark('stamped'); m.lamp(C.litFire, true); m.lamp(C.litHut, true); m.ctx.reveal.set(C.beruHut, 1); m.g.fox.body.nav = m.ctx.nav; m.g.fox.follow(); }
   /** He sees her. He looks at his counter. He looks at her. ワン！ Then the stamp, and whoever sits on the page gets one too. */
   private async stampIt(): Promise<void> {
-    const { m } = this, { ctx, beru, her } = m, f = m.g.fox; void beru.turnTo(-0.25); beru.lookAt(null); void ctx.cam.play('tally', 0.9); void beru.play('tally'); void m.say('beru', 'be.zero', { hold: 0.3 }); await ctx.wait(1.3); her.lookAt(beru);
+    const { m } = this, { ctx, beru, her } = m, f = m.g.fox; void beru.turnTo(-0.25); beru.lookAt(null); void ctx.cam.play('tally', 0.9); void beru.play('tally'); void m.say('beru', 'be.zero', { hold: 0.3 }); await ctx.wait(1.1); her.lookAt(beru);
     this.count('ワン'); audio.sfx('tick', { gain: 1 }); audio.sfx('ding', { delay: 0.12 }); m.g.saw('ワン', 'counter'); await ctx.wait(0.45); void beru.play('joy'); void m.say('beru', 'be.one', { hold: 0.7 }); await ctx.wait(0.75); m.confirm('ゼロ'); m.confirm('ワン');
     const at: V3 = [BY[0] - 0.55, BY[1] + 0.02, BY[2] + 1.05], pg = this.page, on = (x: number, y: number, z: number): V3 => [at[0] + x * Math.cos(TURN) + z * Math.sin(TURN), at[1] + y, at[2] - x * Math.sin(TURN) + z * Math.cos(TURN)];
     void m.chika.walkTo([BY[0] + 0.62, BY[1], BY[2] + 0.62]).then(() => { void m.chika.turnTo(-0.9); m.chika.lookAt(at); }); if (Math.hypot(her.pos.x - at[0], her.pos.z - at[2]) < 1.5) void her.walkTo([at[0] - 1.12, at[1], at[2] + 0.10] as never, { face: beru }); her.scarf.mood = 'up'; her.lookAt(at);

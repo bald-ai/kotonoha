@@ -1,23 +1,17 @@
-# III-2 Strong Coffee, with the name that stands on the envelope when nobody has given one (アナタ: バナナ トマト ブーツ スキー)
+# III-2 Strong Coffee: four signs, four parcels, the person in the tree, the gate
 until arrived
-use label:0
-use label:2
-# four signs lie in the snow
-use board:カメラ &
+use board:カメラ
 use shop:camera
-use board:ピアノ &
+use board:ピアノ
 use shop:piano
-use board:コーヒー &
+use board:コーヒー
 use shop:coffee
-use board:ホテル &
+use board:ホテル
 use shop:hotel
-use switch1
 until lower
 until cup
 expect known:カメラ
-until sled
-walk 5.5,2.6 &
-# four signs that hang already, four parcels with a picture
+walk 5.5,2.6
 use parcel:banana &
 use shop:banana
 use parcel:tomato &
@@ -26,20 +20,18 @@ use parcel:boots &
 use shop:boots
 use parcel:ski &
 use shop:ski
-use switch2
 until upper
 expect known:トマト
-# a loose lamp, a hopping man, and somebody who leans on a tree
-use keeper
-walk -17,1.6
-use lamp:カメラ:2 &
-walk 14.6,0.6 &
-use socket:gate
-until la
+walk 12,2.4
 use plate &
 use socket:hut
 until relief
 expect known:木
+walk -6.2,1.6
+use lamp:カメラ:2 &
+walk 14.6,0.6 &
+use socket:gate
+until la
 until out
 walk 15.7,-3.4
 wait 2

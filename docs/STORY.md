@@ -531,13 +531,11 @@ goal.3-1.hot | The soup is frozen. Make the machine hot.   # while the lever sta
 goal.3-1.next | Get into the next cable car.
 goal.3-1.again | Get this one going, too. You can read it.
 # III-2
-goal.3-2.a | Take each sign to its shop.
-goal.3-2.b | Pull the big switch.   # all four hang: only the big switch is left
-goal.3-2.c | Take each parcel to its shop, upstairs.
-goal.3-2.d | Pull the switch up here, too.
-goal.3-2.e | Fill the hole in the gate’s sign.
-goal.3-2.f | Fill the hole in the toilet sign.
-goal.3-2.g | Go through the big gate.
+goal.3-2.shops | Put each sign over its shop.   # four small leaves; every sign is answered at once
+goal.3-2.parcels | Take each parcel to its shop.
+goal.3-2.hut | The little house has lost a lamp. Find it.   # ト_レ, and イ hangs beside it: the first lamp she moves
+goal.3-2.gate | The gate has lost a lamp, too. Find it.   # ス_イド; ラ sits loose in カメラ
+goal.3-2.out | Go through the gate.
 # III-3
 goal.3-3.a | Wake the robot up.
 goal.3-3.b | Clear the snow away from the shed.

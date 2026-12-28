@@ -13,11 +13,17 @@ use car:light
 until night
 use car:start
 until ask1
-? use see:kawa
+if see:kawa
+use see:kawa
+end
 until ask2
-? use see:tsuki
+if see:tsuki
+use see:tsuki
+end
 until ask3
-? use see:yama
+if see:yama
+use see:yama
+end
 until yama
 use car:stop
 until stop
