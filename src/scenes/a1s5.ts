@@ -95,6 +95,7 @@ export default defineScene({
     // nobody walks where she could not be seen: behind the stones and the hands, behind a slab that has tipped up
     for (const s of [-1, 1]) f.before.push(nav.block(s < 0 ? box(-15.0, -6.2, -8.9, 0.3) : box(8.9, -6.2, 15.0, 0.3)), nav.block(s < 0 ? box(-14.9, 0.3, -12.3, 4.7) : box(12.3, 0.3, 14.9, 4.7)));
     for (const p of SLABS.slice(0, 4)) at(p.at[0], p.at[2] - 1.0, 1.0);
+    f.walking = nav.block(box(-19, -6.2, 19, 6.4), { on: false }); // while the gate goes for a walk she watches from the front
     ctx.zone(box(-6, -18, 6, -9.4), { enter: () => { void f.through(); } });
     // closer pictures while she looks for words at the sides
     for (const [x0, x1, shot] of [[-20, -6.6, 'left'], [6.6, 20, 'right']] as const) ctx.zone(box(x0, -7, x1, 9), { enter: () => { if (f.closeUp) void ctx.cam.play(shot, 1.6); }, leave: () => { if (f.closeUp) void ctx.cam.play('main', 1.6); } });

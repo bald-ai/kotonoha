@@ -21,7 +21,7 @@ const HINGE = -0.52, DOORW = 1.2, DOORH = 2.08, RAIL = 2.62, STRAPS = [-1.45, -0
 const KZ = B.z + 0.075;
 const RIG = new Rig([
   ['root', null, [0, HANG, 0]], ['doorL', 'root', [-X, Y0, HINGE]], ['doorR', 'root', [X, Y0, HINGE]],
-  ['cDoor', 'root', [X1.door, B.knobs, KZ]], ['paper', 'cDoor', [X1.door, B.y1 - 0.02, KZ + 0.075]], ['open', 'cDoor', [X1.door - 0.105, B.knobs, KZ]], ['shut', 'cDoor', [X1.door + 0.105, B.knobs, KZ]],
+  ['cDoor', 'root', [X1.door, B.knobs, KZ]], ['open', 'cDoor', [X1.door - 0.105, B.knobs, KZ]], ['shut', 'cDoor', [X1.door + 0.105, B.knobs, KZ]],
   ['cLight', 'root', [X1.light, B.knobs, KZ]], ['knife', 'cLight', [X1.light, B.knobs - 0.14, KZ + 0.05]],
   ['cBell', 'root', [X1.bell, B.ledge, KZ]], ['dome', 'cBell', [X1.bell, B.ledge + 0.03, KZ + 0.13]],
   ['cStart', 'root', [X1.start, B.knobs, KZ]], ['crank', 'cStart', [X1.start - 0.16, B.knobs, KZ + 0.05]], ['needle', 'cStart', [X1.start + 0.24, B.knobs - 0.05, KZ + 0.05]],
@@ -127,9 +127,8 @@ function doors(g: Geo, _w: number): void {
 
 function controls(g: Geo): void {
   const y = B.knobs, z = KZ, brass = { color: BRASS, kind: 'metal' as const };
-  // two stone plates for the door, older than the car, and the paper that somebody stuck over them
+  // two stone plates for the door, older than the car
   for (const [s, joint] of [[-1, j.open], [1, j.shut]] as const) g.box(0.19, 0.27, 0.07, { color: INK.slate, kind: 'stone', bevel: 0.022, joint, line: 'use', word: C.desk }).move(X1.door + s * 0.105, y - 0.135, z - 0.02);
-  g.sheet(7, 6, (u, v) => [X1.door + (u - 0.5) * 0.47, B.y1 - 0.02 - v * 0.63, z + 0.072 + 0.012 * Math.sin(u * 6.2) * Math.sin(v * 3.1) + 0.006 * Math.sin(v * 9 + u * 3)], { color: '#f3ead6', kind: 'paper', joint: j.paper, word: C.door, double: true, line: 'use' });
   // knife switch
   g.group(() => { g.box(0.3, 0.31, 0.035, { color: '#3b2e38', kind: 'wood', bevel: 0.012 }).move(X1.light, y - 0.20, z - 0.015); for (const s of [-1, 1]) { for (const dy of [-0.14, 0.03]) g.box(0.035, 0.05, 0.05, { ...brass, bevel: 0.006, line: 'thin' }).move(X1.light + s * 0.07, y + dy - 0.025, z + 0.035); } }, { joint: j.cLight, word: C.desk });
   g.group(() => { for (const s of [-1, 1]) g.box(0.018, 0.19, 0.034, { color: '#c98452', kind: 'metal' }).move(X1.light + s * 0.07, y - 0.15, z + 0.05); g.box(0.18, 0.035, 0.036, { color: INK.sumi, bevel: 0.008 }).move(X1.light, y + 0.035, z + 0.05); g.cyl(0.028, 0.036, 0.095, { sides: 10, color: Q.vermilion, kind: 'wood', bevel: 0.008 }).move(X1.light, y + 0.06, z + 0.05); }, { joint: j.knife, word: C.desk, line: 'use' });
@@ -170,7 +169,6 @@ export class Car extends Actor {
   readonly home = new Vector3();
   private readonly go = new Vector4(); private readonly cab = new Vector4();
   private readonly doors = { L: 0, R: 0 }; private readonly down: Record<Knob | 'open' | 'shut', number> = { door: 0, light: 0, bell: 0, start: 0, stop: 0, open: 0, shut: 0 };
-  /** The paper over the door buttons: 0 stuck on .. 1 hanging crooked below the board. */ peeled = 0;
   /** The snow on the roof: 0 lies there .. 1 has slid off. */ slid = 0;
   /** The crank: 0 at rest .. 1 turned. */ crank = 0;
   private sway = 0; private swayV = 0; private was = 0; private needle = 0;
@@ -181,7 +179,6 @@ export class Car extends Actor {
     this.body = new Puppet(RIG, model(ads), { uniforms: { uGo: { value: this.go }, uCab: { value: this.cab } }, head: HEAD, vert: VERT, surface: SURF, frag: FRAG });
     this.wear(this.body);
     const jj = this.body.j; jj.cDoor.x = this.x.door - X1.door; jj.cLight.x = this.x.light - X1.light; jj.cBell.x = this.x.bell - X1.bell; jj.cStart.x = this.x.start - X1.start; jj.cStop.x = this.x.stop - X1.stop;
-    if (channel) { jj.paper.sx = jj.paper.sy = 0.001; }                      // nobody has stuck paper on the other one
   }
   /** Nobody walks: the floor plan has no say in where a car is. */
   override rescue(): void { /* hangs on a rope */ }
@@ -196,7 +193,7 @@ export class Car extends Actor {
   to(p: V3, out: Vector3): Vector3 { return out.set(p[0], p[1], p[2]).applyMatrix4(this.matrix); }
   to3(p: V3): V3 { this.to(p, v); return [v.x, v.y, v.z]; }
   /** Where a control is, a hand in front of the board. */
-  knob(k: Knob | 'open' | 'shut' | 'paper'): V3 { const c = k === 'open' || k === 'shut' || k === 'paper' ? this.x.door : this.x[k]; return [c + (k === 'open' ? -0.105 : k === 'shut' ? 0.105 : k === 'start' ? -0.12 : 0), k === 'bell' ? CAR.board.ledge + 0.12 : k === 'paper' ? 1.66 : CAR.board.knobs, KZ + 0.14]; }
+  knob(k: Knob | 'open' | 'shut'): V3 { const c = k === 'open' || k === 'shut' ? this.x.door : this.x[k]; return [c + (k === 'open' ? -0.105 : k === 'shut' ? 0.105 : k === 'start' ? -0.12 : 0), k === 'bell' ? CAR.board.ledge + 0.12 : CAR.board.knobs, KZ + 0.14]; }
 
   protected override animate(dt: number): void {
     const q = this.body.j, d = this.down, t = this.t;
@@ -206,7 +203,6 @@ export class Car extends Actor {
     q.root.rz = this.swing; const s = this.sway; q.s0.rz = s * 1.1 + Math.sin(t * 1.3) * 0.015; q.s1.rz = s + Math.sin(t * 1.17 + 1) * 0.015; q.s2.rz = s * 0.92 + Math.sin(t * 1.41 + 2) * 0.015; q.lamp.rz = s * 0.8 + Math.sin(t * 1.05) * 0.012;
     q.doorL.ry = -1.72 * this.doors.L; q.doorR.ry = 1.72 * this.doors.R;
     q.open.z = -0.035 * d.open; q.shut.z = -0.035 * d.shut; q.knife.rx = 1.95 * d.light; q.dome.y = -0.022 * d.bell; q.crank.rz = -2.5 * this.crank; q.mush.z = -0.055 * d.stop;
-    const p = this.peeled; q.paper.y = -0.62 * p; q.paper.x = 0.05 * p; q.paper.rz = -0.2 * p; q.paper.rx = 1.1 * Math.sin(p * Math.PI) - 0.5 * d.door * (1 - p); q.paper.z = 0.10 * Math.sin(p * Math.PI) - 0.03 * d.door - 0.13 * p * p;
     const r = -this.run / 0.13; q.w0.rz = q.w1.rz = q.w2.rz = r;
     this.needle += (this.gauge * 2.1 - 1.1 + Math.sin(t * 17) * 0.05 * this.gauge - this.needle) * (1 - Math.exp(-dt * 5)); q.needle.rz = -this.needle;
     const f = this.slid; q.snow.y = -7 * f * f; q.snow.z = 0.5 * Math.min(1, f * 3); q.snow.rx = 0.5 * f; q.snow.sx = q.snow.sy = q.snow.sz = f >= 1 ? 0.001 : 1;

@@ -218,7 +218,7 @@ export class FoxMind {
       // Beside her path, on the side where it already is: it never crosses in front of her feet.
       const side = (b.pos.x - h.pos.x) * Math.cos(h.yaw) - (b.pos.z - h.pos.z) * Math.sin(h.yaw) > 0 ? 1 : -1, ahead = h.gait > 0.3 ? 0.7 : 0.1;
       w.set(h.pos.x + Math.cos(h.yaw) * side * 1.05 + Math.sin(h.yaw) * ahead, h.pos.y, h.pos.z - Math.sin(h.yaw) * side * 1.05 + Math.cos(h.yaw) * ahead);
-      if (c.nav.empty || c.nav.snap(w, h.pos)) { this.settle('stand'); void b.walkTo(w, { near: 0.15, speed: Math.min(6, h.speed * (d > 5 ? 1.9 : 1.15)) }); }
+      if (c.nav.empty || c.nav.snap(w, h.pos)) { this.settle('stand'); void b.walkTo(w, { near: 0.15, speed: Math.min(6.4, Math.max(h.speed * (d > 5 ? 1.9 : 1.15), h.walking ? h.mo.walkSpeed * 1.08 : 0)) }); }
     }
     if (b.walking) { this.idle = 0; return; }
     // Standing around: sits down, sniffs, scratches, yawns, lies down.

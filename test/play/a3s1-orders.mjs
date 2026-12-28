@@ -1,18 +1,17 @@
-// The cable car in other orders than test/play/a3s1.txt: every press may come at any time and must do something, and the way out is always open.
+// The cable car in other orders than test/play/a3s1.txt: what she has read once is a toy at any time, and the way out is always open.
 //   node test/play/a3s1-orders.mjs [name] [--reload]
 import { player } from '../../tools/dry.mjs';
 import { errors, reload } from '../../tools/player.mjs';
 const ORDERS = {
-  // presses before anybody is awake, doors last, driving off without a lamp, a halt in mid-air, the lamp off among the stars; at the moon the wrong things first, and the soup through Chika
-  hasty: `walk -19.7,1.4 | use car:start | use car:bell | use car:stop | put 火 chika | until badge | use car:start | use car:stop | use car:light | use car:bell | use car:paper | use car:open | use car:shut | use car:start | use car:light | until night
-    | use car:light | use car:start | use car:open | use car:shut | use car:light | use car:start | wait 6 | ? use car:light | wait 9 | ? use car:bell | ? use car:light | ? use car:stop | wait 2 | ? use car:open | ? use car:start | ? use car:start | until yama | wait 10
-    | ? use car:open | ? use car:start | ? use car:stop | ? use car:start | ? use car:light | ? use car:light | ? use car:shut | ? use car:open | until zero
+  // the door open and shut again, the lamp off among the stars, every toy on the way; at the moon the wrong things first, and the soup through Chika
+  hasty: `walk -19.7,1.4 | put 火 chika | until badge | use car:door | use car:open | use car:shut | use car:bell | use car:bell | use car:door | use car:door | use car:light | until night
+    | use car:light | use car:light | use car:bell | use car:light | use car:start | use car:light | use car:start | wait 1 | ? use car:light | wait 5 | ? use car:bell | ? use car:light | ? use car:door | until yama | wait 6 | ? use car:light | use car:stop | until stop | use car:bell | use car:door | until zero
     | use vend:ice | use chika | use vend:ice | use beru | use vend:toast | use beru | use vend:toast | use chika | use vend:soup | use chika | use lever | use vend:ice | use chika | use vend:toast | use chika | use bill | use vend:toast | use beru | use lever | use lever | use vend:soup | use chika | until round2
-    | walk 17.1,-1.0 | wait 3 | use car2:start | use car2:light | use car2:stop | use car2:bell | use car2:light | use car2:open | use car2:shut | use car2:start | use car2:light | use car2:start | wait 14 | expect left`,
-  // straight to the point: nobody reads a sign, nobody plays
-  short: `put 火 chika | until badge | use car:paper | use car:shut | use car:light | until night | use car:start | until yama | wait 12 | use car:stop | use car:open | until zero | use lever | use vend:soup | use beru | until round2 | walk 17.1,-1.0 | use car2:shut | use car2:light | use car2:start | wait 14 | expect left`,
+    | walk 17.1,-1.0 | use car2:start | use car2:light | use car2:stop | use car2:bell | use car2:light | use car2:open | use car2:shut | use car2:start | use car2:light | use car2:start | wait 9 | expect left`,
+  // straight to the point: nobody reads the board, nobody looks out of the window, nobody plays
+  short: `put 火 chika | until badge | use car:door | use car:bell | use car:light | until night | use car:start | until yama | use car:stop | until stop | use car:door | until zero | use lever | use vend:soup | use beru | until round2 | walk 17.1,-1.0 | use car2:door | use car2:light | use car2:start | wait 9 | expect left`,
   // the funny ways first: a pine, a beard, a big brother
-  silly: `put 木 chika | back chika | put 山 chika | back chika | put 口 chika | back chika | put 水 chika | back chika | put 火 chika | until badge | use car:bell | use car:bell | use car:bell | use car:bell | use car:bell | use car:bell | use car:paper | use car:open | use car:open | use car:shut | use car:light | until night | use car:start | until stop-or-end`,
+  silly: `put 木 chika | back chika | put 山 chika | back chika | put 口 chika | back chika | put 水 chika | back chika | put 火 chika | until badge | use car:door | use car:bell | use car:bell | use car:bell | use car:bell | use car:bell | use car:bell | use car:open | use car:shut | use car:light | until night | use car:start | until stop-or-end`,
 };
 const [name, ...rest] = process.argv.slice(2).filter((x) => !x.startsWith('--')), again = process.argv.includes('--reload'), make = await player({}); void rest; let bad = 0;
 for (const [k, text] of Object.entries(ORDERS)) {

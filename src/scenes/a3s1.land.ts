@@ -7,14 +7,14 @@ import type { Mesh } from 'three';
 import type { SceneCtx } from '../core/scene';
 import { INK, PALETTE, PIGMENT as Q } from '../core/look-palette';
 import { farTown, place, stationSign, vending, type Built } from '../kit/arch';
-import { circle, clamp, curve, fbm2, Geo, lerp, mix, noise2, noise3, rng, smoothstep, TAU, type V2, type V3 } from '../kit/geo';
+import { CH_ALWAYS, circle, clamp, curve, fbm2, Geo, lerp, mix, noise2, noise3, rng, smoothstep, TAU, type V2, type V3 } from '../kit/geo';
 import { Nature, Strokes } from '../kit/nature';
 import { C, CAR, DOCK, DOCK2, P } from './a3s1.plan';
 import type { Night } from './a3s1.sky';
 import { IRON, SNOW, snowCap, snowSlab } from './a3s4.town';
 
 const PAL = PALETTE.cableCar, TIMBER = '#6b4a37', TIMBER2 = '#513629', ROCK = '#56607a', BRASS = { color: Q.goldLeaf, kind: 'metal' as const };
-export interface Land { /** the rope across, 0..1 of it */ rope: (k: number) => void; /** the big wheels: turn them with the ride */ wheel1: Mesh; wheel2: Mesh; /** what only exists once there is a night: ink strokes, writing. `far` first, `late` when the beam has closed over the station */ far: (Mesh | null)[]; late: ((on: boolean) => void)[]; sign1: Built; sign2: Built; machine: Built }
+export interface Land { /** the rope across, 0..1 of it */ rope: (k: number) => void; /** the big wheels: turn them with the ride */ wheel1: Mesh; wheel2: Mesh; /** what only exists once there is a night: ink strokes, writing. `far` first, `late` when the beam has closed over the station */ far: (Mesh | null)[]; late: ((on: boolean) => void)[]; /** the three strands of the river in light, each grows with scale.z from its spring */ strands: Mesh[]; sign1: Built; sign2: Built; machine: Built }
 
 /** The rope of the first car, sagging a little: height over x. */
 export const rope1 = (x: number): number => { const a = DOCK.low, b = DOCK.high, t = (x - a[0]) / (b[0] - a[0]); return lerp(a[1], b[1], t) + CAR.hang - (t > 0 && t < 1 ? 0.0 : 0); };
@@ -244,7 +244,9 @@ function valley(ctx: SceneCtx, night: Night, out: Partial<Land>): void {
   g.terrain(104, 116, 40, 44, (x, z) => h(x - 8, z - 98), { kind: 'matte', color: '#55619c', line: 'thin', tint: (x, z, y) => mix(mix(mix('#8796cc', '#6574b2', clamp((y - V.y) / 9, 0, 1)), '#b4c3ea', 0.9 * smoothstep(0.42, 0.66, noise2(x * 0.13 + 4, z * 0.17, 3) + 0.10 * noise2(x * 0.6, z * 0.6, 5))), '#ffc27a', Math.min(0.4, 0.5 * GLOW.reduce((q, [cx, cz]) => q + Math.exp(-(((x - 8 - cx) / 4.8) ** 2) - ((z - 98 - cz) / 7) ** 2), 0))) }).move(-8, 0, -98);
   // 川: the left strand swings out, the middle one is short, the right one is long and straight. Written with a full brush
   const water = (from: number, to: number, x: (t: number) => number, w: number, tail: number): void => { const n = 26; g.ribbon(Array.from({ length: n + 1 }, (_, i) => { const t = i / n, z = lerp(from, to, t); return [mid(z) + x(t) + 0.35 * Math.sin(z * 0.21 + w), V.y + 0.35, z] as V3; }), (t) => w * (0.35 + 0.65 * smoothstep(0, 0.12, t)) * (1 + 0.16 * Math.sin(t * 9 + w * 3)) * (0.12 + 0.88 * smoothstep(1, 1 - tail, t)), { kind: 'water', color: '#141c3c', line: 'normal', double: false }); };
-  water(-108, -52, (t) => -4.6 - 6.0 * t * t * t, 2.3, 0.42); water(-98, -64, (t) => 0.4 - 0.5 * t, 2.1, 0.24); water(-110, -47, () => 4.9, 2.6, 0.12);
+  const S = [[-108, -52, (t: number) => -4.6 - 6.0 * t * t * t, 2.3, 0.42], [-98, -64, (t: number) => 0.4 - 0.5 * t, 2.1, 0.24], [-110, -47, () => 4.9, 2.6, 0.12]] as const; for (const q of S) water(q[0], q[1], q[2], q[3], q[4]);
+  // the same strands once more, as light: when she has called the river by its name it runs down them
+  out.strands = S.map(([from, to, x, w, tail]) => { const q = ctx.geo(84), n = 26; q.paint({ word: CH_ALWAYS }); q.ribbon(Array.from({ length: n + 1 }, (_, i) => { const t = i / n, z = lerp(from, to, t); return [mid(z) + x(t) + 0.35 * Math.sin(z * 0.21 + w), V.y + 0.62, z - from] as V3; }), (t) => 0.86 * w * (0.35 + 0.65 * smoothstep(0, 0.12, t)) * (1 + 0.16 * Math.sin(t * 9 + w * 3)) * (0.12 + 0.88 * smoothstep(1, 1 - tail, t)), { kind: 'emissive', color: '#ffe2a0', line: 'thin', double: false }); const m = ctx.prop(q, { shadow: false }); m.position.z = from; m.visible = false; m.frustumCulled = false; return m; });
   // woods on the slopes
   for (let i = 0; i < 260; i++) { const z = r.range(-140, -54), s = r.sign(), x = mid(z) + s * r.range(10.5, 34), q = r.range(1.1, 2.3); if (noise2(x * 0.14, z * 0.14, 8) < 0.44) continue; g.cone(q * 0.42, q * 1.5, { sides: 5, color: mix('#22365a', '#2f4d6e', r()), kind: 'foliage', line: 'thin' }).move(x, h(x, z) - 0.2, z); }
   for (const [cx, cz, w, d, k] of [[13.5, -86, 5, 6, 34], [-13.0, -88, 4, 7, 30], [9.0, -58, 3, 3, 12]] as const) for (let i = 0; i < k; i++) { const a = r() * TAU, e = Math.sqrt(r()), x = V.x + cx + Math.cos(a) * e * w, z = cz + Math.sin(a) * e * d, q = r.range(0.9, 1.9); g.cone(q * 0.42, q * 1.6, { sides: 5, color: mix('#1d2c52', '#2b4568', r()), kind: 'foliage', line: 'thin' }).move(x, h(x, z) - 0.2, z); }

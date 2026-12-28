@@ -35,8 +35,10 @@ wait 3
 leave
 hang 子 family/child
 expect set:family
+use stone                     # one stone is loose. She pulls it, and the valley fills with evening
 until water
-join 女 子
+put 女 gap/0                  # over the water between them
+put 子 gap/1
 until hugs
 expect known:好
 walk 10.7,-3.0

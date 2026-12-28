@@ -38,9 +38,9 @@ const low = (x: number, side: 1 | -1, word: number): ShopPlan => ({ at: [x, 0, -
 const high = (x: number, side: 1 | -1, word: number): ShopPlan => ({ at: [x, UP, -1.6], w: 2.9, win: { x: -side * 0.39, w: 1.84, h: 1.6, y: 0.66 }, door: side * 0.98, sign: { y: 2.8, z: 0.44 }, word });
 /** Low, and close to the parapet: seen from our camera its roof ends below the window sills of the shops behind it. */
 const cart = (x: number, word: number): ShopPlan => ({ at: [x, UP, 5.6], w: 2.1, win: { x: 0, w: 1.6, h: 1.02, y: 0.46 }, door: 0, sign: { y: 1.80, z: 0.16 }, word, cart: true });
-/** 0..3 the lower street: camera, piano, coffee, hotel. 4..9 the upper street; 8 and 9 are carts, only there for sets of five and six. */
+/** 0..3 the lower street: camera, piano, coffee, hotel (from the left: hotel, piano, coffee, camera, so that the lamp that flickers hangs beside the stairs, in sight from above). 4..9 the upper street; 8 and 9 are carts, only there for sets of five and six. */
 export const SHOPS: readonly ShopPlan[] = [
-  low(-17.8, 1, C.camera), low(-14.2, -1, C.piano), low(-10.6, 1, C.coffee), low(-7, -1, C.hotel),
+  low(-7, -1, C.camera), low(-14.2, -1, C.piano), low(-10.6, 1, C.coffee), low(-17.8, 1, C.hotel),
   high(0, -1, C.g0), high(3, 1, C.g1), high(6, -1, C.g2), high(13, 1, C.g3), cart(1.8, C.g4), cart(5.4, C.g5),
 ];
 /** What stands in the four windows of the lower street, and the sign that belongs there. */
@@ -48,7 +48,7 @@ export const LOWER = ['カメラ', 'ピアノ', 'コーヒー', 'ホテル'] as 
 
 export const P = {
   drift: [-12.4, 0, 4.9] as V3,
-  sled1: [-17.1, 0, 5.7] as V3, sled2: [8.7, UP, 4.9] as V3,
+  /** in the middle of the shops it is for (a3s2.upper.ts moves it when carts stand there) */ sled2: [5.4, UP, 4.6] as V3,
   switch1: [-19.55, 0, 1.9] as V3, switch2: [-0.75, UP, 1.2] as V3,
   rest: [9.5, UP, -1.6] as V3, restW: 3.7, plate: [9.5, UP + 1.68, -1.29] as V3,
   fir: [9.5, UP, -3.5] as V3, firH: 9.2,
@@ -68,8 +68,6 @@ export const shots: { main: Shot } & Record<string, Shot> = {
   /** Chika's walk along the row: it glides with her. */
   row: { follow: 0, look: [-14.6, 1.95, 0.6], yaw: -6, pitch: 11, fov: 20, frame: [11.6, 6.53], tall: { frame: [6.8, 9.9] } },
   row2: { follow: 0, look: [2.4, UP + 1.95, -0.4], yaw: -6, pitch: 11, fov: 20, frame: [11.6, 6.53], tall: { frame: [6.8, 9.9] } },
-  /** the parcels, from close by */
-  sled: { follow: 0, look: [-16.95, 1.02, 5.7], yaw: -3, pitch: 9, fov: 20, frame: [5.4, 3.04], tall: { frame: [4.2, 6.2] } },
   cup: { follow: 0, look: [-10.35, 1.12, 1.5], yaw: -5, pitch: 7, fov: 20, frame: [6.0, 3.38], tall: { frame: [4.2, 6.2] } },
   turtle: { follow: 0, look: [-17.2, 0.85, 1.0], yaw: -4, pitch: 9, fov: 20, frame: [6.2, 3.5], tall: { frame: [4.4, 6.4] } },
   plate: { follow: 0, look: [9.4, UP + 1.5, -0.9], yaw: -4, pitch: 8, fov: 20, frame: [7.2, 4.05], tall: { frame: [4.8, 7] } },

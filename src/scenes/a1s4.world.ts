@@ -129,7 +129,7 @@ export class Terraces {
     this.band.wear(s.strong); this.furrows.set(s.ploughed ? 1 : 0);
     if (s.ploughed) { this.boot.visible = true; father.boots = false; v.things.plough.position.set(7.4, 0.02, -1.6); v.things.plough.rotation.y = 0.5; }
     if (s.ploughed && !s.family) { father.settle('stand'); father.stop(); father.pos.set(CROSS[0], Y.ridge, CROSS[1]); father.yaw = 0.16; }
-    if (s.family) { const p = rim(HER.deg, POND.r + 0.44); father.pos.set(p[0], Y.ledge, p[1]); father.yaw = HER.yaw; father.settle('dam'); ctx.mood.set(EVENING); mother.pos.set(...AT.jump); mother.yaw = HER.yaw + 0.2; mother.settle('stand'); }
+    if (s.family) { const p = rim(HER.deg, POND.r + 0.44); father.pos.set(p[0], Y.ledge, p[1]); father.yaw = HER.yaw; father.settle('dam'); ctx.mood.set(EVENING); mother.pos.set(...AT.wait); mother.yaw = HER.yaw - 0.3; mother.settle('stand'); if (!s.water) plug.loose(1); }
     if (s.water) {
       water.full(); water.mirror(true); water.wet(0, 0); v.mud.visible = false; plug.lie([...AT.cork]); this.afloat = true; mother.settle(s.dear ? 'tub' : 'armsTo'); mother.yaw = s.dear ? NEAR : FACE; this.aboard = true;
       const at: V3 = s.dear ? AT.there : AT.gap; tub.position.set(...at); this.tubY = at[1]; this.keepBucket = false; v.things.bucket.position.set(...AT.bucket);

@@ -229,14 +229,15 @@ export class Play {
   /** A word in the ring beside him. */
   private ringGuard(): void {
     const { g, v, ctx } = this, b = v.guard, C: V3 = [AT.ringG[0], 0.08, AT.ringG[2]];
-    const act = (fn: () => Promise<void>) => async (a: { ring: { clear(): void } }) => {
-      const mine = this.stageIsMine(); this.show++; this.fact('woke'); void ctx.cam.play('guard', 0.8); a.ring.clear(); audio.sfx('dig', { gain: 0.5 }); b.lookAt(C); b.settle('cross');
-      try { await fn(); } finally { this.show--; this.done(mine); }
+    // The joke has the ring for two seconds; then she may put the next leaf in, and the joke goes on until that one takes his attention away (`mine`).
+    const act = (fn: (mine: () => boolean) => Promise<void>, most = 2.2) => async (a: { ring: { clear(): void } }) => {
+      const mine = this.stageIsMine(); let up = true; const free = (): void => { if (up) { up = false; this.show--; } }; this.show++; this.fact('woke'); void ctx.cam.play('guard', 0.8); a.ring.clear(); audio.sfx('dig', { gain: 0.5 }); b.lookAt(C); b.settle('cross');
+      const all = fn(mine).finally(() => { free(); this.done(mine); }); await Promise.race([all, ctx.wait(most)]); free();
     };
-    const wet = act(async () => {
+    const wet = act(async (mine) => {
       audio.sfx('rise'); for (let i = 0; i < 9; i++) v.fx.many('drop', 6, C, { v: [-3.9 + i * 0.10, 5.2 + i * 0.12, 0.35], kick: 0.55, g: 11, life: 0.95, size: 0.135, delay: i * 0.055, spread: 0.24, colors: ['#3f78ab', '#5c97c4', '#8fc0da', '#dcecf2'] }); v.fx.many('steam', 5, [C[0] - 0.4, 0.5, C[2]], { v: [-1.4, 1.6, 0], kick: 0.6, life: 0.9, size: 0.34, color: '#e6f0f4', over: 0.3 });
       await ctx.wait(0.55); audio.sfx('splash'); v.fx.many('drop', 30, [b.pos.x + 0.3, 2.1, b.pos.z + 0.5], { v: [-0.6, 1.4, 1.6], kick: 2.4, g: 10, life: 0.8, size: 0.10, colors: ['#5c97c4', '#8fc0da', '#dcecf2'] }); v.fx.many('steam', 6, [b.pos.x + 0.2, 2.0, b.pos.z + 0.6], { v: [-0.3, 0.8, 0.8], kick: 0.9, life: 0.8, size: 0.4, color: '#e6f0f4' });
-      await b.play('wipe'); audio.sfx('pole'); await b.play('salute');
+      await b.play('wipe'); if (!mine()) return; audio.sfx('pole'); await b.play('salute');
     });
     const shine = (what: 'sun' | 'moon') => v.sprouts.flower(what, [C[0], 0.1, C[2] + 0.05], what === 'sun' ? 2.2 : 3.2, () => { audio.sfx(what === 'sun' ? 'chime' : 'bell', { gain: 0.5 }); });
     g.ring({
@@ -246,26 +247,27 @@ export class Play {
       signs: {
         木: async (a) => { a.ring.clear(); await this.rests(); a.ring.solved(); },
         水: wet, 川: wet,
-        火: act(async () => {
+        火: act(async (mine) => {
           audio.sfx('light'); for (let i = 0; i < 26; i++) v.fx.many('flame', 2, C, { v: [0, 0.8, 0], kick: 0.25, spread: 0.34, life: 0.8, size: 0.34, delay: i * 0.12 }); v.fx.many('spark', 12, [C[0], 0.6, C[2]], { v: [0, 1.6, 0], kick: 0.7, life: 1.2, size: 0.035, color: '#ffb04a', over: 3 });
-          audio.loop('fire', 0.5); await b.play('warm'); audio.loop('fire', 0); audio.sfx('snuff', { gain: 0.5 }); v.fx.many('soot', 5, [C[0], 0.6, C[2]], { v: [0, 0.8, 0], life: 1.4, size: 0.4 }); await b.play('salute');
-        }),
-        月: act(async () => { const m = shine('moon'); await ctx.wait(0.9); b.settle('doze'); await ctx.wait(1.4); await b.play('catch'); b.settle('cross'); await m; await b.play('no'); }),
-        日: act(async () => { const m = shine('sun'); await ctx.wait(0.6); await b.play('shade'); await m; }),
-        明: act(async () => { const m = shine('sun'); await ctx.wait(0.6); await b.play('shade'); await m; await b.play('salute'); }),
-        人: act(async () => {
-          const c = v.clay; c.visible = true; c.place([C[0], 0.04, C[2]], -0.25); c.settle('stand'); audio.sfx('grow', { pitch: 7, gain: 0.7 });
+          audio.loop('fire', 0.5); await b.play('warm'); audio.loop('fire', 0); audio.sfx('snuff', { gain: 0.5 }); v.fx.many('soot', 5, [C[0], 0.6, C[2]], { v: [0, 0.8, 0], life: 1.4, size: 0.4 }); if (mine()) await b.play('salute');
+        }, 3.0),
+        月: act(async (mine) => { const m = shine('moon'); await ctx.wait(0.8); if (!mine()) return; b.settle('doze'); await ctx.wait(1.2); if (!mine()) return; await b.play('catch'); if (!mine()) return; b.settle('cross'); await m; if (mine()) await b.play('no'); }, 2.6),
+        日: act(async (mine) => { const m = shine('sun'); await ctx.wait(0.6); if (!mine()) return; await b.play('shade'); await m; }),
+        明: act(async (mine) => { const m = shine('sun'); await ctx.wait(0.6); if (!mine()) return; await b.play('shade'); await m; if (mine()) await b.play('salute'); }),
+        人: act(async (mine) => {
+          const c = v.clay, gone = (): boolean => { if (mine()) return false; c.visible = false; return true; }; // (the next leaf is in the ring already)
+          c.stop(); c.visible = true; c.place([C[0], 0.04, C[2]], -0.25); c.settle('stand'); audio.sfx('grow', { pitch: 7, gain: 0.7 });
           await ctx.tween(0.55, (k) => { const t = k - 1; c.scale = 0.40 * Math.max(0.02, 1 + 2.9 * t * t * t + 1.9 * t * t); }, ease.linear); audio.sfx('pof');
-          c.lookAt(b); b.lookAt(c); await c.play('salute'); await b.play('salute'); await ctx.wait(0.4);
-          const y = c.play('yawn'); await ctx.wait(0.5); await Promise.all([y, b.play('yawn')]); c.settle('sleep'); await ctx.wait(0.5);
+          if (gone()) return; c.lookAt(b); b.lookAt(c); void c.play('salute'); await ctx.wait(0.7); if (gone()) return; await b.play('salute'); if (gone()) return;
+          const y = c.play('yawn'); await ctx.wait(0.5); if (gone()) return; await Promise.all([y, b.play('yawn')]); if (gone()) return; c.settle('sleep'); await ctx.wait(0.4); if (gone()) return;
           audio.sfx('gravel', { pitch: 3 }); v.fx.many('ash', 14, [C[0], 0.4, C[2]], { v: [0, 0.6, 0], kick: 0.8, size: 0.24, life: 0.9, color: '#b9ad95', spread: 0.4 });
-          await ctx.tween(0.4, (k) => { c.scale = 0.40 * (1 - k) + 0.001; }, ease.in); c.visible = false; await b.play('no');
-        }),
+          await ctx.tween(0.4, (k) => { c.scale = 0.40 * (1 - k) + 0.001; }, ease.in); c.visible = false; if (mine()) await b.play('no');
+        }, 3.2),
         山: act(async () => {
           audio.sfx('rise', { pitch: -5 }); const at: V3 = [b.pos.x, 0, b.pos.z], up = v.sprouts.mound(at, 2.6, (y) => { b.pos.y = y; }); ctx.cam.shake(0.3, 0.5); void b.play('jolt');
-          await ctx.wait(1.3); b.lookAt([AT.spawn[0], 0, AT.spawn[2]]); await b.play('salute'); await up; b.pos.y = 0; audio.sfx('giantstep');
-        }),
-        大: act(async () => { audio.sfx('grow', { pitch: -7 }); await ctx.tween(0.7, (k) => { b.scale = 1 + 0.32 * ease.back(k); }, ease.linear); await b.play('salute'); await b.play('yawn'); audio.sfx('melt'); await ctx.tween(0.5, (k) => { b.scale = 1.32 - 0.32 * k; }); b.scale = 1; }),
+          await ctx.wait(1.1); b.lookAt([AT.spawn[0], 0, AT.spawn[2]]); void b.play('salute'); await up; b.pos.y = 0; audio.sfx('giantstep');
+        }, 4),
+        大: act(async () => { audio.sfx('grow', { pitch: -7 }); await ctx.tween(0.7, (k) => { b.scale = 1 + 0.32 * ease.back(k); }, ease.linear); await b.play('salute'); void b.play('yawn'); await ctx.wait(0.7); audio.sfx('melt'); await ctx.tween(0.5, (k) => { b.scale = 1.32 - 0.32 * k; }); b.scale = 1; }, 5),
       },
     });
   }
@@ -276,28 +278,28 @@ export class Play {
   private async rests(): Promise<void> {
     const { ctx, g, v } = this, b = v.guard, bed = Grove.bed(), mine = this.stageIsMine();
     await this.scene(async () => {
-      await ctx.cam.play('guard', 0.7);
+      void ctx.cam.play('guard', 0.7); b.scale = 1; b.pos.y = 0;
       audio.sfx('grow'); audio.sfx('leaves', { delay: 0.5 }); ctx.cam.shake(0.22, 0.6); this.dust(AT.ringG[0], AT.ringG[2] + 0.4);
-      const tree = v.his.grow(1.5); await ctx.wait(0.25); b.lookAt([AT.ringG[0], 4, AT.ringG[2]]); void b.play('jolt'); void this.her.play('surprise'); ctx.after(1.5, () => { void this.aside([6.55, 4.9], [2.6, 3.6]); }); v.fx.many('leaf', 16, [AT.ringG[0], 4.4, AT.ringG[2]], { v: [0, 0.4, 0.4], kick: 1.5, g: 0.9, life: 3.2, size: 0.10, delay: 0.7, over: 0.8, colors: ['#cf4c28', '#e67c35', '#f3b552'] });
-      await tree; await ctx.wait(0.35);
-      b.lookAt(null); b.settle('stand'); await b.play('both');                     // nobody is looking
+      const tree = v.his.grow(1.5); await ctx.wait(0.25); b.lookAt([AT.ringG[0], 4, AT.ringG[2]]); void b.play('jolt'); void this.her.play('surprise'); ctx.after(1.1, () => { void this.aside([6.55, 4.9], [2.6, 3.6]); }); v.fx.many('leaf', 16, [AT.ringG[0], 4.4, AT.ringG[2]], { v: [0, 0.4, 0.4], kick: 1.5, g: 0.9, life: 3.2, size: 0.10, delay: 0.7, over: 0.8, colors: ['#cf4c28', '#e67c35', '#f3b552'] });
+      await tree; await ctx.wait(0.2);
+      b.lookAt(null); b.settle('stand'); await b.play('both', { speed: 1.2 });     // nobody is looking
       v.staff.lean(); b.hasStaff = false; audio.sfx('pole', { gain: 0.35 });       // put away properly: he is on duty
-      await b.walkTo([1.75, 0, 4.15], { free: true, speed: 1.7 }); await b.walkTo(bed.at, { free: true, speed: 1.3, face: bed.yaw }); await b.turnTo(bed.yaw);
-      b.place(bed.at, bed.yaw); await b.play('lean'); b.settle('sleep'); audio.sfx('breathe', { pitch: -12 }); audio.hush(0.35, 1.2);
-      await ctx.wait(0.9);
-      // The staff slides. The whole wood holds its breath. He goes on sleeping.
-      await v.staff.slide((h) => { audio.sfx('clap', { gain: 0.5 * h, pitch: -4 }); audio.sfx('pole', { gain: 0.6 * h }); });
-      await ctx.wait(0.7); audio.sfx('snore', { pitch: -5, gain: 0.5 }); audio.hush(1, 1.5);
-      const at: V3 = [3.35, 6.75, 3.2]; void ctx.cam.play({ look: [2.7, 3.75, 3], yaw: 0, pitch: 9, fov: 26, frame: [18.4, 10.35], follow: 0, limit: undefined }, 1.1); await ctx.wait(0.35);
+      await b.walkTo([1.75, 0, 4.15], { free: true, speed: 2.3 }); await b.walkTo(bed.at, { free: true, speed: 2.0, face: bed.yaw });
+      // He leans, and there it stands: somebody beside a tree. The sign writes itself over him while he is still settling down.
+      b.place(bed.at, bed.yaw); const down = b.play('lean', { speed: 1.15 }), at: V3 = [3.35, 6.75, 3.2]; void ctx.cam.play({ look: [2.7, 3.75, 3], yaw: 0, pitch: 9, fov: 26, frame: [18.4, 10.35], follow: 0, limit: undefined }, 1.3); await ctx.wait(1.0);
       const sign = await ink.fuse(ctx, { parts: ['人', '木'], result: '休', place: { position: at, size: 2.3 }, seats: [{ x: -0.02, y: 0.62, size: 0.62 }, { x: 0.92, y: 0.40, size: 0.86 }], contact: () => { audio.cue('word'); audio.sfx('flood'); void v.spill('rest'); void ctx.reveal.flood(0, [AT.ringG[0], 0.5, AT.ringG[2]], { seconds: 4.5, reach: 60, strength: this.daylight }); } });
-      g.confirm('休', 'guard', { at: [at[0] + 2.6, at[1] + 0.1, at[2]] }); g.take('休', at); v.snore();
-      ctx.after(1.7, () => sign.remove());
-      await ctx.wait(1.5);
+      ctx.after(1.7, () => sign.remove()); g.confirm('休', 'guard', { at: [at[0] + 2.6, at[1] + 0.1, at[2]] }); g.take('休', at); await down;
     }, { home: 0 });
     // Skipped or watched: from here on it is like this.
-    v.his.set(1); v.asleep(); v.guard.lookAt(null); g.take('休'); g.confirm('休', 'guard', { quiet: true }); void v.spill('rest', 0.01); if (!ctx.reveal.isOpen(0)) ctx.reveal.set(0, this.daylight); this.fact('rest'); this.done(mine); g.keep('rest', 'rest', { at: { pos: v.guard.pos, lift: 1.2 }, r: 2.4 });
+    v.his.set(1); b.place(bed.at, bed.yaw); b.settle('sleep'); b.hasStaff = false; b.lookAt(null); g.take('休'); g.confirm('休', 'guard', { quiet: true }); void v.spill('rest', 0.01); if (!ctx.reveal.isOpen(0)) ctx.reveal.set(0, this.daylight); this.fact('rest'); this.done(mine);
     this.floors(); this.goals(); this.score(); game.openJoining();
-    this.look(6); void this.home(1.8); void g.tell('s13.rest');
+    this.look(7); void this.home(1.8); void this.staffFalls();
+  }
+  /** Her hands are free, he sleeps. Then the staff slides. The whole wood holds its breath. He goes on sleeping. */
+  private async staffFalls(): Promise<void> {
+    const { ctx, g, v } = this, b = v.guard; v.staff.lean(); audio.sfx('breathe', { pitch: -12 }); await ctx.wait(1.1); audio.hush(0.35, 0.5);
+    await v.staff.slide((h) => { audio.sfx('clap', { gain: 0.5 * h, pitch: -4 }); audio.sfx('pole', { gain: 0.6 * h }); });
+    await ctx.wait(0.7); v.asleep(); audio.sfx('snore', { pitch: -5, gain: 0.5 }); v.snore(); audio.hush(1, 1.2); g.keep('rest', 'rest', { at: { pos: b.pos, lift: 1.2 }, r: 2.4 });
   }
 
   // ───────────────────────────────────────────────────────────── the hill
@@ -346,14 +348,13 @@ export class Play {
       right: async (s) => {
         await this.free();
         await this.scene(async () => {
-          await ctx.cam.play('hill', 0.8); h.lookAt(ctx.player);
+          void ctx.cam.play('hill', 0.8); h.lookAt(ctx.player);
           void s.give('left'); void s.give('right'); await ctx.wait(0.8);
-          h.onSpit = () => { h.onSpit = null; this.hrrumpf(); };
+          h.onSpit = () => { h.onSpit = null; this.hrrumpf(); }; h.settle('proud');
           void h.play('hrrumpf'); await ctx.wait(1.35);
-          const flood = ctx.name('火山', [AT.hill[0], Y.terrace + 2.8, AT.hill[2]], { reach: 9, seconds: 2.4 }); this.goals(); await flood;
-          h.settle('proud'); game.ui.label({ at: [AT.hill[0], 6.6, AT.hill[2]], kanji: '火山', meaning: 'volcano', seconds: 4.5 }); await ctx.wait(0.8);
+          void ctx.name('火山', [AT.hill[0], Y.terrace + 2.8, AT.hill[2]], { reach: 9, seconds: 2.4 }); this.goals(); await ctx.wait(0.9);
+          game.ui.label({ at: [AT.hill[0], 6.6, AT.hill[2]], kanji: '火山', meaning: 'volcano', seconds: 4.5 }); await ctx.wait(0.4);
         });
-        if (!ctx.named('火山')) ctx.reveal.set(ctx.ch('火山'), 1);
         h.settle('proud'); this.score(); this.goals();
       },
     });
@@ -372,7 +373,9 @@ export class Play {
 
   private hillRests(): void {
     const { ctx, g, v } = this, h = v.hill;
-    const act = (fn: () => Promise<void>) => async () => { await this.free(); this.show++; void ctx.cam.play('hill', 0.7); try { await fn(); } finally { this.show--; h.settle('proud'); } };
+    const act = (fn: () => Promise<void>, most = 2.6) => async () => { // (as with the guard: the ring is free again before he has done with it)
+      await this.free(); let up = true; const free = (): void => { if (up) { up = false; this.show--; } }; this.show++; h.settle('proud'); void ctx.cam.play('hill', 0.7); await Promise.race([fn().finally(free), ctx.wait(most)]); free();
+    };
     g.ring({
       id: 'hill', at: { pos: v.rope[2] }, r: 0.36, stand: [-0.75, -2.7], thing: 'third place on the rope', clue: { at: { pos: v.guard.pos, lift: 1.2 }, name: 'guard' },
       when: () => ctx.named('火山') && !ctx.named('休火山'), wants: ['休'],
@@ -384,9 +387,9 @@ export class Play {
           await ctx.wait(0.5); audio.sfx('scorch'); v.fx.many('steam', 22, [c.x, c.y + 0.2, c.z], { v: [0, 2.6, 0], kick: 0.8, life: 1.8, size: 0.6, spread: 0.4, over: 0.9 });
           h.onSpit = () => { h.onSpit = null; audio.sfx('light'); ctx.cam.shake(0.3, 0.3); v.fx.many('spark', 16, [c.x, c.y, c.z], { v: [0, 4, 0], kick: 1.5, g: 7, life: 1, size: 0.05, color: '#ff8a3c' }); v.fx.many('soot', 8, [c.x, c.y, c.z], { v: [0, 2, 0], kick: 0.6, life: 1.6, size: 0.5 }); };
           await h.play('hiss');
-        }),
+        }, 3.2),
         月: act(async () => { void ctx.mood.to({ night: 0.5, light: '#9aa2c4', shade: '#5a628f', skyLow: '#8f9bc4', skyHigh: '#4a568f' }, 1.0); const c = v.breath.at; audio.sfx('bell', { gain: 0.5 }); v.fx.one('dot', [c.x - 2.1, c.y + 2.2, c.z - 1], { size: 0.62, life: 3.9, color: '#fbf0c4' }); h.lookAt([c.x - 2.1, c.y + 2.2, c.z + 3]); await h.play('moon'); audio.sfx('breathe', { pitch: -9 }); h.lookAt(null); this.day(1.2); }),
-        木: act(async () => { const c = v.breath.at; audio.sfx('pof'); v.fx.many('leaf', 26, [c.x, c.y + 0.5, c.z], { v: [0, 0.7, 0], kick: 0.6, g: 0.7, life: 1.7, size: 0.16, spread: 0.55, colors: ['#cf4c28', '#e67c35', '#f3b552'] }); await h.play('wear'); audio.sfx('light'); for (let i = 0; i < 9; i++) v.fx.many('flame', 3, [c.x, c.y + 0.1, c.z], { v: [0, 1.4, 0], kick: 0.4, life: 0.7, size: 0.4, spread: 0.4, delay: i * 0.1 }); v.fx.many('soot', 9, [c.x, c.y + 0.8, c.z], { v: [0, 1.6, 0], kick: 0.5, life: 1.8, size: 0.5, delay: 0.7 }); await ctx.wait(1.0); audio.sfx('whistle'); await h.play('sky'); }),
+        木: act(async () => { const c = v.breath.at; audio.sfx('pof'); v.fx.many('leaf', 26, [c.x, c.y + 0.5, c.z], { v: [0, 0.7, 0], kick: 0.6, g: 0.7, life: 1.7, size: 0.16, spread: 0.55, colors: ['#cf4c28', '#e67c35', '#f3b552'] }); await h.play('wear'); audio.sfx('light'); for (let i = 0; i < 9; i++) v.fx.many('flame', 3, [c.x, c.y + 0.1, c.z], { v: [0, 1.4, 0], kick: 0.4, life: 0.7, size: 0.4, spread: 0.4, delay: i * 0.1 }); v.fx.many('soot', 9, [c.x, c.y + 0.8, c.z], { v: [0, 1.6, 0], kick: 0.5, life: 1.8, size: 0.5, delay: 0.7 }); await ctx.wait(1.0); audio.sfx('whistle'); void h.play('sky'); }, 3.8),
       },
     });
   }
@@ -399,18 +402,19 @@ export class Play {
   }
   private day(seconds: number): void { void this.ctx.mood.to(this.ctx.def.mood ?? MOODS.goldenHour, seconds); }
 
-  /** It yawns, and the crater is the mouth. It settles like a hen. */
+  /** It yawns, and the crater is the mouth. The word writes itself into the yawn; then it settles like a hen, and she can go on already. */
   private async calms(): Promise<void> {
-    const { ctx, g, v } = this, h = v.hill, c = v.breath.at;
+    const { ctx, g, v } = this, h = v.hill, at: V3 = [AT.hill[0], 7.4, AT.hill[2] + 0.6];
     await this.scene(async () => {
-      await ctx.cam.play('hill', 0.6); audio.hush(0.3, 1.5); audio.sfx('breathe', { pitch: -14 }); await h.play('yawn');
-      audio.sfx('scrape', { gain: 0.4, pitch: -6 }); await h.play('nestle'); h.settle('sleep'); v.fx.many('steam', 7, [c.x, c.y, c.z], { v: [0, 0.8, 0], kick: 0.3, life: 2, size: 0.42 });
-      const at: V3 = [AT.hill[0], 7.4, AT.hill[2] + 0.6]; audio.cue('word'); void v.spill('calm'); await this.banner('休火山', at, 1.45);
-      g.confirm('休火山', 'hill', { at: [at[0], at[1] - 1.9, at[2]] }); audio.sfx('snore', { pitch: 7, gain: 0.5 });
-      await ctx.wait(1.6);
+      void ctx.cam.play('hill', 0.6); audio.hush(0.3, 1.2); audio.sfx('breathe', { pitch: -14 }); const mouth = h.play('yawn', { speed: 1.15 }); await ctx.wait(1.3);
+      audio.cue('word'); void v.spill('calm'); await Promise.all([mouth, this.banner('休火山', at, 1.45)]); g.confirm('休火山', 'hill', { at: [at[0], at[1] - 1.9, at[2]] });
     }, { home: 0 });
-    h.settle('sleep'); void v.spill('calm', 0.01); g.confirm('休火山', 'hill', { quiet: true }); audio.hush(1, 1.5); this.goals(); this.score(); this.look(5); void this.home(1.8);
+    h.settle('sleep'); void v.spill('calm', 0.01); g.confirm('休火山', 'hill', { quiet: true }); audio.hush(1, 1.5); this.goals(); this.score(); this.look(5); void this.home(1.8); void this.nestles();
     if (is.t1 && is.t2 && is.t3) void this.forest();
+  }
+  private async nestles(): Promise<void> {
+    const { ctx, v } = this, h = v.hill, c = v.breath.at; audio.sfx('scrape', { gain: 0.4, pitch: -6 }); await h.play('nestle'); if (is.mori) return;
+    h.settle('sleep'); v.fx.many('steam', 7, [c.x, c.y, c.z], { v: [0, 0.8, 0], kick: 0.3, life: 2, size: 0.42 }); audio.sfx('snore', { pitch: 7, gain: 0.5 });
   }
 
   // ───────────────────────────────────────────────────────────── one, two, three
@@ -492,7 +496,7 @@ export class Play {
       if (n >= 2) { // It has heard about this place.
         audio.sfx('grow', { pitch: 5, gain: 0.5 }); await ctx.tween(0.7, (k) => { t.k = 0.27 * k; }); h.lookAt(top); void h.play('peek'); await ctx.wait(1.4); audio.sfx('sink'); await ctx.tween(0.35, (k) => { t.k = 0.27 * (1 - k); }, ease.in); t.set(0); audio.sfx('pof', { gain: 0.5 }); await ctx.wait(0.7); return;
       }
-      await this.grows(i, n ? 1.1 : 1.5); h.lookAt(top); h.settle('watch'); await ctx.wait(n ? 0.45 : 0.9);
+      await this.grows(i, n ? 1.0 : 1.3); h.lookAt(top); h.settle('watch'); await ctx.wait(n ? 0.35 : 0.8);
       let hit!: () => void; const flown = new Promise<void>((r) => { hit = r; });
       h.onSpit = () => {
         h.onSpit = null; audio.sfx('pon', { pitch: -3 }); const T = 0.62, g0 = 9;
@@ -501,9 +505,9 @@ export class Play {
       void h.play('spit'); await Promise.race([flown, ctx.wait(3)]); ctx.after(0.75, () => { g.keep('burnt', 'burnt', { at: [P[0], P[1] + 2.6, P[2]], r: 4 }); });
       audio.sfx('light'); audio.loop('fire', 0.6); const H = t.h, ends = [[0, 0.97], [-0.40, 0.69], [0.42, 0.73], [-0.22, 0.45], [0.22, 0.45], [0, 0.68]] as const;
       for (let k = 0; k < 9; k++) for (const [x, y] of ends) v.fx.many('flame', 1, [P[0] + x * H, P[1] + y * H, P[2] + 0.35], { v: [0, 0.9, 0], kick: 0.25, spread: 0.42, life: 0.62, size: 0.62, delay: k * 0.11 + 0.10 * Math.abs(x) }); v.fx.many('soot', 12, [P[0], P[1] + 4.6, P[2]], { v: [0, 1.6, 0], kick: 0.5, life: 1.9, size: 0.62, spread: 0.9, over: 0.9, delay: 0.3 });
-      await t.char(0.95); audio.loop('fire', 0); h.lookAt(null); h.settle(flood ? 'proud' : 'stand'); await ctx.wait(0.55);
+      await t.char(0.9); audio.loop('fire', 0); h.lookAt(null); h.settle(flood ? 'proud' : 'stand'); await ctx.wait(0.45);
       audio.sfx('crack'); await t.crumble(0.4); audio.sfx('pof'); v.fx.many('ash', 16, [P[0], P[1] + 0.3, P[2]], { v: [0, 0.5, 0.2], kick: 1.0, size: 0.34, life: 1.4, color: '#77716f', spread: 0.6 });
-      audio.sfx('whistle', { delay: 0.3 }); await h.play('sky');
+      audio.sfx('whistle', { delay: 0.3 }); void h.play('sky'); // (it has nothing to do with this)
     } finally { h.settle(ctx.named('火山') ? 'proud' : 'stand'); h.lookAt(null); this.show--; void this.home(1.2); }
   }
   /** Two trees lean towards each other. 木 and 木. Moss runs from one to the other. */
@@ -515,7 +519,7 @@ export class Play {
     const sign = await ink.fuse(ctx, { parts: ['木', '木'], result: '林', speed: 0.8, place: { position: mid, size }, seats: [{ x: 0.5 - dx, y: 0.62, size: 0.62 }, { x: 0.5 + dx, y: 0.62, size: 0.62 }], contact: () => audio.cue('word') });
     g.confirm('林', 'trees', { at: [mid[0], mid[1] - size / 2 - 1.6, mid[2]] }); g.take('林', mid); this.fact('hayashi');
     const M: V3 = [mid[0], Y.terrace, mid[2] + 0.5]; void ctx.name('林', M, { reach: 12, seconds: 2.4 }); audio.sfx('bubble', { delay: 0.3 }); void ctx.tween(2.4, (k) => { v.moss.r = 0.3 + 12 * k; }); for (let k = 0; k < 9; k++) ctx.after(0.5 + k * 0.16, () => audio.sfx('pop', { pitch: k * 1.5, gain: 0.35 }));
-    ctx.after(1.5, () => sign.remove()); await ctx.wait(2.2); v.moss.r = 99;
+    ctx.after(1.5, () => sign.remove()); ctx.after(2.4, () => { v.moss.r = 99; }); await ctx.wait(0.5);
   }
 
   // ───────────────────────────────────────────────────────────── 森
@@ -564,7 +568,7 @@ export class Play {
       await at(4.1); audio.hush(1, 0.8); this.evening(1.6); void ctx.mood.to({ wind: 0.45 }, 1); void wave; void rise;
       v.birds.fly([-26, 14.5, -34], [1, 0.08, 0.18], 8, 16); audio.sfx('wings', { gain: 0.5 }); void p.play('delight');
       g.confirm('森', 'trees', { at: [AT.lift[0] + 1.6, Y.top + 4.6, AT.lift[2] - 2] }); g.take('森', [AT.lift[0], Y.top + 1.4, AT.lift[2]]);
-      done(); await ctx.wait(3.4);
+      done(); await ctx.wait(1.5);
     }, { skip: true });
     done(); this.evening(0.01); v.wood.front = true; audio.hush(1, 0.3); g.confirm('森', 'trees', { quiet: true }); g.take('森');
     if (p.pos.y < Y.top - 0.5) p.place([AT.lift[0], Y.top, AT.lift[2]], 0); else p.pos.y = Y.top;

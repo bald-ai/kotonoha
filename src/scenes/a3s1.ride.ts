@@ -15,7 +15,7 @@ export class Ride {
   /** How far along the rope, 0..1. */ u = 0;
   /** What the driver wants: 0 stand, 1 go. */ want = 0;
   /** It is pushing against the buffer. */ atEnd = false;
-  /** Metres per second. */ speed = 0;
+  /** Metres per second. */ speed = 0; /** 1 = as fast as it can, less while somebody looks for something outside. */ pace = 1;
   private len: number; private swing = 0; private sv = 0; private push = 0; private phase = 0; private hits = 0; private t = 0;
   /** What the camera follows while we travel: it goes along exactly, and the paper with it. */
   readonly anchor = { pos: new Vector3() };
@@ -50,7 +50,7 @@ export class Ride {
   private place(): void { const { car, from: a, to: b, u } = this; car.pos.set(lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u)); }
   update(dt: number): void {
     const { car, len } = this, max = len / this.seconds, near = this.buffer ? 1 - 0.62 * Math.max(0, Math.min(1, (this.u - 0.93) / 0.05)) : 1; this.t += dt;
-    const goal = this.want && !this.atEnd ? max * near * (0.55 + 0.45 * Math.min(1, this.u * 14)) : 0, was = this.speed; this.speed += (goal - this.speed) * (1 - Math.exp(-dt * (goal > this.speed ? 0.9 : 2.4)));
+    const goal = this.want && !this.atEnd ? max * near * this.pace * (0.55 + 0.45 * Math.min(1, this.u * 14)) : 0, was = this.speed; this.speed += (goal - this.speed) * (1 - Math.exp(-dt * (goal > this.speed ? 0.9 : 2.4)));
     if (this.speed < 0.002 && !goal) this.speed = 0;
     this.u = Math.min(1, this.u + (this.speed * dt) / len); this.place();
     let dx = 0; const acc = dt > 0 ? (this.speed - was) / dt : 0;
