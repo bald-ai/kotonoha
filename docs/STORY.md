@@ -644,26 +644,26 @@ fuse.extra | You did not need that one. It is still true.
 | みかん | *A small orange. Children write secret messages with the juice.* ("orange", like the envelope) |
 
 ### Hint lines
-She clicks the fox or presses H, or 45 seconds pass with nothing done. Three steps, always in this order: where to look, what belongs together, and then it does it. The voice reports what the fox does and then denies that it means anything. Never an instruction. The line must be true for what the picture shows: a fox in a bag cannot walk (`hint.nose`, `hint.eyes`), and names of things (`thing`, `aName`, `bName` in the scenes) stand after “the”: *the {thing}*, so no “somebody”, no “the other”, no “his”. After §1.5 every one of these lines reads differently.
+She clicks the fox or presses H; nobody is helped unasked (stage 6). Three steps, always in this order: where to look and what it is about, how it goes, and then the fox does it. **The help comes first and it is plain; the joke, if there is one, comes second.** Nearly every puzzle has its own two lines, written by hand: `docs/acts/hints.md` (`hint1.…`, `hint2.…`). What stands here is what the fox says where there is none. The line must be true for what the picture shows: a fox in a bag cannot walk (`hint.nose`, `hint.eyes`), and names of things (`thing`, `aName`, `bName` in the scenes) stand after “the”: *the {thing}*, so no “somebody”, no “the other”, no “his”. After §1.5 every one of these lines reads differently.
 ```strings
-hint.look1 | The fox is looking at the {thing}. It is probably nothing.
-hint.look2 | One paper ear points at the {thing}. The other ear knows nothing.
-hint.look3 | The fox has been looking at the {thing} for some time now.
-hint.sit1 | The fox sits down next to the {thing}. It could have sat anywhere.
-hint.sit2 | The fox is sitting on the leaf you need. It is not even warm.
-hint.sit3 | The fox walks from the {a} to the {b} and back. For exercise.
+hint.look1 | Look at the {thing}. The fox is looking there, too. By chance.
+hint.look2 | It is about the {thing}. One paper ear points there, the other one knows nothing.
+hint.look3 | Look at the {thing}. The fox has been doing it for some time.
+hint.sit1 | It is about the {thing}. The fox sits down right beside it.
+hint.sit2 | The leaf you need is here. The fox is sitting on it.
+hint.sit3 | The {a} and the {b} belong together. The fox walks from one to the other. For exercise.
 hint.do1 | The fox does it for you and looks the other way.
 hint.do2 | The fox has done it for you. It was an accident.
 hint.do3 | The fox sighs. Then it shows you. By accident.
-hint.offer1 | The fox could do it for you. You only have to ask again.
-hint.offer2 | The fox knows how it goes. If you ask again, it will have an accident.
-hint.nose | A paper nose points at the {thing}. It is only the wind.   # step 2 while the fox rides in her bag: it cannot sit down anywhere
-hint.eyes | The fox looks from the {a} to the {b} and back. For exercise.   # the same, with two things
-hint.sit4 | The fox walks from the {a} to the {b}. It thinks they should meet.   # sit3, sit4, sit5 take turns, so do sit1 and sit6, eyes, eyes2 and sit5, nose and nose2: the same joke five times in one evening is none
+hint.offer1 | Click the fox again, and it does it for you.
+hint.offer2 | The fox knows how it goes. Click it again, and it has an accident.
+hint.nose | It is about the {thing}. A paper nose points at it out of your bag.   # step 2 while the fox rides in her bag: it cannot sit down anywhere
+hint.eyes | The {a} and the {b} belong together. The fox looks from one to the other.   # the same, with two things
+hint.sit4 | Look at the {a}, then at the {b}. The fox thinks they should meet.   # sit3, sit4, sit5 take turns, so do sit1 and sit6, eyes, eyes2 and sit5, nose and nose2: the same joke five times in one evening is none
 hint.sit5 | First the {a}, then the {b}. The fox is not saying anything.
-hint.sit6 | The fox sits down next to the {thing}. It likes the view.
-hint.eyes2 | The fox looks from the {a} to the {b}. It thinks they should meet.
-hint.nose2 | A paper nose points at the {thing}. It has to point somewhere.
+hint.sit6 | It is about the {thing}. The fox sits down there. It likes the view.
+hint.eyes2 | Look at the {a}, then at the {b}. The fox thinks they should meet.
+hint.nose2 | It is about the {thing}. A paper nose has to point somewhere.
 hint.orange | The envelope still smells of oranges.   # III-4, first hint
 hint.snore | Something in your bag is snoring.   # III-4, second hint while the envelope is still in the bag
 hint.wake | You look into the bag. Somebody has to get out first.   # third

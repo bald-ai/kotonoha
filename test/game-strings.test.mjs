@@ -16,7 +16,7 @@ test('the strings in the game are the strings in the documents', () => {
 test('str fills slots, strs collects numbered lines', async () => {
   const { str, strs, fill } = await load('src/game/strings.ts');
   assert.equal(str('pro.1'), 'One letter left.');
-  assert.match(str('hint.look1', { thing: 'bell' }), /looking at the bell/);
+  assert.match(str('hint.look1', { thing: 'bell' }), /Look at the bell/);
   assert.equal(fill('{a} and {b}', { a: 'x' }), 'x and {b}');
   assert.ok(strs('wind.no').length >= 3);
   assert.throws(() => strs('no.such.thing'));
