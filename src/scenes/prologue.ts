@@ -159,7 +159,7 @@ class Prologue {
   }
   private async cover(): Promise<void> {
     const { ctx, st } = this;
-    this.toCover(); audio.hold(true);                                                          // the first sound of the game: thirteen lamps in the snow, one note each. The music begins with the star
+    this.toCover();
     await ctx.cutscene(async () => {
       audio.hold(true); await ctx.wait(0.05); this.toCover();        // the game has put her where she stood; the lens stays with the hands. No music yet: thirteen lamps in the snow, a note each, and it begins with the star
       await ctx.wait(0.3);
