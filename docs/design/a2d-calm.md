@@ -20,3 +20,4 @@ Looked at after every step of the play file (35 pictures), and by hand in the br
 
 ## (c) What can go?
 Signs with few strokes need no twenty-one bodies: ー is a row of ten now, the others keep their seats and look on.
+**Thirty plates that showed their backs.** The names in the wood used to hang there from the start, turned round, until they were asked for. Now a thing has its name out only while somebody is asking for it: six names when the second note is read, the row of たけ when he has run there, and gone again afterwards. The first picture of the wood has one thing to read, the note.
