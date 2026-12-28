@@ -35,7 +35,7 @@ import type { Dressed, Later } from './a2s2.dress';
 import { AT, CUP, land, POOL, RIM_L, RIM_R, rimX, SPAN, WATER, type Channels } from './a2s2.place';
 
 export const NIGHT: MoodSpec = { ...MOODS.moonNight, wind: 0.25, mist: 0.25, mistTop: -0.4, discX: 1.20, discY: 0.80, discR: 0.085, fogNear: 16, fogFar: 60 };
-const RAIN: MoodSpec = { ...NIGHT, rain: 0.85, wind: 0.32, mist: 0.45, mistTop: 0.1, skyLow: '#34496f', skyHigh: '#141f40', fog: '#42587a', fogNear: 12, fogFar: 52, light: '#5f7da2', shade: '#26374f' };
+const RAIN: MoodSpec = { ...NIGHT, rain: 0.85, wind: 0.32, mist: 0.45, mistTop: 0.1, skyLow: '#435d8a', skyHigh: '#152247', fog: '#567096', fogNear: 12, fogFar: 52, light: '#86a5cb', shade: '#2c4163' };
 const v = new Vector3(), v2 = new Vector3(), dice = rng(22);
 type Answer = Extract<Reply, { kind: 'answer' }>;
 

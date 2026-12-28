@@ -73,5 +73,5 @@ export class Called {
     if (!this.m.is('gift.noel')) cast.noel.flame = 0; cast.chika.nav = ctx.nav;
   }
   /** A right present: the tune of his name and a small shower of gold. (The name itself is said: gold on lit snow cannot be read.) */
-  yes(who: Named): void { const { m } = this; this.spot(who, v); fx.gold([v.x, v.y + 0.1, v.z], { n: 26, quiet: true }); [...NAMED[who]].forEach((c, i) => audio.beat(c, 0.9, m.pan(v.x), i * 0.16)); audio.cue('word'); }
+  yes(who: Named): void { const { m } = this; this.spot(who, v); fx.gold([v.x, v.y + 0.1, v.z], { n: 26, quiet: true }); [...NAMED[who]].forEach((c, i) => audio.beat(c, 0.9, m.pan(v.x), 0.36 + i * 0.16)); audio.cue('word'); } // (first the two notes of the yes, then his name)
 }

@@ -28,6 +28,7 @@ import { newSet, WordSet, type SetSave } from './sets';
 import { fx } from '../fx';
 import { EMPTY, LEAF, type Sheet } from './sheets';
 import { safely } from './safely';
+import { crumb, joy } from './joy';
 import { v3, whereTo, type Puzzle, type Stage, type Target, type Where } from './stage';
 
 export interface TagDef {
@@ -85,7 +86,7 @@ export interface SetDef {
 }
 const SIZE = 0.62, CORD = 0.3;
 /** Seconds between a leaf that hangs and its answer: long enough to see it hang, too short to wonder. */
-const BREATH = 0.35;
+const BREATH = 0.28;
 const saves = () => store.section('sets', () => ({}) as Record<string, SetSave>);
 const tmp = new Vector3();
 
@@ -190,7 +191,7 @@ export class TagSet implements Puzzle {
     // A leaf hangs in one place at a time: where it was until now the place is empty again, and one must SEE that (blind1 waited for ever for a set that only looked full).
     if (from) { const o = this.tag(from); o.dress(''); void o.sheet.push(0.6, 1.4); }
     if (out && out !== item) { const old = this.stage.sheets.add({ at: v3(s.pos), glyph: game.bag.glyph(out) || out, size: t.size }); void this.stage.home(old); }
-    t.dress(glyph); s.free(); void t.sheet.push(0.35); ctx.app.touch.pop(t.pos, 0.9, ctx.cam); ctx.app.ripple(t.pos.x, t.pos.y, t.pos.z, 0.42);
+    t.dress(glyph); s.free(); void t.sheet.push(0.35); void t.sheet.land(); ctx.app.touch.pop(t.pos, 0.9, ctx.cam); ctx.app.ripple(t.pos.x, t.pos.y, t.pos.z, 0.42);
     game.lex.see(glyph, `${this.stage.place}:~tag`);
     if (this.def.hung) void safely(`${this.id} hung`, () => this.def.hung!(id, glyph));
     if (!this.each) { audio.sfx('hang'); this.stage.progress(); return; }
@@ -202,7 +203,7 @@ export class TagSet implements Puzzle {
   }
   /** It belongs here: it stays, gold runs once round its edge, its word comes back. */
   private lock(t: Tag): void {
-    t.busy = false; void t.sheet.gild(); { const of = this.tags.length, n = this.tags.filter((x) => x.fits).length, pan = this.stage.pan(v3(t.pos)); if (of > 1) audio.yes(n, of, { pan }); else audio.yes(0, 0, { pan }); } this.stage.ctx.app.ripple(t.pos.x, t.pos.y, t.pos.z, 0.7); this.stage.fox.cheer();
+    t.busy = false; void t.sheet.gild(); joy(this.stage, v3(t.pos), { size: t.size, color: game.tint(t.right[0]) }); { const of = this.tags.length, n = this.tags.filter((x) => x.fits).length, pan = this.stage.pan(v3(t.pos)); if (of > 1) audio.yes(n, of, { pan }); else audio.yes(0, 0, { pan }); } this.stage.fox.cheer();
     const own = this.def.yes; if (own) void safely(`${this.id} yes`, () => own(t.def.id, this));
     if (this.set.complete) { void this.finale(); return; }
     if (!this.def.confirms) game.lex.confirm([t.right[0]], this.situation);
@@ -213,7 +214,7 @@ export class TagSet implements Puzzle {
   /** Not this one. The thing answers, the leaf shakes its head and comes back into her hand by itself. */
   private async refuse(t: Tag, item: string, glyph: string): Promise<void> {
     const { ctx } = this.stage, j = typeof t.def.joke === 'function' ? t.def.joke() : t.def.joke, at = v3(j ? whereTo(j, tmp) : t.pos), texts = this.texts(), { no, wrong } = this.def;
-    audio.sfx('no', { pan: this.stage.pan(v3(t.pos)) }); this.stage.met('wrong'); this.stage.fox.shrug(); fx?.puff([t.pos.x, t.pos.y - t.size * 0.3, t.pos.z], { size: t.size * 0.55, n: 5, quiet: true });
+    audio.sfx('no', { pan: this.stage.pan(v3(t.pos)) }); this.stage.met('wrong'); this.stage.fox.shrug(); crumb(this.stage, v3(t.pos), t.size);
     void (no ? safely(`${this.id} no`, () => no(t.def.id, glyph, this)) : wrong ? safely(`${this.id} wrong`, () => wrong(this.set.save.misses, texts)) : Promise.resolve(false)).then((own) => { if (own !== true && !ctx.gone && game.gag && game.lex.knows(glyph)) void game.gag(glyph, { at, size: 0.8, ctx }); });
     await t.sheet.shudder(0.55); if (ctx.gone) return;
     if (this.set.leafOn(t.def.id) === item) this.takeDown(t, true); // (its way home is part of the no)
@@ -270,7 +271,9 @@ export class TagSet implements Puzzle {
     if (page?.meaning) game.ui.label({ at: o.at ?? { pos: t.pos }, ...(page.script === 'kanji' ? { kanji: g } : { kana: g }), meaning: page.meaning, seconds: o.label ?? 4 });
     const book = game.lex.pageOf(g); if (book) game.ui.wordConfirmed(book);
     if (t.def.leaves) void c.wait(6).then(() => t.sheet.growTo(0, 0.6)).then(() => { t.gone = true; });
-    if (w) await c.name(w, o.from ?? t.def.from ?? v3(t.pos), { ...this.def.flood, ...(o.seconds ? { seconds: o.seconds } : {}), ...(o.reach ? { reach: o.reach } : {}) });
+    // The colour sets out from the leaf itself, when that hangs beside its thing: one sees that the leaf has done it.
+    const from = o.from ?? t.def.from ?? v3(t.pos), way = Math.hypot(from[0] - t.pos.x, from[1] - t.pos.y, from[2] - t.pos.z), near = !o.from && way < 4.5, reach = o.reach ?? this.def.flood?.reach;
+    if (w) await c.name(w, near ? v3(t.pos) : from, { ...this.def.flood, ...(o.seconds ? { seconds: o.seconds } : {}), ...(reach ? { reach: reach + (near ? way : 0) } : {}) });
   }
 
   // ───────────────────────────────────────── for the fox

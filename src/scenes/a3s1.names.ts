@@ -52,6 +52,6 @@ export class Names {
       if (news) { m.mark(`sg${c}`); audio.yes([0, 1, 2].filter((i) => this.known(0, i)).length, 3); } else audio.sfx('tok', { gain: 0.6 });
       m.confirm(kata, n ? 'sign2' : 'sign1'); game.ui.label({ at: [at[0][0] + (c < 2 ? 0.1 : -0.1), at[0][1] + 0.55, at[0][2] + 0.1], kanji: kan, kana: kata, meaning: game.lookup(kan)?.meaning ?? '', seconds: 3 }); if (!m.is('sign')) { m.mark('sign'); void m.g.tell('s31.three'); }
       if (m.is('night')) void ctx.reveal.flood(n === 0 ? C.sign1 : C.sign2, at[1], { seconds: 1.6, reach: 5 }); await ctx.wait(0.25); void ctx.tween(0.4, (k) => dim(1 - k));
-    } finally { m.her.lookAt(null); this.busy = false; } if (this.then) { const [a, b] = this.then as [number, number]; void this.read(a, b); }
+    } finally { m.her.lookAt(null); this.busy = false; } if (!this.then && news && n === 0 && [0, 1, 2].every((i) => this.known(0, i))) void ctx.wait(1.5).then(() => { if (!this.busy && !m.is('go') && ctx.cam.shot === ctx.cam.shots.sign) void ctx.cam.play('main', 1.8); }); /* the ribbon asks for the girl in the car now: she must be in the picture */ if (this.then) { const [a, b] = this.then as [number, number]; void this.read(a, b); }
   }
 }

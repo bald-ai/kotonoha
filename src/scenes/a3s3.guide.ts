@@ -24,7 +24,7 @@ const HIS: V2 = [P.robot[0] - 2.75, P.robot[2] + 3.3];
 export class Guide {
   private readonly pool: Lamp; private key = ''; private k = 0; private t = 0;
   /** Seconds in which she has something else to do. */ wait = 0;
-  constructor(readonly p: Parts, readonly play: Play) { this.pool = new Lamp(p.ctx.light([0, -50, 0], { r: 2.9, color: '#ffb455', word: C.litPool })); p.ctx.reveal.set(C.litPool, 1); }
+  constructor(readonly p: Parts, readonly play: Play) { this.pool = new Lamp(p.ctx.light([0, -50, 0], { r: 3.5, color: '#ffb455', word: C.litPool })); p.ctx.reveal.set(C.litPool, 1); }
 
   /** What is needed now, where the light lies, and where she stands. null = nobody has to be shown anything. */
   private next(): { key: string; at: Vector3; up: number; stand: V2 | null } | null {

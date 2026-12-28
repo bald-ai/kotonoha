@@ -40,7 +40,7 @@ const TABLE: ReadonlyArray<readonly [kana: string, romaji: string, ...results: R
     ['nose', 'nose', 'A nose. It sniffs you.', 1, '鼻'],
     ['flower', 'flower', 'A flower opens on the water.', 1, '花', 1]],
   ['あめ', 'ame',
-    ['candy', 'candy', 'Candy on a stick. Not what you meant, but good.', 1, '飴'],
+    ['candy', 'a sweet', 'A sweet on a stick. Not what you meant, but good.', 1, '飴'],
     ['rain', 'rain', 'A small cloud climbs out of the pool and starts to rain.', 1, '雨', 1]],
 
   // ── Asked for one thing, got another

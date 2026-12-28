@@ -88,6 +88,7 @@ const paint = (shot) => {
 };
 const fileOf = (i, name) => path.join(o.dir, `${String(i).padStart(3, '0')}-${name.replace(/[^\p{L}\p{N}]+/gu, '_').slice(0, 40)}.png`);
 const b = { size: [W, H], clicks: 0, problems: () => problems.concat(hands.problems), st: async () => JSON.parse(JSON.stringify(app.state())), step, top: async (x, y) => ({ id: app.ctx.items.pick(x, y, app.cam, false)?.id ?? (app.someone(x, y) ? 'somebody' : null), dom: null }), key: async (k, how) => { if (how !== 'up') key('keydown', k); if (how !== 'down') key('keyup', k); },
+  press: async (x, y) => at.fire(at.canvas, 'pointerdown', point(x, y)), lift: async () => at.fire(at.canvas, 'pointerup', point(0, 0)),
   move: async (x, y) => at.fire(at.canvas, 'pointermove', point(x, y)), tap: async (x, y) => { const p = point(x, y); for (const t of ['pointermove', 'pointerdown', 'pointerup']) at.fire(at.canvas, t, p); }, dom: async (k, wait = 8) => { for (let t = 0; t < wait; t += 0.1) { if (await hands.press(k)) return; await step(0.1); } throw new Error(`no button "${k}": ${hands.buttons().join(' ')}`); },
   drag: async (leaf, to) => { const p = await to(); game.drop(leaf, p.x, p.y); }, call: async (n, a) => (n === 'person' ? app.person(a) : n === 'join' ? game.join(a) : n === 'walk' ? void app.player.walkTo(a) : n === 'knows' ? game.lex.knows(a) : null) }; steps(b); b.from = o.id ?? id;
 

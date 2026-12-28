@@ -33,6 +33,7 @@ void main() {
   vW = position; vDep = dot(position - uEye, uFwd); gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.);
 }`;
 
+const at = (p: { readonly x: number; readonly y: number }): string => `vec2(${p.x.toFixed(3)}, ${p.y.toFixed(3)})`;
 const FRAG = GLOBALS + PIGMENT + /* glsl */ `
 in vec3 vW; in vec3 vQ; in float vDep;
 uniform vec4 uKind;      // from, to, how far (0..1), way (0 = from the right, 1 = from the left, 2 = from the middle, 3 = out of the mirror)
@@ -137,9 +138,12 @@ vec4 skyAt(float k, vec2 p) {
   if (i == 3) { float x = p.x - .889 + (ng.r - .5) * .020 * (.3 + Y); return x < 0. ? dayAt(p) : nightAt(p, 0.); }
   if (i == 4) return fireAt(p);
   if (i == 5) return seaAt(p);
-  // nothing: an ink drawing of an empty sky
-  float e0, e1, r0 = ridge(p, 0., e0), r1 = ridge(p, 1., e1), n = nz.r - .5;
-  float t = smoothstep(.70, 1.2, Y + n * .5) * .16; t = mix(t, 0., max(e0, e1) * .8) + (r0 * .16 + r1 * .24) * (.55 + .9 * nz.g); float b = bands(p); t *= smoothstep(-.001, .001, b); t += smoothstep(.0026, .0008, abs(b)) * .42;
+  // nothing: an ink drawing of an empty sky. One wide wet wash from the top, and in it two round holes that nobody has painted: this is where two are missing
+  float e0, e1, r0 = ridge(p, 0., e0), r1 = ridge(p, 1., e1), n = nz.r - .5, m = nz.g - .5, b = bands(p);
+  float pulls = texture(uNoise, vec2(p.x * .42 + .2, p.y * 3.6 + p.x * .22)).r - .5, dry = texture(uPaperT, vec2(p.x * .5, p.y * 2.6)).a;                 // the brush went across, from left to right, and ran dry towards the mountains
+  float t = smoothstep(.02, .95, Y + n * .30 + pulls * .30) * (.24 + .16 * ng.g) * (.70 + .60 * dry), d = min(length(p - ${at(SUN)}), length(p - ${at(MOON)})) / .086 + m * .05;
+  t += (.05 + .12 * smoothstep(.1, .7, Y)) * smoothstep(1.30, 1.01, d) * (.6 + .8 * nz.g); t *= smoothstep(.985, 1.010, d);                                    // where the wash meets the bare paper it has collected
+  t = mix(t, 0., max(e0, e1) * .8) + (r0 * .20 + r1 * .30) * (.55 + .9 * nz.g); t *= smoothstep(-.001, .001, b); t += smoothstep(.0026, .0008, abs(b)) * .42;
   return vec4(vec3(1., .985, .95), t);
 }
 // distance to a brush stroke that has got as far as k; negative inside

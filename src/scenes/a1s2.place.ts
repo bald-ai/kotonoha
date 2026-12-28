@@ -9,8 +9,8 @@ import { circle, clamp, curve, fbm2, lerp, mix, rng, smoothstep, TAU, type Geo, 
 import { place, shimenawa, stoneLantern } from '../kit/arch';
 import { Nature, Strokes } from '../kit/nature';
 import { clump, limb } from '../kit/nature/trees';
-import { AT, BACK, PEBBLES, REST, SAND, STAKES, TERRACE, rim } from './a1s2.data';
-import { cornerMaterial, discMaterial, fallingMaterial, flameMaterial, lightMaterial, rayMaterial, sandMaterial, waterMaterial } from './a1s2.stuff';
+import { AT, BACK, CUP_SIZE, PEBBLES, REST, SAND, STAKES, TERRACE, rim } from './a1s2.data';
+import { cornerMaterial, discMaterial, fallingMaterial, flameMaterial, lightMaterial, rayMaterial, sandMaterial, springMaterial, waterMaterial } from './a1s2.stuff';
 
 const C = PALETTE.sunMoon, NAVY = '#263a5e', NIGHTBLUE = '#1b2743';
 
@@ -23,7 +23,7 @@ export interface Place {
   /** The swarm. */
   stones: Stones;
   /** Things that are picked up at the end: the cup with its water, the bowl with its fire. */
-  cup: Mesh; bowl: Mesh; flames: Mesh; water: Mesh;
+  cup: Mesh; bowl: Mesh; flames: Mesh; water: Mesh; moonlet: Mesh; spring: Mesh;
   /** The loose end of a stroke that rolls up from the sand, where the whole sign can be pulled off: of 火, of 水. */
   tips: [Mesh, Mesh];
   /** The old basin runs again. */
@@ -232,21 +232,35 @@ export async function buildPlace(ctx: SceneCtx): Promise<Place> {
   ctx.add(t);
 
   const cg = ctx.geo(13);
-  cg.lathe([[0, 0], [0.24, 0], [0.27, 0.05], [0.3, 0.12], [0.42, 0.42], [0.46, 0.72], [0.40, 0.74], [0.35, 0.5], [0, 0.42]], { sides: 18, crease: 40, color: P.azuritePale, kind: 'stone', word: W.water, line: 'bold' });
+  cg.lathe(([[0, 0], [0.24, 0], [0.27, 0.05], [0.3, 0.12], [0.42, 0.42], [0.46, 0.72], [0.40, 0.74], [0.35, 0.5], [0, 0.42]] as const).map(([x, y]) => [x * CUP_SIZE, y * CUP_SIZE] as V2), { sides: 20, crease: 40, color: P.azuriteDeep, kind: 'stone', word: W.water, line: 'bold' });
   const cup = ctx.prop(cg); cup.position.set(AT.cup[0], TERRACE + 0.18, AT.cup[2]);
   const bg = ctx.geo(14);
   for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU + 0.5; bg.box(0.15, 0.24, 0.15, { bevel: 0.03, color: P.bengara, kind: 'metal', word: W.fire }).move(Math.sin(a) * 0.4, 0, Math.cos(a) * 0.4); }
   bg.lathe([[0, 0.2], [0.34, 0.2], [0.56, 0.4], [0.68, 0.66], [0.72, 0.7], [0.68, 0.76], [0.6, 0.74], [0.5, 0.52], [0, 0.44]], { sides: 20, crease: 44, color: P.vermilionDeep, kind: 'metal', word: W.fire, line: 'bold' });
   for (let i = 0; i < 5; i++) { const a = i * 1.27; bg.rod([Math.sin(a) * 0.42, 0.62, Math.cos(a) * 0.42], [-Math.sin(a) * 0.3, 0.76 + i * 0.03, -Math.cos(a) * 0.3], 0.07, { sides: 6, color: P.barkDeep, kind: 'wood', word: W.fire, line: 'thin' }); }
   const bowl = ctx.prop(bg); bowl.position.set(AT.fire[0], TERRACE + 0.18, AT.fire[2]);
-  const fl = ctx.geo(9); for (const [x, z, h, r, c] of [[0, 0, 1.35, 0.34, '#f27a2a'], [0.2, 0.1, 0.95, 0.22, '#f9a53c'], [-0.22, 0.08, 0.86, 0.22, '#ee6a26'], [0.02, 0.2, 0.66, 0.18, '#ffd978']] as const) fl.lathe([[0, 0], [r * 0.8, h * 0.12], [r, h * 0.3], [r * 0.62, h * 0.6], [0, h]], { sides: 9, crease: 80, color: c, kind: 'matte', word: W.fire, line: 'normal' }).cuts(6).bend(0.6, x * 30 + 0.6).swayUp(0.4, 1.3).move(x, 0, z);
+  // three tongues that lean outwards and one in the middle, and a spark on either side, large enough to be seen from everywhere: 火
+  const fl = ctx.geo(9); for (const [x, z, h, r, c, lean] of [[0.03, 0, 1.5, 0.35, '#f27a2a', 0.34], [0.25, 0.1, 0.94, 0.21, '#f9a53c', 0.62], [-0.25, 0.08, 0.9, 0.22, '#ee6a26', -0.6], [0, 0.2, 0.62, 0.18, '#ffd978', -0.25]] as const) fl.lathe([[0, 0], [r * 0.8, h * 0.12], [r, h * 0.3], [r * 0.60, h * 0.62], [r * 0.22, h * 0.86], [0, h]], { sides: 9, crease: 80, color: c, kind: 'matte', word: W.fire, line: 'normal' }).cuts(6).bend(Math.abs(lean), lean > 0 ? Math.PI / 2 : -Math.PI / 2).swayUp(0.4, 1.3).move(x, 0, z);
+  for (const e of [-1, 1]) fl.lathe([[0, 0], [0.10, 0.07], [0.125, 0.16], [0.075, 0.32], [0, 0.52]], { sides: 7, crease: 80, color: e < 0 ? '#f9a53c' : '#f27a2a', kind: 'matte', word: W.fire, line: 'normal' }).cuts(3).rotZ(-e * 0.5).move(e * 0.74, e < 0 ? 0.42 : 0.56, 0.14);
   const flames = ctx.prop(fl, { material: flameMaterial(), shadow: false }); bowl.add(flames); flames.position.set(0, 0.68, 0); flames.visible = false;
   ctx.light([AT.fire[0], TERRACE + 1.4, AT.fire[2]], { r: 3.4, color: '#ff9a45', word: W.fire });
-  const wt = ctx.geo(10), wp = { color: '#17395d', kind: 'matte', word: W.water, line: 'normal' } as const;       // dark in the white picture, so that everybody sees it is full
+  const wt = ctx.geo(10), wp = { color: '#d3ecf3', kind: 'matte', word: W.water, line: 'normal' } as const;       // as white as water is in an ink drawing, on a dark cup
   wt.lathe([[0.40, -0.03], [0.44, 0.01], [0.38, 0.09], [0.27, 0.155], [0.14, 0.195], [0, 0.205]], { sides: 18, crease: 70, ...wp });
-  for (const [a, len] of [[0.35, 0.42], [-0.5, 0.26], [1.1, 0.18]] as const) { const sx = Math.sin(a), cz2 = Math.cos(a), at2 = (y: number): V3 => { const rr = 0.475 - Math.max(0, -y - 0.02) * 0.24; return [sx * rr, y, cz2 * rr]; }; wt.tube([at2(0.02), at2(-len * 0.4), at2(-len * 0.8), at2(-len)], (v) => 0.030 + 0.030 * v * v, { sides: 6, ...wp }); }
-  wt.plate(Array.from({ length: 16 }, (_, i) => { const t2 = i < 9 ? i / 8 : (15 - i) / 6 - 0.0, r = i < 9 ? 0.105 : 0.082, o2 = i < 9 ? 0 : 0.045, a = -1.35 + t2 * 2.7; return [Math.cos(a) * r - o2, Math.sin(a) * r] as V2; }), 0.012, { color: '#fffdf2', kind: 'paper', word: 63, line: 'thin' }).rotX(-0.92).move(0.05, 0.152, 0.318);
-  const water = ctx.prop(wt, { shadow: false }); cup.add(water); water.position.set(0, 0.72, 0); water.visible = false;
+  // two rings on it
+  for (const [r, a0, a1] of [[0.30, -0.9, 0.5], [0.18, -0.3, 1.2]] as const) wt.tube(Array.from({ length: 8 }, (_, i): V3 => { const a = lerp(a0, a1, i / 7); return [Math.sin(a) * r, 0.225 - r * r * 1.05, Math.cos(a) * r]; }), (v) => 0.012 * Math.sin(v * Math.PI) + 0.003, { sides: 4, color: P.stream, kind: 'matte', word: W.water, line: 'thin' });
+  wt.all().scale(CUP_SIZE, CUP_SIZE, CUP_SIZE); const water = ctx.prop(wt, { shadow: false }); cup.add(water); water.position.set(0, 0.72 * CUP_SIZE, 0); water.visible = false;
+  // Asked who it is, it jumps: straight up in the middle, and down again to both sides. A picture of water, and that is what 水 is
+  const wj = ctx.geo(24), drop = (p: readonly V3[], r: (v: number) => number): void => { wj.tube(curve(p, 12), r, { sides: 7, ...wp }); };
+  drop([[0, -0.06, 0], [0.012, 0.18, 0], [-0.006, 0.40, 0], [0, 0.58, 0]], (v) => 0.115 - 0.045 * v);
+  for (const e of [-1, 1]) {
+    drop([[0, 0.54, 0.02], [e * 0.13, 0.70, 0.05], [e * 0.33, 0.60, 0.10], [e * 0.47, 0.30, 0.15], [e * 0.555, -0.03, 0.18], [e * 0.585, -0.24, 0.19]], (v) => 0.074 - 0.026 * Math.sin(v * Math.PI) + 0.018 * v);
+    drop([[e * 0.03, 0.25, 0.08], [e * 0.13, 0.36, 0.14], [e * 0.25, 0.26, 0.20], [e * 0.31, 0.07, 0.24]], (v) => 0.050 + 0.012 * v);
+    for (const [x, y, r] of [[0.587, -0.25, 0.088], [0.605, -0.52, 0.074], [0.21, 0.88, 0.058], [0.49, 0.80, 0.05]] as const) wj.sphere(r, { seg: 8, ...wp }).scale(0.92, 1.3, 0.92).move(e * x, y, 0.18);
+  }
+  const spring = ctx.prop(wj, { material: springMaterial(), shadow: false }); water.add(spring); spring.position.set(0, 0.2 * CUP_SIZE, 0); spring.visible = false;
+  // 月 on the cup: "there is a small moon in it already" (only then, before that it would be a wrong clue)
+  const wm = ctx.geo(23); wm.plate(Array.from({ length: 16 }, (_, i) => { const t2 = i < 9 ? i / 8 : (15 - i) / 6, r = i < 9 ? 0.105 : 0.082, o2 = i < 9 ? 0 : 0.045, a = -1.35 + t2 * 2.7; return [Math.cos(a) * r - o2, Math.sin(a) * r] as V2; }), 0.012, { color: '#fffdf2', kind: 'paper', word: 63, line: 'thin' }).scale(1.5, 1.5, 1).rotX(-0.92).move(0.05, 0.19, 0.335);
+  const moonlet = ctx.prop(wm, { shadow: false }); water.add(moonlet); moonlet.scale.setScalar(CUP_SIZE); moonlet.visible = false;
 
   // 水 comes back: over the rim, along the terrace, down beside the steps and once around the sand
   const wr = ctx.geo(11); wr.ribbon([...oval(1, 120, 0.31), oval(1, 120, 0.31)[0]].map(([x, z]) => [x, 0.05, z] as const), 0.56, { color: P.stream, kind: 'water', word: W.water, double: false, line: 'thin' });
@@ -266,7 +280,7 @@ export async function buildPlace(ctx: SceneCtx): Promise<Place> {
 
   await plants(ctx);
   ink.mesh(ctx);
-  return { doors, light, rays, discs: [pairs[0][0], pairs[1][0]], clouds: [pairs[0][1], pairs[1][1]], stones, tips, basin, cup, bowl, flames, water, ring, spill };
+  return { doors, light, rays, discs: [pairs[0][0], pairs[1][0]], clouds: [pairs[0][1], pairs[1][1]], stones, tips, basin, cup, bowl, flames, water, moonlet, spring, ring, spill };
 }
 
 /** 銀杏: level boughs, fans of gold. The moon stands behind its left hand. */

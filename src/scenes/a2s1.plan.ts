@@ -26,8 +26,8 @@ export const SHOTS = {
   ask: { look: [7.0, 2.2, 3.0], yaw: -9, pitch: 12, fov: 27, frame: [23, 12.94], parallax: 0.5 },
   /** From the slate rock: the garden, and the board on the island. */
   ask3: { look: [11, 2.2, -3], yaw: 8, pitch: 12, fov: 30, frame: [21, 11.8], parallax: 0.5 },
-  /** Over the island to the moon rock. From up here it looks like something. */
-  ask4: { look: [2, 2.4, -10], yaw: 14, pitch: 22, fov: 30, frame: [29, 16.3], parallax: 0.4 },
+  /** Over the island to the moon rock. From up here it looks like something, and the empty ring that the frogs miss hangs over it. */
+  ask4: { look: [3.2, 3.9, -9.5], yaw: 8, pitch: 13, fov: 30, frame: [32.6, 18.4], parallax: 0.4 },
   // closer pictures of the landings stand between the things in front, so that no board hides what is meant
   raft: { look: [4.6, 1.8, 7.2], yaw: 4, pitch: 12, fov: 27, frame: [15, 8.44], parallax: 0.6 },
   crab: { look: [12.6, 1.6, 1.0], yaw: 22, pitch: 13, fov: 38, frame: [14.4, 8.1], parallax: 0.5 },
