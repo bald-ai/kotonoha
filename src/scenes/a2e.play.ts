@@ -427,7 +427,7 @@ export class Play {
   // ═══════════════════════════════════════════════════════════════ the rest
   /** Sun under the rain. Somebody is getting married. */
   private async wedding(): Promise<void> {
-    const { ctx, g } = this; if (this.parade.on) return; audio.cue('secret'); fx?.gold(AT.mouth, { n: 16, size: 1.6 }); void ctx.mood.to({ rain: 0.40, light: '#ffe2ac', shade: '#5a5a94' }, 1.2); audio.loop('rain', 0.22, 1); if (this.her.pos.y < 1.5 || this.step === 'toy') void ctx.cam.play('main', 1.6); await ctx.wait(1.4); const all = this.parade.go(); void this.says.folk.say('d5.wedding'); void g.fox.do('look'); await ctx.wait(1.6); void g.tell('d5.wedding'); g.mark('wedding');
+    const { ctx, g } = this; if (this.parade.on) return; audio.cue('secret'); fx?.gold(AT.mouth, { n: 16, size: 1.6 }); void ctx.mood.to({ rain: 0.40, light: '#ffe2ac', shade: '#5a5a94' }, 1.2); audio.loop('rain', 0.22, 1); if (this.her.pos.y < 1.5 || this.step === 'toy') void ctx.cam.play('wide', 1.6); await ctx.wait(1.4); const all = this.parade.go(); void this.says.folk.say('d5.wedding'); void g.fox.do('look'); await ctx.wait(1.6); void g.tell('d5.wedding'); g.mark('wedding');
     void all.then(async () => { if (ctx.gone) return; void ctx.mood.to(this.is('on') ? LIT : CLEAR, 2.5); audio.loop('rain', 0, 2); if (this.hands && !this.busy) void ctx.cam.play(this.home, 2.0); }); await ctx.wait(1.5);
   }
   private async dome(): Promise<void> { const { ctx } = this; if (!this.is('on')) { audio.sfx('glass', { gain: 0.4 }); void this.g.tell('d5.sleeps'); await ctx.wait(0.6); return; } await this.valley.enter(); }

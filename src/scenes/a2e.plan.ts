@@ -16,6 +16,8 @@ export const WORDS = ['はれ', '雲', '雪', '雷', 'でんき'] as const;
 export const SHOTS = {
   /** The whole place: the line of dolls against the storm, the house, the first poles. (Never nearer: a doll and its hole in the clouds are one picture, and she stands below them.) */
   main: { look: [-1.95, 4.5, 0], yaw: 0, pitch: 3.2, fov: 24, frame: [20.8, 11.7], parallax: 0.5, near: false, tall: { look: [-3.1, 7.8, 0], frame: [16.8, 26] } },
+  /** The same with the road on the right: for whatever walks through the whole yard, and as soon as she may go on. */
+  wide: { look: [-0.35, 4.05, 0], yaw: 0, pitch: 3.2, fov: 24, frame: [23.6, 13.28], parallax: 0.5, near: false, tall: { look: [-3.1, 7.8, 0], frame: [16.8, 26] } },
   /** Pot, room, window, socket and roof sign in one: everything one has to compare. */
   house: { look: [0.4, 3.35, 0], yaw: 0, pitch: 4.5, fov: 24, frame: [16.6, 9.34], parallax: 0.45, near: false, tall: { look: [0.95, 6.4, 0], frame: [17.4, 26.4] } },
   /** The pot, large: the lid that says 雨, the empty place under it, the scroll, the leaf. */
