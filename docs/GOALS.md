@@ -152,7 +152,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a2s3 | `night` | goal.2-3.d | Make it night on the stage. | `open4`, until 夜 hangs over the stage |
 | a2s3 | `moon` | goal.2-3.e | Call the moon onto the stage. | it is night (`night`), until 月 is in the frame and the moon has come |
 | a2s3 | `eat` | goal.2-3.f | Let one of them eat the moon. | the moon is on the rail (`moon`), until it is eaten |
-| a2s3 | `home` | goal.2-3.g | Spell “go home” with the three frogs. | everybody has gone home (`open5`), until the three frogs hang there as かえる. Three small leaves |
+| a2s3 | `home` | goal.2-3.g | Get the moon back into the sky. | everybody has gone home (`open5`), until the three frogs hang there as かえる. Three small leaves |
 | a2s3 | `love` | goal.2-3.l | Finish the sentence on the left door. | the left door is open (`open6`), until 好 is in its frame |
 | a2s3 | `paint` | goal.2-3.m | Write the sign for “and”: “to”. | `love`, until と is written: it is a round word now (`to`) |
 | a2s3 | `and` | goal.2-3.h | Find an ending where nobody is eaten. | `to`, until the two have dinner together |
@@ -197,7 +197,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a2s4 | `gate` | goal.2-4.a | It should say shoes. Move the knot. | from the first moment until the knot in the sign is in the right gap (`dressed`) |
 | a2s4 | `enter` | goal.2-4.f | The gate is open. Go in. | `dressed`, until she goes in (`gate`) |
 | a2s4 | `ribbon` | goal.2-4.b | Give his sentence four gaps to breathe. | `gate`, until all four knots hold. Four small leaves, one for every knot that is right |
-| a2s4 | `two` | goal.2-4.c | Put the two leaves on the second “niwa”. | the four hold, until 二 and 羽 lie on it. Two small leaves |
+| a2s4 | `two` | goal.2-4.c | Show him which “niwa” means two birds. | the four hold, until 二 and 羽 lie on it. Two small leaves |
 | a2s4 | `way` | goal.2-4.e | Cross the water on the stones. | he has sung (`sung`), until she leaves |
 
 ## II-F · Loud, Then Quiet
