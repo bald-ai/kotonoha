@@ -42,7 +42,8 @@ async function run(app: App, game: Game, ui: FrontUi, later: boolean, up: () => 
     if (quiet && home && going) { quiet = false; const all = going; void all.then(() => up()); await all; app.begin(); await again; continue; } quiet = false;
     const choice = ui.cover({ extras: home && has(LETTER), going: above }); up();
     if (!home) audio.over('title'); // (heard from her first click or key on; the window after the end has a music of its own)
-    const c = await choice; audio.over(null, 3);
+    audio.ready(id === 'prologue'); // while she looks at the cover, the first sounds are made
+    const first = game.climb() === 'new', c = await choice; audio.over(null, 3); if (first && id === 'prologue' && 'go' in c && c.go === 'begin') audio.greet();
     free?.(); app.hasten(); await app.settled;
     if (!('go' in c) || c.go !== 'begin') await going; // another place: only when this one has opened
     if ('climb' in c) await game.load(c.climb); // (now that nothing opens any more: it must not write into the climb that comes)
