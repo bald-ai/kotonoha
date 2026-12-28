@@ -90,7 +90,8 @@ export class Play {
     // with a lamp in her hand the whole lower half of that car is the socket: on a small screen a lamp is no larger than a grain of rice
     ctx.interact({ id: 'socket:wide', at: { pos: this.cars.pudding.pos }, lift: 0.7, r: 1.05, remote: true, quiet: true, priority: 0.35, when: () => this.hand !== '' && this.is('alone') && !this.up && this.cars.pudding.hood === 0 && !this.ready && (!this.train.includes('pudding') || this.train[this.train.length - 1] === 'pudding'), use: () => this.click(() => this.run(() => this.screw())) });
     ctx.interact({ id: 'signal', at: [x, y + SIGNAL.y0 - 1.2, z + SIGNAL.z], r: 0.75, remote: true, priority: 0.3, quiet: true, when: () => this.hand !== '' && !this.up, use: () => this.click(() => this.run(() => this.give())) });
-    ctx.interact({ id: 'go', at: { pos: this.cars.start.pos }, lift: 2.4, r: 0.9, remote: true, priority: 0.6, when: () => whole(this.train) && this.is('all') && !this.up, use: () => this.click(() => this.run(() => this.depart())) });
+    // the lever, and the yellow knob at its end: that is where a hand goes first
+    for (const [id, at, lift, r] of [['go', this.cars.start.pos, 2.4, 0.9], ['go:knob', this.knob, 0, 0.62]] as const) ctx.interact({ id, at: { pos: at }, lift, r, remote: true, quiet: id !== 'go', priority: 0.6, when: () => whole(this.train) && this.is('all') && !this.up, use: () => this.click(() => this.run(() => this.depart())) });
     ctx.on('hover', (e) => this.pointed(e.id)); this.hints();
     ctx.app.report('a3d', () => (ctx.gone ? null : { busy: (this.busy && !this.words?.waiting) || this.wish !== null, train: this.train.join(','), plug: this.plug, hand: this.hand, low: this.low, up: this.up, word: word(this.train, this.plug) }));
   }
@@ -108,6 +109,7 @@ export class Play {
   voiceAt(at: V3, text: string, romaji: string, hold = 0.5): Promise<void> { this.spoke.set(...at); return this.inside.say({ text, romaji }, { now: true, hold }); }
   /** Beru has time until the train goes, and the passengers have taught him a game. */
   private async ask(): Promise<void> { this.beru.lookAt(this.her); void this.beru.play('wave'); await this.say('シリトリ？', 'shiritori?', 0.4); this.beru.lookAt(null); await this.words?.play(); }
+  /** The end of the green lever. */ private readonly knob = new Vector3(0, -40, 0);
   /** Where the three stand who wait for the sun. */ readonly waits = new Vector3(TOP.x + 3.4, 0.9, -1.95);
   /** The family from far away has woken up and looks out. */
   async snow(): Promise<void> { const c = this.cars.far; this.spoke.set(c.pos.x + 0.4, c.pos.y + 2.5, c.pos.z + 0.5); c.jolt(1.2); await this.inside.say({ text: 'ユキ！ ユキ！', romaji: 'yuki! yuki!' }, { now: true, hold: 0.8 }); }
@@ -139,6 +141,7 @@ export class Play {
     const x = this.at(0), d = x - this.was; this.was = x; if (!this.ring.on) this.place(Math.abs(d) < 2 ? d : 0); this.ring.update(dt);
     if (this.hand) { const l = this.loose[this.hand], h = this.her; const q = 0.5 - 0.5 * Math.cos((this.beat += dt) * 4.2), s = this.cars.pudding.lamps[3]; l.pos.set(h.pos.x + Math.sin(h.yaw) * 0.36, h.pos.y + 0.98, h.pos.z + Math.cos(h.yaw) * 0.36); l.size = SIGNAL.size * (1.15 + 0.2 * q); l.touch(); if (this.cars.pudding.hood === 0) { s.size = 0.56 * (1 + 0.22 * q); s.lit = 0.5 * q; s.touch(); this.breathes = true; } } else if (this.breathes) { this.breathes = false; const s = this.cars.pudding.lamps[3]; s.size = 0.56; if (!s.ink) s.lit = 0; s.touch(); }
     if (this.point) { this.beat += dt; const u = (this.beat * 1.55) % 1; this.swell(u < 0.16 ? u / 0.16 : u < 0.30 ? 1 - (u - 0.16) / 0.14 * 0.7 : u < 0.42 ? 0.3 + ((u - 0.30) / 0.12) * 0.55 : Math.max(0, 0.85 * (1 - (u - 0.42) / 0.36))); }
+    { const s = this.cars.start.pos; this.knob.set(s.x - 1.3, s.y + 2.8, s.z + 0.2); }
     if (this.busy && !this.ride.on && !this.up && (this.calm += dt) > 4) { this.calm = 0; this.g.progress(); }
     this.flicker(dt); this.smoke(dt); this.steam.update(dt); this.shower.update(dt); this.ride.update(dt); this.words?.update(dt);
   }
