@@ -69,9 +69,9 @@ export class Sounds {
   /** The two hooks reach for each other. */
   private async join(a: Word, b: Word): Promise<void> {
     a.state = b.state = 'air'; this.held = null; const c = this.ctx, m = this.place(new Vector3()), d = 0.60;
-    void c.tween(0.22, (k) => { const u = d * k; a.pos.set(m.x - u * 1.3, m.y + 0.10, m.z + 0.1); b.pos.set(m.x + u * 1.3, m.y + 0.10, m.z + 0.1); }); await c.wait(0.34); a.shake = b.shake = 1; audio.sfx('buzz', { gain: 0.25, pitch: 7 }); await c.wait(0.28); a.shake = b.shake = 0;
+    void c.tween(0.22, (k) => { const u = d * k; a.pos.set(m.x - u * 1.3, m.y + 0.10, m.z + 0.1); b.pos.set(m.x + u * 1.3, m.y + 0.10, m.z + 0.1); }); await c.wait(0.24); a.shake = b.shake = 1; audio.sfx('buzz', { gain: 0.25, pitch: 7 }); await c.wait(0.22); a.shake = b.shake = 0;
     await c.tween(0.13, (k) => { const u = d * 1.3 * (1 - k * k) + 0.02; a.pos.x = m.x - u; b.pos.x = m.x + u; a.hook = b.hook = 1 - k; }, ease.linear);
-    audio.sfx('tok', { gain: 1 }); audio.sfx('fuse', { gain: 0.6 }); fx.sparkle([m.x, m.y + 0.10, m.z + 0.3], { size: 0.8, quiet: true }); c.cam.shake(0.03, 0.15); this.free(b); a.two = true; a.pos.set(m.x, m.y + 0.10, m.z + 0.1); a.squash = 1; await c.wait(0.25); await c.tween(0.3, (k) => { const p = this.place(v); a.pos.lerp(p, k); }); this.take(a);
+    audio.sfx('tok', { gain: 1 }); audio.sfx('fuse', { gain: 0.6 }); fx.sparkle([m.x, m.y + 0.10, m.z + 0.3], { size: 0.8, quiet: true }); c.cam.shake(0.03, 0.15); this.free(b); a.two = true; a.pos.set(m.x, m.y + 0.10, m.z + 0.1); a.squash = 1; await c.wait(0.12); await c.tween(0.2, (k) => { const p = this.place(v); a.pos.lerp(p, k); }); this.take(a);
   }
   /** Knocked away, or not wanted any more: a hop, a dent in the snow, and it is gone. */
   async drop(w: Word, dir = Math.random() < 0.5 ? -1 : 1): Promise<void> {

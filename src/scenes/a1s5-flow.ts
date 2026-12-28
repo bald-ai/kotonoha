@@ -120,7 +120,7 @@ export class Flow {
       other: async () => { await this.rouse(); return this.chew(); },
     });
     this.slip = g.slip({
-      id: 'answer', only: ANSWERS, at: it(this.slipAt), size: 1.2, cord: 0.45, stand: [0.5, -2.7], when: () => this.awake && this.asked > 0 && !this.told && !this.turned && !this.hold,
+      id: 'answer', only: ANSWERS, at: it(this.slipAt), size: 2.3, cord: 0.45, stand: [0.5, -2.7], when: () => this.awake && this.asked > 0 && !this.told && !this.turned && !this.hold,
       hung: (s) => { this.ctx.app.lens.wide(8); return this.answered(s); },
     });
 
@@ -189,6 +189,7 @@ export class Flow {
     const { gate, slabs, child, blade } = this.p, { ctx } = this;
     this.track(); if ((this.aimT -= dt) <= 0) { this.aimT = 0.4; this.g.goal(this.goal()); }
     this.gild(dt); this.write(dt);
+    { const it = this.awake && !this.turned && !this.hold && !this.sign ? this.item() : '', sun = it === '日' || it === '月'; if (sun !== this.glows) { this.glows = sun; blade.goal = sun ? 0.6 : this.sign ? blade.goal : this.asked >= 2 && !this.turned ? 0.2 : 0; } } // (light wants through)
     { const m = this.p.small, on = ctx.cam.cam.position.z > 24; if (m.visible !== on) { m.visible = on; this.toy.opacity(on ? 1 : 0); } } // when the picture goes near, the lens would fly through its roof
     if (this.awake && !this.hold && !this.reading && !this.g.looking && !this.leaving && this.view() !== this.at) void this.home();
     // the child rides on the leg of the gate
@@ -204,7 +205,7 @@ export class Flow {
       if (this.asked === 0 && !this.sign && !this.ring.busy && !this.gold && !this.g.looking) { if ((this.dumb -= dt) < 0) { this.dumb = 11; void this.mumble(); } } else this.dumb = 6;
     }
   }
-  childFree = false;
+  childFree = false; private glows = false;
   /** The disc of the sky is a real moon behind the gate: it stays where it is while the camera moves. */
   private moon(): void {
     const c = this.ctx.cam, h = this.ctx.app.height, s = this.shown, d = this.disc, m = this.ctx.mood, t = this.night ? MOON.door : MOON.rise; if (!c.project(t[0], t[1], t[2], s)) return;
@@ -362,9 +363,14 @@ export class Flow {
     if (this.awake) { gate.lookAt(h.x, 0.6, h.z); gate.blink(); gate.goal.hat = 0.45; await c.wait(0.4); gate.blink(); gate.goal.hat = 0; this.voice(1, 0.35); return; }
     g.mark('knocked'); await c.wait(first ? 0.7 : 0.3); if (this.awake || this.hold) return;
     gate.lookAt(h.x, 0.6, h.z); gate.wink = 1; audio.sfx('creak', { pitch: 9, gain: 0.5 }); if (first) this.made('門', true, this.ringAt, 40); this.shed(first ? 12 : 4);
-    await c.wait(1.3); if (this.awake || this.hold) return; gate.blink(); await c.wait(0.5); if (this.awake || this.hold) return;
-    this.slipOf('門', 3.4); gate.lookAt(0, -9, 0); if (!this.gold) fx.gold([0, M.ring, HOME.gate[2] + 1.6], { size: 1.6, n: 10, floor: 0.2, quiet: true }); // and it looks down at its own middle, where nothing is
-    await c.wait(0.9); if (this.awake || this.hold) return; gate.wink = 0; g.goal(this.goal());
+    void this.looksDown(); await c.wait(0.5);
+  }
+  /** It blinks, and looks down at its own middle, where nothing is. */
+  private async looksDown(): Promise<void> {
+    const { ctx: c, g } = this, { gate } = this.p, off = (): boolean => this.awake || this.hold;
+    await c.wait(1.2); if (off()) return; gate.blink(); await c.wait(0.4); if (off()) return; g.goal(this.goal());
+    this.slipOf('門', 3.4); gate.lookAt(0, -9, 0); if (!this.gold) fx.gold([0, M.ring, HOME.gate[2] + 1.6], { size: 1.6, n: 10, floor: 0.2, quiet: true });
+    await c.wait(0.9); if (!off()) gate.wink = 0;
   }
   /** What the ring does with a sign: first the gate wakes up, if it still sleeps, then it obeys. */
   private first(obey: (live: boolean) => unknown): (a: { live: boolean }) => Promise<void> { return async (a) => { if (a.live) await this.rouse(); await obey.call(this, a.live); }; }
@@ -374,10 +380,10 @@ export class Flow {
     const { ctx: c, g, p } = this, { gate } = p, h = c.player.pos;
     g.mark('awake'); this.hold = true; void c.cam.play('face', 1.6);
     audio.sfx('creak'); gate.shock(0.9); p.flock.fly(); this.shed(18); void c.reveal.flood(0, [0, 4.4, -6.6], { seconds: 5.6, reach: 95, strength: 0.92 }); this.made('門', true, this.ringAt, 40);
-    await c.wait(0.6); gate.wink = 0; gate.feel('sleepy', { lid: 0.2, ring: 0 }); await c.wait(0.8);
-    gate.feel('sleepy', { lid: 0.36, ring: 0 }); gate.lookAt(-24, 6, 12); await c.wait(0.8); gate.blink(); gate.lookAt(24, 6, 12); await c.wait(0.8);
-    gate.blink(); gate.feel('curious', { ring: 0 }); gate.lookAt(h.x, 0.8, h.z); this.voice(1, 0.7); audio.sfx('gate', { gain: 0.5 }); await c.wait(0.9);
-    gate.feel('wide', { ring: 0 }); gate.lookAt(0, -9, 0); await c.wait(0.7);
+    await c.wait(0.6); gate.wink = 0; gate.feel('sleepy', { lid: 0.2, ring: 0 }); await c.wait(0.6);
+    gate.feel('sleepy', { lid: 0.36, ring: 0 }); gate.lookAt(-24, 6, 12); await c.wait(0.65); gate.blink(); gate.lookAt(24, 6, 12); await c.wait(0.65);
+    gate.blink(); gate.feel('curious', { ring: 0 }); gate.lookAt(h.x, 0.8, h.z); this.voice(1, 0.7); audio.sfx('gate', { gain: 0.5 }); await c.wait(0.7);
+    gate.feel('wide', { ring: 0 }); gate.lookAt(0, -9, 0); await c.wait(0.4);
     this.slipOf('門'); void c.mood.to(LATE, 7); this.hold = false; g.goal(this.goal());
   }
   /** It is awake and wants to say something. It has nothing to say it with. */
@@ -673,7 +679,7 @@ export class Flow {
     if (g.looking) await g.looking.leave(true);
     await c.cutscene(async () => {
       this.run++; this.say('開'); gate.feel('curious', { ring: 0 }); audio.sfx('gate');
-      this.at = 'main'; void c.cam.play('main', 1.4); void her.walkTo([0.4, 0, 9.6], { face: [0, 5, -8] }); g.fox.follow();
+      this.at = 'main'; void c.cam.play('main', 1.4); void her.walkTo([0.4, 0, 9.6], { speed: 3.8, face: [0, 5, -8] }); g.fox.follow();
       for (const h of hands) h.set({ curl: 0.3, spread: 0.2, wave: 0 }); await c.wait(0.45);
       // two hands walk over to the gate, on two fingers each
       await Promise.all([this.stroll(L, [-6.4, 0, -4.6], 0), this.stroll(R, [6.4, 0, -4.6], 0)]);
@@ -687,12 +693,14 @@ export class Flow {
       // and carry it away
       await c.tween(1.5, (k) => { const z = 7.6 * k, up = 1.5 + 1.2 * Math.sin(k * Math.PI) - k * 7.6, x = -k * 5; bar.position.set(x, M.bar + up, HOME.bar[2] + z); bar.rotation.y = 0.32 * k; for (const [i, h] of hands.entries()) { h.pos.set((i ? 6.4 : -6.4) + x, y0 + up, -5.55 + z + (i ? -2 : 2) * k); } }, ease.inOut);
       bar.rotation.y = 0; bar.visible = false; audio.sfx('drum'); c.cam.shake(0.3, 0.35); dust.puff(-6, 0.1, 2.2); dust.puff(2, 0.1, 1.6);
-      for (const h of hands) h.set({}); slabs.shutAll(); await c.wait(0.35);
-      await this.turnRound();
+      for (const h of hands) h.set({}); slabs.shutAll();
     }, { skip: true });
+    // Now it goes for a walk, and she may walk, too: only not under its feet.
+    this.walking.on = true; await this.turnRound(); await c.cutscene(() => this.behind()); this.walking.on = false;
     this.hold = false;
     await this.rain();
   }
+  walking!: { on: boolean };
   /** A hand walks on two fingers. */
   private async stroll(h: Hand, to: V3, yaw: number): Promise<void> {
     const c = this.ctx, a = h.pos.clone(), y0 = h.yaw, d = Math.hypot(to[0] - a.x, to[2] - a.z), n = Math.max(4, Math.round(d / 1.7)); let last = -1;
@@ -731,23 +739,23 @@ export class Flow {
     gate.roll = 0; gate.yaw = -Math.PI; gate.pos.set(END[0], 0, END[1]); gate.toe = 0; gate.squash = 1.2; gate.shock(0.7); dust.puff(-6, 0.1, -2); dust.puff(6, 0.1, -2); audio.sfx('drum'); c.cam.shake(0.35, 0.5);
     this.g.mark('turned'); this.g.goal(this.goal()); this.say('');
     void this.stroll2(L, AFTER.handL, 0.35); void this.stroll2(R, AFTER.handR, -0.35);
-    // on its back sticks something white. A letter? She runs
-    const her = c.player as Courier;
-    void c.cam.play('back', 1.3); her.scarf.mood = 'up'; void her.walkTo([1.2, 0, 3.9], { speed: 5.2, face: [2.9, 3, -3] }).then(() => { her.scarf.mood = 'free'; her.lookAt([2.9, 4, -3]); });
-    await c.until(() => c.time >= T0 + 11); this.g.keep('turned');
-    // 11.0: silence. The doors swing open, night comes through
-    her.lookAt(null); void her.turnTo(Math.PI);
-    this.fall(5); gate.feel('wide', { ring: 0, swing: 1, ears: 1 }); gate.lookAt(0, 4, -80); audio.sfx('gate'); audio.sfx('creak', { delay: 0.4 }); audio.loop('river', 0.35); await c.wait(0.9); void c.cam.play('valley', 4.6);
-    this.open(); await c.wait(3.4);
+  }
+  /** What was behind it all the time. */
+  private async behind(): Promise<void> {
+    const { ctx: c, p } = this, { gate } = p, her = c.player as Courier; this.walking.on = false;
+    // on its back sticks something white. A letter? She runs, and before she is there the doors swing open and night comes through
+    this.at = 'valley'; void c.cam.play('back', 1.0); her.scarf.mood = 'up'; void her.walkTo([1.2, 0, 3.9], { speed: 5.6, face: [0, 3, -8] }).then(() => { her.scarf.mood = 'free'; }); await c.wait(1.5); this.g.keep('turned');
+    this.fall(4); gate.feel('wide', { ring: 0, swing: 1, ears: 1 }); gate.lookAt(0, 4, -80); audio.sfx('gate'); audio.sfx('creak', { delay: 0.4 }); audio.loop('river', 0.35); await c.wait(0.7); void c.cam.play('valley', 3.0);
+    this.open(); await c.wait(2.5);
     // its face, seen from the other side. A hundred years, and it was behind it all the time
-    c.cam.cut('eyes'); gate.lookAt(0, 9, -60); gate.feel('wide', { ring: 0, swing: 1, ears: 1, lid: 0.9 }); audio.sfx('breathe'); await c.wait(0.7);
-    void this.g.tell('s15.turn'); void this.river3(1.5); audio.sfx('chime', { gain: 0.6 }); await c.wait(1.9); gate.blink(); await c.wait(1.0); gate.goal.cheek = 0.3; await c.wait(0.9);
+    c.cam.cut('eyes'); gate.lookAt(0, 9, -60); gate.feel('wide', { ring: 0, swing: 1, ears: 1, lid: 0.9 }); audio.sfx('breathe'); await c.wait(0.4);
+    void this.g.tell('s15.turn'); void this.river3(1.2); audio.sfx('chime', { gain: 0.6 }); await c.wait(1.7); gate.blink(); await c.wait(0.5); gate.goal.cheek = 0.3; await c.wait(0.6);
     c.cam.cut('valley'); for (let i = 0; i < 2; i++) this.eyes.setProgress(i, 0);
     // it has asked in the wrong direction for a hundred years
-    await p.slabs.say(0, '人。'); this.voice(2, 0.5); await c.wait(2.2);
-    gate.feel('happy', { ring: 0, swing: 1 }); await p.slabs.say(SLAB.child, '好', { quick: true }); await p.slabs.say(1, '好。'); this.voice(0, 0.5); audio.cue('dear');
-    await c.wait(0.8); void c.name('好', [0, 2, 0], { seconds: 3.5, reach: 70 }); this.dear(); this.ring.solved(); void this.clap();
-    await c.wait(1.4);
+    void p.slabs.say(0, '人。'); this.voice(2, 0.5); await c.wait(1.2);
+    gate.feel('happy', { ring: 0, swing: 1 }); void p.slabs.say(SLAB.child, '好', { quick: true }); await p.slabs.say(1, '好。', { quick: true }); this.voice(0, 0.5); audio.cue('dear');
+    void c.name('好', [0, 2, 0], { seconds: 3.5, reach: 70 }); this.dear(); this.ring.solved(); void this.clap();
+    await c.wait(1.1);
   }
   private async stroll2(h: Hand, to: V3, yaw: number): Promise<void> { const c = this.ctx, y = h.pos.y; await c.tween(0.35, (k) => { h.pos.y = y * (1 - k); }, ease.in); await this.stroll(h, to, yaw); h.set({}); }
   private async audience(): Promise<void> {
@@ -785,7 +793,7 @@ export class Flow {
   /** 12: under the gate stands a person. 人 in 間. */
   async through(): Promise<void> {
     const { ctx: c, g } = this; if (this.leaving || !this.turned) return; this.leaving = true;
-    await c.cutscene(async () => { if (!g.is('rain')) await this.rain(); this.p.gate.lookAhead(); void c.cam.play('last', 2.4); this.say('間'); audio.cue('secret'); game.bag.add('人間', game.placeId(c)); game.lex.see('人間', `${g.place}:doorway`); void c.player.walkTo([0, 0, -11.4]); await c.wait(4.8); });
+    await c.cutscene(async () => { if (!g.is('rain')) await this.rain(); this.p.gate.lookAhead(); void c.cam.play('last', 2.4); this.say('間'); audio.cue('secret'); game.bag.add('人間', game.placeId(c)); game.lex.see('人間', `${g.place}:doorway`); void c.player.walkTo([0, 0, -11.4]); await c.wait(3.6); });
     await g.next();
   }
   private leaving = false;
@@ -796,7 +804,7 @@ const CROWD: readonly V3[] = [[-6.2, 0, 11.6], [-8.0, 0, 10.8], [10.2, 0, 11.0],
 const show = (a: Actor): void => { a.visible = true; delete (a as { update?: unknown }).update; };
 /** Where things sit on the gate, the stones and the hands, in the rest pose of each. */
 const ON = {
-  board: [0, M.board + 1.62, M.boardZ + 0.34] as V3, ring: [0, M.ring, M.front + 0.35] as V3, slip: [2.55, 3.0, 1.3] as V3, crack: [0.12, 2.35, 0.36] as V3, leg: [-M.post - 1.12, 0, 0.35] as V3,
+  board: [0, M.board + 1.62, M.boardZ + 0.34] as V3, ring: [0, M.ring, M.front + 0.35] as V3, slip: [3.45, 4.1, 1.45] as V3, crack: [0.12, 2.35, 0.36] as V3, leg: [-M.post - 1.12, 0, 0.35] as V3,
   mouth: [0.05, 1.72, 0.98] as V3, ear: [1.72, 2.92, 0.42] as V3, palm: [0.0, 2.45, 0.62] as V3,
 };
 /** The golden sign: metres of its square, its middle, how wide its dark edge is. */

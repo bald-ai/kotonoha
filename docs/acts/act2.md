@@ -69,6 +69,9 @@ Words a puzzle needs do not fade. They stay with the speaker as a **string of li
 
 Reveal words: `き かわ つき にわ かに かさ わに かめ`. Shots: `main` (43 m wide, looking down only 19°, so that the mountain and the moon are in the picture: the moon over the moon rock, the peak behind the two red posts), `pier` (18.5 m wide), `eye` (8 m wide on the boulder). Until F2 everything beyond the pier is white mist.
 
+**Rebuilt on 28 December (stage 6: a real player got lost here).** A staircase: one thing is new at a time, and only what is asked for now is awake. A board is **blank** until somebody has said what stands on it; then the brush writes it (`Heard.wake`), and an **empty light, a dashed outline**, hangs under every sign that waits. **Every word is answered the moment it hangs** (`judge: 'each'`): right, and it stays, amber, the place has its colour, whoever it was rides there at once; wrong, and the place has its joke while the lights fly home. What is done burns low and steps back (`Heard.rest`). Nothing waits for a set of four any more; the trip once round the island (F4x) and the tour as one long film (F5) are gone.
+Shots of today: `tree` (11 m, the first picture), `pier`, `board` (everybody jumps in), `ask`, `ask3`, `ask4` (the questions), one for each landing. What a map or table below says about older shots is history.
+
 ### Map
 
 ```
@@ -120,28 +123,28 @@ New signs in the main set: つ に さ. Known when it is judged: き か わ. �
 
 | Sign | Where it stands before it is judged | Why there is only one answer |
 |---|---|---|
-| き | board on the tree stone · in つき · in きつつき | one light, one hook, and Nagi's pole on the tree. 木 she has read since I-1 |
+| き | board on the tree stone · in つき · in きつつき | one light, one board, and the woodpecker sits in that tree. 木 she has read since I-1 |
 | か わ | river stone · in かに かさ かめ · in わに にわ | two lights, two hooks, and the pole on the river |
-| に | in にわ · in かに · in わに | only **one** landing board ends in わ. So "ni-wa" is にわ, so に is "ni", so "ka-ni" is かに |
-| つ | in つき · in きつつき | only one board ends in き. And the stone beside it says 月, and Nagi's pole points at the moon. Three ways to the same answer |
-| さ | landing かさ · umbrella stand かさ on the pier | three boards start with か. One is かに. For the other two: the willow drips on Kachi, he looks into an empty umbrella stand, and it has the same two signs |
+| さ | landing かさ | か is lit on かさ and わ on にわ, the other board that waits: the same sound is always the same sign |
+| に | in かに · in にわ · in わに | two boards begin with か now: かに and かめ. Seven crabs sit round one of them and lift their claws when the lost one says it. (Wrong: the island grumbles) |
+| つ | in つき · in きつつき | に and わ she can read by now; the board that is left ends in き, and the stone beside it says 月 |
 | め | on the island かめ · on the boulder め | the last dark hook and the last new sound |
 
-Checked by a small program: hanging four strings on six boards can be done in 360 ways; the sounds alone leave exactly two (かさ and かめ could be swapped), the umbrella stand leaves one. The game's own guessing bot (`guessTries`) needs 10.0 tries on average, a person who thinks needs one or two.
+Checked by test/a2s1.test.mjs: two or three boards wait at every question; the ear alone leaves one, two, one, one of them.
 
 ### What happens
 
 | State | She sees | She does | What the game does, and what comes next |
 |---|---|---|---|
-| **F0** | Shot `pier`. A haystack asleep in a boat | anything, or nothing for 2 s | The haystack is Nagi. She sees the nose in the bag: てがみが いる！ あなたの てがみ？ Arm to the fox, arm to her. The rings fade; nobody expects her to understand. `act2.open`, `s21.arrive`. Then the pole points at the willow and taps once: **"ki"** → F1 |
-| **F1** 木 | An old stone she can read, 木, and under it a board with one unknown sign and one hook. The light "ki" floats over and bumps against the hook, *tink, tink* | hangs it | Colour runs up the willow. 木 has its sound. `nud.hear` → F2 |
-| **F2** 川 | The second old stone, 川, at the end of the pier. The pole knocks on the paper river: **"ka-wa"** | hangs it | **Flood: the river**, 3.5 s. The mist goes up with it. Then an amber light jumps to every か, わ and き in sight, 0.12 s apart, each with its note, while the camera pulls back to `main`. That is how she learns that a sign sounds the same everywhere → F3 |
+| **F0** 木 | Shot `tree`: a willow, an old stone she can read, 木, a small door in the tree, a blank board | nothing yet | The door opens, a woodpecker knocks four times and says **"ki"**. The sound flies out as a light with *ki* on it, and on the board the brush writes き. An empty light hangs under it. Ghost and ribbon: *Take the word you hear to its board.* |
+| | | hangs it | the willow turns green, `木 き tree`. The picture opens to the pier. A haystack at its end sneezes and is Nagi. She sees the nose in the bag: てがみが いる！ あなたの てがみ？ (`n.first`; it runs on while she already points) → F2 |
+| **F2** 川 | The second old stone, 川. The pole knocks on the paper river: two lights, *ka wa*, and かわ writes itself. *Count the lights: one light for every sign.* | hangs them | **Flood: the river**, 3.5 s, the mist goes up, the night comes, `川 かわ river` → F3 |
 | **F3** 上 下 | Nagi rows. The boat does not move. She rows harder. The stern rope runs, tight as a string, to a stone crank with two marks; the handle points at 下. She has never been able to read it. She kicks it | turns the crank | 上: the anchor comes up, and on it a crab, holding tight. かに！ The boat shoots forward two metres and Nagi sits down. 下: splash, Nagi is wet. The player may go on doing this for ever → F4 after the first 上 |
-| **F4** four passengers | They come along the pier and queue. Kachi, passing the bag: てがみが いる！ (the second person to say it: `fox.name`). Frogs, singing at the empty moon, each its own one note, so that Nagi has to say it for them: **"tsu-ki"**. Gama with a watering can: **"ni-wa"**. The crab on the crank (Nagi again): **"ka-ni"**. Kachi at the umbrella stand: **"ka-sa"** | hangs the four strings on any four of the six boards, in any order | Whoever has a board climbs into the boat and looks at it (and out again, if she takes the string back). Nagi at one end, Gama at the other; they study the water. When the fourth string hangs, the wind passes: all right → F5, else F4x |
-| **F4x** once round | The boat glides into the mist behind the island and comes out on the other side. Everybody is still aboard | rearranges the strings | 1st time: seaweed on every head, Nagi's too. 2nd: everybody is asleep and a heron is rowing. 3rd and later: the first wrong passenger climbs out, shakes its head, and has its string back. 5 s each |
-| **F5** the tour, **the lagoon blooms** | One trip, 25 s: raft, crab rock, garden, moon rock. Each landing floods as the boat touches it, and one more instrument joins. Nagi counts: ひとつ、ふたつ、みっつ、よっつ | rides, or taps to go faster | *Raft:* twelve umbrellas open, one after another; Kachi gets a huge red one for his cupboard. *Crabs:* the lost one is home, applause with claws. *Garden:* Gama waters one tuft of moss, and the green runs from there. He bows; Nagi looks at the oar. *Moon rock:* the frogs climb up, the moon fills with gold. They sing: "ru! ka! e!" Wrong order. They try again; they never get it. → Now つ is known, and the tiny door in the willow lights up by itself, "ki-tsu-tsu-ki", and a woodpecker knocks four times. わに lights up by itself, too, and between the logs four pairs of eyes open → F6 |
-| **F6** わに | The way upstream is barred by four logs with eyes. The board says "wa-ni". Nagi reads it, and pulls her hat down | taps the bank | The courier bows. The crocodiles bow. Flood: teal. They swing aside like a gate. Nagi rows through without breathing → F7 |
-| **F7** かめ | The island fills the channel. It is the last white thing in the picture. Nagi knocks on it with the pole as on a door: **"ka-me. ka-me."** And at the boulder: **"me."** | hangs "ka-me" ("me" on the tiny board first is just as good: the boulder twitches) | か is long known, め was the last dark hook. Amber. Then **every sound stops**, 0.8 s. A sheet of washi lies on the boulder: she writes め, two strokes (asked, can be skipped). At the end of the second stroke the boulder opens. It is an eye. (*me* is "eye") → F8 |
+| **F4** four passengers, one after the other | They come running along the pier while the anchor still drips, jump in, and so does she. Kachi, seeing the bag: てがみが いる！ (`fox.name`). Then one says where he wants to go: **"ka-sa"**, and two boards out there write themselves; at the next questions **"ka-ni"**, **"ni-wa"**, **"tsu-ki"** (`ROUND` in a2s1.plan.ts: who, which boards wake, which picture) | hangs his word on one of the two or three boards that wait (one word is in the air: a click on a board is enough) | Right: the ferry goes there **at once** (3 s, a tap hurries it), he jumps out, the place blooms: twelve umbrellas · seven crabs clap · the green runs through the garden · **the moon fills with gold**. While it still blooms the next one speaks. Wrong: a wave and seaweed on every head, or the island grumbles, and the lights are back over his head |
+| | | | (Four small leaves on the ribbon count who is home.) |
+| | | | Kachi's word is on the empty umbrella stand on the pier, too: it writes itself there, and burns low |
+| **F6** わに | Four logs come swimming and lie down across the way; a new board writes itself: わに, and both lights burn. Nagi pulls her hat down | clicks the board (or the logs) | She reads it out loud: *wa, ni*. Eight eyes open. The courier bows, the crocodiles bow. Flood: teal. (Whoever clicks again bows deeper.) They swing aside like a gate → F7 |
+| **F7** かめ | The island fills the channel, the last white thing. Nagi knocks on it: **"ka-me"**. | hangs it on the board on the island | か she has known for long, so め is *me*. **Its light hops by itself to the tiny board at the boulder: the same sound is always the same sign.** Then every sound stops. A sheet of washi lies on the boulder: she writes め (asked, can be skipped). It is an eye → F8 |
 | **F8** it wakes | the moment, below | | the ferry is now on its back → F9 |
 | **F9** 川上 川下 | Two old stones in the water. Nagi steers for 川下, home; she does not go upstream, not since. The turtle waits and looks at the player | taps one | 川下: a short trip off the right edge, back in 3 s with a starfish on the turtle's head. 川上: "river, up": やまへ いきましょう。 says Nagi, as if it had been her idea. The old sail goes up, painted in the days when they still wrote together: **山は高い。川は大きい。** (the line of the Letter for this act; open to read, never explained) → exit |
 
@@ -152,9 +155,9 @@ Checked by a small program: hanging four strings on six boards can be done in 36
 *A haystack is shouting at me. te, ga, mi … it means the fox. Is that its name?*
 *Now it points at the tree. "ki". There is my tree sign, and a squiggle under it. One light, one hook. Oh. That is how they* write *it.*
 *"ka-wa". My river sign. So those two are ka and wa … and now there are kas everywhere.*
-*Why doesn't it move? She's stuck on something. 上, 下. A thing above a line, a thing below a line. Up?* (laughs) *Up.*
-*Four people. The toad wants ni-wa. Something, wa. There is only one that ends in wa! Then that hook sign is ni … then the crab goes there … ka-sa. Two left. He's dripping. That stand has the same signs. Umbrella?*
-Likely wrong turns: she puts "ka-sa" on かめ. The boat comes back with seaweed hats; nothing tells her which was wrong, but the raft in front of her is full of round umbrellas. Or she hangs "ka-ni" on わに: "ka" and the amber "wa" knock together under the same sign, and she sees it before she sends the boat.
+*(before this: ki. One light, one empty light under a squiggle. In it goes. The tree is green. So the squiggle says ki.)* *Why doesn't it move? She's stuck on something. 上, 下. A thing above a line, a thing below a line. Up?* (laughs) *Up.*
+*Four people in the boat. The wet one wants ka-sa. There is my ka! And the other board has my wa. So … that hook sign is sa. Ha, umbrellas. The crab: ka-ni. Two with ka. Who are those seven over there?* (laughs) *ni-wa: I can read that.*
+Likely wrong turns: she puts "ka-ni" on かめ: the whole island grumbles, and she remembers it. Or "ka-sa" on にわ: *wa* already burns there, the lights knock together, and a wave comes.
 *Those logs have eyes. wa-ni. I can read that. I have never seen that word and I can read it.*
 *ka … me. The last one.* (silence) *Oh my god, it's a turtle.*
 *Up the river. The mountain is up.*
@@ -165,8 +168,8 @@ Likely wrong turns: she puts "ka-sa" on かめ. The boat comes back with seaweed
 |---|---|---|---|
 | F1, F2 | ear at the floating light | light → hook | carries the light in its teeth and hangs it |
 | F3 | ear at the crank | walks along the tight rope from boat to crank | sits down on the handle |
-| F4 | ear at the garden board (the only one that ends in わ) | umbrella stand → raft | takes one string to the right board |
-| F7 | ear at the boulder | tiny board め → かめ | hangs it |
+| F4 | ear at whoever is speaking | his lights → his board | takes the lights to the right board |
+| F7 | ear at the two lights over the island | the lights → the board on the island | hangs them |
 | F9 | looks up at the mountain | mountain → 川上 | – (either stone works in the end) |
 
 ### The moment
@@ -176,7 +179,7 @@ The stroke ends, the stone opens: one amber eye, wet, as big as a door. Hold 0.8
 
 **New move:** hang a heard word. Taught by F1: one light, one hook, one sign, and nothing else to do. **Its twist:** a board can be a name. The last place on the map wakes up when it is called.
 
-**Time:** 9 minutes (F0–F3: 2 · F4–F5: 3.5 · F6–F7: 1.5 · F8–F9: 1.5).
+**Time:** 5 to 6 minutes (tools/pace.mjs: 199 s of play before, 130 s now).
 
 **Extras.** (1) *The fish stall* (`F`, right in front): nobody is there, only a box for coins, as at many roadside stalls in Japan. Nagi reads out her shopping list as you pass: "ta-ko, i-ka, ta-i, ka-i, ko-i". Five boards, five white shapes, three new signs た こ い, exactly one solution (checked; the guessing bot needs 7.8 tries). Reward: the raft in colour, three stones for II-2, and Nagi's supper. (2) 島 = a bird 鳥 on a mountain 山: tap the stone before the turtle wakes and it goes into the Leafbook as "island. This one was not." (3) Splash Nagi five times and she puts up an umbrella.
 
@@ -260,6 +263,8 @@ Poses (16, all of them reused): rise · offer, palm up · hold between two finge
 | **あめ** | か holds out a hand and looks at the sky: "a-me?" え opens his mouth: "a-me?" One word, two wishes | candy, as often as she likes | **雨** from the rain stone | the stone frog on it holds a leaf over its head; the sign shows drops under a line; か's hand is still out; the Hand shows two fingers, and she has two signs left to try |
 | **かみ** | Kachi holds up a limp scrap and an empty drawer: "ka-mi …" | hair · a small god · hair | **紙**, an old plate on the empty paper drawer | the plate hangs exactly where the paper should be. Second time she uses the trick |
 | **はし** | the note: はしを ください. Kachi reads it, points at the gap: "ha-shi" | chopsticks · (2nd time) the edge | **橋**, broken in two: 木 on this bank, 喬 on the other | she has to *make* the picture. Third time, with a twist |
+
+**Rebuilt on 28 December (stage 6).** One wish at a time. The first three are all at the Cup, in one close picture: **two sounds · the same two sounds and a leaf · two new sounds and a leaf**. Whoever has the wish says it, and brings the leaf when it is needed (`turns()`): か brings 雨 after the first candy, Kachi 紙 after the hair. As many **empty rings** lie on the water as the word has sounds; only the signs that are needed (and a few she knows) lie on the tray, five at first, ten at most, `…` turns over the whole bag (`tray()`); and **when the word is whole the water answers by itself** (`wish()`), no button. What belongs to later is blank and still: the rain stone, the paper tray, 手 and て, the note, the flower bed, and the big pool itself (one slow bubble when she clicks it) (`later()`). When the drawer is full the picture opens, and there is a second pool, as large as a house. The two drops (E10) come after the umbrella, never while she asks for it.
 
 ### What happens
 
@@ -590,7 +595,7 @@ First build: ねこ さかな つき あなた with たべる みる のる ね�
 
 ## 5. II-4 · Where to Breathe (two chickens in the garden) · `a2s4`
 
-> **How it plays since stage 6 (28 December).** The gate: "It should say shoes": one click moves the knot, they read again and do what it says; when it is right the gate opens and she goes in by herself. The ribbon: four gaps are right (2, 4, 6, 10), these knots *hold* (two notes, gold, a small leaf in the strip); every other gap is a joke of its own (わに, はにわ, わ, と, とり, とりがい) and slips open again after three seconds, so nothing has to be undone. When all four hold, two golden places open on the second にわ, and 二 and 羽 wait as leaves over their old stones. He sings, she runs to the water meanwhile, the wind lays the sentence on it, and it is the way out at once. Eggs, thanks and the hunt for the fox go on behind her; the fox flees over the words to the raft and so shows the way. Code: `RIGHT`, `partner`, `slip`, `party`, `liesDown`.
+> **How it plays since stage 6 (28 December).** The gate: "It should say shoes": one click moves the knot, they read again and do what it says; when it is right they are dressed and the gate opens: one click on it, and she goes in. The ribbon: four gaps are right (2, 4, 6, 10), these knots *hold* (two notes, gold, a small leaf in the strip); every other gap is a joke of its own (わに, はにわ, わ, と, とり, とりがい) and slips open again after three seconds, so nothing has to be undone. When all four hold, two golden places open on the second にわ, and 二 and 羽 wait as leaves over their old stones. He sings, she runs to the water meanwhile, the wind lays the sentence on it, and it is the way out at once. Eggs, thanks and the hunt for the fox go on behind her; the fox flees over the words to the raft and so shows the way. Code: `RIGHT`, `partner`, `slip`, `party`, `liesDown`.
 
 **In one line:** a man who never learned where to breathe says one long word, and the garden believes whatever you cut out of it.
 **The picture:** a raked gravel garden by moonlight, and in it a crocodile, a clay man with one arm up, and one very puzzled chicken.

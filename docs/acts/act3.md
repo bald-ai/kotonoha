@@ -126,6 +126,13 @@ The giver sets the name; it arrives here in katakana, up to 8 signs; default **�
 **The image.** The beam, the white, and a navy sky with a thousand stars pouring out of the beam.
 **Time** 8½ minutes. Part A (cabin) 4½, Part B (Moon Station) 3½, last ride ½.
 
+### 3.0 As it is played since 28 December (stage 6). Where §3.4 to §3.6 say something else, this holds
+- **The board first.** She walks up to it by herself. The third row is only chalk dust until she clicks a word: then the round signs slide down one after the other, each with its sound, and get corners on the way (か becomes カ). `a3s1.names.ts`
+- **One word at a time.** In the car only the word that is asked for glows and can be pressed, the others are grey glass: ドア (it shuts), ベル, ライト (the night), スタート. What she has read once stays warm and is a toy. A click on the word or on the thing under it means the same. No paper over the door any more; the two old stones 開 閉 under ドア are toys. The advertisements appear when the car goes.
+- **The ride is a game.** Chika calls カワ, ツキ, ヤマ, the three words of the board: click the river under the clouds (light runs down its three strands), the moon, the mountain (the sign is written over it). Whoever does not look gets them shown after a quarter of a minute.
+- テガミ、ヨシ！ (seed 12) is her last check before the start, always.
+- At the Moon Station the second car is open the moment the stamp is dry; Beru knocks on its wheels while she gets in. In that car nothing glows: she can read it.
+
 ### 3.1 Layout
 Two ledges over a gorge, joined by a cable; we stand in front (south). In all maps 2 characters are 1 m across and 1 line is 1.25 m deep; empty lines are left out, the tables count.
 ```
@@ -276,6 +283,13 @@ Likely wrong turns: all buttons before lighting Chika (dull knocks, snow slides 
 **Fantasy.** You hang a word over a dark door and the shop behind it wakes up.
 **The image.** Paper windows lighting one after another up a steep snowy street, shadows moving behind them; a turtle in the camera shop.
 **Time** 11 minutes: lower street 4, upper street 2½, the gate 4½, plus secrets.
+
+### 4.0 As it is played since 28 December (stage 6). Where §4.4 says something else, this holds
+- **Every sign is answered at once**, no switches: over its own shop the lamps, the window, the colours; over another one the keeper obeys his sign with his own thing (the coffee man takes photographs with his cup), and the sign comes back into her hands. From the left: hotel, piano, coffee, camera, so that the lamp that flickers later hangs beside the stairs. Chika tugs at the first sign: that is how one sees that somebody has to pick them up.
+- After the fourth sign the street shines and Moka gives away his last cup (the envelope he falls asleep over is only in §7 now).
+- **The parcels** wait on the sled in front of their shops, upstairs. Each one is answered at once in the same way. After the last one the hill lights up, and the picture goes to the man at the gate.
+- **A new rule, alone:** first only the hut lacks a lamp, ト_レ, and イ hangs right beside it. When the man comes out he reads his gate aloud, スライド！, and only then its hole wakes up; ラ flickers in カメラ. A wrong lamp flies home by itself.
+- When the gate is open the street is a toy: signs change places, lamps go for a walk.
 
 ### 4.1 Layout
 The street climbs from left to right in two terraces. All shop fronts face us.
@@ -460,6 +474,13 @@ Navy, black, white paper, grey frost. Sound-shapes are the first colours: ワン
 Twelve answers, four of them useful, eight of them funny, none wrong.
 
 ### 5.5 Flow
+
+> **As it is since stage 6 (28 December).** One thing at a time, and her hands stay free.
+> - **The staircase.** At first only the dog is awake. It barks twice, the two halves find each other by themselves, ワンワン lies in her arms, and one hole glows: 口 (rule `part`). Barrel, wind wheel and ice wake up with the first bark; *two of the same* (rule `double`) is new at the barrel, where she does it herself.
+> - **The warm light goes ahead** (`a3s3.guide.ts`). Chika is a lamp: she stands beside whatever is needed now and points at it, and the thing itself lies in a pool of warm light; as soon as the right sound is in her arms, both are at the hole it belongs into.
+> - **The heart can be seen from the first bark on.** Every few seconds it beats in its drawer, and with every beat its red runs over the boards like a small flood and goes back again (`Shed.ember`), up to the crest of the snow in front.
+> - **After the second beat** (8 s) she is free. Karel gets up, blind, and lights a teapot, a snowman and the tail of a dog while she walks about. A click on him calls him: fox before the flame, hand on the hat (she is free as soon as it lies there); he feels his way home, sits down, and the stone on his forehead waits for 目.
+> - **The way out is hers:** she sits on his shoulder and points at the lamps of the lane; he lights them and calls them by name (whoever only looks: he does it by himself).
 | State | Trigger → what happens | Next |
 |---|---|---|
 | **R0 silence** | all sound drops out, even footsteps. シーン hangs over the yard. Chika walks on tiptoe | R1 |
@@ -588,6 +609,13 @@ Navy sky, white paper market, grey guests. Arch: magenta on snow, the ground get
 | Read for the first time as *Japanese* | the order board: the first lines in the game written by three peoples together, exactly like real Japanese |
 
 ### 6.4 Flow
+
+> **As it is since stage 6 (28 December).** Everybody goes on dancing, but SHE walks through it: every film lets go of her hands as soon as the reveal has happened (`Market.film`, `Market.stay`).
+> - **M1** the arch: she runs in under the screens while they roll up; the picture goes to the row of small stalls, and two lamps show that they can change places (rule `swap`).
+> - **M2, M3** whoever points at a table (or goes there with empty hands) sees its row stand out on the board; a table answers at once (lamp, row on the board, small leaf); the string to the tree lights up by itself while she is already on her way.
+> - **String 2** is one deed now: 言 makes 読, the boy buys the girl a paper, it is blank, she holds it up beside the fire. *She* holds it over the flame and moves the warmth herself: スキ comes out, and the boy reads it from the wrong side. (The seller's own slip for her, ラッキー, is only for climbs that were left with it in the hand.)
+> - **M4** the star, politely nothing, ト from another sign (it sits loosely and flickers).
+> - **M5** the boxes open, and what somebody does with his present goes on while she fetches the next one.
 | State | Trigger → what happens | Next |
 |---|---|---|
 | **M0 enter** | `s34.arrive`. Karel sets her down at the arch, leans in over the balustrade and plants the tree with his long arm, whump (spine: it stands there). The stalls' string lights at once, because she named those shops in the street: Chika counts, "hitotsu." On the plate the first 一つ lights | M1 |
@@ -658,6 +686,8 @@ The seller gives the player a blank slip, ドウゾ！ Click slip, click brazier
 | **M9 the stairs** | The curtain of snow comes down from the summit stairs. The fox already sits on the third step, the last white thing in the world. Chika salutes: イッテラッシャイ！ (*Go, and come back.*) Then the voice, `act3.close`, and the lamps up to the summit come on, one by one | `a4s1` |
 
 ### 6.5 The wow: the lighting (45 s, control comes back after 30)
+
+> **Since stage 6 the lighting is hers.** The first press puts everything out; in the dark they say their names (8 s), and three empty places hang over her. Then only the button glows. 一つ、また 一つ: every press lights one more ring of the tree, the star, メリー, クリスマス, the last branches, and the last one sends the colour over the valley. (In the dark every click is the button, wherever it lands; whoever only looks gets the next ring after five seconds.) While everybody still shouts, the sleigh crosses the moon and four boxes fall into the snow: 9 s from the last press to the next deed. The first press is saved (`names`): opened again, it is dark and the button waits.
 The star was already burning, so the light starts there and **pours down**: star, tree, ground, town. (Downwards also lets the garland be read the right way.)
 | Second | Picture | Sound |
 |---|---|---|
@@ -676,6 +706,8 @@ The star was already burning, so the light starts there and **pours down**: star
 メリークリスマス is a line of the letter: this act's echo of it.
 
 ### 6.6 The peak: the name (about 2 minutes, at her own speed)
+
+> **Since stage 6** her hands are only busy, never tied, while she warms the paper. As soon as she holds the envelope, the smallest lamp in town holds up its flame. When the name is there: the fox behind the paper, the badge, her colours (10 s), and then she is free: Chika and everybody call her name while she walks about in her new coat, its letters come loose from the signs of the market and gather over her head, and *she* lets them fly, one click each (a long name goes by twos and threes). Nobody waits for a key any more: in the same picture the snow slides off the stairs.
 Shot `warm`. Below, Noel's small flame in Chika's two gloves, Chika's eyes shut. Above, the player's hands and the blank envelope, **upright, as Japanese envelopes are**, two thirds of the height of the picture; the name will run downwards. Behind them, dark and still, the market with its signs. Snow. All voices have stopped. One low held note. **No voice line, no hint, no music, no sound written beside anything.**
 0. While it is dark, every borrowed lamp flies home, so that all signs are whole. Then move the signs she will need into the picture, 9 m behind the envelope: the home sign of each letter (`homeSign`, §2) stands **beside that letter, at its height**, in turn left and right (see `act3/s4.png`; up to 8 fit). Longer words are drawn smaller. Nobody can see that we do this.
 1. **She moves the warmth herself.** Pointer (or finger) = where the flame is under the paper: a soft amber glow through the washi. It works only near the *next* sign, from the top down, so that the name comes in order. Holding still anywhere on the paper is enough: the glow drifts there by itself.

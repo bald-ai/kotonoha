@@ -44,10 +44,10 @@ export class Mine {
   }
   /** It opens where it lies, looks round, and is with her. */
   async give(at: V3): Promise<void> {
-    const { ctx, g } = this.p, her = this.play.her, o = this.open; audio.sfx('brolly'); o.visible = true; o.position.set(at[0], at[1] + 1.0, at[2] + 0.2); o.rotation.set(0, 0, 0); await ctx.tween(0.4, (k) => { o.scale.setScalar(Math.max(0.05, k)); }, ease.back); void g.tell('d3c.mine2'); await ctx.wait(0.7); audio.sfx('flutter', { gain: 0.6 });
-    const x = o.position.x, y = o.position.y, z = o.position.z; await ctx.tween(1.7, (k) => { this.hand(v); o.position.set(x + (v.x - x) * k, y + (v.y - y) * k + 1.1 * Math.sin(k * Math.PI), z + (v.z - z) * k); o.rotation.z = 0.35 * Math.sin(k * 9) * (1 - k); }, ease.inOut);
-    this.held = true; her.settle('aloft'); audio.cue('secret'); fx?.sparkle([her.pos.x, her.pos.y + 2.0, her.pos.z], { size: 0.8, n: 8, quiet: true }); await ctx.wait(0.5); const F = SEAT.floor.at, x0 = her.pos.x, z0 = her.pos.z; her.nav = null; audio.sfx('wings', { gain: 0.4 }); this.play.toy = 0; void this.play.view2('main', 2.6); await ctx.tween(2.6, (k) => { her.pos.set(x0 + (F[0] - x0) * k, 1.0 * Math.sin(k * Math.PI), z0 + (F[2] - z0) * k); }, ease.inOut); her.nav = ctx.nav; her.place(F, 0); // a small hop to the middle of the room: from there one sees all of it
-    this.play.mark('mine'); await g.tell('d3c.mine3'); this.letGo();
+    const { ctx, g } = this.p, her = this.play.her, o = this.open; audio.sfx('brolly'); o.visible = true; o.position.set(at[0], at[1] + 1.0, at[2] + 0.2); o.rotation.set(0, 0, 0); await ctx.tween(0.4, (k) => { o.scale.setScalar(Math.max(0.05, k)); }, ease.back); void g.tell('d3c.mine2'); await ctx.wait(0.4); audio.sfx('flutter', { gain: 0.6 });
+    const x = o.position.x, y = o.position.y, z = o.position.z; await ctx.tween(1.2, (k) => { this.hand(v); o.position.set(x + (v.x - x) * k, y + (v.y - y) * k + 1.1 * Math.sin(k * Math.PI), z + (v.z - z) * k); o.rotation.z = 0.35 * Math.sin(k * 9) * (1 - k); }, ease.inOut);
+    this.held = true; her.settle('aloft'); audio.cue('secret'); fx?.sparkle([her.pos.x, her.pos.y + 2.0, her.pos.z], { size: 0.8, n: 8, quiet: true }); await ctx.wait(0.25); const F = SEAT.floor.at, x0 = her.pos.x, z0 = her.pos.z; her.nav = null; audio.sfx('wings', { gain: 0.4 }); this.play.toy = 0; void this.play.view2('main', 2.0); await ctx.tween(2.0, (k) => { her.pos.set(x0 + (F[0] - x0) * k, 1.0 * Math.sin(k * Math.PI), z0 + (F[2] - z0) * k); }, ease.inOut); her.nav = ctx.nav; her.place(F, 0); // a small hop to the middle of the room: from there one sees all of it
+    this.play.mark('mine'); void g.tell('d3c.mine3'); this.letGo();
   }
   private letGo(): void { this.held = false; this.open.visible = false; this.play.her.settle('stand'); this.lean('floor'); this.shut.visible = true; audio.sfx('pof', { gain: 0.4 }); }
   /** The tip of the umbrella when she holds it over her head. */
@@ -58,12 +58,12 @@ export class Mine {
     const { ctx, g } = this.p, { play } = this, her = play.her, S = SEAT[where]; if (play.busy) return;
     await play.act(async () => {
       play.self(); this.shut.visible = false; this.open.visible = true; this.open.scale.setScalar(1); this.held = true; her.settle('aloft'); audio.sfx('brolly'); her.nav = null; await ctx.wait(0.25);
-      const a = her.pos.clone(), d = Math.hypot(S.at[0] - a.x, S.at[1] - a.y, S.at[2] - a.z), T = Math.min(4.6, 1.6 + d * 0.28), front = 0.9; audio.sfx('whoosh', { gain: 0.35, pitch: -4 }); void play.view2(where === 'floor' ? 'main' : where === 'ledge' ? 'roof' : where, T); // the picture flies with her
+      const a = her.pos.clone(), d = Math.hypot(S.at[0] - a.x, S.at[1] - a.y, S.at[2] - a.z), T = Math.min(3.6, 1.3 + d * 0.22), front = 0.9; audio.sfx('whoosh', { gain: 0.35, pitch: -4 }); void play.view2(where === 'floor' ? 'main' : where === 'ledge' ? 'roof' : where, T); // the picture flies with her
       await ctx.tween(T, (k) => { const q = k * k * (3 - 2 * k), w = Math.sin(k * Math.PI); her.pos.set(a.x + (S.at[0] - a.x) * q + 0.35 * w * Math.sin(k * 7), a.y + (S.at[1] - a.y) * q + 0.7 * w + 0.05 * Math.sin(k * 30) * w, a.z + (S.at[2] - a.z) * q + (front - Math.max(a.z, S.at[2])) * w * 0.8); her.yaw = 0.5 * Math.sin(k * 6) * w; if (S.sit && k > 0.88 && her.base !== 'sit') her.settle('sit'); /* legs in before she lands: not through the hull */ this.sway = 0.22 * Math.cos(k * 7) * w; if (k * T > this.flap + 0.9) { this.flap = k * T; audio.sfx('flutter', { gain: 0.2 }); } }, ease.linear); this.flap = 0; this.sway = 0;
       her.nav = ctx.nav; her.place(S.at, S.yaw); this.perch = where === 'floor' ? null : where; this.upT = 0; store.set('a3c.mine.perch', where); this.p.g.progress(); audio.sfx('pof', { gain: 0.4, pitch: 3 }); if (S.sit) { this.held = false; this.open.visible = false; her.settle('sit'); } else if (where === 'floor') this.letGo(); else { this.held = false; this.open.visible = false; her.settle('stand'); }
       if (where !== 'floor') { this.lean(where); this.shut.visible = true; } if (where === 'boat') this.speed += 0.2;
       if (game.foxMind.here) { g.fox.show(S.fox, where === 'floor' ? -0.6 : -0.5); if (where === 'floor') g.fox.follow(); else void g.fox.sit(S.fox); } if (where === 'floor') return;
-      if (where !== 'ledge') { await ctx.wait(0.8); await g.tell(where === 'sill' ? 'd3c.sill' : 'd3c.boat'); }
+      if (where !== 'ledge') void g.tell(where === 'sill' ? 'd3c.sill' : 'd3c.boat');
     });
   }
   /** The boat hangs on two ropes: how far it has swung out, and how fast. */ private out = 0; private speed = 0; private pushes = 0;

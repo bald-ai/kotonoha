@@ -5,7 +5,9 @@ import { PIGMENT } from '../core/look-palette';
 import type { SceneCtx } from '../core/scene';
 import { worldMaterial } from '../core/materials';
 import { curve, lerp, rng, type Geo, type V2, type V3 } from '../kit/geo';
+import type { SignDef, WrittenSign } from '../game/signs';
 import type { Stage } from '../game/stage';
+import type { Mesh } from 'three';
 import { AT, CUP, land, RIM_L, RIM_R, rimX, SPAN, WATER, type Channels } from './a2s2.place';
 
 const on = ([x, z]: V2, up = 0): V3 => [x, land(x, z) + up, z];
@@ -15,7 +17,11 @@ const lie = (f: F): { at: V3; yaw: number; lean: number } => ({ at: [f.at[0] + f
 
 /** Cut into the dark face of an old stone: pale, or nobody can read it at night. */
 const PALE = '#f3eee0';
-export interface Dressed { /** stone of the flower bed */ hana: V3; /** opens the flowers, 0 .. 40 m from the bowl */ bloom: { value: number }; /** 0 = the two rocks are dry .. 1 = soaked */ wet: { value: number }; /** the open end of the box: the fox sits there */ box: V3; note: V3; rain: V3; /** top of the rain stone */ frogStone: V3; te: V3; kyo: V3; ki: V3 }
+/** Writing that nobody needs before its time: 雨 · 紙 · 手 and て · the note · 花 and はな · はし on the ropes. */
+export type Later = 'rain' | 'tray' | 'te' | 'note' | 'hana' | 'rim';
+/** The front of an old stone, and the crust of lime over it: as long as nobody needs the sign, the stone is pale and blank like all the others. */
+const CRUST = { round: [[-0.4, -0.04], [0.42, -0.04], [0.53, 0.2], [0.55, 0.52], [0.42, 0.83], [0.12, 1], [-0.22, 0.98], [-0.47, 0.76], [-0.55, 0.42], [-0.5, 0.12]], point: [[-0.54, -0.04], [0.55, -0.04], [0.5, 0.26], [0.32, 0.6], [0.14, 0.92], [0.02, 1], [-0.12, 0.94], [-0.34, 0.58], [-0.48, 0.28]] } as const satisfies Record<string, readonly V2[]>;
+export interface Dressed { /** falls off when its writing comes back */ crust: Partial<Record<Later, Mesh>>; later: Record<Later, WrittenSign[]>; /** which of it can be read by now */ shown: Set<Later>; /** stone of the flower bed */ hana: V3; /** opens the flowers, 0 .. 40 m from the bowl */ bloom: { value: number }; /** 0 = the two rocks are dry .. 1 = soaked */ wet: { value: number }; /** the open end of the box: the fox sits there */ box: V3; note: V3; rain: V3; /** top of the rain stone */ frogStone: V3; te: V3; kyo: V3; ki: V3 }
 
 /** A leaning rock on two others: the only roof over there. */
 function shelter(g: Geo, at: V3, word: number): void {
@@ -52,30 +58,33 @@ function blossoms(ctx: SceneCtx, W: Channels): { value: number } {
 const before = (f: { at: V3; yaw: number }): V3 => [f.at[0] + Math.sin(f.yaw) * 0.17, f.at[1], f.at[2] + Math.cos(f.yaw) * 0.17];
 
 export async function dress(ctx: SceneCtx, g: Stage, W: Channels): Promise<Dressed> {
-  const m = ctx.geo(31), blocks = ctx.nav, out = {} as { -readonly [K in keyof Dressed]: Dressed[K] };
+  const m = ctx.geo(31), blocks = ctx.nav, out = { later: { rain: [], tray: [], te: [], note: [], hana: [], rim: [] }, shown: new Set(), crust: {} } as unknown as { -readonly [K in keyof Dressed]: Dressed[K] };
+  const sign = (group: Later, s: SignDef): void => { const w = g.sign({ ...s, when: () => out.shown.has(group) }); w.opacity(0); out.later[group].push(w); };
+  const crust = (group: Later, shape: keyof typeof CRUST, at: V2, yaw: number, H: number, W1: number, word: number): void => { const c = ctx.geo(38), D = Math.min(0.55, W1 * 0.36); c.plate(CRUST[shape].map(([x, y]) => [x * W1 * 0.95, H * 0.5 + (y - 0.5) * H * 0.95] as const), 0.05, { color: '#dcd8cc', kind: 'stone', word, bevel: 0.015 }).move(0, 0, D / 2 + 0.035).rotX(-0.06); const q = ctx.prop(c, { shadow: false }); q.position.set(...on(at)); q.rotation.y = yaw; out.crust[group] = q; };
+  crust('rain', 'round', AT.rain, 0.30, 1.45, 1.15, W.ame); crust('te', 'point', AT.te, 0.18, 1.15, 1.15 * 0.72, W.ame); crust('hana', 'point', AT.flowers, 0.25, 0.95, 0.95 * 0.72, W.hana);
   const put = (b: Built): Built => { for (const f of b.block) blocks.block(f); return b; };
   // ── rain stone, under the willow
   const rs = put(place(signStone(m, { shape: 'round', height: 1.45, width: 1.15, word: W.ame, seed: 4, line: 'bold' }), on(AT.rain), 0.30)); out.rain = on(AT.rain); const top: V3 = [AT.rain[0] - 0.02, land(...AT.rain) + 1.40, AT.rain[1] - 0.05]; stoneFrog(m, top, W.ame); out.frogStone = top;
-  { const f = lie(rs.faces.front); out.rain = before(f); g.sign({ id: 'stone.rain', text: '雨', at: [f.at[0], f.at[1] + 0.05, f.at[2]], yaw: f.yaw, lean: f.lean, size: 0.56, style: 'carved', color: PALE }); }
+  { const f = lie(rs.faces.front); out.rain = before(f); sign('rain', { id: 'stone.rain', text: '雨', at: [f.at[0], f.at[1] + 0.05, f.at[2]], yaw: f.yaw, lean: f.lean, size: 0.56, style: 'carved', color: PALE }); }
   // ── one warm lamp beside the bowl: at night it is her stage
   { const l = put(place(stoneLantern(m, { height: 1.62, word: W.ame }), on(AT.lamp), 0.2)); for (const q of l.lights) ctx.light(q.at, { r: 3.4, color: q.color, word: W.ame }); }
   // ── the post box and the note
   const pb = put(place(postBox(m, { word: W.kami }), on(AT.post), 0.35)); out.box = pb.at.sit;
-  const np = put(place(noticePost(m, { style: 'plain', w: 0.62, h: 0.92, y: 1.32, word: W.kami }), on(AT.note), 0.22)); { const f = lie(np.faces.board); out.note = f.at; m.box(0.57, 0.85, 0.012, { color: '#fff8e6', kind: 'paper', word: W.kami, line: 'thin' }).rotZ(0.05).rotY(f.yaw).move(f.at[0] - 0.02, f.at[1] - 0.43, f.at[2] - 0.012); g.sign({ id: 'note', text: 'はしを', at: [f.at[0] + 0.13, f.at[1], f.at[2]], yaw: f.yaw, size: 0.235, vertical: true, style: 'ink', where: 'note' }); g.sign({ id: 'note2', text: 'ください', at: [f.at[0] - 0.13, f.at[1] - 0.02, f.at[2] + 0.03], yaw: f.yaw, size: 0.205, vertical: true, style: 'ink', where: 'note' }); }
+  const np = put(place(noticePost(m, { style: 'plain', w: 0.62, h: 0.92, y: 1.32, word: W.kami }), on(AT.note), 0.22)); { const f = lie(np.faces.board); out.note = f.at; m.box(0.57, 0.85, 0.012, { color: '#fff8e6', kind: 'paper', word: W.kami, line: 'thin' }).rotZ(0.05).rotY(f.yaw).move(f.at[0] - 0.02, f.at[1] - 0.43, f.at[2] - 0.012); sign('note', { id: 'note', text: 'はしを', at: [f.at[0] + 0.13, f.at[1], f.at[2]], yaw: f.yaw, size: 0.235, vertical: true, style: 'ink', where: 'note' }); sign('note', { id: 'note2', text: 'ください', at: [f.at[0] - 0.13, f.at[1] - 0.02, f.at[2] + 0.03], yaw: f.yaw, size: 0.205, vertical: true, style: 'ink', where: 'note' }); }
   // ── a tray for paper, with its name on it, and nothing in it: this is what Kachi is waiting for
   { const [x, y, z] = on(AT.tray), a = 0.16, s = Math.sin(a), co = Math.cos(a), W2 = { kind: 'wood' as const, color: '#8a6440', word: W.kami };
     m.group(() => { m.box(0.92, 0.035, 0.60, W2).move(0, 0.03, 0); for (const q of [-1, 1]) { m.box(0.92, 0.13, 0.035, W2).move(0, 0.03, q * 0.30); m.box(0.035, 0.13, 0.60, W2).move(q * 0.45, 0.03, 0); } m.box(0.36, 0.36, 0.03, { color: '#fff8e6', kind: 'paper', word: W.kami, bevel: 0.006 }).move(0, 0.03, 0.335); }).rotY(a).move(x, y, z);
-    g.sign({ id: 'tray', text: '紙', at: [x + s * 0.36, y + 0.21, z + co * 0.36], yaw: a, size: 0.29, style: 'ink', where: 'tray' }); blocks.block({ x, z, r: 0.42 }); }
+    sign('tray', { id: 'tray', text: '紙', at: [x + s * 0.36, y + 0.21, z + co * 0.36], yaw: a, size: 0.29, style: 'ink', where: 'tray' }); blocks.block({ x, z, r: 0.42 }); }
   // ── 手, the old stone at the lip, with its board
-  const ts = put(place(signStone(m, { shape: 'point', height: 1.15, word: W.ame, seed: 7 }), on(AT.te), 0.18)); { const f = lie(ts.faces.front); out.te = f.at; g.sign({ id: 'stone.te', text: '手', at: [f.at[0], f.at[1] + 0.10, f.at[2]], yaw: f.yaw, lean: f.lean, size: 0.48, style: 'carved', color: PALE }); m.group(() => { m.box(0.36, 0.36, 0.035, { color: '#fff6de', kind: 'paper', bevel: 0.008 }); m.box(0.05, 0.55, 0.04, { color: '#7a5a3a', kind: 'wood' }).move(0, -0.38, -0.02); }, { word: W.ame }).rotY(f.yaw + 0.12).move(f.at[0] + 0.62, land(...AT.te) + 0.52, f.at[2] + 0.12); g.sign({ id: 'board.te', text: 'て', at: [f.at[0] + 0.63, land(...AT.te) + 0.66, f.at[2] + 0.16], yaw: f.yaw + 0.12, size: 0.31, style: 'ink', where: 'stone.te' }); }
+  const ts = put(place(signStone(m, { shape: 'point', height: 1.15, word: W.ame, seed: 7 }), on(AT.te), 0.18)); { const f = lie(ts.faces.front); out.te = f.at; sign('te', { id: 'stone.te', text: '手', at: [f.at[0], f.at[1] + 0.10, f.at[2]], yaw: f.yaw, lean: f.lean, size: 0.48, style: 'carved', color: PALE }); m.group(() => { m.box(0.36, 0.36, 0.035, { color: '#fff6de', kind: 'paper', bevel: 0.008 }); m.box(0.05, 0.55, 0.04, { color: '#7a5a3a', kind: 'wood' }).move(0, -0.38, -0.02); }, { word: W.ame }).rotY(f.yaw + 0.12).move(f.at[0] + 0.62, land(...AT.te) + 0.52, f.at[2] + 0.12); sign('te', { id: 'board.te', text: 'て', at: [f.at[0] + 0.63, land(...AT.te) + 0.66, f.at[2] + 0.16], yaw: f.yaw + 0.12, size: 0.31, style: 'ink', where: 'stone.te' }); }
   await ctx.breathe();
   // ── posts for a bridge that is not there
   for (const s of [-1, 1]) for (const z of [-1, 1]) { const x = s < 0 ? SPAN.x0 + 0.75 : SPAN.x1 - 0.75, q: V2 = [x, SPAN.z + z * 2.05]; put(place(bridgePost(m, { height: 1.55, r: 0.17, word: W.hashi, rail: s < 0 ? 1 : -1 }), on(q))); }
   // ── the rope along both edges, and what it says
-  const rope = (rim: readonly V2[], side: number, a: number, b: number, boards: readonly number[]) => { const p: V3[] = []; for (let i = 0; i <= 10; i++) { const z = lerp(a, b, i / 10), x = rimX(rim, z) + side * 0.42; p.push([x, land(x, z), z]); } const r = ropeLine(m, curve(p, 14), { every: 1.7, h: 0.62, boards, word: W.kami, seed: 3 }); boards.forEach((_, i) => { const f = lie(r.faces['board' + i]); g.sign({ id: `rim${side}${a}${i}`, text: 'はし', at: f.at, yaw: f.yaw, size: 0.165, style: 'ink', where: 'rim' }); }); };
+  const rope = (rim: readonly V2[], side: number, a: number, b: number, boards: readonly number[]) => { const p: V3[] = []; for (let i = 0; i <= 10; i++) { const z = lerp(a, b, i / 10), x = rimX(rim, z) + side * 0.42; p.push([x, land(x, z), z]); } const r = ropeLine(m, curve(p, 14), { every: 1.7, h: 0.62, boards, word: W.kami, seed: 3 }); boards.forEach((_, i) => { const f = lie(r.faces['board' + i]); sign('rim', { id: `rim${side}${a}${i}`, text: 'はし', at: f.at, yaw: f.yaw, size: 0.165, style: 'ink', where: 'rim' }); }); };
   rope(RIM_L, -1, -0.9, 6.6, [0.16, 0.62]); rope(RIM_R, 1, -0.9, 6.6, [0.12, 0.6]); rope(RIM_L, -1, -5.9, -12, [0.3]); rope(RIM_R, 1, -5.9, -12, [0.3]);
   // ── the flower bed: a stone, a board, and buds that wait
-  const hs = put(place(signStone(m, { shape: 'point', height: 0.95, word: W.hana, seed: 12 }), on(AT.flowers), 0.25)); { const f = lie(hs.faces.front); out.hana = before(f); g.sign({ id: 'stone.hana', text: '花', at: [f.at[0], f.at[1] - 0.02, f.at[2]], yaw: f.yaw, lean: f.lean, size: 0.38, style: 'carved', color: PALE }); m.group(() => { m.box(0.60, 0.31, 0.035, { color: '#fff6de', kind: 'paper', bevel: 0.008 }); m.box(0.05, 0.5, 0.04, { color: '#7a5a3a', kind: 'wood' }).move(0, -0.34, -0.02); }, { word: W.hana }).rotY(0.15).move(AT.flowers[0] + 0.85, land(...AT.flowers) + 0.50, AT.flowers[1] + 0.15); g.sign({ id: 'board.hana', text: 'はな', at: [AT.flowers[0] + 0.86, land(...AT.flowers) + 0.63, AT.flowers[1] + 0.19], yaw: 0.15, size: 0.25, style: 'ink' }); }
+  const hs = put(place(signStone(m, { shape: 'point', height: 0.95, word: W.hana, seed: 12 }), on(AT.flowers), 0.25)); { const f = lie(hs.faces.front); out.hana = before(f); sign('hana', { id: 'stone.hana', text: '花', at: [f.at[0], f.at[1] - 0.02, f.at[2]], yaw: f.yaw, lean: f.lean, size: 0.38, style: 'carved', color: PALE }); m.group(() => { m.box(0.60, 0.31, 0.035, { color: '#fff6de', kind: 'paper', bevel: 0.008 }); m.box(0.05, 0.5, 0.04, { color: '#7a5a3a', kind: 'wood' }).move(0, -0.34, -0.02); }, { word: W.hana }).rotY(0.15).move(AT.flowers[0] + 0.85, land(...AT.flowers) + 0.50, AT.flowers[1] + 0.15); sign('hana', { id: 'board.hana', text: 'はな', at: [AT.flowers[0] + 0.86, land(...AT.flowers) + 0.63, AT.flowers[1] + 0.19], yaw: 0.15, size: 0.25, style: 'ink' }); }
   out.bloom = blossoms(ctx, W);
   await ctx.breathe();
   shelter(m, on(AT.shelter), W.rain); blocks.block({ x: AT.shelter[0] + 1.12, z: AT.shelter[1] - 0.15, r: 0.7 }); blocks.block({ x: AT.shelter[0] - 1.15, z: AT.shelter[1] - 0.75, r: 0.5 });

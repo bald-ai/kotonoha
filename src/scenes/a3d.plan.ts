@@ -62,7 +62,7 @@ export const shots: { main: Shot } & Record<string, Shot> = {
   signal: { look: [-2.1, 3.0, -5.6], yaw: 0, pitch: 11, fov: 24, frame: [8.4, 4.72], tall: { frame: [5.6, 8.4] } },
   head: { look: [-21, 0.6, 5], yaw: -8, pitch: 7, fov: 24, frame: [16, 9], tall: { frame: [10, 15] } },
   bridge: { look: [-42, -3.4, 5], yaw: -5, pitch: 5, fov: 24, frame: [44, 24.75], tall: { frame: [30, 46] } },
-  under: { look: [0, -6.5, 5], yaw: -4, pitch: 19, fov: 24, frame: [34, 19.1], tall: { frame: [22, 34] } },
+  under: { look: [0, -5.0, 5], yaw: -4, pitch: 19, fov: 24, frame: [34, 19.1], tall: { frame: [22, 34] } },
   door: { look: [0, 1.15, 5], yaw: -10, pitch: 3, fov: 24, frame: [7.0, 3.94], parallax: 0.6, tall: { frame: [4.6, 7] } },
   tunnel: { eye: [-889.6, 3.5, 3.1], look: [-912, 2.55, -0.5], fov: 34, parallax: 0.3 },
   stars: { look: [0, 6.2, 5], yaw: -3, pitch: 1.5, fov: 26, frame: [42, 23.6], tall: { frame: [28, 44] } },

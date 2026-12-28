@@ -11,6 +11,7 @@ import { ease } from '../core/ease';
 import { params } from '../core/params';
 import type { About } from '../game/diary';
 import { stage } from '../game';
+import { legs } from '../game/legs';
 import { str } from '../game/strings';
 import type { Stage, Where } from '../game';
 import { buildCorner, buildLand, buildScenery } from './a4s2.land';
@@ -20,7 +21,7 @@ import { HAZE } from './a4s2.mood';
 import { buildPath, buildSummit, cloudGeometry, hillGeometry, hillMaterial, mountainGeometry, mountainMaterial, PATH } from './a4s2.mount';
 import { Ways } from './a4s2.nav';
 import { FIR, HILL, LEDGE, NEEDLE, SHOTS, SPAWN, STONES, TARN, wx, wz, type StoneId } from './a4s2.plan';
-import { Play } from './a4s2.play';
+import { Play, stoneAt, WORDS } from './a4s2.play';
 import { Crystals, dropMaterial, dropProp, ducksProp, fishProp, Gust, lampProp, Loose, looseTile, priceTag, ribbonProp, riceProp, ropeProp, sparrowsProp } from './a4s2.props';
 import { buildSky, horizonOf, moonHalo, moonMesh, onSheet, SKY } from './a4s2.sky';
 import { Small } from './a4s2.small';
@@ -70,6 +71,13 @@ export default defineScene({
       const st1 = id[0] as Stone, pos = V(), stand: [number, number] = [0, 0], def = { id: `stone:${id}`, at: { pos }, lift: 0, r: 0.6, stand, priority: 0.4, when: () => play.can(st1) && (id !== 'C1' || play.s.at === 'west') && (id !== 'C2' || play.s.at === 'east'), use: () => { play.focus(); } };
       play.spots.push({ id, st: st1, pos, stand, def, near: 2.4 }); ctx.interact(def);
     }
+    // every pale word can be taken where it is, and every empty recess can be clicked (the sentence at the lower edge does the same)
+    for (const t of WORDS) {
+      const st = stoneAt(t), pos = V(), spot = play.spots.find((x) => x.id === (st === 'C' ? t : st))!, def = { id: `word:${t}`, at: { pos }, lift: 0, r: 0.3, stand: spot.stand, priority: 0.55, quiet: true, touch: 'stone' as const, when: () => play.can(st) && (t !== 'C1' || play.s.at === 'west') && (t !== 'C2' || play.s.at === 'east'), not: false as const, use: () => { play.pluck(t); } };
+      play.words.set(t, { pos, def }); ctx.interact(def);
+    }
+    ctx.on('hover', (e) => { play.over = e.id?.startsWith('word:') ? e.id.slice(5) : null; });
+    legs(ctx, { far: 4.5, run: 4.6 });
     const plain = () => !small(play.s) && sizeOf(play.s) !== 'giant' && play.s.at !== 'top';
     ctx.interact({ id: 'fir', at: [FIR[0], 2.0, FIR[2] + 0.9], r: 1.25, stand: [FIR[0] + 0.5, FIR[2] + 2.1], priority: -0.1, when: () => plain() && play.s.at === 'east', use: async () => { world.shiver = Math.max(world.shiver, 0.4); audio.sfx('leaves'); await ctx.wait(0.25); if (apply(play.s, 'shake')) play.do('shake'); else { world.shiver = 1; audio.sfx('snowfall'); } } });
     ctx.interact({ id: 'small', at: { pos: kid.body.pos }, lift: 0.25, r: 0.42, near: 0.95, quiet: true, priority: 0.2, when: () => plain() && play.s.A !== '大', use: async () => { await play.greet(); } });
@@ -116,7 +124,7 @@ function hints(g: Stage, play: Play): void {
     id: `p${n}`, open: () => play.step() === n, look: target, about, show: () => play.help(), ...(think ? { think } : {}),
     act: (step) => { if (!small(play.s)) return false; const f = g.fox.body, q = target(); if (q) f.lookAt('pos' in q.at ? { pos: q.at.pos } : q.at); void f.play(step === 1 ? 'point' : 'paw'); return true; },
   });
-  p(1, { verb: 'change a sentence', needs: 'two stones: a word that is true anyway is taken from one and put into the other', kanji: '小さい and 大きい are the same everywhere, so one stone can lend its word to the next', funny: 'one gigantic foot' }, () => ({ a: kid, aName: 'small stone', b: at('A'), bName: NAME.A, line: str('hint.eyes', { a: 'small stone', b: NAME.A }) }));
+  p(1, { verb: 'change a sentence', needs: 'two stones: a word that is true anyway is taken from one and put into the other', kanji: '小さい and 大きい are the same everywhere, so one stone can lend its word to the next', funny: 'one gigantic foot' }, () => ({ a: at('A'), aName: NAME.A, b: at('C'), bName: NAME.C, line: str('hint.eyes', { a: NAME.A, b: NAME.C }) }));
   p(2, { verb: 'take a word away', needs: 'nobody else is here, so 人 is she', kanji: '人 at the edge of the stone is the person who reads it', funny: 'mittens as big as boats' }, () => ({ a: at('B'), aName: NAME.B, b: { pos: play.ctx.player.pos, lift: 0.5 }, bName: 'courier', line: str('s42.you') }));
   p(3, { verb: 'give a word away', needs: 'what the small stone wishes for is what she needs', kanji: '大 in his arms, 大きい in his stone', funny: 'a giant bows to a tree, twice' }, () => ({ a: [NEEDLE[0], NEEDLE[1], NEEDLE[2]], aName: 'word on the high rock', b: kid, bName: 'small stone' }));
   p(4, { verb: 'read two stones as one', needs: 'the moon lies on the mountain, and the mountain is low', kanji: 'the three humps are 山', funny: 'a full moon on a molehill' }, () => ({ a: at('L'), aName: NAME.L, b: at('M'), bName: NAME.M }));

@@ -1,7 +1,7 @@
 # IV-1, the garden of four seasons: the shortest way (docs/acts/act4.md §1.4)
-wait 8                     # the fox sits down on one of the words
+wait 4                     # one stone, one word, and the fox sits down on it
 use plate:gardener         # ある → いる: the stone wakes and digs out 冬
-wait 14
+wait 6
 put 花 S                   # no season, and a real sign all the same: 椛. It shows in gold before she lets go
 wait 5
 put 人 S                   # 休: somebody takes a nap

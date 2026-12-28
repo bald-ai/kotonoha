@@ -62,6 +62,8 @@ export const shots: { main: Shot } & Record<string, Shot> = {
   right: { look: [6.0, 5.6, -1.8], yaw: 0, pitch: 5, fov: 18, frame: [9.6, 5.4], tall: T([7, 10.5]) },
   /** The cupboard, the skylight, and Beru down there. */
   roof: { look: [0.6, 8.2, -2.4], yaw: 0, pitch: 3, fov: 18, frame: [15.6, 8.8], tall: T([10, 15]) },
+  /** She among all the umbrellas, and the rabbit over her. The picture goes up with her. */
+  lift: { ...F([10.8, 6.08], [0.4, 9.0, -2.4], -3.2, 3.2, LEDGE), yaw: 0, pitch: 3, fov: 18, parallax: 0.6, tall: F([7.4, 11.1], [0.4, 9.0, -2.4], -3.6, 3.6, LEDGE) },
   staff: { look: [3.0, 8.55, -3.2], yaw: 0, pitch: 4, fov: 18, frame: [6.8, 3.83], tall: T([4.8, 7.2]) },
   /** All of it, for the flight. */
   fly: { look: [0, 6.6, -1.4], yaw: 0, pitch: 1, fov: 18, frame: [24.5, 13.8], tall: T([14, 22]) },

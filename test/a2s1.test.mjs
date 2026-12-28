@@ -1,27 +1,24 @@
-// II-1, the ferry: the first cipher of the game has exactly one answer, and thinking beats guessing.
+// II-1, the ferry: a staircase. One light and one board, two lights and two signs, then the first real questions: each has an answer that can be thought out.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './_load.mjs';
 
-const { LAND } = await load('src/scenes/a2s1.plan.ts'), { toBeatRomaji } = await load('src/lang/index.ts'), { WordSet, newSet, guessTries } = await load('src/game/sets.ts');
-const beats = (w) => toBeatRomaji(w).split('-'), WORDS = ['つき', 'にわ', 'かに', 'かさ'], BOARDS = [...Object.values(LAND).map((l) => l.word), 'かめ'];
-/** What she knows when the four of them wait on the pier: the first two boards gave her three signs. */
+const { LAND, ROUND, STOP, WAY } = await load('src/scenes/a2s1.plan.ts'), { toBeatRomaji } = await load('src/lang/index.ts');
+const beats = (w) => toBeatRomaji(w).split('-'), BOARD = { ...Object.fromEntries(Object.entries(LAND).map(([id, l]) => [id, l.word])), kame: 'かめ' };
+/** What she knows when the first of the four asks: the two boards on the pier gave her three signs. */
 const KNOWN = { か: 'ka', わ: 'wa', き: 'ki' };
+/** Can this word stand on that board? One sign has one sound, one sound has one sign. That is all the ear can say. */
+const fits = (word, board, known) => { const s = beats(word), back = Object.fromEntries(Object.entries(known).map(([a, b]) => [b, a])); return s.length === board.length && [...board].every((c, i) => (known[c] ?? s[i]) === s[i] && (back[s[i]] ?? c) === c); };
+/** Every question: the word, the boards that wait then, and which of them sound right. */
+const questions = () => { const known = { ...KNOWN }, wait = [], out = []; for (const r of ROUND) { wait.push(...r.wakes.filter((b) => !wait.includes(b))); const word = BOARD[r.board]; out.push({ id: r.id, word, wait: [...wait], ok: wait.filter((b) => fits(word, BOARD[b], known)) }); [...word].forEach((c, i) => { known[c] = beats(word)[i]; }); wait.splice(wait.indexOf(r.board), 1); } return out; };
 
-/** Every way to hang four strings on six boards. */
-function* ways(n = WORDS.length, left = BOARDS) { if (!n) { yield []; return; } for (const b of left) for (const w of ways(n - 1, left.filter((x) => x !== b))) yield [b, ...w]; }
-/** One sign has one sound, one sound has one sign. That is all the ear can say. */
-const fits = (way) => { const s = { ...KNOWN }, back = Object.fromEntries(Object.entries(KNOWN).map(([a, b]) => [b, a])); return way.every((board, i) => { const sounds = beats(WORDS[i]); return sounds.length === board.length && [...board].every((c, k) => { if ((s[c] ?? sounds[k]) !== sounds[k] || (back[sounds[k]] ?? c) !== c) return false; s[c] = sounds[k]; back[sounds[k]] = c; return true; }); }); };
-
-test('six boards are there, and none of them says what another one says', () => { assert.equal(BOARDS.length, 6); assert.equal(new Set(BOARDS).size, 6); for (const w of WORDS) assert.ok(BOARDS.includes(w), w); });
-test('360 ways to hang them, two that sound right, one with a look at the umbrella stand', () => {
-  const all = [...ways()], ok = all.filter(fits); assert.equal(all.length, 360); assert.equal(ok.length, 2);
-  assert.deepEqual(ok.map((w) => w[3]).sort(), ['かさ', 'かめ']); assert.ok(ok.every((w) => w[0] === 'つき' && w[1] === 'にわ' && w[2] === 'かに'));
-  assert.equal(ok.filter((w) => w[3] === 'かさ').length, 1, 'the empty stand on the pier has the same two signs as the raft');
+test('six landings, and none of them says what another one says', () => { const l = Object.values(BOARD); assert.equal(l.length, 6); assert.equal(new Set(l).size, 6); });
+test('two or three boards wait at every question, never more, and the right one is always among them', () => {
+  for (const q of questions()) { assert.ok(q.wait.length >= 2 && q.wait.length <= 3, `${q.id}: ${q.wait}`); assert.ok(q.wait.includes(ROUND.find((r) => r.id === q.id).board), q.id); assert.equal(new Set(q.wait).size, q.wait.length); }
 });
-test('without a single sign known the answer is still one of a few: the ear alone carries most of it', () => { const known = { ...KNOWN }; for (const k in KNOWN) delete KNOWN[k]; const n = [...ways()].filter(fits).length; Object.assign(KNOWN, known); assert.ok(n >= 2 && n <= 12, String(n)); });
-test('a machine that only guesses needs three times as many trips as somebody who listens', () => { const n = guessTries(WORDS.map((w) => ({ id: w, is: [w] })), BOARDS, 300, (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })()); assert.ok(n >= 6, n.toFixed(1)); });
-test('nobody points at a mistake before the third trip', () => {
-  const s = new WordSet(WORDS.map((w) => ({ id: w, is: [w] })), (b) => b, newSet()); for (const [w, b] of [['つき', 'つき'], ['にわ', 'にわ'], ['かに', 'かに'], ['かさ', 'かめ']]) s.put(w, b);
-  assert.deepEqual([1, 2, 3].map(() => s.judge().drop), [null, null, 'かさ']); s.put('かさ', 'かさ'); assert.equal(s.judge().right, true);
+test('what the ear says: one answer, then two (and seven crabs round one of them), then one, then one', () => {
+  assert.deepEqual(questions().map((q) => [q.id, q.ok]), [['kachi', ['raft']], ['crab', ['crab', 'kame']], ['gama', ['garden']], ['frogs', ['moon']]]);
 });
+test('the first of them has a sound she knows: the same sound is always the same sign', () => { const w = BOARD[ROUND[0].board]; assert.equal([...w].filter((c) => KNOWN[c]).length, 1, w); for (const b of ROUND[0].wakes) if (b !== ROUND[0].board) assert.ok([...BOARD[b]].some((c) => KNOWN[c]), 'the other board has a known sound, too: it can be told apart'); });
+test('after the four of them she can read the logs by herself', () => { const known = { ...KNOWN }; for (const r of ROUND) [...BOARD[r.board]].forEach((c, i) => { known[c] = beats(BOARD[r.board])[i]; }); assert.deepEqual([...BOARD.wani].map((c) => known[c]), ['wa', 'ni']); });
+test('the ferry ends every ride where a loaded game would put it', () => { ROUND.forEach((r, i) => { const w = WAY[r.board], [x, z] = w[w.length - 1]; assert.ok(Math.hypot(x - STOP[i][0], z - STOP[i][1]) < 0.01, r.board); }); });

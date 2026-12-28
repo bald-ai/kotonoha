@@ -22,6 +22,7 @@ export const GALLERY = { y: P.liftTop, z0: S.z0 + 0.35, z1: P.lift[2] - 0.72, x0
 /**
  * What stands inside is drawn in black until light falls on it. The light is a cone from the eye of the machine; where it hits, the drawing comes out of the
  * dark. uBeam: where the eye is, w = how strong; uAim: where it looks, w = how much light there is in here altogether (after the last night: 1).
+ * uEmber: the heart in its drawer. With every beat it throws its red on everything that stands around it.
  */
 const DARK = /* glsl */ `
 { float inside = step(${(S.x0 + 0.05).toFixed(2)}, W.x) * step(W.x, ${(S.x1 - 0.05).toFixed(2)}) * step(${(S.z0 - 0.02).toFixed(2)}, W.z) * step(W.z, ${(S.z1 - 0.12).toFixed(2)}) * step(W.y, ${(H + 0.15).toFixed(2)});
@@ -30,15 +31,18 @@ const DARK = /* glsl */ `
     float lit = max(cone * face, uAim.w), rim = .05 + .10 * smoothstep(${(S.z0 + 2.6).toFixed(2)}, ${S.z1.toFixed(2)}, W.z); vec3 own = vCol.rgb; float ink0 = .76 * smoothstep(.56, .06, dot(own, vec3(.3, .59, .11)));
     C = mix(vec3(.055, .07, .15) + own * .10, shine(own * vec3(1.12, .96, .70) * (.62 + .5 * face), N, W), lit); lum = 0.;
     float drawn = 1. - (1. - ink0 * .8) * (1. - extra) * (1. - .30 * (1. - face)); tone = mix(.93 + .07 * nz.g - rim, drawn, lit); shadeOf *= .3;
+    if (uEmber.w > .003) { vec3 e = uEmber.xyz - W; float q = min(1., exp(-dot(e, e) * .075) * (.26 + .74 * max(dot(N, normalize(e)), 0.)) * (.7 + .6 * nz.r) * uEmber.w) * (1. - lit * .85); C = mix(C, own * vec3(4.2, 1.05, .60) + vec3(.52, .05, .02), q); tone = mix(tone, drawn * .85, q); flood = max(flood, clamp((4.6 * sqrt(uEmber.w) - length(e) + (nz.g - .5) * .9) * uPpm, -900., 900.)); } // (a small flood that comes and goes with every beat: red, before the shed has any colour of its own)
   } }`;
 
 export class Shed {
-  readonly u = { uBeam: { value: new Vector4(0, 5, 0, 0) }, uAim: { value: new Vector4(1, 0, 0, 0) } };
+  readonly u = { uBeam: { value: new Vector4(0, 5, 0, 0) }, uAim: { value: new Vector4(1, 0, 0, 0) }, uEmber: { value: new Vector4(P.drawers.heart - 0.15, P.drawers.y + 0.1, P.drawers.z + 1.0, 0) } };
   readonly mat: RawShaderMaterial;
   lift!: Mesh; rope!: Mesh; weight!: Mesh; drum!: Mesh; readonly drawers = {} as Record<'note' | 'coat' | 'heart', Mesh>;
-  constructor(readonly ctx: SceneCtx) { this.mat = ctx.own(perStage(worldMaterial({ head: '//DARK', frag: DARK, uniforms: this.u }), '//DARK', '', 'uniform vec4 uBeam; uniform vec4 uAim;')); }
+  constructor(readonly ctx: SceneCtx) { this.mat = ctx.own(perStage(worldMaterial({ head: '//DARK', frag: DARK, uniforms: this.u }), '//DARK', '', 'uniform vec4 uBeam; uniform vec4 uAim; uniform vec4 uEmber;')); }
   /** The eye shines from here in this direction. */
   beam(from: Vector3, dir: Vector3, k: number): void { this.u.uBeam.value.set(from.x, from.y, from.z, k); const a = this.u.uAim.value; a.set(dir.x, dir.y, dir.z, a.w); }
+  /** One beat of the heart in its drawer. */
+  ember(k: number): void { this.u.uEmber.value.w = k; }
   /** Is there any light in here at all? */ get lit(): boolean { return this.u.uBeam.value.w > 0.01 || this.u.uAim.value.w > 0.01; }
   /** How bright a point in here is, for the writing. */
   light(x: number, y: number, z: number): number { const b = this.u.uBeam.value, a = this.u.uAim.value, dx = x - b.x, dy = y - b.y, dz = z - b.z, l = dx * a.x + dy * a.y + dz * a.z, r = Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - l * l)), k = Math.max(0, Math.min(1, (0.36 * l + 0.5 - r) / (0.20 * l + 0.5))); return Math.max(a.w, k * b.w); }

@@ -1,42 +1,45 @@
-# II-1, the ferry. A haystack, two old stones, a crank, four passengers, four logs, one island.
-until woke
+# II-1, the ferry. A knock in a tree, a haystack, a crank, four passengers one after the other, four logs, one island.
 wait 3
 use word:ki
-# one light on the board with two signs: it squeaks. Down again, and to the other one
-use board:kawa
-wait 2
-use board:kawa
 use board:ki
+until woke
+use word:kawa
+# two lights on the one hook under the tree: it squeaks, and they are back over the river
+use board:ki
+wait 2
 use word:kawa
 use board:kawa
 until named.a2s1.かわ
-wait 8
+wait 3
 use crank
 until up
 until queue
-# the toad wants ni-wa: only one board ends in わ
+# one after the other. ka-sa: not the garden (a wave, and seaweed on every head). One word is in the air: a click on a board is enough
+use word:kachi
+use board:garden
+wait 2
+use board:raft
+until named.a2s1.かさ
+# ka-ni: かめ begins like かに, and the island does not want to be called that
+use word:crab
+use board:kame
+wait 2
+use board:crab
+until named.a2s1.かに
 use word:gama
 use board:garden
-use word:crab
-use board:crab
+until named.a2s1.にわ
 use word:frogs
 use board:moon
-# かさ and かめ sound alike so far; the empty umbrella stand settles it
-use word:kachi
-use board:raft
 until tour
-wait 12
 use logs &
-wait 7
+wait 5
 use logs &               # he bows deeper. So does she
 wait 2.6
 use logs &
 until wani
-wait 14
 use word:kame
 use board:kame
-use word:me
-use board:me
 wait 3
 write
 until risen

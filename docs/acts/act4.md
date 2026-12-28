@@ -152,6 +152,8 @@ Coordinates: metres, x to the right, z towards the viewer, y up, origin in the m
 **Persistent flags:** `awake` (plate), `mark` (the crystal), `got冬 got春 got夏 got秋`, `seed ∈ {box, planted}`, `fruit ∈ {tree, atBear, eaten}`, `open` (screen). `fruit = eaten` moves the bear to the bank at -12.6, 0.8 for good; the tunnel is free in every season.
 
 ### 1.4 Flow, step by step
+
+> **As built since 28 December (a real player had got lost).** The garden begins as one picture: one stone, one word, the fox on it (shot `plate`); everything else is hardly drawn (`uMeant` in a4s1.season.ts) and carries no writing. The leaf comes four seconds after her click. Then one tree and one leaf (shot `first`, a place that waits for a leaf in the empty half). With the first season everything is there. One line of the strip for every deed (17, docs/GOALS.md); an empty half shows the golden place only on the tree whose season is asked for now (`Play.hungry`). She runs (src/game/legs.ts), the persimmon rolls while she walks.
 | # | She | Then | Shot, sound |
 |---|---|---|---|
 | 0 | comes in. `s41.arrive`. White garden. The fox walks past the gate stone to `h`, turns three times and sits down **on the plate** (`acc.4`). Its weight tips the plate: half of いる shows | – | `main`; one flute note, wind |
@@ -328,6 +330,8 @@ Price tag: one prop, washi on a red string, a tower of drawn coins on it. No wri
 
 ### 2.4 The seven puzzles
 
+> **As built since 28 December.** The first picture is the RIVER's stone alone (shot `first`), with one pale word, and the sea. A click on the word takes it out where it is (`word:C1`): the sea is a brook, at once. Only then the other stone wakes (`StoneSet.sleep`) with 小さい on it. So the two rules come one after the other: what the stone says is true (river), without a word a thing is itself again (her own stone). An empty recess has golden dashes. A word can be taken and put by a click on the stone, by the sentence at the lower edge, or by dragging it out of the tray onto a stone; every word in the tray says what it means. The giant hands down 高い nine seconds after he has become one; the apologies to the fir go on beside whatever she does.
+
 **P1 · "A word that is true anyway"** (2 min)
 She steps out from under a leaf. The world is enormous: stones like towers, the fox as big as a house, lying on its paws and studying her. And the small stone from the first day, four times her height. He looks round to be sure they are alone, throws both arms up: 大. Every time she looks back he is standing a little closer, same pose, a little prouder. In front of her a sea with waves.
 *Reads:* A: 石は 小さい. *But he is huge.* c: 川は 大きい. *Yes, I can see that.* `s42.arrive`
@@ -443,6 +447,8 @@ F 0, 0 (rim 1.2 m) · bench radius 3 · K 0, 2.4 · N 2.2, -1.4 · B -2.2, -1.4 
 Meaning is **stone**, sound is a **wooden slat**, foreign sound is a **glass lamp**. A word stands when the slat lies on its stone and the lamp hangs over it. *That is how small signs sit above kanji in real Japanese books.* Koishi has a sack of stones, Nagi a bundle of slats, Beru a case of lamps; she may take from all three (they look away). Every set is judged as a whole and in silence; from the third miss on, the first wrong piece rolls out.
 
 ### 3.4 Flow
+
+> **As built since 28 December.** Two thirds of this evening her hands had been tied (247 of 370 s). Now there are two kinds of things in a4s3-flow.ts: `show()` = the moment itself, a few seconds; `meanwhile()` = what people do about it, one thing after the other, while she walks and clicks (the wave at the beginning, the presents, 女 and her two children, the laughing over はし, the bill, a hundred years of small talk, the evening, the seven stones). Every piece of the first word is answered at once: 火, ひ and ヒ lock one by one, each with its own spark in the wood; 日 is still a joke of its own. Whatever waits for a sign looks like every other place in the game (`outlines()`). The envelope is shown when she asks somebody (first three clicks), no longer in a film.
 **E0 · Arrival** (30 s). `s43.arrive`. Three backs. Each sees her, brightens, waves, notices that the others have waved, stops. `s43.know`. She holds out her envelope to them one by one (STORY 1.2): three shaken heads, separately. *(Spine without IV-2: she comes straight from the garden at the end of the night, and the sun comes up over the clouds by itself while she walks in, 10 s, the sunrise of IV-2 without the stone.)*
 
 **E1 · Fire** (1.5 min, on-ramp)

@@ -5,7 +5,7 @@ Design: `docs/EXPANSION.md` §5.2. This file has the lines and what was built di
 ```strings
 scene.3-c | One Cat, Flat
 d3c.arrive | Everything anybody ever forgot is in here. It has to be counted once a year.
-d3c.stamps | He can say them. You can read them. That will have to do.
+d3c.stamps | He can say it. You can read it. That will have to do.
 d3c.flat | The cat does not see what is so special about this.
 d3c.long | The front half is here. The back half has not been told yet.
 d3c.wings | It sits up there now. It does not come when it is called.
@@ -95,16 +95,29 @@ d3c.also | That is right, too. He would like that to stop.
 d3c.done | Nobody is missing anything tonight. It is very bright down there.
 d3c.out | He counts everybody who goes out. The fox has never been so proud.
 d3c.moonrabbit | So that is where it belongs.
-goal.3-c.a | Get into the locked house.
-goal.3-c.b | Cross the gap above the stove.
-goal.3-c.c | Get the handle out of the stove pipe.
-goal.3-c.d | Get up to the shutter under the roof.
-goal.3-c.e | Open the shutter. It says: staff only.
-goal.3-c.f | Count the umbrellas. Then they fly home.
-goal.3-c.g | Count the people, and then the cat.
-goal.3-c.h | Look what the chute brings, or go on.
+goal.3-c.door | Get the cat under the door.
+goal.3-c.enter | The door is open. Go in.
+goal.3-c.climb | Climb up to the cat.
+goal.3-c.over | Make the cat as long as the gap.
+goal.3-c.walk | Walk over the cat.
+goal.3-c.pour | Get the cat through the pipe.
+goal.3-c.up | Make the rabbit carry you up.
+goal.3-c.staff | Only staff may open it. Make the cat staff.
+goal.3-c.fly | Let the umbrellas fly home.
+goal.3-c.aloft | Hold on to the rabbit. Go with them.
+goal.3-c.one | Count the man, too.
+goal.3-c.two | He is not alone. Change his number.
+goal.3-c.cat | Count the cat once more, as what it is.
+goal.3-c.toy | Count what comes, or go on through the door.
 pic.d3cmoon.a | One, one, one, one, one.
 ```
+
+## Since 28 December (stage 6)
+
+- **One stamp first.** Beru has only 枚 in his pocket: with it she learns what a stamp does (the ghost shows it once). The other five lie on his desk in the hall.
+- One line for every step (`goal.3-c.*`): door, enter, climb, over, walk, pour, up, staff, fly, aloft, one, two, cat, toy.
+- Films are half as long and give her hands back when the thing has happened: the lamps climb shelf by shelf while she already walks, the cat sits down on the fox while she is at the counter.
+- **The flight has a deed in the middle.** The umbrellas open and go out through the roof; the rabbit comes down and waits. She holds on to it (`aloft`), and it takes her up to where the moon is.
 
 ## Built differently from the design
 

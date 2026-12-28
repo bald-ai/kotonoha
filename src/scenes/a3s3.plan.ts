@@ -17,7 +17,7 @@ export const C = {
   ground: 0, robot: 1, plate: 2, stencil: 3, badge: 4,
   taro: 8, barrel: 9, wheel: 10, ice: 11, plan: 12, shed: 13, chika: 14, yard: 15, town: 16, heap: 17, fir: 18, lift: 19, scrap: 20,
   // light without a surface of its own (ctx.light)
-  litEye: 40, litShed: 41, litHeart: 42, litIce: 43, litPole: 44, litYard: 45, litRoof: 46, litLane1: 47, litLane2: 48, litLane3: 49, litChika: 50, litTea: 51, litTown: 52,
+  litEye: 40, litShed: 41, litHeart: 42, litIce: 43, litPole: 44, litYard: 45, litRoof: 46, litLane1: 47, litLane2: 48, litLane3: 49, litChika: 50, litTea: 51, litTown: 52, litPool: 53, litMouth: 54,
 } as const;
 
 export const P = {
@@ -51,6 +51,8 @@ export const shots: { main: Shot } & Record<string, Shot> = {
   walk: { look: [1, 2.55, -1.2], yaw: 6, pitch: 12, fov: 20, frame: [17.4, 9.8], follow: 1, limit: [-11.4, -3.8, 12.2, 1.4], tall: { frame: [10, 15], limit: [-14, -4, 16, 3] } },
   /** The tin dog, and two words side by side in the snow: they must be easy to read here, because here the rule is learned. */
   dog: { look: [-5.5, 1.75, 1.0], yaw: 4, pitch: 10, fov: 20, frame: [11.6, 6.55], tall: { frame: [7.6, 11.4] } },
+  /** She has a word in her arms, and there is the hole it belongs into: both in one picture. */
+  bring: { look: [-1.3, 3.55, -1.6], yaw: 5, pitch: 8, fov: 20, frame: [20.6, 11.6], tall: { frame: [11, 16.5], look: [-1.4, 3.6, -1.6] } },
   /** Close to a thing that makes a sound: what jumps out of it is meant to be read. */
   roll: { look: [P.barrel[0] + 0.6, 1.95, P.barrel[2] + 0.6], yaw: 5, pitch: 10, fov: 20, frame: [11.4, 6.4], tall: { frame: [7.4, 11] } },
   spin: { look: [-7.3, 2.25, -4.4], yaw: 5, pitch: 9, fov: 20, frame: [11.8, 6.65], tall: { frame: [7.8, 11.7] } },

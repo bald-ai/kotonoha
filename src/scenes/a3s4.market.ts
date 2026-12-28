@@ -4,7 +4,9 @@
  */
 import { Vector3 } from 'three';
 import type { SceneCtx } from '../core/scene';
-import type { Spot } from '../core/actor';
+import { spotOf, type Spot } from '../core/actor';
+import { ease } from '../core/ease';
+import type { Shot } from '../core/camera';
 import { audio } from '../audio/index.ts';
 import { game, stage, type Stage, type Voice } from '../game';
 import { store } from '../core/store';
@@ -52,7 +54,14 @@ export class Market implements Pack {
     this.g = stage(ctx, { card: 'later', sheets: 24, signs: 150, warm: '火水木山口名夕光売言読' }); this.g.full = () => this.hand !== null;
     this.small = ctx.geo(200); this.ink = ink.signs(ctx, 96); this.called = new Called(this);
   }
-  take(p: Pack): void { Object.assign(this, p); }
+  take(p: Pack): void { Object.assign(this, p); this.legs(); }
+  /** The square is wide: for anything more than a few steps away she runs, and when a key is held down she gets faster (as in the lamp street). */
+  private legs(): void {
+    const { ctx, her } = this, walk = her.walkTo.bind(her), v0 = her.speed, own = her as { walkTo?: Courier['walkTo'] }, goal = new Vector3(); let fast = false, held = 0;
+    her.walkTo = (to, o = {}) => { spotOf(to, her.pos.y, goal); fast = o.speed === undefined && !o.free && goal.distanceTo(her.pos) > 5; return walk(to, fast ? { ...o, speed: 4.2 } : o); };
+    ctx.onUpdate((dt) => { const a = ctx.app.input.axis, keys = !ctx.app.input.locked && (a.x || a.y); held = keys ? Math.min(1.6, held + dt) : 0; her.speed = v0 + 1.8 * ease.soft(Math.max(0, held - 0.6)); her.running = (fast && her.walking) || held > 1.1; });
+    ctx.own({ dispose: () => { delete own.walkTo; her.speed = v0; her.running = false; } });
+  }
   get her(): Courier { return this.ctx.player as Courier; }
   get chika() { return this.cast.chika; }
   /** Asked hundreds of times in every frame: the full name of a flag is put together only once. */
@@ -65,6 +74,28 @@ export class Market implements Pack {
   get full(): boolean { return store.is('cabinDone'); }
   /** She has seen the lamp street, so its signs may stand beside her letters. */
   get street(): boolean { return store.is('streetDone'); }
+
+  // ───────────────────────────────────────── her hands stay free (stage 6, G8)
+
+  /** The picture that belongs to the place where she stands: a counter, the row of the small stalls. null = the square. The zones set it. */
+  picture: string | null = null;
+  /** A film that lets go of her early: what comes after `free()` goes on while she already walks and clicks. Resolves when her hands are free. */
+  film(fn: (free: () => void) => Promise<void>): Promise<void> {
+    let open!: () => void; const hands = new Promise<void>((r) => { open = r; });
+    void fn(open).catch((e: unknown) => { if (!this.ctx.gone) console.error('a3s4', e); }).then(open); return this.ctx.cutscene(() => hands);
+  }
+  /** The picture stays where something is going on, for so many seconds at most. As soon as she sets out it is hers again, and if something else has sent it away it is left alone. Whoever is on her way already keeps her own picture. */
+  async stay(seconds: number, shot?: string | Partial<Shot>, s = 1.6): Promise<void> {
+    const { ctx } = this, h = this.her.pos, x = h.x, z = h.z, t0 = ctx.time, { axis } = ctx.app.input; if (shot !== undefined) { if (this.her.walking || axis.x || axis.y) return; void ctx.cam.play(shot, s); } const mine = ctx.cam.shot;
+    await ctx.until(() => { ctx.app.lens.wide(0.3); return ctx.gone || ctx.cam.shot !== mine || ctx.time - t0 > seconds || Math.hypot(h.x - x, h.z - z) > 0.45; }); // (the whole of it: the lens would go in to her)
+    if (!ctx.gone && ctx.cam.shot === mine && !ctx.app.input.holds('cutscene')) void ctx.cam.play(this.picture ?? this.view, 1.5);
+  }
+
+  /** For a moment every click, wherever it lands, means one and the same thing: the red button in the dark, her name that wants to fly. wait(n, s) = until the n-th click; whoever only looks gets it after s seconds. */
+  taps(): { count: number; wait(n: number, seconds: number): Promise<void>; end(): void } {
+    const { ctx } = this, { app } = ctx, was = app.onClick, mine = (): boolean => { t.count++; return true; }, t = { count: 0, wait: (n: number, seconds: number): Promise<void> => { const t0 = ctx.time; return ctx.until(() => ctx.gone || t.count >= n || ctx.time - t0 > seconds); }, end: (): void => { if (app.onClick === mine) app.onClick = was; } };
+    app.onClick = mine; ctx.own({ dispose: t.end }); return t;
+  }
 
   // ───────────────────────────────────────── speaking
 

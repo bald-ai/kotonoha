@@ -48,19 +48,16 @@ export class Crew {
   }
   pan(x: number): number { return Math.max(-0.8, Math.min(0.8, (x - this.ctx.cam.cam.position.x) / 9)); }
   /** Chika stops, points at the thing (never at its sign) and says what it is. With yoshi: a second time, and it is in order. */
-  async call(at: V3, word: string, o: { yoshi?: boolean; lamps?: readonly Lamp[]; hold?: number; quick?: boolean } = {}): Promise<void> {
+  async call(at: V3, word: string, o: { yoshi?: boolean; /** its lamps on the board answer her */ spell?: () => void; hold?: number; quick?: boolean } = {}): Promise<void> {
     const c = this.chika, k = o.quick ? 0.75 : 1;
     c.lookAt([at[0], at[1], at[2]]); await c.turnTo([at[0], at[2]] as unknown as Spot); void c.play('point', { speed: 1 / k });
-    if (o.lamps) void this.spell(o.lamps, { stay: this.is('lit') });
+    o.spell?.();
     void this.say('chika', word, { hold: o.hold ?? 0.7 }); await this.ctx.wait(0.95 * k);
     if (o.yoshi) await this.good(word, k);
     c.lookAt(this.her);
   }
   async good(word: string, k = 1): Promise<void> { audio.sfx('whistle', { gain: 0.3 }); void this.chika.play('yoshi'); void this.say('chika', `${word}、ヨシ！`, { hold: 0.7, romaji: `${toRomaji(word)}, yoshi!` }); await this.ctx.wait(1.0 * k); }
-  /** Letters light one after the other, each with its own note. */
-  async spell(l: readonly Lamp[], o: { stay?: boolean; gain?: number } = {}): Promise<void> {
-    for (const x of l) { audio.beat(x.char, o.gain ?? 0.8, this.pan(x.pos.x + this.car.pos.x)); void this.glow(x, 1.35, 0.07).then(() => this.glow(x, o.stay === false ? 0.06 : 0.86, 0.4)); await this.ctx.wait(0.17); }
-  }
+  /** One lamp gets brighter, or goes down. */
   async glow(l: Lamp, to: number, s = 0.4): Promise<void> { const a = l.lit; await this.ctx.tween(s, (k) => { l.lit = a + (to - a) * k; l.touch(); }); }
 
   // ───────────────────────────────────────── light, colour, saving

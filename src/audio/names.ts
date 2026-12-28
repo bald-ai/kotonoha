@@ -71,7 +71,7 @@ export const SFX = [
   // ink
   'brushdown', 'brushup', 'inkdrop', 'flood', 'stamp',
   // words and puzzles
-  'hang', 'unhang', 'windtest', 'right', 'wrong', 'fuse', 'split', 'grow',
+  'hang', 'unhang', 'windtest', /* the old words for yes() and 'no', they sound like these */ 'right', 'wrong', 'fuse', 'split', 'grow',
   // interface
   'hover', 'click', 'open', 'close', 'tick',
   // little voices without words: opts.who = 'stone' | 'river' | 'lantern' | 'robot' | 'frog' | 'fox' | 'gate' | 'child'

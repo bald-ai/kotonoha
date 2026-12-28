@@ -49,8 +49,9 @@ export const ORDER1: readonly Knob[] = ['door', 'light', 'bell', 'start', 'stop'
 export const ORDER2: readonly Knob[] = ['stop', 'door', 'start', 'light', 'bell'];
 
 const [lx, ly, lz] = DOCK.low, [hx, hy, hz] = DOCK.high;
-export const RIDE = { dx: hx - lx, dy: hy - ly, dz: hz - lz, seconds: 28 };
-const INSIDE = { yaw: 0, pitch: 7, fov: 20, frame: [8.1, 4.56], parallax: 0.7, tall: { frame: [5.2, 7.6] } } as const;
+export const RIDE = { dx: hx - lx, dy: hy - ly, dz: hz - lz, seconds: 20 };
+/** As close as the car allows: its letters are what one has to read. */
+const INSIDE = { yaw: 0, pitch: 7, fov: 20, frame: [6.9, 3.88], parallax: 0.7, tall: { frame: [4.7, 6.9] } } as const;
 
 export const shots: { main: Shot } & Record<string, Shot> = {
   main: { look: [lx - 2.2, 2.5, lz - 1.2], yaw: -10, pitch: 15, fov: 20, frame: [22, 12.4], follow: 0.3, limit: [lx - 4, lz - 1.6, lx - 1.4, lz - 0.8], tall: { frame: [13, 19], follow: 0.8, limit: [lx - 8, lz - 2, lx, lz] } },
@@ -64,6 +65,8 @@ export const shots: { main: Shot } & Record<string, Shot> = {
   paw: { look: [lx - 0.86, ly + 1.20, lz], yaw: -3, pitch: 5, fov: 20, frame: [3.9, 2.19], parallax: 0.5, tall: { frame: [2.9, 4.3] } },
   night: { look: [-2.4, 5.2, -3], yaw: -6, pitch: 10, fov: 20, frame: [50, 28.1], tall: { frame: [44, 60], look: [-5, 5, -3] } },
   ride: { look: [lx, ly + 1.75, lz], yaw: -10, pitch: 12, fov: 20, frame: [20, 11.25], follow: 1, dead: [0, 0], tall: { frame: [11, 16] } },
+  /** the same, a little higher: the whole moon is in it */
+  rideMoon: { look: [lx + 0.8, ly + 3.1, lz], yaw: -10, pitch: 12, fov: 20, frame: [20, 11.25], follow: 1, dead: [0, 0], tall: { frame: [11, 16] } },
   river: { look: [-8.2, -4.9, -8], yaw: -8, pitch: 25, fov: 24, frame: [31.4, 17.7], tall: { look: [-10.6, -6.6, -10], frame: [19.5, 33] } },
   moon: { look: [9.6, 8.25, -1.4], yaw: 5, pitch: 11, fov: 20, frame: [18, 10.1], follow: 0.35, limit: [7.9, -2.2, 11.2, -0.8], tall: { frame: [11, 16], follow: 0.9, limit: [4, -3, 15, 0] } },
   /** where she reads alone: lever, machine, Beru, hut */

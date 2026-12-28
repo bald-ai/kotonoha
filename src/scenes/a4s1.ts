@@ -14,6 +14,7 @@ import { defineScene, type SceneCtx } from '../core/scene';
 import { MOODS, type MoodSpec } from '../core/mood';
 import { params } from '../core/params';
 import { stage } from '../game';
+import { legs } from '../game/legs';
 import { ink } from '../ink/app';
 import { store } from '../core/store';
 import { rng } from '../kit/geo';
@@ -52,7 +53,8 @@ export default defineScene({
   shots: {
     main: MAIN,
     all: { ...near([-0.2, 3.9, -0.8], 31, 17, [26, -0.2, 7.4]), frame: [31, 17.4] },
-    plate: near([-2.9, 1.0, 8.0], 10.5, 17, [9.2, -2.9, 2.3]), pond: near([-2.6, 1.2, 2.2], 16, 17, [12.5, -2.6, 2.6]), bed: near([7.8, 2.3, 0.2], 14, 17, [10.8, 7.6, 3.0]), bear: near([-7.3, 1.8, -0.6], 13, 17, [9.6, -8.2, 2.6]),
+    // before the garden has a season: one stone with one word, and then one tree with one empty place
+    plate: near([-2.6, 1.25, 7.8], 11.6, 14, [9.2, -2.9, 2.3]), first: near([0.1, 1.75, 6.2], 16.4, 14, [11, 0.4, 2.8]), pond: near([-2.6, 1.2, 2.2], 16, 17, [12.5, -2.6, 2.6]), bed: near([7.8, 2.3, 0.2], 14, 17, [10.8, 7.6, 3.0]), bear: near([-7.3, 1.8, -0.6], 13, 17, [9.6, -8.2, 2.6]),
     top: near([0.9, 6.2, -9.6], 11.5, 11, [9.4, 0.9, 7.0]), two: near([0.9, 5.95, -9.6], 8.2, 9, [7.6, 0.9, 6.7]), old: near([-1.45, 0.75, 9.4], 4.4, 12, [3.6, -1.35, 1.2]), box: near([7.6, 0.7, 3.2], 6, 17, [4.8, 7.4, 1.3]),
     // behind the title: the same garden, a little higher in the picture, or she and the first tree stand under 'Go on'
     title: { ...near([-0.2, 1.5, -0.4], 28.4), frame: [28.4, 16], near: false, tall: { look: [1.9, 3.0, -0.4], frame: [18.2, 24.4], follow: 0.95, dead: [0.16, 0.5], limit: [-6.2, -0.4, 5.6, -0.4] } },
@@ -86,6 +88,7 @@ export default defineScene({
     const panels = [0, 1, 2, 3].map((i) => { const g = new SGeo(6); panelFrame(g); const m = ctx.prop(g.bake(), { material: mats.solid.material, depth: mats.solid.depth }), p = panelAt(i); m.position.set(p.at[0], p.at[1], p.at[2]); m.rotation.y = p.yaw; return m; });
     await ctx.breathe();
 
+    legs(ctx, { far: 4.5, run: 4.6 });
     const play = new Play(ctx, { sea, mats, land: ground, faces, blossom, panels });
     play.light = (n, sec) => { const m = HOURS[n]; if (sec) void ctx.mood.to(m, sec); else ctx.mood.set({ ...CALM, ...m }); };
     await ctx.breathe();
@@ -116,11 +119,12 @@ export default defineScene({
       k.play.ever = [...(params.get('ever') ?? ''), ...t].join(''); k.play.restore();
     }
     k.bear.restore(); k.stone.restore(); k.man.restore();
-    if (ctx.behind && !want) { ctx.cam.cut('title'); void ctx.opened.then(() => { if (!ctx.gone) void ctx.cam.play('main', 1.8); }); }
+    if (ctx.behind && !want) { ctx.cam.cut('title'); void ctx.opened.then(() => { if (!ctx.gone) void ctx.cam.play(k.play.seen, 1.8); }); } else if (!want) ctx.cam.cut(k.play.seen);
     void (async () => {
       await ctx.opened; if (ctx.gone || want) return;
-      const g = k.play.g;
-      if (!k.play.s.got && !k.play.s.awake) { await ctx.wait(0.6); void g.tell('s41.arrive', { high: true }); void k.fox.opening(); }
+      const g = k.play.g, s = (): typeof k.play.s => k.play.s;
+      if (!s().got && !s().awake) { g.show('turn', { to: 'plate:gardener', until: () => s().awake, after: 3.0 }); await ctx.wait(0.3); void k.fox.opening(); }
+      else k.play.teach();
     })();
     void store;
   },

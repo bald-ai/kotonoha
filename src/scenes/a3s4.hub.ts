@@ -67,7 +67,7 @@ export class Hub {
     ctx.interact({ id: 'hut', at: onHut([0, 1.2, 0.7]), r: 0.75, when: () => m.is('arch') && !this.busy, use: () => this.knock() });
     this.voice = g.speaker({ id: 'hut', name: 'somebody', folk: 'lantern', at: onHut([0, 1.9, 0.75]), pitch: -4 });
 
-    g.hint({ id: 'star', about: { verb: 'carry a letter', needs: 'スター lights only the star; スタート was the first word she drove with; ト hangs in トイレ and トマト', funny: 'the lamp comes from the toilet, and it gets dark in there' }, open: () => this.live, look: () => (m.is('to') ? { at: onBox([0, 1, 0.3]), thing: 'fat red button' } : m.carries('lamp') ? { at: onBox([1.5 * SOCK, 1.7, 0]), thing: 'empty place for a lamp' } : m.is('star') ? { at: onHut([-0.4, 2.8, 0.8]), thing: 'sign on the small hut' } : { at: onBox([0, 1, 0.3]), thing: 'fat red button' }),
+    g.hint({ id: 'star', goal: () => (m.is('names') ? 'goal.3-4.again' : m.is('to') ? 'goal.3-4.f' : m.carries('lamp') ? 'goal.3-4.put' : m.is('star') ? 'goal.3-4.e' : 'goal.3-4.press'), about: { verb: 'carry a letter', needs: 'スター lights only the star; スタート was the first word she drove with; ト hangs in トイレ and トマト', funny: 'the lamp comes from the toilet, and it gets dark in there' }, open: () => this.live, look: () => (m.is('to') ? { at: onBox([0, 1, 0.3]), thing: 'fat red button' } : m.carries('lamp') ? { at: onBox([1.5 * SOCK, 1.7, 0]), thing: 'empty place for a lamp' } : m.is('star') ? { at: onHut([-0.4, 2.8, 0.8]), thing: 'sign on the small hut' } : { at: onBox([0, 1, 0.3]), thing: 'fat red button' }),
       think: () => (m.is('star') && !m.is('to') ? { a: onBox([-0.4, 1.7, 0.1]), aName: 'red box', b: onHut([-0.4, 2.8, 0.8]), bName: 'loose lamp' } : null), show: async () => { if (!m.is('star') || m.is('to')) { await m.goTo(stand as unknown as V3); await this.press(); return; } if (m.carries('lamp') && !m.hand!.id.startsWith('ト')) this.putBack(); if (!m.carries('lamp')) await this.take('トイレ', 0); await m.goTo(stand as unknown as V3); await this.screwIn(); } });
   }
   private voice!: { say(l: { text: string; romaji?: string; words?: readonly string[] }, o?: { now?: boolean; hold?: number }): Promise<void> };
@@ -75,6 +75,8 @@ export class Hub {
   thieves(): void {
     const { ctx } = this.m, m = this.m;
     for (const [word, lamps] of m.signs) { if (word === 'クリスマス') continue; lamps.forEach((l, i) => { ctx.interact({ id: `lamp:${word}:${i}`, at: { pos: l.pos }, lift: 0, r: 0.24, sign: word, priority: 0.35, near: word === 'トイレ' ? 1.5 : 3.2, when: () => this.live && m.is('star') && !m.is('to') && l.visible && l !== this.stolen?.lamp, use: () => this.take(word, i) }); }); }
+    // one of them has sat loosely all evening, and now that a lamp is missing at the tree one sees it: it flickers, and it hangs crooked
+    { const l = this.hut[0]; let t = 0; ctx.onUpdate((dt) => { if (!this.live || !m.is('star') || m.is('to') || this.stolen) return; t += dt; const q = t % 2.7, on = q < 1.7 ? 1 : q < 1.8 ? 0.15 : q < 1.95 ? 0.9 : q < 2.25 ? 0.05 : 0.8; if (Math.abs(l.lit - on) > 0.01 || q > 1.7) { l.lit = on; l.roll = -0.13 + (q > 1.7 ? Math.sin(q * 34) * 0.10 : 0); l.touch(); } }); }
     ctx.interact({ id: 'giveback', at: { get pos() { return m.her.pos; } } as never, lift: 1.0, r: 0.3, remote: true, priority: -0.5, when: () => m.carries('lamp') && !this.busy, use: () => this.putBack() });
   }
 
@@ -83,20 +85,19 @@ export class Hub {
   /** A string has something to shine for: 0 stalls, 1 Moka, 2 words. The light runs along it to the tree. */
   async strung(n: 0 | 1 | 2): Promise<void> {
     const m = this.m, { ctx, L } = m, group = [G.strStalls, G.strMoka, G.strWords][n]; if (m.is(`str.${n}`)) return; m.mark(`str.${n}`);
-    const k = [0, 1, 2].filter((i) => m.is(`str.${i}`)).length, unlock = ctx.app.input.lock('string');
-    try {
-      await ctx.cam.play('main', 1.6); audio.sfx('relay'); void L.fade(group, 1, 1.9, 'climb'); for (let i = 0; i < 12; i++) audio.sfx('ornament', { gain: 0.35, pitch: i * 0.8 - 4, delay: 0.12 + i * 0.15, pan: n === 1 ? -0.5 + i * 0.05 : n === 2 ? 0.5 - i * 0.05 : 0 });
-      const c = m.chika; void c.walkTo(P.chika2, { speed: 3.2 }); await ctx.wait(2.0);
-      m.g.saw(k === 1 ? '一つ' : 'また一つ', 'plate.lit'); void ctx.tween(0.8, (q) => { this.plate[k === 1 ? 0 : 1].opacity(k === 3 ? 0.4 + 0.6 * Math.abs(Math.cos(q * Math.PI * 1.5)) : q); }); void c.turnTo([P.plate[0], P.plate[2]] as never);
-      void m.say('chika', k === 1 ? 'ヒトツ！' : 'マタ ヒトツ！', { act: 'jump', romaji: k === 1 ? 'hitotsu!' : 'mata hitotsu!', hold: 2.2, words: [] }); if (k === 1) m.g.confirm('一つ', 'plate', { quiet: true }); await ctx.wait(1.6);
-      if (this.ready) await this.hum(); else await ctx.cam.play('walk', 1.6);
-    } finally { unlock(); }
+    const k = [0, 1, 2].filter((i) => m.is(`str.${i}`)).length, gone = (): boolean => ctx.gone || m.is('star'); m.g.progress();
+    void m.stay(k === 3 ? 4 : 5.2, 'main', 1.6); await ctx.wait(0.5); if (gone()) return; // (she has her hands free all the while: whoever has something else to do goes and does it)
+    audio.sfx('relay'); void L.fade(group, 1, 1.7, 'climb'); for (let i = 0; i < 12; i++) audio.sfx('ornament', { gain: 0.35, pitch: i * 0.8 - 4, delay: 0.1 + i * 0.13, pan: n === 1 ? -0.5 + i * 0.05 : n === 2 ? 0.5 - i * 0.05 : 0 });
+    const c = m.chika; void c.walkTo(P.chika2, { speed: 3.2 }); await ctx.wait(1.6); if (gone()) return;
+    m.g.saw(k === 1 ? '一つ' : 'また一つ', 'plate.lit'); void ctx.tween(0.8, (q) => { this.plate[k === 1 ? 0 : 1].opacity(k === 3 ? 0.4 + 0.6 * Math.abs(Math.cos(q * Math.PI * 1.5)) : q); }); void c.turnTo([P.plate[0], P.plate[2]] as never);
+    void m.say('chika', k === 1 ? 'ヒトツ！' : 'マタ ヒトツ！', { act: 'jump', romaji: k === 1 ? 'hitotsu!' : 'mata hitotsu!', hold: 2.2, words: [] }); if (k === 1) m.g.confirm('一つ', 'plate', { quiet: true }); await ctx.wait(1.1);
+    if (this.ready && !gone()) await this.hum();
     m.g.progress();
   }
   private async hum(live = true): Promise<void> {
     const m = this.m, { ctx, L } = m; audio.loop('neon', 0.35); for (let i = 0; i < 3; i++) { const l = this.sockets[i]; if (live) void ctx.wait(i * 0.2).then(() => m.glow(l, 0.45, 0.5)); else { l.lit = 0.45; l.touch(); } } L.set(G.button, live ? 0 : 1); if (!live) { ctx.reveal.set(C.switch, 1); return; }
-    void ctx.reveal.flood(C.switch, onBox([0, 1.6, 0]), { seconds: 1.6, reach: 5 });
-    await ctx.cam.play({ look: [0, 1.75, 0], frame: [9.6, 5.4], yaw: 0, pitch: 9, follow: 0 }, 1.8); void L.fade(G.button, 1, 0.9); const c = m.chika; await c.walkTo([1.25, 0, 1.1], { speed: 3.0 }); void c.turnTo([0, 0.3] as never); void c.play('point'); await ctx.wait(1.4); c.lookAt(m.her); await ctx.cam.play('walk', 1.5);
+    void ctx.reveal.flood(C.switch, onBox([0, 1.6, 0]), { seconds: 1.6, reach: 5 }); void L.fade(G.button, 1, 0.9);
+    void m.stay(60, 'walk', 1.6); const c = m.chika; await c.walkTo([1.25, 0, 1.1], { speed: 3.0 }); if (ctx.gone || m.is('star')) return; void c.turnTo([0, 0.3] as never); void c.play('point'); await ctx.wait(1.4); c.lookAt(m.her);
   }
   async knock(): Promise<void> { const m = this.m; audio.sfx('knock'); await m.ctx.wait(0.5); void this.voice.say({ text: 'ハイッテマス！', romaji: 'haittemasu!', words: [] }, { now: true, hold: 0.8 }); await m.ctx.wait(0.6); }
 
@@ -108,21 +109,22 @@ export class Hub {
     await c.turnTo([to[0], to[2]] as never); void c.play('point'); fx.sparkle([to[0], 1.4, to[2] + 0.5], { size: 1.0, n: 9, quiet: true }); await m.ctx.wait(1.1);
   }
   private async press(): Promise<void> {
-    const m = this.m, { ctx } = m; if (this.busy) return; const z = this.button.position.z; void m.her.play('reach'); audio.sfx('switch'); void ctx.tween(0.3, (k) => { this.button.position.z = z - Math.sin(k * Math.PI) * 0.07; });
+    const m = this.m, { ctx } = m; if (this.dim) { this.dim.count++; return; } if (this.busy) return; const z = this.button.position.z; void m.her.play('reach'); audio.sfx('switch'); void ctx.tween(0.3, (k) => { this.button.position.z = z - Math.sin(k * Math.PI) * 0.07; });
     if (!this.ready) { // too early: its lamps try, and whoever works here points at what is still dark
       await ctx.wait(0.25); audio.sfx('buzz', { gain: 0.3 }); const three = this.sockets.slice(0, 3), was = three.map((s) => s.lit); for (const k of [0.5, 0.05, 0.35, 0]) { three.forEach((s, i) => { s.lit = was[i] + k; s.touch(); }); await ctx.wait(0.09); } three.forEach((s, i) => { s.lit = was[i]; s.touch(); }); audio.sfx('clank', { gain: 0.4 }); await this.show(); return;
     }
     if (m.is('to')) { await this.lighting(); return; }
     this.busy = true;
-    await ctx.cutscene(async () => {
-      const first = !m.is('star'); void ctx.cam.play(first ? 'switch' : 'walk', 0.9); await ctx.wait(0.4); const three = this.sockets.slice(0, 3);
-      await m.spell(three, { step: 0.3, gain: 1 }); m.g.saw('スター', 'switch');
-      if (!first) { void ctx.tween(0.9, (k) => { m.L.on[G.star] = 1 + Math.sin(k * Math.PI) * 0.6; }); await ctx.wait(0.8); m.lit(three, 0.45); return; }
-      void ctx.cam.play('tree', 2.4); await ctx.wait(1.5); m.L.set(G.star, 0); void m.L.fade(G.star, 1, 0.9); audio.sfx('sparkle'); audio.cue('word'); m.mark('star'); m.g.confirm('スター', 'top', { at: STAR });
-      for (const id of CROWD) { const w = m.cast[id]; w.lookAt(STAR); void ctx.wait(Math.random() * 0.4).then(() => w.play('surprise')); } m.her.lookAt(STAR as never); void m.g.fox.look(STAR as never); await ctx.wait(2.6);
-      // politely, nothing
-      audio.hush(0.25, 1.2); await ctx.wait(1.5); void m.cast.she.play('clap'); audio.sfx('clap', { gain: 0.5 }); await ctx.wait(1.4); audio.hush(1, 1.0);
-      for (const id of CROWD) m.cast[id].lookAt(null); m.her.lookAt(null); m.lit(three, 0.45); void m.say('chika', 'スター…', { act: 'huh', hold: 1.0 }); await ctx.cam.play('switch', 1.8); audio.sfx('buzz', { gain: 0.35 }); const s = this.sockets[3]; for (const k of [0.25, 0, 0.3, 0]) { s.lit = k; s.touch(); await ctx.wait(0.12); } await ctx.wait(0.4); await ctx.cam.play('walk', 1.6);
+    await m.film(async (free) => {
+      const first = !m.is('star'); void ctx.cam.play(first ? 'switch' : 'walk', 0.7); await ctx.wait(0.25); const three = this.sockets.slice(0, 3);
+      await m.spell(three, { step: 0.2, gain: 1 }); m.g.saw('スター', 'switch');
+      if (!first) { void ctx.tween(0.9, (k) => { m.L.on[G.star] = 1 + Math.sin(k * Math.PI) * 0.6; }); await ctx.wait(0.3); this.busy = false; free(); await ctx.wait(0.5); if (!m.is('to')) m.lit(three, 0.45); return; }
+      void ctx.cam.play('tree', 1.7); await ctx.wait(1.0); m.L.set(G.star, 0); void m.L.fade(G.star, 1, 0.8); audio.sfx('sparkle'); audio.cue('word'); m.mark('star'); m.g.confirm('スター', 'top', { at: STAR });
+      for (const id of CROWD) { const w = m.cast[id]; w.lookAt(STAR); void ctx.wait(Math.random() * 0.4).then(() => w.play('surprise')); } m.her.lookAt(STAR as never); void m.g.fox.look(STAR as never); await ctx.wait(1.5);
+      this.busy = false; free(); void m.stay(5.5); m.her.lookAt(null);
+      // politely, nothing. She may be on her way already
+      audio.hush(0.25, 1.0); await ctx.wait(1.2); void m.cast.she.play('clap'); audio.sfx('clap', { gain: 0.5 }); await ctx.wait(1.2); audio.hush(1, 1.0);
+      for (const id of CROWD) m.cast[id].lookAt(null); m.g.fox.look(null); if (m.is('to') || this.stolen) return; m.lit(three, 0.45); void m.say('chika', 'スター…', { act: 'huh', hold: 1.4 }); audio.sfx('buzz', { gain: 0.35 }); const s = this.sockets[3]; for (const k of [0.25, 0, 0.3, 0, 0.3, 0]) { s.lit = k; s.touch(); await ctx.wait(0.14); }
     });
     this.busy = false; m.g.progress();
   }
@@ -155,49 +157,57 @@ export class Hub {
   }
   private async screwIn(): Promise<void> {
     const m = this.m, { ctx } = m, s = this.stolen; if (!s || this.busy) return; this.busy = true; m.drop();
-    await ctx.cutscene(async () => {
-      void ctx.cam.play('switch', 1.0); void m.her.play('hang'); const at = this.sockets[3].pos; await s.lamp.fly({ at: [at.x, at.y, at.z + 0.012], yaw: 0, lean: 0, size: 0.40 }, 0.65, 0.3); audio.sfx('screw'); await ctx.wait(0.25);
-      const row = [...this.sockets.slice(0, 3), s.lamp]; await m.spell(row, { step: 0.26, gain: 0.9 });
+    await m.film(async (free) => {
+      void ctx.cam.play('switch', 0.9); void m.her.play('hang'); const at = this.sockets[3].pos; await s.lamp.fly({ at: [at.x, at.y, at.z + 0.012], yaw: 0, lean: 0, size: 0.40 }, 0.5, 0.3); audio.sfx('screw'); await ctx.wait(0.12);
+      const row = [...this.sockets.slice(0, 3), s.lamp]; await m.spell(row, { step: 0.17, gain: 0.9 });
       if (s.lamp.char === 'ト') {
-        m.mark('to'); m.g.saw('スタート', 'switch'); void m.say('chika', 'スタート！！', { act: 'jump', hold: 0.8 }); m.g.confirm('スタート', 'switch', { quiet: true }); void m.L.fade(G.button, 1.6, 0.6); await ctx.wait(1.2); for (const id of CROWD) if (id !== 'chika') m.cast[id].lookAt(onBox([0, 1, 0])); return;
+        m.mark('to'); audio.yes(1, 1); m.g.saw('スタート', 'switch'); void m.say('chika', 'スタート！！', { act: 'jump', hold: 1.2 }); m.g.confirm('スタート', 'switch', { quiet: true }); void m.L.fade(G.button, 1.6, 0.6); for (const id of CROWD) if (id !== 'chika') m.cast[id].lookAt(onBox([0, 1, 0])); await ctx.wait(0.5); return;
       }
-      const t = `スター${s.lamp.char}？`; void m.say('chika', t, { act: 'huh', words: [], hold: 0.7 }); await ctx.wait(0.9); audio.sfx('buzz', { gain: 0.6 }); m.lit(row, 0); await ctx.wait(0.12); m.lit(row, 0.5); audio.sfx('pon'); this.stolen = null; await this.flyHome(s); m.lit(this.sockets.slice(0, 3), 0.45);
+      const t = `スター${s.lamp.char}？`; void m.say('chika', t, { act: 'huh', words: [], hold: 1.2 }); await ctx.wait(0.7); audio.sfx('no'); m.lit(row, 0); await ctx.wait(0.12); m.lit(row, 0.5); this.stolen = null; this.busy = false; free(); await this.flyHome(s); if (!m.is('to')) m.lit(this.sockets.slice(0, 3), 0.45);
     });
     if (!m.is('to')) void ctx.cam.play('walk', 1.4);
     this.busy = false; m.g.progress();
   }
 
-  // ───────────────────────────────────────── the lighting (45 s, control comes back after 34)
+  // ───────────────────────────────────────── the lighting. It is hers: 一つ、また 一つ, one, and one more
 
   private get row(): Lamp[] { return [...this.sockets.slice(0, 3), this.stolen?.lamp ?? this.sockets[3]]; }
-  private async lighting(): Promise<void> {
-    const m = this.m, { ctx, L } = m, cam = ctx.cam, row = this.row; if (this.busy) return; this.busy = true;
+  /** The first press: everything goes out, and in the dark they say their names. Then the button glows, the only thing that does, and every press lights one more ring of the tree. */
+  private async lighting(live = true): Promise<void> {
+    const m = this.m, { ctx } = m, cam = ctx.cam, row = this.row; if (this.busy) return; this.busy = true;
     if (!this.stolen) { this.sockets[3].ink = 1; this.sockets[3].touch(); }
-    m.mark('tree');
     await ctx.cutscene(async () => {
-      void cam.play('switch', 0.7); await ctx.wait(0.45); await m.spell(row, { step: 0.34, gain: 1 }); audio.sfx('relay'); await ctx.wait(0.3);
-      await this.dark();
-      void cam.play(ROLL, 1.9, ease.inOut); await ctx.wait(0.8); await m.called.roll((k) => this.rings?.(k), CROWD);
-      // nobody has an answer. Then the tree has one
-      for (const id of CROWD) m.cast[id].lookAt(STAR); m.her.lookAt(STAR as never); m.g.fox.look(STAR as never); m.called.over((k) => this.rings?.(k), 1.6); void ctx.mood.to({ paper: '#6b7aa2' }, 3);
-      // one. And one more. And one more …
-      audio.cue('scale'); L.on[G.ember] = 1.5; L.run[G.ember] = 0.2; void cam.play('treetop', 3.4, ease.inOut); this.plate[0].opacity(1); void m.give('スタート', STAR, { seconds: 17, reach: 11.5 });
-      await ctx.wait(1.0); L.run[G.ember] = 0.75; this.plate[1].opacity(1); await ctx.wait(0.86);
-      L.on[G.tree] = 1.4; const run = async (a: number, b: number, s: number, e = ease.linear): Promise<void> => { await ctx.tween(s, (k) => { const r = a + (b - a) * k; L.run[G.tree] = r; m.fir.warm(r, 1); }, e); };
-      await run(0, 0.16, 3.7, (t) => t * t);
-      const lamps = m.fir.garland, first = lamps.slice(0, 3), second = lamps.slice(3), say = async (l: Lamp, i: number): Promise<void> => { audio.beat(l.char, 1, (i - 3.5) * 0.08); void m.glow(l, 1.6, 0.10).then(() => m.glow(l, 1.3, 0.5)); m.g.saw(l.char, 'garland'); };
-      void cam.play('garland1', 1.7, ease.inOut); void run(0.16, 0.36, 3.4); await ctx.wait(0.7); for (const [i, l] of first.entries()) { void say(l, i); await ctx.wait(0.62); } await ctx.wait(0.35);
-      void cam.play('garland2', 1.7, ease.inOut); void run(0.36, 0.86, 4.6); await ctx.wait(0.75); for (const [i, l] of second.entries()) { void say(l, i + 3); await ctx.wait(0.62); }
-      void cam.play('tree', 2.0, ease.inOut); await ctx.wait(0.5); await run(0.86, 1, 1.1, (t) => t * t); L.run[G.tree] = 1;
-      await ctx.wait(0.7); // one breath of nothing
-      await this.ring();
+      if (!live) { void cam.play(ROLL, 1.6); await this.dark(); await ctx.wait(0.4); return; }
+      void cam.play('switch', 0.6); await ctx.wait(0.25); await m.spell(row, { step: 0.17, gain: 1 }); audio.sfx('relay'); await ctx.wait(0.15);
+      await this.dark(); void cam.play(ROLL, 1.4, ease.inOut); await ctx.wait(0.35); await m.called.roll((k) => this.rings?.(k), CROWD); m.mark('names');
     });
-    this.busy = false; m.g.progress(); this.after?.();
+    this.busy = false; m.g.progress(); void this.presses();
+  }
+  /** Everything is out and the button waits: in the dark every click is the button. */ private dim: ReturnType<Market['taps']> | null = null;
+  /** Nobody has to aim. Whoever only looks gets the next ring after a while. */
+  private async presses(): Promise<void> {
+    const m = this.m, { ctx, L } = m, taps = (this.dim = m.taps()); let t = 0; const beat = ctx.onUpdate((dt) => { t += dt; if (this.dim) L.on[G.button] = 0.95 + 0.45 * Math.sin(t * 4.2); });
+    for (let n = 0; n < RUNGS.length; n++) { await taps.wait(n + 1, n ? 5 : 7); if (ctx.gone) return; if (n === RUNGS.length - 1) { this.dim = null; beat(); taps.end(); } await this.rung(n, taps.count > n + 1); }
+  }
+  /** One ring, and one more. The last one lets go of everything. */
+  private async rung(n: number, fast: boolean): Promise<void> {
+    const m = this.m, { ctx, L } = m, [a, b, s] = RUNGS[n], last = n === RUNGS.length - 1, z = 0.245, hurry = fast ? 0.55 : 1;
+    void m.her.play('reach'); audio.sfx('switch'); audio.yes(n + 1, RUNGS.length); void ctx.tween(0.26, (k) => { this.button.position.z = onBox([0, 0, z - Math.sin(k * Math.PI) * 0.07])[2]; });
+    if (!n) { // nobody has an answer to who she is. Then the tree has one
+      for (const id of CROWD) m.cast[id].lookAt(STAR); m.g.fox.look(STAR as never); m.called.over((k) => this.rings?.(k), 1.2); void ctx.mood.to({ paper: '#6b7aa2' }, 3); void ctx.cam.play('tree', 2.0, ease.inOut);
+      L.on[G.ember] = 1.5; L.run[G.ember] = 0.2; L.on[G.tree] = 1.4; void m.give('スタート', STAR, { seconds: 7, reach: 11.5 }); void ctx.tween(0.5, (k) => { L.run[G.ember] = 0.2 + 0.55 * k; });
+    }
+    this.plate[Math.min(1, n)].opacity(1); for (let i = 0; i < 7; i++) audio.sfx('ornament', { gain: 0.34, pitch: n * 5 + i * 0.9 - 5, delay: 0.05 + (i * s * hurry) / 8 });
+    const l = n === 1 ? m.fir.garland.slice(0, 3) : n === 2 ? m.fir.garland.slice(3) : []; for (const [i, x] of l.entries()) void ctx.wait(0.15 + i * 0.17 * hurry).then(() => { audio.beat(x.char, 1, (i - l.length / 2) * 0.12); void m.glow(x, 1.6, 0.10).then(() => m.glow(x, 1.3, 0.5)); m.g.saw(x.char, 'garland'); });
+    if (last) { this.busy = true; m.mark('tree'); }
+    const run = ctx.tween(s * hurry, (k) => { const r = a + (b - a) * k; L.run[G.tree] = r; m.fir.warm(r, 1); }, ease.linear);
+    if (!last) { await run; return; }
+    await m.film(async (free) => { await run; L.run[G.tree] = 1; await this.ring(free); }); this.busy = false; m.g.progress();
   }
   /** The brazier belongs to the word stall. */
   fire: ((k: number, seconds: number) => void) | null = null;
-  /** What comes with the bells. */
-  after: (() => void) | null = null;
+  /** What comes with the bells: a shadow before the moon, while the picture is still wide, and four boxes in the snow. */
+  after: ((free: () => void) => Promise<void>) | null = null;
   /** Everything goes out. Stars. Snow. */
   private async dark(): Promise<void> {
     const m = this.m, { ctx, L } = m; audio.hush(0, 0.15); audio.loop('neon', 0); audio.loop('crowd', 0); audio.loop('fire', 0); const on = Float32Array.from(L.on), lamps = m.letters.list, lit = lamps.map((l) => l.lit), fl = CROWD.map((id) => m.cast[id].flame); this.before = on;
@@ -223,7 +233,7 @@ export class Hub {
     this.busy = false; m.g.progress();
   }
   /** A ring of colour runs from the foot of the tree over the square, the roofs, the valley, up the mountain. */
-  private async ring(): Promise<void> {
+  private async ring(free: () => void): Promise<void> {
     const m = this.m, { ctx, L } = m; audio.cue('treelight'); audio.sfx('flood'); audio.hush(1, 0.8); audio.layers(6, 6); audio.loop('crowd', 0.6); audio.loop('fire', 0.4);
     for (const c of PLACES) if (!ctx.reveal.isOpen(c)) void ctx.reveal.flood(c, FOOT, { seconds: 3.0, reach: 30 }); void ctx.reveal.flood(C.town, FOOT, { seconds: 5.0, reach: 125 }); void ctx.mood.to({ paper: MOODS.snowNight.paper }, 1.6); void ctx.wait(0.5).then(() => this.fire?.(0.8, 0.7));
     for (const c of LIT) void ctx.reveal.flood(c, FOOT, { seconds: 2.6, reach: 30 }); void ctx.tween(1.6, (k) => { L.on[G.star] = 1.55 - 0.45 * k; L.on[G.tree] = 1.4 - 0.4 * k; L.on[G.ember] = 1.5 - 0.5 * k; });
@@ -231,12 +241,14 @@ export class Hub {
     for (const [g, t] of at) void ctx.wait(t).then(() => L.fade(g, 1, 0.35)); void ctx.wait(1.0).then(() => L.fade(G.town, 1, 3.6, 'climb'));
     void ctx.wait(0.3).then(() => { for (const l of m.letters.list) if (l.visible && l.ink > 0 && l.word !== 63) void m.glow(l, 1, 0.5); }); L.run[G.ember] = 1;
     CROWD.forEach((id, i) => { const w = m.cast[id]; void ctx.wait(0.25 + (i % 5) * 0.09).then(() => { const a = w.flame; void ctx.tween(0.5, (k) => { w.flame = a + (1.35 - a) * k; }); w.lookAt(null); }); });
-    m.her.lookAt(null); void m.her.play('surprise'); await ctx.wait(0.5); void ctx.cam.play('crane', 5.2, ease.inOut);
-    await ctx.wait(1.6); for (const [i, id] of (['moka', 'seller'] as const).entries()) void ctx.wait(i * 1.1).then(() => m.say(id, 'メリークリスマス！', { hold: 2.4 })); /* everybody calls it; only the two at the edges write it, so that the lit tree stands free */
-    if (m.giant) { const k = m.giant; void ctx.wait(1.6).then(() => { k.cheer(); }); void ctx.wait(5.0).then(() => { k.say('メリー… クリスマス！'); }); }
-    for (const id of CROWD) if (id !== 'moka' && id !== 'snowman') void m.pose(id, 'cheer', 6.5); m.g.confirm('メリークリスマス', 'tree', { at: STAR, quiet: true }); void m.g.fox.do('joy');
+    m.her.lookAt(null); void m.her.play('surprise'); await ctx.wait(0.4); void ctx.cam.play('crane', 3.6, ease.inOut);
+    for (const [i, id] of (['moka', 'seller'] as const).entries()) void ctx.wait(1.3 + i * 0.8).then(() => m.say(id, 'メリークリスマス！', { hold: 2.4 })); /* everybody calls it; only the two at the edges write it, so that the lit tree stands free */
+    if (m.giant) { const k = m.giant; void ctx.wait(1.3).then(() => { k.cheer(); }); void ctx.wait(4.4).then(() => { k.say('メリー… クリスマス！'); }); }
+    for (const id of CROWD) if (id !== 'moka' && id !== 'snowman') void m.pose(id, 'cheer', 5.5); m.g.confirm('メリークリスマス', 'tree', { at: STAR, quiet: true }); void m.g.fox.do('joy');
     if (this.kame) { const k = this.kame; k.visible = true; void k.walkTo([KAME[0], 0, KAME[1]], { free: true, speed: 0.95 }).then(() => { k.settle('sit'); return this.photo(true); }); }
-    void ctx.wait(4.6).then(() => m.g.keep('tree', 'メリークリスマス！')); await ctx.wait(7.4); for (const id of CROWD) { const w = m.cast[id]; void ctx.tween(1.2, (k) => { w.flame = 1.35 - 0.35 * k; }); } void ctx.tween(2, (k) => { L.on[G.sky] = 1.5 - 0.5 * k; }); await ctx.cam.play('main', 3.0); await ctx.wait(0.6);
+    void ctx.wait(4.0).then(() => m.g.keep('tree', 'メリークリスマス！')); void ctx.wait(6.5).then(() => { for (const id of CROWD) { const w = m.cast[id]; void ctx.tween(1.2, (k) => { w.flame = 1.35 - 0.35 * k; }); } void ctx.tween(2, (k) => { L.on[G.sky] = 1.5 - 0.5 * k; }); });
+    // while everybody still shouts, something with bells goes past the moon. The feast goes on; her hands are free when it has gone and the presents come down
+    await ctx.wait(4.1); await this.after?.(free); free();
   }
   /** Before the name every borrowed lamp flies home, so that all signs are whole. */
   whole(live = true): void { const s = this.stolen; this.stolen = null; this.sockets[3].ink = 1; if (s) { if (live) void this.flyHome(s); else { s.lamp.pos.set(...s.from); s.lamp.yaw = s.yaw; s.lamp.lean = s.lean; s.lamp.size = s.size; s.lamp.touch(); } } this.sockets[3].lit = this.sockets[0].lit; this.sockets[3].touch(); }
@@ -246,11 +258,13 @@ export class Hub {
     const k = [0, 1, 2].filter((i) => m.is(`str.${i}`)).length; if (k > 0) this.plate[0].opacity(1); if (k > 1) this.plate[1].opacity(1);
     if (m.is('star')) L.set(G.star, 1);
     if (m.is('to')) { this.sockets[3].ink = 1; this.sockets[3].touch(); }
-    if (!m.is('tree')) { if (this.ready) void this.hum(false); return; }
+    if (!m.is('tree')) { if (this.ready) void this.hum(false); if (m.is('names')) void ctx.opened.then(() => this.lighting(false)); return; }
     if (this.kame) { this.kame.visible = true; this.kame.place([KAME[0], 0, KAME[1]], 0.3); this.kame.settle('sit'); }
     for (const c of [...PLACES, ...LIT, C.town, C.tree]) ctx.reveal.set(c, 1); for (const g of [G.arch, ...STALL_LAMPS, G.moka, G.words, G.tree, G.star, G.hut, G.fire, G.town, G.tabA, G.tabB, G.tabC, G.tabD, G.box, G.ride, G.ember]) L.set(g, 1); m.fir.warm(1, 1); m.lit(m.fir.garland, 1); m.lit(this.sockets, 1);
   }
 }
+/** The rings of the tree, from the star down: how far each one runs (0..1 of all its lamps), and in how many seconds. */
+const RUNGS: readonly (readonly [number, number, number])[] = [[0, 0.16, 1.1], [0.16, 0.36, 1.1], [0.36, 0.86, 1.5], [0.86, 1, 0.5]];
 /** Where the old camera sits down. */
 const KAME: readonly [number, number] = [0.9, 4.9];
 /** Places that get their colour with the great ring, and lamps that only give light. Chika, the dog and Noel are not among them: they stay white until they have their present. */

@@ -6,7 +6,7 @@
 //   … --long 8      only stretches longer than that          --brief   only the table            --json f.json   keeps the numbers
 //   … --against f.json   a second table: before and after    --top 10  the worst stretches of everything that was measured
 //
-// tied      = something else than she herself has the game: a film, a ride, the time a thing needs to answer. Not: a page she has opened, the writing leaf, the title.
+// tied      = something else than she herself has the game: a film, a ride, the time a thing needs to answer. Not: a page she has opened, the writing leaf, the title, the letter, four knocks at a door.
 // ink       = the white between two places. Counted apart.
 // next      = from the moment she does something to the moment when the thing of the next step can be used and her hands are free.
 // walks     = how long she is on her way without anything else going on.   picture = how often the camera is sent somewhere by a script.
@@ -20,7 +20,7 @@ import { isMainThread } from 'node:worker_threads';
 const me = fileURLToPath(import.meta.url), here = path.dirname(me);
 
 // ─────────────────────────────────────────── inside the game: writes down what goes on (tools/dry.mjs calls it before the first promise runs)
-const FREE = new Set(['ui', 'title', 'write', 'scene']);
+const FREE = new Set(['ui', 'title', 'write', 'scene']), HERS = new Set(['ui', 'title', 'write', 'letter', 'page']);
 export function install({ app, game, hands }) {
   Error.stackTraceLimit = 30;
   const R = { T: 0, frames: [], calls: [], notes: [], items: new Map(), marks: [], hurry: false }, L = [];
@@ -47,7 +47,8 @@ export function install({ app, game, hands }) {
     R.T += dt; const c = app.ctx; if (!c) return; const her = app.player.pos, cam = app.cam.cam.position;
     if (!bus) { bus = c.bus; spy(c.reveal, 'flood', (_, [ch, , o]) => ({ k: 'colour', d: o?.seconds ?? 0, x: `channel ${ch}` })); if (game.stage) for (const [k, n] of [['bring', 'leaf'], ['brush', 'writes'], ['home', 'back']]) spy(game.stage, k, (_, a) => ({ k: n, d: 0, x: a.find((x) => typeof x === 'string') ?? '' })); bus.on('word:named', (e) => note('flood', e.word)); bus.on('use:start', (e) => note('use', e.id)); bus.on('walk:click', () => note('go', '')); }
     if (c.id !== scene) { scene = c.id; R.items.clear(); done.clear(); note('scene', scene); }
-    let locks = app.input.lockNames.sort().join('+');
+    // (what is hers: a page, the brush, the letter, and scenes that listen to clicks themselves: Input.film knows. Trees that do not know it yet go by the names)
+    let locks = (app.input.film === undefined ? !app.input.lockNames.some((x) => HERS.has(x)) : app.input.film) || app.input.holds('scene') ? app.input.lockNames.sort().join('+') : '';
     // the last evening is one long film in which she has something to do: it says when it waits for her
     if (/^a4s4/.test(c.id)) { const q = app.reporters; let hers = false; for (const k of ['evening', 'bend', 'home', 'letter']) { const s = q[k]?.(); if (s && (s.at || s.waiting || s.seam || s.now === 'hand')) hers = true; } if (hers) locks = locks.split('+').filter((x) => x !== 'cutscene').join('+'); }
     const seen = app.cam.project(her.x, her.y + 0.6, her.z, p) && p.x > 0 && p.y > 0 && p.x < app.width && p.y < app.height, far = Math.hypot(cam.x - last[0], cam.y - last[1], cam.z - last[2]) / Math.max(1, app.cam.dist); last[0] = cam.x; last[1] = cam.y; last[2] = cam.z;

@@ -143,11 +143,11 @@ export class Game implements GamePort {
     if (this.stage?.o.card === 'later') return;
     void this.card(from);
   }
-  /** Title of an act, or the small name of a place. */
-  async card(from: string | null = null): Promise<void> {
+  /** Title of an act, or the small name of a place. `only`: one of the two. (I-1 shows only its own name: she arrives in the white. The title of the act then stands before the next place.) */
+  async card(from: string | null = null, only?: 'act' | 'scene'): Promise<void> {
     const p = this.place; if (!p) return;
-    if (!store.is(`card.act${p.act}`) && opensAct(p, from ? (placeDef(from) ?? null) : null) && hasStr(`act${p.act}.name`)) { store.set(`card.act${p.act}`); audio.cue('act'); this.titled = true; this.ui.hover(null); await this.ui.card({ kind: 'act', act: p.act, title: str(`act${p.act}.name` as StrId), line: str(`act${p.act}.line` as StrId) }); this.titled = false; }
-    if (!p.secret) await this.ui.card({ kind: 'scene', act: p.act, sign: p.sign, title: placeTitle(p) });
+    if (only !== 'scene' && !store.is(`card.act${p.act}`) && (opensAct(p, from ? (placeDef(from) ?? null) : null) || p.act > 0) && hasStr(`act${p.act}.name`)) { store.set(`card.act${p.act}`); audio.cue('act'); this.titled = true; this.ui.hover(null); await this.ui.card({ kind: 'act', act: p.act, title: str(`act${p.act}.name` as StrId), line: str(`act${p.act}.line` as StrId) }); this.titled = false; }
+    if (!p.secret && only !== 'act') await this.ui.card({ kind: 'scene', act: p.act, sign: p.sign, title: placeTitle(p) });
   }
   private layers(): void { const c = this.app.ctx; if (c && c.def.words?.length) audio.layers(c.namedCount, c.def.words.length); }
   /** Something meaningful changed: remember it, and where she stands. */
@@ -435,7 +435,9 @@ export class Game implements GamePort {
     if (!i || !c) { this.ui.hover(null); return; }
     const t = s?.targets.find((x) => x.id === id), w = s?.signs.signOf(i.id), text = t ? t.text() : (w?.text ?? i.def.sign ?? '');
     if (w && s) { const n = s.signs; const it = n.entry(i.id); if (it) n.notice(it); }
-    const signs = (text ? this.signs(text) : []).map((v) => { if (!i.def.mum || v.state === 'known' || !v.sound) return v; const { sound: _mum, ...rest } = v; return rest; });
+    let signs: SignView[] = (text ? this.signs(text) : []).map((v): SignView => { if (!i.def.mum || v.state === 'known' || !v.sound) return v; const { sound: _mum, ...rest } = v; return rest; });
+    // A sign of which she knows nothing yet, and has guessed nothing: no paper. ("A white slip with the sign and dots and no word: useless", the tester Petra.)
+    if (!signs.some((v) => v.meaning || v.sound || v.guess)) signs = [];
     if (!signs.length && !i.def.label) { this.ui.hover(null); return; }
     this.ui.hover({ at: { pos: i.pos }, ...(i.def.label ? { label: i.def.label } : {}), ...(signs.length ? { signs } : {}), size: w ? 0.15 : (i.def.r ?? 0.7) });
   }

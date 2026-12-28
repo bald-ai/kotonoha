@@ -22,7 +22,7 @@ hint2.a1s1.leaf.back-of-your-coat | Click the leaf on your back.
 hint1.a1s1.look-A | Stand on the flat stone again. From there you see the sign over the mountain.
 hint2.a1s1.look-A | Click the flat stone. Three peaks, three lines.
 hint1.a1s1.set-mountain | The sign over the mountain has three peaks. So has the mountain. So has your leaf.
-hint2.a1s1.set-mountain | Drag the leaf 山 onto the empty outline on the mountain.
+hint2.a1s1.set-mountain | Drag the leaf 山 to the golden place on the mountain, or just click there.
 hint1.a1s1.look-B | Stand on the round stone on the bridge. From there the waterfall is a sign.
 hint2.a1s1.look-B | Click the round stone. Two falls, and somebody small where the third one should be.
 hint1.a1s1.set-river | The sign over the waterfall has three lines. So has your leaf.
@@ -38,7 +38,7 @@ hint2.a1s1.set-me | Put 人 on yourself. It has two legs, like you.
 
 hint1.a1s2.leaf.ring-of-stones-on-the-sand | A leaf lies on the sand, in the middle of the ring of stones.
 hint2.a1s2.leaf.ring-of-stones-on-the-sand | Click the leaf. It is 日, the sun.
-hint1.a1s2.ring-sky | There is an empty place in the sky. It is as large as a sun.
+hint1.a1s2.ring-sky | There is a golden place in the sky. It is as large as a sun.
 hint2.a1s2.ring-sky | 日 is the sun, 月 is the moon. Put the one you want into the sky.
 hint1.a1s2.leaf.warm-place-under-the-little-roof | The cat has left its warm place under the little roof. Something is lying there.
 hint2.a1s2.leaf.warm-place-under-the-little-roof | Click the leaf under the little roof.
@@ -56,22 +56,22 @@ hint1.a1s2.set-step.thin-one | Think of the thin one: it gets up when the moon r
 hint2.a1s2.set-step.thin-one | Put 月 on it. You can use a leaf as often as you like.
 hint1.a1s2.door | One of them pushes, and the door does not move. The other one is asleep.
 hint2.a1s2.door | Change the sky. 日 wakes the round one, 月 the thin one.
-hint1.a1s2.ring-both | Two empty places in the sky, and two who are never awake together.
+hint1.a1s2.ring-both | Two golden places in the sky, and two who are never awake together.
 hint2.a1s2.ring-both | Put 日 into the one and 月 into the other. Side by side they are 明, bright.
 
-hint1.a1s3.ring-guard | The guard is falling asleep on his feet. The ring of stones beside him is empty.
+hint1.a1s3.ring-guard | The guard is falling asleep on his feet. In the ring of stones beside him is a golden place, and nothing else.
 hint2.a1s3.ring-guard | Look at the bench: a person leaning on a tree. He has no tree.
 hint1.a1s3.set-hill | The small hill smokes. Its word has two signs: what comes out of it, and what it is.
 hint2.a1s3.set-hill | First fire, then mountain. The other way round, the grass burns.
 hint1.a1s3.ring-hill | The volcano is awake and in a bad mood. Which leaf has made somebody sleep today?
-hint2.a1s3.ring-hill | Put 休 into the ring on its rope. It worked on the guard.
-hint1.a1s3.ring-r1 | The way on is up there, too high to climb. The empty rings want trees.
-hint2.a1s3.ring-r1 | Put 木 into a ring. Then a second one, then a third. The stones count along.
-hint1.a1s3.ring-r2 | The way on is up there, too high to climb. The empty rings want trees.
-hint2.a1s3.ring-r2 | Put 木 into a ring. Then a second one, then a third. The stones count along.
-hint1.a1s3.ring-r3 | The way on is up there, too high to climb. The empty rings want trees.
-hint2.a1s3.ring-r3 | Put 木 into a ring. Then a second one, then a third. The stones count along.
-hint1.a1s3.ring-crown | One tree stands. Beside its sign there is a gold ring: room for another one.
+hint2.a1s3.ring-hill | Put 休 on the golden place on its rope. It worked on the guard.
+hint1.a1s3.ring-r1 | The way on is up there, too high to climb. The golden places want trees.
+hint2.a1s3.ring-r1 | Put 木 into a ring of stones. Then into a second one, then into a third. The stones count along.
+hint1.a1s3.ring-r2 | The way on is up there, too high to climb. The golden places want trees.
+hint2.a1s3.ring-r2 | Put 木 into a ring of stones. Then into a second one, then into a third. The stones count along.
+hint1.a1s3.ring-r3 | The way on is up there, too high to climb. The golden places want trees.
+hint2.a1s3.ring-r3 | Put 木 into a ring of stones. Then into a second one, then into a third. The stones count along.
+hint1.a1s3.ring-crown | One tree stands. Beside its sign there is a golden place: room for another one.
 hint2.a1s3.ring-crown | Put 木 beside 木. And then once more.
 hint1.a1s3.onward | The way goes over the treetops, to the two lanterns on the cliff.
 hint2.a1s3.onward | Click the lanterns. The leaves hold. The fox has tried it.
@@ -102,8 +102,10 @@ hint1.a1s4.man | Look at the kite: his sign is two signs, one above the other.
 hint2.a1s4.man | A field above, strength below. Put 力 on 田.
 hint1.a1s4.set-family | Three people, three leaves. Each of them was holding the leaf of somebody else.
 hint2.a1s4.set-family | Arms spread wide: 女. A big head and open arms: 子. Field and strength: 男.
-hint1.a1s4.gap | Mother and child cannot reach each other. Two of your leaves can.
-hint2.a1s4.gap | Put 女 and 子 together. The child has been saying that word all day.
+hint1.a1s4.stone | He holds the wall now. One stone in it shakes and drips.
+hint2.a1s4.stone | Click the loose stone beside the man. It is wet behind it.
+hint1.a1s4.ring-gap | Mother and child cannot reach each other. Two of your leaves can.
+hint2.a1s4.ring-gap | Put 女 and 子 side by side. The child has been saying that word all day.
 hint1.a1s4.on | The road goes on up there, behind the wall, where the kite hangs.
 hint2.a1s4.on | Go up the stairs and past the man. He breathes in for you.
 
@@ -119,8 +121,8 @@ hint1.a1s5.ask | There is a ring where its mouth should be. The stone on the lef
 hint2.a1s5.ask | Take 口 out of the shouting stone. Put it into the ring.
 hint1.a1s5.hear | It asks and asks, and cannot hear the answer. The stone on the right has big ears.
 hint2.a1s5.hear | Take 耳 from the stone with the big ears. Put it into the ring.
-hint1.a1s5.who | It has asked: 人？ Now it can hear you. Your answer goes into the empty outline under the gate.
-hint2.a1s5.who | Who is standing there? A person. Put 人 into the outline.
+hint1.a1s5.who | It has asked: 人？ Now it can hear you. Your answer goes to the golden place under the gate.
+hint2.a1s5.who | Who is standing there? A person. Put 人 on the golden place.
 hint1.a1s5.light | It hears water behind it. Look at the thin line of light between its doors.
 hint2.a1s5.light | Put 日 into the ring. A gate with light in it has a gap.
 hint1.a1s5.peep | Its doors stand open by a finger. One can look through.
@@ -128,7 +130,7 @@ hint2.a1s5.peep | Click the gap, then move a little to the left and right. You w
 hint1.a1s5.hear2 | You have seen what is behind it. But at the moment it has no ears.
 hint2.a1s5.hear2 | Put 耳 back into the ring. Then you can tell it.
 hint1.a1s5.what | It asks: 水？ You have seen three lines behind it. Which leaf has three lines?
-hint2.a1s5.what | Put 川 into the outline under the gate. It is a river.
+hint2.a1s5.what | Put 川 on the golden place under the gate. It is a river.
 hint1.a1s5.open | A heavy bar holds the gate shut. It could lift it, if it had hands.
 hint2.a1s5.open | Take 手 from the big stone hand. Put it into the ring.
 hint1.a1s5.through | The gate has turned round. The way goes right through the middle.
@@ -202,8 +204,8 @@ hint1.a2d.kasa | The umbrella is shut. Its word has one sign too many: か た �
 hint2.a2d.kasa | Click た. It falls out, and かさ is left. That is an umbrella.
 hint1.a2d.leaf.leaf-in-the-grass | He has lost something on the way into the bamboo. It lies in the grass.
 hint2.a2d.leaf.leaf-in-the-grass | Click the leaf. It is 竹: bamboo.
-hint1.a2d.ring-wood | He has run into the bamboo. There is a ring between the stems, and a leaf on the ground.
-hint2.a2d.ring-wood | Put 竹 into the ring. It means bamboo.
+hint1.a2d.ring-wood | He has run into the bamboo. There is a golden place between the stems, and a leaf on the ground.
+hint2.a2d.ring-wood | Put 竹 on the golden place. It means bamboo.
 hint1.a2d.note2 | His name is ta-nuki: without た. He writes like that, too, only the other way round.
 hint2.a2d.note2 | Click た in his note, both times. Then it says はしの うえ: on the bridge.
 hint1.a2d.names | Three things stand on the bridge, each with its word. One word has a sign too many.
@@ -222,6 +224,8 @@ hint1.a2d.party | All of them have a belly like a drum.
 hint2.a2d.party | Click a belly.
 hint1.a2d.more | They would like to play again. They always would.
 hint2.a2d.more | Count at the old stem, or take the path by the lamp.
+hint1.a2d.way | They would like to play again. They always would. But the path goes on.
+hint2.a2d.way | Take the path on the right. The old stem will still be here.
 hint1.a2d.round | They are hiding again. Every wrong word is one of them.
 hint2.a2d.round | Click a word that has one た too many, or one too few.
 hint1.a2d.hide | They are counting. This time it is you who hides.
@@ -357,7 +361,7 @@ hint2.a2s4.two | Click the two nests and the tall stone. Put 二 on the に and 
 hint1.a2s4.way | The water is back, and flat stones float on it.
 hint2.a2s4.way | Click the stones. They carry you across.
 
-hint1.a2f.tube | The big tube has two empty frames. What burns in the sky tonight is a flower of fire.
+hint1.a2f.tube | The big tube has two golden places. What burns in the sky tonight is a flower of fire.
 hint2.a2f.tube | 花 on the left, 火 on the right. The other way round you get sparks.
 hint1.a2f.sounds | Under the two signs there are three round holes. They want the same word again, in sounds.
 hint2.a2f.sounds | Click は, な, ひ, in this order. Then ひ needs two drops of water.
@@ -410,12 +414,12 @@ hint1.a3s3.hollow | The robot has a hole in its chest. It has the shape of what 
 hint2.a3s3.hollow | Click the hole in its chest.
 hint1.a3s3.beat | The heart beats once and stops. There is another one very near, and it is not quiet at all.
 hint2.a3s3.beat | Click yourself: that is your heart. Then click the heart of the robot.
-hint1.a3s3.ring-brow | The robot walks into things. Over its eye there is an empty place for a leaf.
+hint1.a3s3.ring-brow | The robot walks into things. Over its eye there is a golden place.
 hint2.a3s3.ring-brow | Put 目, the eye, on its forehead.
 hint1.a3s3.blind | The robot works again. It lights a teapot, a snowman and the tail of the dog. It cannot see a thing.
 hint2.a3s3.blind | Click the robot. It hears you and comes.
-hint1.a3s3.lane | You sit on its shoulder, and three lamps along the lane are still dark.
-hint2.a3s3.lane | Click the dark lamp in front of you. It lights every lamp that you show it.
+hint1.a3s3.lane | You sit on his shoulder, and three lamps along the lane are still dark.
+hint2.a3s3.lane | Click the dark lamp in front of you. He lights every lamp that you show him.
 hint1.a3s3.badge | There is snow on the robot's chest. A corner of something is looking out.
 hint2.a3s3.badge | Click the snow. Then you can read who it is.
 hint1.a3s3.shoulder | He has put his hand down in the snow, right in front of you.
@@ -490,7 +494,7 @@ hint2.a3d.out | Take the white path, 上. The mountain goes on there.
 ## Act IV
 
 ```strings
-hint1.a4s1.plate | A broom lies in the snow, and the stone beside it does nothing. One word on its plate is loose.
+hint1.a4s1.plate | A broom lies there, and the stone beside it does nothing. One word on its plate is loose.
 hint2.a4s1.plate | Click the loose word. ある, something is here, turns into いる: somebody is here.
 hint1.a4s1.dress | The board on the tree says 木 and stops. Its other half waits for a season.
 hint2.a4s1.dress | Put 冬 beside 木. It means winter, and the whole garden will believe it.
@@ -501,7 +505,7 @@ hint2.a4s1.islet | Walk over the ice and take it. It is 春: spring.
 hint1.a4s1.sow | The box beside the round bed has a seed in it. No seed goes into frozen ground.
 hint2.a4s1.sow | Put 春, spring, on the tree beside the box. Then click the bed.
 hint1.a4s1.grow | The small tree only grows when the season changes. The tree beside the box says which one it is.
-hint2.a4s1.grow | First 夏, summer, then 秋, autumn. Each of them hangs on the small tree itself.
+hint2.a4s1.grow | First 夏, summer, then 秋, autumn. Each of them grows on the small tree itself.
 hint1.a4s1.grow.third-leaf | The sprout has three leaves. The third one is a sign.
 hint2.a4s1.grow.third-leaf | Take it. It is 夏: summer.
 hint1.a4s1.grow.second-tree | The small tree waits for its next season. The tree beside the box decides which one that is.

@@ -61,7 +61,7 @@ const fresh = (q: Cue): number => (q === 'word' ? 2 : rank(q) ? 0.7 * DUCK[q][1]
 const SOON: Partial<Record<SceneMusic, Cue[]>> = { title: ['wind'], prologue: ['wind', 'fold'], trailhead: ['act', 'onetree', 'warm'], shrine: ['nightfall', 'eyes'], grove: ['forest'], terraces: ['ride', 'almost', 'dear'], gate: ['steps', 'dear'], ferry: ['act', 'moon', 'deep'], theatre: ['moon'], finale: ['moon'], cablecar: ['act'], weather: ['lampline'], bamboo: ['signs'], nighttrain: ['endless'], lostfound: ['umbrellas'], teahouse: ['breakfast'], market: ['scale', 'treelight', 'name'], seasons: ['act'], steles: ['shrink', 'climb', 'sunrise'], elders: ['twist'], tree: ['fold', 'unfold', 'act', 'delivered', 'dear', 'blossom', 'whole', 'refold'] };
 const BASIC: Cue[] = ['found', 'solved', 'tegami', 'fox', 'secret', 'colour'];
 /** Effects every scene uses; everything else is made the first time a scene asks for it. */
-const STOCK = ['answer:no', 'answer:later', 'answer:asleep', 'answer:full', 'answer:dark', 'touch:paper', 'touch:wood', 'touch:stone', 'step:paper', 'step:snow', 'step:stone', 'step:wood', 'step:grass', 'step:leaves', 'foxstep', 'fox', 'fold', 'ear', 'leaf', 'page', 'hang', 'unhang', 'wrong', 'click', 'hover', 'open', 'close', 'tick', 'inkdrop', 'brushdown', 'brushup', 'say:stone', 'say:river', 'say:lantern', 'say:fox', 'plip', 'windtest', 'right', 'flood', 'fuse', 'stamp', 'lock', 'take', 'caught', 'lift', 'near', 'no', 'card', 'keep', 'strike', 'line', 'glow'];
+const STOCK = ['answer:no', 'answer:later', 'answer:asleep', 'answer:full', 'answer:dark', 'touch:paper', 'touch:wood', 'touch:stone', 'step:paper', 'step:snow', 'step:stone', 'step:wood', 'step:grass', 'step:leaves', 'foxstep', 'fox', 'fold', 'ear', 'leaf', 'page', 'hang', 'unhang', 'click', 'hover', 'open', 'close', 'tick', 'inkdrop', 'brushdown', 'brushup', 'say:stone', 'say:river', 'say:lantern', 'say:fox', 'plip', 'flood', 'fuse', 'stamp', 'lock', 'take', 'caught', 'lift', 'near', 'no', 'card', 'keep', 'strike', 'line', 'glow'];
 
 interface Deck { id: number; scene: SceneMusic; g: GainNode; /** see chunk() */ net: GainNode; at: number; /** pieces in the pipe, pieces that have come */ n: number; got: number; free: AudioBuffer[]; spare: ArrayBuffer[]; /** when the last pieces came */ times: number[]; dead: boolean; /** what happens when its first piece has come */ first?: () => void; /** pieces that are laid out */ line: Piece[]; /** held in the middle of a bar: what is still to be played, and how many pieces have to be asked for afterwards */ kept?: { b: AudioBuffer; off: number }[]; owed: number }
 interface Piece { s: AudioBufferSourceNode; b: AudioBuffer; at: number; off: number }
@@ -69,6 +69,9 @@ interface Room { id: SpaceId; in: GainNode; out: GainNode; nodes: AudioNode[] }
 /** Seconds of reverb one ConvolverNode gets. The browser prepares it on the main thread in one go: 0.25 s takes 2 ms, from 0.28 s on it starts threads of its own for it and takes 12, 40, 100 (measured in Chrome). */
 const TAIL = 0.25;
 interface Shelf { a: (AudioBuffer | undefined)[]; asked: Set<number>; used: number; bytes: number; last: number; at: number; /** how often it was heard just now, and in the last minutes */ often: number; long: number; pitch: number; /** its last fader, for cut() */ now?: GainNode }
+
+/** What is heard in the first seconds after her very first click. */
+const FIRST = ['click', 'ding', 'light', 'leaf', 'page', 'sparkle'];
 
 class Engine {
   set: AudioSettings = { music: 0.8, sfx: 0.9, muted: false };
@@ -84,13 +87,27 @@ class Engine {
 
   init(o?: Partial<AudioSettings>): void {
     if (o) Object.assign(this.set, o); if (this.on || typeof window === 'undefined') return; if (!(window.AudioContext ?? (window as { webkitAudioContext?: unknown }).webkitAudioContext)) return; this.on = true;
-    this.startWorkshop(); this.room(this.space()); for (const k of STOCK) this.fetch(k); this.soon(this.want.scene); if (this.next !== this.want.scene) this.soon(this.next); // (a place may have asked for its music before)
+    if (!this.post) this.startWorkshop(); this.room(this.space()); for (const k of STOCK) this.fetch(k); this.soon(this.want.scene); if (this.next !== this.want.scene) this.soon(this.next); // (a place may have asked for its music before)
     const go = (): void => { if (!this.ctx) this.build(); const c = this.ctx; if (!c) return; if (c.state !== 'running' && !this.hidden) void c.resume().then(() => { if (c.state === 'running') off(); }, () => {}); else off(); };
     const ev = ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click'], add = (): void => { for (const e of ev) window.addEventListener(e, go, { capture: true, passive: true }); }, off = (): void => { for (const e of ev) window.removeEventListener(e, go, { capture: true }); };
     add(); this.relisten = add;
     document.addEventListener('visibilitychange', () => { this.hidden = document.hidden; const c = this.ctx; if (!c) return; if (this.hidden) { this.level(); setTimeout(() => { if (this.hidden) void c.suspend().catch(() => {}); }, 140); } else void c.resume().then(() => this.level(), () => {}); });
   }
   private relisten: () => void = () => {};
+
+  /** The cover is up and she looks at it: what the first seconds after her click need is made now. Everything else waits for init(), so that the picture that is still opening keeps the processor. */
+  ready(first: boolean): void {
+    if (this.post || typeof window === 'undefined' || !(window.AudioContext ?? (window as { webkitAudioContext?: unknown }).webkitAudioContext)) return; this.startWorkshop();
+    for (const k of first ? FIRST : ['click']) this.fetch(k, true);
+    if (first) { for (const name of ['wind', 'snow'] as const) { this.asked.add('loop' + name); this.post!({ t: 'loop', name }, true); } this.prepare('stroke/home/z', true); }
+    this.room(this.space()); const s = this.want.scene; if (s && !this.warmed.has(s)) { this.warmed.add(s); this.post!({ t: 'warm', scene: s }); }
+  }
+  /** The first page of all: one chord with her click, at once snow and wind, and no music before somebody says hold(false). The door says it with the click and the place says it when it begins: whatever the page still has to build in between, nobody sits in silence. */
+  greet(): void {
+    const now = performance.now(); if (now - this.met > 30000) this.perform('stroke/home/z', { gain: 1.2, room: 0.5, patience: 1.5, music: false }); this.met = now;
+    this.hold(true); this.greeted = true; this.loop('snow', 1.2, 0.5); this.loop('wind', 0.5, 0.6);
+  }
+  private met = -1e9; private greeted = false;
 
   // ---- the workshop: a worker if we may have one, small slices of the main thread if not ----
   private startWorkshop(light = false): void {
@@ -167,7 +184,7 @@ class Engine {
 
   // ---- music ----
   scene(name: SceneMusic | null, o: { layers?: number; of?: number; mood?: string; fade?: number } = {}): void {
-    const still = this.holds && performance.now() - this.holdsAt < 120; this.hold(false); if (still && name) queueMicrotask(() => this.hold(true)); /* (a place may say in its start(), a moment before its music begins, that it waits) */ if (name) { this.quiet = false; this.lastPlace = name; } if (name === this.want.scene && this.deck) { if (o.layers !== undefined) this.layers(o.layers, o.of); if (o.mood !== undefined) this.mood(o.mood); return; }
+    const still = this.holds && (this.greeted || performance.now() - this.holdsAt < 120); this.hold(false); if (still && name) queueMicrotask(() => this.hold(true)); /* (a place may say in its start(), a moment before its music begins, that it waits) */ if (name) { this.quiet = false; this.lastPlace = name; } if (name === this.want.scene && this.deck) { if (o.layers !== undefined) this.layers(o.layers, o.of); if (o.mood !== undefined) this.mood(o.mood); return; }
     this.want.scene = name; this.want.layers = o.layers === undefined ? 99 : share(o.layers, o.of); if (o.mood !== undefined || !knows(name, this.want.mood)) { this.want.mood = o.mood ?? (name ? THEMES[name].mood : '') ?? ''; this.want.near = ''; } this.step = this.count = o.layers ?? 0; this.of = o.of ?? 0; if (!this.on) return;
     if (!name && this.guest?.startsWith('act')) this.over(null); // (whoever asks for silence gets it)
     if (this.ctx) { this.enter(this.space()); if (!this.guest) this.play(o.fade); this.level(); } else if (name) this.room(this.space());
@@ -213,7 +230,7 @@ class Engine {
   }
   /** The music stops in the middle of a bar, and later it goes on from exactly there: somebody hides, and the tune hides with him. Rivers, steps and cues sound on. */
   hold(on: boolean): void {
-    this.holds = on; this.holdsAt = performance.now(); const d = this.deck, c = this.ctx; if (!d || !c || on === !!d.kept) return; const now = c.currentTime, n = d.net.gain, R = this.rate;
+    this.holds = on; this.holdsAt = performance.now(); if (!on) this.greeted = false; const d = this.deck, c = this.ctx; if (!d || !c || on === !!d.kept) return; const now = c.currentTime, n = d.net.gain, R = this.rate;
     if (on) { const cut = now + 0.12; n.cancelScheduledValues(now); n.setTargetAtTime(0, now, 0.03); d.kept = []; for (const x of d.line) { x.s.onended = () => { x.s.disconnect(); x.s.buffer = null; }; if (x.at + CHUNK / R - x.off > cut) d.kept.push({ b: x.b, off: x.off + Math.max(0, cut - x.at) }); else { d.free.push(x.b); d.owed++; } x.s.stop(Math.max(cut, x.at)); } d.line = []; return; }
     const kept = d.kept!, at = now + 0.04; d.kept = undefined; n.cancelScheduledValues(now); n.setValueAtTime(0, now); n.setValueAtTime(0, at); n.linearRampToValueAtTime(1, at + 0.06); d.at = Math.ceil(at * R); kept.forEach((k, i) => this.lay(d, k.b, k.off, !i)); for (; d.owed > 0; d.owed--) this.pull(d);
   }
@@ -339,6 +356,7 @@ class Engine {
     s.often = s.often * Math.exp(-d / 9) + more; s.long = s.long * Math.exp(-d / 70) + more; s.pitch = pitch; return Math.max(0.16, 1 / (1 + 0.16 * Math.max(0, s.often - 3))) * Math.max(0.3, 1 / (1 + 0.02 * Math.max(0, s.long - 10)));
   }
   sfx(name: Sfx, o: SfxOpts = {}): void {
+    if (name === 'right') { this.yes(0, 0, o); return; } if (name === 'wrong') name = 'no'; // (two older words for the same thing: some twenty places still use them, and yes and no sound the same everywhere)
     const c = this.ctx; if (!c || this.hidden || this.pace >= RUSH || (this.deaf && this.guest !== 'title') || this.set.sfx <= 0) return; const k = name === 'step' || name === 'land' ? `${name}:${o.on ?? 'paper'}` : name === 'say' ? `say:${o.who ?? 'stone'}` : name === 'touch' ? `touch:${o.of ?? 'paper'}` : name === 'answer' ? `answer:${o.why ?? 'no'}` : name, m = SOUNDS[k]; if (!m) return; if (this.pace > 1 && o.delay) o = { ...o, delay: o.delay / this.pace };
     const s = this.shelfOf(k), now = c.currentTime;
     // nothing lies on top of a yes: the colour runs under its second note, the card and the stroke of the strip come when both have been heard
