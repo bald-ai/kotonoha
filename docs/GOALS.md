@@ -39,8 +39,8 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
 | a1s2 | `leaf:日`, `ring:sky` | goal.1-2.a | Put the leaf into the sky. | from the first moment until the sun is there (`sun`) |
-| a1s2 | `leaf:月` | goal.1-2.b | Now the moon. Find its leaf. | the sun is there, the leaf 月 lies where the cat was |
-| a1s2 | `ring:sky` | goal.1-2.b2 | Put the moon into the sky. | she has 月, until the moon is there (`moon`) |
+| a1s2 | `leaf:月` | goal.1-2.b | There is another leaf. Take it. | the sun is there, the leaf 月 lies where the cat was |
+| a1s2 | `ring:sky` | goal.1-2.b2 | Put it into the sky, too. | she has 月, until the moon is there (`moon`) |
 | a1s2 | `leaf:水`, `leaf:火` | goal.1-2.c | Take the big sign off the sand. | the stones in the air have written a word that she has not taken yet |
 | a1s2 | `ring:sky` | goal.1-2.c2 | Keep it. Now make it day again. | it is night, she has 水 and not yet 火 |
 | a1s2 | `ring:sky` | goal.1-2.c3 | Keep it. Now make it night again. | it is day, she has 火 and not yet 水 (another order) |
@@ -63,9 +63,9 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
-| a1s4 | `fist`, `look:father`, `look:mother`, `look:child`, `heavy`, `lift`, `set:family` | goal.1-4.a | Get the man out of the mud. | from the first moment until she has been with him (`fist`) |
+| a1s4 | `fist`, `look:father`, `look:mother`, `look:child`, `heavy`, `lift`, `set:family` | goal.1-4.a | Help the man in the mud. | from the first moment until she has been with him (`fist`) |
 | a1s4 | `set:family`, `look:father`, `look:mother`, `look:child`, `heavy`, `lift`, `ring:scarf`, `plough`, `man` | goal.1-4.put | Put the leaf where it belongs. | she carries the leaf of one of the three and its place is open (before the man has his) |
-| a1s4 | `ring:scarf`, `set:family`, `lift` | goal.1-4.b | Find a leaf that makes you strong. | the plough did not move (`heavy`), until 力 is in her bag |
+| a1s4 | `ring:scarf`, `set:family`, `lift` | goal.1-4.b | Somebody here knows how to be strong. | the plough did not move (`heavy`), until 力 is in her bag |
 | a1s4 | `ring:scarf`, `set:family` | goal.1-4.wear | Make yourself strong. | 力 is in her bag, until it is tied to her scarf |
 | a1s4 | `look:father`, `look:mother`, `look:child`, `heavy`, `lift`, `plough`, `set:family` | goal.1-4.c | Pull the plough through the field. | `fist`, until the plough did not move; again when she is strong, until the field is ploughed |
 | a1s4 | `man`, `set:family` | goal.1-4.man | Make a leaf for the man out of two others. | the field is ploughed, until 男 is in her bag |

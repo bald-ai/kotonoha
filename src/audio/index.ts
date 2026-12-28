@@ -277,6 +277,7 @@ class Engine {
   }
   /** A leaf has found its place (stage 6, G4): a dry tok at once, and two warm notes of the ladder of the act. n = the how manieth right one in its puzzle, this one included, of = how many there are: every one begins a step higher, and the last one stays open and leads into cue('solved') or cue('colour'), which wait for it by themselves. Without numbers (a puzzle of one leaf) it climbs with the words of the place. */
   yes(n = 0, of = 0, o: { pan?: number; gain?: number; delay?: number } = {}): void {
+    this.agrees?.();
     const c = this.ctx; if (!c) return; const last = of > 1 && n >= of, i = Math.max(0, Math.min(STEPS - 1, of > 1 || n > 1 ? n - 1 : this.count)), k = last ? (of > 4 ? 'b' : 'a') : `${i}${this.wide && i < STEPS - 1 ? 'w' : ''}`, d = o.delay ?? 0;
     if (last || of <= 1) this.wide = !this.wide; // (the next puzzle takes the other two notes)
     const at = this.locked = c.currentTime + d, white = !!this.want.scene && !this.want.layers, e = this.early; this.agreed = at + (last ? 1 : white ? 0.8 : 0.64);
@@ -285,6 +286,8 @@ class Engine {
     if (white) { const g = this.loops.gain; g.cancelScheduledValues(at); g.setTargetAtTime(this.calm[1] * 0.1, at, 0.03); g.setTargetAtTime(this.calm[1], at + 0.95, 0.7); } // the first word of a place: snow and wind hold their breath
     this.perform(`yes/${this.here()}/${k}`, { gain: o.gain ?? 1, pan: (o.pan ?? 0) * 0.5, room: 0.36, delay: d + 0.105, patience: 0.25 + d, music: false }); // tok, di, ding: a figure of three, evenly
   }
+  /** Every yes is seen, too, whoever says it: the picture breathes in (game.ts). */
+  agrees: (() => void) | null = null;
   /** She writes: the orchestra and the wind step back until the sign lies there. */
   writing(on: boolean): void { this.intensity(on ? 0.15 : 0.5); if (!this.ctx) return; this.to(this.quill.gain, on ? 0.38 : 1, on ? 1.4 : 2); this.to(this.air.gain, AIR * (on ? 0.5 : 1), on ? 1.4 : 2); if (on) for (const k of ['0', '1', '2', 'z', '3', '4']) this.prepare(`stroke/${this.here()}/${k}`); }
   /** Stroke number i (from 0) has settled: a drop of ink, and one note of the chord of the place, from below upwards. After the last one the whole chord is strummed once: the sign is there. */

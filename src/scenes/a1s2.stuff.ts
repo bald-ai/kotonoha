@@ -8,7 +8,7 @@ import { AT, SAND, rim } from './a1s2.data';
 
 const f = (x: number) => x.toFixed(3);
 
-/** x = how blue the shadows are, y = the gold thread between day and night, z = under water */
+/** x = how blue the shadows are, y = the gold thread between day and night, z = under water, w = something in the middle calls: rings run out from it through the raked sand */
 export const sandU = { uSand: { value: new Vector4(1, 0, 0, 0) } };
 export const sandMaterial = (): RawShaderMaterial => worldMaterial({
   uniforms: sandU,
@@ -21,7 +21,8 @@ export const sandMaterial = (): RawShaderMaterial => worldMaterial({
   // a fresh, sharp shadow: this is where the pebbles write
   { float s = texture(uShadowS, clamp(vS + (nf.rgb - .5) * vec3(.00028, .00028, 0.), 0., 1.)); if (abs(vD.x - .5) < .5 && abs(vD.y - .5) < .5 && vD.z < 1.) s = min(s, texture(uShadowD, vD)); sh = mix(1., s, uDay2.x); }
   float dark = 1. - sh, up = max(rake, 0.), dn = max(-rake, 0.), hx = halfOf(W), nt_ = max(uNight.x, uDay2.y * smoothstep(-.35, .35, hx));
-  tone = .015 + up * .11 * (1. - .5 * dark) + dark * mix(.40, .46, nt_) + (nz.g - .5) * .03; line *= .8;
+  { float u_ = fract(uTime * .17), q_ = (length((W.xz - vec2(${f(SAND.x)}, ${f(SAND.z)})) * vec2(1., 1.10)) - u_ * 9.5) / (.35 + .5 * u_); up += uSand.w * (1. - u_) * exp(-q_ * q_) * (.35 + 1.5 * up); }
+  tone = .015 + up * .21 * (1. - .5 * dark) + dark * mix(.40, .46, nt_) + (nz.g - .5) * .03; line *= .8;
   C = mix(vCol.rgb * (1. - dn * .03), vCol.rgb * vec3(.95, .88, .72), up * .5);
   C = mix(C, vec3(.50, .49, .86), dark * .72 * uSand.x * (1. - nt_));
   // moonlight turns the sand to silver, its shadows to indigo
@@ -71,6 +72,12 @@ export const flameMaterial = (): RawShaderMaterial => worldMaterial({
     // whatever light falls on it is taken out again: it shines by itself
     vec3 k_ = mix(uKey, vec3(.34, .45, .64), nt_ * uDay2.y) * (1. + .55 * nt_ * max(-dot(N, uFwd), 0.)) + lanterns(W, N) * nt_;
     C = T * mix(1., 1.45, nt_) / max(k_, vec3(.05)); lum = 0.; shadeOf = 0.; tone = .02 + .16 * smoothstep(.3, 1., hot); }`,
+});
+
+/** Water that jumps out of the cup: beads run up in the middle and down on both sides, and it is as white as water is in an ink drawing. */
+export const springMaterial = (): RawShaderMaterial => worldMaterial({
+  vert: 'wp += n * sin(uv.x * 19. - uTime * 9.) * .02; wp.x += sin(uTime * 5.3 + position.y * 5.) * .014 * max(position.y, 0.); wp.y += sin(uTime * 6.7 + abs(position.x) * 6.) * .04 * max(position.y, 0.);',
+  frag: '{ float s_ = .5 + .5 * sin(uv.x * 19. - uTime * 9. + 1.9); C = C * (1.16 - .26 * s_) + .05; shadeOf = 0.; tone = .015 + .15 * s_ * s_; }',
 });
 
 /**

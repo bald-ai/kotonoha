@@ -95,6 +95,8 @@ function dayKeeper(rig: Rig<FJ>, w?: number): Geo {
   sprout(g, [0.30, 1.19, 0.12], 0.20, j.x1, { word: w, color: P.willow });
   for (const k of [1, -1] as const) pebbleArm(g, DAY, j, k, 0.092, { color: skin, kind: 'stone', word: w, fist: 1.16 });
   feet(g, DAY, j, [0.155, 0.10, 0.20], { color: '#cdb183', kind: 'stone', word: w });
+  // one rope around the round belly: a round thing with a stroke through its middle. Whoever looks at 日 and then at him knows who it is
+  spine(g.tube(Array.from({ length: 30 }, (_, i): V3 => { const a = (i / 30) * 6.2832; return [Math.sin(a) * 0.606, 0.405 + 0.012 * Math.sin(a * 2), Math.cos(a) * 0.567]; }), (t) => 0.043 + 0.005 * Math.sin(t * 118), { closed: true, sides: 7, color: P.vermilion, kind: 'cloth', word: w }), j, 0.06, 0.38, 0.72);
   return g;
 }
 const NIGHT: Build = { h: 1.9, hips: [-0.02, 0.08, 0.03], chest: [0.165, 0.64, -0.12], head: [0.225, 1.10, -0.17], eye: [0.284, 1.300, 0.065], eyeR: [0.116, 1.300, 0.065], mouth: [0.205, 1.178, 0.092], hat: [0.06, 1.62, -0.05], off: 0.215, arm: [[0.240, 0.960, -0.060], 0.33, 0.36], leg: [[0.10, 0.10, 0.08], [0.10, 0, 0.19]], lap: [0.18, 0.76, 0.28], hang: 0.10, extra: [['hat', [-0.21, 1.80, 0.10]]], walk: 'shuffle' };
@@ -115,6 +117,12 @@ function nightKeeper(rig: Rig<FJ>, w?: number): Geo {
   new Part(g, v0, g.nv, 0, 0).gradient(P.gofun, pale, 'x', 0, 0.45);
   for (const k of [1, -1] as const) pebbleArm(g, NIGHT, j, k, 0.064, { color: skin, kind: 'stone', word: w, fist: 1.2 });
   feet(g, NIGHT, j, [0.095, 0.07, 0.17], { color: '#b9c4cc', kind: 'stone', word: w });
+  // two ropes around the thin one: a crescent with two strokes in it, 月
+  for (const q of [0.265, 0.435]) {
+    const u = q * 6, n = Math.min(5, Math.floor(u)), r = R[n] + (R[n + 1] - R[n]) * (u - n) + 0.014, m = q * (path.length - 1), i = Math.floor(m), f = m - i, A = path[i], B = path[i + 1], c: V3 = [A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f, A[2] + (B[2] - A[2]) * f];
+    const L = Math.hypot(B[0] - A[0], B[1] - A[1], B[2] - A[2]), d: V3 = [(B[0] - A[0]) / L, (B[1] - A[1]) / L, (B[2] - A[2]) / L], l = Math.hypot(d[1], d[0]), X: V3 = [d[1] / l, -d[0] / l, 0], Z: V3 = [X[1] * d[2] - X[2] * d[1], X[2] * d[0] - X[0] * d[2], X[0] * d[1] - X[1] * d[0]];
+    spine(g.tube(Array.from({ length: 22 }, (_, k): V3 => { const a = (k / 22) * 6.2832, x = Math.sin(a) * r, z = Math.cos(a) * r; return [c[0] + X[0] * x + Z[0] * z, c[1] + X[1] * x + Z[1] * z, c[2] + X[2] * x + Z[2] * z]; }), (t) => 0.031 + 0.004 * Math.sin(t * 94), { closed: true, sides: 6, color: P.indigo, kind: 'cloth', word: w }), j, 0.08, 0.64, 1.12);
+  }
   return g;
 }
 abstract class Keeper extends Folk<KeeperAct> {
