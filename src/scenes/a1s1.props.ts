@@ -6,22 +6,28 @@ import type { SceneCtx } from '../core/scene';
 import { bar, milestone, place, stoneLantern, torii, type Footprint } from '../kit/arch';
 import { PAL as P, steppingStones, steps, type Way } from '../kit/stage';
 import { stage, type Stage } from '../game';
+import type { WrittenSign } from '../game/signs';
 import { ground, HIGH } from './a1s1.land';
 import { AT, SECRET, secretAt } from './a1s1.plan';
 
 const G = P.autumn.ground, B = P.autumn.built;
 export const GOLD = '#edbd57';
+/** Slate for what only stands about: half as dark as the slate of things that are to be read now. */
+const QUIET = mix(INK.slate, G.stone, 0.42);
 
 /** Height of the bridge deck at x: the left half of an arch. */
 export const deck = (x: number): number => { const t = clamp((x + 1.75) / 10.1, 0, 1); return 1.42 * Math.pow(Math.sin(Math.PI * t), 0.86); };
 
-export interface Made { pebbles: Mesh[][]; block: Footprint[]; steps: Way }
+export interface Made {
+  pebbles: Mesh[][]; block: Footprint[]; steps: Way;
+  /** What stands about in the glade and is of no use before the first word: it is drawn when the mountain has its name. Until then there are only four things in the picture. */
+  late(on: boolean): void;
+}
 export async function props(ctx: SceneCtx, W: { yama: number; kawa: number; ki: number }): Promise<Made> {
-  const g = ctx.geo(51), S = stage(ctx), pebbles: Mesh[][] = [], block: Footprint[] = [];
+  const g = ctx.geo(51), l8 = ctx.geo(52), S = stage(ctx), pebbles: Mesh[][] = [], block: Footprint[] = [], drawn: WrittenSign[] = [], there = () => ctx.named('山');
   // ── milestones 一 二 三, each with as many pebbles on its head
   for (const [i, p] of [AT.mile1, AT.mile2, AT.mile3].entries()) {
-    const at: V3 = [p[0], ground(p[0], p[2]), p[2]], yaw = [0.18, -0.1, -0.22][i], m = place(milestone(g, { height: 1.12, width: 0.40, seed: 3 + i, word: W.yama }), at, yaw), f = m.faces.front;
-    S.sign({ id: `mile.${i + 1}`, text: '一二三'[i], at: [f.at[0] + f.normal[0] * 0.006, f.at[1], f.at[2] + f.normal[2] * 0.006], size: Math.min(f.w, f.h) * 0.98, yaw, style: 'paint', color: GOLD, notice: 4 });
+    const at: V3 = [p[0], ground(p[0], p[2]), p[2]], yaw = [0.18, -0.1, -0.22][i], m = place(milestone(i > 1 ? g : l8, { height: 1.12, width: 0.40, seed: 3 + i, word: W.yama }), at, yaw), f = m.faces.front, s = S.sign({ when: there, id: `mile.${i + 1}`, text: '一二三'[i], at: [f.at[0] + f.normal[0] * 0.006, f.at[1], f.at[2] + f.normal[2] * 0.006], size: Math.min(f.w, f.h) * 0.98, yaw, style: 'paint', color: GOLD, notice: 4 }); if (i < 2) drawn.push(s);
     block.push(...m.block);
     const top = at[1] + 1.13, list: Mesh[] = [];
     for (let k = 0; k <= i; k++) {      // each pebble is a thing of its own: they hop
@@ -31,9 +37,9 @@ export async function props(ctx: SceneCtx, W: { yama: number; kawa: number; ki: 
     pebbles.push(list);
   }
   await ctx.breathe();
-  signpost(S, g, W.yama); block.push({ x: AT.signpost[0], z: AT.signpost[2], r: 0.35 });
-  lookingStone(S, g, 'A', [AT.lookA[0], ground(AT.lookA[0], AT.lookA[2]), AT.lookA[2]], W.yama);
-  lookingStone(S, g, 'C', [AT.lookC[0], ground(AT.lookC[0], AT.lookC[2]), AT.lookC[2]], W.yama);
+  drawn.push(...signpost(S, l8, W.yama, there)); block.push({ x: AT.signpost[0], z: AT.signpost[2], r: 0.35 });
+  flatStone(g, [AT.lookA[0], ground(AT.lookA[0], AT.lookA[2]), AT.lookA[2]], W.yama);      // (no feet on it: the round stone is new at the river, one rule at a time)
+  drawn.push(lookingStone(S, l8, 'C', [AT.lookC[0], ground(AT.lookC[0], AT.lookC[2]), AT.lookC[2]], W.yama));
   lookingStone(S, g, 'B', [AT.lookB[0], deck(AT.lookB[0]) + 0.02, AT.lookB[2]], W.yama, 0.44);
   await ctx.breathe();
   bridge(S, g, W.ki); await ctx.breathe();
@@ -41,48 +47,52 @@ export async function props(ctx: SceneCtx, W: { yama: number; kawa: number; ki: 
   steppingStones(g, [[-8.7, 5.4], [-9.0, 3.6], [-8.7, 1.4], [-8.0, -0.9], [-7.6, -2.5]], ground, { size: 0.72, gap: 1.5, word: W.yama, seed: 4, proud: 0.04 });
   steppingStones(g, [[-16.6, 3.4], [-17.1, 0.4], [-16.9, -2.8], [-17.0, -6.2]], ground, { size: 0.42, gap: 1.75, word: W.yama, seed: 9, proud: 0.02 });
   lookingStone(S, g, 'S', [SECRET.at[0], ground(SECRET.at[0], SECRET.at[2]), SECRET.at[2]], W.yama, 0.56, true);
-  dolmen(g, W.yama); block.push(tally(S, g, W.yama)); await ctx.breathe();
-  // ── a stake and a dead twig, each with a string for a tag
-  const a = AT.tagA, ya = ground(a[0], a[2]); g.rod([a[0] + 0.20, ya - 0.1, a[2] - 0.02], [a[0] + 0.17, a[1] + 0.10, a[2]], 0.022, { sides: 6, r1: 0.016, color: B.wood2, kind: 'wood', word: W.ki }); g.tube([[a[0] + 0.17, a[1] + 0.06, a[2]], [a[0] + 0.08, a[1] + 0.045, a[2] + 0.005], [a[0], a[1], a[2]]], 0.0035, { sides: 4, color: B.rope, kind: 'cloth', word: W.ki, line: 'thin' });
-  const c = AT.tagC, yc = ground(c[0], c[2]); g.tube(curve([[c[0] + 0.12, yc - 0.1, c[2] + 0.32], [c[0] + 0.16, yc + 0.7, c[2] + 0.30], [c[0] + 0.05, yc + 1.4, c[2] + 0.25], [c[0], c[1] + 0.16, c[2]]], 10), (t) => lerp(0.032, 0.012, t), { sides: 6, color: B.wood2, kind: 'wood', word: W.ki }); g.tube([[c[0] + 0.10, yc + 1.1, c[2] + 0.28], [c[0] + 0.22, yc + 1.32, c[2] + 0.5], [c[0] + 0.20, yc + 1.55, c[2] + 0.62]], (t) => lerp(0.017, 0.006, t), { sides: 5, color: B.wood2, kind: 'wood', word: W.ki });
+  dolmen(g, W.yama); { const t = tally(S, l8, W.yama, there); block.push(t.block); drawn.push(...t.signs); } await ctx.breathe();
   // ── the way on: steps, gate, lantern
   await ctx.breathe();
   const st = steps(g, [[14.8, -0.2], [15.6, -1.9], [16.5, -3.6]], ground(14.8, -0.2), HIGH, { width: 2.0, word: W.yama, rise: 0.145 });
   const t = place(torii(g, { height: 4.3, word: W.ki, rope: true }), [17.2, 1.98, -5.7], -0.16); block.push(...t.block);
   const l = place(stoneLantern(g, { height: 1.7, word: W.yama, lit: false }), [13.2, ground(13.2, -0.2), -0.4], 0.2); block.push(...l.block);
   await ctx.breathe();
-  ctx.add(g);
-  return { pebbles, block, steps: st };
+  ctx.add(g); const m8 = ctx.prop(l8);
+  return { pebbles, block, steps: st, late(on) { m8.visible = on; for (const l of [0, 1]) for (const m of pebbles[l]) m.visible = on; for (const s of drawn) s.opacity(on ? 1 : 0); ctx.app.shadows.dirty = true; } };
+}
+
+/** A flat stone, and nothing on it. */
+function flatStone(g: Geo, at: V3, word: number): void {
+  const rim = circle(0.62, 18).map(([x, z], i) => { const k = 1 + 0.07 * (hash3(i, 1, 2, 9) - 0.5) * 2; return [x * k * 1.05, z * k * 0.86] as const; });
+  g.group(() => { g.extrude(rim, 0.17, { bevel: 0.05, color: mix(G.stone, '#ffffff', 0.25), kind: 'stone', word, crease: 30 }).move(0, -0.05, 0); }).move(at[0], at[1], at[2]);
 }
 
 /** 人 cut into a flat round stone, two worn footprints below it. */
-export function lookingStone(S: Stage, g: Geo, id: string, at: V3, word: number, r = 0.62, mossy = false): void {
+export function lookingStone(S: Stage, g: Geo, id: string, at: V3, word: number, r = 0.62, mossy = false): WrittenSign {
   const n = 18, seed = Math.round(at[0] * 7 + at[2] * 3 + 60), rim = circle(r, n).map(([x, z], i) => { const k = 1 + 0.05 * (hash3(i, 1, 2, seed) - 0.5) * 2; return [x * k, z * k] as const; });
   g.group(() => {
     g.extrude(rim, 0.17, { bevel: 0.035, color: mix(G.stone, '#ffffff', 0.25), kind: 'stone', word, crease: 30, line: 'use' }).move(0, -0.05, 0);
-    g.extrude(rim.map(([x, z]) => [x * 0.86, z * 0.86] as const), 0.012, { color: INK.slate, kind: 'matte', word }).move(0, 0.115, 0);
+    g.extrude(rim.map(([x, z]) => [x * 0.86, z * 0.86] as const), 0.012, { color: id === 'B' ? INK.slate : QUIET, kind: 'matte', word }).move(0, 0.115, 0);
     for (const s of [-1, 1]) g.extrude(circle(0.055, 9, 0.105).map(([x, z]) => [x + s * 0.082, z + r * 0.44] as const), 0.008, { color: '#c9c2b0', kind: 'stone', word }).move(0, 0.125, 0);
   }).move(at[0], at[1], at[2]);
   if (mossy) for (let i = 0; i < 9; i++) { const a = 1.6 + i * 0.42, k = r * (0.72 + 0.3 * hash3(i, 2, 1)); g.ico(1, 2, { color: i % 3 ? G.moss : mix(G.moss, '#ffffff', 0.2), kind: 'foliage', word, line: 'thin' }).scale(0.16 + 0.07 * hash3(i, 1, 1), 0.06, 0.13).move(at[0] + Math.cos(a) * k, at[1] + 0.13, at[2] + Math.sin(a) * k); }
-  S.sign({ id: `look.${id}`, text: '人', at: [at[0], at[1] + 0.136, at[2] - r * 0.16], size: r * 1.05, lean: Math.PI / 2, style: 'paint', color: GOLD, where: `look.${id}`, touch: false, notice: 3 });
+  return S.sign({ id: `look.${id}`, text: '人', at: [at[0], at[1] + 0.136, at[2] - r * 0.16], size: r * 1.05, lean: Math.PI / 2, style: 'paint', color: GOLD, where: `look.${id}`, touch: false, notice: 3 });
 }
 
 /** A slate against his boulder, scratched by somebody with very short arms: he has counted how long he has been waiting. */
-function tally(S: Stage, g: Geo, word: number): Footprint {
+function tally(S: Stage, g: Geo, word: number, when: () => boolean): { block: Footprint; signs: WrittenSign[] } {
   const x = -10.72, z = -1.96, y = ground(x, z) - 0.04, yaw = 0.14, lean = 0.30, c = Math.cos(yaw), s = Math.sin(yaw);
   const rim: [number, number][] = [[-0.55, 0], [0.51, 0], [0.57, 0.20], [0.50, 0.43], [0.12, 0.47], [-0.16, 0.44], [-0.45, 0.49], [-0.58, 0.24]];
   g.group(() => {
     g.plate(rim, 0.09, { bevel: 0.02, color: G.stone, kind: 'stone', word, crease: 30 });
-    g.plate(rim.map(([a, b]) => [a * 0.91, 0.235 + (b - 0.235) * 0.84] as [number, number]), 0.015, { color: INK.slate, kind: 'matte', word }).move(0, 0, 0.047);
+    g.plate(rim.map(([a, b]) => [a * 0.91, 0.235 + (b - 0.235) * 0.84] as [number, number]), 0.015, { color: QUIET, kind: 'matte', word }).move(0, 0, 0.047);
   }).rotX(-lean).rotY(yaw).move(x, y, z);
   const h = 0.232 * Math.cos(lean) + 0.064 * Math.sin(lean), d = 0.064 * Math.cos(lean) - 0.232 * Math.sin(lean);
-  S.sign({ id: 'tally', text: '一二三', at: [x + d * s, y + h, z + d * c], size: 0.28, yaw, lean, advance: 1.15, style: 'paint', color: '#e9e2cf', notice: 5 });
-  return { x, z, r: 0.4 };
+  const n = S.sign({ when, id: 'tally', text: '一二三', at: [x + d * s, y + h, z + d * c], size: 0.28, yaw, lean, advance: 1.15, style: 'paint', color: '#f4eedd', notice: 5 });
+  return { block: { x, z, r: 0.4 }, signs: [n] };
 }
 
 /** Three stone arms on a post: 山 points up, 川 to the water, 木 to the far bank. */
-function signpost(S: Stage, g: Geo, word: number): void {
-  const p = AT.signpost, y0 = ground(p[0], p[2]), dark = INK.slate, stone = G.stone;
+function signpost(S: Stage, g: Geo, word: number, when: () => boolean): WrittenSign[] {
+  const signs: WrittenSign[] = [];
+  const p = AT.signpost, y0 = ground(p[0], p[2]), dark = QUIET, stone = G.stone;
   const board = (pts: [number, number][], at: V3, rz: number, glyph: string, gx: number, size: number, yaw: number) => {
     const c = Math.cos(yaw), s = Math.sin(yaw), cr = Math.cos(rz), sr = Math.sin(rz);
     g.group(() => {
@@ -90,7 +100,7 @@ function signpost(S: Stage, g: Geo, word: number): void {
       g.plate(pts.map(([x, y]) => { const mx = pts.reduce((q, a) => q + a[0], 0) / pts.length, my = pts.reduce((q, a) => q + a[1], 0) / pts.length; return [mx + (x - mx) * 0.86, my + (y - my) * 0.80] as [number, number]; }), 0.02, { color: dark, kind: 'matte', word }).move(0, 0, 0.068);
     }).rotZ(rz).rotY(yaw).move(at[0], at[1], at[2]);
     const lx = gx * cr, ly = gx * sr;
-    S.sign({ id: `signpost.${glyph}`, text: glyph, at: [at[0] + lx * c + 0.088 * s, at[1] + ly, at[2] - lx * s + 0.088 * c], size, yaw, style: 'paint', color: GOLD, where: 'signpost', notice: 5 });
+    signs.push(S.sign({ when, id: `signpost.${glyph}`, text: glyph, at: [at[0] + lx * c + 0.088 * s, at[1] + ly, at[2] - lx * s + 0.088 * c], size, yaw, style: 'paint', color: GOLD, where: 'signpost', notice: 5 }));
   };
   g.box(0.24, 1.52, 0.22, { bevel: 0.03, color: stone, kind: 'stone', word }).rotY(0.12).move(p[0], y0 - 0.06, p[2]).shade(0.6, 1);
   for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + 0.3; g.ico(0.13 + 0.05 * hash3(i, 1, 1), 1, { color: mix(G.stone2, G.moss, hash3(i, 2, 1) * 0.7), kind: 'stone', word }).scale(1.25, 0.6, 1).move(p[0] + Math.sin(a) * 0.27, y0 + 0.02, p[2] + Math.cos(a) * 0.22); }
@@ -100,6 +110,7 @@ function signpost(S: Stage, g: Geo, word: number): void {
   board([[-0.2, -0.17], [0.5, -0.17], [0.72, 0], [0.5, 0.17], [-0.2, 0.17]], [p[0] + 0.1, y0 + 1.14, p[2] + 0.13], -0.09, '川', 0.2, 0.28, 0.05);
   // further right: the longest one
   board([[-0.2, -0.17], [0.86, -0.17], [1.08, 0], [0.86, 0.17], [-0.2, 0.17]], [p[0] + 0.1, y0 + 0.72, p[2] + 0.13], 0.07, '木', 0.36, 0.29, -0.06);
+  return signs;
 }
 
 /** The red bridge. It starts well and then it stops. */
@@ -133,10 +144,6 @@ function bridge(S: Stage, g: Geo, word: number): void {
   const f = at(X0 + 0.08, 0.5, half + 0.088); S.sign({ id: 'bridge', text: '川', at: [f[0], f[1], f[2] + 0.004], size: 0.19, style: 'paint', color: GOLD, notice: 3 });
   // the far end: two posts and nothing between them
   for (const s of [-1, 1]) { g.box(0.17, 0.9, 0.17, { ...w, color: red, bevel: 0.012 }).rotZ(s * 0.05).move(8.55, 0.35, z0 + s * half); g.box(0.2, 0.05, 0.2, { ...w, color: B.black }).move(8.55 - s * 0.04, 1.22, z0 + s * half); }
-  // a fishing rod is tied to the last railing post. It leans out over the water and holds the tag: thin, at the very edge of the view from the looking stone
-  const q = AT.tagB, tip: V3 = [q[0] + 0.27, q[1] + 0.35, q[2] - 0.02];
-  g.tube(curve([[2.42, deck(2.3) + 0.05, z0 - half + 0.05], [2.72, deck(2.3) + 0.75, z0 - half - 0.30], [q[0] + 0.23, q[1] - 0.25, q[2] + 0.06], tip], 14), (t) => lerp(0.024, 0.011, t), { sides: 6, color: B.wood2, kind: 'wood', word });
-  g.tube(curve([tip, [q[0] + 0.15, q[1] + 0.335, q[2]], [q[0] + 0.02, q[1] + 0.27, q[2]], [q[0], q[1] + 0.12, q[2]]], 8), 0.0035, { sides: 4, color: B.rope, kind: 'cloth', word, line: 'thin' });
 }
 
 /** The secret: a slab, a slanting leg and a square boulder with a hole. */

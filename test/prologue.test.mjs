@@ -22,9 +22,9 @@ test('the lanterns come down the mountain one after another, and stand on the sn
   assert.ok(y[13] < v.project(set.HER)[1], 'the last one stands behind her');
 });
 test('her feet stay above the strip where the narrator speaks', () => { const y = v.project(set.HER)[1]; assert.ok(y < 0.875, `feet at ${y.toFixed(3)}`); });
-test('the narrator says every line once, in order', () => {
+test('the narrator says every line once', () => { // (pro.9 and pro.10 are not said any more: what to do is on the strip, 28 December)
   const said = [...text.matchAll(/'(pro\.\d+)'/g)].map((m) => m[1]);
-  assert.deepEqual([...new Set(said)].length, said.length); assert.equal(said.length, 10);
+  assert.deepEqual([...new Set(said)].length, said.length); assert.equal(said.length, 8);
 });
 test('no word is given away: neither the sign for hand nor the one for paper flies past', () => {
   const wind = fs.readFileSync(new URL('../src/scenes/prologue.wind.ts', import.meta.url), 'utf8'); assert.match(wind, /!'手紙好/);

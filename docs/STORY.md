@@ -261,7 +261,7 @@ cover.title | KOTONOHA
 cover.open | Open
 pro.1 | One letter left.
 pro.2 | There is no name on it. It smells of oranges.
-pro.3 | You are not supposed to open it.   # the flap lifts a little by itself. She taps
+pro.3 | You were not supposed to open it.   # she has opened it, and the page comes out
 pro.4 | It does not help.   # a page she cannot read
 pro.5 | It does not help upside down, either.   # she taps the page, the courier turns it round
 pro.6 | There is a fold in the middle. It stays shut.   # if she touches the fold
@@ -330,6 +330,8 @@ At most three lines a scene. If a scene works without one, leave it out.
 s11.arrive | A very small stone. It has waited a long time for visitors.
 s11.bow | Old things wake up here. It is better to be polite.   # she bows, the stone opens one eye
 s11.big | It has one favourite word. It needs both arms for it.
+s11.rule | Everything here has lost its word. Find its leaf and put it where it belongs.   # on the ribbon, once, after the first flood: the whole game in one sentence
+s11.look | Every sign is a small picture. Find the thing it shows.   # on the ribbon, once, when the wood has become the sign and two things could take the leaf
 s12.arrive | Two stones live here. One of them is always asleep.
 s12.miss | They have never met.
 s12.meet | They have a lot to say. They do not say it.
@@ -418,12 +420,21 @@ end.2 | The other one is mine.   # three seconds after end.1. The only "mine" in
 **Two voices, never mixed.** The STRIP tells what to do, always on the screen; the NARRATOR tells the story, below, one line at a time, and never gives an instruction. One line for every puzzle: **a verb and a thing, at most 44 letters**, in the words of the rules (put, leaf, sign, ring, round stone, sound, lamp, click). It says what to reach, never the answer of a riddle. No joke, no metaphor, nothing about who the fox is. Whoever has read nothing, clicked through and looks up now must know from this line alone what to do next. When each one stands: `src/game/goals.ts` and `docs/GOALS.md`. IV-4 has none.
 ```strings
 # Prologue
+goal.p.open | Open the envelope.
+goal.p.page | Read the letter.
 goal.p.a | Ask at the window with the light.
 goal.p.b | Follow the letter up the mountain.
 # I-1
-goal.1-1.a | Put the leaf on the mountain.
-goal.1-1.b | Put a leaf on each: river, tree, you.
-goal.1-1.c | Cross the river to the red gate.
+goal.1-1.a | Take the leaf.
+goal.1-1.b | Put the leaf on the mountain.
+goal.1-1.c | Take the leaf at the end of the bridge.
+goal.1-1.d | Put the leaf on the river.
+goal.1-1.e | Take the leaf from the beetle.
+goal.1-1.j | Move until the wood becomes the sign.
+goal.1-1.f | Put the leaf where it belongs.   # two things could take it: the wood that is the sign, and a very small stone
+goal.1-1.g | One leaf is left. It is stuck to your back.
+goal.1-1.h | Whose word is this? Put it there.
+goal.1-1.i | Cross the river to the red gate.
 # I-2
 goal.1-2.a | Put the leaf into the round mirror.
 goal.1-2.b | Wake the other stone, too. Find its leaf.

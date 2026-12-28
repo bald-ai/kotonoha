@@ -14,16 +14,25 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
-| prologue | - | goal.p.a | Ask at the window with the light. | from the cover until the world is white (flag `white`) |
+| prologue | - | goal.p.open | Open the envelope. | when the lens has come down to her hands (flag `open`); before that no line |
+| prologue | - | goal.p.page | Read the letter. | while the page is out (`out`) |
+| prologue | - | goal.p.a | Ask at the window with the light. | from `read` until the light goes out (`dark`); then no line until the white |
 | prologue | - | goal.p.b | Follow the letter up the mountain. | from the white until she walks up the mountain |
 
 ## I-1 · The Smallest Stone
 
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
-| a1s1 | `look:A`, `set:mountain` | goal.1-1.a | Put the leaf on the mountain. | from the first moment until 山 hangs on the mountain |
-| a1s1 | `look:B`, `look:C`, `set:valley` | goal.1-1.b | Put a leaf on each: river, tree, you. | as soon as the three leaves 川 木 人 can be found, until all three tags are right |
-| a1s1 | - | goal.1-1.c | Cross the river to the red gate. | from the great flood (`whole`) until she leaves |
+| a1s1 | `leaf:山` | goal.1-1.a | Take the leaf. | the leaf 山 lies on the flat stone (flag `met`); before that no line |
+| a1s1 | `look:A`, `set:mountain` | goal.1-1.b | Put the leaf on the mountain. | she has it, until the mountain is blue |
+| a1s1 | `leaf:川` | goal.1-1.c | Take the leaf at the end of the bridge. | until she has 川 |
+| a1s1 | `look:B`, `set:river` | goal.1-1.d | Put the leaf on the river. | until the river runs |
+| a1s1 | `leaf:木` | goal.1-1.e | Take the leaf from the beetle. | until she has 木 |
+| a1s1 | `line` | goal.1-1.j | Move until the wood becomes the sign. | in the view of the wood, until the four pieces are the sign |
+| a1s1 | `look:C`, `set:tree` | goal.1-1.f | Put the leaf where it belongs. | two things could take it; until the tree stands there |
+| a1s1 | `leaf:人` | goal.1-1.g | One leaf is left. It is stuck to your back. | until she has 人 |
+| a1s1 | `set:me` | goal.1-1.h | Whose word is this? Put it there. | until it is on herself |
+| a1s1 | - | goal.1-1.i | Cross the river to the red gate. | from `whole` until she leaves |
 
 ## I-2 · Two Who Never Met
 

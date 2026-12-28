@@ -17,13 +17,25 @@ import type { StrId } from './strings';
 export type Goal = readonly [line: StrId | null, puzzles?: readonly string[] | null, flag?: string];
 export const GOALS: Readonly<Record<string, readonly Goal[]>> = {
   prologue: [
-    ['goal.p.a'],
+    [null],
+    ['goal.p.open', null, 'open'],
+    ['goal.p.page', null, 'out'],
+    ['goal.p.a', null, 'read'],
+    [null, null, 'dark'],
     ['goal.p.b', null, 'white'],
   ],
   a1s1: [
-    ['goal.1-1.a', ['look:A', 'set:mountain']],
-    ['goal.1-1.b', ['look:B', 'look:C', 'set:valley']],
-    ['goal.1-1.c', null, 'whole'],
+    [null],
+    ['goal.1-1.a', ['leaf:山']],
+    ['goal.1-1.b', ['look:A', 'set:mountain']],
+    ['goal.1-1.c', ['leaf:川']],
+    ['goal.1-1.d', ['look:B', 'set:river']],
+    ['goal.1-1.e', ['leaf:木']],
+    ['goal.1-1.j', ['line']],
+    ['goal.1-1.f', ['look:C', 'set:tree']],
+    ['goal.1-1.g', ['leaf:人']],
+    ['goal.1-1.h', ['set:me']],
+    ['goal.1-1.i', null, 'whole'],
   ],
   a1d: [
     ['goal.1-d.a', ['brook']],

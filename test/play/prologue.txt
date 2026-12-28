@@ -1,12 +1,16 @@
 # The prologue as she plays it: the envelope, the page, everything in the street, the last window, the wind, the white.
-wait 14          # the lens rises, the lanterns are lit up to the star, two lines
+wait 11          # the lens rises, the lanterns are lit up to the star, two lines, down to her hands
 use flap
+until out
+wait 5.6
+use fold         # it stays shut
 use page         # upside down
-use fold
+use page         # it does not help: she puts it away
 until read
+use path         # she goes up as far as she may: there is still a light down here
 use shop         # nobody. Snow comes off the roof
 use milestone    # she bows to stones
-use path         # not yet: there is still a light down here
+use bell10       # a lantern answers, and she goes up again
 use window       # he shakes his head, the light goes out; then the wind
 until white
 use up

@@ -10,11 +10,10 @@ import data from '../../docs/acts/act1/layout.json';
 const O = data.scenes.a1s1.objects;
 const v = (a: number[]): V3 => [a[0], a[1], a[2]];
 export const AT = {
-  spawn: v(O.spawn), mile1: [-16.5, 0, 8.7] as V3, mile2: [-4.46, 0, 4.5] as V3, mile3: v(O['mile.3']), signpost: [-15.25, 0, 5.7] as V3,
+  spawn: v(O.spawn), mile1: [-17.6, 0, 7.6] as V3, mile2: [-10.2, 0, 2.3] as V3, mile3: v(O['mile.3']), signpost: [-17.9, 0, 4.7] as V3,
   lookA: v(O['look.A']), lookB: v(O['look.B']), lookC: v(O['look.C']), secret: v(O.secret),
   smallA: v(O['small.A']), smallB: v(O['small.B']), smallC: v(O['small.C']),
-  tagA: [-9.58, 1.60, 0.3] as V3, tagB: [2.96, 2.66, 1.3] as V3, tagC: [O['tag.C'][0], O['tag.C'][1] + 0.1, O['tag.C'][2]] as V3,
-  leafKawa: v(O['leaf.kawa']), leafKi: v(O['leaf.ki']), tree: v(O.tree), heron: v(O.heron), exit: [16.6, 2, -4.4] as V3, bridge: v(O.bridge),
+  tree: v(O.tree), heron: v(O.heron), exit: [16.6, 2, -4.4] as V3, bridge: v(O.bridge),
 } as const;
 
 const L = data.looks;
@@ -24,6 +23,14 @@ const eyeShot = (s: { eye: number[]; look: number[]; fov: number }, dist?: numbe
   return { eye: v(e), look: [e[0] + d[0] * k, e[1] + d[1] * k, e[2] + d[2] * k], fov: s.fov, parallax: 0 };
 };
 export const LOOK = { A: eyeShot(L['a1s1.A'], 40), B: eyeShot(L['a1s1.B']), C: eyeShot(L['a1s1.C'], 19) } as const;
+
+/**
+ * The three places that wait for a word are ON the things themselves, as large as the things (28 December: a tag on a pole at the edge of the picture said nothing to a real player).
+ * `peak`: a point of the far mountain; its leaf hangs on the line of sight to it, `PEAK_AT` metres before whatever eye looks, so that it lies on the mountain in every picture.
+ * `falls`: over the dry gully in the middle, where the third stroke is missing. `trunk`: on the dead mast, below the fork of the strokes. Each point is the stem, the leaf hangs down from it.
+ */
+export const HOLE = { peak: [-11.4, 16.2, -194] as V3, falls: [3.02, 3.62, -10.9] as V3, trunk: [10.6, 4.35, -3.12] as V3 } as const;
+export const PEAK_AT = 40, HOLE_SIZE = { peak: 2.5, falls: 2.3, trunk: 2.3, her: 0.36 } as const;
 
 /** Water level of the river. */
 export const WATER = -0.55;

@@ -1,22 +1,24 @@
-# 1-1 The Smallest Stone
+# 1-1 The Smallest Stone: one leaf, one place, one after the other
 until met
-take 山                       # she steps on the looking stone: look A. The leaf is in her hand
+take 山                       # it rises, shows its sign, is in her hand; the view of the mountain comes by itself
 hang 山 mountain/peak
 write
 until relief
-take 川
-take 木
-take 人
-look B
-hang 川 valley/falls
-leave
-look C
-hang 木 valley/tree
-leave
-hang 人 valley/me
+take 川                       # at the end of the broken bridge: the view of the falls comes by itself
+hang 川 river/falls
+until water
+take 木                       # it walks away on a beetle; then she moves until the four pieces of wood are the sign (or waits)
+wait 12
+hang 木 tree/tree
 write
+until stuck                   # one leaf comes down from the tree and sticks to her back
+take 人
+hang 人 me/me
 until whole
-expect set:valley
+expect set:mountain
+expect set:river
+expect set:tree
+expect set:me
 walk 9.6,3.2                  # over the root; something white and folded
 until heron
 walk 12.6,3.6                 # he stands on the third milestone

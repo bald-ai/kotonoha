@@ -33,6 +33,10 @@ export interface LookDef {
   spells?: string;
   /** Where that sign lies in the world as seen from here: middle and height in metres. Leaves she holds are laid there. */
   fit?: { at: V3; size: number };
+  /** The sign lies exactly on the thing and stays there, wherever the pointer is: whoever holds the leaf must have seen it once (I-1). Default: it hangs at the pointer until that is near. */
+  still?: boolean;
+  /** Colour of the sign that lies over the view, 0..1. Default: ink. */
+  tone?: readonly [number, number, number];
   /** The one tag in this view. */
   tag?: Target;
   /** The sign that hangs here now is the one the world spells from here: its shadow stays, and somebody in the picture says yes. Without this the shadow of a right one fades like that of a wrong one, and she takes it down again. */
@@ -50,6 +54,8 @@ export interface LookDef {
   leave?: () => void;
   /** Every frame while she stands here. nx, ny = pointer -1..1 (with shot.slide this is where her head is). */
   update?: (nx: number, ny: number, dt: number) => void;
+  /** The walking keys belong to the view while this says true (she turns it herself). Default: they lead out. */
+  keys?: (x: number, y: number, dt: number) => boolean;
   /** Seconds the camera takes. Default 1.2. */
   seconds?: number;
   /** For the fox: is finding this view a puzzle of its own? Default: yes, if it spells something. */
@@ -75,7 +81,7 @@ export class Look implements Puzzle {
     this.pos = new Vector3(x, y, z);
     if (def.drawn !== false) this.draw();
     c.interact({ id: `look:${def.id}`, at: [x, y + 0.15, z], r: 0.75, stand: [x, z], when: () => stage.looking !== this && (def.when?.() ?? true), ...(def.not !== undefined ? { not: def.not } : {}), use: () => { void this.enter(); } });
-    if (def.fit) { this.glyph = ink.signs(c, 1, { big: true }); this.n = this.glyph.add('一', { position: def.fit.at, size: def.fit.size, opacity: 0, style: 'ink' }); }
+    if (def.fit) { this.glyph = ink.signs(c, 1, { big: true }); this.n = this.glyph.add('一', { position: def.fit.at, size: def.fit.size, opacity: 0, style: 'ink', ...(def.tone ? { color: [def.tone[0], def.tone[1], def.tone[2]] } : {}) }); }
   }
   get id(): string { return `look:${this.def.id}`; }
   get about(): About | undefined { return this.def.about; }
@@ -135,11 +141,11 @@ export class Look implements Puzzle {
   /** Every frame while she stands here. */
   update(dt: number): void {
     const c = this.stage.ctx, a = c.app, f = this.def.fit;
-    if (a.input.axis.x || a.input.axis.y) { void this.leave(); return; }
+    if ((a.input.axis.x || a.input.axis.y) && !this.def.keys?.(a.input.axis.x, a.input.axis.y, dt)) { void this.leave(); return; }
     this.def.update?.(a.input.nx, a.input.ny, dt);
     if (!f || !this.glyph) return;
     // The leaf hangs at the pointer and slides home when it is nearly right.
-    const right = this.shownSign === this.def.spells || !game.held(), near = !game.held() || Math.hypot(a.input.nx, a.input.ny) < 0.35;      // (one that hangs here lies where it belongs, whatever it is)
+    const right = this.shownSign === this.def.spells || !game.held(), near = this.def.still || !game.held() || Math.hypot(a.input.nx, a.input.ny) < 0.35;      // (one that hangs here lies where it belongs, whatever it is)
     this.ox = damp(this.ox, right && near ? 0 : a.input.nx * 0.18, 7, dt); this.oy = damp(this.oy, right && near ? 0 : -a.input.ny * 0.18, 7, dt);
     this.op = damp(this.op, this.want, 7, dt);
     v.copy(c.cam.right).multiplyScalar(this.ox * f.size).addScaledVector(c.cam.up, this.oy * f.size);
