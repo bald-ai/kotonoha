@@ -5,6 +5,7 @@
  *   const f = await fireside(ctx);            // everything at its first place, nothing burns
  *   const f = await eldersEnd(ctx);           // the last picture of IV-3: blue hour, face to face, the stand full
  */
+import { audio } from '../audio/index.ts';
 import { Euler, Quaternion, Vector3, type Mesh } from 'three';
 import type { SceneCtx } from '../core/scene';
 import { PIGMENT as P } from '../core/look-palette';
@@ -192,6 +193,7 @@ export class Fireside {
   async fall2(ctx: SceneCtx, at: Vector3): Promise<void> { const o = this.dropsOf[0], x = at.x + 0.09, y = at.y + 0.26, z = at.z + 0.05; o.visible = true; await ctx.tween(0.9, (k) => o.position.set(x, y - k * 0.62, z + 0.05 * k), ease.in); o.visible = false; }
   /** Two drops hop off a sign and roll away in the snow. */
   async roll(ctx: SceneCtx, at: Vector3): Promise<void> {
+    const pan = Math.max(-1, Math.min(1, at.x / 8)); for (const [i, t] of [[0, 0.73], [1, 0.85], [0, 1.2], [1, 1.32]].entries()) audio.sfx('plip', { gain: 0.5 - 0.1 * i, pitch: 5 + 4 * t[0] + (i > 1 ? 3 : 0), pan, delay: t[1] }); // (they land, and they bounce once)
     await Promise.all(this.dropsOf.map(async (o, i) => { const x = at.x + 0.085 + i * 0.05, y = at.y + 0.27, z = at.z + 0.07, dx = 0.55 + i * 0.35, dz = 1.25 + i * 0.25, g = land(x + dx, z + dz) + 0.045; o.visible = true; await ctx.wait(i * 0.12); await ctx.tween(1.9, (k) => { const h = Math.min(1, k * 2.6), r = Math.max(0, k - 0.385) / 0.615, b = Math.abs(Math.sin(Math.min(1, r * 2.5) * Math.PI)) * 0.12 * (1 - r); o.position.set(x + dx * k, lerp(y, g, h * h) + (h >= 1 ? b : Math.sin(h * Math.PI) * 0.12), z + dz * k); }, ease.out); await ctx.tween(0.5, (k) => o.scale.setScalar(Math.max(0.001, 1 - k))); o.visible = false; o.scale.setScalar(1); }));
   }
   seat(o: Mesh, at: V3, yaw: number): void { o.position.set(...at); o.rotation.set(0, yaw, 0); }
