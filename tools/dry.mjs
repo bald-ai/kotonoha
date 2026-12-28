@@ -130,14 +130,14 @@ async function bundle(scenes = null, stubs = false) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kotonoha-dry-')), file = path.join(dir, 'game.mjs');
   process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true }));
   await esbuild.build({
-    entryPoints: [path.join(root, 'test/_dry-entry.ts')], outfile: file, bundle: true, format: 'esm', platform: 'node', target: 'node22', logLevel: 'error', absWorkingDir: root, plugins: [workerPlugin, stubs ? withStubs(allScenes(scenes)) : allScenes(scenes)],
+    entryPoints: [path.join(root, 'test/_dry-entry.ts')], outfile: file, bundle: true, format: 'esm', platform: 'node', target: 'node22', logLevel: 'error', absWorkingDir: root, plugins: [workerPlugin, stubs ? withStubs(allScenes(scenes), stubs === 'all') : allScenes(scenes)],
     alias: { three: path.join(root, 'node_modules/three/build/three.core.js') }, loader: { '.woff2': 'binary', '.bin': 'binary', '.glsl': 'text', '.txt': 'text', '.svg': 'text', '.json': 'json' }, define: { __DEV__: 'false', __BUILD__: '"dry"', __RELEASE__: 'null' },
   });
   await esbuild.stop(); // its helper process would keep 150 MB for as long as we play
   return file;
 }
 /** Opens games from a bundle: session(scene, { fresh }) like the one in tools/bot.mjs. scenes = only these places are in it, as in a release. */
-export async function player({ size = [1280, 720], touch = false, keyless = false, verbose = null, scenes = null, draw = false, hear = false, /** more for the address of every page: 'name=テレザ&hair=%23d2a75c' */ address = '', /** an empty place for every detour that is not built yet (test/_detour-stub.ts) */ stubs = false } = {}) {
+export async function player({ size = [1280, 720], touch = false, keyless = false, verbose = null, scenes = null, draw = false, hear = false, /** more for the address of every page: 'name=テレザ&hair=%23d2a75c' */ address = '', /** an empty place for every detour that is not built yet, 'all': for every detour (test/_detour-stub.ts) */ stubs = false } = {}) {
   const { steps, Stuck, Goals } = await import('./player.mjs'), file = await bundle(scenes, stubs), goals = process.env.KOTONOHA_GOALS ? new Goals(process.env.KOTONOHA_GOALS === 'all' ? console.log : null) : null;
   if (goals) process.on('exit', () => goals.sum(console.log)); // for scripts that bring their own steps
   const start = (at, saved) => new Promise((ok, no) => {

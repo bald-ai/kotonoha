@@ -12,10 +12,11 @@ export function climbTable(all = false) {
   const detours = [...t.matchAll(/^\s*D\('(\w+)'.*'(\w+)'\),/gm)].map((m) => ({ id: m[1], after: m[2] })).filter((d) => all || built(d.id));
   return { road, detours, with: (ids) => road.flatMap((p) => [p, ...detours.filter((d) => d.after === p && ids.includes(d.id)).map((d) => d.id)]) };
 }
-/** For tests: `scenes:all` with an empty place (test/_detour-stub.ts) for every detour that nobody has built yet. scenes = allScenes(…) of build.mjs. */
-export const withStubs = (scenes) => ({
+/** For tests: `scenes:all` with an empty place (test/_detour-stub.ts) for every detour that nobody has built yet, or for all of them (all: the rules of the forks are
+ *  tested with places that do nothing, however the real ones grow). scenes = allScenes(…) of build.mjs. */
+export const withStubs = (scenes, all = false) => ({
   name: 'detour-stubs',
   setup(b) {
-    let make; scenes.setup({ onResolve: (...a) => b.onResolve(...a), onLoad: (o, f) => { make = f; b.onLoad(o, async (a) => { const r = await f(a), ids = climbTable(true).detours.map((d) => d.id).filter((id) => !built(id)); return { ...r, contents: `import { stub } from '../../test/_detour-stub.ts';\n${r.contents.replace(/\];\s*$/, `,${ids.map((id) => `stub('${id}')`).join(',')}];`)}` }; }); } }); void make;
+    let make; scenes.setup({ onResolve: (...a) => b.onResolve(...a), onLoad: (o, f) => { make = f; b.onLoad(o, async (a) => { const r = await f(a), ids = climbTable(true).detours.map((d) => d.id).filter((id) => all || !built(id)); return { ...r, contents: `import { stub } from '../../test/_detour-stub.ts';\n${r.contents.replace(/\];\s*$/, `].filter((d) => !${JSON.stringify(ids)}.includes(d.id)).concat([${ids.map((id) => `stub('${id}')`).join(',')}]);`)}` }; }); } }); void make;
   },
 });
