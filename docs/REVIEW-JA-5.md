@@ -66,3 +66,10 @@ No name that stood in the table has changed, and a gift that has been made carri
 | any sign under 雨 that makes no weather | | it rains on her | II-E | ok. 林 under 雨 is a real, rare sign (霖, rain for days): it falls longer, without a label |
 | 木 き · 川 かわ · 島 しま · 雪 ゆき · いる | ki kawa shima yuki iru | tree · river · island · snow · be there (living things) | II-1, II-3, II-4: new slips | ok |
 | the tea house: ます ました ません ましょう on fifteen verbs, seven wishes (石が たたきます · 子が おどります · ねこが 休みます · かちが たべました · チカは 言いません · やかんが 開けました · みんなで うたいましょう) | | | IV-D, on main 156fbb20 | ok, no new sentence since `REVIEW-JA-4.md` |
+
+## 5. Last look
+28 December, 03:22, main at cdb16cf5. `lang-list.mjs --check` over every source file changed since 1269c554, against the sources of before: what is new is in the tables above, nothing else. (花筏, *hana-ikada*, a raft of petals on the water, stands only in a comment of IV-1; the word is right.)
+In the gift since tonight and read in full: III-D2 One Cat, Flat · II-E Two Drops · IV-D Already Here, now the morning after the climb · the answer to her letter · the gate · any name before the moon.
+
+**Not certain, said openly:** no native speaker has read any of this, and no second reader has read what is marked *mine* here (the small fox's answer, Nagi's ここも, Karel's ミマシタ, the gardener's last line, the comma, the notes on 閃 閊 閂 閑, 91 names). I would show a native speaker those first.
+Unusual names go by sound rules and can be wrong where the spelling hides the sound (O'Brien becomes オブリエン, customary is オブライエン).
