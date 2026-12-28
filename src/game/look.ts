@@ -35,6 +35,8 @@ export interface LookDef {
   fit?: { at: V3; size: number };
   /** The sign lies exactly on the thing and stays there, wherever the pointer is: whoever holds the leaf must have seen it once (I-1). Default: it hangs at the pointer until that is near. */
   still?: boolean;
+  /** With empty hands the grey sign stays over the thing for as long as she stands here. Default: it fades after a moment. */
+  stays?: boolean;
   /** Colour of the sign that lies over the view, 0..1. Default: ink. */
   tone?: readonly [number, number, number];
   /** The one tag in this view. */
@@ -128,7 +130,7 @@ export class Look implements Puzzle {
   }
   private rests = 0;
   /** With empty hands: the sign lies over the thing in grey for a moment, as the thing itself writes it. That is the likeness she has to find among her leaves. */
-  private like(): void { const me = ++this.rests; this.lay(this.def.spells!); this.want = 0.34; void this.stage.ctx.wait(2.6).then(() => { if (me === this.rests && this.stage.looking === this && !game.held()) this.lay(''); }); }
+  private like(): void { const me = ++this.rests; this.lay(this.def.spells!); this.want = 0.34; void this.stage.ctx.wait(2.6).then(() => { if (me === this.rests && this.stage.looking === this && !game.held()) { if (this.def.stays) this.want = 0.22; else this.lay(''); } }); }
   /** What hangs here, or has just been hung here, lies over the view for a moment: does it fit, and what is missing? '' = that is enough. */
   dwell(sign: string): void {
     const me = ++this.rests, one = [...sign].length === 1; this.lay(one ? sign : ''); if (!one) return;
@@ -136,7 +138,7 @@ export class Look implements Puzzle {
     void this.stage.ctx.wait(3.4).then(() => { if (me === this.rests && this.stage.looking === this && !game.held()) this.lay(''); });
   }
   /** Lay a sign over the world, '' = take it away. */
-  lay(sign: string): void { if (!this.glyph) return; this.want = sign ? 0.5 : 0; if (sign && sign !== this.shownSign) { this.shownSign = sign; this.glyph.setChar(this.n, [...sign][0]); } }
+  lay(sign: string): void { if (!this.glyph) return; const t = this.def.tag; if (!sign && this.def.stays && this.stage.looking === this && this.def.spells && t && !t.over && !t.text()) { this.shownSign = this.def.spells; this.want = 0.22; this.glyph.setChar(this.n, [...this.shownSign][0]); return; } this.want = sign ? 0.5 : 0; if (sign && sign !== this.shownSign) { this.shownSign = sign; this.glyph.setChar(this.n, [...sign][0]); } }
 
   /** Every frame while she stands here. */
   update(dt: number): void {

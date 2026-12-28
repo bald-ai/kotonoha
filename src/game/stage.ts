@@ -823,7 +823,7 @@ export class Stage {
   full: (() => boolean) | null = null;
 
   private async help(rung: Step, asked = false): Promise<void> {
-    const p = this.current(); if (!p) { this.ladder.progress(); return; }
+    const p = this.current(); if (!p) { this.ladder.progress(); const goal = game.goal(); if (asked && goal) { game.ui.hint(goal, 1, [], undefined); void this.fox.do('tilt'); } return; } // (nothing to be solved just now: whoever asks still gets one line, the one that hangs on the ribbon)
     if (asked && this.looking) { await this.looking.leave(); if (game.stage !== this || !p.open()) return; } // from there she cannot see the fox
     const now = this.rung(p, rung, asked); if (!now) { const l = p.look(); if (l) void this.fox.pointAt(whereTo(l.at, t1)); return; } /* nothing new to say: it only looks there, without a paper */
     const step: Step = now === 'offer' ? 3 : now, l = p.look(), th = p.think?.() ?? null, thing = l?.thing ?? '', own = p.lines?.[step - 1] ?? this.written_for(p, step, thing);

@@ -113,11 +113,16 @@ export class Play {
 
   // ───────────────────────────────────────────────────────────── the camera
 
+  /** She has a leaf in her bag that one of the three is still waiting for. */
+  owed(): boolean { const f = this.family; return !!f && !is.family && !this.wants4() && ([['mother', '女'], ['father', '男'], ['child', '子']] as const).some(([k, c]) => this.g.has(c) && !f.tag(k).given); }
   /** The picture that belongs to where she is. */
   private where(): string {
     const p = this.ctx.player.pos;
     if (is.water && !is.dear) return p.y > 1.2 ? 'wall' : 'glide';
     if (this.near) return this.near.shot;
+    // From his open hand to the last leaf of the family man, woman, child and plough are all in the picture, with their golden places: two testers held the child's leaf up at the wall, and nothing was there that wanted it.
+    // (On an upright screen that is far away: there only while she really carries a leaf for one of them.)
+    if (!is.family && (this.owed() || (!ctxTall(this.ctx) && (is.fist || is.lifted || is.heavy || is.strong || is.ploughed)))) return 'three';
     if (is.family && !is.water) return p.y > 1.2 ? 'wall' : p.x > -0.8 && p.z < 1 ? 'stone' : 'main';
     if (this.wide > 0) return is.fist || is.heavy || is.strong || is.ploughed ? 'main' : 'first'; // (as long as he is the only one who matters he is large)
     if (p.y > 1.2) return p.z < -14.6 ? 'exit' : is.hugs && p.y > 3 ? 'leave' : 'wall';
@@ -162,7 +167,7 @@ export class Play {
     g.hint({ id: 'fist', open: () => !is.fist && !g.has('女'), look: () => ({ at: { pos: v.father.pos, lift: 0.7 }, thing: 'closed fist' }), show: () => { this.use('father'); }, about: { verb: 'visit', needs: 'a click', funny: 'he pulls at his own leg' } });
     g.leaf({ sign: '女', at: { pos: v.palm.pos }, size: 0.36, lean: 0.35, thing: 'leaf in his hand', when: () => is.fist && !this.show && this.cast.offering, stand: low(CROSS[0] + 1.22, CROSS[1] + 0.92), taken: () => this.cast.gave('father') });
     const father: LookDef = {
-      id: 'father', at: here('father'), drawn: false, shot: SHOTS.her, spells: '女', seconds: 1.5, thing: 'flat stone in the mud', fit: FIT.her, when: () => !is.family && (is.fist || g.has('女')),
+      id: 'father', at: here('father'), drawn: false, shot: SHOTS.her, spells: '女', seconds: 1.5, stays: true, thing: 'flat stone in the mud', fit: FIT.her, when: () => !is.family && g.has('女') && !this.family?.tag('mother').given,
       fits: () => this.cast.itsMe('mother'), enter: () => { this.cast.herArms(true); }, leave: () => { this.cast.herArms(false); },
       about: { verb: 'look', needs: 'to stand where he stands', kanji: 'a broad woman with her arms spread is 女', funny: 'he waves at her with both arms and nearly loses his balance' },
     };
@@ -171,14 +176,14 @@ export class Play {
     const bank = this.bank; ctx.interact({ id: 'mother', at: v.mother, lift: 0.85, r: 0.85, get stand() { return is.hugs ? bank : wall; }, when: () => !this.show && !this.hugging && (!is.family || is.hugs), use: () => (is.hugs ? this.cast.callOn('mother') : this.cast.meetMother()) });
     g.leaf({ sign: '子', at: { pos: v.teeth.pos }, size: 0.34, lean: 0.1, thing: 'leaf between her teeth', when: () => !this.show && !is.water, stand: up(135.5, 0.74), taken: () => this.cast.gave('mother') });
     const mother: LookDef = {
-      id: 'mother', at: here('mother'), drawn: false, shot: SHOTS.kid, spells: '子', seconds: 2.0, thing: 'flat stone at the wall', fit: FIT.kid, when: () => !is.family && (g.has('子') || is.lifted),
+      id: 'mother', at: here('mother'), drawn: false, shot: SHOTS.kid, spells: '子', seconds: 2.0, stays: true, thing: 'flat stone at the wall', fit: FIT.kid, when: () => !is.family && g.has('子') && !this.family?.tag('child').given,
       fits: () => this.cast.itsMe('child'), enter: () => { this.cast.childArms(true); }, leave: () => { this.cast.childArms(false); },
       about: { verb: 'look', needs: 'to stand where she stands', kanji: 'a big head and two arms wide open is 子', funny: 'it waves with the bucket' },
     };
     g.look(mother);
     // ── up the string, and down again through the paper
     const child: LookDef = {
-      id: 'child', at: here('child'), drawn: false, shot: SHOTS.up, spells: '男', seconds: 1.3, thing: 'flat stone beside the child', fit: over(2.4), when: () => !is.family && (is.fist || is.heavy || g.has('女')),
+      id: 'child', at: here('child'), drawn: false, shot: SHOTS.up, spells: '男', seconds: 1.3, stays: true, thing: 'flat stone beside the child', fit: over(2.4), when: () => !is.family && is.ploughed && !this.family?.tag('father').given,
       fits: () => this.cast.itsMe('father'), enter: () => this.upTheString(child), leave: () => { v.through.show(false); v.kite.hidden = false; },
       about: { verb: 'look', needs: 'to look through the kite', kanji: 'the whole valley is 男: the field is 田, the rope is 力', funny: 'the dot in the middle waves' },
     };
@@ -341,7 +346,7 @@ export class Play {
       tags: [
         { id: 'mother', is: '女', at: v3(rim(164.5, POND.r + 0.62), Y.ledge + 1.98), cord: 0.32, size: 0.56, joke: { pos: v.mother.pos, lift: 0.7 }, when: () => g.has('女'), thing: 'empty place at the wall', leaves: true, clue: post, stand: up(136.5, 0.76), from: [AT.mother[0], Y.ledge + 0.6, AT.mother[2]] },
         { id: 'father', is: '男', at: { pos: v.father.pos, lift: 1.55, offset: [-1.35, 0, 0.1] }, cord: 0.10, size: 0.62, joke: { pos: v.father.pos, lift: 0.8 }, when: () => g.has('男'), thing: 'empty place in the field', leaves: true, clue: post, stand: low(CROSS[0] + 1.22, CROSS[1] + 0.92) },
-        { id: 'child', is: '子', at: v.slip, cord: 0.16, size: 0.50, joke: { pos: v.child.pos, lift: 0.45 }, when: () => g.has('子'), thing: 'empty place on the string', leaves: true, clue: post, stand: low(AT.child[0] + 1.42, AT.child[2] + 0.30) },
+        { id: 'child', is: '子', at: v.slip, cord: 0.16, size: 0.50, joke: { pos: v.child.pos, lift: 0.45 }, when: () => g.has('子'), thing: 'empty place at the child', leaves: true, clue: post, stand: low(AT.child[0] + 1.42, AT.child[2] + 0.30) },
       ],
       // try it on: whoever gets a word plays it at once. The right one stays, and with it his colour comes back; a wrong one costs the wall a finger, and the kite dips
       hung: (tag, sign) => { void this.cast.tryOn(tag as 'mother' | 'father' | 'child', sign); },
@@ -389,7 +394,7 @@ export class Play {
   private drip = 0.6; private drips = 0;
   private loose(dt: number): void {
     if (!is.family || is.water || this.show || (this.drip -= dt) > 0) return; this.drip = 0.55; const h = Water.HOLE, big = ++this.drips % 4 === 0;
-    fx.water([h[0] - 0.10, h[1], h[2] + 0.14], { size: big ? 0.34 : 0.16, n: big ? 8 : 2, floor: Y.ledge, quiet: true }); if (big) { this.v.plug.shake(); audio.sfx('gravel', { gain: 0.35, pan: this.g.pan([h[0], h[1], h[2]]) }); fx.rays([h[0], h[1], h[2] + 0.2], { size: 0.5, n: 9, color: '#e8b13a', quiet: true }); }
+    fx.water([h[0] - 0.10, h[1], h[2] + 0.14], { size: big ? 0.34 : 0.16, n: big ? 8 : 2, floor: Y.ledge, quiet: true }); if (big) { this.v.plug.shake(); audio.sfx('gravel', { gain: 0.35, pan: this.g.pan([h[0], h[1], h[2]]) }); fx.rays([h[0], h[1], h[2] + 0.2], { size: 0.85, n: 13, color: '#e8a81e', quiet: true }); }
   }
   private lastStone(): void {
     const { ctx, g, v } = this, open = (): boolean => is.family && !is.water && !this.show, at = { position: v.plug.mesh.position };
@@ -526,7 +531,8 @@ export class Play {
     const { ctx, v, bank } = this, th = v.v.things;
     // it does not like to be reached for
     ctx.interact({ id: 'kite', at: v.kite, lift: 0, r: 1.35, remote: true, sign: '男', priority: -0.2, when: () => !this.show && !v.kite.hidden, use: () => { v.kite.dodge(); audio.sfx('flutter'); this.g.saw('男', 'kite'); void this.her.play('reach'); } });
-    ctx.interact({ id: 'tub', at: th.tub, lift: 0.3, r: 0.8, remote: true, priority: -0.3, when: () => !this.show && !v.aboard, use: () => { audio.sfx('tub'); v.rock = 0.9; } });
+    // (while the loose stone is the thing to pull it does not call; whoever clicks it all the same hears it knock, and the man shakes his head and looks at the stone)
+    ctx.interact({ id: 'tub', at: th.tub, lift: 0.3, r: 0.8, remote: true, priority: -0.3, get quiet() { return is.family; }, when: () => !this.show && !v.aboard, use: () => { audio.sfx('tub'); v.rock = 0.9; if (is.family && !is.water) { const h = Water.HOLE; v.father.lookAt([h[0], h[1], h[2]]); void v.father.play('shake'); this.drips = 3; this.drip = 0.5; } } });
     // the round stone beside the orange one: a cork. She pulls, it squirts, and up there somebody is frightened
     ctx.interact({ id: 'plug', at: { position: v.plug.mesh.position }, lift: 0, r: 0.24, remote: true, quiet: true, priority: 0.1, when: () => !this.show && !is.family, use: async () => { const h = v.plug.mesh.position; v.plug.shake(); audio.sfx('cork', { gain: 0.35, pitch: 5 }); fx.water([h.x - 0.05, h.y, h.z + 0.12], { size: 0.30, n: 9, floor: Y.ledge }); void v.mother.play('shake'); if (len2(this.her.pos.x - h.x, this.her.pos.z - h.z) < 2.4) void this.her.play('surprise'); await ctx.wait(0.8); audio.sfx('creak', { gain: 0.4, pitch: -5 }); if (!is.lifted && !is.strong) await this.touchWarm(); /* whatever she tries at this wall leads to the one who is strong */ } });
     // … and when it has flown out it lies at the foot of the stairs: a stone, and that is a word

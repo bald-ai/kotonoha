@@ -83,22 +83,23 @@ export interface Things {
 
 /** The stone next to his ear. It has wanted to leave for a long time. */
 export class Plug {
-  readonly mesh: Mesh; private readonly rest: V3; private readonly out: V2; private shiver = 0; private t = 0;
+  readonly mesh: Mesh; private readonly hot: Mesh; private readonly cold: Mesh['geometry']; private readonly rest: V3; private readonly out: V2; private shiver = 0; private t = 0;
   /** It is no longer in the wall. */
   gone = false;
   constructor(readonly ctx: SceneCtx, w: Words) {
-    const g = ctx.geo(71), H = Water.HOLE, a = ((HER.deg - 9.5) * Math.PI) / 180; this.out = [Math.cos(a), Math.sin(a)]; this.rest = [H[0] + this.out[0] * 0.12, H[1], H[2] + this.out[1] * 0.12]; // (far enough out that it is a round stone in a hole, and not a black hook beside the orange one)
-    g.ico(0.185, 2, { kind: 'stone', color: '#b9ad95', word: w.strength, line: 'use' }).noise(0.03, 4, 2).scale(1.05, 0.92, 0.72);
-    this.mesh = ctx.prop(g); this.mesh.rotation.y = -a + Math.PI / 2; this.mesh.position.set(...this.rest);
+    const H = Water.HOLE, a = ((HER.deg - 9.5) * Math.PI) / 180; this.out = [Math.cos(a), Math.sin(a)]; this.rest = [H[0] + this.out[0] * 0.12, H[1], H[2] + this.out[1] * 0.12]; // (far enough out that it is a round stone in a hole, and not a black hook beside the orange one)
+    // (only when the water has pushed it half out is it golden and something for the hand: until then it is a stone of the wall like the others, and it was clicked instead of the warm one beside it)
+    const stone = (line: 'normal' | 'use') => { const g = ctx.geo(71); g.ico(0.185, 2, { kind: 'stone', color: line === 'use' ? '#f0b429' : '#a89d88', word: line === 'use' ? CH_ALWAYS : w.strength, line }).noise(0.03, 4, 2).scale(1.05, 0.92, 0.72); return g; };
+    this.mesh = ctx.prop(stone('normal')); this.hot = ctx.prop(stone('use')); this.hot.visible = false; this.cold = this.mesh.geometry; this.mesh.rotation.y = -a + Math.PI / 2; this.mesh.position.set(...this.rest);
   }
   /** Something moved behind it. */
   shake(): void { this.shiver = 1; }
   /** The water behind it has pushed it half out of its hole: 0 = it sits, 1 = it hangs by a hair. */
-  loose(k: number): void { if (this.gone) return; this.pushed = k; this.mesh.scale.setScalar(1 + 0.45 * k); this.rests(0); } private pushed = 0;
+  loose(k: number): void { if (this.gone) return; this.pushed = k; if (k > 0) this.mesh.geometry = this.hot.geometry; this.mesh.scale.setScalar(1 + 0.45 * k); this.rests(0); } private pushed = 0;
   private rests(s: number): void { const p = this.mesh.position, d = 0.10 * this.pushed + 0.05 * s * (1 + Math.sin(this.t * 40)); p.set(this.rest[0] + this.out[0] * d, this.rest[1] - 0.02 * this.pushed + 0.012 * s * Math.sin(this.t * 31), this.rest[2] + this.out[1] * d); }
   /** It flies in a bow, turning, and lands in the mud with a thump. */
-  async fly(to: V3, seconds: number): Promise<void> { this.gone = true; this.mesh.scale.setScalar(1); const m = this.mesh, [x, y, z] = this.rest; await this.ctx.tween(seconds, (k) => { m.position.set(lerp(x, to[0], k), lerp(y, to[1], k) + 3.4 * k * (1 - k) * 1.6, lerp(z, to[2], k)); m.rotation.x = k * 9; m.rotation.z = k * 5; }, (t) => t); }
-  lie(at: V3): void { this.gone = true; this.mesh.scale.setScalar(1); this.mesh.position.set(...at); }
+  async fly(to: V3, seconds: number): Promise<void> { this.gone = true; this.mesh.geometry = this.cold; this.mesh.scale.setScalar(1); const m = this.mesh, [x, y, z] = this.rest; await this.ctx.tween(seconds, (k) => { m.position.set(lerp(x, to[0], k), lerp(y, to[1], k) + 3.4 * k * (1 - k) * 1.6, lerp(z, to[2], k)); m.rotation.x = k * 9; m.rotation.z = k * 5; }, (t) => t); }
+  lie(at: V3): void { this.gone = true; this.mesh.geometry = this.cold; this.mesh.scale.setScalar(1); this.mesh.position.set(...at); }
   update(dt: number): void { if (this.gone || this.shiver <= 0) return; this.shiver = Math.max(0, this.shiver - dt * 0.8); this.t += dt; this.rests(this.shiver * this.shiver); }
 }
 
