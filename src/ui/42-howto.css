@@ -5,7 +5,9 @@
 .how-sheet{position:relative;height:min(41.5rem,93vh);padding:.8rem .7rem} .how-in{position:relative;display:flex;flex-direction:column;height:100%;padding:1.1rem 2.3rem .55rem 2.4rem}
 .how-head{display:grid;gap:.3rem;padding-right:3rem} .how-title{font-size:calc(1.2rem*var(--ts));line-height:1.1;color:var(--sumi-2);font-style:italic} .how-game{font-size:calc(1.92rem*var(--ts));line-height:1.18;max-width:58rem;text-wrap:balance}
 .how-grid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(var(--cols),1fr);gap:.55rem 1.7rem;align-content:center;margin:.5rem 0 .4rem}
-.how-rule{margin:0;display:grid;grid-template-columns:var(--draw) 1fr;align-items:center;gap:1rem;font-size:var(--t2);line-height:1.22} .how-rule figcaption{text-wrap:pretty} .how-draw{position:relative} .rule-draw{display:block}
+.how-new{position:absolute;right:-.2rem;top:-.3rem;width:1.35rem;height:1.55rem;overflow:visible} .how-draw .rule-draw{transition:transform .28s var(--out);transform-origin:50% 60%}
+@media (hover:hover){.how-rule:hover{z-index:2} .how-rule:hover .rule-draw{transform:scale(1.16)}} .calm .how-draw .rule-draw{transition:none}
+.how-rule{position:relative;margin:0;display:grid;grid-template-columns:var(--draw) 1fr;align-items:center;gap:1rem;font-size:var(--t2);line-height:1.22} .how-rule figcaption{text-wrap:pretty} .how-draw{position:relative} .rule-draw{display:block}
 .how-grid.big .how-rule{grid-template-columns:1fr;justify-items:center;gap:.35rem;text-align:center;font-size:calc(1.36rem*var(--ts))} .how-grid.big .how-rule figcaption{max-width:18rem;min-height:2.5em;text-wrap:balance}
 .how-grid.many{gap:.5rem 1.1rem} .how-grid.many .how-rule{font-size:var(--t1);gap:.2rem;line-height:1.2} .how-grid.many .how-rule figcaption{max-width:13.5rem;min-height:2.4em}
 .how-rule.this .how-draw::after{content:"";position:absolute;left:12%;right:12%;bottom:-.25rem;height:.24rem;background:var(--shu);clip-path:polygon(0 45%,8% 12%,40% 0,74% 18%,100% 40%,93% 62%,66% 74%,30% 96%,6% 80%)}

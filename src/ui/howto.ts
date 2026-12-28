@@ -6,7 +6,9 @@
 import type { GamePort } from '../game/ports';
 import { RULES, rulesMet, ruleText, type RuleId } from '../game/rules';
 import { str, type StrId } from '../game/strings';
+import { store } from '../core/store';
 import { inkGlyph } from './brush';
+import { LEAF_BOX, leafShape } from './cut';
 import { onKeys, type Desk } from './desk';
 import { button, el, leave, rem, svg, words } from './dom';
 import { loadFonts } from './fonts';
@@ -24,6 +26,10 @@ export function layout(n: number, wide: boolean, low: boolean): { cols: number; 
 /** The pointer with the two red chevrons, as it looks over a film (--cur-watch). */
 const HURRY = '<path class="hh-a" d="M4 3L24.400 18 15.600 19.500 20.800 28.200 16.200 30.800 11.200 21.900 4.800 28.200Z"/><path class="hh-c" d="M28.500 21.500l5 5-5 5M35 21.500l5 5-5 5"/>';
 
+/** What she has seen on this page. A rule that has come since then has a small golden leaf, as everything new has. */
+const seen = (): { seen: string[] } => ({ seen: [] });
+const leaf = leafShape(2), NEW = `<g transform="rotate(38)"><path d="${leaf.rim}" class="nw-line"/><path d="${leaf.blade}" class="nw-leaf"/><path d="${leaf.rib}" class="nw-rib"/></g>`;
+
 export class HowTo {
   private root: HTMLElement | null = null; private shut: (() => void) | null = null;
   constructor(private readonly desk: Desk, private readonly game: GamePort) {}
@@ -32,14 +38,16 @@ export class HowTo {
 
   show(at?: string, then?: () => void): void {
     if (this.root) return; const d = this.desk, free = d.stage.hold('howto'), unlock = d.stage.input.lock('ui'), finger = d.stage.input.touch || (typeof matchMedia !== 'undefined' && matchMedia('(hover: none)').matches);
-    void loadFonts(); void makePaper();
+    void loadFonts(); void makePaper(); const known = store.section('how', seen), news = new Set<string>();
     const here = this.game.map().at ?? null, home = this.game.map().home, met = rulesMet(this.game.places().map((p) => p.id), here), acts = [...new Set<number>(met.map((r) => r.act))];
+    if (known.seen.length) for (const r of met) if (!known.seen.includes(r.id)) news.add(r.id); // (the first time everything is new, and nothing needs a mark)
+    known.seen = [...new Set([...known.seen, ...met.map((r) => r.id)])]; store.touch();
     let act: number = (at && RULES.find((r) => r.id === at)?.act) || Math.max(0, ...met.filter((r) => r.place === here || r.place === home).map((r) => r.act)) || acts[acts.length - 1] || 1; if (!acts.includes(act)) act = acts[acts.length - 1] ?? 1;
     const root = el('div', 'how'), sheet = el('section', 'how-sheet paper l', el('i', 'shade')), grid = el('div', 'how-grid'), tabs = el('nav', 'how-tabs'); this.root = root; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', str('how.title'));
     const fill = (first = false): void => {
       const list = met.filter((r) => r.act === act), W = d.stage.width, H = d.stage.height, wide = W > H && W >= 640, { cols, draw, under } = layout(list.length, wide, wide && H < 480), px = draw * rem(); root.dataset.n = String(list.length); root.classList.toggle('tall', !wide);
       grid.style.setProperty('--cols', String(cols)); grid.style.setProperty('--draw', `${draw}rem`); grid.classList.toggle('big', under); grid.classList.toggle('many', list.length > 12);
-      grid.replaceChildren(...list.map((r) => { const e = el('figure', `how-rule${r.id === at ? ' this' : ''}`, el('div', 'how-draw', ruleDrawing(r.id, px)), el('figcaption', '', words(ruleText(r.id, finger)))); e.dataset.rule = r.id; return e; }));
+      grid.replaceChildren(...list.map((r) => { const e = el('figure', `how-rule${r.id === at ? ' this' : ''}`, el('div', 'how-draw', ruleDrawing(r.id, px), news.has(r.id) ? svg(LEAF_BOX, NEW, 'how-new') : null), el('figcaption', '', words(ruleText(r.id, finger)))); e.dataset.rule = r.id; return e; }));
       if (!list.length) grid.append(el('p', 'how-first', words(str('how.first')))); for (const b of tabs.children) (b as HTMLElement).setAttribute('aria-pressed', String((b as HTMLElement).dataset.k === `option:act${act}`)); if (!first) d.sfx('page', { gain: 0.6 });
       if (at) grid.querySelector('.this')?.scrollIntoView({ block: 'nearest' });
     };

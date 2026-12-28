@@ -1,11 +1,14 @@
 // The rules of the game (src/game/rules.ts, docs/acts/rules.md): one plain sentence each, in the order in which she meets them, and what stands on the page HOW TO PLAY.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { load } from './_load.mjs';
 globalThis.localStorage ??= { m: new Map(), getItem(k) { return this.m.get(k) ?? null; }, setItem(k, v) { this.m.set(k, String(v)); }, removeItem(k) { this.m.delete(k); } }; globalThis.location ??= { hash: '' };
 const { RULES, ruleText, rulesMet, knowsRule, doneRule, learnRule } = await load('src/game/rules.ts');
 const { placesAll } = await load('src/game/climb.ts');
 const ids = (l) => l.map((r) => r.id);
+/** Their builders have the call in their trees already (28 December, 20:15): take each one off this list when it is on main. */
+const SOON = new Set(['carry', 'count', 'same', 'spell', 'which', 'drops', 'out', 'rain', 'loud', 'press', 'stamp', 'shop', 'bar', 'lamp', 'part', 'double', 'swap', 'paper', 'chain', 'turn', 'season', 'true', 'empty', 'three', 'tail']);
 
 test('every rule has one plain sentence of at most twelve words, with a mouse and with a finger', () => {
   for (const r of RULES) for (const finger of [false, true]) {
@@ -25,13 +28,18 @@ test('every rule has a drawing, and it is a scene of three to seven seconds with
 test('the grid of the page: it fits on a screen without scrolling, one column on a phone', async () => {
   const { layout } = await load('src/ui/howto.ts'); for (let n = 1; n <= 15; n++) { const l = layout(n, true, false), rows = Math.ceil(n / l.cols), high = rows * (l.draw * 0.75 + (l.under ? 3.2 : 0.6)); assert.ok(high <= 26.5, `${n}: ${high} rem`); } assert.equal(layout(9, false, false).cols, 1); assert.equal(layout(9, true, true).cols, 2);
 });
+test('every rule is shown (or learned by doing) in the place where the list says that it is needed first', () => {
+  const dir = new URL('../src/', import.meta.url), read = (d, ok) => fs.readdirSync(new URL(d, dir)).filter((f) => f.endsWith('.ts') && ok(f)).map((f) => fs.readFileSync(new URL(d + f, dir), 'utf8')).join('\n'), said = (text, id) => new RegExp(`(show|met|learnRule)\\('${id}'`).test(text), core = read('game/', () => true);
+  const missing = RULES.filter((r) => !r.basic && !said(core, r.id) && !said(read('scenes/', (f) => f.startsWith(r.place) && !/^-?fork/.test(f.slice(r.place.length))), r.id)).map((r) => `${r.id} (${r.place})`);
+  assert.deepEqual(missing.filter((m) => !SOON.has(m.split(' ')[0])), []);
+});
 test('a rule comes onto the page when it is shown, and a place that has only been entered teaches nothing', () => {
   assert.deepEqual(ids(rulesMet([], 'prologue')), ['take', 'put', 'picture'], 'the heart of the game is there from the first moment'); assert.deepEqual(ids(rulesMet(['prologue', 'a1s1'], 'a1s1')), ['take', 'put', 'picture']);
-  learnRule('look'); assert.equal(knowsRule('look'), true); assert.equal(doneRule('look'), false); assert.deepEqual(ids(rulesMet(['prologue', 'a1s1'], 'a1s1')), ['take', 'put', 'picture', 'look']);
-  learnRule('look', true); learnRule('look'); assert.equal(doneRule('look'), true, 'what is done stays done');
+  learnRule('self'); assert.equal(knowsRule('self'), true); assert.equal(doneRule('self'), false); assert.deepEqual(ids(rulesMet(['prologue', 'a1s1'], 'a1s1')), ['take', 'put', 'picture', 'self']);
+  learnRule('self', true); learnRule('self'); assert.equal(doneRule('self'), true, 'what is done stays done');
 });
 test('a climb from an older copy of the game knows everything of the places behind her, and nothing of what is ahead', () => {
-  const got = ids(rulesMet(['prologue', 'a1s1', 'a1s2', 'a1s3'], 'a1s3')); for (const id of ['take', 'look', 'again', 'two']) assert.ok(got.includes(id), id); for (const id of ['ring', 'order', 'join', 'gate', 'carry', 'line']) assert.ok(!got.includes(id), id);
+  const got = ids(rulesMet(['prologue', 'a1s1', 'a1s2', 'a1s3'], 'a1s3')); for (const id of ['take', 'wrong', 'self', 'again', 'two']) assert.ok(got.includes(id), id); for (const id of ['ring', 'order', 'look', 'join', 'gate', 'carry', 'line']) assert.ok(!got.includes(id), id);
   assert.ok(ids(rulesMet(['prologue', 'a1s1', 'a1s2', 'a1s3'], 'a1s2')).includes('two'), 'back in a place she has been through');
   assert.ok(!ids(rulesMet(['prologue', 'a1s1', 'a1s2', 'a1s3', 'a1s4', 'a1s5', 'a2s1'], 'a2s1')).includes('line'), 'a detour she has not walked');
 });

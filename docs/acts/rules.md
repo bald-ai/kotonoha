@@ -44,7 +44,7 @@ rule.look | Stand on the round stone to see the hidden sign.
 rule.self | You can put a leaf on yourself, too.
 rule.fox | Stuck? Click the fox.
 rule.fox.touch | Stuck? Touch the fox.
-rule.ring | Nothing there yet? Then your leaf makes it.
+rule.ring | Nothing there yet? Put a leaf there, and it appears.
 rule.again | A leaf is never used up. Use it again.
 rule.two | Two signs side by side make a new one.
 rule.order | Two leaves can make one word. The order counts.
