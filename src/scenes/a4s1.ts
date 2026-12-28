@@ -54,6 +54,8 @@ export default defineScene({
     all: { ...near([-0.2, 3.9, -0.8], 31, 17, [26, -0.2, 7.4]), frame: [31, 17.4] },
     plate: near([-2.9, 1.0, 8.0], 10.5, 17, [9.2, -2.9, 2.3]), pond: near([-2.6, 1.2, 2.2], 16, 17, [12.5, -2.6, 2.6]), bed: near([7.8, 2.3, 0.2], 14, 17, [10.8, 7.6, 3.0]), bear: near([-7.3, 1.8, -0.6], 13, 17, [9.6, -8.2, 2.6]),
     top: near([0.9, 6.2, -9.6], 11.5, 11, [9.4, 0.9, 7.0]), two: near([0.9, 5.95, -9.6], 8.2, 9, [7.6, 0.9, 6.7]), old: near([-1.45, 0.75, 9.4], 4.4, 12, [3.6, -1.35, 1.2]), box: near([7.6, 0.7, 3.2], 6, 17, [4.8, 7.4, 1.3]),
+    // behind the title: the same garden, a little higher in the picture, or she and the first tree stand under 'Go on'
+    title: { ...near([-0.2, 1.5, -0.4], 28.4), frame: [28.4, 16], near: false, tall: { look: [1.9, 3.0, -0.4], frame: [18.2, 24.4], follow: 0.95, dead: [0.16, 0.5], limit: [-6.2, -0.4, 5.6, -0.4] } },
     // a tree while the fan is open for it: in the wide picture the leaves lay on its plate, on what is written there, and on her
     treeS: { ...near([1.9, 1.0, 7.2], 13, 15, [7.4, 1.5, 0.4]), near: false }, treeE: { ...near([10.3, 1.35, 4.5], 13, 15, [7.4, 10.2, 0.7]), near: false }, treeW: { ...near([-10.5, 1.3, 6.5], 13, 15, [7.4, -10.4, 0.7]), near: false }, treeN: { ...near([4.4, 3.6, -6.2], 13, 15, [7.4, 4.2, 3.0]), near: false },
     roll: { ...near([4, 1.6, 0.4], 17), follow: 1, dead: [0.12, 0.2], limit: [-6.6, -0.6, 4.4, 1.4], tall: { look: [4, 3.4, 0.4], frame: [12, 16] } },
@@ -114,6 +116,7 @@ export default defineScene({
       k.play.ever = [...(params.get('ever') ?? ''), ...t].join(''); k.play.restore();
     }
     k.bear.restore(); k.stone.restore(); k.man.restore();
+    if (ctx.behind && !want) { ctx.cam.cut('title'); void ctx.opened.then(() => { if (!ctx.gone) void ctx.cam.play('main', 1.8); }); }
     void (async () => {
       await ctx.opened; if (ctx.gone || want) return;
       const g = k.play.g;
