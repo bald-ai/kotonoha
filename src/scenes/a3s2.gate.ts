@@ -16,7 +16,7 @@ import type { Lamp } from '../game/lamps';
 import type { WrittenSign } from '../game/signs';
 import { fireflies } from '../kit/nature';
 import { curve, Geo, lerp, TAU, type V2, type V3 } from '../kit/geo';
-import type { Town } from './a3s2.crew';
+import type { Asked, Town } from './a3s2.crew';
 import { fir, Lumps } from './a3s2.fir';
 import { Thing } from './a3s2.goods';
 import { Hole } from './a3s2.places';
@@ -77,8 +77,8 @@ export class Gate {
     ctx.interact({ id: 'keeper:glad', at: this.man as never, lift: 0.9, r: 0.62, quiet: true, when: () => !t.busy && t.is('relief') && !this.fonder && this.man.visible, use: async () => {
       const m = this.man; m.lookAt(t.her); if (t.is('open')) { void m.play('yoshi'); await t.say('keeper', 'ヨシ！', { romaji: 'yoshi!', hold: 0.7 }); } else { void this.blink(this.sign); if (!t.is('la')) void t.say('keeper', 'スライド！', { romaji: 'suraido!', hold: 1.4, words: ['slide'] }); /* (whoever asks him wants to hear his word once more) */ await m.turnTo([P.gate[0], P.gate[2]] as never); void m.play('point'); await ctx.wait(0.9); } m.lookAt(null);
     } });
-    // the empty place in a sign, with nothing in her hand: it only crackles
-    for (const [id, sg, stand] of [['gate', this.sign, [P.gateSign[0] - 0.9, P.gate[2] + 1.35]], ['hut', this.hut, flat(onHut(-0.9, 0, 1.75))]] as const) ctx.interact({ id: `gap:${id}`, at: v3(s.socket(sg, 1, this.v)), r: 0.42, stand, quiet: true, priority: 0.36, when: () => near() && !t.hand && !sg.lamps[1] && (id === 'hut' || this.turn), use: async () => { const q = s.socket(sg, 1, this.v); void t.her.play('reach'); audio.sfx('buzz', { gain: 0.35, pitch: 5 }); fx.sparkle([q.x, q.y, q.z + 0.1], { size: 0.5, n: 5, quiet: true }); await ctx.wait(0.5); } });
+    // the empty place in a sign, with nothing in her hand: it crackles
+    for (const [id, sg, stand] of [['gate', this.sign, [P.gateSign[0] - 0.9, P.gate[2] + 1.35]], ['hut', this.hut, flat(onHut(-0.9, 0, 1.75))]] as const) ctx.interact({ id: `gap:${id}`, at: v3(s.socket(sg, 1, this.v)), r: 0.42, stand, quiet: true, priority: 0.36, when: () => near() && !t.hand && !sg.lamps[1] && (id === 'hut' || this.turn), use: async () => { const q = s.socket(sg, 1, this.v); void t.her.play('reach'); audio.sfx('buzz', { gain: 0.35, pitch: 5 }); fx.sparkle([q.x, q.y, q.z + 0.1], { size: 0.5, n: 5, quiet: true }); void (id === 'hut' ? t.say('keeper', 'l.toilet', { act: 'panic' }) : t.say('keeper', 'スライド！', { romaji: 'suraido!', hold: 1.4, words: ['slide'] })); /* and whose sign it is says what ought to stand there */ await ctx.wait(0.5); } });
     ctx.interact({ id: 'kame', at: this.kame as never, lift: 0.3, r: 0.55, near: 1.0, when: () => this.kame.visible && !t.busy, use: () => this.photo() });
     ctx.interact({ id: 'gate', at: [P.gate[0], UP + 1.2, P.gate[2]], r: 0.9, stand: [P.gate[0], P.gate[2] + 1.1], get priority() { return t.is('out') ? 0.7 : 0; } /* (open: a click into it means the way, whoever stands in it) */, when: () => !t.busy, use: () => this.push() });
     ctx.interact({ id: 'post', at: [P.post[0], P.post[1] + 0.9, P.post[2]], r: 0.5, stand: [P.post[0] - 0.05, P.post[2] - 1.15], quiet: true, when: () => !t.busy, use: () => this.bow() });
@@ -95,6 +95,8 @@ export class Gate {
       show: async () => { if (t.hand?.id !== 'ラ') { if (t.hand) t.back(); const l = this.ra(); if (!l || !(await this.fetch(l))) return; /* somebody may come out of a shop now: he has the street to himself */ await t.ctx.wait(0.3); await t.ctx.until(() => !t.busy); if (t.hand?.id !== 'ラ') return; } await t.goTo([P.gateSign[0] - 0.9, P.gate[2] + 1.35]); await s.put(this.sign, 1); } });
     g.hint({ id: 'out', open: () => t.is('out') && !this.going, look: () => ({ at: [P.gate[0], UP + 1, P.gate[2]], thing: 'open gate' }), show: () => { void t.goTo([P.gate[0], P.gate[2] - 2.4]); } });
   }
+  /** The word whose lamp is missing, first the little house, then the gate; and when it is open, what he sees behind it. */
+  asked(): Asked | null { const { t, s } = this; return !this.ready ? null : !t.is('relief') ? { word: 'l.toilet', at: v3(s.socket(this.hut, 1, this.v)), lamps: this.hut.lamps } : !this.la && !t.is('open') ? { word: 'スライド！', romaji: 'suraido!', words: ['slide'], at: v3(s.socket(this.sign, 1, this.v)), lamps: this.sign.lamps } : { word: 'ロボット…', romaji: 'robotto…', words: [], at: [P.gate[0] + 0.3, UP + 1.0, P.gate[2] - 6] }; }
   /** She walks there and takes it. (lies() always answers with the same object: remember what it says before anything else asks.) */
   private async fetch(l: Lamp): Promise<boolean> { const q = this.lies(l); if (!q) return false; const { s, i } = q; await this.t.goTo(this.s.stand(s)); await this.s.take(s, i); return true; }
   /** A click on a lamp: into her hand, or, with one in her hand already, the two change places. */
