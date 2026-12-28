@@ -42,7 +42,7 @@ export const AT = {
   /** the line: from its post to the chimney */ post: [-11.45, 0, 0.7] as V3, lineA: [-11.4, 5.55, 0.7] as V3, lineB: [-2.75, 6.35, 0.35] as V3,
   stove: [-3.75, 0, 1.0] as V3, /** the iron pot, the hollow under the lid, the lid */ pot: [-3.75, 1.02, 1.15] as V3, hollow: [-3.75, 1.98, 1.42] as V3, lid: [-3.75, 2.72, 1.28] as V3, cook: [-2.55, 2.75] as V2,
   chimney: [-2.6, 0, -0.75] as V3, /** where weather comes out */ mouth: [-3.05, 9.75, -0.75] as V3,
-  scroll: [-5.45, 0, 0.45] as V3, curl: [-5.95, 0.02, 2.5] as V3, broom: [-1.55, 0.02, 2.45] as V3, frog: [5.75, 0, 3.15] as V3,
+  scroll: [-5.45, 0, 0.45] as V3, curl: [-5.95, 0.02, 2.5] as V3, broom: [-1.55, 0.02, 2.45] as V3, frog: [-7.35, 0, 2.55] as V3,
   /** where the cloud lies down for her */ lies: [-0.7, 0, 2.95] as V3, land: [0.25, UP, 1.05] as V3, ladder: [0.35, 0, 1.72] as V3, foot: [0.35, 0, 2.35] as V3, top: [0.35, UP, 1.05] as V3,
   drum: [0.0, UP, -1.75] as V3, drumHer: [0.75, UP, -0.45] as V3, window: [1.95, 4.75, HOUSE.back] as V3, picture: [3.42, 4.92, HOUSE.back + 0.05] as V3,
   bed: [3.72, UP, -1.75] as V3, lap: [4.18, UP + 0.555, -0.90] as V3, /** where she sits, and how high */ sit: [4.24, UP + 0.60, -1.40] as V3, /** the floor in front of the bed */ bedHer: [3.25, UP, -0.15] as V3, hook: [3.55, UP + 0.03, 0.72] as V3, lamp: [4.95, 5.40, -0.95] as V3, /** paper lamp on the chest beside the bed: it burns as soon as the room is quiet */ candle: [2.28, UP + 0.58, -2.66] as V3,
