@@ -56,10 +56,10 @@ export class Play {
 
   // ───────────────────────────────────────────────────────── who is there
 
-  build(again: boolean): void {
+  async build(again: boolean): Promise<void> {
     const { ctx, g, letters } = this, me = this;
-    this.cars.light = ctx.actor(new Car('light', ctx, letters, READS.light, [0, MAIN.y, MAIN.z])); this.cars.light.hood = 0; for (const id of ROLLS) this.cars[id] = ctx.actor(new Car(id, ctx, letters, id === 'pudding' ? 'プリンス' : READS[id], HOME[id]));
-    this.cars.far = ctx.actor(new Car('far', ctx, letters, 'ンジャメナ', [FAR_AT, 0, 0])); this.engine = ctx.actor(new Engine(ctx, letters, P.engine));
+    this.cars.light = ctx.actor(new Car('light', ctx, letters, READS.light, [0, MAIN.y, MAIN.z])); this.cars.light.hood = 0; await ctx.breathe(); for (const id of ROLLS) { this.cars[id] = ctx.actor(new Car(id, ctx, letters, id === 'pudding' ? 'プリンス' : READS[id], HOME[id])); await ctx.breathe(); }
+    this.cars.far = ctx.actor(new Car('far', ctx, letters, 'ンジャメナ', [FAR_AT, 0, 0])); await ctx.breathe(); this.engine = ctx.actor(new Engine(ctx, letters, P.engine)); await ctx.breathe();
     for (const c of Object.values(this.cars)) c.light = ctx.light([0, -40, 0], { r: 1.9, color: HUE[c.id], word: c.ch }); this.engine.light = ctx.light([0, -40, 0], { r: 1.6, color: '#ffc070', word: C.engine });
     this.cars.pudding.lamps[3].ink = 0; this.cars.pudding.lamps[3].touch();
     // the signal: four lamps on a post, the two upper ones loose
