@@ -183,6 +183,7 @@ export class Trailhead {
     } });
     // ── he can be talked to, in his way, wherever she can get to him
     ctx.interact({ id: 'small', at: this.small, lift: 0.22, r: 0.6, label: 'A very small stone', near: 1.6, when: () => this.phase >= 2 && !this.calm && g.looking === null, use: () => this.meet() });
+    ctx.interact({ id: 'heron', at: p.heron, lift: 0.8, r: 1.0, remote: true, label: 'Something white', when: () => this.phase === 4 && !g.is('heron') && p.heron.visible, use: () => this.run() });
     ctx.interact({ id: 'water', at: [-0.4, WATER, 7.2], r: 1.0, stand: [-1.75, 7.2], when: () => this.phase === 1, priority: -0.5, use: () => this.wetBoot() });
     // ── the leaf on her back itches: whatever she clicks beside it, she turns round and round after it
     ctx.interact({ id: 'itch', at: { pos: her.pos }, lift: 0.5, r: 6, remote: true, pointer: true, quiet: true, not: false, priority: -3, when: () => this.phase === 3 && g.is('stuck') && !this.self.busy && !this.turning, use: () => (g.has('人') ? this.glow() : this.dogAfterTail()) });
@@ -214,7 +215,7 @@ export class Trailhead {
   }
   /** Back again: she goes on where she was. A leaf that is in her bag and has not found its place yet is in her hand, before the view it belongs to. */
   async resume(): Promise<void> {
-    const { ctx, g } = this, n = this.phase; if (n === 4) return;
+    const { ctx, g } = this, n = this.phase; if (n === 4) { this.her.speed = 2.9; ctx.own({ dispose: () => { this.her.speed = 2.3; } }); return; }
     if (n === 3) { this.close(); if (!g.has('人')) g.mark('stuck'); else void this.her.turnTo(TO_US); }
     await ctx.opened; await ctx.wait(0.9); await this.inHand(n);
   }
@@ -284,7 +285,7 @@ export class Trailhead {
     await ctx.cutscene(async () => {
       her.place([-16.6, 0, 8.9], 1.65);
       const walk = her.walkTo([-13.05, 7.7], { speed: 2.2 });
-      void ctx.opened.then(() => g.tell('act1.open', { hold: 2.6 }));
+      void ctx.opened.then(() => { void g.card('scene'); return g.tell('act1.open', { hold: 2.6 }); });      // (its name in the corner, as in every place)
       await ctx.wait(1.5); void f.do('tilt'); await walk;
       her.lookAt(f.body); await this.beat(0.8);
       await this.eat();
@@ -495,13 +496,13 @@ export class Trailhead {
       her.lookAt(null); void her.play('mitten');                                   // one mitten off: a warm hand
       await ctx.wait(1.2); void g.tell('name.1');
       await this.beat(1.9);
-      { const l = s.tags[0].sheet; void l.growTo(0, 0.7); }                          // it is her own word now: it goes into her
+      { const l = s.tags[0]; void l.sheet.growTo(0, 0.7).then(() => { l.gone = true; }); }      // it is her own word now: it goes into her
       void her.play('delight'); void g.fox.do('joy'); magic.leaves([P.x + 0.1, P.y + 1.25, P.z + 0.15], { n: 22, size: 0.62, floor: P.y });
       await this.beat(1.4);
     });
     her.scarf.mood = 'free'; ctx.app.rooted = false; this.put('mile', -0.55); p.beetle.visible = true; audio.cue('solved');      // the only closing chord of the valley: all four are back
     void ctx.mood.to({ windYaw: 80, leaves: 0.35, wind: 0.45 }, 3);
-    g.fox.follow(); void ctx.cam.play('play', 2.6, ease.soft).then(() => { void g.card(); });
+    void ctx.cam.play('play', 2.6, ease.soft); void ctx.until(() => this.phase === 4).then(() => this.off());
   }
 
   // ───────────────────────────────────────── he, and other small things
@@ -510,6 +511,7 @@ export class Trailhead {
   private async meet(): Promise<void> {
     const { ctx, g, small, her } = this, f = g.fox;
     this.calm = true;
+    if (this.phase === 4 && !g.is('bigger')) { await this.big(); this.calm = false; return; }
     small.lookAt(her);
     await her.play('bow');
     if (!g.is('envelope')) { g.mark('envelope'); void her.play('give'); await ctx.wait(0.8); audio.sfx('page'); await small.play('letter'); void her.play('think'); await ctx.wait(1); her.relax(); } else if (!g.is('noword')) {
@@ -555,47 +557,56 @@ export class Trailhead {
 
   // ───────────────────────────────────────── 6: over there
 
-  /** Something white and folded by the water. She runs. */
-  async letter(): Promise<void> {
-    const { ctx, g, p, her } = this;
-    if (g.is('heron') || this.phase < 4) return;
-    g.mark('heron');
-    await ctx.cutscene(async () => {
-      her.lookAt(p.heron); void her.play('surprise');
-      await ctx.wait(0.45); void ctx.cam.play('heron', 1.9); await ctx.wait(0.25);
-      her.running = true; const sp = her.speed; her.speed = 4.4;
-      await her.walkTo([AT.heron[0] - 0.2, AT.heron[2] + 1.15], { face: p.heron });
-      her.running = false; her.speed = sp;
-      void her.play('reach'); await ctx.wait(0.5);
-      p.heron.up = 1; audio.sfx('wings', { gain: 0.4 });
-      await ctx.wait(1.5);
-      p.heron.fly(); audio.sfx('wings'); magic.feathers([AT.heron[0], ground(AT.heron[0], AT.heron[2]) + 0.9, AT.heron[2]], { n: 3 }); her.scarf.mood = 'up'; await ctx.wait(1.3); her.scarf.mood = 'sad'; void her.play('sad'); await ctx.wait(1.6); her.relax(); her.scarf.mood = 'free'; her.lookAt(null);
-      void ctx.cam.play('play', 1.8); await ctx.wait(0.5);
-    });
+  // Beside her, while she walks: nobody stops her, no lens comes close ("I wanted to the gate, now a stone counts for me. I did not ask for it"). Whoever clicks one of them gets all of it.
+
+  /** The way is open. She walks a little faster, and somebody is at the gate before her. */
+  private async off(): Promise<void> {
+    const { ctx, g, her } = this; her.speed = 2.9; ctx.own({ dispose: () => { her.speed = 2.3; } });
+    void g.fox.sit([16.25, 2, -5.0], { look: her, speed: 5.4 }); await g.card('act'); await ctx.wait(0.6); if (this.phase === 4 && !g.is('late')) { g.mark('late'); void g.tell('fox.meet', { hold: 3 }); }
   }
-  /** The word he never let go of. */
-  async big(): Promise<void> {
-    const { ctx, g, small, her } = this;
-    if (g.is('big') || this.phase < 4) return;
-    g.mark('big'); her.stop();                                        // a friend is speaking: her feet wait, too
-    const at: V3 = [STAMP.dai[0], ground(STAMP.dai[0], STAMP.dai[2]) + 0.01, STAMP.dai[2]];
+  /** Something white and folded by the water. It has seen her, too. */
+  async heron(): Promise<void> {
+    const { ctx, g, p, her } = this; if (g.is('heron') || this.phase < 4) return; g.mark('heron');
+    her.lookAt(p.heron); p.heron.up = 1; audio.sfx('wings', { gain: 0.4 }); await ctx.wait(0.8);
+    this.flies(); her.scarf.mood = 'up'; await ctx.wait(1.5); her.scarf.mood = 'free'; her.lookAt(null);
+  }
+  private flies(): void { const { p } = this, [x, , z] = AT.heron; p.heron.fly(); audio.sfx('wings'); magic.feathers([x, ground(x, z) + 0.9, z], { n: 3 }); }
+  /** She clicks it: she runs, and is nearly there. */
+  private async run(): Promise<void> {
+    const { ctx, g, p, her } = this; if (g.is('heron')) return; g.mark('heron');
+    her.lookAt(p.heron); her.running = true; await her.walkTo([AT.heron[0] - 0.2, AT.heron[2] + 1.15], { face: p.heron, speed: 4.4 }); her.running = false;
+    void her.play('reach'); await ctx.wait(0.4); p.heron.up = 1; audio.sfx('wings', { gain: 0.4 }); await ctx.wait(0.9);
+    this.flies(); her.scarf.mood = 'up'; await ctx.wait(1.2); her.scarf.mood = 'sad'; void her.play('sad'); await ctx.wait(1.0); her.relax(); her.scarf.mood = 'free'; her.lookAt(null);
+  }
+  /** A small word beside a thing: what it is, and gone again. */
+  private word(c: string, at: V3): void { const m = game.lex.lookup(c)?.meaning; if (m) game.ui.label({ at, kanji: c, meaning: m, seconds: 1.9 }); }
+  /** She has passed three stones with one, two and three pebbles. He says them again as she goes by, a pebble and a word each, and then the word he never let go of, and throws her its leaf. */
+  async farewell(): Promise<void> {
+    const { ctx, g, small, her } = this; if (g.is('big') || this.phase < 4) return; g.mark('big'); const [mx, , mz] = AT.mile3, y = ground(mx, mz);
+    const news = [...'一二三'].filter((c) => !g.knows(c)); for (const [i, c] of [...'一二三'].entries()) { g.mark(`mile${i + 1}`); g.confirm(c, 'mile', { quiet: true }); } g.confirm('大', 'small', { quiet: true });      // (known before anything is shown: she may be through the gate sooner)
+    small.lookAt(her);
+    for (const [i, c] of [...'一二三'].entries()) { if (!news.includes(c)) continue; this.hop(i); this.word(c, [mx + [-1.5, -0.1, 1.3][i], y + [1.35, -0.35, 1.35][i], mz + 0.6]); await ctx.wait(0.8); }
+    small.lookAt(null); small.side = -1; void small.play('大', { times: 2 }); audio.sfx('say', { who: 'stone', pitch: -4 }); await ctx.wait(0.7);
+    void this.carveBig(); this.word('大', [mx, y + 2.1, mz]); if (!g.has('大')) g.take('大', [mx, y + 1.5, mz]);
+  }
+  private hop(i: number): void { const { ctx } = this, m = this.p.three[i], y = m.position.y; audio.sfx('pebble', { pitch: i * 4 }); void ctx.tween(0.34, (k) => { m.position.y = y + Math.sin(k * Math.PI) * 0.34; m.rotation.y = k * 3 + i; }, (k) => k).then(() => { m.position.y = y; }); }
+  private carveBig(): Promise<unknown> { const [x, , z] = STAMP.dai, at: V3 = [x, ground(x, z) + 0.01, z]; magic.dust([x, at[1] + 0.02, z], 'ground', { n: 7, size: 0.24 }); return this.g.signs.stamp('大', at, { size: 1.0, where: 'small' }); }
+  /** She clicks him: close by, three pebbles that wait for her finger, and then both arms. */
+  private async big(): Promise<void> {
+    const { ctx, g, small, her } = this, first = !g.is('big'); g.mark('big'); g.mark('bigger');
     small.lookAt(null); small.side = -1;
     await ctx.cutscene(async () => {
-      // beside him, not behind his stone
-      const seat: [number, number] = [12.15, 4.9]; if (Math.hypot(her.pos.x - seat[0], her.pos.z - seat[1]) > 0.5) void her.walkTo(seat, { speed: 2.4 }).then(() => her.turnTo([AT.mile3[0], AT.mile3[2]]));
-      her.lookAt(small); void ctx.cam.play('big', 1.7);
-      await ctx.wait(1.0); await this.count();
+      const seat: [number, number] = [12.15, 4.9]; if (Math.hypot(her.pos.x - seat[0], her.pos.z - seat[1]) > 0.5) void her.walkTo(seat, { speed: 2.8 }).then(() => her.turnTo([AT.mile3[0], AT.mile3[2]]));      // beside him, not behind his stone
+      her.lookAt(small); void ctx.cam.play('big', 1.4);
+      await ctx.wait(1.0); if (first) await this.count();
       void small.play('大', { times: 3 }); audio.sfx('say', { who: 'stone', pitch: -4 });
-      await ctx.wait(0.9);
-      magic.dust([at[0], at[1] + 0.02, at[2]], 'ground', { n: 7, size: 0.24 }); await g.signs.stamp('大', at, { size: 1.0, where: 'small' });
-      void her.turnTo([at[0], at[2]]);
-      void g.tell('s11.big');
-      await ctx.wait(0.9); g.confirm('大', 'small', { at: [at[0], at[1] + 0.55, at[2]] }); await ctx.wait(1.4); // both arms, and that is what it means
-      her.lookAt(null); void ctx.cam.play('play', 1.8);
+      await ctx.wait(0.7); await this.carveBig();
+      void her.turnTo([STAMP.dai[0], STAMP.dai[2]]); void g.tell('s11.big');
+      await ctx.wait(0.7); if (g.knows('大')) this.word('大', [STAMP.dai[0], ground(STAMP.dai[0], STAMP.dai[2]) + 0.56, STAMP.dai[2]]); else g.confirm('大', 'small', { at: [STAMP.dai[0], ground(STAMP.dai[0], STAMP.dai[2]) + 0.56, STAMP.dai[2]] });
+      await ctx.wait(1.2); her.lookAt(null); void ctx.cam.play('play', 1.6);
     });
     for (const [i, c] of [...'一二三'].entries()) if (!g.knows(c)) { g.mark(`mile${i + 1}`); g.confirm(c, 'mile', { quiet: true }); } if (!g.knows('大')) g.confirm('大', 'small', { quiet: true }); // (skipped)
-    g.take('大', at);
-    void g.fox.sit([16.25, 2, -5.0], { look: her }); ctx.after(1.6, () => { void g.tell('fox.meet', { hold: 3.2 }); });      // the way on: somebody is there already
+    if (!g.has('大')) g.take('大', [STAMP.dai[0], ground(STAMP.dai[0], STAMP.dai[2]) + 0.2, STAMP.dai[2]]);
   }
   /** She has passed three stones with one, two and three pebbles, and knows what is on them. Nobody has told her that she is right: the last three pebbles do. The first one hops by itself, the next two
    *  tremble and wait for her: one touch, one hop, one word. Whoever does not touch anything is not kept waiting for long. */
@@ -603,7 +614,7 @@ export class Trailhead {
     const { ctx, g } = this; let first = true;
     for (const [i, c] of [...'一二三'].entries()) {
       if (g.knows(c)) continue; const m = this.p.three[i]; if (!first) await this.touched(m, 2.4); first = false;
-      g.mark(`mile${i + 1}`); const y = m.position.y; audio.sfx('pebble', { pitch: i * 4 }); void ctx.tween(0.34, (k) => { m.position.y = y + Math.sin(k * Math.PI) * 0.34; m.rotation.y = k * 3 + i; }, (k) => k).then(() => { m.position.y = y; });
+      g.mark(`mile${i + 1}`); const y = m.position.y; this.hop(i);
       g.confirm(c, 'mile', { at: [AT.mile3[0] + [-1.55, -0.05, 1.3][i], y + [1.35, -0.5, 1.35][i], AT.mile3[2] + 0.6] /* round him: he, his stone and the pebbles stay in view */ }); await ctx.wait(0.62);
     }
   }

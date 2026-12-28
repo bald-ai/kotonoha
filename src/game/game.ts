@@ -143,11 +143,11 @@ export class Game implements GamePort {
     if (this.stage?.o.card === 'later') return;
     void this.card(from);
   }
-  /** Title of an act, or the small name of a place. */
-  async card(from: string | null = null): Promise<void> {
+  /** Title of an act, or the small name of a place. `only`: one of the two (I-1 has them at two moments). */
+  async card(from: string | null = null, only?: 'act' | 'scene'): Promise<void> {
     const p = this.place; if (!p) return;
-    if (!store.is(`card.act${p.act}`) && opensAct(p, from ? (placeDef(from) ?? null) : null) && hasStr(`act${p.act}.name`)) { store.set(`card.act${p.act}`); audio.cue('act'); this.titled = true; this.ui.hover(null); await this.ui.card({ kind: 'act', act: p.act, title: str(`act${p.act}.name` as StrId), line: str(`act${p.act}.line` as StrId) }); this.titled = false; }
-    if (!p.secret) await this.ui.card({ kind: 'scene', act: p.act, sign: p.sign, title: placeTitle(p) });
+    if (only !== 'scene' && !store.is(`card.act${p.act}`) && opensAct(p, from ? (placeDef(from) ?? null) : null) && hasStr(`act${p.act}.name`)) { store.set(`card.act${p.act}`); audio.cue('act'); this.titled = true; this.ui.hover(null); await this.ui.card({ kind: 'act', act: p.act, title: str(`act${p.act}.name` as StrId), line: str(`act${p.act}.line` as StrId) }); this.titled = false; }
+    if (!p.secret && only !== 'act') await this.ui.card({ kind: 'scene', act: p.act, sign: p.sign, title: placeTitle(p) });
   }
   private layers(): void { const c = this.app.ctx; if (c && c.def.words?.length) audio.layers(c.namedCount, c.def.words.length); }
   /** Something meaningful changed: remember it, and where she stands. */
