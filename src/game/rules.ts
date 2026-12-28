@@ -2,10 +2,12 @@
  * The rules of the game, in the order in which she meets them (docs/acts/rules.md has the sentences: rule.<id>). One at a time: a place shows a rule when it is needed for the first time
  * (Stage.show), and from then on it stands on the page HOW TO PLAY. What she has met is saved; a climb from before there was this list has met everything of the places behind her.
  */
+import { bus } from '../core/events';
 import { store } from '../core/store';
 import { placesAll } from './climb';
 import { hasStr, str } from './strings';
 
+declare module '../core/events' { interface Events { /** She has done something that is a rule of the game, for the first time in this climb: from now on it stands on the page HOW TO PLAY. */ 'rule:learned': { id: string } } }
 /** [rule, act, the place where it is needed first, basic = it stands in the line at the foot of the page, not among the rules] */
 /* prettier-ignore */
 const LIST = [
@@ -24,6 +26,7 @@ const LIST = [
 ] as const;
 export type RuleId = (typeof LIST)[number][0];
 export interface Rule { readonly id: RuleId; readonly act: 1 | 2 | 3 | 4; readonly place: string; readonly basic: boolean }
+const BASIC = new Set<string>(LIST.filter((r) => r[3]).map((r) => r[0]));
 export const RULES: readonly Rule[] = LIST.map(([id, act, place, basic]) => ({ id, act, place, basic: !!basic }));
 
 /** The sentence, for a mouse or for a finger. */
@@ -33,7 +36,7 @@ export function ruleText(id: RuleId, finger = false): string { const t = `rule.$
 const flag = (id: RuleId): string => `rule.${id}`;
 export const knowsRule = (id: RuleId): boolean => store.num(flag(id)) > 0;
 export const doneRule = (id: RuleId): boolean => store.num(flag(id)) > 1;
-export function learnRule(id: RuleId, done = false): void { const n = done ? 2 : 1; if (store.num(flag(id)) < n) store.set(flag(id), n); }
+export function learnRule(id: RuleId, done = false): void { const n = done ? 2 : 1, had = store.num(flag(id)); if (had >= n) return; store.set(flag(id), n); if (done && !BASIC.has(id)) bus.emit('rule:learned', { id }); }
 
 /**
  * What stands on the page: everything she has met, and everything that belongs to a place she has left behind. `been` = the places she has been to, `at` = where she is: a place she has only just

@@ -53,6 +53,7 @@ export class Menu {
     };
     const list = el('nav', 'menu-list');
     if (!o.fromCover) list.append(item('pause.go', () => shut(), 'go'), item('how.title', () => shut(() => this.hooks.how()), 'how'), item('pause.book', () => shut(() => this.hooks.book()), 'book'));
+    if (o.fromCover) list.append(item('how.title', () => shut(() => this.hooks.how()), 'how'));
     list.append(item('pause.settings', () => open(root.dataset.page === 'settings' ? null : 'settings'), 'settings'));
     if (this.game.climb() === 'new' || this.game.oldClimbs().some((c) => c.aside) || (this.game.places().length <= 3 && (gift().begun || beforeHer(this.game).length > 0))) list.append(item('old.title', () => shut(() => this.hooks.old()), 'old')); // not in the settings: whoever needs it does not like settings
     if (!o.fromCover) list.append(item('pause.cover', () => shut(() => this.hooks.cover()), 'cover')); else list.append(item('close', () => shut(), 'close'));

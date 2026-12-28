@@ -144,7 +144,7 @@ export class Ui implements UiPort {
   private async climbed(): Promise<void> { if (this.front.old) return this.front.old(); const c = await new OldPage(this.desk, this.game).show(); if (c) await this.game.load(c); }
   private async toCover(): Promise<void> { bus.emit('cover:wanted'); }
   /** The page with every rule she has met. Not in a film, and not over another page. */
-  openHow(rule?: Parameters<HowTo['show']>[0]): void { if (this.busy || !this.playing) return; this.hand.dismiss(); this.how.show(rule); }
+  openHow(rule?: Parameters<HowTo['show']>[0]): void { if (this.front.open ? this.menu.open || this.how.open || this.book.open : this.busy || !this.playing) return; this.hand.dismiss(); this.how.show(rule); }
   /** Opens the notebook: where she left it, where something new has been written, or at a tab or word. */
   openBook(where?: Parameters<Book['show']>[0]): void { if (this.busy) return; this.hand.dismiss(); this.marks.read(); this.book.show(where); }
 }

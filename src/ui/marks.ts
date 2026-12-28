@@ -38,7 +38,8 @@ export class Marks {
     this.book.dataset.k = 'book'; this.bag.dataset.k = 'bag'; this.menu.dataset.k = 'menu'; this.how.dataset.k = 'how'; this.out.dataset.k = 'leave';
     this.book.append(el('span', 'mark-name', str('how.book'))); this.bag.append(el('span', 'mark-name', str('how.bag')));
     this.root.append(this.out, el('div', 'marks-low', this.book, this.bag), this.how, this.menu); desk.play.append(this.root);
-    bus.on('book:changed', () => this.refresh()); bus.on('climb:loaded', () => this.named()); this.refresh(); this.named();
+    bus.on('book:changed', () => this.refresh()); bus.on('climb:loaded', () => this.named()); bus.on('rule:learned', () => { this.desk.after(1.1, () => { if (this.root.classList.contains('on')) this.bump(this.how); }); }); // (that is where it stands from now on: the small ? nods, once, and says nothing)
+    this.refresh(); this.named();
   }
   /** What is it called? It stands under it until she has opened it a few times; after that it is there when she points at it. */
   private named(): void { for (const [b, id] of [[this.book, 'book.title'], [this.bag, 'hud.bag']] as const) b.classList.toggle('named', store.num(`opened.${id}`) < NAMED); }
