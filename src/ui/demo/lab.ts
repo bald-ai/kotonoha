@@ -167,5 +167,5 @@ async function lab(name: string, hash = ''): Promise<void> {
   for (const k of [...q.keys()]) if (k !== 'touch' && k !== 'bg') q.delete(k); for (const h of hash.split('&')) if (h) { const i = h.indexOf('='); q.set(i < 0 ? h : h.slice(0, i), i < 0 ? '' : decodeURIComponent(h.slice(i + 1))); }
   ui.replaceChildren(); mount(); await pages[name]();
 }
-Object.assign(window, { lab, labPages: Object.keys(pages) });
+Object.assign(window, { lab, labPages: Object.keys(pages), idOf: (g: string) => WORDS.find((x) => x.kanji === g)?.id ?? g });
 void (async () => { settings.apply(); await loadFonts(); await makePaper(); mount(); await pages[q.get('page') ?? 'materials'](); (window as unknown as { __ready: boolean }).__ready = true; })();

@@ -225,10 +225,11 @@ export class Book {
     c.width = Math.round(big * n * 1.12 * k); c.height = Math.round(big * 1.12 * k); c.style.width = `${big * n * 1.12}px`; c.style.height = `${big * 1.12}px`; c.lang = 'ja'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', w.glyph);
     const back = button('nb-back btn small', str('book.back'), () => this.root?.classList.remove('detail'), words(str('book.back'))); back.dataset.k = 'back';
     const play = button('nb-play', str('book.write'), () => { void this.write(c, w.glyph, big, k, true); }, sheet); play.dataset.k = 'option:write'; sheet.append(c); void this.write(c, w.glyph, big, k, false);
-    box.append(back, play);
+    // The page of a sign is laid out like its card: the sign, beside it what it means, below it what it says.
+    const top = says ? el('div', 'nb-side') : null; box.append(back, ...(top ? [el('div', 'nb-top', play, top)] : [play]));
     // Once it is hers: what it is, in a few strokes. The same picture the fox draws when it helps.
     const one = w.kanji ?? w.glyph, pic = w.state === 'known' && [...one].length === 1 ? pictureOf(one) : null;
-    if (pic) { const d = el('span', 'nb-doodle', inkLater(pic, this.em * 5.4, { color: '#9a8d80', weight: 1.15, thirst: 0.5 })); d.setAttribute('aria-hidden', 'true'); box.append(d); }
+    if (pic) { const d = el('span', 'nb-doodle', inkLater(pic, this.em * 5.4, { color: '#9a8d80', weight: 1.15, thirst: 0.5 })); d.setAttribute('aria-hidden', 'true'); (top ?? box).append(d); }
     // Faces and sound. A sign says both its voices under its meaning, and needs no line for one of them (his wish, 28 December); a word of several signs has its one reading, in Act I, too.
     // What she does not know yet has an empty slot: something is missing, and she can see it.
     const joined = w.state === 'known' && w.kanji && !w.romaji ? readingOf(w.kanji) : undefined, kana = w.kana ?? joined?.kana, romaji = w.romaji ?? joined?.romaji;
@@ -239,7 +240,7 @@ export class Book {
       if (romaji) faces.append(el('span', 'nb-sound it', romaji)); else faces.append(el('span', 'nb-slot', svg('0 0 60 34', '<path d="M30 3c17 0 26 5 26 14S47 31 30 31 4 26 4 17 13 3 30 3z"/>')), w.kanji ? words(str('book.quiet'), 'nb-quiet it') : el('span'));
       box.append(faces);
     }
-    if (w.state === 'known') box.append(el('div', 'nb-meaning', words(w.meaning ?? ''), w.literal ? words(`“${w.literal}”`, 'nb-literal it') : null));
+    if (w.state === 'known') { const m = el('div', 'nb-meaning', words(w.meaning ?? ''), w.literal ? words(`“${w.literal}”`, 'nb-literal it') : null); if (top) top.prepend(m); else box.append(m); }
     if (says) box.append(says);
     if (w.story) box.append(el('p', 'nb-story', words(w.story))); if (w.note) box.append(el('p', 'nb-note', words(w.note)));
     const places = w.scenes.map((s) => CLIMB.find((q) => q.place === s)).filter((q) => q && !q.secret).map((q) => placeTitle(q!));
