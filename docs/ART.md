@@ -65,6 +65,7 @@ Use `PALETTE.<place>` from `look-palette.ts`: `ground`, `ground2`, `mass`, `mass
 - **One light per place.** `sunPitch` 20 to 38. `sunYaw` -50 to -70 (from the left) for reading a place, beyond ±110 (from behind) for arrivals and goals.
 - **Long shadows are part of the composition.** Let one shadow (gate, tree) lie across the path and point at the focus. Never let one cross a sign.
 - Night: 2 to 6 lanterns in view, in two sizes, grouped 1 + 2 + 3, not evenly spaced. Each gets `ctx.light()`; at least one stands next to where the player must go. Moonlight only draws edges.
+- **White things at night.** `dusk` (mood, 0 to 1): how much of the night lies on what has no colour yet. .7 to .9 as soon as the sky or the ground has its colour, 0 while everything is paper (II-2 lets it grow with every word). Without it un-named houses and rocks are holes in the dark. She and the fox stay white in every light.
 - Snow and rain are moods, not geometry. Roofs and tops whiten by themselves.
 
 ## 5. Line
