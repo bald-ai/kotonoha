@@ -119,6 +119,8 @@ export class Play {
   // ───────────────────────────────────────── signs she can take
   private leaves(): void {
     const g = this.g;
+    // at the lower edge lies only what the water or the broken sign asks for now
+    { const all = g.lying.bind(g); g.lying = (most) => { const want = [this.cup, this.moon].map((p) => this.wish(p)?.leaf ?? ''); if (this.is('kasa') && !g.has('橋')) want.push('喬'); return all(most).filter((l) => want.includes(l.glyph)).map((l) => ({ ...l, rest: false })); }; }
     // (雨 and 紙 are brought to her when they are needed: turns())
     g.leaf({ sign: '花', at: this.d.hana, size: 0.36, lean: 0.1, when: () => this.is('kasa'), taken: () => { void this.cast.reads('はな'); } }); // the tag beside it says how it sounds. な is said by nobody here: without this no flower ever came out of the water (Jonas: "its second sign never came to my keyboard. A little itch")
     g.leaf({ sign: '喬', at: [this.d.kyo[0], this.d.kyo[1] - 0.05, this.d.kyo[2] + 0.12], size: 0.8, lean: 0.1, thing: 'rock on the other side', when: () => this.is('kasa') && !g.has('橋') });
