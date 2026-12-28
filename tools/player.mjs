@@ -123,7 +123,7 @@ export function steps(b, { film = false, touch = false } = {}) {
         if (b.first === 'drag') { await b.drag(a[0], () => b.spot(id)); await step(0.2); break; }
         if (b.first === 'hand') { const p = await b.spot(id); await b.call('hold', a[0]); await b.tap(p.x, p.y); await step(0.2); break; } // (in this order: a click on the ground on the way there would put it away)
         const held = (await st()).game?.hand === a[0]; // a leaf in her hand goes straight to what she clicks, without the fan
-        await b.click(id); await step(0.2); if (!held) await b.dom(`leaf:${a[0]}`); break;
+        await b.click(id); await step(0.2); if (!held && !((await st()).game?.flying > 0)) await b.dom(`leaf:${a[0]}`); break; // (one leaf that can be meant: the click has sent it already)
       }
       case 'wear': await b.drag(a[0], async () => { const p = (await st()).player; return { x: p.x, y: p.y }; }); await step(0.4); break;
       case 'back': await b.click(await b.find(a[0], ['tag', 'slip', 'ring'])); await step(0.2); await b.dom('back'); break;

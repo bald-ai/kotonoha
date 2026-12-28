@@ -14,6 +14,7 @@ import type { SceneCtx } from '../core/scene';
 import { fx } from '../fx';
 import { game, stage, type Stage } from '../game';
 import { pictureOf } from '../game/doodles';
+import type { Sheet } from '../game/sheets';
 import type { Target } from '../game/stage';
 import type { InkGlyphs } from '../ink';
 import { ink } from '../ink/app';
@@ -187,15 +188,18 @@ export class Shrine {
 
   // ───────────────────────────────────────────────────────────── what she can do
 
+  private readonly lies: Partial<Record<string, Sheet>> = {};
+  /** "This one first": the leaf that is asked for lies over there. */
+  private beck(sign: string): void { const s = this.lies[sign], { ctx } = this; if (!s?.visible) return; void s.push(1, 1.8); audio.sfx('leaf'); ctx.app.touch.pop(s.pos, 1, ctx.cam); ctx.app.ripple(s.pos.x, s.pos.y - 0.6, s.pos.z, 1.1); void this.g.fox.pointAt(s.pos); }
   private leaves(): void {
     const { g } = this;
     // written on the two door plates, long ago
     g.sign({ id: 'door.left', text: '日', at: [-0.66, 4.05, BACK + 0.16], size: 0.72, style: 'paint', color: '#f3d58a', notice: 11 });
     g.sign({ id: 'door.right', text: '月', at: [0.66, 4.05, BACK + 0.16], size: 0.72, style: 'paint', color: '#dfe6f2', notice: 11 });
     // [1] a leaf in the ring of stones, in the middle of the picture
-    g.leaf({ sign: '日', at: [AT.leaf[0], 1.6, AT.leaf[2]], size: 1.45, lean: 0.3, thing: 'ring of stones on the sand' });
+    this.lies.日 = g.leaf({ sign: '日', at: [AT.leaf[0], 1.6, AT.leaf[2]], size: 1.45, lean: 0.3, thing: 'ring of stones on the sand' });
     // [2] the cat keeps the second one warm until there is a better place to lie
-    g.leaf({ sign: '月', at: [AT.cat[0] + 0.05, 1.72, AT.cat[2] + 1.5], size: 1.35, lean: 0.35, thing: 'warm place under the little roof', when: () => this.did.sun && this.spot !== 'seat', taken: () => this.goal_() });
+    this.lies.月 = g.leaf({ sign: '月', at: [AT.cat[0] + 0.05, 1.72, AT.cat[2] + 1.5], size: 1.35, lean: 0.35, thing: 'warm place under the little roof', when: () => this.did.sun && this.spot !== 'seat', taken: () => this.goal_() });
     // [3] what the shadows write can be pulled off the ground
     this.peel('水', 'night', SHADOW.water as V3); this.peel('火', 'day', SHADOW.fire as V3);
   }
@@ -242,6 +246,9 @@ export class Shrine {
       about: { verb: 'write two words into one sky', needs: '日 + 月', kanji: 'sun and moon side by side are one character: 明, bright', funny: '火 sets the sky on fire, 水 floods it' },
     });
     (both as unknown as { melt: () => Promise<void> }).melt = () => this.glide();                                    // not a small joining between two hollows: they cross the whole sky
+    // One click is one deed: whoever clicks an empty place in the sky and has its leaf puts it there. There is only one that can be meant, she has seen it in there. (Not in her hand yet: then the leaf waves)
+    for (const [i, s] of [g.rings[0].slots[0], ...both.slots].entries()) { const ask = s.touch.bind(s); s.touch = () => { const c = i === 0 ? (this.opens === 'day' ? '日' : this.opens === 'night' ? '月' : '') : i === 1 ? '日' : '月'; if (c && !s.current()) { if (g.has(c)) void g.bring(s, c); else this.beck(c); } else ask(); }; }
+
     // Let go anywhere in the sky: on the roof, beside the empty place, on a cloud. All of it means the place that is open.
     const sky = g.rings[0], open = (): Target => { if (!this.did.apart) return sky.slots[0]; const [a, b] = both.slots; return a.current() && !b.current() ? b : a; };
     const air: Target = {
