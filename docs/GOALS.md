@@ -28,8 +28,8 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a1s1 | `leaf:川` | goal.1-1.c | Take the leaf at the end of the bridge. | until she has 川 |
 | a1s1 | `look:B`, `set:river` | goal.1-1.d | Put the leaf on the river. | until the river runs |
 | a1s1 | `leaf:木` | goal.1-1.e | Take the next leaf. | until she has 木 |
-| a1s1 | `line` | goal.1-1.j | Walk until the wood becomes the sign. | in the view of the wood, until the four pieces are the sign |
-| a1s1 | `look:C`, `set:tree` | goal.1-1.f | Put the leaf where it belongs. | two things could take it; until the tree stands there |
+| a1s1 | `line`, `look:C` | goal.1-1.j | Walk until the wood becomes the sign. | from the leaf in her hand until the four pieces of wood are the sign |
+| a1s1 | `set:tree` | goal.1-1.f | Put the leaf where it belongs. | two things could take it; until the tree stands there |
 | a1s1 | `leaf:人` | goal.1-1.g | One leaf is left. It is stuck to your back. | until she has 人 |
 | a1s1 | `set:me` | goal.1-1.h | Whose word is this? Put it there. | until it is on herself |
 | a1s1 | - | goal.1-1.i | Cross the river to the red gate. | from `whole` until she leaves |
