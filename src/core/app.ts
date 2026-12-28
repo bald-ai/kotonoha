@@ -30,6 +30,8 @@ import { store } from './store';
 import { Touch } from './touch';
 
 const DEG = Math.PI / 180;
+/** Metres per second, no faster than this when she runs. (Where a scene has made her quicker already, on the ice of IV-1, only the rest is added.) */
+const FASTEST = 5.5;
 const MACHINE = () => ({ step: Governor.STEPS.length - 1, tier: 0 });
 const o = new Vector3(), d = new Vector3(), hit = new Vector3(), sun = new Vector3();
 /** Heights at which leaves must hide her to count (app.leafy). */
@@ -528,13 +530,13 @@ export class App {
    */
   private legs(now = false): void {
     const p = this.player, m = p.mo, v = m.speed, far = p.remaining * m.walkSpeed; if (!p.walking || m.walkSpeed !== v) return; // (a scene has a pace of its own for her: src/scenes/a3s2.crew.ts)
-    if (far > 4 * m.scale || now) { m.walkSpeed = v * Math.min(2.2, 1.45 + 0.04 * (far / m.scale)); this.run_(true); } else this.run_(false);
+    if (far > 4 * m.scale || now) { m.walkSpeed = Math.max(v, Math.min(FASTEST * m.scale, v * (1.45 + 0.04 * (far / m.scale)))); this.run_(true); } else this.run_(false);
   }
   /** Where the last click has sent her. */
   private readonly bound = new Vector3(0, -99, 0); private runs = false; private keyed = -0;
   private run_(on: boolean): void { if (on === this.runs) return; this.runs = on; const p = this.player as Actor & { running?: boolean }; if (p.running !== undefined) p.running = on; }
   private control(dt: number): void {
-    const n = this.input, p = this.player, held = !n.locked && !!(n.axis.x || n.axis.y); this.keyed = held ? Math.min(1.6, this.keyed + dt) : 0; p.mo.haste = 1 + 0.85 * ease.soft(Math.max(0, this.keyed - 0.6));
+    const n = this.input, p = this.player, held = !n.locked && !!(n.axis.x || n.axis.y); this.keyed = held ? Math.min(1.6, this.keyed + dt) : 0; p.mo.haste = Math.min(1 + 0.85 * ease.soft(Math.max(0, this.keyed - 0.6)), Math.max(1, (FASTEST * p.mo.scale) / Math.max(0.1, p.mo.speed)));
     if (held) this.run_(this.keyed > 1.1); else if (this.runs && !p.walking) this.run_(false);
     if (n.locked || !this.ctx) { p.steer(0, 0); return; }
     if (n.axis.x || n.axis.y) {
