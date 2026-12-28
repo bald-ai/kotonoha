@@ -112,7 +112,7 @@ export class Upper {
     const { t, s } = this, { ctx } = t, a = s.at(2), b = s.at(3); if (t.is('nightcap') || this.moving || t.busy || t.hand || !a || !b || s.text(a) !== 'コーヒー' || s.text(b) !== 'ホテル') return; t.mark('nightcap'); this.moving = true;
     try { t.windows.act(2, 'wake'); audio.sfx('say', { who: 'lantern', pitch: -7, gain: 0.4, pan: t.pan(SHOPS[2].at[0]) }); await ctx.wait(1.3); audio.sfx('unhang', { pan: t.pan(SHOPS[3].at[0]) }); await Promise.all([this.hang(b, 2), ctx.wait(0.25).then(() => this.hang(a, 3))]); audio.sfx('snore', { delay: 0.8 }); await ctx.wait(1.2); void t.g.tell('s32.sign'); } finally { this.moving = false; }
   }
-  private async hang(b: Sign, i: number): Promise<void> { const { t, s } = this; b.where = 'air'; await s.move(b, s.hook(i), 0.7, 0.5, 0.1); b.where = i; audio.sfx('hang', { pan: t.pan(SHOPS[i].at[0]) }); void this.low.swing(b); s.obey(i); }
+  private async hang(b: Sign, i: number): Promise<void> { const { t, s } = this; b.where = 'air'; await s.move(b, s.hook(i), 0.7, 0.5, 0.1); b.where = i; audio.sfx('tok', { gain: 0.45, pan: t.pan(SHOPS[i].at[0]) }); void this.low.swing(b); s.obey(i); }
 
   restore(): void {
     const { t, s } = this, w = t.windows; this.signs.forEach((b, k) => { s.lay(b, s.hook(4 + k)); });

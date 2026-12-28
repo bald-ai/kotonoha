@@ -102,7 +102,7 @@ export class Lower {
   }
   /** The sign hangs, and the shop answers. She is free all the while. */
   private async hung(i: number, b: Sign): Promise<void> {
-    const { t, s } = this, { ctx } = t, x = SHOPS[i].at[0], pan = t.pan(x); this.set.put(String(i), b.word); await s.move(b, s.hook(i), 0.5, 0.35, 0); audio.sfx('hang', { pan }); void this.swing(b); t.g.saw(b.word, 'hook'); store.save();
+    const { t, s } = this, { ctx } = t, x = SHOPS[i].at[0], pan = t.pan(x); this.set.put(String(i), b.word); await s.move(b, s.hook(i), 0.5, 0.35, 0); audio.sfx('tok', { gain: 0.45, pan }); void this.swing(b); t.g.saw(b.word, 'hook'); store.save();
     if (this.set.answer(String(i))) { this.trying.delete(i); this.wake(i); const n = LOWER.filter((_, k) => this.set.isRight(String(k))).length; audio.yes(n, 4, { pan }); t.g.confirm(b.word, `works.${b.word}`, { at: onShop(i, SHOPS[i].win.x * 0.4, 1.0, 1.0) }); if (n < 4) { void this.cheer(i, b); return; } void this.street(); return; }
     // his thing, and another word over his door: he does what is written there
     const w = t.windows; t.lit(b.lamps, 0.9); w.light(i, 0.95, 0.2); w.sign(i, 0.9); audio.sfx('light', { pan }); s.shops[i].open = true; s.obey(i); void this.doubt(i); await ctx.wait(2.5); s.shops[i].open = false; if (this.solved) return;
