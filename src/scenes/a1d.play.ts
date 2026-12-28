@@ -24,10 +24,10 @@ import { AT, BROOK, CLEAR, DAY, DUSK, HOPS, NIGHT, SHOTS, STAIRS, Y, stepZ } fro
 
 const FACTS = ['over', 'up', 'got', 'dog', 'fetched', 'laid', 'lit', 'hill'] as const;
 type Fact = (typeof FACTS)[number];
-type Puzzle = 'brook' | 'stairs' | 'crow' | 'big' | 'throw' | 'stay' | 'torch' | 'ear' | 'way';
+type Puzzle = 'brook' | 'stairs' | 'crow' | 'big' | 'throw' | 'stay' | 'torch' | 'ear' | 'nose' | 'way';
 type Region = 'west' | 'yard' | 'up';
 /** What the fox would do next. */
-interface Next { kind: 'line' | 'dot' | 'lay' | 'walk' | 'throw' | 'ring' | 'wait'; id?: string; at: V3; thing: string }
+interface Next { kind: 'line' | 'dot' | 'lay' | 'walk' | 'throw' | 'ring' | 'wait' | 'nose'; id?: string; at: V3; thing: string }
 
 const UPQ = new Quaternion(), YAX = new Vector3(0, 1, 0), v = new Vector3(), v2 = new Vector3();
 /** The ledge is his place; from there he leaps. */
@@ -256,45 +256,53 @@ export class Play {
   private async burn(): Promise<void> {
     const { ctx, hill, small, her } = this, run = hill.fires.run; this.show++;
     await ctx.cutscene(async () => {
-      void ctx.cam.play('hill', 1.6); void her.turnTo([0, 8, -33]); void ctx.mood.to(DUSK, 5); ctx.reveal.tint(0, 1); await ctx.wait(1.4);
+      void ctx.cam.play('hill', 1.2); void her.turnTo([0, 8, -33]); void ctx.mood.to(DUSK, 4); ctx.reveal.tint(0, 1); await ctx.wait(0.6);
       // a spark over the gorge
-      const a: V3 = [AT.torch[0], AT.torch[1] + 1.8, AT.torch[2]]; await fx.wind(a, [hill.lie.at[0] - hill.lie.len / 2, hill.lie.at[1], hill.lie.at[2]], { width: 0.12 } as never); audio.hush(0.15, 0.4); await ctx.wait(0.5); audio.hush(1, 0.5); void ctx.tween(9, (k) => { this.stars.k = k; });
+      const a: V3 = [AT.torch[0], AT.torch[1] + 1.8, AT.torch[2]]; await fx.wind(a, [hill.lie.at[0] - hill.lie.len / 2, hill.lie.at[1], hill.lie.at[2]], { width: 0.12, seconds: 0.9 } as never); audio.hush(0.15, 0.3); await ctx.wait(0.4); audio.hush(1, 0.4); void ctx.tween(9, (k) => { this.stars.k = Math.max(this.stars.k, k); });
       void ctx.name('大', [hill.lie.at[0], hill.lie.at[1], hill.lie.at[2]], { seconds: 7, reach: 46 }); this.g.confirm('大', 'hill', { at: [2, 6.4, -9] });
       const stroke = (s: 'x' | 'y' | 'z', seconds: number, n: number) => { audio.sfx('bell', { pitch: [-9, -7, -2][n] }); audio.sfx('drum', { gain: 0.6, pitch: -5 }); audio.sfx('light', { pitch: n * 2 }); return ctx.tween(seconds, (k) => { run[s] = k; }, ease.linear); };
-      await stroke('x', 1.7, 0); await stroke('y', 2.2, 1); await stroke('z', 2.0, 2); void ctx.mood.to(NIGHT, 5); small.lookAt([-30, 0, -40]); void this.g.tell('d1.big'); await ctx.wait(5.0);
-      this.below.show(true); this.below.go(0.40); ctx.mood.pin(CLEAR); ctx.cam.cut('river'); await ctx.wait(1.2); void this.g.tell('d1.lamp'); await ctx.wait(3.6); await ctx.tween(2.2, (k) => { this.below.go(0.40 + 0.03 * k * k); }); ctx.mood.pin({ fogNear: NIGHT.fogNear!, fogFar: NIGHT.fogFar!, mist: NIGHT.mist! }); ctx.cam.cut('hill'); this.below.show(false);
+      await stroke('x', 1.2, 0); await stroke('y', 1.5, 1); await stroke('z', 1.4, 2); void ctx.mood.to(NIGHT, 5); small.lookAt([-30, 0, -40]);
     }, { skip: true });
-    this.below.show(false); this.stars.k = 1; run.set(1, 1, 1, 0); ctx.mood.set(NIGHT); this.fact('lit'); this.score(); this.show--; this.home(1.2);
+    run.set(1, 1, 1, 0); this.fact('lit'); this.score(); this.show--; this.home(1.2); void this.g.tell('d1.big'); void this.voice.say('大', { now: true });
   }
   /** One small fire, and then it breathes in. */
   private async ear(): Promise<void> {
     const { ctx, hill, her, small, g } = this, L = this.L; this.show++; this.wantShot = 'hill'; void ctx.cam.play('hill', 1.0);
     if (len2(her.pos.x - AT.throw[0], her.pos.z - AT.throw[2]) > 1.2) await her.walkTo([...AT.throw]); await her.turnTo([...hill.dot.at]);
     await ctx.cutscene(async () => {
-      const a = L.dot.position.clone(), b = hill.dot.at; L.where.dot = 'air'; this.pose(); void her.play('delight', { speed: 1.4 }); audio.sfx('whoosh'); await ctx.tween(1.3, (k) => { L.dot.position.set(lerp(a.x, b[0], k), lerp(a.y, b[1], k) + Math.sin(k * Math.PI) * 4, lerp(a.z, b[2], k)); L.dot.scale.setScalar(lerp(0.3, 1.6, k)); L.dot.rotation.set(0, 0, k * 9); }, ease.linear); L.where.dot = 'hill'; audio.sfx('tok'); audio.sfx('light', { pitch: 7 });
-      await ctx.tween(0.8, (k) => { hill.fires.run.w = k; }); audio.hush(0, 0.6); await ctx.wait(2.0);
+      const a = L.dot.position.clone(), b = hill.dot.at; L.where.dot = 'air'; this.pose(); void her.play('delight', { speed: 1.4 }); audio.sfx('whoosh'); await ctx.tween(1.1, (k) => { L.dot.position.set(lerp(a.x, b[0], k), lerp(a.y, b[1], k) + Math.sin(k * Math.PI) * 4, lerp(a.z, b[2], k)); L.dot.scale.setScalar(lerp(0.3, 1.6, k)); L.dot.rotation.set(0, 0, k * 9); }, ease.linear); L.where.dot = 'hill'; audio.sfx('tok'); audio.sfx('light', { pitch: 7 });
+      await ctx.tween(0.6, (k) => { hill.fires.run.w = k; }); audio.hush(0, 0.4); await ctx.wait(1.0);
       // it breathes in. One ear comes up out of the wood, then the other
-      audio.sfx('breathe', { pitch: -14 }); audio.cue('deep'); await ctx.tween(2.2, (k) => { hill.heave = k; ctx.cam.shake(0.05 + 0.1 * k, 0.1); }); audio.sfx('pop', { pitch: -9 }); audio.sfx('leaves'); fx.leaves([2, 6, -9], { n: 30 }); void ctx.tween(0.45, (k) => { hill.ears = ease.back(k); }, ease.linear); await ctx.wait(0.7);
-      void ctx.cam.play('end', 3.0); audio.sfx('grow', { pitch: -10 }); void ctx.tween(1.4, (k) => { hill.heave = 1 - 0.7 * k; hill.awake = k; hill.tail = ease.back(k); }, ease.linear); await ctx.wait(0.6); audio.hush(1, 1.5); await ctx.tween(2.6, (k) => { hill.up = ease.soft(k); hill.turn = 0.55 * ease.soft(k); ctx.cam.shake(0.06, 0.1); });
-      // it yawns, and then it opens its eyes
-      audio.sfx('breathe', { pitch: -10 }); await ctx.tween(1.9, (k) => { hill.yawn = Math.sin(k * Math.PI); ctx.cam.shake(0.12, 0.1); }, ease.linear); void g.fox.do('shiver'); await ctx.tween(0.35, (k) => { hill.eyes = k; }); await ctx.wait(1.1);
-      void ctx.cam.play('nose', 2.0); await ctx.tween(1.6, (k) => { hill.turn = 0.55 + 0.45 * ease.soft(k); }); for (let i = 0; i < 2; i++) { audio.sfx('sniff', { pitch: -13 }); await ctx.tween(0.7, (k) => { hill.sniff = Math.sin(k * Math.PI); }); }
-      // couriers bow to everything. And he shows it one more time, quite small
-      void her.play('bow'); await ctx.wait(1.6); void small.play('大'); void this.voice.say('大', { now: true }); g.confirm('犬', 'hill', { quiet: true }); await ctx.wait(2.2);
-      // it has understood
-      void ctx.cam.play('end', 1.6); void ctx.tween(0.4, (k) => { hill.wag = k * 1.6; }); await ctx.wait(1.1); audio.sfx('bark', { pitch: -17 }); audio.sfx('drum', { pitch: -6, gain: 0.8 }); ctx.cam.shake(0.45, 0.5); fx.leaves([0, 7, -9], { n: 60, size: 1.3 }); void her.play('surprise'); await ctx.tween(0.5, (k) => { hill.yawn = 0.55 * Math.sin(k * Math.PI); }, ease.linear);
-      void ctx.tween(0.4, (k) => { hill.pant = k; }); audio.cue('solved'); await ctx.wait(1.2); g.keep('d1hill'); void g.tell('d1.came'); await ctx.wait(4.2);
-      // and it lies down again
-      void g.tell('d1.turn'); void ctx.tween(0.5, (k) => { hill.pant = 1 - k; }); await ctx.tween(2.8, (k) => { hill.up = 1 - k; hill.turn = 1 - k; hill.heave = 0.3 * (1 - k); hill.tail = 1 - k; hill.wag = 1.6 * (1 - k); }); ctx.cam.shake(0.6, 0.6); audio.sfx('giantstep'); void ctx.cam.play('paw', 1.5); await ctx.wait(0.5); await ctx.tween(1.1, (k) => { hill.bridge = k; }, ease.in); audio.sfx('giantstep', { pitch: -4 }); ctx.cam.shake(0.8, 0.8); fx.dust([AT.paw[0], Y.ledge, -12], 'stone', { n: 20, size: 1 }); audio.sfx('breathe', { pitch: -14 }); await ctx.tween(1.8, (k) => { hill.eyes = 1 - k; hill.ears = 1 - 0.55 * k; }); await ctx.wait(0.8);
+      audio.sfx('breathe', { pitch: -14 }); audio.cue('deep'); await ctx.tween(1.9, (k) => { hill.heave = k; ctx.cam.shake(0.05 + 0.1 * k, 0.1); }); audio.sfx('pop', { pitch: -9 }); audio.sfx('leaves'); fx.leaves([2, 6, -9], { n: 30 }); void ctx.tween(0.45, (k) => { hill.ears = ease.back(k); }, ease.linear); await ctx.wait(0.5);
+      void ctx.cam.play('end', 2.4); audio.sfx('grow', { pitch: -10 }); void ctx.tween(1.4, (k) => { hill.heave = 1 - 0.7 * k; hill.awake = k; hill.tail = ease.back(k); }, ease.linear); await ctx.wait(0.4); audio.hush(1, 1.2); await ctx.tween(2.2, (k) => { hill.up = ease.soft(k); hill.turn = 0.55 * ease.soft(k); ctx.cam.shake(0.06, 0.1); });
+      // it yawns, and then it opens its eyes, and there is its nose
+      audio.sfx('breathe', { pitch: -10 }); await ctx.tween(1.5, (k) => { hill.yawn = Math.sin(k * Math.PI); ctx.cam.shake(0.12, 0.1); }, ease.linear); void g.fox.do('shiver'); await ctx.tween(0.35, (k) => { hill.eyes = k; }); void ctx.cam.play('nose', 1.8); void ctx.tween(1.6, (k) => { hill.turn = 0.55 + 0.45 * ease.soft(k); }); await ctx.wait(0.9);
     }, { skip: true });
-    this.again(); this.fact('hill'); this.keep(); this.asleep(); this.score(); this.show--; this.home(1.8); void this.ahead();
+    hill.fires.run.w = 1; hill.yawn = 0; hill.eyes = hill.up = hill.awake = 1; this.face = true; this.show--; void this.smells();
+  }
+  /** It is awake, its nose is in front of her, and it waits for what a courier does now. */
+  private face = false; private readonly nose = new Vector3();
+  private async smells(): Promise<void> { const { ctx, hill } = this; for (let n = 0; this.face && !this.show; n++) { audio.sfx('sniff', { pitch: -13 }); if (n % 2) fx.wind([this.nose.x, this.nose.y - 1, this.nose.z + 1], [this.her.pos.x, this.her.pos.y + 0.8, this.her.pos.z], { width: 0.12, quiet: true } as never); await ctx.tween(0.7, (k) => { if (!this.show) hill.sniff = Math.sin(k * Math.PI); }); await ctx.wait(1.5); } }
+  /** Couriers bow to everything. And he shows it one more time, quite small. */
+  private async hello(): Promise<void> {
+    if (!this.face || this.show) return; const { ctx, hill, her, small, g } = this; this.show++; this.wantShot = 'nose';
+    await ctx.cutscene(async () => {
+      void ctx.cam.play('nose', 0.8); void her.turnTo([this.nose.x, 0, this.nose.z]).then(() => { void her.play('bow'); }); audio.sfx('tok', { gain: 0.5, pitch: -8 }); for (let i = 0; i < 2; i++) { audio.sfx('sniff', { pitch: -13 + i }); await ctx.tween(0.6, (k) => { hill.sniff = Math.sin(k * Math.PI); }); }
+      void small.play('大'); void this.voice.say('大', { now: true }); g.confirm('犬', 'hill', { quiet: true }); await ctx.wait(1.5);
+      // it has understood
+      void ctx.cam.play('end', 1.4); void ctx.tween(0.4, (k) => { hill.wag = k * 1.6; }); await ctx.wait(0.8); audio.sfx('bark', { pitch: -17 }); audio.sfx('drum', { pitch: -6, gain: 0.8 }); ctx.cam.shake(0.45, 0.5); fx.leaves([0, 7, -9], { n: 60, size: 1.3 }); void her.play('surprise'); await ctx.tween(0.5, (k) => { hill.yawn = 0.55 * Math.sin(k * Math.PI); }, ease.linear);
+      void ctx.tween(0.4, (k) => { hill.pant = k; }); audio.cue('solved'); await ctx.wait(0.9); g.keep('d1hill'); void g.tell('d1.came'); await ctx.wait(1.5);
+      // and it lies down again, one paw across the gorge
+      void ctx.tween(0.5, (k) => { hill.pant = 1 - k; }); await ctx.tween(2.2, (k) => { hill.up = 1 - k; hill.turn = 1 - k; hill.heave = 0.3 * (1 - k); hill.tail = 1 - k; hill.wag = 1.6 * (1 - k); }); ctx.cam.shake(0.6, 0.6); audio.sfx('giantstep'); void ctx.cam.play('paw', 1.3); void ctx.tween(1.8, (k) => { hill.eyes = 1 - k; hill.ears = 1 - 0.55 * k; }); await ctx.wait(0.4); await ctx.tween(0.9, (k) => { hill.bridge = k; }, ease.in); audio.sfx('giantstep', { pitch: -4 }); ctx.cam.shake(0.8, 0.8); fx.dust([AT.paw[0], Y.ledge, -12], 'stone', { n: 20, size: 1 }); audio.sfx('breathe', { pitch: -14 }); await ctx.wait(0.6);
+    }, { skip: true });
+    this.face = false; this.again(); this.fact('hill'); this.keep(); this.asleep(); this.score(); this.show--; this.home(1.8); void this.ahead();
   }
   /** The fox goes first: if it carries a fox, it carries a courier. */
   private async ahead(): Promise<void> { const { ctx, g } = this; await ctx.until(() => this.region() === 'up'); await g.fox.sit([AT.paw[0], Y.ledge + 0.1, -15.0], { look: this.her }); await ctx.until(() => this.her.pos.z < -12.4 || this.her.pos.y < 2.2); g.fox.follow(); }
   /** The first line has burned. He has another one on his knees, and the crow has found another round black thing: everything here can be tried again. */
   private again(): void { const w = this.L.where; w.line = 'stone'; w.dot = 'crow'; this.small.settle('holdOut'); const c = this.crowHome(); this.crow.pos.set(c[0], c[1], c[2]); this.L.settle(false); }
   /** As it lies from then on: one paw across the gorge, one ear up. */
-  private asleep(): void { const h = this.hill; h.up = h.turn = h.pant = h.tail = h.yawn = h.eyes = h.wag = h.sniff = h.heave = 0; h.awake = 1; h.bridge = 1; h.ears = 0.45; h.fires.run.set(1, 1, 1, 1); this.t.way.paw.on = true; }
+  private asleep(): void { const h = this.hill; h.up = h.turn = h.pant = h.tail = h.yawn = h.eyes = h.wag = h.sniff = h.heave = h.lift = 0; h.awake = 1; h.bridge = 1; h.ears = 0.45; h.fires.run.set(1, 1, 1, 1); this.t.way.paw.on = true; }
   /**
    * The present at the end of the way. It is not quite asleep: it lifts her up in front of its face, and from there one can see down to the river. Somebody has read his big
    * word. They have lamps down there, and one line over.
@@ -303,17 +311,15 @@ export class Play {
     const { ctx, hill, her, small, g, below } = this; if (this.show || !this.is.hill || g.is('seen')) return; this.show++; this.near = null; her.stop(); g.fox.bag();
     await ctx.cutscene(async () => {
       if (len2(her.pos.x - PAW[0], her.pos.z - PAW[2]) > 0.5) await her.walkTo([PAW[0], her.pos.y, PAW[2]]);
-      this.aloft = true; void ctx.cam.play('lift', 2.4); audio.sfx('breathe', { pitch: -13 }); audio.hush(0.45, 1.2); void ctx.tween(1.0, (k) => { hill.eyes = 0.62 * k; hill.ears = lerp(0.45, 1, k); }); await ctx.wait(0.5); audio.sfx('giantstep', { gain: 0.6 }); fx.leaves([PAW[0], Y.ledge + 1, PAW[2]], { n: 24, size: 1.1 }); void her.play('surprise');
-      await ctx.tween(2.8, (k) => { hill.lift = k; hill.up = 0.62 * k; hill.turn = 0.9 * k; }, ease.soft); await her.turnTo([18, her.pos.y, -28]); audio.sfx('sniff', { pitch: -13 }); await ctx.tween(0.8, (k) => { hill.sniff = Math.sin(k * Math.PI); }); void her.play('bow'); void g.tell('d1.up'); await ctx.wait(1.5); await her.turnTo([-40, her.pos.y, -40]); await ctx.wait(0.9);
+      this.aloft = true; void ctx.cam.play('lift', 1.9); audio.sfx('breathe', { pitch: -13 }); audio.hush(0.45, 1.0); void ctx.tween(1.0, (k) => { hill.eyes = 0.62 * k; hill.ears = lerp(0.45, 1, k); }); await ctx.wait(0.35); audio.sfx('giantstep', { gain: 0.6 }); fx.leaves([PAW[0], Y.ledge + 1, PAW[2]], { n: 24, size: 1.1 }); void her.play('surprise');
+      await ctx.tween(2.3, (k) => { hill.lift = k; hill.up = 0.62 * k; hill.turn = 0.9 * k; }, ease.soft); audio.sfx('sniff', { pitch: -13 }); void ctx.tween(0.8, (k) => { hill.sniff = Math.sin(k * Math.PI); }); void her.play('bow'); await ctx.wait(0.7); void her.turnTo([-40, her.pos.y, -40]); await ctx.wait(0.3);
       // down there
-      const l = below.lamps; below.show(true); below.go(0.36); l.v.y = 0; l.lit(0.004); ctx.mood.pin(CLEAR); ctx.cam.cut('answer'); await ctx.wait(1.0); let n = 0;
-      void ctx.tween(6.5, (k) => { below.go(0.36 + 0.125 * k); }); await ctx.tween(6.0, (k) => { l.lit(0.92 * k); const m = Math.floor(k * 26); if (m > n) { n = m; audio.sfx('light', { gain: 0.22, pitch: 4 + (m % 5) * 2 }); } }, ease.linear); audio.sfx('rin', { gain: 0.6 } as never); void g.tell('d1.row'); await ctx.wait(2.2);
-      await ctx.tween(0.6, (k) => { l.lit(0.92 + 0.08 * k); }); audio.sfx('tok', { gain: 0.5 }); await ctx.tween(4.2, (k) => { l.v.y = k; }, ease.linear); audio.hush(1, 0.3); audio.cue('solved'); g.confirm('目', 'valley', { quiet: true }); await ctx.wait(0.7); g.keep('d1eye'); void g.tell('d1.answer'); await ctx.wait(4.4);
-      // he has seen it, too
-      this.dark(); ctx.cam.cut('hill'); void small.play('proud', { seconds: 4 }); small.hop(0.35); audio.sfx('say', { who: 'stone' }); await ctx.wait(1.9);
-      void ctx.cam.play('paw', 1.6); await ctx.tween(2.2, (k) => { hill.lift = 1 - k; hill.up = 0.62 * (1 - k); hill.turn = 0.9 * (1 - k); }, ease.soft); audio.sfx('giantstep', { pitch: -4, gain: 0.7 }); ctx.cam.shake(0.3, 0.4); void ctx.tween(1.2, (k) => { hill.eyes = 0.62 * (1 - k); hill.ears = 1 - 0.55 * k; }); await ctx.wait(0.8);
+      const l = below.lamps; below.show(true); below.go(0.36); l.v.y = 0; l.lit(0.004); ctx.mood.pin(CLEAR); ctx.cam.cut('answer'); await ctx.wait(0.4); let n = 0; void g.tell('d1.row');
+      void ctx.tween(5.0, (k) => { below.go(0.36 + 0.125 * k); }); await ctx.tween(2.9, (k) => { l.lit(0.92 * k); const m = Math.floor(k * 26); if (m > n) { n = m; audio.sfx('light', { gain: 0.22, pitch: 4 + (m % 5) * 2 }); } }, ease.linear); audio.sfx('rin', { gain: 0.6 } as never); await ctx.wait(0.5);
+      await ctx.tween(0.4, (k) => { l.lit(0.92 + 0.08 * k); }); audio.sfx('tok', { gain: 0.5 }); await ctx.tween(2.0, (k) => { l.v.y = k; }, ease.linear); audio.hush(1, 0.3); audio.cue('solved'); g.confirm('目', 'valley', { quiet: true }); void g.tell('d1.answer'); await ctx.wait(0.4); g.keep('d1eye'); await ctx.wait(1.0);
+      this.dark(); this.asleep(); her.pos.set(...PAW); ctx.cam.cut('paw');
     }, { skip: true });
-    this.dark(); g.mark('seen'); this.aloft = false; her.pos.set(...PAW); this.asleep(); her.rescue(); audio.hush(1, 0.3); g.fox.show([PAW[0] + 0.5, Y.ledge + 0.2, PAW[2] - 1.2], Math.PI); g.fox.follow(); this.show--; this.home(1.2);
+    this.dark(); g.mark('seen'); this.aloft = false; her.pos.set(...PAW); this.asleep(); her.rescue(); audio.hush(1, 0.3); audio.sfx('giantstep', { pitch: -4, gain: 0.7 }); void small.play('proud', { seconds: 4 }); small.hop(0.35); /* (he has seen it, too) */ g.fox.show([PAW[0] + 0.5, Y.ledge + 0.2, PAW[2] - 1.2], Math.PI); g.fox.follow(); this.show--; this.home(1.2);
   }
   /** She stands on the lifted paw. */
   private aloft = false;
@@ -346,15 +352,16 @@ export class Play {
   private uses(): void {
     const { ctx, g, L } = this, line = L.line, dot = L.dot;
     void ctx.until(() => this.is.over || (!this.show && ['stone', 'hand'].includes(this.line))).then(() => { g.show('line', { to: ['lose:line', 'hollow:one'], how: 'press', after: 3, until: () => this.is.over || !['stone', 'hand'].includes(this.line) }); });
-    for (const s of L.slabs) for (const [i, h] of s.def.hollows.entries()) { const l = s.lies[i]; ctx.interact({ id: `hollow:${h.id}`, at: l.at, r: h.takes === 'dot' ? 0.36 : Math.min(0.5, l.len * 0.45), near: 5.2, priority: 0.35, label: h.takes === 'dot' ? 'A small round hollow' : 'A long hollow', when: () => this.fits(h) && !L.taken(s.def), not: () => { if (this.show || L.taken(s.def) || L.where[h.takes] === 'hand') return false; void this.nothing(s.def.id); return true; }, use: () => this.lay(h.id) }); }
+    for (const s of L.slabs) for (const [i, h] of s.def.hollows.entries()) { const l = s.lies[i]; ctx.interact({ id: `hollow:${h.id}`, at: l.at, r: h.takes === 'dot' ? 0.36 : Math.min(0.5, l.len * 0.45), near: 5.2, priority: 0.35, label: h.takes === 'dot' ? 'Room for a dot' : 'Room for a line', when: () => this.fits(h) && !L.taken(s.def), not: () => { if (this.show || L.taken(s.def) || L.where[h.takes] === 'hand') return false; void this.nothing(s.def.id); return true; }, use: () => this.lay(h.id) }); }
     const near = (w: Loose): number => this.reach(w), stand = (w: Loose): V3 | undefined => this.before(w);
     const lose = (w: Loose, m: typeof line) => { ctx.interact({ id: `lose:${w}`, at: { position: m.position }, r: w === 'line' ? 0.55 : 0.42, get near(): number { return near(w); }, get stand(): V3 | undefined { return stand(w); }, priority: 0.3, label: w === 'line' ? 'A thick black line' : 'A black dot', when: () => !this.show && this.loose(w), not: () => false, use: () => this.take(w) }); }; lose('line', line); lose('dot', dot);
     ctx.interact({ id: 'me', at: { pos: ctx.player.pos }, lift: 0.75, r: 0.5, remote: true, pointer: true, priority: -0.1, label: 'You', when: () => !this.show && this.line === 'hand', not: () => false, use: () => this.bigger() });
-    ctx.interact({ id: 'hollow:hill', at: this.hill.lie.at, r: 3.2, stand: [...AT.throw], priority: 0.25, label: 'A long hollow, far away', when: () => !this.show && this.line === 'hand' && this.region() === 'up' && !this.is.laid && this.mode === 'home', use: () => this.throw_() });
+    ctx.interact({ id: 'hollow:hill', at: this.hill.lie.at, r: 3.2, stand: [...AT.throw], priority: 0.25, label: 'Room for a line, far away', when: () => !this.show && this.line === 'hand' && this.region() === 'up' && !this.is.laid && this.mode === 'home', use: () => this.throw_() });
     // the word on the hill and the cold torch always answer, also when nothing can be done there yet
-    ctx.interact({ id: 'word', at: this.hill.lie.at, r: 5, remote: true, quiet: true, priority: -0.5, label: 'A big word on the hill', when: () => !this.show && !this.is.hill && (this.mode === 'home' || this.mode === 'hill'), use: () => this.askHill() });
+    ctx.interact({ id: 'word', at: this.hill.lie.at, r: 5, remote: true, quiet: true, priority: -0.5, label: 'A big word on the hill', when: () => !this.show && !this.face && !this.is.hill && (this.mode === 'home' || this.mode === 'hill'), use: () => this.askHill() });
     ctx.interact({ id: 'cold', at: [AT.torch[0], AT.torch[1] + 1.4, AT.torch[2]], r: 0.7, near: 1.6, priority: -0.2, label: 'A cold torch', when: () => !this.show && !this.is.laid && this.region() === 'up', not: () => (this.is.laid ? false : null), use: async () => { audio.sfx('tok', { gain: 0.5, pitch: -4 }); this.small.lookAt(this.her); void this.small.play('人'); await this.askHill(); } });
     ctx.interact({ id: 'hollow:dot', at: this.hill.dot.at, r: 1.6, stand: [...AT.throw], priority: 0.3, label: 'A small dark place', when: () => !this.show && this.dot === 'hand' && this.is.lit && !this.is.hill && this.region() === 'up', use: () => this.ear() });
+    ctx.interact({ id: 'nose', at: { pos: this.nose }, lift: 0, r: 2.6, remote: true, priority: 0.4, label: 'A nose', when: () => this.face && !this.show, use: () => { void this.hello(); } });
     ctx.interact({ id: 'small', at: this.small, lift: 0.3, r: 0.45, near: 1.6, label: 'A very small stone', when: () => !this.show, use: () => (this.line === 'stone' ? this.take('line') : this.talk()) });
     ctx.interact({ id: 'crow', at: this.crow, lift: 0.35, r: 0.5, remote: true, label: 'A crow', when: () => !this.show, use: () => this.teaseCrow() });
     ctx.interact({ id: 'sleeper', at: [14, 5.5, -33], r: 7, remote: true, quiet: true, priority: -0.6, label: 'A hill', when: () => !this.show && this.is.hill, not: () => { if (this.show || this.is.hill) return false; void this.sighs(); return true; }, use: () => this.pet() });
@@ -402,7 +409,7 @@ export class Play {
 
   // ───────────────────────────────────────────────────────────── help
 
-  puzzle(): Puzzle { const i = this.is; return !i.over ? 'brook' : !i.up ? 'stairs' : !i.got ? 'crow' : !i.dog ? 'big' : !i.laid ? (i.fetched ? 'stay' : 'throw') : !i.lit ? 'torch' : !i.hill ? 'ear' : 'way'; }
+  puzzle(): Puzzle { const i = this.is; return !i.over ? 'brook' : !i.up ? 'stairs' : !i.got ? 'crow' : !i.dog ? 'big' : !i.laid ? (i.fetched ? 'stay' : 'throw') : !i.lit ? 'torch' : !i.hill ? (this.face ? 'nose' : 'ear') : 'way'; }
   /** One thing she could do now that brings her on, wherever she is and wherever everything lies. */
   next(): Next | null {
     const r = this.region(), L = this.L, p = this.puzzle(), line = this.line, at = (m: { position: Vector3 }): V3 => [m.position.x, m.position.y, m.position.z], lay = (id: string, thing: string): Next => ({ kind: 'lay', id, at: L.hollow(id)!.lie.at, thing }), get: Next = { kind: 'line', at: at(L.line), thing: 'black line' };
@@ -413,19 +420,20 @@ export class Play {
     if (p === 'big') return this.dot === 'hand' ? lay('ear', 'round hollow at the shoulder') : { kind: 'dot', at: at(L.dot), thing: 'round black thing' };
     if (p === 'throw' || p === 'stay') { if (this.mode === 'held') return p === 'stay' ? { kind: 'dot', at: at(L.dot), thing: 'dot in his sign' } : { kind: 'wait', at: at(L.line), thing: 'big word' }; if (this.dot !== 'ear') return this.dot === 'hand' ? lay('ear', 'round hollow at the shoulder') : { kind: 'dot', at: at(L.dot), thing: 'round black thing' }; return line === 'hand' ? { kind: 'throw', at: this.hill.lie.at, thing: 'word on the hill' } : get; }
     if (p === 'torch') return { kind: 'ring', at: [AT.torch[0], AT.torch[1] + 1.4, AT.torch[2]], thing: 'cold torch' };
+    if (p === 'nose') return { kind: 'nose', at: [this.nose.x, this.nose.y, this.nose.z], thing: 'big nose' };
     if (p === 'ear') return this.dot === 'hand' ? { kind: 'throw', id: 'dot', at: this.hill.dot.at, thing: 'dark place at the shoulder' } : { kind: 'dot', at: at(L.dot), thing: 'black dot' };
     return { kind: 'walk', at: [AT.exit[0], AT.exit[1], AT.exit[2]], thing: 'big paw' };
   }
   private use(id: string): void { const i = this.ctx.items.get(id); if (i?.active) void this.ctx.app.use(i); }
   /** The fox has thrown it: then it also sits down on the dot, by accident, while the dog stands there. */
   private foxy = false;
-  private help(): void { const n = this.next(); if (!n) return; if (this.puzzle() === 'stay' && n.kind === 'throw') this.foxy = true; if (n.kind === 'line') this.use('lose:line'); else if (n.kind === 'dot') this.use('lose:dot'); else if (n.kind === 'lay') this.use(`hollow:${n.id}`); else if (n.kind === 'walk') void this.her.walkTo(n.at); else if (n.kind === 'throw') this.use(n.id === 'dot' ? 'hollow:dot' : 'hollow:hill'); }
+  private help(): void { const n = this.next(); if (!n) return; if (this.puzzle() === 'stay' && n.kind === 'throw') this.foxy = true; if (n.kind === 'line') this.use('lose:line'); else if (n.kind === 'dot') this.use('lose:dot'); else if (n.kind === 'lay') this.use(`hollow:${n.id}`); else if (n.kind === 'walk') void this.her.walkTo(n.at); else if (n.kind === 'nose') this.use('nose'); else if (n.kind === 'throw') this.use(n.id === 'dot' ? 'hollow:dot' : 'hollow:hill'); }
   private hints(): void {
     const about: Partial<Record<Puzzle, { verb: string; needs: string; kanji: string; funny: string }>> = {
       brook: { verb: 'lay', needs: 'one line under another', kanji: '一 and a line is 二, and there are two stones', funny: 'across her own shoulders it makes her 大' }, stairs: { verb: 'take along', needs: 'to take the line out of the first sign', kanji: '二 and a line is 三', funny: 'the step goes back into the wall under her' },
       crow: { verb: 'lay', needs: 'to try both ways', kanji: 'the same line in 日 makes 目 lying down and 田 standing up', funny: 'the eye stares at the crow, the crow poses' }, big: { verb: 'lay', needs: 'where the dot belongs', kanji: '大 with a dot is 犬 at the shoulder and 太 between the legs', funny: 'the block blows up like a rice cake' },
-      throw: { verb: 'throw', needs: 'somebody who can jump that far', kanji: '人 and a line is 大', funny: 'it brings it back' }, stay: { verb: 'take out', needs: 'to take the dot while it stands there', kanji: '犬 without its dot is 大: a stone', funny: 'it does it as often as she likes' }, ear: { verb: 'throw', needs: 'to dare', kanji: '大 and a dot is 犬', funny: 'the hill yawns' }, way: { verb: 'walk', needs: 'to walk over a paw', kanji: '', funny: '' } };
-    for (const id of ['brook', 'stairs', 'crow', 'big', 'throw', 'stay', 'ear', 'way'] as const) this.g.hint({ id, open: () => this.puzzle() === id && !this.show, look: () => { const n = this.next(); return n && { at: n.at, thing: n.thing }; }, show: () => this.help(), ...(id === 'brook' ? { goal: () => (this.line === 'stone' ? 'goal.1-d.take' : 'goal.1-d.a') } : {}), ...(about[id] ? { about: about[id]! } : {}) } as never);
+      throw: { verb: 'throw', needs: 'somebody who can jump that far', kanji: '人 and a line is 大', funny: 'it brings it back' }, stay: { verb: 'take out', needs: 'to take the dot while it stands there', kanji: '犬 without its dot is 大: a stone', funny: 'it does it as often as she likes' }, ear: { verb: 'throw', needs: 'to dare', kanji: '大 and a dot is 犬', funny: 'the hill yawns' }, nose: { verb: 'greet', needs: 'a click', kanji: '', funny: 'couriers bow to everything' }, way: { verb: 'walk', needs: 'to walk over a paw', kanji: '', funny: '' } };
+    for (const id of ['brook', 'stairs', 'crow', 'big', 'throw', 'stay', 'ear', 'nose', 'way'] as const) this.g.hint({ id, open: () => this.puzzle() === id && !this.show, look: () => { const n = this.next(); return n && { at: n.at, thing: n.thing }; }, show: () => this.help(), ...(id === 'brook' ? { goal: () => (this.line === 'stone' ? 'goal.1-d.take' : 'goal.1-d.a') } : {}), ...(about[id] ? { about: about[id]! } : {}) } as never);
   }
 
   // ───────────────────────────────────────────────────────────── start, reload, frames
@@ -448,7 +456,7 @@ export class Play {
   private async offers(): Promise<void> { const { ctx, small } = this; await ctx.wait(3); while (this.line === 'stone') { if (!this.show) { small.lookAt(this.her); await small.play('人'); } await ctx.wait(4); } }
   /** He is always already there. */
   private moveSmall(i: number): void { this.koishiAt = i; const k = AT.koishi[i]; this.small.pos.set(k[0], k[1], k[2]); this.small.yaw = i === 2 ? 2.6 : 0.35; }
-  private wx = -0; private wz = -0; private wait_ = -0;
+  private wx = -0; private wz = -0; private wait_ = -0; /** until the thing she needs next wriggles again */ private calls = 4;
   /**
    * Would she be in this picture, from her feet to her hat, and not behind the big slab? The great pictures stand still and do not follow her, so they are only taken when she is in
    * them. A little more room for the one that is on already: it does not go to and fro at the edge.
@@ -459,7 +467,7 @@ export class Play {
     const y = (q: number): number => ((q - E[1]) * h - ahead * fy) / n / ((ahead * h + (q - E[1]) * fy) / n) / t; if (Math.abs(side / far / t / a) > m || y(p.y) < -m - 0.02 || y(p.y + 1.7) > m) return false;
     const k = dx / -dz, w = AT.big[2] - E[2]; return name === 'paw' || p.z > AT.big[2] || k < (AT.big[0] - 1.0 - E[0]) / -w || k > (AT.big[0] + 1.0 - E[0]) / -w;
   }
-  private where(): string { if (this.near) return this.near.shot; if (this.mode !== 'home' && this.mode !== 'hill') return 'hill'; const p = this.her.pos, r = this.region(); if (this.is.hill && p.y > 2.2) return p.z >= -12.3 && p.x <= 6.6 && this.sees('end') ? 'end' : this.sees('paw') ? 'paw' : 'ledge'; if (this.is.laid && p.y > 2.2) return this.sees('hill') ? 'hill' : 'ledge'; if (this.wide > 0) return 'main'; return r === 'west' ? (p.z < 3 && p.x < -10.6 ? 'pine' : 'brook') : r === 'yard' || (this.line === 'two' && p.y < 2) ? 'yard' : p.y > 2.2 ? (this.line === 'hand' && this.dog.alive && this.sees('hill') ? 'hill' : 'ledge') : 'shop'; }
+  private where(): string { if (this.near) return this.near.shot; if (this.face) return len2(this.her.pos.x - AT.throw[0], this.her.pos.z - AT.throw[2]) < 5 ? 'nose' : 'end'; if (this.mode !== 'home' && this.mode !== 'hill') return 'hill'; const p = this.her.pos, r = this.region(); if (this.is.hill && p.y > 2.2) return p.z >= -12.3 && p.x <= 6.6 && this.sees('end') ? 'end' : this.sees('paw') ? 'paw' : 'ledge'; if (this.is.laid && p.y > 2.2) return this.sees('hill') ? 'hill' : 'ledge'; if (this.wide > 0) return 'main'; return r === 'west' ? (p.z < 3 && p.x < -10.6 ? 'pine' : 'brook') : r === 'yard' || (this.line === 'two' && p.y < 2) ? 'yard' : p.y > 2.2 ? (this.line === 'hand' && this.dog.alive && this.sees('hill') ? 'hill' : 'ledge') : 'shop'; }
   home(s = 1.6): void { if (this.show) return; this.wantShot = this.where(); void this.ctx.cam.play(this.wantShot, s); }
   /** Puts the line and the dot where they are. */
   private place(): void {
@@ -485,7 +493,8 @@ export class Play {
     const want = this.is.laid ? 2 : this.region() === 'west' ? 0 : this.region() === 'yard' ? (this.koishiAt === 2 ? 2 : this.koishiAt) : this.is.dog ? 2 : 1; if (want !== this.koishiAt && !this.show && !this.seen(AT.koishi[this.koishiAt]) && !this.seen(AT.koishi[want])) this.moveSmall(want);
     const fl = 0.92 + 0.08 * Math.sin(ctx.time * 7.3) * Math.sin(ctx.time * 3.1), burn = (this.hill.fires.run.x + this.hill.fires.run.y + this.hill.fires.run.z) / 3; if (burn > 0) { for (let i = 0; i < 3; i++) this.glow[i].power = 0.62 * burn * fl; this.flame.power = fl; this.lamp.power = burn; this.bridge.power = 0.85 * this.hill.bridge * fl; }
     if (this.open) this.hear(); this.place(); L.update(dt); t.disc.update(dt); this.hill.update(dt); if (this.aloft) this.hill.onPaw(PAW, this.her.pos);
-    if (this.is.lit && !this.is.hill && !this.show) { this.wait_ += dt; const q = this.wait_ % 14; if (this.wait_ > 16) { this.hill.ears = q < 0.7 ? 0.30 * Math.sin((q / 0.7) * Math.PI) : 0; if (q < dt) audio.sfx('ear', { pitch: -8, gain: 0.6 }); } } else this.wait_ = 0;
+    this.hill.noseAt(this.nose); if (this.is.lit && !this.is.hill && !this.show && !this.face) { this.wait_ += dt; const q = this.wait_ % 14; if (this.wait_ > 16) { this.hill.ears = q < 0.7 ? 0.30 * Math.sin((q / 0.7) * Math.PI) : 0; if (q < dt) audio.sfx('ear', { pitch: -8, gain: 0.6 }); } } else this.wait_ = 0;
+    if (!this.show && this.open && (this.calls -= dt) < 0) { this.calls = 2.6; const n = this.next(); if (n && (n.kind === 'line' || n.kind === 'dot') && !this.her.walking && n.thing !== 'dot in his sign') { const w: Loose = n.kind; if (this.loose(w) && this.L.where[w] !== 'stone') this.L.glint(w); } }
     if (this.wide > 0) { this.wide -= dt; const p = this.her.pos; if (len2(p.x - this.wx, p.z - this.wz) > 1.6) this.wide = 0; }
     if (!this.show && this.open && !this.g.looking) { const w = this.where(); if (w !== this.wantShot) { this.wantShot = w; void ctx.cam.play(w, 1.8); } }
   }
