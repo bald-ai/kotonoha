@@ -159,7 +159,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
 | a2d | `kasa` | goal.2-d.a | Open the umbrella: one sign is too many. | from the first moment until か た さ says かさ (`n1`) |
-| a2d | `ring:wood` | goal.2-d.b | Follow him. Put the leaf into the ring. | he has run into the wood (`met`), until 竹 is in the ring |
+| a2d | `ring:wood` | goal.2-d.b | Follow him. Put the leaf into the wood. | he has run into the wood (`met`), until 竹 is in the ring |
 | a2d | `note2` | goal.2-d.c | Take the extra signs out of his note. | the wood is open (`bow`), until his note says はしの うえ |
 | a2d | `names` | goal.2-d.d | He is on the bridge. Click the wrong name. | `n2`, until the stone that is none has been found |
 | a2d | `twin` | goal.2-d.m | One of you is not you. Click it. | while there are two of her (not saved) |

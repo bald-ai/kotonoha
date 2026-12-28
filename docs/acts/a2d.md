@@ -38,7 +38,7 @@ d2.hundred | They hid very well. Nobody came to look.
 d2.again | They are hiding again. They have become very bad at it.
 re.ready | It also means: it is all right now.
 goal.2-d.a | Open the umbrella: one sign is too many.
-goal.2-d.b | Follow him. Put the leaf into the ring.
+goal.2-d.b | Follow him. Put the leaf into the wood.
 goal.2-d.c | Take the extra signs out of his note.
 goal.2-d.d | He is on the bridge. Click the wrong name.
 goal.2-d.m | One of you is not you. Click it.
