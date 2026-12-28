@@ -49,7 +49,8 @@ export class Marks {
     if (s.getAttribute('data-now') !== want) { s.setAttribute('data-now', want); s.replaceChildren(rest ? inkGlyph('休', rem() * 1.75, { weight: 1.15 }) : svg('0 0 40 40', '<path d="M13 8c2-1 4 0 4 2l-1 21c0 2-4 2-4 0zM24 8c2-1 4 0 4 2l-1 21c0 2-4 2-4 0z"/>')); }
     const leaves = this.game.leaves(); this.bag.classList.toggle('empty', !leaves.length);
     // The first evening she carries nothing yet: a mark comes when there is something in it.
-    this.bag.classList.toggle('none', !leaves.length && !this.had); this.book.classList.toggle('none', !this.game.book().some((p) => p.words.length)); this.had ||= leaves.length > 0; this.bag.classList.toggle('new', leaves.some((l) => l.isNew));
+    const some = this.game.book().some((p) => p.words.length); if (!leaves.length && !some) this.had = false; // (she has begun from the beginning: the first evening again)
+    this.bag.classList.toggle('none', !leaves.length && !this.had); this.book.classList.toggle('none', !some); this.had ||= leaves.length > 0; this.bag.classList.toggle('new', leaves.some((l) => l.isNew));
     this.printed();
   }
   /** In a close view the way out stands beside the rest mark, and notebook and bag are gone. */
@@ -69,7 +70,8 @@ export class Marks {
    * taken in the middle of a film); when that takes too long, or she has walked on to another place, the notebook only stirs.
    */
   async print(src: string): Promise<void> {
-    if (this.book.classList.contains('none')) return; /* the first evening: there is no notebook yet */ const d = this.desk, from = d.stage.script.time, mine = this.place; this.flying = this.flying.then(async () => {
+    if (this.book.classList.contains('none')) return; /* the first evening: there is no notebook yet */
+    if (!store.num('opened.book.title')) { this.book.classList.add('new'); return; } /* a picture that flies through the first two places raised only questions ("what is that for?"): it flies as soon as she knows what lies in the notebook */ const d = this.desk, from = d.stage.script.time, mine = this.place; this.flying = this.flying.then(async () => {
       for (let calm = 0; calm < 0.5 && d.stage.script.time - from < 25 && mine === this.place; calm = this.root.classList.contains('on') && !d.pins.close ? calm + 0.1 : 0) await d.wait(0.1); if (mine !== this.place || !this.root.classList.contains('on')) { this.book.classList.add('new'); return; }
       const im = el('img'); im.src = src; im.alt = ''; try { await im.decode(); } catch { return; } const f = el('i', 'new-print', im); d.play.append(f);
       const w = f.offsetWidth, h = f.offsetHeight, b = this.book.getBoundingClientRect(), x = d.stage.width / 2 - w / 2, y = d.stage.height * 0.4 - h / 2, x1 = b.left + b.width / 2 - w / 2, y1 = b.top + b.height / 2 - h / 2, at = (p: number, q: number, turn: number, k: number): string => `translate(${p}px,${q}px) rotate(${turn}deg) scale(${k})`, calm = settings.calm; d.sfx('click', { pitch: 5, gain: 0.8 });
