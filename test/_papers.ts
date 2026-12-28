@@ -3,6 +3,7 @@
  * measures what lies on her, on a sign or on a face; tools/photo.mjs --papers draws the sheets into its pictures. The sizes are measured in stills of the real thing (28 December), within a tenth.
  * `was` is the same sheet by the old rule (always above its point, the narrator always low), for before and after.
  */
+import { sayings } from '../src/ui/voices';
 import type { App } from '../src/core/app';
 import type { Anchor, ChooseAsk, HoverCard, Nudge, SayLine, SignView, WordLabel } from '../src/game/ports';
 import type { GamePort } from '../src/game/ports';
@@ -52,7 +53,11 @@ export class Papers {
     const twice = n === 1 && (c.signs![0].state === 'known' || !!c.signs![0].guess) && this.pins.stands(c.signs![0].glyph, c.at);
     this.slip = this.put('slip', `${(c.signs ?? []).map((s) => s.sound ?? '').join(' ')} ${(c.signs ?? []).map((s) => s.meaning ?? '').join(' ')} ${c.label ?? ''}`.trim(), twice ? '' : (c.signs ?? []).map((s) => s.glyph).join(''), 2.1 + Math.max((c.label ?? '').length * 0.46, n ? (c.signs ?? []).reduce((a, s) => a + one(s), 0) + (n - 1) * 0.8 : 0), 0.92 + (n ? (twice ? 2.3 : 4.5) : 0) + (c.label ? 1.35 : 0), c.at, { about: c.size ?? 0.4, keep: 0.8 }, 0, 1.1);
   }
-  label(l: WordLabel): void { const sign = l.kanji && !this.pins.stands(l.kanji, l.at) ? l.kanji : ''; this.later(this.put('label', `${l.kana ?? ''} ${l.meaning}`, sign, 2.9 + sign.length * 2.9 + (l.kana ?? '').length * 1.3 + l.meaning.length * 0.85 + 1.9, sign ? 4.2 : 2.9, l.at, { about: 0.35, leave: 2, rank: 2 }, 0, 0.4), (l.seconds ?? 4) + 0.6); }
+  /** The large card, measured on the real one (28 December, 22:00: 山 is 21.5 rem wide and 8 high at 1280 x 720): the sign, its meaning, and what it says, alone and in company (src/ui/voices.ts). */
+  label(l: WordLabel): void {
+    const k = this.app.height <= 480 ? 0.76 : this.app.width <= 560 ? 0.82 : 1, big = l.kanji ?? l.kana ?? '', n = [...big].length, says = sayings(l.kanji, l.kana), two = says.some((s) => s.where), row = Math.max(0, ...says.map((s) => (two ? 5.4 : 0) + s.romaji.length * 0.68 + (s.kana ? 0.9 + [...(s.kana + s.tail)].length * 1.25 : 0)));
+    this.later(this.put('label', `${l.meaning}${says.map((s) => ` | ${s.where && `${s.where} `}${s.romaji}${s.kana && ` · ${s.kana}${s.tail}`}`).join('')}`, big, k * (5.1 + n * (n > 3 ? 3 : n > 1 ? 4 : 5) + Math.max(l.meaning.length * 1.1, row)), k * (1.9 + Math.max(n > 1 ? 4 : 4.8, 2.9 + says.length * 1.66)), l.at, { about: 0.35, leave: 2, rank: 2 }, 0, 0.4), (l.seconds ?? 4) + 0.6);
+  }
   say(at: Anchor, l: SayLine): () => void {
     const stone = l.who === 'stone' || l.who === 'summit', n = [...(l.text || (l.romaji ?? ''))].length, k = stone ? 3.7 : !l.text ? 0.55 : n > 14 ? 1.95 : 2.35, room = 30, rows = Math.max(1, Math.ceil((n * k) / room));
     const s = this.put('say', l.romaji ?? '', l.text, Math.min(room, n * k) + 2.6, stone ? 5.4 : rows * (l.text ? 3.7 : 1.6) + 1.8, at, { about: 0, likes: 'above', rank: 3 }, 0, 0.5); return () => this.gone(s);

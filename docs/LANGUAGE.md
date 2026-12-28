@@ -14,7 +14,7 @@ Data: `src/lang` (map in §10). Every string on record with reading and meaning:
 2. **Kanji are HER tool in the other two lands.** River and Lantern Folk cannot read the old stones, she can.
 3. **Each people writes only its own script.** Stone: kanji. River: hiragana. Lantern: katakana. All three together stand only on things made before the quarrel (milestones, sail, order board, steles), on the Letter, and on the Summit.
 4. **Stone Folk never speak in kanji sentences.** A row of kanji reads as broken Chinese. One sign at a time (火 水 木). Two side by side only if they are a real word (火山).
-5. **No sound for a kanji in Act I.** The sound arrives in Act II and closes the leaf.
+5. **Every kanji shows both its voices the moment she learns it** (the giver's wish, 28 December; until then Act I had no sounds): on the large card, small under the meaning, and on its page in the notebook. "Alone **yama** · やま", "in company **san** · サン". The Japanese word (kun) in hiragana, the sound that came from China (on) in katakana, a word of several signs has its one reading. **For the eye only:** nothing in Act I needs a sound, no puzzle anywhere asks for the second voice, and THE sound of a sign is still the first reading in `kanji.ts`, the one the River Folk teach. The Stone Folk themselves never speak, and tooltips and leaves show a sound only once she has met it in Act II. The rules for the entries are in §2a.
 6. **A thin space between words** in signs, speech and sentences (ねこが さかなを たべる). The particle sticks to the word before it. No extra space after 、 or 。 **The Letter itself has no spaces**: kanji show where words begin, that is their job.
 7. **Particles are written は を へ and heard "wa", "o", "e".** Romaji shows what is heard.
 8. **Romaji**: Hepburn, long vowels spelled as in the kana (koohii, ookii, yuuki). ん before a vowel or y is n'. っ doubles the next consonant (kitte), っち is tchi. In beats: ko-o-hi-i, ki-t-te (`toBeatRomaji`).
@@ -64,6 +64,18 @@ Data: `src/lang` (map in §10). Every string on record with reading and meaning:
 
 ---
 
+## 2a. The two voices (`src/lang/voices.ts`)
+
+One row for each of the 121 kanji, read by two people (28 December). Tests: `test/lang-voices.test.mjs`.
+- **What a Japanese child learns first and a beginner needs**, nothing rare. A sign that in practice has one voice has one: 川 (*sen* lives in 河川), 耳, 傘, the signs made in Japan, the trees.
+- **"Alone" is only said where it is true.** 本 門 天 茶 台 金 stand alone with the sound from China ("alone and in company"). 電 仙 晶 閑 旦 and the counters 枚 冊 杯 匹 never stand alone. A bare 一 二 三 十 is counted *ichi, ni, san, juu*; *hitotsu, futatsu, mittsu, too* are "for things". 四 is *yon*, *yottsu*, *shi*. 金 is *kin*, gold; *kane* is money. 夕 is heard in 夕方.
+- **Every sound from China has an everyday word that says exactly it.** When it changes there, the note says how ("here *san* softens to *zan*"). Irregular words (明日, 大人, 一人) are never an example; where the game shows them, their note says that no sign says its own sound there.
+- **An example never gives a riddle away.** A word of the game stands on a page only when she has found it (火山 is the answer of a riddle in I-3: until then 山 shows Mount Fuji and 火 Tuesday; then both pages are complete), and another sign of the game only when she knows that one. So nearly every row ends in a plain everyday word that may always stand there; the page shows the first two that are allowed (`mayShow`, `wordsNow` in `src/ui/voices.ts`).
+- "Alone the Japanese word, in company the sound from China" is a rule of thumb. The notebook says so once, at the foot of the first page of words.
+- 手紙 and 大好き are neither an example nor explained here, not even by accident: 手 has 歌手, 紙 has 和紙, 大 has 大学, 好 has 好物.
+
+---
+
 ## 3. The twist, language side
 
 `手紙 = てがみ = letter`. The fair ladder: 手 (I-5) · raindrops (II-2) · かみ = 紙 paper, after hair and a god (II-2) · おりがみ, a word she already knew, so -gami is paper (II-2) · はな+ひ = はなび (II-F, the full rehearsal) · て = 手 (II-2) · IV-3: two drops off て**が**み leave て・かみ.
@@ -86,7 +98,7 @@ The double sentences, all correct in **both** readings (`LINES`, field `double`)
 
 `core` = a puzzle or the Letter needs it, `extra` = a true bonus. **L** = in the Letter. Bold kanji = the lock that only she can open. "Spine" = where a Letter word lives until its own place is built.
 
-### Act I, Stone: meaning only
+### Act I, Stone: the riddles are about meaning only (both voices stand on the card and in the notebook, rule 5)
 | Place | Core | Extra | Joining |
 |---|---|---|---|
 | I-1 Trailhead | 山 川 木 人 大 L · 一 二 三 on milestones (一 L) · 書 on the handle of her brush L | 石 岩 | 山 + 石 |
@@ -97,7 +109,7 @@ The double sentences, all correct in **both** readings (`LINES`, field `double`)
 
 Never offer 女女女 or 男女男: real characters with ugly meanings. `fuse()` refuses them politely.
 
-### Act II, River: the sounds arrive, kanji become her private key
+### Act II, River: the sounds are needed now, kanji become her private key
 | Place | Sounds and words | Kanji lock | Joining |
 |---|---|---|---|
 | II-1 Ferry | き かわ つき にわ かに かさ わに かめ め · あなた の が は へ ひとつ L · いきましょう · *echo:* 山は高い。川は大きい。 | old stones 木/き 川/かわ 月/つき give the first sounds · **上 下** on the crank, 川上 upstream, 川下 downstream | 鳥 + 山 = 島 |
@@ -212,7 +224,8 @@ Horizontal: shop signs, the control panel, the theatre, the pool.
 | File | What |
 |---|---|
 | `kana.ts` | both tables: romaji, row, column, marks, strokes, origin, twin; `withRaindrops` `withBubble` `plainOf` `toHira` `toKata` `verticalForm`; twin shapes, look-alikes, kana that look like kanji |
-| `kanji.ts` | 108 kanji: meanings, readings, parts, layout, truth, story, note; `fuse` `partStrokes` `fusionsUsing` |
+| `kanji.ts` | 121 kanji: meanings, readings (the first one is THE sound), parts, layout, truth, story, note; `fuse` `partStrokes` `fusionsUsing` |
+| `voices.ts` | what every kanji says alone and in company, with everyday words: `voicesOf` (§2a) |
 | `romaji.ts` | `toRomaji` `toBeatRomaji` `beats` `particleRomaji` |
 | `words.ts` | core vocabulary with the homes of picture and sound; `joinKanji`; `SPINE` |
 | `echo.ts` | 185 pool words; `echo(kana, stone, times)`, `echoAlmost` (words one sign away), `echoSpellable` (what a set of tiles can spell) |
