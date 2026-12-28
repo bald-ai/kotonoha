@@ -63,7 +63,7 @@ const PEOPLE: readonly StrId[] = ['cred.guard', 'cred.keepers', 'cred.she', 'cre
 
 interface Parts { deep: Snow; far: Far; guest: Guest; tree: Night; words: HerWord[]; sill: Sill; ink: LetterInk; sleeper: Sleeper; fox: Fox; sheet: Mesh; /** the small one, when it has come back */ mail: Mail | null; /** the tea house, from the morning after on */ morning: Morning | null }
 /** Which window that is: the house to the right of the cups, the only one that can be seen whole. */ const READS = 9;
-const MORNING = (): string | null => (game as unknown as { morning?: string | null }).morning ?? null;
+const MORNING = (): string | null => game.morning;
 const p14 = Array.from({ length: 14 }, (_, i) => i);
 interface Hot { id: string; at: () => V3 | { readonly x: number; readonly y: number; readonly z: number }; r: number; min?: number; when?: () => boolean; use: () => void | Promise<void>; near?: (on: boolean) => void }
 interface Key { t: number; eye: V3; look: V3; fov: number }
@@ -169,7 +169,7 @@ class Home {
     if (this.lampPicked !== i) { this.lampPicked = i; this.p.far.lamp(this.lampOf(i, this.places().length), 1.9); this.lampName(i); audio.sfx('light', { gain: 0.5 }); this.ctx.after(4, () => { if (this.lampPicked === i) { this.lampPicked = -1; if (this.hover?.id !== `lamp:${this.places()[i]?.id}`) { this.p.far.lamp(this.lampOf(i, this.places().length), 1); this.write_(null); } } }); return; }
     this.busy++; this.write_(null); audio.sfx('light'); await game.visit(this.places()[i].id);
   }
-  private steams(on: boolean): void { this.write_(on ? placeDef(MORNING() ?? '')?.sign ?? '茶' : null, on && hasStr('cover.breakfast') ? str('cover.breakfast' as StrId) : ''); }
+  private steams(on: boolean): void { this.write_(on ? placeDef(MORNING() ?? '')?.sign ?? '茶' : null, on ? str('cover.breakfast') : ''); }
   /** The first touch says what it is, the second one goes there. */
   private async breakfast(): Promise<void> {
     const id = MORNING(); if (!id) return; if (this.ctx.time - this.asked > 5) { this.asked = this.ctx.time; const t = this.asked; this.p.morning!.near = true; this.steams(true); audio.sfx('light', { gain: 0.5 }); this.ctx.after(4.6, () => { if (this.asked !== t || this.hover?.id === 'morning') return; this.p.morning!.near = false; if (!this.busy) this.write_(null); }); return; }
