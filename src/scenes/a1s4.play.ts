@@ -311,7 +311,7 @@ export class Play {
       const lock2 = ctx.app.input.lock('cutscene');
       try {
         if (!plopped) this.plop();
-        audio.sfx('right'); await ctx.wait(0.3);
+        audio.yes(); await ctx.wait(0.3);
         v.through.show(false); v.kite.hidden = false; this.brushing = false; harness(her, false, { x: 0, z: 0 }); her.settle('stand'); her.nav = nav; v.v.things.plough.position.set(7.4, 0.02, -1.6); v.v.things.plough.rotation.y = 0.5; her.place([5.3, Y.bank, -2.05], -1.2);
         void ctx.cam.play('field', 1.2); await ctx.wait(0.6); void this.cast.offered(); await f.play('boot', { speed: 1.25 }); audio.sfx('laugh', { gain: 0.4 });
         // all this is his: four squares
