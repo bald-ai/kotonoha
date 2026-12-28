@@ -29,6 +29,8 @@ export default defineScene({
     main: { look: [0, 9.7, -8], yaw: 0, pitch: 3, fov: 27, frame: [56.6, 31.8] },
     // she and the gate talk: its face fills the picture
     near: { look: [0, 7.0, -8], yaw: 0, pitch: 2.5, fov: 28, frame: [44.6, 25.1], parallax: 0.7, near: false },
+    // she answers: the fan lies on the lower edge, and the question stands above it
+    answer: { look: [0, 4.5, -8], yaw: 0, pitch: 2.5, fov: 28, frame: [45.6, 25.7], parallax: 0.7, near: false },
     // it has turned: through the open doors one sees the river
     open: { look: [0, 6.9, -6], yaw: 0, pitch: 3, fov: 28, frame: [42, 23.6], parallax: 0.7, near: false },
     arrive: { eye: [2.6, 1.15, 18.2], look: [0.2, 8.6, -8], fov: 50, parallax: 0.3 },
@@ -89,6 +91,9 @@ export default defineScene({
     at(HOME.signpost[0], HOME.signpost[2], 0.4); at(HOME.toy[0], HOME.toy[2], 1.05); at(HOME.cat[0], HOME.cat[2], 0.35);
     f.before = [at(HOME.handL[0], HOME.handL[2], 1.5), at(HOME.handR[0], HOME.handR[2], 1.5), at(HOME.mouthStone[0], HOME.mouthStone[2], 1.7), at(HOME.earStone[0], HOME.earStone[2], 1.7), nav.block(box(-9.2, -7, -5.3, -5.9)), nav.block(box(5.3, -7, 9.2, -5.9))];
     f.later = [at(AFTER.handL[0], AFTER.handL[2], 1.5, false), at(AFTER.handR[0], AFTER.handR[2], 1.5, false), at(AFTER.mouthStone[0], AFTER.mouthStone[2], 1.7, false), at(AFTER.earStone[0], AFTER.earStone[2], 1.7, false), nav.block(box(-9.4, -4.3, -5.2, -1.3), { on: false }), nav.block(box(5.2, -4.3, 9.4, -1.3), { on: false }), nav.block(box(-8.8, -1.5, -5.6, 3.2), { on: false }), nav.block(box(5.6, -1.5, 8.8, 3.2), { on: false })];
+    // nobody walks where she could not be seen: behind the stones and the hands, behind a slab that has tipped up
+    for (const s of [-1, 1]) f.before.push(nav.block(s < 0 ? box(-15.0, -6.2, -8.9, 0.3) : box(8.9, -6.2, 15.0, 0.3)), nav.block(s < 0 ? box(-14.9, 0.3, -12.3, 4.7) : box(12.3, 0.3, 14.9, 4.7)));
+    for (const p of SLABS.slice(0, 4)) at(p.at[0], p.at[2] - 1.0, 1.0);
     ctx.zone(box(-6, -18, 6, -9.4), { enter: () => { void f.through(); } });
     // closer pictures while she looks for words at the sides
     for (const [x0, x1, shot] of [[-20, -6.6, 'left'], [6.6, 20, 'right']] as const) ctx.zone(box(x0, -7, x1, 9), { enter: () => { if (f.closeUp) void ctx.cam.play(shot, 1.6); }, leave: () => { if (f.closeUp) void ctx.cam.play('main', 1.6); } });

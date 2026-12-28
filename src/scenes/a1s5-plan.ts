@@ -10,14 +10,14 @@ export const HOME = {
   /** The door stone that shouts, the one that listens. */
   mouthStone: [-10.4, 0, 0.5] as V3, earStone: [10.4, 0, 0.5] as V3,
   cat: [4.6, 0, -1.6] as V3,
-  signpost: [-3, 0, 11.6] as V3, toy: [7.3, 0, 12.3] as V3,
+  signpost: [-3, 0, 11.6] as V3, toy: [5.0, 0, 12.8] as V3,
   /** Flat stone in the road: from here the gate is the sign 門. */
   look: [0, 0, 10.4] as V3,
 } as const;
 /** Where they stand when the gate has turned: out of the way of its doors, nobody in front of anybody. */
 export const AFTER = { handL: [-15.6, 0, 3.4] as V3, handR: [15.6, 0, 3.4] as V3, mouthStone: [-11.4, 0, -0.2] as V3, earStone: [11.4, 0, -0.2] as V3 } as const;
 /** Flagstones that tip up when somebody speaks. */
-export const SLABS = [{ at: [-3.3, 0, 1.6] as V3, size: 2.3 }, { at: [3.3, 0, 3.2] as V3, size: 2.3 }, { at: [-6.7, 0, 1.0] as V3, size: 2.1 }, { at: [3.3, 0, -1.2] as V3, size: 2.1 }, { at: [-10.3, 0.02, -4.2] as V3, size: 1.3 }] as const;
+export const SLABS = [{ at: [-3.3, 0, 1.6] as V3, size: 2.3 }, { at: [3.3, 0, 3.2] as V3, size: 2.3 }, { at: [-6.7, 0, 1.0] as V3, size: 2.1 }, { at: [3.3, 0, -1.2] as V3, size: 2.1 }, { at: [-9.0, 0.02, -2.6] as V3, size: 1.3 }] as const;
 
 /** The moon. It rises beside the roof while she is busy; when the gate has turned it stands behind it, exactly in the open door as seen from the stone in the road, and nowhere else. */
 export const MOON = { rise: [36, 28.2, -60] as V3, door: [0, 26, -60] as V3, r: 5 };

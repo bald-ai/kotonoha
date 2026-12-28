@@ -83,6 +83,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a1s5 | `knock`, `leaf:口`, `ask` | goal.1-5.a | The gate is asleep. Find out what wakes it. | from the first moment until the first sign lies in it, whichever it is |
 | a1s5 | `ask` | goal.1-5.b | The gate wants to say something. It has no mouth. | it is awake (`awake`), until 口 lies in its ring |
 | a1s5 | `ask`, `hear`, `who` | goal.1-5.c | Answer the gate. It asks and asks, and hears nothing. | it asks, until it has heard 人 |
+| a1s5 | `who` | goal.1-5.g | The gate has ears now. Tell it who is there. | 耳 lies in its ring and it has not heard 人 yet |
 | a1s5 | `light`, `peep`, `hear2`, `what` | goal.1-5.d | The gate hears water behind it. Find out what it is. | it hears 水, until 川 is the answer |
 | a1s5 | `open` | goal.1-5.e | Help the gate turn round. Something holds it. | it knows (`told`), until it has turned round |
 | a1s5 | `through` | goal.1-5.f | The way is open. | it has turned round, until she leaves |

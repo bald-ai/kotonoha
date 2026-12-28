@@ -84,7 +84,7 @@ export async function dress(ctx: SceneCtx, l: Ledges): Promise<void> {
   // ---- the frame: a dark rock beside the viewer, and a bough that hangs into the corner of the picture. Without a shadow, it would lie on the gate
   const f = ctx.geo(62), m = new Nature(ctx, { season: 'autumn', seed: 6 });
   crag(f, { path: [[-27, 21.5], [-20.5, 20.8], [-16.2, 19.6], [-15.9, 16.5]], top: (u) => lerp(14, 10.6, u), seed: 9, color: '#6a665f', pillar: [2.2, 3.4], dark: () => 0.35, cap: 3 });
-  ctx.add(f, { shadow: false });
+  const frame = ctx.add(f, { shadow: false }); ctx.onUpdate(() => { frame.visible = ctx.cam.cam.position.z > 32; }); // when the picture goes near, the lens flies through this rock
   m.pine([-16.8, 10.4, 18.4], { h: 8.2, lean: 0.34, arm: 0.6, age: 1, seed: 11, boughs: 6 });
   m.done({ shadow: false });
   await ctx.breathe();

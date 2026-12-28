@@ -592,7 +592,7 @@ look.mother: eye (10.6, 6.5, -11.8) → the child (-12, 1, 5), fov 4.6 · look.f
 
 > **28 December: the beginning is another one.** The four tags, the charcoal drawing and the horns below are gone (they are in the history of the repository, commit d8229c11). Now:
 > she knocks, it opens one eye (門, the gate alone gets its colours). Any leaf in her hand stands in gold between its posts and small on its board, always as the sign that comes OUT (手 is 開, 月 is 間).
-> Gold only for 口 耳 日 月 人 木 山 手: the list is closed. 水 never stands inside 門; it stands on its hat (水門). The first sign wakes it in five seconds, whichever it is, then it obeys; the slip with the meaning comes last.
+> Gold only for 口 耳 日 月 人 木 山 手: the list is closed. 水 never stands inside 門; it stands over 門 on the name board (水門). The first sign wakes it in five seconds, whichever it is, then it obeys; the slip with the meaning comes last.
 > A leaf lies where its meaning is: 口 in the shouting mouth, 耳 behind the big ear, 手 in the giant palm. From the first 人？ on everything is as below.
 
 **Fantasy.** A gate as big as a temple, and it is a word, and what you put inside it decides what it does.

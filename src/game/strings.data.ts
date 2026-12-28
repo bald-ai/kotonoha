@@ -163,6 +163,7 @@ export const STRINGS = {
   "goal.1-5.d": "The gate hears water behind it. Find out what it is.",
   "goal.1-5.e": "Help the gate turn round. Something holds it.",
   "goal.1-5.f": "The way is open.",
+  "goal.1-5.g": "The gate has ears now. Tell it who is there.",
   "goal.2-1.a": "Give the tree its name back. The woman in the boat knows it.",
   "goal.2-1.b": "Give the river its name back, too. No water, no boat.",
   "goal.2-1.c": "Get the boat moving. Something holds it.",

@@ -323,8 +323,8 @@ export class Gate {
   fold = 0; private foldK = 0;
   /** Ears turn towards sounds: -1 .. 1. */
   earTurn = 0;
-  private readonly seen = new Float32Array(10);
-  private readonly look = new Float32Array(10);
+  private readonly seen = new Float32Array(11);
+  private readonly look = new Float32Array(11);
 
   constructor(o: GateWords, made: Geo = whole(o)) { this.body = new Puppet(RIG, made.bake()); this.settle(); }
   /** The same, with pauses for the picture. */
@@ -389,8 +389,8 @@ export class Gate {
   /** The still shadow map is only redrawn when the outline of the gate has really changed. */
   private watch(): void {
     const s = this.seen, q = this.look, n = this.now; let d = 0;
-    q[0] = this.pos.x; q[1] = this.pos.y; q[2] = this.pos.z; q[3] = this.yaw * 8; q[4] = this.roll * 8; q[5] = n.ears; q[6] = n.gap * 0.3; q[7] = n.swing * 4; q[8] = n.hat * 0.4; q[9] = n.ring * (1 - this.foldK) * 0.3;
-    for (let i = 0; i < 10; i++) d = Math.max(d, Math.abs(s[i] - q[i]));
+    q[0] = this.pos.x; q[1] = this.pos.y; q[2] = this.pos.z; q[3] = this.yaw * 8; q[4] = this.roll * 8; q[5] = n.ears; q[6] = n.gap * 0.3; q[7] = n.swing * 4; q[8] = n.hat * 0.4; q[9] = n.ring * (1 - this.foldK) * 0.3; q[10] = this.bow * 5 + n.lean * 4; // (it bent down, and stood in the shadow of its own bow afterwards)
+    for (let i = 0; i < 11; i++) d = Math.max(d, Math.abs(s[i] - q[i]));
     if (d < 0.02) return;
     s.set(q);
     this.moved = true;
