@@ -38,7 +38,7 @@ import { easy } from './a2s4.things';
 /** The storm. Everything is paper and ink, and the rain draws lines across it. */
 export const STORM: MoodSpec = { ...MOODS.rainNight, disc: 0, melt: 0, light: '#8296c2', shade: '#2f3c68', fog: '#59658f', fogNear: 12, fogFar: 90, mist: 0.55, mistTop: 0.4, rain: 0.95, wind: 1, windYaw: -96, sunYaw: 150, sunPitch: 38, cast: 0.45, horizon: 0 };
 /** Washed clean. */
-const CLEAR: MoodSpec = { ...STORM, rain: 0, wind: 0.14, light: '#a3b4e2', shade: '#323f7c', fog: '#4c5a94', cast: 0.8, wet: 0.75 };
+const CLEAR: MoodSpec = { ...STORM, rain: 0, wind: 0.14, dusk: 0.62, light: '#a3b4e2', shade: '#323f7c', fog: '#4c5a94', cast: 0.8, wet: 0.75 };
 /** All windows are bright. */
 const LIT: MoodSpec = { ...CLEAR, light: '#a9b2dc', shade: '#33407c', fog: '#4c558e', glow: 1.1, wind: 0.08 };
 
