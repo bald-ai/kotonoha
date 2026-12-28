@@ -12,6 +12,7 @@ import { keep } from '../core/keep';
 import type { SceneCtx } from '../core/scene';
 import { str } from '../game/strings';
 import { verticalForm } from '../lang/kana';
+import { begin, Boxes, DOWN, found, LEFT, RIGHT, spot, UP } from '../ui/room';
 import { gloss, type From, type Gloss, type Reply, type Tok } from '../lang/replies';
 import { inkGlyph } from '../ui/brush';
 import { sealPath } from '../ui/cut';
@@ -105,13 +106,17 @@ export class ReplySheet {
     if (g) { b.setAttribute('aria-label', `${tok.text}, ${g.meaning}`); const on = (): void => this.touch(root, say, { tok, line, at: b }); b.addEventListener('click', (e) => { e.stopPropagation(); on(); }); this.over.set(b, on); b.addEventListener('focus', () => { if (b.matches(':focus-visible')) on(); }); }
     host.append(b);
   }
-  private lit: HTMLElement | null = null;
+  private lit: HTMLElement | null = null; private readonly taken = new Boxes();
   /** One word: how it sounds, what it means. Under the sheet the whole sentence. */
   private touch(root: HTMLElement, say: HTMLElement, w: { tok: Tok; line: number; at: HTMLElement } | null): void {
     if (this.lit === (w?.at ?? null)) return; this.lit?.classList.remove('on'); this.lit = w?.at ?? null; if (this.card) { const e = this.card; this.card = null; e.classList.remove('on'); this.ctx.app.script.after(0.2, () => e.remove()); } if (!w || this.gone) return;
     const g = meaning(w.tok); if (!g) return; w.at.classList.add('on'); audio.touch('paper', 0, 0.5); /* the next note of the letter's tune */
     const e = (this.card = el('div', 'fin fin-card')), r = el('div'), u = document.createElement('ruby'); u.lang = 'ja'; u.textContent = g.kana || w.tok.text; r.append(u); e.append(r); if (g.romaji) e.append(el('b', '', g.romaji)); e.append(el('i', '', g.meaning)); root.append(e);
-    const a = w.at.getBoundingClientRect(), o = root.getBoundingClientRect(), W = e.offsetWidth, H = e.offsetHeight, left = a.left - o.left - W - 8; e.style.left = `${Math.round(left > 8 ? left : Math.min(o.width - W - 8, a.right - o.left + 8))}px`; e.style.top = `${Math.round(Math.max(6, Math.min(o.height - H - 6, a.top - o.top + a.height / 2 - H / 2)))}px`; this.ctx.app.script.after(0.02, () => e.classList.add('on'));
+    // The rule for all paper (ui/room.ts): beside the word, above or below its column, and on no other word; where there is no room at all, rather on one she has read than on the next.
+    const a = w.at.getBoundingClientRect(), o = root.getBoundingClientRect(), W = e.offsetWidth, H = e.offsetHeight, x = a.left - o.left, y = a.top - o.top, b = this.taken; b.n = 0; let read = true;
+    for (const t of root.querySelectorAll<HTMLElement>('.fin-tok')) { const r = t.getBoundingClientRect(); if (t === w.at) read = false; if (r.width) b.add(r.left - o.left + r.width * 0.12, r.top - o.top, r.right - o.left - r.width * 0.12, r.bottom - o.top, read ? 1 : 3); }
+    begin(b, W, H, 5, 6, 6, o.width - 6, o.height - 6); const mid = y + (a.height - H) / 2; spot(0, x + a.width + 8, mid, RIGHT, 0); spot(1, x + (a.width - W) / 2, y - H - 8, UP, 0); spot(2, x + (a.width - W) / 2, y + a.height + 8, DOWN, 10); spot(3, x - W - 8, mid, LEFT, 20);
+    e.style.left = `${Math.round(found.x)}px`; e.style.top = `${Math.round(found.y)}px`; this.ctx.app.script.after(0.02, () => e.classList.add('on'));
     if (w.line >= 0 && (w.line !== this.shown || say.classList.contains('hint'))) { this.shown = w.line; say.classList.remove('hint'); say.textContent = this.reply.lines[w.line].english; say.classList.add('on'); } else if (w.line < 0 && this.shown < 0) this.shown = 0;
   }
 }
