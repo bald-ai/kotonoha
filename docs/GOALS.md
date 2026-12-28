@@ -39,8 +39,8 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
 | a1s2 | `leaf:日`, `ring:sky` | goal.1-2.a | Put the leaf into the sky. | from the first moment until the sun is there (`sun`) |
-| a1s2 | `leaf:月` | goal.1-2.b | Now the moon. Find its leaf. | the sun is there, the leaf 月 lies where the cat was |
-| a1s2 | `ring:sky` | goal.1-2.b2 | Put the moon into the sky. | she has 月, until the moon is there (`moon`) |
+| a1s2 | `leaf:月` | goal.1-2.b | There is another leaf. Take it. | the sun is there, the leaf 月 lies where the cat was |
+| a1s2 | `ring:sky` | goal.1-2.b2 | Put it into the sky, too. | she has 月, until the moon is there (`moon`) |
 | a1s2 | `leaf:水`, `leaf:火` | goal.1-2.c | Take the big sign off the sand. | the stones in the air have written a word that she has not taken yet |
 | a1s2 | `ring:sky` | goal.1-2.c2 | Keep it. Now make it day again. | it is night, she has 水 and not yet 火 |
 | a1s2 | `ring:sky` | goal.1-2.c3 | Keep it. Now make it night again. | it is day, she has 火 and not yet 水 (another order) |

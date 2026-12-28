@@ -39,7 +39,9 @@ export const SHADOW = { fire: [4.4, 0, 5.2], water: [-4.4, 0, 5.2], w: 6.6, d: 8
 /** How far each disc of the mirror slides out when it opens. */
 export const APART = 1.95;
 /** The four bamboos on the step: where each one stands, and the tip that bends over its thing, so that nobody has to ask which leaf belongs to what [x of the foot, x of the tip, z, y of the tip]: day keeper, night keeper, cup, bowl. */
-export const STAKES: readonly (readonly [number, number, number, number])[] = [[-8.05, -6.3, BACK + 2.75, 4.95], [7.95, 6.35, BACK + 2.75, 5.75], [-4.72, -3.5, BACK + 2.95, 3.85], [4.72, 3.5, BACK + 2.95, 5.05]];
+export const STAKES: readonly (readonly [number, number, number, number])[] = [[-8.05, -6.3, BACK + 2.75, 4.95], [7.95, 6.35, BACK + 2.75, 5.75], [-4.72, -3.5, BACK + 2.95, 5.05], [4.72, 3.5, BACK + 2.95, 5.05]];
+/** The cup is as easy to see as the fire bowl on the other side: so much larger than a cup would be. */
+export const CUP_SIZE = 1.25;
 /** The raked sand: an ellipse. */
 export const SAND = { x: 0, z: 4.9, rx: 11.4, rz: 6 } as const;
 /** 0 in the middle of the sand, 1 on its rim, more outside. */
