@@ -110,7 +110,7 @@ export class Ride {
   }
   /** One layer less, by whatever means. */
   private async less(at: number): Promise<void> {
-    const { ctx, p } = this, f = p.cars.far, e = p.engine; this.brushed++; p.mark('brushed', this.brushed); audio.sfx('sweep'); fx.puff([f.pos.x + at - this.brushed * 0.7, 0.9, 1.1], { size: 1.3 }); await ctx.wait(0.4); const h0 = f.hood; this.heap(); const h1 = f.hood; if (h1 > 0) { f.hood = h0; void ctx.tween(0.35, (k) => { f.hood = h0 + (h1 - h0) * k; f.touch(); }); e.mood(this.brushed === 1 ? 'hope' : 'wide'); e.look(f.lamps[f.lamps.length - 1].pos); e.jolt(0.5); } if (this.brushed === 3) { audio.beat('ン'); p.g.saw('ンジャメナ', 'far'); e.mood('wide'); e.look(f.lamps[0].pos); }
+    const { ctx, p } = this, f = p.cars.far, e = p.engine; this.brushed++; p.mark('brushed', this.brushed); audio.sfx('sweep'); fx.puff([f.pos.x + at - this.brushed * 0.7, 0.9, 1.1], { size: 1.3 }); await ctx.wait(0.4); const h0 = f.hood; this.heap(); const h1 = f.hood; if (h1 > 0) { f.hood = h0; void ctx.tween(0.35, (k) => { f.hood = h0 + (h1 - h0) * k; f.touch(); }); e.mood(this.brushed === 1 ? 'hope' : 'wide'); e.look(f.lamps[f.lamps.length - 1].pos); e.jolt(0.5); } if (this.brushed === 3) { /* and out of the light: there stands a word */ void p.her.walkTo([FAR_AT - 2.0, 2.4], { speed: 2.6 }).then(() => { if (!ctx.gone && !p.is('far') && !p.busy) p.her.lookAt(f.lamps[0].pos); }); audio.beat('ン'); p.g.saw('ンジャメナ', 'far'); e.mood('wide'); e.look(f.lamps[0].pos); }
   }
   /** Three strokes with the mitten, from the wrong end; then she leans on it with both hands. */
   private async brush(): Promise<void> {
