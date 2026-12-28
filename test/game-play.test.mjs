@@ -2,12 +2,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { player } from '../tools/dry.mjs';
-import { errors, play, reload } from '../tools/player.mjs';
+import { errors, play, reload, stepsOf } from '../tools/player.mjs';
 
 const open = await player();
 test('the workshop can be played, and a reload in the middle loses nothing', { timeout: 240000 }, async () => {
   const b = await open('systems');
-  await play(b, 'systems', { until: 10 }); // one leaf refused, three right
+  await play(b, 'systems', { until: stepsOf('systems').indexOf('hang 人 valley/me') + 1 }); // one leaf refused, three right (the line, not its number: two lines more in the play file, and it stopped too early)
   await reload(b);
   const s = await b.st(); assert.equal(s.game.sets[0].misses, 1); assert.deepEqual(Object.keys(s.game.sets[0].on).sort(), ['brook', 'me', 'peak']);
   await b.do('hang 木 valley/tree'); await b.do('put 人 rest/0');

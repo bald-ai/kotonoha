@@ -83,7 +83,7 @@ export default defineScene({
     g.goal('Give the workshop its names back.');
     await ctx.opened;
     // --- new rules, each shown once by a ghost, one after the other (docs/acts/rules.md)
-    g.show('walk', { to: [-2.2, 0, 3.4] }); await ctx.until(() => ctx.player.walked > 0.8);
+    g.show('walk', { to: [-2.2, 0, 3.4] }); await ctx.until(() => ctx.player.walked > 0.8 || g.has('山')); // (one click, one deed: a leaf comes at once, so she may have one before she has taken a step)
     g.show('take', { to: 'leaf:山' }); await ctx.until(() => g.has('山'));
     g.show('put', { leaf: '山', to: 'valley/peak' });
   },
