@@ -4,7 +4,7 @@
  */
 import { Vector3, type InstancedMesh, type Mesh } from 'three';
 import { audio } from '../audio/index.ts';
-import { ease } from '../core/ease';
+import { ease, type Ease } from '../core/ease';
 import { worldMaterial } from '../core/materials';
 import type { NavPiece } from '../core/nav';
 import type { SceneCtx } from '../core/scene';
@@ -47,7 +47,10 @@ export class Crossing {
   /** Metres above its place, for every plank. */
   private readonly lift = new Float32Array(N).fill(-60);
   state: 0 | 1 | 2 = 0;
+  /** Whose time the great works of the Hand take: the pool's own, which a click makes run three times as fast. */
+  clock: { pause(s: number): Promise<void>; tween(s: number, f: (k: number) => void, e?: Ease): Promise<void> };
   constructor(readonly ctx: SceneCtx, readonly W: Channels, readonly tools: PoolTools, readonly water: PoolWater) {
+    this.clock = { pause: (s) => ctx.wait(s), tween: (s, f, e) => ctx.tween(s, f, e) };
     const U = { uArc: this.arc, uRail: this.rail, uLamp: this.lamp }, head = OWN_HEAD + 'uniform float uArc; uniform float uRail; uniform float uLamp;';
     const bow = `{ float q = clamp((wp.x - ${MID.toFixed(3)}) / ${HALF.toFixed(3)}, -1., 1.); wp.y += uArc * (1. - q * q); }`;
     // lacquer keeps its colour at night: it is the only thing that has any
@@ -90,16 +93,16 @@ export class Crossing {
 
   /** One stick comes up in the Hand, turns level and is laid down. The near end first, then the far one: donnn. */
   async lay(k: 0 | 1, hand: Hand): Promise<void> {
-    const c = this.ctx, m = this.sticks[k], z1 = Z + (k ? 1 : -1) * APART, y0 = this.water.at[1]; m.visible = true;
+    const c = this.ctx, o = this.clock, u = k ? 0.6 : 0.9, m = this.sticks[k], z1 = Z + (k ? 1 : -1) * APART, y0 = this.water.at[1]; m.visible = true; // (the second one comes quicker: by then one knows what it is)
     const from = { y: y0 - 9.5, r: 1.05 }; m.position.set(MID, from.y, z1 - 0.6); m.rotation.z = from.r;
     this.water.ring(MID, Z, 1.5); this.tools.drops.splash(MID - 4, y0, Z, 2.6, 30); this.tools.drops.splash(MID + 3, y0, Z, 2.2, 26); audio.sfx('rise', { pitch: -12 }); hand.settle('pinch');
-    await c.tween(2.0, (q) => { m.position.y = lerp(from.y, 4.0, q); m.rotation.z = lerp(from.r, 0.10, ease.inOut(Math.max(0, (q - 0.42) / 0.58))); }, ease.inOut);
+    await o.tween(2.0 * u, (q) => { m.position.y = lerp(from.y, 4.0, q); m.rotation.z = lerp(from.r, 0.10, ease.inOut(Math.max(0, (q - 0.42) / 0.58))); }, ease.inOut);
     for (let i = 0; i < 7; i++) { const x = MID - 7 + i * 2.3; this.tools.drops.drip(x, 4 + (x - MID) * 0.10, z1, 1.6, y0, 6, 0.9); }
-    await c.wait(0.25);
-    await c.tween(1.15, (q) => { m.position.y = lerp(4.0, BASE, q); m.position.z = lerp(z1 - 0.6, z1, q); m.rotation.z = lerp(0.10, 0.035, q); }, ease.in);
+    await o.pause(0.25 * u);
+    await o.tween(1.15 * u, (q) => { m.position.y = lerp(4.0, BASE, q); m.position.z = lerp(z1 - 0.6, z1, q); m.rotation.z = lerp(0.10, 0.035, q); }, ease.in);
     // the near end touches …
     audio.sfx('lacquer', { pitch: k ? -3 : -5, pan: -0.5 }); c.cam.shake(0.035, 0.35); this.dust(x0 - 0.2, z1);
-    await c.tween(0.34, (q) => { m.rotation.z = lerp(0.035, 0, q); }, ease.in);
+    await o.tween(0.34 * u, (q) => { m.rotation.z = lerp(0.035, 0, q); }, ease.in);
     // … and then the far one
     audio.sfx('lacquer', { pitch: k ? -8 : -10, pan: 0.5 }); c.cam.shake(0.07, 0.6); this.dust(x1 + 0.2, z1); m.position.set(MID, BASE, z1);
     void c.tween(0.5, (q) => { m.position.y = BASE + Math.sin(q * 9.4) * 0.05 * (1 - q); }, ease.linear);
@@ -108,13 +111,13 @@ export class Crossing {
 
   /** Sixteen planks, tok, tok, tok, each a note higher. `under`: the Hand follows them. */
   async planksDown(hand: Hand, note: (i: number) => void): Promise<void> {
-    const c = this.ctx, z0 = hand.pos.z, x00 = hand.pos.x; this.planks.visible = true; hand.settle('rest');
-    await Promise.all(Array.from({ length: N }, async (_, i) => { await c.wait(i * 0.17); this.lift[i] = 5; void c.tween(0.17, (q) => { hand.pos.x = lerp(D0, D1, (i + q) / N) - 0.6; }); await c.tween(0.30, (q) => { this.lift[i] = 5 * (1 - q); this.write(); }, ease.in); this.lift[i] = 0; note(i); await c.tween(0.22, (q) => { this.lift[i] = Math.sin(q * Math.PI) * 0.12; this.write(); }, ease.linear); this.lift[i] = 0; this.write(); }));
-    await c.tween(0.6, (q) => { hand.pos.x = lerp(D1 - 0.6, x00, q); }); hand.pos.z = z0;
+    const c = this.ctx, o = this.clock, z0 = hand.pos.z, x00 = hand.pos.x; this.planks.visible = true; hand.settle('rest');
+    await Promise.all(Array.from({ length: N }, async (_, i) => { await o.pause(i * 0.13); this.lift[i] = 5; void o.tween(0.13, (q) => { hand.pos.x = lerp(D0, D1, (i + q) / N) - 0.6; }); await o.tween(0.30, (q) => { this.lift[i] = 5 * (1 - q); this.write(); }, ease.in); this.lift[i] = 0; note(i); await c.tween(0.22, (q) => { this.lift[i] = Math.sin(q * Math.PI) * 0.12; this.write(); }, ease.linear); this.lift[i] = 0; this.write(); }));
+    await o.tween(0.4, (q) => { hand.pos.x = lerp(D1 - 0.6, x00, q); }); hand.pos.z = z0;
   }
   /** Bends it up into an arch; rails and lanterns grow out of it. */
   async bend(colour?: () => void): Promise<void> {
-    const c = this.ctx; audio.sfx('creak', { pitch: -5 }); await c.tween(1.3, (k) => { this.arc.value = ARCH * k; }, ease.back); this.rails.visible = true; colour?.(); audio.sfx('grow'); await c.tween(0.9, (k) => { this.rail.value = k; }, ease.out); audio.sfx('light'); void c.tween(1.2, (k) => { this.lamp.value = k; }); this.ctx.nav.touch();
+    const c = this.ctx, o = this.clock; audio.sfx('creak', { pitch: -5 }); await o.tween(1.2, (k) => { this.arc.value = ARCH * k; }, ease.back); this.rails.visible = true; colour?.(); audio.sfx('grow'); await o.tween(0.7, (k) => { this.rail.value = k; }, ease.out); audio.sfx('light'); void c.tween(1.2, (k) => { this.lamp.value = k; }); this.ctx.nav.touch();
   }
   /** Two fingers run along the planks: they are a xylophone, too. */
   async tune(hand: Hand): Promise<void> {
