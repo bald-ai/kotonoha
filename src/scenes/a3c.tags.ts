@@ -55,6 +55,8 @@ export interface TagDef {
   again?: boolean;
   /** Clicked with empty hands. Default: the fan. */
   touch?: () => void;
+  /** Is this the tag it is about just now? Then its hollow breathes as long as she has a stamp in her hand, and letting go beside it counts. */
+  wanted?: () => boolean;
 }
 const SEAL = rgb('#a3341f'), BLACK = rgb(INK.sumi), Z = 0.02;
 /** Where the number and the hollow sit, in heights of the paper. */
@@ -63,8 +65,10 @@ const NX = -0.44, HX = 0.40, W = 1.86;
 export class Tag implements Target {
   readonly id: string; readonly pos = new Vector3(); readonly purpose = 'set' as const; readonly size: number; readonly cord = 0; readonly r: number; readonly stand?: V2; readonly only: readonly string[]; readonly foot?: { readonly pos: Vector3; readonly r: number };
   stamp: string | null = null; busy = false; mesh: Mesh | null = null; private n0 = -1; private n1 = -1; private k = 1; seen = true;
-  private readonly key: string;
+  private readonly key: string; /** it calls */ private calls = false; /** how large it is just now */ private z = 1;
+  /** Only a tag that can be the one it is about lights up (Target): with twenty of them all calling at once nobody would hear any. */ beckon?: (on: boolean) => void;
   constructor(readonly T: Tags, readonly def: TagDef) {
+    if (def.wanted) this.beckon = (on) => { this.calls = on && def.wanted!(); };
     this.id = `ring:${def.id}`; this.size = def.size ?? 0.32; this.r = Math.max(0.34, this.size * 1.1); this.only = def.only ?? FIRST; if (def.stand) this.stand = def.stand; if (def.body) this.foot = { pos: new Vector3(...def.body.at), r: def.body.r }; this.pos.set(def.at[0], def.at[1], def.at[2]); this.key = `${T.ctx.id}.tag.${def.id}`;
     const s = def.forget ? undefined : store.get(this.key); this.stamp = typeof s === 'string' ? (s === '-' ? null : s) : (def.was ?? null);
   }
@@ -75,8 +79,15 @@ export class Tag implements Target {
   }
   /** Moves it, paper, writing and all. */
   at(x: number, y: number, z: number): void { const p = this.pos; if (p.x === x && p.y === y && p.z === z) return; p.set(x, y, z); if (this.mesh) this.mesh.position.set(x, y, z); this.write(); }
-  private write(): void { const p = this.pos, s = this.size, G = this.T.glyphs, L = this.T.row; L[0] = p.x + NX * s; L[1] = p.y; L[2] = p.z + Z; L[3] = s * 0.80; L[4] = L[5] = L[6] = 0; L[7] = 1; G.put(this.n0, L); L[0] = p.x + HX * s; L[3] = s * 0.80 * this.k; G.put(this.n1, L); }
+  private write(): void { const p = this.pos, s = this.size * this.z, G = this.T.glyphs, L = this.T.row; L[0] = p.x + NX * s; L[1] = p.y; L[2] = p.z + Z; L[3] = s * 0.80; L[4] = L[5] = L[6] = 0; L[7] = 1; G.put(this.n0, L); L[0] = p.x + HX * s; L[3] = s * 0.80 * this.k; G.put(this.n1, L); }
   show(on: boolean): void { if (on === this.seen) return; this.seen = on; if (this.mesh) this.mesh.visible = on; this.T.glyphs.setOpacity(this.n0, on ? 1 : 0); this.T.glyphs.setOpacity(this.n1, on && this.stamp ? 1 : 0); }
+  /** The stamp hangs over it: its print stands there already, pale. */
+  preview(sign: string): void { if (this.stamp) return; if (sign) this.T.glyphs.setChar(this.n1, sign); this.T.glyphs.setOpacity(this.n1, sign && this.seen ? 0.42 : 0); }
+  /** Every frame, as long as it calls or has not lain down again. */
+  breathe(time: number, dt: number): void {
+    if (this.z === 1 && !this.calls) return; const on = this.calls && this.seen && !this.busy, to = on ? 1.13 + 0.07 * Math.sin(time * 4.4) : 1; this.z += (to - this.z) * (1 - Math.exp(-dt * 10)); if (!on && Math.abs(this.z - 1) < 0.003) this.z = 1;
+    this.mesh?.scale.setScalar(this.z); this.write();
+  }
   num(sign: string): void { this.T.glyphs.setChar(this.n0, sign); }
   /** What it says now, without anything happening. */
   set(stamp: string | null): void { this.stamp = stamp; if (stamp) this.T.glyphs.setChar(this.n1, stamp); this.T.glyphs.setOpacity(this.n1, stamp && this.seen ? 1 : 0); if (!this.def.forget) store.set(this.key, stamp ?? '-'); }
@@ -120,7 +131,7 @@ export class Tags {
   /** Did she have this one in her hand just now, and not out of the fan? */
   lately(item: string): boolean { return this.hand === item && this.ctx.time - this.handT < 2.6; }
   readonly list: Tag[] = []; readonly glyphs: InkGlyphs; readonly row = new Float32Array(8);
-  constructor(readonly ctx: SceneCtx, readonly g: Stage, cap: number) { this.glyphs = ink.signs(ctx, cap * 2); ctx.onUpdate(() => { const h = game.held(); if (h) { this.hand = h; this.handT = ctx.time; } }); }
+  constructor(readonly ctx: SceneCtx, readonly g: Stage, cap: number) { this.glyphs = ink.signs(ctx, cap * 2); ctx.onUpdate((dt) => { const h = game.held(); if (h) { this.hand = h; this.handT = ctx.time; } for (const t of this.list) if (t.beckon) t.breathe(ctx.time, dt); }); }
   add(d: TagDef): Tag { const t = new Tag(this, d); this.list.push(t); this.g.addTarget(t); return t; }
   get(id: string): Tag { const t = this.list.find((x) => x.def.id === id); if (!t) throw new Error(`no tag "${id}"`); return t; }
   build(): void { const p = this.ctx.geo(70); for (const t of this.list) t.make(p); if (p.nv) this.paper = this.ctx.prop(p, { shadow: false }); }

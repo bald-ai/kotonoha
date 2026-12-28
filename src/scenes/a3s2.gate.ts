@@ -19,6 +19,7 @@ import { curve, Geo, lerp, TAU, type V2, type V3 } from '../kit/geo';
 import type { Town } from './a3s2.crew';
 import { fir, Lumps } from './a3s2.fir';
 import { Thing } from './a3s2.goods';
+import { Places } from './a3s2.places';
 import { C, G, onShop, P, SHOPS, UP } from './a3s2.plan';
 import type { Sign, Signs } from './a3s2.signs';
 import type { Rest, Street } from './a3s2.street';
@@ -50,6 +51,7 @@ export class Gate {
     const { t, s } = this, { ctx, g } = t, L = t.L;
     // ── two signs with a hole in each; their letters are frozen
     this.sign = s.make('スライド', 0.60, C.gate, { at: P.gateSign }, { gaps: [1], fixed: true, hue: '#8fe6da' }); this.hut = s.make('トイレ', 0.44, C.hut, { at: onHut(0, 2.36, 1.02), yaw: HUT_YAW }, { gaps: [1], fixed: true, hue: '#ffe08a' });
+    for (const [sg, empty] of [[this.hut, () => this.ready && !t.is('relief') && !this.hut.lamps[1]], [this.sign, () => this.turn && !t.is('la') && !this.sign.lamps[1]]] as const) { const q = s.socket(sg, 1, this.v); new Places(t, 'lamp', sg === this.hut ? 81 : 83, sg.size * 0.86, 0).add([q.x, q.y, q.z + 0.02], empty, sg.board.yaw); }
     // ── the old plate of the shop that never opens: a tree cut in stone and gilded, and somebody who leans on it, hung on a nail
     const p = ctx.geo(101), [x, y, z] = P.plate; p.paint({ word: C.rest }); p.box(1.62, 1.06, 0.10, { color: Q.stoneDeep, kind: 'stone', bevel: 0.03, line: 'use' }).move(x, y - 0.53, z - 0.05); p.box(1.48, 0.92, 0.04, { color: INK.slate, kind: 'matte' }).move(x, y - 0.46, z + 0.02); for (const e of [-1, 1]) p.rod([x + e * 0.62, y + 0.5, z], [x + e * 0.62, y + 0.86, z - 0.04], 0.018, { color: Q.goldLeaf, kind: 'metal' }); p.cyl(0.03, 0.03, 0.09, { sides: 8, color: Q.goldLeaf, kind: 'metal' }).rotX(Math.PI / 2).move(x - 0.43, y + 0.24, z + 0.05); ctx.add(p);
     this.tree = g.sign({ id: 'plate', text: '木', at: [x + 0.24, y, z + 0.065], size: 0.80, style: 'paint', color: '#f0c65c', notice: 7, touch: false });
