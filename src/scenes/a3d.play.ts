@@ -93,6 +93,7 @@ export class Play {
     // the lever, and the yellow knob at its end: that is where a hand goes first
     for (const [id, at, lift, r] of [['go', this.cars.start.pos, 2.4, 0.9], ['go:knob', this.knob, 0, 0.62]] as const) ctx.interact({ id, at: { pos: at }, lift, r, remote: true, quiet: id !== 'go', priority: 0.6, when: () => whole(this.train) && this.is('all') && !this.up, use: () => this.click(() => this.run(() => this.depart())) });
     ctx.on('hover', (e) => this.pointed(e.id)); this.hints();
+    void ctx.opened.then(async () => { if (this.is('night') || this.up) return; await ctx.wait(1.6); if (!this.is('night')) g.show('chain', { how: 'press', to: [{ pos: this.tail.pos }, { pos: this.cars.toilet.lamps[0].pos }], until: () => this.is('night') || this.train.length > 1, after: 1 }); });
     ctx.app.report('a3d', () => (ctx.gone ? null : { busy: (this.busy && !this.words?.waiting) || this.wish !== null, train: this.train.join(','), plug: this.plug, hand: this.hand, low: this.low, up: this.up, word: word(this.train, this.plug) }));
   }
   /** What the fox has said goes away as soon as she does something. Once for every hint, so that the narrator is not cut short. */
@@ -125,6 +126,9 @@ export class Play {
   }
   private get tail(): Lamp { const l = this.carOf(this.train[this.train.length - 1]).lamps; for (let i = l.length - 1; i >= 0; i--) if (l[i].ink > 0) return l[i]; return l[0]; }
   private size(l: Lamp, k: number, _lit: number): void { l.size = 0.56 * k; l.touch(); }
+  /** The rule of the place at the first look: the last lamp of the train and the only one that looks just like it breathe in one beat, warm in all the white. */
+  private sameT = 0; private idle = 0;
+  private same(dt: number): void { this.sameT += dt; const u = (this.sameT * 0.62) % 1, k = u < 0.5 ? Math.sin(u * 2 * Math.PI) : 0; for (const l of [this.tail, this.cars.toilet.lamps[0]]) { l.size = 0.56 * (1 + 0.26 * k); l.lit = 0.25 + 0.75 * k; l.touch(); } }
   private swell(k: number): void { const p = this.point; if (!p) return; const a = this.carOf(p).lamps[0], b = this.tail; a.size = b.size = 0.56 * (1 + 0.24 * k); if (a.lit < 0.9) a.lit = 0.55 * k; a.touch(); b.touch(); this.wire.pulse(k); }
 
   // ───────────────────────────────────────────────────────── places
@@ -140,6 +144,9 @@ export class Play {
   update(dt: number): void {
     const x = this.at(0), d = x - this.was; this.was = x; if (!this.ring.on) this.place(Math.abs(d) < 2 ? d : 0); this.ring.update(dt);
     if (this.hand) { const l = this.loose[this.hand], h = this.her; const q = 0.5 - 0.5 * Math.cos((this.beat += dt) * 4.2), s = this.cars.pudding.lamps[3]; l.pos.set(h.pos.x + Math.sin(h.yaw) * 0.36, h.pos.y + 0.98, h.pos.z + Math.cos(h.yaw) * 0.36); l.size = SIGNAL.size * (1.15 + 0.2 * q); l.touch(); if (this.cars.pudding.hood === 0) { s.size = 0.56 * (1 + 0.22 * q); s.lit = 0.5 * q; s.touch(); this.breathes = true; } } else if (this.breathes) { this.breathes = false; const s = this.cars.pudding.lamps[3]; s.size = 0.56; if (!s.ink) s.lit = 0; s.touch(); }
+    // only its last lamp counts: whenever nothing else goes on, that one breathes
+    if (!this.point && !this.busy && !this.up && !this.toyed && !this.ready && this.is('night') && !this.ride.on) { const l = this.tail; l.size = 0.56 * (1 + 0.13 * (0.5 - 0.5 * Math.cos((this.idle += dt) * 3.1))); l.touch(); } else if (this.idle) { this.idle = 0; const l = this.tail; l.size = 0.56; l.touch(); }
+    if (!this.point && !this.busy && !this.up && !this.hand && this.train.length === 1 && !this.is('night')) this.same(dt); else if (this.sameT) { this.sameT = 0; const b = this.cars.toilet.lamps[0]; b.size = 0.56; if (this.train.length === 1) b.lit = 0; b.touch(); if (this.train.length === 1) { const a = this.tail; a.size = 0.56; a.lit = 0; a.touch(); } }
     if (this.point) { this.beat += dt; const u = (this.beat * 1.55) % 1; this.swell(u < 0.16 ? u / 0.16 : u < 0.30 ? 1 - (u - 0.16) / 0.14 * 0.7 : u < 0.42 ? 0.3 + ((u - 0.30) / 0.12) * 0.55 : Math.max(0, 0.85 * (1 - (u - 0.42) / 0.36))); }
     { const s = this.cars.start.pos; this.knob.set(s.x - 1.3, s.y + 2.8, s.z + 0.2); }
     if (this.busy && !this.ride.on && !this.up && (this.calm += dt) > 4) { this.calm = 0; this.g.progress(); }
@@ -170,7 +177,7 @@ export class Play {
     audio.sfx('clank', { gain: 0.5, pan: this.pan(c.pos.x) }); audio.sfx('roll', { gain: 0.35, pan: this.pan(c.pos.x) }); const home = c.home, dist = AWAY.siding - c.pos.x; c.bump(1.2); if (this.low) void this.roll(this.engine, AWAY.main + PITCH, 0.9 * fast, ease.in); await this.roll(c, AWAY.siding, Math.max(0.65, (0.5 + dist * 0.085) * fast), ease.in);
     c.pos.set(AWAY.main, MAIN.y, MAIN.z); const hit = MAIN.open + PITCH / 2; audio.sfx('roll', { gain: 0.5, pan: 0.6 });
     const end = this.roll(c, hit, 1.15 * fast, ease.linear); if (this.low) { this.engine.pos.x = AWAY.main + PITCH; this.engine.mood('push'); void this.roll(this.engine, hit + PITCH, 1.15 * fast, ease.linear); } await end; await this.bump(c, 5); if (this.low) this.engine.mood('hope');
-    if (fits(this.train, id, this.plug)) await this.join(id); else { this.wire.ghost(null); await this.wrongs.play(id, c, this.tail, endOf(this.train, this.plug)); this.engine.look(null); await this.goHome(c, home, fast); if (this.is('alone')) this.mark('seen'); }
+    if (fits(this.train, id, this.plug)) await this.join(id); else { this.wire.ghost(null); audio.sfx('no', { pan: this.pan(c.pos.x) }); await this.wrongs.play(id, c, this.tail, endOf(this.train, this.plug)); this.engine.look(null); await this.goHome(c, home, fast); if (this.is('alone')) this.mark('seen'); }
     this.her.lookAt(null); this.engine.look(null);
   }
   async bump(c: Car | Engine, speed: number): Promise<void> {
@@ -185,7 +192,7 @@ export class Play {
   private async join(id: CarId): Promise<void> {
     const { ctx, g } = this, c = this.carOf(id), prev = this.carOf(this.train[this.train.length - 1]), sign = first(reads(id, this.plug)), n = this.train.length, mute = this.toyed;
     const seam: V3 = [MAIN.open, MAIN.y + ROW, MAIN.z + 0.95]; if (n < 3 && !mute) void ctx.cam.play('joint', 0.6); this.compare(null); this.wire.ghost(null);
-    await ctx.tween(0.26, (k) => { prev.joinR = k; c.joinL = k; prev.touch(); c.touch(); }, ease.in); prev.given = true; prev.touch(); c.gild(1); c.lamps[0].lit = 1.6; c.touch(); audio.sfx('screw', { gain: 0.8 }); audio.beat(sign, 1); audio.sfx('bell', { gain: 0.45, pitch: n }); fx.rays([seam[0], seam[1], seam[2] + 0.1], { size: 0.62, n: 11, quiet: true, color: '#ffe08a' }); fx.sparkle([seam[0], seam[1], seam[2] + 0.1], { size: 1.0, quiet: true });
+    await ctx.tween(0.26, (k) => { prev.joinR = k; c.joinL = k; prev.touch(); c.touch(); }, ease.in); prev.given = true; prev.touch(); c.gild(1); c.lamps[0].lit = 1.6; c.touch(); audio.sfx('screw', { gain: 0.8 }); audio.beat(sign, 1); audio.yes(Math.min(n, 8), 8, { pan: this.pan(seam[0]) }); fx.rays([seam[0], seam[1], seam[2] + 0.1], { size: 0.62, n: 11, quiet: true, color: '#ffe08a' }); fx.sparkle([seam[0], seam[1], seam[2] + 0.1], { size: 1.0, quiet: true });
     const l0 = c.lamps[0]; await ctx.tween(0.5, (k) => { l0.grow = 1 + 0.35 * Math.sin(k * Math.PI); l0.touch(); }, ease.linear); l0.grow = 1; await ctx.wait(n < 3 ? 0.35 : 0.1); // one breath: these are one now
     this.train.push(id); this.shift = PITCH; this.was = this.at(0); this.save(); this.wire.set(this.train, this.plug);
     if (id !== 'engine') { const w = reads(id, this.plug), W = id === 'pudding' ? 'プリンス' : READS[id]; g.saw(w, `car.${id}`); if (id !== 'pudding' || this.plug === 'ス') void ctx.name(W, seam, { seconds: 1.4, reach: 9 }); else void ctx.reveal.flood(C.pudding, seam, { seconds: 1.4, reach: 9 }); g.confirm(w, `train.${id}`, { at: [c.pos.x, c.pos.y + 3.0, c.pos.z] }); }
@@ -242,19 +249,18 @@ export class Play {
   /** Everybody thinks that it belongs in front. */
   private async alone(): Promise<void> {
     const { ctx, engine: e, g } = this, shots = ctx.cam.shots, n = this.train.length, headX = this.at(0, n), nose = headX - PITCH; await ctx.cutscene(async () => {
-      e.mood('proud'); e.look(this.beru.pos); void this.beru.play('salute'); await this.say('ヨシ！', 'yoshi!'); e.look(null); audio.sfx('honk'); void this.hum('ポッポー！', 'poppoo!', 0.4); await ctx.wait(0.5); await this.roll(e, -19, 1.9, ease.in);
+      e.mood('proud'); void this.beru.play('salute'); void this.say('ヨシ！', 'yoshi!', 0.5); audio.sfx('honk'); void this.hum('ポッポー！', 'poppoo!', 0.4); await ctx.wait(0.5); await this.roll(e, -19, 1.3, ease.in);
       // at the head of the train, on the bridge. It backs up: behind it stands ン
-      e.pos.set(nose - 15, MAIN.y, MAIN.z); e.face = 2.6; ctx.cam.cut({ ...shots.head, look: [nose + 0.6, 0.7, 5] }); await this.roll(e, nose - 0.05, 2.4, ease.out); await this.bump(e, 2); e.mood('hope'); await this.hum('ンンン？', 'nnn?', 0.5); const a = e.lamps[3], b = this.cars.light.lamps[0]; for (let i = 0; i < 3; i++) { a.lit = b.lit = 1.5; a.size = b.size = 0.68; a.touch(); b.touch(); audio.sfx('tick', { gain: 0.5, pitch: i ? 0 : 3 }); await ctx.wait(0.24); a.lit = 0.25; b.lit = 0.6; a.size = b.size = 0.56; a.touch(); b.touch(); await ctx.wait(0.22); } b.lit = 1; b.touch();
+      e.pos.set(nose - 10, MAIN.y, MAIN.z); e.face = 2.6; ctx.cam.cut({ ...shots.head, look: [nose + 0.6, 0.7, 5] }); await this.roll(e, nose - 0.05, 1.4, ease.out); await this.bump(e, 2); e.mood('hope'); void this.hum('ンンン？', 'nnn?', 0.5); const a = e.lamps[3], b = this.cars.light.lamps[0]; for (let i = 0; i < 3; i++) { a.lit = b.lit = 1.5; a.size = b.size = 0.68; a.touch(); b.touch(); audio.sfx('tick', { gain: 0.5, pitch: i ? 0 : 3 }); await ctx.wait(0.2); a.lit = 0.25; b.lit = 0.6; a.size = b.size = 0.56; a.touch(); b.touch(); await ctx.wait(0.18); } b.lit = 1; b.touch();
       // it has not noticed
-      e.face = null; e.look(null); e.mood('proud'); audio.sfx('honk'); void ctx.cam.play({ ...shots.bridge, look: [nose - 13, -3.2, 5] }, 3.2); await this.roll(e, nose - 25, 4.4); await ctx.wait(0.4); e.face = 2.7; await ctx.wait(0.9); e.mood('wide'); await ctx.wait(1.0); e.mood('sad'); a.lit = 0; a.touch(); await ctx.wait(0.9); void g.tell('d3.alone'); await this.say('ゼロ。', 'zero.', 0.9); await ctx.wait(0.8); await this.roll(e, nose - 9, 4.0);
-      ctx.cam.cut('main'); e.face = null; e.pos.set(-19, P.engine[1], P.engine[2]); await this.roll(e, P.engine[0], 2.2, ease.out); await ctx.wait(0.5);
-    }, { skip: true }); this.mark('alone'); e.face = null; e.look(null); e.mood('sad'); e.pos.set(...P.engine); e.lamps[3].lit = 0; e.lamps[3].size = 0.56; e.touch(); ctx.cam.cut('main'); void ctx.tween(0.6, (k) => { for (const l of this.post) { l.lit = k; l.touch(); } }); await this.sweepAll();
+      e.face = null; e.look(null); e.mood('proud'); audio.sfx('honk'); void ctx.cam.play({ ...shots.bridge, look: [nose - 10, -3.2, 5] }, 2.0); await this.roll(e, nose - 19, 2.5); e.face = 2.7; await ctx.wait(0.45); e.mood('wide'); await ctx.wait(0.65); e.mood('sad'); a.lit = 0; a.touch(); void g.tell('d3.alone'); await this.say('ゼロ。', 'zero.', 0.7);
+    }, { skip: true }); this.mark('alone'); e.face = null; e.look(null); e.mood('sad'); e.lamps[3].lit = 0; e.lamps[3].size = 0.56; e.touch(); ctx.cam.cut('main'); e.pos.set(-19, P.engine[1], P.engine[2]); const home = this.roll(e, P.engine[0], 1.7, ease.out); void ctx.tween(0.6, (k) => { for (const l of this.post) { l.lit = k; l.touch(); } }); await this.sweepAll(); await home;
   }
   /** Somebody comes running and stops behind it. ンンン? But no word begins like this. */
   private async behind(id: CarId): Promise<void> {
     const { ctx, engine: e } = this, c = this.cars[id as RollId], x = P.engine[0] + PITCH + 0.1; void this.beru.play('wave'); audio.sfx('whistle', { gain: 0.3 }); audio.sfx('roll', { gain: 0.4 }); await this.roll(c, AWAY.siding, 1.0, ease.in); c.pos.set(AWAY.siding, FRONT.y, FRONT.z); void ctx.cam.play('shed', 1.6); e.mood('hope'); e.face = 2.6; await this.roll(c, x, 1.5, ease.out); await this.bump(c, 2);
     const a = e.lamps[3], b = c.lamps[0]; void this.hum('ンンン？', 'nnn?', 0.4); for (let i = 0; i < 3; i++) { a.lit = b.lit = 1.3; a.size = b.size = 0.68; a.touch(); b.touch(); audio.sfx('tick', { gain: 0.5, pitch: i ? 0 : 3 }); await ctx.wait(0.24); a.lit = b.lit = 0.1; a.size = b.size = 0.56; a.touch(); b.touch(); await ctx.wait(0.22); } a.lit = b.lit = 0; a.touch(); b.touch();
-    c.bump(4); await ctx.wait(0.5); audio.sfx('creak', { gain: 0.4 }); await this.roll(c, AWAY.siding, 1.4, ease.in); c.pos.set(AWAY.siding, c.home[1], c.home[2]); void this.roll(c, c.home[0], 1.0, ease.out); e.mood('sad'); e.face = null; await ctx.wait(0.5); this.g.saw('ン', 'list'); void this.g.tell('d3.n'); this.mark('tried'); await ctx.wait(1.6);
+    audio.sfx('no', { pan: this.pan(c.pos.x) }); c.bump(4); await ctx.wait(0.5); audio.sfx('creak', { gain: 0.4 }); await this.roll(c, AWAY.siding, 1.4, ease.in); c.pos.set(AWAY.siding, c.home[1], c.home[2]); void this.roll(c, c.home[0], 1.0, ease.out); e.mood('sad'); e.face = null; await ctx.wait(0.5); this.g.saw('ン', 'list'); void this.g.tell('d3.n'); this.mark('tried'); await ctx.wait(1.6);
     // somebody has leaned on the lever
     void this.g.fox.do('push'); await ctx.tween(0.5, (k) => this.setLever(0.22 * Math.sin(k * Math.PI))); audio.sfx('tick'); await ctx.wait(1.0); await ctx.cam.play('main', 1.5);
   }
@@ -317,10 +323,11 @@ export class Play {
   /** One very long word. */
   private async everybody(): Promise<void> {
     const { ctx, engine: e, g } = this; this.mark('all'); if (this.toyed) { audio.cue('solved'); return; } await ctx.cutscene(async () => {
-      void ctx.name('トレイン', [e.pos.x, 1, e.pos.z], { seconds: 2, reach: 8 }); g.confirm('トレイン', 'train.engine'); await ctx.wait(0.6); const lamps = this.string(), l0 = lamps[0].pos.x, l1 = lamps[lamps.length - 1].pos.x, shot = ctx.cam.shots.word; for (const x of lamps) { x.lit = 0.12; x.touch(); } ctx.cam.cut({ ...shot, look: [l0 + 3, 0.75, 5] }); await ctx.wait(0.7); void ctx.cam.play({ ...shot, look: [l1 - 2.4, 0.75, 5] }, lamps.length * 0.3 + 0.6, ease.linear);
-      for (const [i, x] of lamps.entries()) { x.lit = 1.7; x.grow = 1.25; x.touch(); audio.beat(x.char, 1, 0); this.wire.wave(i, 1); void ctx.tween(0.7, (k) => { x.lit = 1.7 - 0.7 * k; x.grow = 1.25 - 0.25 * k; x.touch(); }); await ctx.wait(0.3); }
-      audio.cue('solved'); await ctx.wait(0.8); await ctx.cam.play('main', 1.8); for (let i = 0; i < lamps.length; i++) this.wire.wave(i, 0); void this.beru.play('salute'); await this.say('シュッパツ、シンコウ！', 'shuppatsu, shinkou!', 1.0);
-    }, { skip: true }); for (const x of this.string()) { x.lit = 1; x.grow = 1; x.touch(); }
+      void ctx.name('トレイン', [e.pos.x, 1, e.pos.z], { seconds: 2, reach: 8 }); g.confirm('トレイン', 'train.engine'); await ctx.wait(0.4); const lamps = this.string(), l0 = lamps[0].pos.x, l1 = lamps[lamps.length - 1].pos.x, shot = ctx.cam.shots.word, one = 0.19; for (const x of lamps) { x.lit = 0.12; x.touch(); } ctx.cam.cut({ ...shot, look: [l0 + 3, 0.75, 5] }); await ctx.wait(0.3); void ctx.cam.play({ ...shot, look: [l1 - 2.4, 0.75, 5] }, lamps.length * one + 0.4, ease.linear);
+      for (const [i, x] of lamps.entries()) { x.lit = 1.7; x.grow = 1.25; x.touch(); audio.beat(x.char, 1, 0); this.wire.wave(i, 1); void ctx.tween(0.7, (k) => { x.lit = 1.7 - 0.7 * k; x.grow = 1.25 - 0.25 * k; x.touch(); }); await ctx.wait(one); }
+      audio.cue('solved'); await ctx.wait(0.4);
+    }, { skip: true }); if (ctx.gone) return; const n = this.string(); for (const x of n) { x.lit = 1; x.grow = 1; x.touch(); }
+    void ctx.cam.play('main', 1.6); void ctx.wait(1.4).then(() => { for (let i = 0; i < n.length; i++) this.wire.wave(i, 0); if (this.ride.on) return; void this.beru.play('salute'); void this.say('シュッパツ、シンコウ！', 'shuppatsu, shinkou!', 1.4); });
   }
   /** Every lamp of the train, left to right, shared ones once. */
   string(): Lamp[] { const l: Lamp[] = []; this.train.forEach((id, i) => { const c = this.carOf(id).lamps; c.forEach((x, k) => { if (!(k === c.length - 1 && i < this.train.length - 1) && x.ink) l.push(x); }); }); return l; }
@@ -389,7 +396,7 @@ export class Play {
     g.hint({ id: 'middle', about: { verb: 'send a car', needs: 'the end of each word', kanji: '', funny: 'a wave of soup that freezes' }, open: () => yard() && this.is('night') && !this.is('alone'), look: () => ({ at: open(), thing: 'open end of the train' }), think: () => ({ a: open(), aName: 'last lamp of the train', b: next(), bName: 'lamp that looks just like it' }), show });
     g.hint({ id: 'lever', about: { verb: 'pull a lever', needs: '上 and 下 from the river', kanji: '上 and 下 on the lever', funny: 'an engine that looks behind itself' }, open: () => yard() && this.is('alone') && !this.low, look: () => ({ at: [P.lever[0], P.lever[1] + 0.8, P.lever[2]], thing: 'stone with a lever in it' }), think: () => ({ a: { pos: this.engine.pos, lift: 1 }, aName: 'small engine', b: [P.lever[0], P.lever[1] + 0.8, P.lever[2]], bName: 'stone with a lever' }), sign: () => '下', show });
     g.hint({ id: 'plug', about: { verb: 'take a lamp out of a word', needs: 'プリン + ス, ストップ - ス', kanji: '', funny: 'a picture of a pudding' }, open: () => yard() && this.low && this.plug !== 'ス', look: () => ({ at: { pos: this.cars.pudding.lamps[3].pos }, thing: 'empty lamp behind the pudding' }), think: () => ({ a: { pos: this.cars.pudding.lamps[3].pos }, aName: 'empty lamp', b: { pos: this.loose['ス'].pos }, bName: 'loose lamps on the post' }), show });
-    g.hint({ id: 'start', about: { verb: 'send a car', needs: 'both ends of スタート', kanji: '', funny: 'an engine that hopes behind every car' }, open: () => yard() && this.low && this.plug === 'ス' && !this.is('all'), look: () => ({ at: open(), thing: 'open end of the train' }), think: () => ({ a: open(), aName: 'last lamp of the train', b: next(), bName: 'lamp that looks just like it' }), show });
+    g.hint({ id: 'start', about: { verb: 'send a car', needs: 'both ends of スタート', kanji: '', funny: 'an engine that hopes behind every car' }, open: () => yard() && this.low && this.plug === 'ス' && !this.is('all'), goal: () => (this.train.includes('pudding') ? 'goal.3-d.f' : 'goal.3-d.b'), look: () => ({ at: open(), thing: 'open end of the train' }), think: () => ({ a: open(), aName: 'last lamp of the train', b: next(), bName: 'lamp that looks just like it' }), show });
     g.hint({ id: 'go', about: { verb: 'start', needs: 'スタート', kanji: '', funny: '' }, open: () => yard() && this.is('all'), look: () => ({ at: { pos: this.cars.start.pos, lift: 2.4 }, thing: 'green lever' }), show });
   }
 }

@@ -65,14 +65,16 @@ d3.again | The train is back, and Beru has time until it leaves. The passengers 
 d3.toy | Beru has learned a game from the passengers. He has time for it, down in the yard.
 d3.lose | It ends on ン, so the game is over. They were all hoping for it.
 d3.ring | It has no last car any more.
-goal.3-d.a | Find the car that fits behind the light.
-goal.3-d.b | Make the train longer.
-goal.3-d.c | Move the engine to the end of the train.
+goal.3-d.a | Find the car that begins with ト.
+goal.3-d.b | Add the next car. Look at the last lamp.
+goal.3-d.c | Pull the lever. The engine must be last.
 goal.3-d.d | Find a car that fits before the engine.
-goal.3-d.e | Put one more lamp on the pudding car.
-goal.3-d.f | Add the last car, then start the train.
-goal.3-d.g | Clear the snow behind the engine.
-goal.3-d.h | Go up the white path, or down again.
+goal.3-d.e | Find a loose lamp for the pudding car.
+goal.3-d.f | Add the last car.
+goal.3-d.go | Pull the green lever. The train is ready.
+goal.3-d.ride | Click the cars. Each one can do something.   # on the way up, under the stars
+goal.3-d.g | Something is under the snow. Brush it off.
+goal.3-d.h | Follow the white path.
 pic.train.a | One very long word.
 pic.ring.a | Nobody has lost.
 pic.d2moon.a | Found.

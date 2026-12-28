@@ -257,48 +257,64 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
-| a3s3 | `bark` | goal.3-3.a | Wake the robot up. | from the first moment until it barks (`bark`) |
-| a3s3 | `heap` | goal.3-3.b | Clear the snow away from the shed. | until the snow is rolled away (`heap`) |
-| a3s3 | `handle` | goal.3-3.c | Pick up what the dog has dug out. | until she has the handle |
-| a3s3 | `peg` | goal.3-3.d | Put the handle where it belongs. | until it is on the wall of the shed |
-| a3s3 | `light` | goal.3-3.e | Get some light into the dark shed. | until キラキラ is in the eye |
-| a3s3 | `turn` | goal.3-3.f | Get the lift in the shed going. | until グルグル is in the hand |
-| a3s3 | `drawer` | goal.3-3.g | Find the heart in one of the three drawers. | until she holds the heart (`box`) |
+| a3s3 | `bark` | goal.3-3.a | Wake the robot. Make the dog bark. | from the first moment until the bark is in her arms |
+| a3s3 | `bark` | goal.3-3.mouth | Put the bark into the robot’s mouth. | instead of a while she holds ワンワン, until it barks (`bark`) |
+| a3s3 | `heap` | goal.3-3.b | Snow blocks the shed. Roll the barrel. | until ゴロゴロ is in her arms |
+| a3s3 | `heap` | goal.3-3.hand | Put the rolling sound into its hand. | instead of b while she holds it, until the snow is rolled away (`heap`) |
+| a3s3 | `handle` | goal.3-3.c | Take what the dog has dug up. | until she has the handle |
+| a3s3 | `peg` | goal.3-3.d | Put the handle on the shed. | until it is on the wall of the shed |
+| a3s3 | `light` | goal.3-3.e | The shed is dark. Make the ice sparkle. | until キラキラ is in her arms |
+| a3s3 | `light` | goal.3-3.eye | Put the sparkle into its eye. | instead of e while she holds it, until it is in the eye |
+| a3s3 | `turn` | goal.3-3.f | The lift stands still. Turn the wheel. | until グルグル is in her arms |
+| a3s3 | `turn` | goal.3-3.crank | Put the turning sound into its hand. | instead of f while she holds it, until it is in the hand |
+| a3s3 | `drawer` | goal.3-3.lift | Ride up with the lift. | until she stands under the roof |
+| a3s3 | `drawer` | goal.3-3.g | Find the heart in one of the drawers. | up there, until she holds the heart (`box`) |
 | a3s3 | `hollow` | goal.3-3.h | Put the heart into the robot’s chest. | until the heart is in the chest (`hollow`) |
-| a3s3 | `beat` | goal.3-3.i | Give the robot a second heartbeat. | until there are two beats (`beats`) |
-| a3s3 | `ring:brow` | goal.3-3.j | The robot cannot see. Give it an eye. | it lights everything but the lamps, until 目 is on its forehead (`see`) |
-| a3s3 | `badge` | goal.3-3.k | Wipe the snow off the robot’s badge. | until the snow is off its badge (`name`) |
-| a3s3 | `shoulder` | goal.3-3.l | Climb onto the robot’s shoulder. | until she sits on his shoulder |
+| a3s3 | `beat` | goal.3-3.i | One beat is too few. Give it one of yours. | until her own beat is in her arms |
+| a3s3 | `beat` | goal.3-3.mine | Give the robot your heartbeat. | instead of i while she holds it, until there are two beats (`beats`) |
+| a3s3 | `blind` | goal.3-3.call | The robot cannot see. Click it to stop it. | it lights everything but the lamps, until it has come to her (`mended`) |
+| a3s3 | `ring:brow` | goal.3-3.j | Help it see. Put a leaf on its forehead. | until 目 is on its forehead (`see`) |
+| a3s3 | `badge` | goal.3-3.k | Wipe the snow off the plate on its chest. | until the snow is off its badge (`name`) |
+| a3s3 | `shoulder` | goal.3-3.l | Climb onto his hand. | until she sits on his shoulder |
+| a3s3 | `lane` | goal.3-3.lane | Click the lamps along the lane. | on his shoulder (`ride`), three small leaves, until they leave |
 
 ## III-4 · Say It in the Dark
 
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
-| a3s4 | `ring:chika`, `box`, `arch` | goal.3-4.a | Fill the hole in the sign over the gate. | from the first moment until the sign over the entrance is whole (`arch`). `ring:chika` and `box` exist only without III-1 |
+| a3s4 | `ring:chika`, `box`, `arch` | goal.3-4.a | The big sign has a hole. Put a lamp in. | from the first moment until the sign over the entrance is whole (`arch`). `ring:chika` and `box` exist only without III-1 |
 | a3s4 | `stalls` | goal.3-4.b | Take each sign to its stall. | until every stall has its sign (`stalls`) |
-| a3s4 | `stalls` | goal.3-4.k | Swap the lamps until every sign is right. | instead of b for whoever comes from the lamp street, until every sign is right (`stalls`) |
-| a3s4 | `orders` | goal.3-4.c | Bring every table what it ordered. | until all tables are served (`orders`) |
-| a3s4 | `words` | goal.3-4.d | Fill the empty half of the old man’s sign. | until his sign is 読 (`read`) |
+| a3s4 | `stalls` | goal.3-4.k | Every sign has one wrong lamp. Swap them. | instead of b for whoever comes from the lamp street, until every sign is right (`stalls`) |
+| a3s4 | `orders` | goal.3-4.c | Read the board. Bring each table its order. | until all tables are served (`orders`) |
+| a3s4 | `words` | goal.3-4.d | Half of the big sign is missing. Put it in. | until his sign is 読 (`read`) |
 | a3s4 | `words` | goal.3-4.fire | Hold the blank paper over the fire. | `read`, until the writing has come up (`words`) |
-| a3s4 | `star` | goal.3-4.e | Fill the hole in the sign at the big tree. | three strings are lit, until ト is in スター (`to`) |
-| a3s4 | `star` | goal.3-4.f | Switch on the big tree. | from then until the tree is lit (`tree`) |
-| a3s4 | `gifts` | goal.3-4.g | Bring everybody the right present. | until everybody has a present |
-| a3s4 | `ring:badge` | goal.3-4.h | Fill the empty half of your badge. | `ask`, until 夕 and 口 are 名 (`mark`) |
-| a3s4 | `envelope` | goal.3-4.i | Find out who your envelope is for. | until the name is on the envelope (`name`) |
+| a3s4 | `star` | goal.3-4.press | Press the red button at the tree. | three strings are lit, until the star shines (`star`) |
+| a3s4 | `star` | goal.3-4.e | One lamp is missing. Take it from a sign. | the star shines, until ト is in スター (`to`) |
+| a3s4 | `star` | goal.3-4.put | Put the lamp into the empty place. | instead of e while she has a lamp in her hands |
+| a3s4 | `star` | goal.3-4.f | Now press the red button again. | `to`, until it is dark and everybody has said his name (`names`) |
+| a3s4 | `star` | goal.3-4.again | Press again. One, and one more. | in the dark, until the tree is lit (`tree`): every press one more ring |
+| a3s4 | `gifts` | goal.3-4.g | Take each present to the name on it. | until everybody has a present |
+| a3s4 | `ring:badge` | goal.3-4.h | Your badge has a gap. Put a leaf into it. | `ask`, until 夕 and 口 are 名 (`mark`) |
+| a3s4 | `envelope` | goal.3-4.bag | Open your bag. | `mark`, until the envelope is in her hands (`bag`) |
+| a3s4 | `envelope` | goal.3-4.warm | Warm the envelope at the smallest flame. | until the name is on the envelope (`name`) |
+| a3s4 | - | goal.3-4.fly | Let your name fly. | the letters hang over her head (`fly`), until the last one is on its way (`flown`) |
 | a3s4 | - | goal.3-4.j | Go up the stairs. | from then until she takes the stairs |
 
 ## III-D · Nothing Begins with N (the long way round behind III-4)
 
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
-| a3d | `first` | goal.3-d.a | Find the car that fits behind the light. | from the first moment until the second car hangs on and it is night (`night`) |
-| a3d | `middle` | goal.3-d.b | Make the train longer. | until the soup hangs on and the engine has left alone (`alone`) |
-| a3d | `lever` | goal.3-d.c | Move the engine to the end of the train. | until the lever says 下 (`low`) |
+| a3d | `first` | goal.3-d.a | Find the car that begins with ト. | from the first moment until the second car hangs on and it is night (`night`) |
+| a3d | `middle` | goal.3-d.b | Add the next car. Look at the last lamp. | until the soup hangs on and the engine has left alone (`alone`) |
+| a3d | `lever` | goal.3-d.c | Pull the lever. The engine must be last. | until the lever says 下 (`low`) |
 | a3d | `plug` | goal.3-d.d | Find a car that fits before the engine. | until a wrong pair has met down there (`seen`) |
-| a3d | `plug` | goal.3-d.e | Put one more lamp on the pudding car. | until プリン is プリンス (`prince`) |
-| a3d | `start`, `go` | goal.3-d.f | Add the last car, then start the train. | until the train is at the top (`top`) |
-| a3d | `far` | goal.3-d.g | Clear the snow behind the engine. | from the top until the yellow car hangs on (`far`) |
-| a3d | `out` | goal.3-d.h | Go up the white path, or down again. | from then until she takes the white path or goes down again (`out`) |
+| a3d | `plug` | goal.3-d.e | Find a loose lamp for the pudding car. | until プリン is プリンス (`prince`) |
+| a3d | `start` | goal.3-d.b | Add the next car. Look at the last lamp. | the pudding fits now (`prince`): instead of f until it hangs on |
+| a3d | `start` | goal.3-d.f | Add the last car. | until everybody is coupled (`all`) |
+| a3d | `go` | goal.3-d.go | Pull the green lever. The train is ready. | until it goes (`riding`) |
+| a3d | - | goal.3-d.ride | Click the cars. Each one can do something. | on the way up (`riding`), until the train is at the top (`top`) |
+| a3d | `far` | goal.3-d.g | Something is under the snow. Brush it off. | from the top until the yellow car hangs on (`far`) |
+| a3d | `out` | goal.3-d.h | Follow the white path. | from then until she takes the white path or goes down again (`out`) |
 
 ## IV-1 · Four Kinds of Weather
 
