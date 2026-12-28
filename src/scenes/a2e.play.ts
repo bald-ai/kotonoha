@@ -18,6 +18,7 @@ import { fx } from '../fx';
 import { stage, type Stage } from '../game';
 import { game } from '../game/game';
 import type { Voice } from '../game/speech';
+import { EMPTY, LEAF } from '../game/sheets';
 import type { StrId } from '../game/strings';
 import { addDrawing, glyph, type InkGlyphs } from '../ink';
 import { ink } from '../ink/app';
@@ -67,7 +68,7 @@ export class Play {
   // ═══════════════════════════════════════════════════════════════ building
   async build(): Promise<void> {
     const { ctx } = this, W: Words = { yard: ctx.ch('はれ'), cloud: ctx.ch('雲'), snow: ctx.ch('雪'), cat: ctx.ch('雷'), light: ctx.ch('でんき') }; addDrawing(TAIL, [glyph('電')!.strokes.at(-1)!]);
-    const g = (this.g = stage(ctx, { fox: 'later', warm: `雨云ヨ田下雲雪雫雷電${TAIL}てんきでぎごろ`, sheets: 12, signs: 40, ground: (x, z) => (this.her.pos.y > 1.5 ? 'wood' : z > 1.5 ? 'stone' : 'grass') }));
+    const g = (this.g = stage(ctx, { fox: 'later', warm: `雨云ヨ田下雲雪雫雷電${TAIL}てんきでぎごろ`, sheets: 14, signs: 40, ground: (x, z) => (this.her.pos.y > 1.5 ? 'wood' : z > 1.5 ? 'stone' : 'grass') }));
     for (const [s, from] of [['田', 'a1.terraces'], ['下', 'a2.ferry'], ['雨', 'a2.pools']] as const) if (!game.bag.has(s)) { game.bag.add(s, from); game.bag.look(s); } // (a climb has them long since; a test place that is opened alone may not)
     this.sky = new Sky(ctx); await ctx.breathe(); await buildRock(ctx, W); await buildHouse(ctx, W); this.ink = ink.signs(ctx, 90);
     this.dolls = new Dolls(ctx, this.ink, W.yard); await ctx.breathe(); this.lid = new Lid(ctx, this.ink, W); this.drum = new Drum(ctx, this.ink, W); await ctx.breathe(); this.ladder = ladder(ctx, W); this.tub = tub(ctx, W.cloud); this.tail = new Tail(ctx, W.cat); this.hook = hookThing(ctx); this.roof = new Roof(ctx, this.ink, W); await ctx.breathe();
@@ -440,7 +441,11 @@ export class Play {
     g.hint({ id: 'ride', open: () => this.hands && this.step === 'cloud' && this.w.kind === '雲', about: { verb: 'ride', needs: '雲', funny: 'it sags, and complains' }, look: () => ({ at: { pos: this.w.pos }, thing: 'cloud that has lain down' }), think: () => ({ a: [AT.scroll[0] + 0.2, 2.1, AT.scroll[2]], aName: 'first picture on the scroll', b: { pos: this.w.pos }, bName: 'cloud' }), show: () => this.ride() });
     g.hint({ id: 'drum', open: open('drum'), about: { verb: 'cool', needs: '雪', kanji: 'ヨ under 雨 is snow', funny: 'a drop turns the room into a bathtub' }, look: () => ({ at: this.drum.face, thing: 'big drum' }), think: () => ({ a: [AT.scroll[0] + 0.2, 1.6, AT.scroll[2]], aName: 'second picture on the scroll', b: this.drum.face, bName: 'hot drum' }), show: () => this.use('drum') });
     g.hint({ id: 'hook', open: () => this.hands && this.step === 'tail' && !g.has(TAIL), look: () => ({ at: [AT.hook[0], AT.hook[1] + 0.1, AT.hook[2]], thing: 'hook on the floor' }), show: () => this.use('hookthing') });
-    const cat = g.receiver({ id: 'cat', at: { pos: this.cat.pos }, r: 0.52, stand: [AT.bedHer[0], AT.bedHer[2]], name: 'small thunder', when: () => this.hands && this.step === 'tail', take: async (item) => { if (item === TAIL) { void this.tie(); return true; /* not awaited: the leaf would stick out under the cat all the while */ } this.cat.poke(); audio.sfx('thunder', { pitch: 24, gain: 0.6 }); return false; } });
+    // where its tail is missing: the same empty golden leaf as everywhere
+    const rear = { pos: new Vector3() }, hole = g.sheets.add({ at: [...AT.lap], shape: EMPTY, size: 0.36 }), bare = (): boolean => this.hands && this.step === 'tail'; hole.visible = false; hole.follow = rear;
+    this.ctx.onUpdate(() => { const c = this.cat.pos; rear.pos.set(c.x + 0.44, c.y + 0.12, c.z + 0.36); const on = bare(); if (on === hole.visible) return; hole.grow = on ? 0.01 : 0; hole.touch(); if (on) void hole.growTo(1, 0.4); });
+    const cat = g.receiver({ id: 'cat', at: rear, r: 0.62, stand: [AT.bedHer[0], AT.bedHer[2]], name: 'small thunder', when: bare, take: async (item) => { if (item === TAIL) { void this.tie(); return true; /* not awaited: the leaf would stick out under the cat all the while */ } this.cat.poke(); audio.sfx('thunder', { pitch: 24, gain: 0.6 }); return false; } });
+    Object.assign(cat, { beckon: (on: boolean) => hole.beckon(on), preview: (sign: string) => { hole.set({ glyph: sign, shape: sign ? LEAF : EMPTY }); if (sign) { hole.grow = 1; hole.touch(); } } });
     g.hint({ id: 'tail', open: () => this.hands && this.step === 'tail' && g.has(TAIL), about: { verb: 'join', needs: '雷 + a hook', kanji: '電 is 雷 with a tail', funny: 'the tail has a plug' }, look: () => ({ at: { pos: this.cat.pos }, thing: 'small thunder' }), think: () => ({ a: [AT.picture[0], AT.picture[1] + 0.1, AT.picture[2]], aName: 'cat in her drawing', b: { pos: this.cat.pos }, bName: 'cat in her lap' }), sign: () => TAIL, show: async () => { await g.bring(cat, TAIL); } });
     g.hint({ id: 'plug', open: open('plug'), about: { verb: 'connect', needs: '電', kanji: 'the same sign on the post', funny: 'the tail gets longer and longer' }, look: () => (this.carrying ? { at: AT.socket, thing: 'two holes on the post' } : { at: { pos: this.plugAt }, thing: 'plug at the end of the tail' }), think: () => ({ a: { pos: this.plugAt }, aName: 'plug', b: AT.socket, bName: 'post with the blue plate' }), show: () => this.use(this.carrying ? 'socket' : 'plug') });
     g.hint({ id: 'sign', open: open('sign'), about: { verb: 'compare', needs: 'てんき / でんき', kanji: '電 is read でん', funny: 'the house sneezes' }, look: () => ({ at: [AT.sign[0], AT.signY, AT.signZ], thing: 'first sign on the roof' }), think: () => ({ a: [AT.plate[0], AT.plate[1] - 0.4, AT.plate[2]], aName: 'small word on the blue plate', b: [AT.sign[0], AT.signY, AT.signZ], bName: 'big word on the roof' }), act: (n: 1 | 2) => { g.fox.look(n === 1 ? [AT.sign[0], AT.signY, AT.signZ] : [AT.plate[0], AT.plate[1], AT.plate[2]]); void g.fox.do(n === 1 ? 'nod' : 'shake'); return true; }, show: () => this.use('roof:0') });
