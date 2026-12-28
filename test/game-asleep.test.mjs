@@ -13,7 +13,7 @@ test('a thing that is asleep: she goes there, it says why, and never the same tw
   await b.settle(); const p = (await b.st()).player.at; assert.ok(Math.hypot(p[0] - 1.2, p[2] - 4.6) < 1.6, `she stands in front of it: ${p}`);
   for (let k = 0; k < 4; k++) { i = await box(); await b.tap(i.x, i.y); await b.step(1.5); }
   assert.deepEqual((await lines(b)).slice(was.length), ['It is shut. It looks pleased about it.', 'Still shut.'], 'the second one, and then no line any more');
-  await b.step(110); // (the fox has something to say after a while, and nobody talks while it does)
+  await b.step(150); // (the fox has something to say after 70 s and after 130 s, and nobody talks while it does)
   i = await box(); await b.tap(i.x, i.y); await b.step(0.1); assert.equal((await lines(b)).length, was.length + 3, 'later it may be said again');
   assert.deepEqual(errors(b), []); });
 });
