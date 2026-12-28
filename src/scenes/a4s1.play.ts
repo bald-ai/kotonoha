@@ -161,7 +161,7 @@ export class Play {
     ctx.on('scene:enter', () => this.storey()); ctx.on('leaf:near', (e) => { this.nearLeaf = e.id; });
     ctx.own({ dispose: () => { this.wayOut?.(); ctx.player.speed = this.speed0; ctx.player.surface = 'ground'; } });
   }
-  private readonly gaps = {} as Record<Quarter, Sheet>;
+  private readonly gaps = {} as Record<Quarter, Sheet>; private readonly goldAt = {} as Record<Quarter, Vector3>;
   /** 0..1: how far the writing of the garden is there. */ private waking = 0; private readonly later: { opacity(k: number): void }[] = [];
   /** The stone has given her his leaf: from now on there is something to do with trees. */
   get ready(): boolean { return this.ever !== '' || (this.s.got !== '' && game.bag.has('冬')); }
@@ -176,7 +176,7 @@ export class Play {
     const id = this.nearLeaf ?? game.held(), leaf = id ? game.bag.glyph(id) : '', mine = YEAR.includes(leaf as Sign);
     for (const q of QUARTERS) {
       const on2 = s.t[q] !== '' || (go && !this.ended && this.reach(HOME[q])); this.plates.awake(q, on2 ? 1 : 0); const e = this.gaps[q], w = on2 && !s.t[q] && this.busy !== q && this.plates.waits(q) && this.hungry(q);
-      this.gape(e, w, live, mine); }
+      this.gape(e, w, live, mine); if (w) this.g.sheets.middle(e, this.goldAt[q]); }
     // the earth waits, too, as long as she has the seed in her arms
     this.gape(this.hole ??= this.g.sheets.add({ at: P(AT.bed[0], land(AT.bed[0], AT.bed[2]) + 0.10, AT.bed[2] - 0.55), shape: EMPTY, size: 1.15, face: false, lean: 1.35, visible: false }), this.carrying && !this.bedBusy, live, true);
   }
@@ -343,6 +343,8 @@ export class Play {
       take: (item, sheet) => this.hang(q, item, sheet), back: () => { void this.unhang(q); }, flutter: () => { void this.knock(q); },
     };
     g.addTarget(t);
+    // The gold beside the half board, and all of it: from afar it is drawn larger than it is, and its lower half hung out of the click ball.
+    const id = `ring:${q}:gold`, pos = (this.goldAt[q] = t.pos.clone()); g.alias(id, t); this.ctx.interact({ id, at: { pos }, lift: 0, r: 0.44, remote: true, pointer: true, quiet: true, not: false, priority: 0.25, when: () => t.active() && !!this.gaps[q]?.visible, use: () => { g.touch(t); } });
   }
   /** Waits until she stands there. False when she has changed her mind on the way. */
   private async arrive(x: number, y: number, z: number, r = 1.9): Promise<boolean> {

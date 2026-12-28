@@ -81,7 +81,7 @@ export class Tag implements Target {
   make(paper: Geo): void {
     const { T, size: s, def } = this, g = def.loose ? T.ctx.geo(71) : paper; draw(g, s, def.thread, def.loose ? [0, 0, 0] : [this.pos.x, this.pos.y, this.pos.z]); if (def.loose) { this.mesh = T.ctx.prop(g, { shadow: false }); this.mesh.position.copy(this.pos); }
     const p = this.pos; this.n0 = T.glyphs.add(def.num ?? '一', { position: [p.x + NX * s, p.y, p.z + Z], size: s * 0.80, color: BLACK, opacity: this.seen ? 1 : 0 }); this.n1 = T.glyphs.add(this.stamp ?? '枚', { position: [p.x + HX * s, p.y, p.z + Z], size: s * 0.80, color: SEAL, opacity: this.stamp && this.seen ? 1 : 0 }); if (this.mesh) this.mesh.visible = this.seen;
-    if (def.wanted) { const q = T.ctx.geo(73); q.paint({ word: CH_ALWAYS }); q.plate(circle(s * 0.37, 24).map(([x, y]) => [x, y] as V2), 0.003, { color: '#ffcb5e', kind: 'paper', line: 'thin' }); this.gold = T.ctx.prop(q, { shadow: false }); this.gold.visible = false; }
+    if (def.wanted) { const q = T.ctx.geo(73); q.paint({ word: CH_ALWAYS }); q.plate(circle(s * 0.37, 24).map(([x, y]) => [x, y] as V2), 0.003, { color: '#ffcb5e', kind: 'paper', line: 'thin' }); this.gold = T.ctx.prop(q, { shadow: false }); this.gold.name = 'gold'; this.gold.visible = false; }
   }
   /** The gold in the hollow it is about. */ private gold: Mesh | null = null; private want: boolean | 'num' = false; private wantT = 0;
   /** Moves it, paper, writing and all. */

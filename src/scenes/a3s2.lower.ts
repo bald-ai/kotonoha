@@ -15,7 +15,7 @@ import { newSet, WordSet, type SetSave } from '../game/sets';
 import { curve, Geo, lerp, type V2, type V3 } from '../kit/geo';
 import { knife, sled } from '../kit/arch';
 import { PAL } from '../kit/stage/palette';
-import type { Town } from './a3s2.crew';
+import type { Asked, Town } from './a3s2.crew';
 import type { Parcel } from './a3s2.goods';
 import { Places } from './a3s2.places';
 import { C, G, LOWER, onShop, P, SHOPS, UP } from './a3s2.plan';
@@ -57,7 +57,7 @@ export class Lower {
     { const pl = new Places(t, 'board', 0.92); for (let i = 0; i < 4; i++) pl.add(s.hook(i).at, () => !this.solved && !s.at(i)); }
     // ── hands on
     for (const b of this.signs) ctx.interact({ id: `board:${b.word}`, at: { pos: b.board.pos }, lift: 0, r: 0.62, near: 1.15, sign: b.word, priority: 0.2, when: () => b.where === 'home' && !this.solved && !t.busy, use: () => { void this.lift(b); } });
-    SHOPS.slice(0, 4).forEach((p, i) => ctx.interact({ id: `shop:${['camera', 'piano', 'coffee', 'hotel'][i]}`, at: onShop(i, p.win.x * 0.4, 1.95, 0.2), r: 1.38, /* the window and the beam over it, where the sign will hang */ stand: [p.at[0], 0.85], when: () => !t.busy && t.hand?.kind !== 'parcel' && t.hand?.kind !== 'lamp' && !this.trying.has(i) && !(this.solved && !t.is('out')), not: () => (this.solved ? (this.greet(i), true) : null), use: () => this.at(i) }));
+    SHOPS.slice(0, 4).forEach((p, i) => ctx.interact({ id: `shop:${['camera', 'piano', 'coffee', 'hotel'][i]}`, at: onShop(i, p.win.x * 0.4, 1.95, 0.2), r: 1.56, /* the window and the beam over it, and all of the golden leaf that waits up there for a sign */ stand: [p.at[0], 0.85], when: () => !t.busy && t.hand?.kind !== 'parcel' && t.hand?.kind !== 'lamp' && !this.trying.has(i) && !(this.solved && !t.is('out')), not: () => (this.solved ? (this.greet(i), true) : null), use: () => this.at(i) }));
     ctx.interact({ id: 'switch1', at: [P.switch1[0] + 0.05, 1.2, P.switch1[2] + 0.15], r: 0.5, stand: [P.switch1[0] + 0.35, P.switch1[2] + 0.85], when: () => false, use: () => { /* it falls by itself when the fourth sign burns; what it says to a click: answers.ts */ } });
     // ── what helps
     t.g.hint({ id: 'lower', about: { verb: 'hang a word', needs: 'letters from the cable car, read out loud; a picture in each window', funny: 'the pianist drinks his piano' }, open: () => t.is('arrived') && !this.solved && !t.busy, count: () => ({ of: 4, done: LOWER.filter((_, i) => this.set.isRight(String(i))).length }),
@@ -65,6 +65,9 @@ export class Lower {
       think: () => { const b = this.missing(); if (!b) return null; const i = LOWER.indexOf(b.word as never); return { a: { pos: b.board.pos }, aName: 'sign', b: onShop(i, 0, 1.4, 0.3), bName: ['window with three legs', 'window with a lid', 'steaming window', 'window with a moon'][i] }; },
       show: async () => { const b = this.missing(); if (!b) return; const i = LOWER.indexOf(b.word as never); if (t.hand?.id !== b.word) { if (t.hand) t.back(); await this.lift(b); } await t.goTo([SHOPS[i].at[0], 0.85]); await this.at(i); } });
   }
+  /** What she would like to have read to her now: the sign in her hands, else the next one that lies in the snow. */
+  asked(): Asked | null { const h = this.t.hand, b = this.solved ? null : (h?.kind === 'board' ? this.signs.find((x) => x.word === h.id) : null) ?? this.missing(), p = b?.board.pos; return b && p ? { word: b.word, at: [p.x, p.y, p.z], lamps: b.lamps } : null; }
+  /** He pulls at the first sign with both hands. */ get tugs(): boolean { return this.tugging; }
   private missing(): Sign | null { for (let i = 0; i < 4; i++) if (!this.set.isRight(String(i))) return this.signs[i]; return null; }
 
   // ───────────────────────────────────────── the sled

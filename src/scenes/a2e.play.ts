@@ -212,7 +212,7 @@ export class Play {
     if (i === FOX) { await this.foxDoll(); return; } if (this.dolls.up[i] > 0.5) { this.dolls.tug(i, 0.8); audio.sfx('laugh', { gain: 0.35, pitch: 9, pan }); await ctx.wait(0.5); return; }
     if (this.is(`doll${i}`)) return; g.mark(`doll${i}`); void this.her.play('reach'); void this.her.turnTo([m.x, m.z]); ctx.after(2.8, () => g.saw('はれ', 'dolls')); /* first the hole in the clouds, then the paper about it */ await ctx.wait(0.12); audio.sfx('flutter', { pan }); void this.dolls.turn(i); await ctx.wait(0.42); const n = this.right; audio.sfx('rin', { pitch: [-5, -3, 0, 2, 4, 7, 9, 12][n - 1], gain: 0.7, pan }); audio.layers(n, 8); fx?.water([m.x, m.y - 0.3, m.z + 0.2], { n: 6, size: 0.4, quiet: true });
     const s0 = this.stormy, s1 = 1 - (n - 1) / 8; void ctx.tween(1.1, (k) => { this.sky.hole(i, k); this.stormy = s0 + (s1 - s0) * k; this.gale(); }, ease.back); void ctx.mood.to({ rain: 0.45 + 0.5 * s1, wind: 0.25 + 0.75 * s1 }, 1.0); audio.loop('rain', 0.25 + 0.3 * s1, 1); audio.loop('wind', 0.15 + 0.35 * s1, 1); this.ways(); g.progress();
-    if (!this.her.walking && this.her.pos.x < LIMIT(n) - 0.5) void this.her.walkTo([LIMIT(n) - 0.3, 0, 3.6], { speed: 1.5 }); if (n === DOLLS - 1) { await ctx.wait(1.0); if (!this.is('doll4')) void g.tell('d5.fox', { again: true }); /* (she may have pressed it long ago and crossed it off: Nora) */ }
+    if (!this.her.walking && this.her.pos.x < LIMIT(n) - 0.5) void this.her.walkTo([LIMIT(n) - 0.3, 0, 3.6], { speed: 1.5 }); if (n === DOLLS - 1) { await ctx.wait(1.0); if (!this.is('doll4')) void g.tell('d5.fox2', { again: true }); /* (she may have pressed it long ago and crossed it off: Nora) */ }
   }
   /** That one is no doll. */
   private async foxDoll(): Promise<void> {

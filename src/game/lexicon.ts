@@ -12,7 +12,8 @@
  * (a leaf in the bag, a tag) are remembered but are no clue, so they don't count.
  *
  * TWO FACES. A word has a written face (山) and a spoken one (やま, yama). She learns them in different acts and must find out by herself
- * that they are one word, so 山 never shows a sound, and yama never shows a meaning, until both faces are known. Then they become one page.
+ * that they are one word, so a leaf or a slip with 山 never shows a sound, and yama never shows a meaning, until both faces are known. Then they become one page.
+ * (The large card and the notebook tell both voices of a kanji from the start, for the eye: src/ui/voices.ts. No riddle asks for them.)
  */
 import { kanji, toRomaji } from '../lang';
 import type { SceneId } from '../lang/types';

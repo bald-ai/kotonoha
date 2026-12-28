@@ -1,6 +1,5 @@
 # the workshop: every building block once
 take 山
-expect rule.take              # what she does for the first time stands on the page HOW TO PLAY from now on (src/game/rules.ts)
 take 川
 take 木
 take 人

@@ -9,7 +9,7 @@ import { store } from '../core/store';
 import { fx } from '../fx';
 import { newSet, WordSet } from '../game/sets';
 import { rng, type V2, type V3 } from '../kit/geo';
-import type { Town } from './a3s2.crew';
+import type { Asked, Town } from './a3s2.crew';
 import { markOf } from './a3s2.cuts';
 import type { Parcel } from './a3s2.goods';
 import { LAYER, makeKnife, saves, type Lower } from './a3s2.lower';
@@ -52,6 +52,8 @@ export class Upper {
       think: () => { const b = this.missing(); if (!b) return null; const i = this.shopOf(b.word); return { a: { pos: b.p.pos, lift: 0.3 }, aName: 'parcel', b: onShop(i, 0, 1.4, 0.4), bName: 'empty window' }; },
       show: async () => { const b = this.missing(); if (!b) return; const i = this.shopOf(b.word); if (t.hand?.id !== b.word) { if (t.hand) t.back(); await this.lift(b); } await t.goTo(this.stand(i)); await this.at(i); } });
   }
+  /** What is on the parcel in her hands, else on the next one. That word stands over a shop. */
+  asked(): Asked | null { const h = this.t.hand, b = this.solved ? null : (h?.kind === 'parcel' ? this.boxes.find((x) => x.word === h.id) : null) ?? this.missing(), p = b?.p.pos; return b && p ? { word: b.word, at: [p.x, p.y + 0.3, p.z] } : null; }
   private shopOf(word: string): number { return 4 + this.signs.findIndex((x) => x.word === word); }
   private missing(): (typeof this.boxes)[number] | null { for (let k = 0; k < this.n; k++) if (!this.set.isRight(String(4 + k))) return this.boxes.find((b) => b.word === this.signs[k].word) ?? null; return null; }
 

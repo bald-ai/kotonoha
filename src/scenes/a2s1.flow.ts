@@ -35,9 +35,9 @@ import { Lagoon } from './a2s1.water';
 /** Before the moon has come back, and after. */
 export const NIGHT = { ...MOODS.moonNight, disc: 0, wet: 0.6, light: '#6480ae', shade: '#2a3d63', fog: '#8ea8cc', fogNear: 16, fogFar: 95, mist: 0.55, mistTop: 0.4, wind: 0.22, windYaw: 95, sunYaw: -118, sunPitch: 34, horizon: 0, paper: '#b7c3d6' };
 /** The moon is back, and with it the white of everything that has no name yet. */
-const MOONLIT = { light: '#93aed6', shade: '#374f7c', fog: '#a9c0dc', paper: '#f3f1ea' }, DAYLESS = { paper: '#fbf7ed' };
+const MOONLIT = { light: '#93aed6', shade: '#374f7c', fog: '#a9c0dc', paper: '#f3f1ea' }, MISTY = { paper: '#c9d6e4' } /* the mist of a night without a river: pale blue paper, so that a light in it is really a light */;
 /** Beyond the pier there is nothing yet. */
-const CLOSED = { ...DAYLESS, dusk: 0, fogNear: 3.4, fogFar: 40, mist: 1, mistTop: 11 }, OPEN = { paper: NIGHT.paper, dusk: 0.7, fogNear: NIGHT.fogNear, fogFar: NIGHT.fogFar, mist: NIGHT.mist, mistTop: NIGHT.mistTop };
+const CLOSED = { ...MISTY, dusk: 0, fogNear: 3.4, fogFar: 40, mist: 1, mistTop: 11 }, OPEN = { paper: NIGHT.paper, dusk: 0.7, fogNear: NIGHT.fogNear, fogFar: NIGHT.fogFar, mist: NIGHT.mist, mistTop: NIGHT.mistTop };
 
 interface Rider { id: RiderId; who: { a: Actor; seat: SeatId }[]; in: boolean }
 const P2 = Math.PI / 2, v = new Vector3(), w3 = new Vector3(), q0 = new Quaternion(), q1 = new Quaternion(), P0: [number, number, number] = [0, 0, 0], Q0: [number, number, number, number] = [0, 0, 0, 1];
@@ -404,6 +404,8 @@ export class Flow {
 
   private async stuck(): Promise<void> {
     const { ctx, nagi, crank, boat } = this, over = (): boolean => this.state !== 3 || this.busy || ctx.gone; this.passed = 3; crank.rope.visible = true; crank.rope.slack = 0.8; this.busy = false; nagi.settle('row'); nagi.tempo = 1.6; audio.sfx('row'); void this.pull(3);
+    // From where she has hung the word she would be just outside the picture of the stone with the handle: she goes along (whoever closed the game in the great flood opened it without her)
+    if (!this.aboard && !this.her.walking && this.her.pos.x < -7.2) void this.her.walkTo([-6.5, 9.05], { face: [AT.crank[0], AT.crank[2]] });
     await ctx.wait(0.9); if (over()) return; crank.rope.slack = 0; audio.sfx('creak'); boat.bump(0.06, 0.03); nagi.tempo = 2.6; nagi.fury = 0.8; this.frame('crank', 1.8); await ctx.wait(0.8); if (over()) return; this.carve(['crank.up', 'crank.down'], 0.6); await ctx.wait(1.8); if (over()) return; nagi.tempo = 3; nagi.fury = 1; await ctx.wait(1.4); if (over()) return;
     crank.rope.slack = 0.5; nagi.settle('ride'); await nagi.play('oar'); if (over()) return; void nagi.play('kick'); await ctx.wait(0.42); audio.sfx('thud', { gain: 0.6 }); await ctx.wait(1.6); if (!over()) nagi.settle('ride');
   }

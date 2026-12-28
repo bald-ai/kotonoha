@@ -63,9 +63,9 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
-| a1s4 | `fist`, `look:father`, `look:mother`, `look:child`, `heavy`, `lift`, `set:family` | goal.1-4.a | Help the man in the mud. | from the first moment until she has been with him (`fist`) |
+| a1s4 | `fist`, `look:father`, `look:mother`, `look:child`, `heavy`, `lift`, `set:family` | goal.1-4.a | See what the man in the mud is holding. | from the first moment until she has been with him (`fist`) |
 | a1s4 | `set:family`, `look:father`, `look:mother`, `look:child`, `heavy`, `lift`, `ring:scarf`, `plough`, `man` | goal.1-4.put | Put the leaf where it belongs. | she carries the leaf of one of the three and its place is open (before the man has his) |
-| a1s4 | `ring:scarf`, `set:family`, `lift` | goal.1-4.b | Somebody here knows how to be strong. | the plough did not move (`heavy`), until 力 is in her bag |
+| a1s4 | `ring:scarf`, `set:family`, `lift` | goal.1-4.b | Find out who is strong here. | the plough did not move (`heavy`), until 力 is in her bag |
 | a1s4 | `ring:scarf`, `set:family` | goal.1-4.wear | Make yourself strong. | 力 is in her bag, until it is tied to her scarf |
 | a1s4 | `look:father`, `look:mother`, `look:child`, `heavy`, `lift`, `plough`, `set:family` | goal.1-4.c | Pull the plough through the field. | `fist`, until the plough did not move; again when she is strong, until the field is ploughed |
 | a1s4 | `man`, `set:family` | goal.1-4.man | Make a leaf for the man out of two others. | the field is ploughed, until 男 is in her bag |

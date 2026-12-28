@@ -42,7 +42,7 @@ export class Terraces {
   readonly palm = { pos: new Vector3() }; readonly teeth = { pos: new Vector3() };
   /** Where the leaf lies that came out of the wall. */
   readonly fallen = { pos: new Vector3() };
-  /** The slip on the string, a little above the child's head. */
+  /** The child's own place, at its shoulder. */
   readonly slip = { pos: new Vector3() };
   /** Bucket in its arms (1) or beside it (0). */
   hugging = 1; private hug = 1;
@@ -79,12 +79,11 @@ export class Terraces {
     return this;
   }
 
-  private readonly t2 = new Vector3();
   private update(dt: number): void {
     const { child, kite, father, mother } = this, th = this.v.things;
     child.body.point('chest', WAIST, this.hand); kite.update(dt, this.hand, this.ctx.mood.num('wind')); this.plug.update(dt); this.water.update(); this.through.update(dt);
-    // the slip hangs on the string an arm above its head
-    this.t2.copy(kite.string.b.value).sub(this.hand).normalize(); this.slip.pos.copy(this.hand).addScaledVector(this.t2, 2.0); this.slip.pos.x += 0.14; this.slip.pos.y += 0.02; this.slip.pos.z += 0.42; /* (in front of the string: it ran across the sign) */
+    // its place hangs at its shoulder and not on the string: one sees who gets the word, and it keeps still while the kite pulls
+    this.slip.pos.set(child.pos.x + 1.10, child.pos.y + 1.50, child.pos.z + 0.34);
     // the bucket is in its arms, or stands where it was put down
     this.hug += (this.hugging - this.hug) * Math.min(1, dt * 7); const b = th.bucket, s = Math.sin(child.yaw), c = Math.cos(child.yaw), k = this.hug;
     if (this.keepBucket) { b.position.set(lerp(AT.bucket[0], child.pos.x + s * SKIN, k), lerp(0, child.pos.y + 0.10, k), lerp(AT.bucket[2], child.pos.z + c * SKIN, k)); b.rotation.y = child.yaw * k; }

@@ -1,6 +1,7 @@
 export * from './types';
 export * from './kana';
 export * from './kanji';
+export * from './voices';
 export * from './romaji';
 export * from './words';
 export * from './heard';

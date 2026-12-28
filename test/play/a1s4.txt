@@ -13,9 +13,6 @@ wait 3
 leave
 use sign:dam                  # the warm stone: she shows it
 take 力
-look child                    # up the string, and down through the paper
-wait 4
-leave
 use plough                    # boots on the spot
 until heavy
 wear 大                       # as tall as the kite, and the plough does not care
@@ -24,6 +21,9 @@ until strong
 use plough
 until ploughed
 expect known:田
+look child                    # up the string, and down through the paper: field and rope
+wait 4
+leave
 join 田 力
 hang 女 family/child          # first she looks at who it is. Not her: the kite dips, and the leaf comes home by itself
 leave

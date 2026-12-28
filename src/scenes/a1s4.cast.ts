@@ -104,7 +104,7 @@ export class Cast {
   }
   gave(k: 'father' | 'mother'): void {
     if (k === 'father') { this.offering = false; this.busy.father = false; const f = this.v.father; void f.play('nod'); f.lookAt(this.v.mother); this.ctx.after(1.0, () => { if (!is.family && !this.still && !this.p.show) void f.play('wavesUp'); }); }
-    else { void this.v.mother.play('nod'); audio.sfx('breathe', { gain: 0.4, pitch: -4 }); this.p.closer('mum', [this.her.pos.x, this.her.pos.z], 3); }
+    else { void this.v.mother.play('nod'); audio.sfx('breathe', { gain: 0.4, pitch: -4 }); this.p.closer('mum', [this.her.pos.x, this.her.pos.z], 1.2); }
     this.p.goals();
   }
   private async fatherDay(): Promise<void> {
@@ -134,10 +134,18 @@ export class Cast {
   up(): void { if (!this.still && !is.family) { this.v.father.lookAt({ pos: this.v.kite.pos }); void this.v.child.play('surprise'); } }
 
   // ─────────────────────────────────────────── the child
+  /** She has a leaf in her bag that one of the family is waiting for: the child comes home at once and stays there, because its golden place hangs on it (a judge dragged the leaf after a place that ran out of the picture). */
+  private async stays(): Promise<void> {
+    const { v } = this, c = v.child; if (this.coming || this.still || this.p.show || is.family || len2(c.pos.x - AT.child[0], c.pos.z - AT.child[2]) < 0.15) return;
+    this.coming = true; const mine = this.take('child'); v.hugging = 0; c.lookAt(null);
+    try { await c.walkTo([...AT.child], { free: true, speed: 5.2 }); if (mine()) { c.settle('hug'); c.grip = 0.15; v.hugging = 1; } } finally { this.coming = false; this.done('child', mine); }
+  }
+  private coming = false;
   private async childDay(): Promise<void> {
-    const { ctx, v, g } = this, c = v.child; let n = 0; c.settle('hug');
+    const { ctx, v, g } = this, c = v.child; let n = 0; c.settle('hug'); ctx.every(0.2, () => { if (this.p.owed()) void this.stays(); });
     while (!is.family) {
       await ctx.wait(n ? 2.6 : 1.8); if (!this.free('child')) continue;
+      if (this.p.owed()) { c.lookAt(this.her); if (n++ % 2 === 0) { audio.sfx('heart', { gain: 0.16 }); await c.play('nod'); } continue; }
       const mine = this.turn.child, on = () => mine === this.turn.child && this.free('child') && this.her.pos.y < 2, near = this.far(c.pos.x, c.pos.z);
       n++;
       if (n % 4 === 1 && near < 14) { audio.sfx('heart', { gain: 0.2 }); void this.voice('child').say('好'); g.saw('好', 'bucket'); await c.play('好'); continue; }

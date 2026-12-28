@@ -362,7 +362,7 @@ test('voice: on-screen English keeps to the style guide of STORY.md §3', () => 
   for (const k of L.KANJI) (check(k.char, k.story.text), check(k.char, k.note));
   for (const e of L.ECHO) for (const r of e.results) check(e.kana, r.appears);
   for (const w of L.LOANWORDS) check(w.id, w.twist);
-  for (const s of L.ECHO_NOTHING) check('pool', s);
+  for (const s of [...L.ECHO_NOTHING, ...L.ECHO_AGAIN]) check('pool', s);
   for (const w of L.WORDS) if (!w.secret) check(w.id, w.note);
 });
 

@@ -62,6 +62,8 @@ export interface Target {
   readonly id: string;
   /** Middle, for clicks. Kept up to date by its owner. */
   readonly pos: Vector3;
+  /** Middle of the paper that is drawn there, where that is not `pos`: from afar paper is never smaller than 50 px, and it grows downwards from its stem. The click area lies round it. */
+  readonly mid?: Vector3;
   /** Where the leaf flies to. */
   readonly knot: () => V3;
   readonly size: number;
@@ -342,7 +344,7 @@ export class Stage {
   addTarget(t: Target): Target {
     this.targets.push(t); this.things.set(t.id, t); if (t.foot) this.alias(`${t.id}:foot`, t);
     const asleep: { not?: InteractDef['not'] } = !('not' in t) ? { not: false } : t.not !== undefined ? { not: t.not } : {}; // (undefined on purpose: something is standing there)
-    this.ctx.interact({ id: t.id, at: t, lift: 0, r: t.r ?? 0.55, remote: true, get quiet(): boolean { return t.idle?.() ?? false; }, priority: 0.2, ...(t.stand ? { stand: t.stand } : {}), when: () => t.active(), ...asleep, use: () => { this.touch(t); } }); // stand: with the keys it can be meant from there, too (interact.ts, nearest)
+    this.ctx.interact({ id: t.id, at: t.mid ? { pos: t.mid } : t, lift: 0, r: t.r ?? 0.55, remote: true, get quiet(): boolean { return t.idle?.() ?? false; }, priority: 0.2, ...(t.stand ? { stand: t.stand } : {}), when: () => t.active(), ...asleep, use: () => { this.touch(t); } }); // stand: with the keys it can be meant from there, too (interact.ts, nearest)
     if (t.foot) this.ctx.interact({ id: `${t.id}:foot`, at: { pos: t.foot.pos }, lift: 0, r: t.foot.r, remote: true, pointer: true, quiet: true, priority: 0.1, when: () => t.active(), ...asleep, use: () => { this.touch(t); } });
     return t;
   }
@@ -675,9 +677,10 @@ export class Stage {
     this.hows.push(n); this.tellHow(); return c.until(() => n.until()).then(() => { const i = this.hows.indexOf(n); if (i >= 0) this.hows.splice(i, 1); if (!c.gone) this.tellHow(); });
   }
   private useful = 0;
+  /** So many small leaves behind the line have all been full. */ private brim = 0;
   /** The line that stands on the ribbon. row: the puzzles it is about, when goals.ts says so. */
   private stand(line: string | null, row: readonly string[]): void {
-    if (this.left) return; const t = line && hasStr(line) ? str(line as StrId) : line, news = t !== this.line, back = news && t !== null && this.stood.has(t); const n = t === null ? null : this.counted(row); this.line = t; if (t) this.stood.add(t);
+    if (this.left) return; const t = line && hasStr(line) ? str(line as StrId) : line, news = t !== this.line, back = news && t !== null && this.stood.has(t); let n = t === null ? null : this.counted(row); if (news || n?.of !== this.brim) this.brim = 0; if (n && this.brim) n = { of: n.of, done: n.of }; else if (n && n.done >= n.of) this.brim = n.of; /* (what was full stays full until another line comes, also when the scene has cleared the table already) */ this.line = t; if (t) this.stood.add(t);
     game.setGoal(t, { ...(n ?? {}), ...(back ? { back } : {}) });
   }
   /** How many of the things this line is about are done? row: the puzzles of this line; the first one that has something to count, best one that is open. */
@@ -823,7 +826,7 @@ export class Stage {
   full: (() => boolean) | null = null;
 
   private async help(rung: Step, asked = false): Promise<void> {
-    const p = this.current(); if (!p) { this.ladder.progress(); return; }
+    const p = this.current(); if (!p) { this.ladder.progress(); const goal = game.goal(); if (asked && goal) { game.ui.hint(goal, 1, [], undefined); void this.fox.do('tilt'); } return; } // (nothing to be solved just now: whoever asks still gets one line, the one that hangs on the ribbon)
     if (asked && this.looking) { await this.looking.leave(); if (game.stage !== this || !p.open()) return; } // from there she cannot see the fox
     const now = this.rung(p, rung, asked); if (!now) { const l = p.look(); if (l) void this.fox.pointAt(whereTo(l.at, t1)); return; } /* nothing new to say: it only looks there, without a paper */
     const step: Step = now === 'offer' ? 3 : now, l = p.look(), th = p.think?.() ?? null, thing = l?.thing ?? '', own = p.lines?.[step - 1] ?? this.written_for(p, step, thing);

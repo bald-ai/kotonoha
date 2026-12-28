@@ -17,7 +17,7 @@ import { JOINTS_MAX, U } from '../../core/materials';
 import type { SceneCtx } from '../../core/scene';
 import type { V2, V3 } from '../../kit/geo';
 import { toBeatRomaji } from '../../lang';
-import { ECHO } from '../../lang/echo';
+import { ECHO, ECHO_AGAIN } from '../../lang/echo';
 import { game } from '../game';
 import type { LeafView, SignView, SpellAnswer } from '../ports';
 import type { Sheet } from '../sheets';
@@ -219,7 +219,7 @@ export class EchoPool {
     if (r.kind === 'answer') this.g.progress(); else this.g.showing(15); // what the hand brings now is for looking at: the fox's paper must not come while it is shown (Jonas, three times: "exactly now, over the best picture")
     const stop = this.impatient(); this.stones.rings(0); if (this.peeping) { this.peeping = false; void h.sink(0.25).then(() => { h.stand = 0.42; }); }
     try {
-      c.flags.add(`${this.key}.asked`); if (r.kind === 'answer') { if (!glyph) c.flags.add(`${this.key}.n.${r.kana}`); if (!this.seen.includes(r.result.id)) c.flags.set(`${this.key}.seen`, [...this.seen, r.result.id].join(' ')); }
+      c.flags.add(`${this.key}.asked`); this.twice = r.kind === 'answer' && r.kana !== 'はし' && this.seen.includes(r.result.id); if (r.kind === 'answer') { if (!glyph) c.flags.add(`${this.key}.n.${r.kana}`); if (!this.seen.includes(r.result.id)) c.flags.set(`${this.key}.seen`, [...this.seen, r.result.id].join(' ')); }
       if (this.o.show && r.kind !== 'silent' && !this.asleep?.()) void c.cam.play(this.o.show, 1.0); w.stir = 1; if (!this.asleep?.() || text === 'て') await this.stones.sink((n, sign, x, z) => { w.ring(x, z, 0.7); audio.beat(sign, 1, (x - w.at[0]) / w.r * 0.3); }, 0.17 / this.rate); else { await this.asleepNow(); return r; }
       w.glowAt(w.at[0] + this.o.handAt[0], w.at[2] + this.o.handAt[1], w.r * 0.42); w.glow = r.kind === 'silent' ? 0 : 1; await this.pause(big ? 0.45 : 0.2);
       if (this.leafSheet && glyph) { const s = this.leafSheet; this.leafSheet = null; this.laid = null; void h.sink(0.3); s.follow = null; void s.fly([w.at[0], w.at[1], w.at[2]], 0.4, { size: 0.1 }).then(() => { s.free(); }); await this.pause(0.45); }
@@ -265,9 +265,10 @@ export class EchoPool {
     for (let i = 0; i < n; i++) last = (await this.bring(r, way, i)) ?? last;
     this.arrived?.(last, r);
   }
+  /** This has come out of this pool before. */ private twice = false;
   private async bring(r: Extract<Reply, { kind: 'answer' }>, way: Way, nth: number): Promise<Live | null> {
     const id = r.result.id, h = this.hand, w = this.o.water, k = this.o.size, bank = this.bank, big = k > 2, times = this.times(r.kana), rate = () => this.rate;
-    if (nth === 0) this.caption(r.result.appears);
+    if (nth === 0) { this.caption(this.twice ? ECHO_AGAIN[this.ctx.flags.num(`${this.key}.again`) % ECHO_AGAIN.length] : r.result.appears); if (this.twice) this.ctx.flags.add(`${this.key}.again`); }
     if (way.hand && !way.model) { // the Hand does it itself
       const list = (Array.isArray(way.hand) ? way.hand : [way.hand]) as readonly HandAct[], a = list[Math.max(0, times - 1) % list.length]; await this.up(a === 'fist' || a === 'empty' ? 'fist' : 'open'); if (way.world) void this.tools.world.run(way.world, this, id); if (h.once(a)) await h.play(a); else { h.settle(a); await this.pause(1.5); } await this.down(); return null;
     }
