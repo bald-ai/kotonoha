@@ -462,7 +462,7 @@ private async foxWedding(): Promise<void> { if (this.c.t.playing) return; this.g
     m.size = 1; m.z = -1.0; m.set(this.peeper?.visible ? PEEP[0] : 0.2, 4.6); m.snap(); m.show(); const x0 = m.x; m.eye = 0; audio.sfx('rise', { gain: 0.6 }); void this.say('ka.moon'); await s.tween(1.3, (k) => { m.x = x0 + (0.2 - x0) * k; m.y = 4.6 + (h - 4.6) * k; }, ease.back);
     g.mark('moon'); this.word('つき', [m.x, 3.6, 0]); void ctx.reveal.flood(ctx.ch('つき'), [AT.moon[0], AT.moon[1] - 8, AT.moon[2]], { seconds: 2.4, reach: 120 }); void this.mood(NIGHT, 1); void ctx.tween(2.2, (k) => { heaven.light = 0.9 * k; river.moon = 0.9 * k; });
     await ctx.wait(0.8); this.react('aww', 1); const l = t.rail.ledge; if (!l.includes('tsuki') && !t.rail.row.includes('tsuki')) { t.rail.set(t.rail.row, [...l, 'tsuki']); audio.sfx('tok', { pitch: 7 }); } t.rail.only(['neko', 'sakana', 'tsuki']); await ctx.wait(0.5); void s.leave(m); this.rest(1.5); t.rail.open = true; g.progress();
-    g.nudge('nud.play', { draw: 'drag', until: () => g.is('eaten') || t.rail.row.includes('tsuki'), after: 1.4 });
+    { const q = ctx.items.get('plate:tsuki'); g.nudge('nud.play', { draw: 'click', ...(q ? { at: { pos: q.pos } } : {}), until: () => g.is('eaten') || t.rail.row.includes('tsuki'), after: 1.4 }); }
   }
 
   // ───────────────────────────────────────────────────────────────── the plays

@@ -508,7 +508,7 @@ goal.2-3.l | Finish the sentence on the left door.
 goal.2-3.m | Write the sign for “and”: “to”.
 # II-4
 goal.2-4.a | It should say shoes. Move the knot.   # then the towels are the joke, not the question
-goal.2-4.b | Show the gardener where to breathe.
+goal.2-4.b | Give his sentence four gaps to breathe.
 goal.2-4.c | Show him which “niwa” means two birds.
 goal.2-4.e | Cross the water on the stones.
 goal.2-4.f | The gate is open. Go in.
@@ -634,7 +634,7 @@ nud.hear | Click a light. It goes into the next hole.
 nud.spell | Spell a word, and the water gives you the thing.
 nud.sky | Put any leaf on the sky.
 nud.rain | Two drops on a sign make its sound heavier.
-nud.play | Click two signs to swap them. Then pull the cord.
+nud.play | Click two signs to swap them.
 nud.knot | Click between two signs. The knot jumps there.   # II-4, the sign at the gate
 nud.cut | Click between two signs: there he breathes.
 nud.say | Read the lamps out loud. You know these words.
