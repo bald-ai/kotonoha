@@ -68,7 +68,7 @@ export class Stalls {
       ctx.interact({ id: `board:${w.kata}`, at: { pos: b.pos }, lift: 0, r: Math.max(0.42, k * size * 0.42), near: 1.0, sign: w.kata, priority: 0.2, when: () => this.m.is('arch') && b.at === 'heap' && !this.done && !this.busy, use: () => this.lift(b) });
     });
     if (this.m.full) { // the signs hang, but not every letter is where it belongs
-      const order = this.wares.map((_, i) => i).sort((a, b) => P.stalls[a][0] - P.stalls[b][0]); if (!this.done) { this.mixed = new Mixed(this.m, order.map((i) => { const b = this.boards.find((x) => x.at === i)!; return { word: b.word, lamps: b.lamps }; }), (s, ok, now) => this.shine(order[s], ok, now)); this.mixed.onDone = async () => { await ctx.cutscene(async () => { void ctx.cam.play('main', 1.8); const c = this.m.chika; void c.walkTo([-2.6, 0, -1.2], { speed: 3.2 }); await ctx.wait(1.1); await c.turnTo([0, -8]); audio.sfx('switch'); await this.right(); }); }; } return;
+      const order = this.wares.map((_, i) => i).sort((a, b) => P.stalls[a][0] - P.stalls[b][0]); if (!this.done) { this.mixed = new Mixed(this.m, order.map((i) => { const b = this.boards.find((x) => x.at === i)!; return { word: b.word, lamps: b.lamps }; }), (s, ok, now) => this.shine(order[s], ok, now)); this.mixed.onDone = () => this.m.film(async (free) => { audio.sfx('switch'); await this.right(free); }); } return;
     }
     for (let i = 0; i < n; i++) { const s = onStall(i, [0, 1.75, 0.4]); ctx.interact({ id: `stall:${i}`, at: s, r: 1.0, stand: this.stand(i), sign: undefined, when: () => this.m.is('arch') && !this.busy && !this.done, use: () => this.at(i) }); }
     ctx.onUpdate(() => { for (const b of this.boards) if (b.at === 'hand' && this.m.carries('board', b.word)) this.m.place(); });
@@ -118,10 +118,10 @@ export class Stalls {
   /** Chika walks the row. */
   private async walk(): Promise<void> {
     const m = this.m, { ctx } = m, c = m.chika; this.busy = true;
-    await ctx.cutscene(async () => {
-      void ctx.cam.play('main', 1.8); void c.walkTo([-2.6, 0, -1.2], { speed: 3.2 }); await ctx.wait(1.0);
-      await c.turnTo([0, -8]); audio.sfx('switch'); const v = this.set.judge(); store.save();
-      if (v.right) { await this.right(); return; }
+    await m.film(async (free) => {
+      void ctx.cam.play('main', 1.6); await ctx.wait(0.5); audio.sfx('switch'); const v = this.set.judge(); store.save();
+      if (v.right) { await this.right(free); return; }
+      void c.walkTo([-2.6, 0, -1.2], { speed: 3.2 }).then(() => c.turnTo([0, -8]));
       // the lamps flicker once, then everything is dark again. Nobody says why
       for (const k of [0.7, 0.1, 0.5, 0]) { for (const b of this.boards) m.lit(b.lamps, k); for (let i = 0; i < this.n; i++) m.L.on[G.stall0 + i] = k * 0.8; await ctx.wait(0.09); } audio.sfx('buzz');
       void m.say('chika', 'アレ？', { act: 'huh' }); await ctx.wait(1.3);
@@ -130,14 +130,13 @@ export class Stalls {
     });
     this.busy = false; m.g.progress();
   }
-  private async right(): Promise<void> {
-    const m = this.m, { ctx } = m, order = this.wares.map((_, i) => i).sort((a, b) => P.stalls[a][0] - P.stalls[b][0]);
-    m.mark('stalls'); void m.give('トマト', onStall(order[0], [0, 1.5, 0]), { seconds: 5.2, reach: 34 });
-    for (const i of order) {
-      const b = this.boards.find((x) => x.at === i)!, s = onStall(i, [0, 2, 0]); void m.spell(b.lamps); this.shine(i, true);
-      await m.call(s, b.word, { yoshi: true, quick: true }); audio.cue('word');
-    }
-    m.g.confirm(this.wares, 'stalls', { quiet: true });
+  /** One after the other the four are lit, quickly; the conductor is content with all of them at once, and then the light runs along its string to the tree. */
+  private async right(free: () => void): Promise<void> {
+    const m = this.m, { ctx } = m, order = this.wares.map((_, i) => i).sort((a, b) => P.stalls[a][0] - P.stalls[b][0]), c = m.chika;
+    m.mark('stalls'); void m.give('トマト', onStall(order[0], [0, 1.5, 0]), { seconds: 4.0, reach: 34 }); void ctx.cam.play('main', 1.6);
+    void c.walkTo([-2.6, 0, -1.2], { speed: 3.2 }).then(() => c.turnTo([0, -8])).then(() => { void c.play('yoshi'); void m.say('chika', 'ヨシ！', { hold: 1.0, romaji: 'yoshi!' }); });
+    for (const i of order) { const b = this.boards.find((x) => x.at === i)!; void m.spell(b.lamps, { step: 0.09 }); this.shine(i, true); await ctx.wait(0.34); }
+    audio.cue('word'); m.g.confirm(this.wares, 'stalls', { quiet: true }); await ctx.wait(0.4); free();
     this.strung?.(0);
   }
   /** A string of lights has something to shine for: 0 stalls, 1 Moka, 2 words. */

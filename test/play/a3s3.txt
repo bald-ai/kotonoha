@@ -1,7 +1,6 @@
 # III-3 It Used to Know Everybody: a bark, a heap, a light, a lift, a heart, the second beat, an eye, a name
+# a bark: two halves find each other by themselves, and one hole glows
 use taro
-use bit:0 &
-use bit:1 &
 use sock:口
 until dug
 use barrel &
@@ -26,11 +25,17 @@ until hollow
 wait 4
 use me &
 use hollow
+# he walks about and lights the wrong things; she calls him
+use blind &
 until mended
 put 目 brow
 until see
 use badge
 until name
+# up on his shoulder, and every lamp of the lane when she points at it
 use shoulder &
-wait 30
+use lane:0 &
+use lane:1 &
+use lane:2 &
+wait 25
 expect left

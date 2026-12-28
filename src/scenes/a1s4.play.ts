@@ -350,7 +350,8 @@ export class Play {
     // his slip lies back, so that one can read it from the kite as well
     const lay = this.family.tag('father').sheet; lay.lean = 0.95; lay.touch();
     looks.father.tag = this.family.tag('mother'); looks.mother.tag = this.family.tag('child'); looks.child.tag = this.family.tag('father');
-    void ctx;
+    // The man has his word, and which leaf the other two are one sees only from the round stones: that is new here.
+    void ctx.until(() => is.family || (is.ploughed && !this.show && !g.looking && this.family.tag('father').current() !== null)).then(() => { if (!is.family) g.show('look', { to: 'look:father', after: 3, until: () => g.looking !== null || is.family }); });
   }
 
   /** They look at each other for the first time in a long while. Then he goes up to her, ten minutes in three seconds, and takes the wall. From then on her hands are free. */

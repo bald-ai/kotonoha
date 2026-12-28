@@ -20,7 +20,7 @@ export const TILES = 12, CASTS = 14;
 
 export class LGeo extends Geo {
   private tags: [number, number, number, number, number, number][] = [];
-  tag(p: Part | { v0: number; v1: number }, group: number, o: { tile?: number; at?: V3 } = {}): void { const c = o.at ?? [0, 0, 0]; this.tags.push([p.v0, p.v1, group + 8 * ((o.tile ?? -1) + 1), c[0], c[1], c[2]]); }
+  tag(p: Part | { v0: number; v1: number }, group: number, o: { tile?: number; /** the opposite: there while the word of this tile is out */ hole?: boolean; at?: V3 } = {}): void { const c = o.at ?? [0, 0, 0]; this.tags.push([p.v0, p.v1, group + 8 * ((o.tile ?? -1) + 1 + (o.hole ? 16 : 0)), c[0], c[1], c[2]]); }
   /** Everything made inside belongs to this group. */
   on<T>(group: number, fn: () => T): T { const v0 = this.nv, r = fn(); this.tag({ v0, v1: this.nv }, group); return r; }
   bakeL(): BufferGeometry {
@@ -57,7 +57,8 @@ in vec4 aT; uniform vec4 uShift[8]; uniform vec4 uTile[${TILES}];
 /** Runs after the world position is known: rides with its group, and a loose word shrinks back into the stone. */
 const VERT = /* glsl */ `
   { int code = int(aT.w + .5), grp = code & 7, tile = (code >> 3) - 1; mat3 mm = mat3(modelMatrix);
-    if (tile >= 0) { vec4 tq = uTile[tile]; float k = tq.w; vec3 c0 = (modelMatrix * vec4(aT.xyz, 1.)).xyz; wp = c0 + (wp - c0) * (1. - k) + mm * tq.xyz; if (k > .999) wp = c0 - mm * vec3(0., 0., .3); }
+    bool hole = tile >= 16; if (hole) tile -= 16;                                  // the gold dashes round a recess: they are there while the word is not. w > 1.25 = the whole stone sleeps, and shows neither
+    if (tile >= 0) { vec4 tq = uTile[tile]; float k = hole ? (tq.w > 1.25 ? 1. : 1. - tq.w) : min(tq.w, 1.); if (hole) tq.xyz = vec3(0.); vec3 c0 = (modelMatrix * vec4(aT.xyz, 1.)).xyz; wp = c0 + (wp - c0) * (1. - k) + mm * tq.xyz; if (k > .999) wp = c0 - mm * vec3(0., 0., .3); }
     vec4 sf = uShift[grp]; wp += mm * sf.xyz; }
 `;
 const FHEAD = /* glsl */ `

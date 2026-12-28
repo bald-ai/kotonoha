@@ -57,10 +57,10 @@ export class Core {
   /** The same room for steps, voices and cues, which the page has to do by itself: only its first second or so. */
   private room(id: SpaceId): Float32Array<ArrayBuffer>[] { const ir = impulse(id, this.rate), n = Math.min(ir[0].length, Math.round(1.25 * this.rate)), f = Math.round(0.6 * this.rate); this.echo(id, ir); return n === ir[0].length ? ir : ir.map((x) => { const y = x.slice(0, n); for (let i = 0; i < f; i++) y[n - 1 - i] *= smooth(i / f); return y; }); }
 
-  /** soon: somebody is waiting for it right now. */
+  /** soon: somebody is waiting for it right now. (Then a loop goes before the rooms, and a cue before the stock of effects.) */
   ask(q: Ask, soon = false): void {
     if (q.t === 'drop') { this.decks.delete(q.id); return; } if (q.t === 'ping') { this.send({ t: 'pong' }, []); return; }
-    const j = { p: q.t === 'sound' && q.more ? 5 : URGENT[q.t] - (soon ? 1.5 : 0), q, g: this.make(q) }; let i = this.jobs.length; while (i > 0 && this.jobs[i - 1].p > j.p) i--; this.jobs.splice(i, 0, j);
+    const j = { p: q.t === 'sound' && q.more ? 5 : URGENT[q.t] - (!soon ? 0 : q.t === 'loop' ? 2.4 : q.t === 'piece' ? 2.6 : 1.5), q, g: this.make(q) }; let i = this.jobs.length; while (i > 0 && this.jobs[i - 1].p > j.p) i--; this.jobs.splice(i, 0, j);
   }
   /** Work for about ms milliseconds. Returns false when there is nothing left to do. */
   run(ms: number): boolean { const end = performance.now() + ms; do { const j = this.jobs[0]; if (!j) return false; let done: boolean | undefined; try { done = j.g.next().done; } catch (e) { done = true; this.broken(j.q, e); } if (done) this.jobs.splice(this.jobs.indexOf(j), 1); } while (performance.now() < end); return this.jobs.length > 0; }

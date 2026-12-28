@@ -17,14 +17,15 @@ export const SHOTS = {
   main: { look: [1.6, 2.9, -4.5], yaw: 0, pitch: 12, fov: 24, frame: [23, 12.94], parallax: 0.5, tall: { look: [1.6, 8.4, -4.5], frame: [18, 27] } },
   /** Outside: a wall of lines, and one warm thing in front of it. */
   front: { look: [-1.7, 3.15, 5.2], yaw: 0, pitch: 7, fov: 26, frame: [19.4, 10.9], parallax: 0.5, tall: { look: [-1.9, 4.8, 5.2], frame: [17.6, 23] } },
-  stall: { look: [-7.05, 1.72, 6.4], yaw: 0, pitch: 7.5, fov: 24, frame: [10.3, 5.8], parallax: 0.4, tall: { look: [-7.4, 2.6, 6.4], frame: [8.6, 12.4] } },
-  /** He closes the wood behind him. */
-  gap: { look: [2.4, 2.3, 4.2], yaw: 0, pitch: 6, fov: 24, frame: [12.6, 7.1], parallax: 0.4 },
+  /** The first picture: a shut umbrella, a note of three plates beside it, she before them. On the left the noodle stall, for later. */
+  hello: { look: [-2.05, 2.05, 6.0], yaw: 0, pitch: 6, fov: 24, frame: [12.4, 6.98], parallax: 0.35, near: false, tall: { look: [-0.7, 3.0, 6.0], frame: [7.4, 11.4] } },
+  /** He is in there: the ring between the stems, the leaf in the grass, the old stone. */
+  ring: { look: [2.2, 2.25, 5.0], yaw: 0, pitch: 6, fov: 24, frame: [12.8, 7.2], parallax: 0.4, tall: { look: [2.6, 3.4, 5.0], frame: [8.4, 13] } },
+  /** His note, and the bridge it speaks of, side by side. */
+  hunt: { look: [1.35, 1.95, -3.6], yaw: 0, pitch: 8.5, fov: 24, frame: [15.2, 8.55], parallax: 0.4, near: false, tall: { look: [0.6, 3.0, -3.6], frame: [9.6, 14.6] } },
   /** Her forehead on the stem, and what he has written. */
   note: { look: [6.5, 1.75, 0.6], yaw: 0, pitch: 9, fov: 24, frame: [10.2, 5.74], parallax: 0.4, tall: { look: [6.5, 2.4, 0.6], frame: [8.6, 12.4] } },
-  /** (wide enough for the whole second note) */ umbrella: { look: [-3.55, 1.85, -4.3], yaw: 0, pitch: 7, fov: 40, frame: [13.8, 7.77], parallax: 0.4, near: false },
-  bridge: { look: [2.75, 1.6, -4.2], yaw: 0, pitch: 10, fov: 24, frame: [15.2, 8.55], parallax: 0.4, tall: { look: [2.7, 2.6, -4.2], frame: [13.6, 18.4] } },
-  stems: { look: [1.6, 2.35, -8.6], yaw: 0, pitch: 7, fov: 24, frame: [17.6, 9.9], parallax: 0.4, tall: { look: [1.6, 3.4, -8.6], frame: [16.6, 23] } },
+  stems: { look: [2.95, 1.35, -8.2], yaw: 0, pitch: 7, fov: 24, frame: [13.8, 7.76], parallax: 0.4, near: false, tall: { look: [2.95, 2.6, -8.2], frame: [11.4, 16.4] } },
   chest: { look: [-2.2, 1.35, 0.1], yaw: 0, pitch: 11, fov: 24, frame: [8.8, 4.95], parallax: 0.4, tall: { look: [-2.3, 1.9, 0.1], frame: [7.4, 10.4] } },
   /** What they write: nearer than `moon`, so that a sign is half as high as the picture; she stands below it. */
   write: { look: [1.9, 4.2, -13], yaw: 0, pitch: 2, fov: 26, frame: [17.4, 9.79], parallax: 0.4, near: false, tall: { look: [1.9, 9.4, -13], frame: [15, 24] } },
@@ -53,7 +54,8 @@ export const AT = {
   /** the order boards under the edge of the roof */ boardY: 2.36, boardZ: 6.56,
   crab: [-7.9, 1.34, 5.0] as V3, pot: [-5.22, 1.0, 5.35] as V3, eggs: [-10.62, 0.80, 6.95] as V3, leeks: [-11.42, 0.0, 7.0] as V3, lantern: [-4.95, 2.42, 6.35] as V3,
   /** her own bowl, at the end of the bench */ mine: [-4.5, 0.80, 6.95] as V3,
-  her: [-3.6, 0, 7.75] as V3,
+  her: [-3.55, 0, 7.55] as V3,
+  /** the umbrella before the wood, and the first note beside it */ kasa: [1.25, 0, 5.9] as V3, kasaNote: [-1.3, 1.34, 6.5] as V3,
   stone: [5.15, 0, 5.0] as V3, /** where it has hopped to when the wood is open */ stoneOff: [11.9, 0, 4.3] as V3, leaf: [4.1, 0.02, 6.7] as V3, ring: [GAP_X, 1.72, 4.05] as V3, ringStand: [GAP_X, 5.5] as V2,
   /** the old stem with the worn place */ count: [9.25, 0, 0.7] as V3, countHer: [8.95, 0, 1.28] as V3,
   /** the rack with the first note */ note: [5.75, 0, 0.1] as V3, noteHer: [5.6, 1.35] as V2,
@@ -79,13 +81,13 @@ export const THINGS = [
   { id: 'tortoise', text: 'かめ', x: 4.5, z: -4.1, on: true },
   { id: 'stone1', text: 'いし', x: 6.75, z: -2.1, on: false },
   { id: 'lantern', text: 'とうろう', x: 8.55, z: -5.3, on: false },
-  { id: 'stone2', text: 'いし', x: -1.7, z: -6.4, on: false },
+  { id: 'stone2', text: 'いし', x: -4.95, z: -5.9, on: false }, // (not behind his note)
 ] as const;
 export type ThingId = (typeof THINGS)[number]['id'];
 
-/** The thirteen near stems. One was not there a minute ago. The first and the last stand half behind something and carry no name. */
+/** The thirteen near stems. One was not there a minute ago. The eight in the middle carry their names, so that one picture holds them and one look is enough. */
 export const STEMS: readonly V2[] = [[-7.3, -9.9], [-4.4, -9.2], [-3.06, -9.7], [-1.72, -9.25], [-0.38, -9.75], [0.96, -9.3], [2.3, -9.7], [3.64, -9.2], [4.98, -9.7], [6.32, -9.25], [7.66, -9.75], [9.0, -9.3], [11.4, -9.8]];
-export const named = (i: number): boolean => i > 0 && i < 12;
+export const named = (i: number): boolean => i >= 3 && i <= 10;
 /** Which of them is he. In the middle third of the picture. */
 export const HIS_STEM = 7;
 /** A bamboo child between them, and an owl that really is an owl. */

@@ -22,7 +22,7 @@ const put = (m: InstancedMesh, i: number, x: number, y: number, z: number, a: nu
 /** Places a sign without making anything on the way: x, y, z, size, turned by a around the axis that looks at us. */
 const F8 = new Float32Array(8); const lay = (ink: InkGlyphs, i: number, x: number, y: number, z: number, size: number, a: number): void => { F8[0] = x; F8[1] = y; F8[2] = z; F8[3] = size; F8[4] = F8[5] = 0; F8[6] = Math.sin(a / 2); F8[7] = Math.cos(a / 2); ink.put(i, F8); };
 /** Length of the string, and from the middle of a doll to its ends. */
-const STRING = 0.30, HEAD = 0.52, HEM = 0.50, SIZE = 0.98;
+const STRING = 0.28, HEAD = 0.52, HEM = 0.50, SIZE = 1.14;
 export class Dolls {
   readonly mesh: InstancedMesh; readonly strings: InstancedMesh; readonly fox: Mesh; wind = 1;
   /** 0 = heads down, 1 = as it should be. */ readonly up = new Float32Array(DOLLS); private readonly kick = new Float32Array(DOLLS); private readonly v = new Float32Array(DOLLS); private readonly sign: number[][] = []; readonly mid: Vector3[] = []; private t = 0; foxHere = true;
@@ -60,7 +60,7 @@ export class Dolls {
 const KNOTS = Array.from({ length: DOLLS }, (_, i) => knot(i));
 
 export class Lid {
-  readonly mesh: Mesh; private readonly n: number; private k = 0; private vel = 0; private t = 0;
+  readonly mesh: Mesh; readonly n: number; private k = 0; private vel = 0; private t = 0;
   constructor(ctx: SceneCtx, readonly ink: InkGlyphs, W: Words) {
     const g = ctx.geo(454), wood: Brush = { kind: 'wood', word: W.cloud, color: '#7a4f3f' }; // a round wooden lid that hangs upright, dark, so that the gold on it can be read
     g.group(() => { g.cyl(0.66, 0.66, 0.09, { sides: 26, ...wood, color: '#2c2f35', bevel: 0.02 }).rotX(Math.PI / 2).move(0, 0, -0.045); g.tube(circle(0.66, 28).map(([x, y]): V3 => [x, y, 0]), 0.055, { ...wood, closed: true, sides: 7, color: '#8f5c44' }); g.box(0.24, 0.12, 0.10, { ...wood, bevel: 0.02 }).move(0, 0.64, 0); g.tube(Array.from({ length: 9 }, (_, i): V3 => { const a = (i / 8) * Math.PI; return [Math.cos(a) * 0.09, 0.74 + Math.sin(a) * 0.10, 0]; }), 0.022, { sides: 5, kind: 'metal', word: W.cloud, color: '#3a3a4a' }); }, { line: 'bold' });
@@ -72,7 +72,7 @@ export class Lid {
 }
 
 export class Drum {
-  readonly mesh: Mesh; readonly cap: Mesh; heat = 1; snow = 0; private k = 0; private vel = 0; readonly face: V3 = [lean(AT.drum[0], UP + 1.0), UP + 1.02, AT.drum[2] + 0.46]; private t = 0; private readonly n: number; private readonly u = { value: 1 };
+  readonly mesh: Mesh; readonly cap: Mesh; heat = 1; snow = 0; private k = 0; private vel = 0; readonly face: V3 = [lean(AT.drum[0], UP + 1.0), UP + 1.02, AT.drum[2] + 0.46]; private t = 0; readonly n: number; private readonly u = { value: 1 };
   constructor(ctx: SceneCtx, readonly ink: InkGlyphs, W: Words) {
     const g = ctx.geo(455), red: Brush = { kind: 'wood', word: W.snow, color: '#a8432f' }, dark: Brush = { kind: 'wood', word: W.snow, color: '#4c3432' }, r = 0.80, head = (z: number, e: number): void => { g.cyl(r * 0.90, r * 0.90, 0.02, { sides: 26, kind: 'paper', word: W.snow, color: '#f4e6c6' }).rotX((e * Math.PI) / 2).move(0, 0, z); };
     g.group(() => { g.lathe([[r * 0.92, -0.40], [r * 1.04, -0.24], [r * 1.09, 0], [r * 1.04, 0.24], [r * 0.92, 0.40]], { sides: 26, ...red }).rotX(Math.PI / 2); head(0.40, 1); g.tube(circle(r * 0.92, 28).map(([x, y]): V3 => [x, y, 0.40]), 0.045, { ...dark, closed: true, sides: 6 }); for (let i = 0; i < 18; i++) { const a = (i / 18) * TAU; g.sphere(0.028, { seg: 6, kind: 'gold', word: W.snow, color: '#e3b653', line: 'thin' }).move(Math.cos(a) * r * 1.0, Math.sin(a) * r * 1.0, 0.345); } }, { line: 'bold' });
@@ -117,7 +117,7 @@ export class Tail {
 export function hookThing(ctx: SceneCtx): Mesh { const g = ctx.geo(461); g.group(() => { g.tube([[-0.30, 0.04, 0.02], [-0.32, 0.05, 0.16], [-0.18, 0.05, 0.24], [0.02, 0.05, 0.22], [0.16, 0.05, 0.16], [0.18, 0.06, 0.02], [0.10, 0.06, -0.08]], 0.028, { sides: 6, kind: 'metal', color: '#8a79c0' }); g.cyl(0.05, 0.065, 0.10, { sides: 10, kind: 'matte', color: '#f0c04a', bevel: 0.012 }).rotZ(-Math.PI / 2).move(-0.30, 0.05, -0.02).rotY(0); for (const e of [-0.028, 0.028]) g.box(0.09, 0.016, 0.016, { kind: 'metal', color: '#6b6f80' }).move(-0.36, 0.045, -0.02 + e); }, { word: CH_ALWAYS, line: 'bold' }); const m = ctx.prop(g, { shadow: false }); m.position.set(...AT.hook); return m; }
 
 export class Roof {
-  readonly boards: Mesh[] = []; private readonly n: number[] = []; private readonly k = new Float32Array(3); private readonly v = new Float32Array(3); private t = 0; lit = 0; readonly text = ['て', 'ん', 'き'];
+  readonly boards: Mesh[] = []; readonly n: number[] = []; private readonly k = new Float32Array(3); private readonly v = new Float32Array(3); private t = 0; lit = 0; readonly text = ['て', 'ん', 'き'];
   constructor(ctx: SceneCtx, readonly ink: InkGlyphs, W: Words) {
     const g = ctx.geo(462), s = AT.signSize; g.group(() => { const o: V2[] = [[-0.52, -0.56], [0.54, -0.53], [0.52, 0.55], [-0.54, 0.53]]; g.plate(o.map(([x, y]): V2 => [x * s, y * s]), 0.10, { kind: 'wood', word: W.yard, color: '#2c2f35', bevel: 0.02, line: 'bold' }); for (let i = 0; i < 4; i++) { const a = o[i], b = o[(i + 1) % 4]; g.beam([a[0] * s, a[1] * s, 0.05], [b[0] * s, b[1] * s, 0.05], 0.07, 0.07, { kind: 'wood', word: W.yard, color: '#a87246' }); } g.sphere(0.035, { seg: 7, kind: 'gold', word: W.yard, color: '#e3b653' }).move(0, 0.50 * s, 0.09); });
     const geo = g.bake(); for (let i = 0; i < 3; i++) { const m = ctx.prop(geo, { shadow: false }); this.boards.push(m); this.n.push(ink.add(this.text[i], { position: [AT.sign[i], AT.signY, AT.signZ + 0.08], size: s * 0.88, style: 'paint', color: [0.96, 0.80, 0.42] })); } ctx.onUpdate((dt) => this.update(dt));

@@ -34,10 +34,11 @@ picture and in every close view, and nothing else ever looks like it.** It is go
 | **how** | a narrower ribbon under it with a small drawing. It stays until it has been done, and never comes again in the same climb | `g.nudge(id, { draw, until, after, at, shown })`, a new rule of the game: `g.show(…)` |
 
 - Done: the box is ticked with one stroke of the brush, 0.7 s later the ribbon goes back into the edge and comes out with the next line, which writes itself. A line that has stood there before comes back
-  without a tick. What happens behind a film is told when the picture is hers again. `g.rule(id, 7)` puts a rule of the game there for seven seconds, with a gold leaf and no box.
+  without a tick. What happens behind a film is told when the picture is hers again. `g.rule(id, 7)` puts a rule of the game (no instruction) on the second line, with a gold leaf: for seven seconds, or until she has done something useful.
+- She arrives: the name of the place comes first and alone (3 s), then what to do, then how, then the narrator.
 - Narrator and ribbon never say something new in the same moment: the narrator waits (`Todo.busy`), and a new line waits until his has been out for two seconds.
 - A click on it looks at the thing it is about (`Stage.seek`: `at` of the instruction, `at` of the goal, or what the fox would look at). A click on the small drawing of a rule opens HOW TO PLAY.
-- In a close view the way out, the bag and the notebook stand beside the rest mark. Settings: “What to do: always / on the pause page”.
+- In a close view the way out stands beside the rest mark, and notebook and bag are gone. While she writes, only the instruction stands there. Settings: “What to do: always / on the pause page”.
 - Pictures without a browser: `node tools/photo.mjs a1s2 --until 2 --cam as-is --papers`. In the lab: `uishot.mjs todo --hash "line=…&of=4&done=1&how=…&next=…"`.
 
 ## 1c. How to play: every rule of the game, shown once, and then on one sheet
@@ -81,7 +82,7 @@ bus.emit('picture', { id: 'nagi' })                           // keeps a small p
   From where it likes to lie it slides until it is free, and the cheapest spot wins; where nothing is free, the one that hides least. What is in the way comes from `src/game/onscreen.ts`: every
   `ink.signs`, every leaf, every `sign({ drawn: false })`, she, the heads of the others. (Signs that are only modelled: give them a `sign({ drawn: false })`.) A word that stands there
   already is not written a second time on the label. Proof: `node tools/labels.mjs a1d` (points at everything), `--play` (watches all paper while the place is played).
-- She can point at (or tap) every word somebody says and sees what she knows about it: the meaning, her own pencil note, or an empty line.
+- She can point at (or tap) every word somebody says, and every sign that stands somewhere, and sees what she knows about it: the meaning, or her own pencil note. Where there is nothing to say yet, no paper comes (a slip with dots and no word: “useless”, a tester).
 - When she walks with the keys, the slip next to a thing also shows the key that uses it (E).
 - **The page of a place says everything that stands there**: its own words with a stamp, and under them, in pencil, up to eight signs from earlier places that she has met here again (`book.ts`, place()), in the rows that are free, never a page more. For whoever opens the game again after three days, and because a beginner looked for つき in II-1 and found nothing: it stood in I-2.
 - A known word in the notebook shows its little brush picture (`src/game/doodles.ts`), what it is made of and what it has made with others (人 + 木 = 休, only signs she knows).
@@ -192,7 +193,7 @@ td.how | How this works
 nud.stuck.touch | Stuck? Touch the fox.
 nud.stuck.here | Stuck? Click here.
 hint.tag | The {thing} still needs its leaf. Look at the sign, then at the thing.
-hint.ring | Something belongs into the ring: {thing}. Try a leaf, any leaf.
+hint.ring | The golden place is still empty: {thing}. Try a leaf, any leaf.
 hint.leaf | There is a leaf: {thing}. Click it.
 hint.stone | Stand on the {thing} and look.
 save.title | Take your climb with you

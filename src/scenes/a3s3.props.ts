@@ -86,12 +86,13 @@ export class Props {
 
   // ───────────────────────────────────────── the notebook
 
-  async notebook(again: boolean): Promise<void> {
-    const { ctx, book, pages } = this, cam = ctx.cam.cam, at = new Vector3(P.drawers.note + 1.3, P.liftTop + 1.35, P.shed.z1 - 0.5), from = new Vector3(P.drawers.note, P.drawers.y + 0.4, P.drawers.z + 0.6); void cam; audio.sfx('page');
+  /** `on`: she still looks at it. */
+  async notebook(again: boolean, on: () => boolean): Promise<void> {
+    const { ctx, book, pages } = this, at = new Vector3(P.drawers.note + 1.3, P.liftTop + 1.35, P.shed.z1 - 0.5), from = new Vector3(P.drawers.note, P.drawers.y + 0.4, P.drawers.z + 0.6); audio.sfx('page'); const look = async (s: number): Promise<void> => { const t0 = ctx.time; await ctx.until(() => !on() || ctx.time - t0 > s); };
     const put = (m: Mesh, t: number): void => { m.position.lerpVectors(from, at, t); m.position.y += Math.sin(t * Math.PI) * 0.4; m.scale.setScalar(0.15 + 0.85 * t); m.rotation.set(-0.10, -0.05, (1 - t) * 1.6); };
-    book.visible = true; void ctx.cam.play('book', 1.2); await ctx.tween(0.8, (t) => put(book, t)); let i = 0;
-    for (const m of pages) { m.visible = true; m.position.copy(book.position); m.rotation.copy(book.rotation); m.scale.set(0.02, 1, 1); await ctx.tween(0.35, (t) => m.scale.set(0.02 + 0.98 * t, 1, 1)); if (i === 1 && !again) this.told(); await ctx.wait(i === 2 ? 0.6 : again ? 1.2 : 2.6); if (i === 2) { await this.hearts(); await ctx.wait(again ? 0.6 : 1.8); } audio.sfx('page', { pitch: i * 2 }); await ctx.tween(0.25, (t) => m.scale.set(1 - 0.98 * t, 1, 1)); m.visible = false; i++; }
-    await ctx.tween(0.5, (t) => put(book, 1 - t)); book.visible = false; void ctx.cam.play('high', 1.3);
+    book.visible = true; await ctx.tween(0.65, (t) => put(book, t)); let i = 0;
+    for (const m of pages) { if (!on()) break; m.visible = true; m.position.copy(book.position); m.rotation.copy(book.rotation); m.scale.set(0.02, 1, 1); await ctx.tween(0.35, (t) => m.scale.set(0.02 + 0.98 * t, 1, 1)); if (i === 1 && !again) this.told(); await look(i === 2 ? 0.2 : again ? 1.2 : 2.2); if (i === 2 && on()) { await this.hearts(); await look(1.2); } audio.sfx('page', { pitch: i * 2 }); await ctx.tween(0.25, (t) => m.scale.set(1 - 0.98 * t, 1, 1)); m.visible = false; i++; }
+    await ctx.tween(0.4, (t) => put(book, 1 - t)); book.visible = false;
   }
   told: () => void = () => { /* the line of the narrator */ };
   /** The two hearts on the last page each say their word. */ hearts: () => Promise<void> = async () => { /* set by the scene */ };
@@ -101,7 +102,7 @@ export class Props {
 
   async coat(her: Courier, fox: Actor): Promise<void> {
     const { ctx, cloak: c } = this, y = her.pos.y, x0 = her.pos.x, z0 = her.pos.z; c.visible = true; c.scale.setScalar(1); await ctx.tween(0.55, (t) => { c.position.set(x0, y + 2.6 * (1 - t * t), z0 + 0.05); c.rotation.set(0.2 * (1 - t), 0, 0.2 * Math.sin(t * 5)); }, ease.linear); audio.sfx('pof'); audio.sfx('leaves', { gain: 0.4 }); her.visible = false; void fox;
-    const dir = x0 < P.lift[0] - 1 ? 1 : -1; await ctx.wait(0.5); for (const [d, s] of [[0.9, 0.8], [-0.5, 0.6], [0.2, 0.5]] as const) { const a = c.position.x, b = x0 + d * dir; await ctx.tween(s, (t) => { c.position.x = lerp(a, b, t); c.position.y = y + Math.abs(Math.sin(t * Math.PI * 3)) * 0.05; c.rotation.z = Math.sin(t * Math.PI * 4) * 0.09; }); audio.sfx('step', { on: 'wood', gain: 0.5 }); await ctx.wait(0.12); }
+    const dir = x0 < P.lift[0] - 1 ? 1 : -1; await ctx.wait(0.5); for (const [d, s] of [[0.9, 0.75], [-0.4, 0.55]] as const) { const a = c.position.x, b = x0 + d * dir; await ctx.tween(s, (t) => { c.position.x = lerp(a, b, t); c.position.y = y + Math.abs(Math.sin(t * Math.PI * 3)) * 0.05; c.rotation.z = Math.sin(t * Math.PI * 4) * 0.09; }); audio.sfx('step', { on: 'wood', gain: 0.5 }); await ctx.wait(0.12); }
     audio.sfx('sneeze', { pitch: 3 }); await ctx.tween(0.2, (t) => { c.scale.set(1 + 0.1 * Math.sin(t * Math.PI), 1 - 0.12 * Math.sin(t * Math.PI), 1); }); await ctx.wait(0.35); her.visible = true; her.pos.x = c.position.x; void her.play('shake'); const a = c.position.x, b = P.drawers.coat; await ctx.tween(0.7, (t) => { c.position.set(lerp(a, b, t), y + 0.2 + 1.5 * t + Math.sin(t * Math.PI) * 0.5, lerp(z0, P.drawers.z + 0.4, t)); c.scale.setScalar(1 - 0.75 * t); c.rotation.y = t * 3; }); c.visible = false; audio.sfx('pof', { gain: 0.4 });
   }
 

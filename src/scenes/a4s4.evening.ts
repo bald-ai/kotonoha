@@ -227,7 +227,7 @@ export class LastEvening {
     // it hangs. The wind comes back, tries it, and it holds
     this.now = 'hung'; const from = leaf.position.clone(), r = [leaf.rotation.x, leaf.rotation.y, leaf.rotation.z]; this.leafAt = 'air'; audio.sfx('hang');
     await ctx.tween(0.7, (k) => { const p = this.tag(); this.fox.body.point('tag', LOW, this.u); leaf.position.lerpVectors(from, p, k); leaf.position.y = lerp(from.y, Math.max(0.10, this.u.y), k) + Math.sin(k * Math.PI) * 0.14; leaf.position.z += 0.075 * k; leaf.scale.setScalar(lerp(1, SMALL, k)); leaf.rotation.set(lerp(r[0], -0.1, k), lerp(r[1], 0.14, k), r[2] * (1 - k)); }, ease.inOut); this.leafAt = 'tag';
-    await ctx.wait(0.8); this.snow.speed = 1; ctx.mood.to({ wind: 0.35 }, 0.6); audio.sfx('windtest', { gain: 0.7 }); this.look(fox, null); void ctx.tween(1.9, (k) => { this.flutter = Math.sin(Math.min(1, k * 1.15) * Math.PI); }, ease.linear); await ctx.wait(2.2); this.flutter = 0; ctx.mood.to({ wind: 0.12 }, 1.5); await ctx.wait(0.7);
+    await ctx.wait(0.8); this.snow.speed = 1; ctx.mood.to({ wind: 0.35 }, 0.6); audio.sfx('windtest', { gain: 0.7 }); this.look(fox, null); void ctx.tween(1.9, (k) => { this.flutter = Math.sin(Math.min(1, k * 1.15) * Math.PI); }, ease.linear); await ctx.wait(1.95); this.flutter = 0; ctx.mood.to({ wind: 0.12 }, 1.5); await ctx.wait(0.4);
     return 'open';
   }
 
@@ -237,9 +237,9 @@ export class LastEvening {
     // close: lines of writing rise through the white from inside. It looks at its paws, one after the other. At her
     this.now = 'ink'; f.three.all((e) => e.lookAt(fox)); void this.cam('ink', 2.2); await fox.turnTo(WEST + 0.55); fox.settle('sit'); this.look(fox, null); this.leafAt = 'none'; await ctx.wait(0.5);
     void ctx.reveal.flood(CH.fox, [fox.pos.x, 0.0, fox.pos.z], { seconds: 2.6, reach: 1.2 }); audio.sfx('melt', { gain: 0.4 }); void ctx.tween(3.4, (k) => { fox.ink = 0.50 * k; }); void ctx.tween(3, (k) => this.glow(1, 0.5 * k));
-    await ctx.wait(1.5); audio.beat('み', 0.7); void fox.play('paws'); await ctx.wait(2.3); audio.beat('が', 0.7); await ctx.wait(2.3); audio.beat('て', 0.7); this.look(fox, her); await ctx.wait(1.6);
+    await ctx.wait(1.2); audio.beat('み', 0.7); void fox.play('paws'); await ctx.wait(1.9); audio.beat('が', 0.7); await ctx.wait(1.9); audio.beat('て', 0.7); this.look(fox, her); await ctx.wait(1.2);
     // wide: it bows, the way she has bowed to everything on this mountain. All three bow back
-    this.now = 'bow'; void this.cam('bow', 2.0); await ctx.wait(1.0); void fox.play('bow'); await ctx.wait(1.0); f.three.all((e, _w, i) => { ctx.after(i * 0.28, () => { void e.play('bow' as never); }); }); await ctx.wait(1.0); this.look(her, SPOT); await ctx.wait(1.6);
+    this.now = 'bow'; void this.cam('bow', 1.8); await ctx.wait(0.8); void fox.play('bow'); await ctx.wait(0.9); f.three.all((e, _w, i) => { ctx.after(i * 0.28, () => { void e.play('bow' as never); }); }); await ctx.wait(1.0); this.look(her, SPOT); await ctx.wait(1.2);
     // it opens. Once, and never again
     this.now = 'unfold'; audio.scene(null, { fade: 0.4 } as never); audio.loop('fire', 0.04, 1); void this.cam('open', 1.8); fox.settle('sit'); void fox.turnTo(WEST + 0.35); await ctx.wait(1.6); const s = inside; s.at(fox); s.open = 0; s.tip = 1; s.eye = 1; s.faint = fox.ink; s.dark = 1; s.pose(); s.visible = true; fox.visible = false;
     audio.cue('unfold'); void ctx.tween(3.4, (k) => { this.inner.value = Math.min(1, 0.15 + 0.95 * k); this.glow(1, 0.5 + 0.42 * k); }, ease.linear); ctx.after(4.6, () => { void ctx.tween(2, (k) => { this.inner.value = 1 - 0.12 * k; }); });
@@ -248,7 +248,7 @@ export class LastEvening {
     await s.unfold(); s.open = 5; this.flat(true); await ctx.wait(2.6);                                         // the eye was the last thing. Now it is a dot of ink in a line of writing
     // couriers do not read letters: she looks away at once, and the page slips into its envelope by itself
     this.now = 'slip'; void this.cam('open', 1.4); this.look(her, null); her.settle('stand'); void her.turnTo(-160 * D); await ctx.wait(0.4); await this.slip(); void ctx.tween(1.2, (k) => this.glow(1, 0.5 * (1 - k)));
-    store.set('her.fox', true); last.phase = 'doubt'; void this.g.card(); await ctx.wait(3.6); return 'doubt';
+    store.set('her.fox', true); last.phase = 'doubt'; void this.g.card(); await ctx.wait(2.4); return 'doubt';
   }
   /** While it lies there open it is the letter itself, sharp down to the last stroke. */
   private flat(on: boolean): void {

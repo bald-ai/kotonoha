@@ -46,6 +46,13 @@ const SHAPE = (kind: string, c: number, n: number): V2[] => {
   if (kind === 'where') return [[-w * 0.94, h], [-w * 0.98, -h * 0.55], [0, -h * 1.16], [w * 0.98, -h * 0.55], [w * 0.94, h], [0, h * 0.86]];
   return Array.from({ length: 14 }, (_, i) => { const a = (i / 14) * TAU; return [Math.cos(a) * w * 1.02, Math.sin(a) * w * 1.02] as const; });
 };
+/** An outline as short strokes: `on` metres drawn, `off` metres left out, evenly round. */
+function dashes(p: readonly V2[], on: number, off: number): [number, number, number, number][] {
+  const l = p.map((a, i) => { const b = p[(i + 1) % p.length]; return Math.hypot(b[0] - a[0], b[1] - a[1]); }), all = l.reduce((a, b) => a + b, 0), n = Math.max(4, Math.round(all / (on + off))), step = all / n, out: [number, number, number, number][] = [];
+  const at = (d: number): V2 => { let i = 0; d %= all; while (d > l[i]) { d -= l[i]; i = (i + 1) % p.length; } const a = p[i], b = p[(i + 1) % p.length], k = d / l[i]; return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; };
+  for (let k = 0; k < n; k++) { const a = at(k * step), b = at(k * step + step * (on / (on + off))); out.push([a[0], a[1], b[0], b[1]]); }
+  return out;
+}
 /** Outlines of the monoliths, half widths over the height: no two alike. */
 const OUT: Readonly<Record<StoneId, readonly V2[]>> = {
   A: [[-0.56, -0.12], [0.54, -0.12], [0.55, 0.3], [0.5, 0.72], [0.36, 0.95], [0.04, 1.01], [-0.32, 0.97], [-0.5, 0.78], [-0.54, 0.35]],
@@ -85,6 +92,8 @@ export class StoneSet {
         if (q.tile < 0) return; const p = parts[q.part], mid = q.y - ((q.n - 1) / 2) * c, x = at[0] + q.x, z = z1 + 0.02 * (big ? 1.6 : 0.6), th = c * 0.10, shape = p.shape!;
         g.on(grp, () => { g.plate(SHAPE(shape, c * 1.16, q.n), 0.004, { color: '#0d0e12', kind: 'matte', word: ch.stone, line: 'normal' }).move(x, mid, z + 0.004); });
         const t = g.plate(SHAPE(shape, c, q.n), th, { bevel: th * 0.35, color: '#f3e7c6', kind: 'paper', word: 63, line: 'normal' }).move(x, mid, z + th * 0.5 + 0.006); g.tag(t, grp, { tile: q.tile, at: [x, mid, z + 0.004] });
+        // an empty recess is a place that waits for a word, and looks like every other one in the game: dashes of gold round it
+        const v0 = g.nv, way = dashes(SHAPE(shape, c * 1.03, q.n), c * 0.20, c * 0.13); for (const [ax, ay, bx, by] of way) g.rod([x + ax, mid + ay, z + th * 0.35], [x + bx, mid + by, z + th * 0.35], c * 0.034, { sides: 4, kind: 'gold', color: '#e8b64c', word: 63, id: 0 }); g.tag({ v0, v1: g.nv }, grp, { tile: q.tile, hole: true, at: [x, mid, z + 0.004] });
       });
       // letters
       const first: number[] = [], z = z1 + 0.02 * (big ? 1.6 : 0.6) + c * 0.07;
@@ -133,7 +142,18 @@ export class StoneSet {
     this.hour.forEach((i, k) => { this.glyphs.place(i, [STONES.T.at[0] + HOUR.x + sh[g], y0 - k * c * 1.06 - (k > 1 ? 0.06 : 0) - (k === 2 ? 0.10 * (1 - this.hourK) : 0) + sh[g + 1], t.z + sh[g + 2]], undefined, k === 2 ? c * (0.6 + 0.4 * this.hourK) : c); this.glyphs.setOpacity(i, k === 2 ? v * this.hourK : v); });
   }
   /** Tiles sit where the state says, at once. */
-  sync(s: State): void { for (const slot of ['A', 'B', 'C', 'W', 'M', 'N', 'L', 'T'] as const) for (const t of this.tilesOf(slot)) this.setTile(t, 0, 0, 0, s[slot] ? 0 : 1); this.moved(); }
+  sync(s: State): void { for (const slot of ['A', 'B', 'C', 'W', 'M', 'N', 'L', 'T'] as const) for (const t of this.tilesOf(slot)) this.setTile(t, 0, 0, 0, s[slot] ? 0 : 1); if (this.asleep) this.setTile('A', 0, 0, 0, 1.5); this.moved(); }
+  /** The first stone on the left sleeps until the river has answered: a dark stone, and nothing on it. Then its sentence comes up, and its word with a tok. */
+  asleep = false; private wj = 0;
+  sleep(on: boolean, live = false): void {
+    if (on === this.asleep) return; this.asleep = on; const j = ++this.wj; if (on || !live) { this.clear.set('A', on ? 0 : 1); this.setTile('A', 0, 0, 0, on ? 1.5 : 0); this.moved(); return; }
+    void this.ctx.tween(0.9, (k) => { if (j === this.wj) { this.clear.set('A', k); this.moved(); } }).then(() => { if (j === this.wj && this.tileOut('A') > 1) return this.pop('A', true, 0.34); });
+  }
+  /** Where a tile sits on its stone (local metres), how high it is, and which signs are on it now. */
+  recess(tile: string): { x: number; y: number; z: number; r: number } | null {
+    for (const [id, a] of this.at) for (const q of a.cells) if (q.tile === TILE[tile]) return { x: STONES[id].at[0] + q.x, y: q.y - ((q.n - 1) / 2) * a.c, z: a.z, r: a.c * (q.n > 1 ? q.n * 0.5 + 0.1 : 0.72) };
+    return null;
+  }
   /** Follows the size of the world: once per frame. */
   ride(): void { this.glyphs.mesh.matrixWorld.copy(this.lamp.world); }
   setTile(name: string, x: number, y: number, z: number, out: number): void { const o = TILE[name] * 4, T = L.uTile.value; T[o] = x; T[o + 1] = y; T[o + 2] = z; T[o + 3] = out; }

@@ -42,8 +42,9 @@ export class Mixed {
     g.hint({ id: 'stalls', about: { verb: 'spell', needs: 'the words of the lamp street and the pictures in the windows; every sign has one letter of another one', kanji: '売 on every counter: for sale', funny: 'the robot is proud of バナト and トマブ, and reads them out loud' }, open: () => this.open, goal: () => 'goal.3-4.k',
       look: () => { const t = wrong(); return t ? { at: t.at, thing: 'sign over the small stall' } : null; }, think: () => { const t = wrong(), h = t && home(t); if (!t || !h) return null; for (const x of [t, h]) void this.sway(x); return { a: t.at, aName: 'crooked lamp', b: h.at, bName: 'other crooked lamp' }; }, show: async () => { if (this.held) { const h = this.held; this.held = null; this.seat(h); } const t = wrong(), h = t && home(t); if (t && h) await this.swap(t, h); } });
   }
-  private t = -0; /** The camera is at the row. */ private near = false;
-  private look(): void { const { ctx, goods } = this.m; if (this.near) return; this.near = true; const w = goods.words.length > 4 ? 23.6 : 19.2; void ctx.cam.play({ ...shots.row, frame: [w, (w * 9) / 16] }, 1.3); }
+  private t = -0; /** The camera is at the row. */ private near = false; private told = false; private swapped = false;
+  /** The picture goes to the row, and the first time two lamps show what one can do with them. */
+  look(): void { const { ctx, goods, g } = this.m; if (!this.told) { this.told = true; const a = this.slots.find((t) => !this.fits(t)), b = a && this.slots.find((s) => !this.fits(s) && this.want(s) === this.lamp(a).char); if (a && b) g.show('swap', { how: 'press', to: [`mix:${this.slots.indexOf(a)}`, `mix:${this.slots.indexOf(b)}`], until: () => this.swapped || !this.open, after: 0.9 }); } if (this.near) return; this.near = true; const w = goods.words.length > 4 ? 23.6 : 19.2; void ctx.cam.play({ ...shots.row, frame: [w, (w * 9) / 16] }, 1.3); }
   private async sway(t: Slot): Promise<void> { const l = this.lamp(t), r = l.roll; await this.m.ctx.tween(2.2, (k) => { if (this.held === t || this.lamp(t) !== l) return; l.roll = r + Math.sin(k * 26) * 0.35 * (1 - k); l.touch(); }); }
 
   private async click(t: Slot): Promise<void> {
@@ -52,19 +53,19 @@ export class Mixed {
     this.held = null; await this.swap(h, t); this.m.g.progress();
   }
   private async swap(a: Slot, b: Slot): Promise<void> {
-    const { m } = this, { ctx } = m, x = this.lamp(a), y = this.lamp(b), far = Math.abs(a.at[0] - b.at[0]); this.busy = true; audio.sfx('screw'); audio.sfx('whoosh', { gain: 0.35, pitch: 4 });
+    const { m } = this, { ctx } = m, x = this.lamp(a), y = this.lamp(b), far = Math.abs(a.at[0] - b.at[0]); this.busy = true; this.swapped = true; audio.sfx('screw'); audio.sfx('whoosh', { gain: 0.35, pitch: 4 });
     try {
       const ka = this.slots.indexOf(a), kb = this.slots.indexOf(b); [this.save[ka], this.save[kb]] = [this.save[kb], this.save[ka]]; this.signs[a.s].lamps[a.i] = y; this.signs[b.s].lamps[b.i] = x; store.touch(); void m.glow(y, 1, 0.15); void m.glow(x, 1, 0.15);
       const s = 0.55 + Math.min(0.5, far * 0.04); await Promise.all([x.fly({ at: b.at, yaw: b.yaw, size: b.size }, s, 0.55 + far * 0.05), y.fly({ at: a.at, yaw: a.yaw, size: a.size }, s, 0.25)]); this.seat(a); this.seat(b); audio.sfx('screw', { gain: 0.6 });
-      for (const k of new Set([a.s, b.s])) await this.read(k);
     } finally { this.busy = false; }
-    if (this.solved && this.open) { this.busy = true; await this.onDone?.(); this.busy = false; }
+    const said = Promise.all([...new Set([a.s, b.s])].map((k) => this.read(k))); // (both signs say themselves while she takes the next lamp)
+    if (this.solved && this.open) { this.busy = true; await said; await this.onDone?.(); this.busy = false; }
   }
   private reads = 0;
   /** A changed sign says itself. In order: it stays lit a little, the picture is glad. Not in order: whoever hung it reads it out, not at all ashamed. */
   private async read(s: number): Promise<void> {
     const { m } = this, { lamps } = this.signs[s], ok = this.right(s), text = lamps.map((l) => l.char).join(''), at = lamps[Math.floor(lamps.length / 2)].pos; m.g.saw(text, 'mixed'); await m.spell(lamps, { step: 0.13, stay: false, gain: 0.7 });
-    if (ok) { audio.sfx('chime', { gain: 0.6 }); fx.gold([at.x, at.y + 0.25, at.z + 0.1], { n: 14, quiet: true }); for (const l of lamps) void m.glow(l, 0.8, 0.4); this.shine(s, true, false); return; }
+    if (ok) { audio.yes(this.signs.filter((_, k) => this.right(k)).length, this.signs.length, { pan: m.pan(at.x) }); fx.gold([at.x, at.y + 0.25, at.z + 0.1], { n: 14, quiet: true }); for (const l of lamps) void m.glow(l, 0.8, 0.4); this.shine(s, true, false); return; }
     this.shine(s, false, false);
     if (m.giant && decent(text) && this.reads++ < 3) { m.giant.k.lookAt([at.x, at.y, at.z]); m.giant.say(`${text}…`); }
   }

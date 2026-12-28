@@ -44,14 +44,18 @@ export class Block {
     });
     for (let i = this.n; i < o.room; i++) w.g.setOpacity(this.first + i, 0);
   }
-  private show(o: number, p: number): void { for (let i = 0; i < this.n; i++) { this.w.g.setOpacity(this.first + i, o); this.w.g.setProgress(this.first + i, p); } }
+  /** 0 = it is not there yet: nobody has any use for it. Everything it writes meanwhile is there when it comes. */
+  there = 1; private last = 0;
+  private show(o: number, p: number): void { this.last = o; for (let i = 0; i < this.n; i++) { this.w.g.setOpacity(this.first + i, o * this.there); this.w.g.setProgress(this.first + i, p); } }
+  /** It comes, or it is gone again. */
+  come(k: number): void { if (k === this.there) return; this.there = k; for (let i = 0; i < this.n; i++) this.w.g.setOpacity(this.first + i, this.last * k); }
   /** Be this at once. */
   set(text: string): void { this.run++; this.text = text; if (!text) { this.show(0, 0); this.n = 0; return; } this.lay(text); this.show(1, 1); }
   /** Wipes itself and writes, stroke by stroke. */
   async write(text: string, seconds?: number, tick?: (i: number) => void): Promise<void> {
     if (text === this.text) return;
     const me = ++this.run, c = this.w.ctx, g = this.w.g, had = this.n; this.text = text;
-    if (had) { await c.tween(0.28, (k) => { if (me === this.run) for (let i = 0; i < had; i++) g.setOpacity(this.first + i, 1 - k); }, ease.linear); if (me !== this.run) return; }
+    if (had) { await c.tween(0.28, (k) => { if (me === this.run) for (let i = 0; i < had; i++) g.setOpacity(this.first + i, (1 - k) * this.there); }, ease.linear); if (me !== this.run) return; }
     if (!text) { this.n = 0; return; }
     this.lay(text); this.show(1, 0.0001);
     let last = -1; const n = this.n, lead = 0.62;
@@ -85,6 +89,12 @@ export class Plates {
     for (const p of at) { this.wood.push(w.g.add('木', { position: p, size: HALF.w * 0.92, style: 'ink', color: [...SUMI] })); this.both.push(w.g.add('柊', { position: p, size: HALF.w * 1.78, style: 'ink', color: [...SUMI], opacity: 0 })); this.edge.push(w.g.add('冬', { position: p, size: HALF.w, style: 'ink', color: [...EDGE], opacity: 0 })); this.gold.push(w.g.add('冬', { position: p, size: HALF.w, style: 'paint', color: [...GOLDEN], opacity: 0 })); }
     this.halves();
   }
+  /** Which of the four she can do something with: the others carry no sign, they are bare boards on bare trees. */
+  private readonly up = [0, 0, 0, 0]; private readonly ink = [0, 0, 0, 0];
+  private say(i: number, o: number): void { this.ink[i] = o; this.w.g.setOpacity(this.wood[i], o * this.up[i]); }
+  awake(q: Quarter, k: number): void { const i = QUARTERS.indexOf(q); if (this.up[i] === k) return; this.up[i] = k; this.w.g.setOpacity(this.wood[i], this.ink[i] * k); }
+  /** Bare, awake, and nothing gold in it: a place that waits for a leaf. */
+  waits(q: Quarter): boolean { const i = QUARTERS.indexOf(q); return this.up[i] > 0.5 && this.ink[i] > 0.5 && this.shine[i] < 0.05; }
   private halves(): void { for (let i = 0; i < 4; i++) { const p = this.at[i]; this.w.g.place(this.wood[i], [p[0] - HALF.w / 2 - HALF.gap * this.open.value[i], p[1], p[2]], undefined, HALF.w * 0.92); const x = p[0] + HALF.w / 2 + HALF.gap * this.open.value[i]; this.w.g.place(this.edge[i], [x + 0.014, p[1] - 0.014, p[2] + 0.004], undefined, HALF.w); this.w.g.place(this.gold[i], [x, p[1], p[2] + 0.008], undefined, HALF.w); } }
   private async slide(i: number, to: number, sec: number): Promise<void> { const o = this.open.value, a = o[i], me = this.run[i]; await this.w.ctx.tween(sec, (k) => { if (me === this.run[i]) { o[i] = a + (to - a) * k; this.halves(); } }, to < a ? ease.in : ease.out); }
   /** What the empty half would be with the leaf she has in her hand: gold, and it breathes. '' = nothing. True when a new sign appears. */
@@ -95,11 +105,11 @@ export class Plates {
     const n = to > k ? Math.min(1, k + dt * 4) : Math.max(0, k - dt * 5); this.shine[i] = n; if (n === 0) this.gilt[i] = ''; g.setOpacity(this.gold[i], n * (0.88 + 0.12 * Math.sin(t * 3.2 + i))); g.setOpacity(this.edge[i], n * 0.8); return fresh;
   }
   /** The state of a tree after a reload. */
-  set(q: Quarter, s: Sign | ''): void { const i = QUARTERS.indexOf(q), g = this.w.g; this.run[i]++; this.open.value[i] = s ? 0 : 1; if (s) g.setChar(this.both[i], FUSED[s]); g.setOpacity(this.wood[i], s ? 0 : 1); g.setOpacity(this.both[i], s ? 1 : 0); this.halves(); }
+  set(q: Quarter, s: Sign | ''): void { const i = QUARTERS.indexOf(q), g = this.w.g; this.run[i]++; this.open.value[i] = s ? 0 : 1; if (s) g.setChar(this.both[i], FUSED[s]); this.say(i, s ? 0 : 1); g.setOpacity(this.both[i], s ? 1 : 0); this.halves(); }
   /** Clack: the halves run together and the ink of 木 and 冬 becomes 柊. */
   async dress(q: Quarter, s: Sign): Promise<void> {
     const i = QUARTERS.indexOf(q), me = ++this.run[i], g = this.w.g, c = this.w.ctx, p = this.at[i], S = HALF.w * 1.78;
-    g.setOpacity(this.both[i], 0); g.setOpacity(this.wood[i], 0);
+    g.setOpacity(this.both[i], 0); this.say(i, 0);
     void this.slide(i, 0, 0.30);
     const f = await ink.fuse(c, { parts: ['木', s], result: FUSED[s], place: { position: [p[0], p[1], p[2] + 0.004], size: S, color: [...SUMI] }, seats: [{ x: 0.5 - (HALF.w / 2 + HALF.gap) / S, y: 0.5, size: (HALF.w * 0.92) / S }, { x: 0.5 + (HALF.w / 2 + HALF.gap) / S, y: 0.5, size: (HALF.w * 0.92) / S }], speed: 1.5 });
     if (me === this.run[i]) { g.setChar(this.both[i], FUSED[s]); g.setOpacity(this.both[i], 1); g.setProgress(this.both[i], 1); }
@@ -108,7 +118,7 @@ export class Plates {
   /** 木 with something that is no season: it is written for a while, then the halves part again. */
   async show(q: Quarter, w: string, made: string, hold: number): Promise<void> {
     const i = QUARTERS.indexOf(q), me = ++this.run[i], g = this.w.g, c = this.w.ctx, p = this.at[i], S = HALF.w * 1.78;
-    g.setOpacity(this.wood[i], 0); void this.slide(i, 0, 0.30);
+    this.say(i, 0); void this.slide(i, 0, 0.30);
     const f = await ink.fuse(c, { parts: ['木', w], result: made, place: { position: [p[0], p[1], p[2] + 0.004], size: S, color: [...SUMI] }, seats: [{ x: 0.5 - (HALF.w / 2 + HALF.gap) / S, y: 0.5, size: (HALF.w * 0.92) / S }, { x: 0.5 + (HALF.w / 2 + HALF.gap) / S, y: 0.5, size: (HALF.w * 0.92) / S }], speed: 1.4 });
     if (me === this.run[i]) { await c.wait(hold); if (me === this.run[i]) void this.bare(q); }
     f.remove();
@@ -117,6 +127,6 @@ export class Plates {
   async bare(q: Quarter): Promise<void> {
     const i = QUARTERS.indexOf(q), me = ++this.run[i], g = this.w.g;
     void this.slide(i, 1, 0.34);
-    await this.w.ctx.tween(0.3, (k) => { if (me === this.run[i]) { g.setOpacity(this.both[i], 1 - k); g.setOpacity(this.wood[i], k); } }, ease.linear);
+    await this.w.ctx.tween(0.3, (k) => { if (me === this.run[i]) { g.setOpacity(this.both[i], 1 - k); this.say(i, k); } }, ease.linear);
   }
 }

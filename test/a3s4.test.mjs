@@ -10,6 +10,8 @@ const OPENING = ['card', 'lit', 'badge', 'peel', 'door', 'night', 'turn', 'stop'
 const LONG = { skip: process.env.LONG ? false : 'only with LONG=1' };
 const at = (l) => Object.fromEntries(l.map((k) => [`a3s4.${k}`, true]));
 const clean = (p) => assert.deepEqual(p.errors, [], p.errors[0]);
+/** A click anywhere in the picture. */
+async function tap(p) { p.pointer('down', 0.5, 0.7); await p.step(0.1); p.pointer('up', 0.5, 0.7); await p.step(0.1); }
 /** Moves the flame over the paper until every sign has come out. */
 async function warm(p, done, limit = 90) { for (let t = 0; t < limit && !done(); t += 0.25) { p.pointer('move', 0.5 + 0.08 * Math.sin(t * 3), 0.25 + 0.5 * ((t % 9) / 9)); await p.step(0.25); } assert.ok(done(), 'the signs never came out'); await p.calm(90); }
 
@@ -36,11 +38,11 @@ test('from the arch to the summit stairs, with real clicks', LONG, async () => {
   const s = mk().stalls; for (let i = 0; i < s.n; i++) { await use(`board:${s.wares[i]}`); await use(`stall:${i}`); } assert.ok(p.is('stalls')); await p.calm();
   await use('stand'); await p.calm(); const order = async (l, t) => { if (p.has('stand')) await use('stand'); for (const id of l) await use(`take:${id}`); await use(`table:${t}`); };
   await order(['coffeeS'], 'B'); assert.ok(!p.is('order.B')); await use('stand'); while (p.has('tray:0')) await use('tray:0'); await order(['cocoaS', 'cocoaS', 'cocoaS'], 'B'); await order(['soupL', 'toast', 'toast', 'toast'], 'C'); await order(['coffeeM', 'coffeeM', 'cake'], 'A'); assert.ok(p.is('orders')); await p.calm();
-  await use('stone:火'); await use('stone:言'); assert.ok(p.is('read')); void p.app.use(p.get('brazier')); await p.step(2); await warm(p, () => p.is('words')); assert.ok(p.is('str.2'));
-  await use('switch'); await use('lamp:トイレ:0'); await use('socket'); assert.ok(p.is('to')); await use('switch', { limit: 90 }); assert.ok(p.is('tree')); await p.calm(90);
+  await use('stone:火'); await use('stone:言'); assert.ok(p.is('read')); void p.app.use(p.get('brazier')); await p.step(2); await warm(p, () => p.is('words')); await p.calm(); await p.step(12); assert.ok(p.is('kids') && p.is('str.2'));
+  await use('switch'); await use('lamp:トイレ:0'); await use('socket'); assert.ok(p.is('to')); await use('switch', { limit: 90 }); assert.ok(p.is('names') && !p.is('tree')); for (let i = 0; i < 4; i++) { await tap(p); await p.step(1.6); } assert.ok(p.is('tree')); await p.calm(90); assert.ok(p.is('bells')); // every press one ring more
   for (const g of ['taro', 'chika', 'noel', 'tegami']) { await use(`gift:${g}`); await use(`to:${g}`); } await p.calm(); assert.ok(p.is('ask'));
-  await p.put('口', 'badge'); await use('bag'); await use('hot:fire'); void p.app.use(p.get('warm:noel')); await p.step(6); await warm(p, () => p.is('name')); assert.ok(p.told.includes('There you are.')); assert.ok(p.store.is('her.dress'));
-  await p.step(3); p.pointer('down', 0.5, 0.7); await p.step(0.2); p.pointer('up', 0.5, 0.7); await p.step(4); await p.calm(90); assert.ok(p.is('stairs')); clean(p); p.close();
+  await p.put('口', 'badge'); await use('bag'); await use('hot:fire'); void p.app.use(p.get('warm:noel')); await p.step(6); await warm(p, () => p.is('name')); await p.calm(90); assert.ok(p.told.includes('There you are.')); assert.ok(p.store.is('her.dress'));
+  for (let i = 0; i < 80 && !p.is('fly'); i++) await p.step(0.5); assert.ok(p.is('fly')); for (let i = 0; i < 4; i++) { await tap(p); await p.step(0.8); } for (let i = 0; i < 40 && !p.is('stairs'); i++) await p.step(0.5); assert.ok(p.is('flown') && p.is('stairs')); clean(p); p.close(); // (the letters of her name go up, one click each)
 });
 
 test('a reload in the middle of anything, and any name on the envelope', LONG, async () => {

@@ -58,6 +58,8 @@ export function reach(s: State): readonly Slot[] {
   if (s.at === 'top') return sunStone(s) ? (sunUp(s) ? ['M', 'T', 'C'] : ['M', 'T']) : sunUp(s) ? ['M', 'C'] : ['M'];      // by day the whole country lies at her feet, and the river is part of it
   return small(s) ? ['B', 'C'] : ['B', 'C', 'W', 'M', 'N', 'L'];
 }
+/** Nothing has been done yet. Until the river's word has come out the other stone on this bank sleeps: one stone, one word, one rule. */
+export const fresh = (s: State): boolean => s.at === 'west' && s.A === '小' && s.B === '小' && s.C === '大' && s.k === 0 && !s.how;
 /** The tray a slot takes its words from. */
 export const trayOf = (slot: Slot): 'how' | 'where' | 'thing' => (slot === 'N' ? 'thing' : slot === 'L' || slot === 'T' ? 'where' : 'how');
 
@@ -110,7 +112,7 @@ export function advice(s: State): string | null {
   if (goal(s)) return null;
   const has = (w: string): boolean => s.how.includes(w), at = s.at, over = (): string => (canCross(s) ? 'cross' : 'C-');
   if (s.B === '大') return 'B-';
-  if (small(s)) return at === 'east' ? 'B-' : s.C === '小' ? 'cross' : has('小') ? 'C+小' : 'A-';
+  if (small(s)) return at === 'east' ? 'B-' : s.C === '小' ? 'cross' : has('小') ? 'C+小' : s.C === '大' ? 'C-' /* the river first: one word out, and the sea is a brook */ : 'A-';
   /** a how-word she needs in her tray: go and take it out of wherever it sits */
   const fetch = (w: string, not: string): string | null => { if (has(w)) return null; for (const x of HOW) if (s[x] === w && x !== not) { if (at === 'top') return 'M-'; if (x === 'C') return 'C-'; return x === 'A' ? (at === 'west' ? 'A-' : over()) : at === 'east' ? `${x}-` : over(); } return null; };
   if (s.k === 0) { if (s.A === '大') return at === 'west' ? 'A-' : over(); const f = fetch('大', 'A'); if (f) return f; return at === 'top' ? 'M-' : at === 'west' ? 'A+大' : over(); }

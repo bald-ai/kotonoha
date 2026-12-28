@@ -16,7 +16,7 @@ async function scene(desk: Desk, c: Card): Promise<void> {
   if (c.sign) { for (const [i, g] of [...c.sign].entries()) slip.append(inkGlyph(g, rem() * 3.5, { color: '#fdf5e3', seed: i + 5, weight: 1.06 })); e.append(slip); }
   e.append(el('div', 'sc-name paper t', el('i', 'shade'), words(c.title)));
   desk.play.append(e); desk.show(e); const free = desk.pins.loose(e);
-  await desk.wait(4.6 + c.title.length * 0.03); free();
+  await desk.wait(3.1 + c.title.length * 0.03); free();
   e.classList.remove('on'); leave(e, 'out', 1100);
 }
 async function act(desk: Desk, c: Card): Promise<void> {
@@ -25,9 +25,9 @@ async function act(desk: Desk, c: Card): Promise<void> {
   sheet.append(el('div', 'act-text', words(c.title, 'act-title'), c.line ? verse(c.line, 'act-line it') : null));
   e.append(sheet); desk.full.append(e); desk.show(e); desk.sfx('page');
   let go!: () => void; const hurry = new Promise<void>((r) => { go = r; });
-  e.addEventListener('click', go); const off = onKeys((k) => { if (k.code === 'Space' || k.code === 'Enter' || k.code === 'Escape') { go(); return true; } return false; });
+  addEventListener('pointerdown', go, true); /* the click means the picture and goes through (20-play.css): the title gets out of its way ("my first click only took the title card away") */ const off = onKeys((k) => { if (k.code === 'Space' || k.code === 'Enter' || k.code === 'Escape') { go(); return true; } return false; });
   await Promise.race([desk.wait(1.9 + `${c.title} ${c.line ?? ''}`.length * 0.045), hurry]);
-  off(); e.classList.remove('on'); leave(e, 'out', 900);
+  off(); removeEventListener('pointerdown', go, true); e.classList.remove('on'); leave(e, 'out', 900);
   await desk.wait(0.35);
 }
 /** The path goes on from here. A sheet that is still being drawn: its lower half is only a pencil line. */

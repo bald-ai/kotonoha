@@ -88,12 +88,12 @@ export default defineScene({
 
     // ── what happens where she walks. (`calm`: she is not in the close picture with a leaf on her back)
     const calm = () => t.phase !== 3 && g.looking === null;
-    ctx.zone([[7.2, 11], [12.5, 11], [12.5, -1.5], [7.2, -1.5]], { enter: () => { void t.letter(); } });
-    ctx.zone([[11.6, 9], [16, 9], [16, 1.4], [11.6, 1.4]], { enter: () => { void t.big(); } });
-    ctx.zone([[14.6, -5.2], [19.4, -5.2], [19.4, -8.4], [14.6, -8.4]], { enter: () => { if (t.phase === 4) void ctx.until(() => !ctx.app.input.holds('cutscene')).then(() => g.next()); } });
+    ctx.zone([[6.4, 11], [12.5, 11], [12.5, -1.5], [6.4, -1.5]], { enter: () => { void t.heron(); } });
+    ctx.zone([[9.7, 9], [16, 9], [16, -1.5], [9.7, -1.5]], { enter: () => { void t.farewell(); } });
+    ctx.zone([[14.6, -5.2], [19.4, -5.2], [19.4, -8.4], [14.6, -8.4]], { enter: () => { if (t.phase === 4) void ctx.until(() => !ctx.app.input.holds('cutscene')).then(() => { if (!g.has('大')) g.take('大'); return g.next(); }); } });
     ctx.zone([[-5.9, 13], [-5.0, 13], [-5.0, -11], [-5.9, -11]], { enter: () => { if (!ctx.named('山')) { ctx.player.stop(); void (ctx.player as Courier).play('peek'); } } });
     // the gate says where it leads before anybody walks through it
-    ctx.interact({ id: 'exit', at: [AT.exit[0], 4.3, AT.exit[2]], r: 2.0, stand: [16.8, -6.4], label: 'Up the mountain', priority: -0.3, when: () => t.phase === 4 && g.looking === null, use: () => undefined });
+    ctx.interact({ id: 'exit', at: [17.0, 3.9, -5.4], r: 2.9, stand: [16.8, -6.4], label: 'Up the mountain', priority: -0.3, when: () => t.phase === 4 && g.looking === null, use: () => undefined });
     miles(ctx, g, made.pebbles, calm);
     // Behind the cover ("Go on"): the place as she left it. Before the first word only the glade is drawn, and the lens stays on that side of the blank paper.
     ctx.on('scene:backdrop', () => { t.settle(t.phase, true); });

@@ -49,6 +49,7 @@ export class StripView {
   private tile(t: Tile, px: number): HTMLElement {
     const b = button(`strip-slot tile sh-${t.shape ?? 'thing'} full`, t.glyph, (e) => { if (!this.moved) { this.desk.sfx('click'); this.now?.tile(t.id); } else e.preventDefault(); }, el('i', 'sh-hole'), el('i', 'sh-tile'), this.glyphs(t.glyph, px));
     b.dataset.k = `tile:${t.id}`; b.style.setProperty('--h', `${px * 1.5}px`); if (t.isNew) b.classList.add('new');
+    if (t.sign) { const g = signGloss({ ...t.sign, glyph: '' }, px * 0.1); g.classList.add('tile-gloss'); b.classList.add('glossed'); b.append(g); }
     this.drag(b, t); return b;
   }
   /** What she knows about a word, small under it, always there: memory is never tested. */
@@ -65,7 +66,7 @@ export class StripView {
       this.moved = true; setTimeout(() => { this.moved = false; }, 60); b.classList.remove('held'); b.style.transform = '';
       if (e.type === 'pointercancel') return;
       let best = -1, near = rem() * 4; for (const s of this.root?.querySelectorAll<HTMLElement>('.strip-stone .strip-slot') ?? []) { const r = s.getBoundingClientRect(), d = Math.hypot(Math.max(r.left - e.clientX, 0, e.clientX - r.right), Math.max(r.top - e.clientY, 0, e.clientY - r.bottom)); if (d < near) { near = d; best = Number(s.dataset.slot); } }
-      if (best >= 0) this.now?.tile(t.id, best);
+      if (best >= 0) this.now?.tile(t.id, best); else this.now?.drop?.(t.id, e.clientX, e.clientY);
     };
     b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
   }

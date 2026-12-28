@@ -330,7 +330,7 @@ At most three lines a scene. If a scene works without one, leave it out.
 s11.arrive | A very small stone. It has waited a long time for visitors.
 s11.bow | Old things wake up here. It is better to be polite.   # she bows, the stone opens one eye
 s11.big | It has one favourite word. It needs both arms for it.
-s11.rule | Everything here has lost its word. Find its leaf and put it where it belongs.   # on the ribbon, once, after the first flood: the whole game in one sentence
+s11.rule | Everything here has lost its word. Give it back.   # on the ribbon, once, after the first flood: the whole game in one sentence
 s11.look | Every sign is a small picture. Find the thing it shows.   # on the ribbon, once, when the wood has become the sign and two things could take the leaf
 s12.arrive | Two stones live here. One of them is always asleep.
 s12.miss | They have never met.
@@ -345,7 +345,7 @@ s15.arrive | It has stood here for a hundred winters. Nobody has ever knocked.
 s15.hear | It listens for a long time. There is so much to hear.
 s21.arrive | She rows because there is no bridge. Do not ask.
 s21.bag | The bag is not empty any more.
-s22.arrive | The water gives you what you ask for. That is the problem.
+s22.arrive | The water gives you what you ask for. That is the problem.   # when she has asked for paper and got hair
 s22.sticks | You asked for a bridge. You got chopsticks. This has happened before.
 s22.big | Somebody small was very proud of these.
 s22.quarrel | Somebody should have laughed. Nobody did.
@@ -422,7 +422,7 @@ end.2 | The other one is mine.   # three seconds after end.1. The only "mine" in
 ```strings
 # Prologue
 goal.p.open | Open the envelope.
-goal.p.page | Read the letter.
+goal.p.page | Turn the letter.
 goal.p.a | Ask at the window with the light.
 goal.p.b | Follow the letter up the mountain.
 # I-1
@@ -480,17 +480,18 @@ goal.2-1.a | Take the light “ki” to its board.
 goal.2-1.b | Take the lights “ka wa” to their board.
 goal.2-1.c | Turn the crank to pull up the anchor.
 goal.2-1.d | Take each passenger’s word to its board.
-goal.2-1.e | Greet the four logs. They block the way.
-goal.2-1.f | Take both words to the white island.
+goal.2-1.e | Click the new board. You can read it now.
+goal.2-1.f | Take “ka me” to the board on the island.
 goal.2-1.g | Go up the river, towards the mountain.
 # II-2
-goal.2-2.a | Ask the small pool for what the frogs want.
+goal.2-2.a | The frog calls “a-me”. Ask the pool for it.
 goal.2-2.b | Get paper for the man’s empty drawer.
 goal.2-2.c | Wake the big pool. Ask it for a hand.
 goal.2-2.d | Ask the big pool for a bridge.
 goal.2-2.e | Cross the pool on the chopsticks.
 goal.2-2.f | Make it rain for the dry frogs.
 goal.2-2.g | Ask the pool for an umbrella.   # she does not set foot on the bridge without an umbrella
+goal.2-2.half | Take the leaf from the far rock.
 goal.2-2.h | Put the two halves of the sign together.
 goal.2-2.i | Ask the big pool for a real bridge.
 goal.2-2.j | Get past the woman on the bridge.
@@ -511,7 +512,7 @@ goal.2-3.l | Finish the sentence on the left door.
 goal.2-3.m | Write the sign for “and”: “to”.
 # II-4
 goal.2-4.a | It should say shoes. Move the knot.   # then the towels are the joke, not the question
-goal.2-4.b | Show the gardener where to breathe.
+goal.2-4.b | Give his sentence four gaps to breathe.
 goal.2-4.c | Show him which “niwa” means two birds.
 goal.2-4.e | Cross the water on the stones.
 goal.2-4.f | The gate is open. Go in.
@@ -539,60 +540,90 @@ goal.3-2.hut | The little house has lost a lamp. Find it.   # ト_レ, and イ h
 goal.3-2.gate | The gate has lost a lamp, too. Find it.   # ス_イド; ラ sits loose in カメラ
 goal.3-2.out | Go through the gate.
 # III-3
-goal.3-3.a | Wake the robot up.
-goal.3-3.b | Clear the snow away from the shed.
-goal.3-3.c | Pick up what the dog has dug out.
-goal.3-3.d | Put the handle where it belongs.
-goal.3-3.e | Get some light into the dark shed.
-goal.3-3.f | Get the lift in the shed going.
-goal.3-3.g | Find the heart in one of the three drawers.
+goal.3-3.a | Wake the robot. Make the dog bark.
+goal.3-3.b | Snow blocks the shed. Roll the barrel.
+goal.3-3.c | Take what the dog has dug up.
+goal.3-3.d | Put the handle on the shed.
+goal.3-3.e | The shed is dark. Make the ice sparkle.
+goal.3-3.f | The lift stands still. Turn the wheel.
+goal.3-3.g | Find the heart in one of the drawers.
 goal.3-3.h | Put the heart into the robot’s chest.
-goal.3-3.i | Give the robot a second heartbeat.
-goal.3-3.j | The robot cannot see. Give it an eye.
-goal.3-3.k | Wipe the snow off the robot’s badge.
-goal.3-3.l | Climb onto the robot’s shoulder.
+goal.3-3.i | One beat is too few. Give it one of yours.
+goal.3-3.j | Help it see. Put a leaf on its forehead.
+goal.3-3.k | Wipe the snow off the plate on its chest.
+goal.3-3.l | Climb onto his hand.
+goal.3-3.mouth | Put the bark into the robot’s mouth.
+goal.3-3.hand | Put the rolling sound into its hand.
+goal.3-3.eye | Put the sparkle into its eye.
+goal.3-3.crank | Put the turning sound into its hand.
+goal.3-3.lift | Ride up with the lift.
+goal.3-3.mine | Give the robot your heartbeat.
+goal.3-3.call | The robot cannot see. Click it to stop it.   # it walks about and lights the wrong things
+goal.3-3.lane | Click the lamps along the lane.   # she sits on his shoulder; three small leaves
 # III-4
-goal.3-4.a | Fill the hole in the sign over the gate.
+goal.3-4.a | The big sign has a hole. Put a lamp in.
 goal.3-4.b | Take each sign to its stall.
-goal.3-4.k | Swap the lamps until every sign is right.   # instead of b, for whoever comes from the lamp street
-goal.3-4.c | Bring every table what it ordered.
-goal.3-4.d | Fill the empty half of the old man’s sign.
-goal.3-4.e | Fill the hole in the sign at the big tree.
-goal.3-4.f | Switch on the big tree.
-goal.3-4.g | Bring everybody the right present.
-goal.3-4.h | Fill the empty half of your badge.
-goal.3-4.i | Find out who your envelope is for.
+goal.3-4.k | Every sign has one wrong lamp. Swap them.   # instead of b, for whoever comes from the lamp street
+goal.3-4.c | Read the board. Bring each table its order.
+goal.3-4.d | Half of the big sign is missing. Put it in.
+goal.3-4.e | One lamp is missing. Take it from a sign.
+goal.3-4.f | Now press the red button again.
+goal.3-4.g | Take each present to the name on it.
+goal.3-4.h | Your badge has a gap. Put a leaf into it.
+goal.3-4.press | Press the red button at the tree.
+goal.3-4.put | Put the lamp into the empty place.
+goal.3-4.again | Press again. One, and one more.   # everything is dark, the button glows
+goal.3-4.bag | Open your bag.
+goal.3-4.warm | Warm the envelope at the smallest flame.
+goal.3-4.fly | Let your name fly.   # its letters hang over her head
 goal.3-4.j | Go up the stairs.
 goal.3-4.fire | Hold the blank paper over the fire.
 # IV-1
-goal.4-1.a | There is a broom, and nobody to hold it. Wake somebody up.
-goal.4-1.b | The garden has no season. Give it one.
-goal.4-1.c | Get across the pond. There is no bridge.
-goal.4-1.d | Something pink is out there on the small island. Get it.
-goal.4-1.e | Plant the seed from the box. It does not like every season.
-goal.4-1.f | Make the small tree grow until it has fruit.
-goal.4-1.g | A bear sleeps in front of the tunnel. Bring him breakfast.
-goal.4-1.h | Get up to the white screen. You need something to climb on.
-goal.4-1.i | One picture on the screen is still white. Its season is missing.
-goal.4-1.j | All four seasons are there. Go through the screen.
+goal.4-1.a | Wake the stone. Turn its word over.   # ある → いる
+goal.4-1.b | Put winter on the tree.
+goal.4-1.c | Freeze the pond.   # the crystal on the sign 水
+goal.4-1.d | Take the leaf from the island.
+goal.4-1.e | Put spring on the tree beside the box.
+goal.4-1.f | Plant the seed from the box.
+goal.4-1.g | Take the leaf from the new plant.
+goal.4-1.h | Make it summer for the small tree.
+goal.4-1.i | Take the red leaf from the top of the tree.
+goal.4-1.j | Now make it autumn for the tree.
+goal.4-1.k | Put winter back on the first tree.   # the pond has thawed, and there is no other way over it
+goal.4-1.l | Roll the big fruit over the ice to the bear.
+goal.4-1.m | Wake the bear with spring.
+goal.4-1.n | Go through his cave to the last tree.
+goal.4-1.o | Put summer on the last tree.
+goal.4-1.p | Give the white picture its season.
+goal.4-1.q | Climb up to the screen and go through it.
 # IV-2
-goal.4-2.a | Get to the other side of the sea.
-goal.4-2.b | Everything here is much too big. Do something about it.
-goal.4-2.c | The small stone has a wish. Find out what it is.
-goal.4-2.d | The moon is sitting on a molehill. Find out why.
-goal.4-2.e | It is a very small mountain. Make it grow.
-goal.4-2.f | The moon sits on the last stone. Put it somewhere else.
-goal.4-2.g | Up here it is still night. Make it morning.
-goal.4-2.h | The morning has everything except a river. Bring it back.
-goal.4-2.i | The path goes on over the clouds.
+goal.4-2.a | Take the word out of the stone.   # 川は 大きい: one stone, one word, and the sea is a brook
+goal.4-2.b | Find a smaller word for the river.   # it sits in the other stone: 小さい
+goal.4-2.c | Put the small word into the river’s stone.
+goal.4-2.d | Step over the river.
+goal.4-2.e | This stone is about you. Take its word out.   # 人は 小さい
+goal.4-2.f | The small stone wants to be big. Help him.
+goal.4-2.g | Make the giant small again.   # as soon as she has the word from the needle
+goal.4-2.h | Make the mountain high.
+goal.4-2.i | Get the moon off the mountain.   # it came along, and sits on the last stone
+goal.4-2.m | Too dark to read. Give the moon a place.   # on top, and the moon's stone lacks a word
+goal.4-2.j | Make the sun rise.
+goal.4-2.k | Make the river in the valley big again.
+goal.4-2.l | Go on over the clouds.
 # IV-3
-goal.4-3.a | They are all cold. Get the fire going.
-goal.4-3.b | Two presents, and each label has lost a sign. Find both signs.
-goal.4-3.c | Lay the long board across the water. It has to stay there.
-goal.4-3.d | Nobody wants to speak first. Make some tea.
-goal.4-3.e | They all want to say something. Find the word for it.
-goal.4-3.f | Almost. The word does not sound right yet.
-goal.4-3.g | One tag is left. Find out how to write the fox’s name.
+goal.4-3.a | Say hello to the three people.
+goal.4-3.b | Light the fire. One word, three ways.   # 火 ひ ヒ: three small leaves
+goal.4-3.c | Carry the old lady to the warm water.
+goal.4-3.d | Carry her to the man with the hammer.
+goal.4-3.e | Each box has lost a sign. Put them back.   # め and メ
+goal.4-3.f | Put a stone under each end of the board.
+goal.4-3.g | Lay the board across the water.
+goal.4-3.h | The kettle sings. Make tea.
+goal.4-3.i | Pour tea for the others.   # not everybody: her own cup is the joke
+goal.4-3.j | Put the leaf from your cup beside the stone.
+goal.4-3.k | One sign needs two drops. Look up.
+goal.4-3.l | Take the two drops off the middle sign.
+goal.4-3.m | Find the two stones for this word.   # 手 紙
 ```
 
 ### The fox
@@ -611,7 +642,7 @@ fox.between | The fox sits down between the two. It is comfortable there.   # �
 fox.tag | It does not want to be that.   # any leaf on its tag before IV-3
 pool.tegami | The pool looks at the fox. The fox shakes its head.   # she spells てがみ before IV-3
 acc.1 | The fox pushes a leaf towards you. By accident.   # I-1, the very first leaf
-acc.2 | The fox shakes two drops off a branch. By accident.   # II-2, か becomes が
+acc.2 | The fox shakes two drops off a branch. By accident.   # II-2, か becomes が. IV-3 shows this moment again
 acc.3 | The fox has stepped on a button. By accident.   # III-1
 acc.4 | The fox sits down on one of the words. By accident.   # IV-1, the word that can be changed
 ```
@@ -621,12 +652,13 @@ First time only, and only if she has not already done it. A small ink drawing ne
 ```strings
 nud.walk | Click where you want to go.
 nud.walk.touch | Touch where you want to go.
-nud.tag | Every empty outline is waiting for a leaf.
+nud.tag | Every golden place is waiting for a leaf.
 nud.hang | Drag the leaf to the place where it belongs.
 nud.back | Click a leaf to take it down again.
-nud.wind | Put a leaf into every empty outline.
+nud.wind | Put a leaf on every golden place.
 nud.write | Hold the button and follow the light.
 nud.side | Move the mouse left and right.   # I-1, the view of the four pieces of wood: her head follows the pointer
+nud.side.touch | Move your finger left and right.
 nud.side.touch | Move your finger left and right.
 nud.fuse | Put one leaf on another to join them.
 nud.word | Put a leaf on anything. It obeys for a moment.
@@ -635,14 +667,14 @@ nud.hear | Click a light. It goes into the next hole.
 nud.spell | Spell a word, and the water gives you the thing.
 nud.sky | Put any leaf on the sky.
 nud.rain | Two drops on a sign make its sound heavier.
-nud.play | Click two signs to swap them. Then pull the cord.
+nud.play | Click two signs to swap them.
 nud.knot | Click between two signs. The knot jumps there.   # II-4, the sign at the gate
 nud.cut | Click between two signs: there he breathes.
 nud.say | Read the lamps out loud. You know these words.
-nud.stele | What the stone says is true. Change a word.
 nud.book | Every word you find is in the notebook.
 nud.hint | Stuck? Click the fox.
 nud.stuck | Stuck? Click the fox.
+nud.warm | Move the flame along the paper.   # III-4, while she moves the warmth
 ```
 
 ### Answers from the world

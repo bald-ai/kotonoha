@@ -18,7 +18,7 @@
  * Between two seasons runs a band of bare paper: the old pigment is lifted off, the drawing shows for a moment, the new pigment flows in behind.
  */
 import {
-  Box3, BufferAttribute, BufferGeometry, DoubleSide, GLSL3, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, RawShaderMaterial, Sphere, Vector3, type IUniform,
+  Box3, BufferAttribute, BufferGeometry, DoubleSide, GLSL3, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, RawShaderMaterial, Sphere, Vector3, Vector4, type IUniform,
 } from 'three';
 import { DEPTH_FRAG, WORLD_FRAG, WORLD_VERT } from '../core/look';
 import { paintMaterial, U } from '../core/materials';
@@ -51,7 +51,7 @@ const LAG = 2.2, GROW = 0.62;
 const CASTS = (z: number): boolean => z < 8 || z === ZONE.bed;
 
 export class Seasons {
-  readonly uniforms = { uSeaB: { value: new Float32Array(WORDS * 4).fill(NONE) }, uSeaL: { value: new Float32Array(LAYERS * 4).fill(-1) }, uSeaS: { value: new Float32Array(LAYERS * WORDS * 4).fill(-1) }, /** How far the halves of the four plates stand apart, 0..1. */ uGap: { value: new Float32Array(4).fill(1) }, /** The four panels of the screen: where each stood (x, z), where it is now (x), which way it looks now. Their paintings go with them. */ uPan: { value: new Float32Array(16) } };
+  readonly uniforms = { uSeaB: { value: new Float32Array(WORDS * 4).fill(NONE) }, uSeaL: { value: new Float32Array(LAYERS * 4).fill(-1) }, uSeaS: { value: new Float32Array(LAYERS * WORDS * 4).fill(-1) }, /** The white garden: where the thing is that is meant now (x, z), how far round it the lines are firm, and how much of everything else is there (0.36 = a hint) */ uMeant: { value: new Vector4(0, 0, 3, 0.36) }, /** How far the halves of the four plates stand apart, 0..1. */ uGap: { value: new Float32Array(4).fill(1) }, /** The four panels of the screen: where each stood (x, z), where it is now (x), which way it looks now. Their paintings go with them. */ uPan: { value: new Float32Array(16) } };
   /** What every zone is, or is turning into. */
   readonly goal = new Float32Array(ZONES).fill(NONE);
   private n = 0;
@@ -211,10 +211,11 @@ vec3 lightAt(int s, float lit) {
 `;
 /** Before lighting. */
 /**
- * The garden without a season is white paper with twenty small things of one size. A draughtsman helps the eye: what is near her he draws firmly, and the four
- * empty panels, which are what all this is about; everything else he only hints at. 0.36 = a hint, 1 = firmly.
+ * The garden without a season is white paper with twenty small things of one size. A draughtsman helps the eye: what is near her he draws firmly, and the one thing that is meant now
+ * (uMeant); everything else he only hints at, and before her first deed he has hardly begun with it (a player who looks at this picture for the first time sees one stone with one word). As soon
+ * as she knows what a season is he draws the four empty panels, too, which are what all this is about.
  */
-const FIRM = `float firm(vec3 w) { vec2 d = w.xz - uHer[0].xz; vec3 e = (w - vec3(${AT.screen[0].toFixed(2)}, ${(AT.screen[1] + 1.5).toFixed(2)}, ${AT.screen[2].toFixed(2)})) / vec3(5.2, 3.0, 2.4); return mix(.36, 1., clamp(exp(-dot(d, d) / 34.) * 1.25 + exp(-dot(e, e)) * 1.2, 0., 1.)); }\n`;
+const FIRM = `uniform vec4 uMeant; float firm(vec3 w) { vec2 d = w.xz - uHer[0].xz, m = w.xz - uMeant.xy; vec3 e = (w - vec3(${AT.screen[0].toFixed(2)}, ${(AT.screen[1] + 1.5).toFixed(2)}, ${AT.screen[2].toFixed(2)})) / vec3(5.2, 3.0, 2.4); float hint = uMeant.w, far = smoothstep(.16, .36, hint); return mix(hint, 1., clamp(max(exp(-dot(d, d) / mix(7., 34., far)) * 1.25, exp(-dot(m, m) / (uMeant.z * uMeant.z)) * 1.35 * step(w.y, 4.6)) + exp(-dot(e, e)) * 1.2 * far, 0., 1.)); }\n`;
 export const SEA_SURFACE = /* glsl */ `
   gZone = vSea.y > 30.5 ? quarterAt(W + vec3((nz.g - .5) * 1.5, 0., (nz.r - .5) * .9)) : int(vSea.y + .5);
   int sea = seaAt(W, gZone);

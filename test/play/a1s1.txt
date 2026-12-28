@@ -19,12 +19,9 @@ expect set:mountain
 expect set:river
 expect set:tree
 expect set:me
-walk 9.6,3.2                  # over the root; something white and folded
-until heron
-walk 12.6,3.6                 # he stands on the third milestone
-until big
-wait 6
+use exit                      # one click on the gate: the heron, three pebbles and the big word happen beside her while she walks
+expect a1s1.heron
+expect a1s1.big
 expect known:人
-walk 17,-6.4
-wait 6
+expect known:大
 expect left

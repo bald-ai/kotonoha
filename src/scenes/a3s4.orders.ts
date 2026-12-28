@@ -84,10 +84,14 @@ export class Orders {
     ctx.interact({ id: 'moka', at: onMoka([MOKA.keeper[0], 1.75, 0.2]), r: 0.6, stand: this.stand, label: undefined, when: () => m.is('arch') && !this.busy, use: () => this.ask() });
     ctx.interact({ id: 'stand', at: onMoka([-0.6, 1.0, 1.0]), r: 1.6, stand: this.stand, priority: -0.3, when: () => m.is('arch') && !this.close && !(this.done && this.ok('D')), use: () => { /* she walks up to the counter, that is all */ } });
     const q = (x: number, z: number): V2 => { const p = onMoka([x, 0, z]); return [p[0], p[2]]; };
-    ctx.zone([q(-2.6, 1.2), q(2.6, 1.2), q(2.6, 2.3), q(-2.6, 2.3)], { enter: () => { if (!m.is('arch')) return; this.close = true; if (!ctx.app.input.locked) void ctx.cam.play('stall', 1.5); void this.arrive(); }, leave: () => { if (!this.close) return; this.close = false; if (!ctx.app.input.locked) void ctx.cam.play(m.view, 1.5); } });
-    ctx.onUpdate(() => { if (m.carries('tray')) m.place(); this.lean(); });
-    g.hint({ id: 'orders', about: { verb: 'read an order', needs: '大 中 小 above the shelf; 一 二 三 from the milestones; how many people sit there, and how big they are', kanji: 'sizes and numbers are stone signs, Moka cannot read them', funny: 'children on coffee' }, open: () => m.is('arch') && !this.done, look: () => ({ at: onBoard([0, 1.4, 0]), thing: 'long board with four rows' }),
+    ctx.zone([q(-2.6, 1.2), q(2.6, 1.2), q(2.6, 2.3), q(-2.6, 2.3)], { enter: () => { if (!m.is('arch')) return; this.close = true; m.picture = 'stall'; if (!ctx.app.input.locked) void ctx.cam.play('stall', 1.5); void this.arrive(); }, leave: () => { if (!this.close) return; this.close = false; m.picture = null; if (!ctx.app.input.locked) void ctx.cam.play(m.view, 1.5); } });
+    ctx.onUpdate(() => { if (m.carries('tray')) m.place(); this.lean(); }); ctx.on('hover', (e) => { const t = e.id?.startsWith('table:') ? (e.id.slice(6) as Table) : null; this.link(t && !this.ok(t) ? t : null); });
+    g.hint({ id: 'orders', count: () => ({ of: 3, done: (['A', 'B', 'C'] as const).filter((t) => this.ok(t)).length }), about: { verb: 'read an order', needs: '大 中 小 above the shelf; 一 二 三 from the milestones; how many people sit there, and how big they are', kanji: 'sizes and numbers are stone signs, Moka cannot read them', funny: 'children on coffee' }, open: () => m.is('arch') && !this.done, look: () => ({ at: onBoard([0, 1.4, 0]), thing: 'long board with four rows' }),
       think: () => { const t = this.next(); return t ? { a: onBoard([0, BOARD.rowY[ROWS.findIndex((r) => r.table === t)], 0]), aName: 'board', b: [P[t][0], 1, P[t][2]], bName: t === 'B' ? 'three children' : t === 'C' ? 'enormous man' : 'two at the small table' } : null; }, show: () => this.helpOut() });
+  }
+  /** Which row belongs to which table: while somebody points at a table, or has just been there with empty hands, its row stands out on the board and the others step back. */ private linked: Table | null = null;
+  private link(t: Table | null): void {
+    if (t === this.linked) return; this.linked = t; ROWS.forEach((r, i) => { const o = this.rowOn[i], own = this.ok(r.table) ? 0.28 : 1, a = o.k, b = !t || r.table === t ? own : own * 0.3; void this.m.ctx.tween(0.22, (k) => { if (this.linked === t && this.ok(r.table) === own < 1) o.opacity(a + (b - a) * k); }); });
   }
   private readonly slots: Vector3[] = [];
   private close = false; private met = false;
@@ -104,7 +108,7 @@ export class Orders {
   }
   private readonly moving = new Set<Item>();
   private take(t: Thing, from: V3): void {
-    const m = this.m; if (this.tray.length >= 6) { audio.sfx('wrong', { gain: 0.5 }); void m.chika.play('shake'); return; }
+    const m = this.m; if (this.tray.length >= 6) { audio.sfx('no'); void m.chika.play('shake'); return; }
     if (m.hand && !m.carries('tray')) this.onEmptyHands?.();
     if (!m.carries('tray')) m.carry({ kind: 'tray', id: 'tray', up: 1.25, ahead: 0.06, wide: 0.36, /* over her head: whoever has to count must see the cups, from behind, too */ follow: (x, y, z, a) => this.layout(x, y, z, a) });
     const item = this.goods.add(t.kind, from, { size: t.size ? SCALE[t.size] : 1 }); this.tray.push({ t, item }); this.moving.add(item); m.place();
@@ -124,10 +128,10 @@ export class Orders {
 
   private async arrive(): Promise<void> {
     const m = this.m, { ctx } = m; if (m.is('moka.met')) return; m.mark('moka.met'); void m.flood(C.stand, onMoka([1, 1.6, 0.3]), { seconds: 2.0, reach: 9 }); m.lamp(C.litMoka, true, onMoka([0, 1.8, 0.5])); this.lanterns(); // he wakes, and his kitchen with him
-    if (m.street) { await ctx.cutscene(async () => { const mo = m.cast.moka; await ctx.wait(0.6); mo.lookAt(m.her); mo.settle('peer'); mo.shut = 0; await ctx.wait(0.7); void mo.play('laugh'); audio.sfx('fire', { gain: 0.3 }); await m.say('moka', 'コーヒー！', { act: 'wave', hold: 1.0 }); m.g.saw('コーヒー', 'mokasays'); void m.her.play('bow'); await ctx.wait(1.2); mo.lookAt(null); mo.settle('lean'); }); this.met = true; m.g.progress(); return; } // they know each other from the lamp street: his last cup was there
-    await ctx.cutscene(async () => { // he sees her shiver and gives her his last cup; then he tries to read the envelope, and falls asleep over it
-      const mo = m.cast.moka, h = HOME.moka; await ctx.wait(0.7); void m.her.play('shiver'); audio.sfx('snore'); await ctx.wait(1.3); mo.settle('peer'); mo.shut = 0; await m.say('moka', 'サムイ？ コーヒー、ノム？', { hold: 1.0 }); m.g.saw('コーヒー', 'mokasays');
-      void m.g.tell('s32.cup'); const cup = this.goods.add('coffee', onMoka([0.62, 1.2, 0.5]), { size: 0.74 }), p = m.her.pos; void mo.play('reach'); await cup.hop([p.x + 0.1, p.y + 0.66, p.z + 0.2], 0.9, 0.35); void m.her.play('bow'); await ctx.wait(1.2); this.goods.free(cup); audio.sfx('fire', { gain: 0.3 });
+    if (m.street) { this.met = true; m.g.progress(); void (async () => { const mo = m.cast.moka; await ctx.wait(0.4); mo.lookAt(m.her); mo.settle('peer'); mo.shut = 0; await ctx.wait(0.6); void mo.play('laugh'); audio.sfx('fire', { gain: 0.3 }); void m.say('moka', 'コーヒー！', { act: 'wave', hold: 1.0 }); m.g.saw('コーヒー', 'mokasays'); if (!m.hand) void m.her.play('bow'); await ctx.wait(1.6); mo.lookAt(null); mo.settle('lean'); })(); return; } // they know each other from the lamp street: his last cup was there
+    await m.film(async (free) => { // he sees her shiver and gives her his last cup; then he tries to read the envelope, and falls asleep over it
+      const mo = m.cast.moka, h = HOME.moka; void m.her.play('shiver'); audio.sfx('snore'); await ctx.wait(0.7); mo.settle('peer'); mo.shut = 0; void m.say('moka', 'サムイ？ コーヒー、ノム？', { hold: 1.4 }); m.g.saw('コーヒー', 'mokasays'); await ctx.wait(1.1);
+      void m.g.tell('s32.cup'); const cup = this.goods.add('coffee', onMoka([0.62, 1.2, 0.5]), { size: 0.74 }), p = m.her.pos; void mo.play('reach'); await cup.hop([p.x + 0.1, p.y + 0.66, p.z + 0.2], 0.8, 0.35); void m.her.play('bow'); await ctx.wait(0.8); this.goods.free(cup); audio.sfx('fire', { gain: 0.3 }); free();
       if (!m.is('bag')) { const e = this.goods.add('envelope', [p.x, p.y + 0.8, p.z + 0.2], { size: 1.1 }); await e.hop(onMoka([0.6, 1.85, 0.42]), 0.8, 0.3, { yaw: P.mokaYaw }); void mo.play('huh'); await ctx.wait(1.2); mo.settle('lean'); audio.sfx('snore'); await ctx.wait(1.4); audio.sfx('foxhop'); void m.g.fox.do('look'); await e.hop([p.x, p.y + 0.5, p.z], 0.35, 0.25); this.goods.free(e); }
       mo.settle('lean'); void h;
     });
@@ -147,40 +151,39 @@ export class Orders {
   private async serve(t: Table): Promise<void> {
     const m = this.m, { ctx } = m, who = WHO[t].map((w) => m.cast[w]);
     for (const w of who) w.lookAt(m.her);
-    if (!m.carries('tray') || !this.tray.length) { // nothing to give: they show how they feel about what they have
+    if (!m.carries('tray') || !this.tray.length) { // nothing to give: they show how they feel about what they have, and on the board their row stands out
+      this.link(t); void ctx.wait(4).then(() => { if (this.linked === t) this.link(null); });
       if (t === 'A') { for (const w of who) void w.play('sigh'); } else if (t === 'B') { who.forEach((w, i) => { void ctx.wait(i * 0.15).then(() => w.play('look')); }); } else if (t === 'C') { audio.sfx('drum', { gain: 0.5, pitch: -6 }); void who[0].play('sigh'); } else void who[0].play('shiver'); await ctx.wait(1.0); for (const w of who) w.lookAt([P.moka[0], 1.6, P.moka[2]]); await ctx.wait(1.2); for (const w of who) w.lookAt(null); return; // … and where the right thing would come from
     }
-    this.busy = true; await ctx.cutscene(async () => {
-      const p = P[t]; void ctx.cam.play({ look: [p[0], 1.5, p[2] - 0.4], frame: [8.4, 4.75], yaw: 0, pitch: 13, follow: 0 }, 1.1);
-      void m.her.play('give'); await ctx.wait(0.5);
+    this.busy = true; await m.film(async (free) => {
+      const p = P[t]; void ctx.cam.play({ look: [p[0], 1.5, p[2] - 0.4], frame: [9.4, 5.29], yaw: 0, pitch: 13, follow: 0 }, 0.9);
+      void m.her.play('give'); await ctx.wait(0.25);
       const row = ROWS.find((r) => r.table === t)!, have = this.count(), good = Object.keys(row.want).length === Object.keys(have).length && Object.entries(row.want).every(([k, n]) => have[k] === n);
       const items = this.tray.map((e) => e.item), old = this.onTable[t];
-      for (const o of old) o.hide();
-      items.forEach((it, i) => { this.moving.add(it); void ctx.wait(i * 0.07).then(() => it.hop(this.spot(t, i, items.length), 0.45, 0.4, { lean: 0 })); }); audio.sfx('tray'); await ctx.wait(0.6 + items.length * 0.07);
-      if (good) await this.right(t, items); else { await this.wrong(t, have); for (const o of old) o.show(); for (const it of items) this.moving.delete(it); if (m.carries('tray')) m.place(); }
-      await ctx.cam.play(m.view, 1.3);
+      for (const x of old) x.hide();
+      items.forEach((it, i) => { this.moving.add(it); void ctx.wait(i * 0.06).then(() => it.hop(this.spot(t, i, items.length), 0.42, 0.4, { lean: 0 })); }); audio.sfx('tray'); await ctx.wait(0.45 + items.length * 0.06);
+      if (good) { this.right(t, items); this.busy = false; free(); await m.stay(2.6); return; } // the guests drink, laugh, light up. She is free to go for the next tray
+      await this.wrong(t, have); for (const x of old) x.show(); for (const it of items) this.moving.delete(it); if (m.carries('tray')) m.place(); this.busy = false; free(); await m.stay(0.5);
     });
     this.busy = false; m.g.progress();
     if (good3(this)) this.finish();
   }
-  private async right(t: Table, items: Item[]): Promise<void> {
+  /** Right: it stands there, the lamp of the table comes on, its row on the board steps back. All of it at once. */
+  private right(t: Table, items: Item[]): void {
     const m = this.m, { ctx } = m, i = ROWS.findIndex((r) => r.table === t), at: V3 = [P[t][0], 1, P[t][2]], who = WHO[t].map((w) => m.cast[w]);
     for (const it of items) { this.moving.delete(it); it.word = TAB[t].word; it.touch(); } for (const o of this.onTable[t]) this.goods.free(o); this.onTable[t] = items; this.tray.length = 0; this.clear();
-    who.forEach((w, k) => { void ctx.wait(k * 0.12).then(() => w.play(t === 'C' ? 'eat' : t === 'D' ? 'jump' : 'drink')); }); await ctx.wait(0.9);
-    m.mark(`order.${t}`); this.lanterns(); m.g.confirm([...ROWS[i].words], `table.${t}`, { at });
-    m.lamp(TAB[t].lit, true, at); audio.sfx('fire', { gain: 0.6 }); void m.flood(TAB[t].word, at, { seconds: 2.2, reach: 6 }); if (t === 'B') void m.flood(C.kids, at, { seconds: 1.8, reach: 6 }); audio.cue('word');
-    for (const w of who) { w.flame = 1.15; } if (t === 'D') { const hat = items[0]; void hat.hop([at[0] + 0.1, 1.42 + land(at[0], at[2]), at[2] - 0.78], 0.7, 0.4); void who[0].play('jump'); }
-    await ctx.wait(0.6); void ctx.tween(0.7, (k) => this.rowOn[i].opacity(1 - 0.72 * k));
-    if (t === 'C') { void who[0].play('laugh'); } else if (t === 'B') for (const w of who) void w.play('jump'); else for (const w of who) void w.play('laugh');
-    void m.her.play('bow'); await ctx.wait(1.5);
+    m.mark(`order.${t}`); const n = (['A', 'B', 'C'] as const).filter((x) => this.ok(x)).length; if (t === 'D') audio.yes(); else audio.yes(n, 3, { pan: m.pan(at[0]) }); this.lanterns(); m.g.confirm([...ROWS[i].words], `table.${t}`, { at });
+    m.lamp(TAB[t].lit, true, at); audio.sfx('fire', { gain: 0.6 }); void m.flood(TAB[t].word, at, { seconds: 1.9, reach: 6 }); if (t === 'B') void m.flood(C.kids, at, { seconds: 1.6, reach: 6 }); for (const w of who) w.flame = 1.15; void ctx.tween(0.7, (k) => this.rowOn[i].opacity(1 - 0.72 * k)); void m.her.play('bow');
+    who.forEach((w, k) => { void ctx.wait(k * 0.12).then(() => w.play(t === 'C' ? 'eat' : t === 'D' ? 'jump' : 'drink')).then(() => w.play(t === 'B' || t === 'D' ? 'jump' : 'laugh')); });
+    if (t === 'D') { const hat = items[0]; void hat.hop([at[0] + 0.1, 1.42 + land(at[0], at[2]), at[2] - 0.78], 0.7, 0.4); }
   }
 
   /** A reaction shows how a guest feels, never which word was misread. */
   private async wrong(t: Table, have: Readonly<Record<string, number>>): Promise<void> {
     const m = this.m, { ctx } = m, has = (k: string): boolean => Object.keys(have).some((x) => x.startsWith(k)), row = ROWS.find((r) => r.table === t)!, want = row.want, kinds = (o: Readonly<Record<string, number>>): string => [...new Set(Object.keys(o).map((k) => k.replace(/[大中小]/, '')))].sort().join(), same = kinds(have) === kinds(want), sizesOk = Object.keys(have).sort().join() === Object.keys(want).sort().join(), who = WHO[t].map((w) => m.cast[w]);
-    audio.sfx('wrong', { gain: 0.4 });
+    audio.sfx('no', { pan: m.pan(P[t][0]) });
     if (t === 'B' && has('coffee')) { await this.lap(); return; }
-    if (t === 'A' && has('cocoa')) { for (const w of who) void w.play('drink'); await ctx.wait(1.6); for (const w of who) void w.play('laugh'); await ctx.wait(1.6); return; }
+    if (t === 'A' && has('cocoa')) { for (const w of who) void w.play('drink'); await ctx.wait(1.2); for (const w of who) void w.play('laugh'); await ctx.wait(1.2); return; }
     if (t === 'D' && !has('ice')) { const s = who[0], x = s.pos.x; audio.sfx('boing'); void s.play('panic'); s.nav = null; await s.walkTo([x + 5.5, s.pos.y, s.pos.z], { free: true, speed: 5, face: 0 }); await ctx.wait(0.7); await s.walkTo([x, s.pos.y, s.pos.z], { free: true, speed: 2.4, face: HOME.snowman.yaw }); return; }
     if (same && !sizesOk) {
       if (t === 'B') { // one of them climbs into the big cup and looks out

@@ -12,9 +12,9 @@ declare module '../core/events' { interface Events { /** She has done something 
 /* prettier-ignore */
 const LIST = [
   ['walk', 1, 'prologue', true], ['use', 1, 'prologue', true], ['fox', 1, 'a1s1', true],
-  ['take', 1, 'a1s1'], ['put', 1, 'a1s1'], ['picture', 1, 'a1s1'], ['write', 1, 'a1s1'], ['wrong', 1, 'a1s1'], ['look', 1, 'a1s1'], ['self', 1, 'a1s1'],
-  ['ring', 1, 'a1s2'], ['again', 1, 'a1s2'], ['two', 1, 'a1s2'],
-  ['order', 1, 'a1s3'], ['join', 1, 'a1s4'], ['word', 1, 'a1s4'], ['line', 1, 'a1d'], ['gate', 1, 'a1s5'],
+  ['take', 1, 'a1s1'], ['put', 1, 'a1s1'], ['picture', 1, 'a1s1'], ['write', 1, 'a1s1'], ['wrong', 1, 'a1s1'], ['self', 1, 'a1s1'],
+  ['again', 1, 'a1s2'], ['two', 1, 'a1s2'],
+  ['ring', 1, 'a1s3'], ['order', 1, 'a1s3'], ['join', 1, 'a1s4'], ['look', 1, 'a1s4'], ['word', 1, 'a1s4'], ['line', 1, 'a1d'], ['gate', 1, 'a1s5'],
   ['carry', 2, 'a2s1'], ['count', 2, 'a2s1'], ['same', 2, 'a2s1'],
   ['spell', 2, 'a2s2'], ['which', 2, 'a2s2'], ['drops', 2, 'a2s2'],
   ['stage', 2, 'a2s3'], ['cord', 2, 'a2s3'], ['who', 2, 'a2s3'], ['out', 2, 'a2d'],

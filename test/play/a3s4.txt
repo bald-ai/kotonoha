@@ -48,19 +48,24 @@ use take:coffeeM &
 use take:cake &
 use table:A
 until orders
-# the brazier
+# the old man's sign, and a child with a blank paper: she holds it over the fire herself
 use stone:火
 use stone:言
 until read
 use brazier &
 rub words
-# the big tree
+# the big tree: the star, a lamp from another sign, and then one ring of light for every press
 use switch
 use lamp:トイレ:0 &
 use socket
 until to
 use switch
-until tree
+until names
+use switch &
+use switch &
+use switch &
+use switch
+until bells
 # four presents
 use gift:taro &
 use to:taro
@@ -76,9 +81,11 @@ use bag &
 use hot:fire &
 use warm:noel
 rub a3s4.name
-# the name stands in the sky until she does something
-wait 3
-press Enter
+# the letters of her name hang over her head: every click lets one go
+until fly
+tap 0.5,0.7 &
+tap 0.5,0.7 &
+tap 0.5,0.7
 until stairs
 use stairs
 wait 6

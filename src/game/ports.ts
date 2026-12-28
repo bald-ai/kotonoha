@@ -111,11 +111,14 @@ export interface StripPart {
 export interface Strip {
   readonly id: string;
   readonly parts: readonly StripPart[];
-  readonly tray: readonly (LeafView & { readonly shape?: StripPart['shape'] })[];
+  /** `sign`: what the word means, written on the tile itself (nobody has to remember which of five words is "low"). */
+  readonly tray: readonly (LeafView & { readonly shape?: StripPart['shape']; readonly sign?: SignView })[];
   /** A recess or plate was clicked. */
   slot(n: number): void;
   /** A tile was clicked, or dropped on a recess. */
   tile(id: string, slot?: number): void;
+  /** A tile was dropped out in the picture, not on the strip: on a stone, perhaps. */
+  drop?(id: string, x: number, y: number): void;
 }
 export interface SpellAnswer { readonly text: string; /** The picture leaf she laid beside the word. */ readonly leaf: string | null }
 export interface SpellAsk {
@@ -193,8 +196,10 @@ export interface Nudge {
   readonly draw?: 'walk' | 'keys' | 'click' | 'drag' | 'hold' | 'book' | 'hint';
   /** What it is about: a click on the ribbon looks there. */
   readonly at?: Anchor;
-  /** Not news: it comes without a blink and without a sound ("Stuck? Click the fox."). */
+  /** Not news: it comes without a blink ("Stuck? Click the fox."). */
   readonly quiet?: boolean;
+  /** No instruction but how the game works, for a few seconds: a gold leaf stands in front of it. */
+  readonly rule?: boolean;
   /** Runs in the moment in which it begins to write itself (never, when it was done before that). */
   readonly shown?: () => void;
 }
@@ -204,8 +209,6 @@ export interface GoalMore {
   readonly of?: number; readonly done?: number;
   /** This line has stood there before, nothing has been solved: the old one is not ticked, it only changes. */
   readonly back?: boolean;
-  /** No task but a rule of the game, for a few seconds: a gold leaf stands in front of it, and no box. */
-  readonly rule?: boolean;
 }
 /** A new rule, shown by a pale ghost (src/ui/show.ts). Places call g.show(); this is what the interface gets. */
 export interface Shown {
