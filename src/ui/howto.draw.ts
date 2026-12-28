@@ -198,21 +198,22 @@ const W = 160, H = 120;
 /** Everything that plays on the page now, in one loop. It ends by itself when nothing is left. */
 const reels = new Set<Reel>(); let going = false, last = 0;
 function loop(now: number): void {
-  let any = false; if (now - last > 30) { last = now; for (const r of reels) { if (!r.canvas.isConnected) { if (r.seen) reels.delete(r); else any = true; continue; } r.seen = true; any = true; r.show(now / 1000); } } else any = reels.size > 0;
+  let any = false; if (now - last > 30) { last = now; for (const r of reels) { if (!r.canvas.isConnected) { if (r.seen || (r.born ||= now) < now - 4000) reels.delete(r); else any = true; continue; } r.seen = true; any = true; r.show(now / 1000); } } else any = reels.size > 0;
   if (any) requestAnimationFrame(loop); else going = false;
 }
 class Reel {
-  seen = false; private readonly pen: Pen; private t0 = -1; private drawn = false;
-  constructor(readonly canvas: HTMLCanvasElement, private readonly play: Play, k: number, bold: number, private readonly dense: number) { this.pen = new Pen(canvas.getContext('2d')!, k); this.pen.bold = bold; }
+  /** It has been on the page. */ seen = false; /** since when it waits to come onto the page */ born = 0; private readonly pen: Pen; private t0 = -1; private drawn = false;
+  constructor(readonly canvas: HTMLCanvasElement, private readonly play: Play, k: number, bold: number, private readonly dense: number, /** so many times, then it stands still until the pointer comes */ private readonly rounds = Infinity) { this.pen = new Pen(canvas.getContext('2d')!, k); this.pen.bold = bold; }
   show(now: number): void {
     if (this.t0 < 0) this.t0 = now; if (settings.calm) { if (!this.drawn) { this.drawn = true; this.paint(this.play.still); } return; } this.drawn = false;
-    this.paint((now - this.t0) % (this.play.seconds + 0.08));
+    const T = this.play.seconds + 0.08; if (now - this.t0 > this.rounds * T) { this.paint(this.play.still); reels.delete(this); this.t0 = -1; return; }
+    this.paint((now - this.t0) % T);
   }
   paint(t: number): void { const { c } = this.pen, T = this.play.seconds; c.setTransform(this.dense, 0, 0, this.dense, 0, 0); c.clearRect(0, 0, W, H); this.play.draw(this.pen, Math.min(t, T), 1 - s(t, T - 0.4, T)); }
 }
-/** The drawing of a rule, `width` CSS pixels wide, 4:3. `at`: a picture that stands still at that second. */
-export function ruleDrawing(id: RuleId, width: number, at?: number): HTMLCanvasElement {
+/** The drawing of a rule, `width` CSS pixels wide, 4:3. `at`: a picture that stands still at that second. `rounds`: it plays so many times and then stands still at its most telling moment, until the pointer comes. */
+export function ruleDrawing(id: RuleId, width: number, at?: number, rounds?: number): HTMLCanvasElement {
   const c = document.createElement('canvas'), dpr = Math.min(3, Math.max(1, devicePixelRatio || 1)), k = (width * dpr) / W; c.width = Math.round(width * dpr); c.height = Math.round((width * dpr * H) / W); c.style.width = `${width}px`; c.style.height = `${(width * H) / W}px`; c.className = 'rule-draw';
-  const r = new Reel(c, PLAYS[id], k, Math.max(1, Math.min(1.9, 125 / width)), k); if (at !== undefined) { r.paint(at); return c; }
-  reels.add(r); r.paint(settings.calm ? PLAYS[id].still : 0); if (!going) { going = true; requestAnimationFrame(loop); } return c;
+  const r = new Reel(c, PLAYS[id], k, Math.max(1, Math.min(1.9, 125 / width)), k, rounds), go = (): void => { reels.add(r); if (!going) { going = true; requestAnimationFrame(loop); } }; if (at !== undefined) { r.paint(at); return c; }
+  r.paint(settings.calm ? PLAYS[id].still : 0); go(); if (rounds) c.addEventListener('pointerenter', go); return c;
 }

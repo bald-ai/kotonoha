@@ -43,12 +43,12 @@ export class HowTo {
     if (known.seen.length) for (const r of met) if (!known.seen.includes(r.id)) news.add(r.id); // (the first time everything is new, and nothing needs a mark)
     known.seen = [...new Set([...known.seen, ...met.map((r) => r.id)])]; store.touch();
     let act: number = (at && RULES.find((r) => r.id === at)?.act) || Math.max(0, ...met.filter((r) => r.place === here || r.place === home).map((r) => r.act)) || acts[acts.length - 1] || 1; if (!acts.includes(act)) act = acts[acts.length - 1] ?? 1;
-    const root = el('div', 'how'), sheet = el('section', 'how-sheet paper l', el('i', 'shade')), grid = el('div', 'how-grid'), tabs = el('nav', 'how-tabs'); this.root = root; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', str('how.title'));
+    const root = el('div', 'how'), sheet = el('section', 'how-sheet paper l', el('i', 'shade')), grid = el('div', 'how-grid'), tabs = el('nav', 'how-tabs'), rest = el('p', 'how-first', words(str('how.first'))); this.root = root; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', str('how.title'));
     const fill = (first = false): void => {
       const list = met.filter((r) => r.act === act), W = d.stage.width, H = d.stage.height, wide = W > H && W >= 640, { cols, draw, under } = layout(list.length, wide, wide && H < 480), px = draw * rem(); root.dataset.n = String(list.length); root.classList.toggle('tall', !wide);
       grid.style.setProperty('--cols', String(cols)); grid.style.setProperty('--draw', `${draw}rem`); grid.classList.toggle('big', under); grid.classList.toggle('many', list.length > 12);
       grid.replaceChildren(...list.map((r) => { const e = el('figure', `how-rule${r.id === at ? ' this' : ''}`, el('div', 'how-draw', ruleDrawing(r.id, px), news.has(r.id) ? svg(LEAF_BOX, NEW, 'how-new') : null), el('figcaption', '', words(ruleText(r.id, finger)))); e.dataset.rule = r.id; return e; }));
-      if (!list.length) grid.append(el('p', 'how-first', words(str('how.first')))); for (const b of tabs.children) (b as HTMLElement).setAttribute('aria-pressed', String((b as HTMLElement).dataset.k === `option:act${act}`)); if (!first) d.sfx('page', { gain: 0.6 });
+      rest.classList.toggle('none', acts.length > 1 || list.length > 6); for (const b of tabs.children) (b as HTMLElement).setAttribute('aria-pressed', String((b as HTMLElement).dataset.k === `option:act${act}`)); if (!first) d.sfx('page', { gain: 0.6 });
       if (at) grid.querySelector('.this')?.scrollIntoView({ block: 'nearest' });
     };
     if (acts.length > 1) for (const a of acts) { const b = button('how-tab', str(`how.act${a}` as StrId), () => { if (act !== a) { act = a; fill(); } }, words(str(`how.act${a}` as StrId))); b.dataset.k = `option:act${a}`; tabs.append(b); }
@@ -56,7 +56,7 @@ export class HowTo {
     const foot = el('footer', 'how-foot', item(finger ? 'how.keys.walk.touch' : 'how.keys.walk'), item('how.keys.drag'), item(finger ? 'how.keys.fox.touch' : 'how.keys.fox'), item(finger ? 'how.keys.hurry.touch' : 'how.keys.hurry', svg('0 0 44 36', HURRY, 'how-hurry')), ...(finger ? [] : [item('how.keys.book', key('B')), item('how.keys.menu', key('Esc'))]));
     const close = button('how-close', str('close'), () => this.close(), knows(this.game, '閉') ? inkGlyph('閉', rem() * 1.8, { weight: 1.1 }) : svg('0 0 40 40', '<path d="M10 9c7 6 13 13 20 22M30 9C23 16 17 23 10 31"/>')); close.dataset.k = 'close';
     const go = button('btn how-go', str('pause.go'), () => this.close(), words(str('pause.go'))); go.dataset.k = 'option:go';
-    sheet.append(el('div', 'how-in', el('header', 'how-head', words(str('how.title'), 'how-title'), words(str('how.game'), 'how-game')), grid, el('div', 'how-low', foot, go))); root.append(el('div', 'how-frame', tabs, sheet, close)); fill(true); d.full.append(root); d.show(root); d.sfx('open'); d.sfx('page', { delay: 0.2 });
+    sheet.append(el('div', 'how-in', el('header', 'how-head', words(str('how.title'), 'how-title'), words(str('how.game'), 'how-game')), grid, rest, el('div', 'how-low', foot, go))); root.append(el('div', 'how-frame', tabs, sheet, close)); fill(true); d.full.append(root); d.show(root); d.sfx('open'); d.sfx('page', { delay: 0.2 });
     const off = onKeys((e) => {
       if (e.code === 'Escape' || e.key === '?' || e.code === 'KeyB') { this.close(); return true; }
       if (e.code === 'ArrowRight' || e.code === 'ArrowLeft') { const i = acts.indexOf(act) + (e.code === 'ArrowRight' ? 1 : -1); if (acts[i]) { act = acts[i]; fill(); } return true; }

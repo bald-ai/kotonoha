@@ -38,7 +38,7 @@ export class Ghost {
   private ask: Shown | null = null;
   private leaves: Part[] = []; private steps: HTMLElement[] = [];
   /** Seconds into this showing; below 0 = it waits. */ private t = 0;
-  private times = 0; private on = false; private lit = false; /** seconds until her pointer has been still for long enough */ private stir = 0; private S = 80; private R = 16;
+  private times = 0; /** the last arrival that has been heard */ private heard = -1; private on = false; private lit = false; /** seconds until her pointer has been still for long enough */ private stir = 0; private S = 80; private R = 16;
   private readonly a: P = { x: 0, y: 0 }; private readonly b: P = { x: 0, y: 0 };
   /** `busy`: something else has the picture now. `pen`: the stroke she is asked for, as points on the page (src/ink/pad.ts). */
   constructor(private readonly desk: Desk, private readonly game: GamePort, private readonly busy: () => boolean, private readonly pen: () => number[] | null = () => null) {
@@ -50,7 +50,7 @@ export class Ghost {
   }
   /** What is being shown, for tests. */
   get now(): string | null { return this.on ? this.cur!.how : null; }
-  set(s: Shown | null): void { this.end(); this.ask = s; this.times = 0; this.t = s ? -0.05 : 0; }
+  set(s: Shown | null): void { this.end(); this.ask = s; this.times = 0; this.heard = -1; this.t = s ? -0.05 : 0; }
 
   /** Takes the ghost off the page. */
   private end(): void {
@@ -68,7 +68,7 @@ export class Ghost {
   }
   private begin(s: Shown): boolean {
     const d = this.desk, R = (this.R = rem()); this.S = R * 5.2;
-    if (s.how === 'write') { if (!this.pen()) return false; } else if (!this.where(s.to[0], this.b)) return false;
+    if (s.how === 'write') { if (!this.pen()) return false; } else if (!this.where(s.to[0], this.b) || !this.seen(this.b)) return false;
     this.on = true; this.times++;
     (s.leaf ?? []).forEach((sign, i) => {
       const view = this.game.leaves().find((l) => l.glyph === sign) ?? { id: sign, kind: 'leaf' as const, glyph: sign, script: 'kanji' as const }, e = el('div', 'gh-leaf', el('i', 'gh-glow'), leafFace({ ...view, isNew: false }, this.game.lookup(sign), this.S)), from = { x: 0, y: 0 };
@@ -96,6 +96,8 @@ export class Ghost {
   /** What is being played: what was asked for, or the way to it (the leaf that it is about lies in the closed bag: a finger presses the bag). */
   private cur: Shown | null = null;
   private bagged(s: Shown): boolean { return s.to.some((p) => 'k' in p && p.k.startsWith('leaf:') && !this.lying(p.k.slice(5))) && !!this.desk.play.querySelector('.marks.on [data-k="bag"]:not(.none)'); }
+  /** A place outside of the picture is not shown: the ghost waits until it can be seen. */
+  private seen(p: P): boolean { const m = this.R * 0.5, s = this.desk.stage; return p.x > m && p.y > m && p.x < s.width - m && p.y < s.height - m; }
   private where(p: Place, to: P): boolean {
     if (!('k' in p)) return this.desk.pins.where(p, to);
     if (p.k.startsWith('leaf:')) { const l = this.lying(p.k.slice(5)); if (!l) return false; to.x = l.left + l.width / 2; to.y = l.top + l.height / 2; return true; }
@@ -124,6 +126,7 @@ export class Ghost {
       const far = Math.hypot(b.x - a.x, b.y - a.y), s1 = this.scale(s, i), size = l.s0 + (s1 - l.s0) * k, x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k - Math.sin(k * Math.PI) * Math.min(far * 0.12, this.R * 5), snap = soft(u, 1.95, 2.1) * (1 - soft(u, 2.1, 2.35));
       this.move(l.e, x, y, size * (1 + 0.12 * snap - 0.06 * soft(u, 0.5, 0.66) * (1 - soft(u, 0.7, 0.9))), Math.sin(k * Math.PI) * (b.x > a.x ? 7 : -7), 0.86 * soft(u, 0.1, 0.45) * (1 - soft(t, (n - 1) * late + 2.7, (n - 1) * late + 3.25)));
       if (u >= 0 && (i === n - 1 || u < late)) { const tipX = x + this.S * size * 0.12, tipY = y + this.S * size * 0.3; this.finger(tipX, tipY, 1 - soft(u, 0.05, 0.5) + soft(u, 2.1, 2.5), soft(u, 0.05, 0.4) * (1 - soft(u, 2.25, 2.6))); this.light(u > 0.5 && u < 2.05); this.wave(this.ring, tipX, tipY, clamp((u - 0.5) / 0.6), 1); }
+      if (u > 1.95 && this.heard < this.times * 10 + i) { this.heard = this.times * 10 + i; if (this.times === 1) this.desk.sfx('near', { gain: 0.35, pan: (b.x / this.desk.stage.width) * 1.4 - 0.7 }); }
       if (u > 1.9) this.wave(this.aim, b.x, b.y, clamp((u - 1.95) / 0.9), Math.max(1, (s1 * this.S) / (this.R * 3.4)));
     });
     return t > last + 3.3;
