@@ -18,6 +18,7 @@ import type { InkGlyphs } from '../ink/atlas';
 import { Geo, TAU, clamp, curve } from '../kit/geo';
 import { toRomaji } from '../lang';
 import { flag, GUESTS, STEMS, type Tail } from '../lang/till';
+import { rung as shine } from './a4d.air';
 import { icon, P_INK, type Icon } from './a4d.icons';
 import { C, NEAR, NEAR_TALL, TILL as T, type StemId } from './a4d.plan';
 
@@ -126,7 +127,7 @@ export class Till {
     const p = new Geo(9); p.paint({ kind: 'paper', color: '#fbf4e2', line: 'bold' }); p.box(1, 0.70, 0.03).move(0, -0.31, 0); this.plate = ctx.prop(p, { shadow: false, material: this.bright }); this.plate.visible = false;
     const I = (id: Hit, w: Wheel) => ctx.interact({ id: `till:${id}`, not: () => id !== 'who' || this.open > 0.5, at: { position: this.spots[id] }, lift: 0, r: 0.62, remote: true, quiet: true, priority: 0.5, when: () => this.free() && (id !== 'who' || this.open > 0.5), use: () => this.press(id) });
     I('stem', this.stem); I('tail', this.tail); I('who', this.who); for (const h of ['stem', 'tail', 'who'] as const) this.defs[h] = ctx.items.get(`till:${h}`)!.def as { label?: string };
-    ctx.interact({ id: 'till:bell', not: () => { if (!this.free()) return true; this.bob = 1; audio.sfx('ding', { gain: 0.6, pan: 0.2 }); return true; }, at: { position: this.spots.bell }, lift: 0, r: 0.2, remote: true, quiet: true, priority: 0.8, when: () => this.free() && this.toy, use: () => { this.bob = 1; audio.sfx('ding', { gain: 0.8, pan: 0.2 }); this.flip(); } });
+    ctx.interact({ id: 'till:bell', not: () => { if (!this.free()) return true; this.knock(); return true; }, at: { position: this.spots.bell }, lift: 0, r: 0.2, remote: true, quiet: true, priority: 0.8, when: () => this.free() && this.toy, use: () => { this.knock(); this.flip(); } });
     ctx.interact({ id: 'till:crank', not: true, at: { position: this.spots.crank }, lift: 0, r: 0.48, remote: true, quiet: true, priority: 0.6, when: () => this.free(), use: () => { void this.pull(); } });
     ctx.interact({ id: 'till:flag', not: false, at: { position: this.plate.position }, r: 0.42, remote: true, quiet: true, priority: 0.3, when: () => this.plate.visible && this.up > 0.6 && this.free(), use: () => { this.bob = 0.6; audio.sfx('page', { gain: 0.4 }); } }); this.flagDef = ctx.items.get('till:flag')!.def as { label?: string };
     this.wide(0); this.lay(); ctx.on('resize', () => { this.set(); });
@@ -199,6 +200,8 @@ export class Till {
   async show(stem?: string, tail?: Tail): Promise<void> { const l = this.verbs.length ? this.verbs : this.stems; if (stem) { const i = l.indexOf(stem as StemId); if (i >= 0) this.stem.turnTo(i); } if (tail) { const i = this.tails.indexOf(tail); if (i >= 0) this.tail.turnTo(i); } this.particle(); this.tags(); this.picked(this.verb, this.tailNow); await this.ctx.wait(0.55); }
   /** The right wheel goes once round and stops where it was. */ round(): void { this.tail.to += this.tail.n; }
   /** Turns the third wheel to somebody. */ pick(who: string, now = false): void { const i = this.guests.indexOf(who); if (i >= 0) this.who.turnTo(i); if (now) this.who.k = this.who.to; this.tags(); if (!now) this.picked(this.verb, this.tailNow); }
+  /** Somebody has hit the bell: it swings and shines. */
+  private knock(): void { this.bob = 1.5; audio.sfx('ding', { gain: 0.8, pan: 0.2 }); shine(this.spots.bell, this.size * 1.6); }
   /** Once round. The bell rings at the top, and then it is so. */
   async pull(): Promise<void> {
     if (this.turning) { this.again = true; return; } this.turning = true; this.touched = true; this.last = this.ctx.time; this.pulled(); const { ctx } = this; for (let i = 0; i < 4; i++) audio.sfx('ratchet', { gain: 0.45 + 0.1 * i, pan: 0.3, pitch: i, delay: i * 0.045 }); audio.sfx('ching', { gain: 0.9, pan: 0.25, delay: 0.125 }); // (its bell is a fifth of a second in: exactly when the flag jumps)

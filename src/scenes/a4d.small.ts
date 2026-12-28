@@ -24,7 +24,7 @@ export function touched(g: Stage): (id: string) => void {
   return (id) => {
     const i = SEASONS.findIndex((s) => id === `tin.${s}`);
     if (i >= 0) { season(i); open.add(id); if (open.size === 4) { open.clear(); open.add('done'); void g.ctx.wait(0.9).then(() => { if (g.ctx.gone) return; for (let k = 0; k < 4; k++) season(k, k * 0.14); audio.cue('secret'); void g.tell('d4.tins'); }); } return; }
-    if (id === 'cha') { const p = inHouse(LAMP[0], LAMP[1] - 0.4, LAMP[2] + 0.2); audio.sfx('rin', { gain: 0.5, pan: -0.3 }); magic.sparkle(p, { size: 0.45, n: 6, quiet: true, color: '#e9a441' }); }
+    if (id === 'cha') { const p = inHouse(LAMP[0], LAMP[1] - 0.4, LAMP[2] + 0.2); audio.sfx('rin', { gain: 0.5, pan: -0.3 }); magic.sparkle(p, { size: 0.7, n: 9, quiet: true, color: '#e9a441' }); magic.rays(p, { size: 0.42, n: 9, quiet: true }); }
     else if (id === 'koori') { const p = inHouse(ICE[0], ICE[1], ICE[2] + 0.2); audio.sfx('freeze', { gain: 0.45, pan: -0.7, pitch: 5 }); magic.sparkle(p, { size: 0.6, n: 7, quiet: true, color: '#7fb4d6' }); }
     else if (id === 'yunomi') { for (let k = 0; k < 3; k++) audio.sfx('glass', { gain: 0.35, pan: -0.5, pitch: k * 3, delay: k * 0.09 }); }
   };
