@@ -29,6 +29,7 @@ export class Shafts {
   /** 0..1 */ set amount(v: number) { this.u.uAmt.value = v; this.mesh.visible = v > 0.01; }
   get amount(): number { return this.u.uAmt.value; }
   /** 0 = paper, 1 = late sun. */ set warm(v: number) { this.u.uWarm.value = v; }
+  get warm(): number { return this.u.uWarm.value; }
   /** Each shaft: where it meets the ground, how wide there, how strong. */
   constructor(ctx: SceneCtx, sunYaw: number, sunPitch: number, list: readonly { at: V3; w: number; a: number; l?: number }[]) {
     const y = deg(sunYaw), p = deg(sunPitch); this.u.uSunDir.value.set(Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p));
@@ -47,7 +48,7 @@ void main() {
   float x = abs(vP.x), n = texture(uNoise, vec2(vP.x * vI.z * .07 + vI.y, vP.y * .06 + uTime * .004)).r, m = texture(uNoise, vec2(vP.x * vI.z * .21 + vI.y * 3., vP.y * .10 - uTime * .003)).g;
   float a = smoothstep(1., .25, x + (n - .5) * .5) * (.55 + .9 * smoothstep(.35, .75, m * .6 + n * .4)) * smoothstep(0., .16, vP.y) * smoothstep(1., .72, vP.y);
   a *= vI.x * uAmt * smoothstep(0., 2.2, gap(vDep)) * (.93 + .07 * sin(uTime * .35 + vI.y * 20.)); if (a < .004) discard;
-  vec3 c = mix(vec3(1., .985, .945), vec3(1., .90, .66), uWarm); o = vec4(c * a, a * mix(1., .72, uWarm));
+  vec3 c = mix(vec3(1., .985, .945), vec3(1., .90, .66), min(1., uWarm * 1.3)); o = vec4(c * a, a * mix(1., .72, smoothstep(.96, 1., uWarm))); /* on white paper it has to cover, or one does not see it; over the red wood it shines */
 }`, this.u);
   }
 }
