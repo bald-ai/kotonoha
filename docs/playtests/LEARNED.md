@@ -1,25 +1,29 @@
 # What beginners know afterwards (Acts I and II)
 
 ## The night of 27 to 28 December: Petra from the first place, Jonas from II-1
-File rc7, both blindfolds on (signs and sounds). They are players who were told to forget what they know, not people: a tired human is slower, and nobody has asked them again after three days. The signs are the real ones here
-(`node tools/learned.mjs petra jonas`); Jonas writes his exams himself: `/home/claude/mail/jonas.md`. His one leak from outside (川) he reported himself and counted as NO.
+File rc7 (Petra: the new gate from I-5 on), both blindfolds on (signs and sounds). Petra: prologue and all of Act I, 25 minutes on the clock of the game. Jonas: II-1, II-2, II-3 up to the eaten moon. Their own reports: `/home/claude/mail/petra.md`,
+`/home/claude/mail/jonas.md`; the signs below are the real ones (`node tools/learned.mjs petra jonas`).
 
-**Answer to the question of the goal: yes, whoever plays Act I can read afterwards.** Petra would bet on every sign that a place asks for, she still had all eight of the first place two places later without looking, and she worked out
-林 森 男 女 子 火山 before the game said them. "First time I feel I can read": I-2, the slabs under the two stone people. "First time I feel I read a sentence": I-3, the old milestone.
+**Read this first.** Both are AIs who play somebody, and both say so themselves: "the exam is too good, do not take it as proof that the game teaches" (Petra). The blindfold hides the single signs, not the way signs are BUILT: sun + moon, person + tree, gate + mouth
+they know from outside, so "guessed before the game said it" counts for nothing there. Jonas saw by accident through あめ, かみ, はし and わに, にわ. "Without looking" means: without the notebook, but the talk of the night was still in their heads. So this test shows
+**which signs a place makes clear and which it does not**; it does not show what a person knows the next morning. Nobody has tested that.
 
-| | would bet on it | has an idea | seen, not known |
+| | would bet on it | has an idea | not known, or never seen as a sign |
 |---|---|---|---|
-| **Petra** I-1 | 山 川 木 人 大 一 二 三 | 石 | |
+| **Petra** I-1 | 山 川 木 人 大 一 二 三 | 石 (from the seal on a card) | |
 | I-2 | 日 月 火 水 明 | | |
-| I-3 | 休 火山 休火山 林 森 | が and に on the milestone (a guess: "from … to"; the sense of 木が林になる, not the words) | な る の |
-| I-4 | 田 力 男 女 子 好 | | the letter's small signs |
-| I-5 (the new gate, so far) | 門 口 手, 問 (read from the title before the bag said it) | 耳 | |
-| **Jonas** II-1 | き か わ に さ つ め, 上 下 川, かさ かに にわ つき かめ, 川上 川下, 月 | わに, きつつき | かわ (!), 島 |
-| II-2 | あめ はし かみ in both meanings, て, が = か with two drops, 雨 紙 橋 | 花, は＋な | を beside お, the board この はし わたるべからず |
-| II-3 (so far) | 休 林 森 日 来 ねこ さかな | が = who does it, を = whom it happens to ("this looks like the real grammar moment") | は read as wa: "one sign, two sounds? Nobody explains" (II-4 does) |
+| I-3 | 休 火山 休火山 林 森 | が and に on the milestone ("from … to"; the sense of 木が林になる, not the words) | な る の |
+| I-4 | 田 力 男 女 子 好 | | |
+| I-5 | 門 口 耳 手 問 聞 開 | 間 ("the bag told me, the scene did not") | |
+| Exam after Act I | 山 火 月 門 人 水 川 木: eight of twelve | 好 | 休 林 聞: the page shows them in a form the game never had behind this blindfold, so they do not count |
+| **Jonas** II-1 | き か わ に さ つ め, 上 下 川, かさ かに にわ つき かめ, 川上 川下, 月 | わに, きつつき | **かわ**, 島, てがみ (the fox's name) |
+| II-2 | あめ はし かみ in both meanings, て, two drops make か into が, 雨 紙 橋 | 花, half of はな | を beside お, the board この はし わたるべからず |
+| II-3 | 休 林 森 日 水 月 夜, 来 (by trying), ねこ さかな **たべる**, が = who does it, を = whom it happens to | 火, きました, だれが | は read as wa, かく and よむ on the drawers |
+
+Kept two places later, without the notebook: Petra all eight of I-1; Jonas all seven sounds and nearly every word of II-1. Lost: きつつき and what only the frogs had shouted on their flags (る む で た の も).
 
 ### What taught
-The same three things as on 25 December, without one exception: **her hand does it, the world answers at once, a slip says the word.** 日 hung on the mirror and the sun rose. 休 while he leans on the tree, and then the pause button. め painted, and the
+The same three things as on 25 December: **her hand does it, the world answers at once, a slip says the word.** 日 hung on the mirror and the sun rose. 休 while he leans on the tree, and then the pause button. め painted, and the
 rock opens its eye ("that one I will still know tomorrow"). が and を swapped, and the fish eats the cat: "I understood it before I pulled. That is grammar and I had fun." "Same sound, two meanings, the leaf decides": found by Jonas alone, in II-2, the second time in ten seconds. Wrong answers teach as well when they are jokes (a bucket of 水, hair for かみ).
 
 ### What did not, and what became of it
@@ -33,17 +37,17 @@ rock opens its eye ("that one I will still know tomorrow"). が and を swapped,
 | The flower stayed white: な is said by nobody in II-2 | the tag beside it gives its two sounds to the water | II-2 |
 | Passed the woman on the bridge "without understanding what was funny" | はし "edge", the third meaning, when she jumps there; whoever is across already may walk on; the light of the theatre is a way | II-2 |
 | "Tree on ring two only gave a joke: the ring said it wanted one, and refused" | 二 and 三 take the second and the third tree | I-3 |
-| "Everything pulls you to the dotted trees" (90 s) | a leaf brought there goes up to its hook | II-3 |
+| "Everything pulls you to the dotted trees" (half a minute) | a leaf brought there goes up to its hook | II-3 |
 | 来 was found by trying: "3 of 4 leaves wrong, solved without understanding" | the cat, then the fish, looks out of the wings until it is called; any other word makes it duck | II-3 |
 | 雪 was only shown | the card is hers now, the slip comes when she makes it snow | II-3 |
 | いる woke everybody, and nothing said what it was | a slip | II-4 |
 | "tree" said to the small stone: "no answer that I can see", three times | in a wide picture the joke plays along with his small gesture | everywhere |
 | つき was not on the page of II-1 (it stood in I-2) | the notebook page of a place shows, in pencil, older signs that stand there again: for whoever comes back after three days as well | notebook |
 | "The fox speaks every 60 seconds without being asked", "this hint for the 4th time" | 70 s and 130 s (45 s for whoever has not clicked at all), not while something is shown; joining is explained once in a place | everywhere |
-| The warm stone in the wall: 12 clicks, 4 minutes, "all my good mood" | with finish1 | I-4 |
+| The warm stone in the wall: seven clicks for nothing, "all my good mood" | done by finish1 (f257843f) | I-4 |
 
 ### Not proven
-Nobody has been asked three days later. Nobody who really knows no Japanese has played it. The cures above have been played by the headless player, not yet by a new beginner.
+What a person knows the next day: nobody has been asked, and these two cannot be (see above). Nobody has been asked three days later. Nobody who really knows no Japanese has played it. The cures above have been played by the headless player, not yet by a new beginner.
 
 ## 25 December: Mia and Tom, rc5
 
