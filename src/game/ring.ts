@@ -122,6 +122,7 @@ class Slot implements Target {
   /** The stem: half a leaf above the middle. */
   knot = (): V3 => { whereTo(this.at, tmp); return [tmp.x, tmp.y + this.size * STEM, tmp.z + 0.03]; };
   active(): boolean { return this.ring.usable; }
+  idle(): boolean { return !this.ring.waits; }
   soon(): boolean { return this.ring.busy || !!this.ring.def.soon?.(); }
   text(): string { return this.ring.hollows.save.in[this.n] ?? ''; }
   current(): string | null { return this.ring.hollows.save.in[this.n]; }
