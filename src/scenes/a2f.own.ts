@@ -78,7 +78,7 @@ export class Own {
     if (this.choosing || !this.open) return; this.choosing = true;
     try {
       while (this.open && !this.ctx.gone) {
-        const a = await game.ui.chooseLeaf({ leaves: this.leaves(), at: this.target, purpose: 'give', ...({ wide: true } as object) /* all of them, not only the few in the row: any leaf will do here */ }); if (!a || !('leaf' in a) || !this.open) return;
+        const a = await game.ui.chooseLeaf({ leaves: this.leaves(), at: this.target, purpose: 'give' }); if (!a || !('leaf' in a) || !this.open) return;
         const c = [...game.bag.glyph(a.leaf)][0]; if (c) this.launch(c, this.py < this.ctx.app.height * 0.66 ? this.under() : null); await this.ctx.wait(0.2);
       }
     } finally { this.choosing = false; }

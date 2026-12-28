@@ -22,7 +22,7 @@ import { store } from '../core/store';
 import { stage, type Stage } from '../game';
 import { game } from '../game/game';
 import type { Target } from '../game/stage';
-import { EMPTY, type Sheet } from '../game/sheets';
+import { EMPTY, LEAF, type Sheet } from '../game/sheets';
 import type { Voice } from '../game/speech';
 import { type Part, drawerAt, DRAWERS, FRAME, WING_YAW, freeHook, kanaOf, GLOW, melt, onWing, pool, pushed, STAND, type Drawer, type Play, type Theatre } from '../game/theatre';
 import type { ActorId } from '../game/theatre/cast';
@@ -195,6 +195,8 @@ export class Story {
     const { ctx, g } = this, { t, frogs } = this.c;
     // the beam: three hooks that behave like one
     const hooks = [0, 1, 2].map((i) => this.target(`tag:stage/beam${i}`, () => t.cards.mid(i, v), t.cards.size(i), () => this.beam[i], (s) => this.hang(i, s), () => { this.unhang(i); }));
+    // Her leaves lie at the lower edge only while the evening asks for one. At all other times the words of the play need that room: the ledge under them is exactly there.
+    { const all = g.lying.bind(g); g.lying = (most) => (this.hands && (this.asksWhat || this.asksWho || (this.step === 6 && !g.is('love'))) ? all(most) : []); }
     // where a leaf is missing: one place at a time, the next free one over the stage, or the frame
     for (let i = 0; i < 4; i++) { const q = t.cards.mid(i, new Vector3()), n = t.cards.size(i); this.empty.push(g.sheets.add({ at: [q.x, q.y + n * 0.44, q.z + (i === STAND ? 0.10 : 0.06)], shape: EMPTY, size: n * 0.98, visible: false, face: i !== STAND, ...(i === STAND ? { yaw: -WING_YAW } : {}) } as never)); }
     // The trees that are only pencilled ask louder than the empty hooks over them: a leaf brought there goes up to a hook and means the same. (Jonas lost a minute and a half: "everything pulls you to the dotted trees".)
@@ -235,7 +237,7 @@ export class Story {
   /** One place that takes picture leaves. */
   private target(id: string, at: () => Vector3, size: number, now: () => string | null, take: (sign: string) => void | Promise<void>, back: () => void, touch?: () => boolean): Target {
     const g = this.g, pos = new Vector3().copy(at());
-    const t: Target = { id, pos, size, cord: 0, r: 0.72, purpose: 'set', only: undefined as never, not: () => { const i = Number(id.slice(-1)); if (Number.isInteger(i) && this.beam[i] && this.step > 1) { this.c.t.cards.nod(i); audio.sfx('leaf', { gain: 0.5 }); return true; } return false; }, beckon: (on: boolean) => { this.empty[id.endsWith('stand') ? STAND : Number(id.slice(-1))]?.beckon(on); }, knot: () => { at(); return [v.x, v.y + size / 2, v.z + 0.06]; }, active: () => this.hands && (id.endsWith('stand') ? this.asksWho || this.step >= 8 : this.asksWhat || this.step >= 8), text: () => now() ?? '', current: () => { const s = now(); return s && game.bag.has(s) ? s : null; }, take: (item, sheet) => { sheet.free(); void take(game.bag.glyph(item) || item); }, back,
+    const t: Target = { id, pos, size, cord: 0, r: 0.72, purpose: 'set', only: undefined as never, not: () => { const i = Number(id.slice(-1)); if (Number.isInteger(i) && this.beam[i] && this.step > 1) { this.c.t.cards.nod(i); audio.sfx('leaf', { gain: 0.5 }); return true; } return false; }, beckon: (on: boolean) => { this.empty[id.endsWith('stand') ? STAND : Number(id.slice(-1))]?.beckon(on); }, preview: (sign: string) => { this.empty[id.endsWith('stand') ? STAND : Number(id.slice(-1))]?.set({ glyph: sign, shape: sign ? LEAF : EMPTY }); }, knot: () => { at(); return [v.x, v.y + size / 2, v.z + 0.06]; }, active: () => this.hands && (id.endsWith('stand') ? this.asksWho || this.step >= 8 : this.asksWhat || this.step >= 8), text: () => now() ?? '', current: () => { const s = now(); return s && game.bag.has(s) ? s : null; }, take: (item, sheet) => { sheet.free(); void take(game.bag.glyph(item) || item); }, back,
       touch: () => { if (touch?.()) return; void g.choose(t); } };
     delete (t as { only?: unknown }).only; return g.addTarget(t);
   }
