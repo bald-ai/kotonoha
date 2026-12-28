@@ -195,7 +195,7 @@ export class Play {
     }, { skip: true });
     this.dolls.foxHere = false; this.dolls.up[FOX] = 1; this.stormy = 0; this.gale(); this.sky.calm = 1; g.mark('doll4'); g.mark('calm'); this.ways(); this.air(); f.follow(); void ctx.cam.play('house', 2.4); this.free(); void g.tell('d5.clear'); this.sayBook();
   }
-  private sayBook(): void { for (const s of ['雲', '雫'] as const) this.g.saw(s, 'book of weather'); }
+  private sayBook(): void { for (const s of ['雲', '雫'] as const) this.g.saw(s, 'book of weather'); this.g.saw('下', 'book of weather'); this.g.saw('田', 'big drum'); /* they stand inside 雫 and 雷, right before her: so they lie on top of the bag, not four pages down */ }
 
   // ═══════════════════════════════════════════════════════════════ the pot
   private pot(): void {
