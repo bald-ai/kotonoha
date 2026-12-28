@@ -1,31 +1,29 @@
-# II-4 Where to Breathe. The guests are in towels, and still in their sandals
-wait 9
-use sign:6                    # "things": a moustache comes off
-use sign:3                    # shoes, not kimonos
-until gate
+# II-4, where to breathe. 0: the gate. One knot, in the wrong place: they have taken off their kimono
+wait 6
+use sign:6             # mono o nuide: things
+use sign:3             # koko de hakimono o: their shoes
+until dressed
+use gate               # it is open
 until hung
-wait 3
-use gap:2                     # ni-wa: the garden gets its colour
-wait 4
-use gap:6                     # ni-ha-ni-wa ... a chicken house says ni-wa-to-ri
-wait 3
-use gap:3                     # ni, ha-ni-wa: a clay man
-wait 4
-use clay                      # he says ha, the gardener says wa
-use gap:4
-wait 3
-use gap:10                    # a chicken, and a second garden on a tray
-wait 4
-use gap:11
-wait 3
-use stone:two &
-hang 二 ribbon/4
+# 1: a sentence in one breath. Right knots hold; wrong ones are a joke and slip open again
+use gap:3              # wani: a crocodile
+wait 5
+use gap:2              # niwa: the garden, and it gets its colours
 wait 2
-use stone:wa &
+use gap:6
+wait 1
+use gap:5              # wa: a hoop
+wait 1
+use gap:10             # niwatori: a chicken
+wait 1
+use gap:4              # niwa ni wa: all four hold
+wait 2
+use stone:two          # which niwa? two …
+hang 二 ribbon/4
+use stone:wa           # … birds
 hang 羽 ribbon/5
 until sung
-wait 4
-until chased
 until afloat
+wait 6
 use way
 expect left

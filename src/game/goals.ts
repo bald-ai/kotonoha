@@ -108,9 +108,10 @@ export const GOALS: Readonly<Record<string, readonly Goal[]>> = {
   ],
   a2s4: [
     ['goal.2-4.a', ['gate']],
+    ['goal.2-4.f', ['enter'], 'dressed'],
     ['goal.2-4.b', ['ribbon'], 'gate'],
-    ['goal.2-4.d', null, 'sung'],
-    ['goal.2-4.e', ['way'], 'afloat'],
+    ['goal.2-4.c', ['two']],
+    ['goal.2-4.e', ['way'], 'sung'],
   ],
   a2f: [
     ['goal.2-f.a', ['tube']],

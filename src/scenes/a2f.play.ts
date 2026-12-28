@@ -33,7 +33,7 @@ import { Lagoon } from './a2s1.water';
 import { Glows } from './a2s3.crowd';
 import { Sky } from './a2s4.sky';
 import { easy } from './a2s4.things';
-import { evening, HUES, Show, type Hue } from './a2f.fire';
+import { evening, HUES, Show, SONG, type Hue } from './a2f.fire';
 import { Own } from './a2f.own';
 import { AT, BANK, BOATS, BUCKET, DECK, SHOTS, SKY, TABLE, WALK } from './a2f.plan';
 import { bankY, buildBank, CRATE, crateFace, Everybody, KX, lanternFace, PICNIC, Sounds, Tube } from './a2f.things';
@@ -183,7 +183,9 @@ export class Play {
     if (this.g.is('closed') && game.visiting) this.again = 2; const { ctx, g } = this, s = this.state; audio.loop('river', 0.35); audio.loop('insects', 0.25); ctx.own({ dispose: () => { for (const l of ['river', 'insects', 'fire'] as const) audio.loop(l, 0); audio.intensity(0.5); } }); /* they stay until somebody ends them, and up there it is winter */ this.sky.moon = 0; this.sky.veil = 0.42; this.water.moon = 0;
     { const p = String(store.get(`${ctx.id}.pics`) ?? '__'); for (const h of [0, 1]) { const c = s >= 1 ? '花火'[h] : p[h]; if (c && c !== '_') void this.picture(h, c, true); } } if (s === 1) [...String(store.get(`${ctx.id}.holes`) ?? '')].forEach((c, h) => { if (c !== '_') this.sounds.put(Number(c), h, true); }); if (s >= 1) { ctx.reveal.set(ctx.ch('花火'), 1); this.tube.hum = 1; } if (s >= 2) { for (const [h, c] of WORD.entries()) this.sounds.put(LIGHTS.indexOf(c), h, true); this.sounds.change(0, 'び'); } if (s >= 3) this.after();
     await ctx.opened;
-    if (s === 0) await this.argue(); else if (s === 1) await this.sounding(); else if (s === 2) await this.lineUp(); else { this.busy = false; audio.scene('finale'); audio.mood(s === 3 ? 'loud' : 'quiet'); audio.intensity(s === 3 ? 0.45 : 0.1); if (s === 3) void g.tell('s2f.left', { high: true, again: true }); this.own.start(); await this.meanwhile(true); }
+    if (s === 0) await this.argue(); else if (s === 1) await this.sounding(); else if (s === 2 && g.is('fired') && !this.again) { // closed under the fireworks: the frogs begin their table once more, and the sky is still hers
+      this.after(); this.sky.moon = 0; this.sky.veil = 0.3; this.plate.fill(0); this.busy = false; audio.scene('finale'); audio.mood('loud'); audio.layers(1, 1); audio.intensity(1); this.show.start(SONG - 1.5); this.own.start(); await this.meanwhile();
+    } else if (s === 2) await this.lineUp(); else { this.busy = false; audio.scene('finale'); audio.mood(s === 3 ? 'loud' : 'quiet'); audio.intensity(s === 3 ? 0.45 : 0.1); if (s === 3) void g.tell('s2f.left', { high: true, again: true }); this.own.start(); await this.meanwhile(true); }
   }
 
   // ═══════════════════════════════════════════════════════════════ 0: one match
