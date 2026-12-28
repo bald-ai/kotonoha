@@ -29,7 +29,7 @@ Who speaks: always somebody of the mountain, never he. Whoever wrote to **him** 
 | 山 石 大きい 小さい | the small stone | 大 | not spoken | big | ok |
 
 **Rejected:** あなたの 言葉は きれいです。 (right Japanese; but it praises something that nobody has read) · この 手紙は、二人の 手紙です。 (right; 二人 is met only in a place that is not in the gift; second choice).
-Looked at in pictures (fox, Nagi, gate): columns from the right, small っ ょ, 、 and 。 to the right, the seal at the lower left: right.
+Looked at in pictures, all but Gama, Kachi and the second letter: columns from the right, small っ ょ, 、 and 。 to the right, ー upright in コーヒー, the seal at the lower left, 春夏 before 秋冬: right.
 **Rule:** gaps are drawn, thin, wherever a line has no kanji; none where kanji cut the words.
 
 ## 2. The gate in I-5 becomes what she holds
@@ -58,7 +58,8 @@ No name that stood in the table has changed, and a gift that has been made carri
 | スタッフ オンリー · 傘 · 一人 二人 | sutaffu onrii · kasa · hitori, futari | staff only · umbrella · one, alone; two | III-D2 | ok |
 | フタリ！ for her and the fox | futari! | Two people! | III-D2, when they leave | ok. Strictly one person and one small animal; that is the joke |
 | レイン | rein | rain | III-D, トレイン without its ト | ok. Only in front of other words (レインコート); the rain itself is あめ. The row says so |
-| {NAME}！, and た for a name nobody can read | | | II-D, the tanuki write any name | ok |
+| {NAME}！, and た for a name nobody can read | | | II-D, the tanuki write any name, on main again since a4b1aaff | ok, seen in a picture (ヤン ノヴァーク) |
+| たべる | taberu | eat | II-3, new slip | ok |
 | はし, now also *edge* (端) | hashi | bridge 橋, chopsticks 箸, edge 端 | II-2, slip beside the woman who jumps aside | ok. Without the third word nobody understands このはしわたるべからず |
 | 林 森 休 椛 橋, in gold beside a tree while she holds 木 林 人 花 喬 | not spoken | wood, forest, rest, red leaves (rare), bridge | IV-1, on main 40db65be | ok, all five real; what is not in the list slides off and nobody says that it is no sign (杣 相 柘 exist) |
 | ふた ぶた · はね ばね · さる ざる | futa buta · hane bane · saru zaru | lid, pig · feather, metal spring · monkey, bamboo sieve | II-E, two drops on a sign | ok |
