@@ -85,7 +85,7 @@ export class Show {
   private readonly rows: number[] = []; private readonly r = rng(41); readonly events: { t: number; do: () => void }[] = []; private readonly uni: Record<string, IUniform>; private readonly unm: Record<string, IUniform>;
   private readonly v = new Vector4(0, 0, 1, 0.42); private readonly m = new Vector4(0, 1, 1, 0.42); private next = 0; private meshes: Mesh[] = [];
   /** Seconds into the evening. */
-  clock = -1; running = false; pace = 1; end = 0;
+  clock = -1; running = false; pace = 1; end = 0; /** … and when everything stands there at once (evening) */ table = 0;
   constructor(readonly ctx: SceneCtx, readonly muzzle: V3) {
     const hue = new Float32Array(HUES.flat()), base = { ...U, ...ctx.app.pipe.fxUniforms, uMuz: { value: new Vector3(...muzzle) }, uHue: { value: hue } }; this.uni = { ...base, uShow: { value: this.v } }; this.unm = { ...base, uShow: { value: this.m } };
   }
@@ -108,10 +108,10 @@ export class Show {
     this.put(at, t, [0, 0, 0], 4, 1.2, S * 0.95, hue, 0.34, 0, 0);
   }
   /** How it is said, in small sparks below the sign. */
-  letters(text: string, at: V3, t: number, o: { size: number; hue: Hue; hold: number; delay?: number }): void {
+  letters(text: string, at: V3, t: number, o: { size: number; hue: Hue; hold: number; delay?: number; life?: number }): void {
     const S = o.size, w = 0.80, n = text.length, x0 = -((n - 1) * w) / 2; [...text].forEach((c, i) => { for (const pts of LATIN[c] ?? []) { const p = pts.length > 2 ? curve(pts.map(([x, y]): V3 => [x, y, 0]), pts.length * 6) : pts.map(([x, y]): V3 => [x, y, 0]); let L = 0; for (let k = 1; k < p.length; k++) L += Math.hypot(p[k][0] - p[k - 1][0], p[k][1] - p[k - 1][1]); const m = Math.max(1, Math.round(L / 0.13)), step = L / m; let k = 1, left = step, from = p[0]; const q: V3[] = [p[0]];
       while (k < p.length && q.length <= m) { const d = Math.hypot(p[k][0] - from[0], p[k][1] - from[1]); if (d >= left) { const f = left / d; from = [from[0] + (p[k][0] - from[0]) * f, from[1] + (p[k][1] - from[1]) * f, 0]; q.push(from); left = step; } else { left -= d; from = p[k]; k++; } } while (q.length < 2) q.push(p[p.length - 1]);
-      for (let j = 1; j < q.length; j++) { const [ax, ay] = q[j - 1], [bx, by] = q[j]; this.put(at, t + (o.delay ?? 0.12), [((ax + bx) / 2 - 0.5 + x0 + i * w) * S, (0.62 - (ay + by) / 2) * S, 0], 1, o.hold + 1.2, S * 0.062, o.hue, 0.95, o.hold, S * 0.080, Math.atan2(ay - by, bx - ax)); } } });
+      for (let j = 1; j < q.length; j++) { const [ax, ay] = q[j - 1], [bx, by] = q[j]; this.put(at, t + (o.delay ?? 0.12), [((ax + bx) / 2 - 0.5 + x0 + i * w) * S, (0.62 - (ay + by) / 2) * S, 0], 1, o.hold + (o.life ?? 1.2), S * 0.062, o.hue, 0.95, o.hold, S * 0.080, Math.atan2(ay - by, bx - ax)); } } });
   }
   /** Half a circle that grows from the left to the right, like somebody drawing it: a bridge. */
   bow(at: V3, t: number, o: { r: number; hold: number; hue: Hue; seconds?: number; w?: number }): void {
@@ -156,18 +156,19 @@ export class Show {
 /** First row of the table, seconds from row to row, from sign to sign, and when everything comes at once. */
 export const SONG = 8.2, ROW = 2.25, STEP = 0.35;
 export interface Heard { /** something whistles on its way up: 1.15 s before it bursts */ fly(at: V3, r: number): void; /** a big or a small one bursts */ burst(at: V3, r: number, hue: Hue): void; /** somebody sings a sign */ sing(c: string, row: number, i: number, at: V3): void; /** the row n begins */ row(n: number): void; /** the whole table */ all(): void; /** the last and biggest */ last(): void }
-const LANES = [17.2, 11.9, 6.6] as const, Z = -24;
+/** The frogs' song runs in one line over the water, small, like words under a picture: the sky above it is hers (a2f.own.ts). x of its middle, y, from sign to sign, how large. */
+const LINE = [-2.6, 7.7, 5.3, 2.8] as const, LANES = [17.4, 13.4, 10.4] as const, Z = -24;
 /** One golden flower for everybody. Then the table of sounds, five to a row. Then all of it at once. */
 export async function evening(s: Show, rows: readonly string[], known: (c: string) => boolean, on: Heard): Promise<void> {
   const boom = (at: V3, t: number, o: Parameters<Show['flower']>[2]) => { s.flower(at, t, o); s.at(Math.max(0, t - 1.15), () => on.fly(at, o?.r ?? 4)); s.at(t, () => on.burst(at, o?.r ?? 4, o?.hue ?? 0)); };
   boom([0.5, 12.6, -27], 2.7, { r: 13.5, rays: 440, kind: 'willow', rise: 1.8, w: 0.135, life: 6.6 }); s.flower([0.5, 12.6, -27], 2.7, { r: 6, rays: 110, hue: 5, rise: 0, w: 0.11, life: 2.4 }); s.flower([0.5, 12.6, -27], 2.95, { r: 2.6, rays: 40, hue: 1, rise: 0, w: 0.09, life: 1.6 });
   boom([-15.5, 10.4, -31], 5.3, { r: 5.0, hue: 2, hue2: 0, rays: 100 }); boom([15.8, 12.2, -31], 6.0, { r: 5.6, hue: 3, hue2: 1, rays: 110 }); boom([-6.5, 16.2, -33], 6.8, { r: 4.2, hue: 4, hue2: 1, rays: 84 });
   for (const [n, row] of rows.entries()) {
-    await s.ctx.breathe(); const t0 = SONG + n * ROW, lane = n % 3; s.at(t0 - 0.05, () => on.row(n));
-    [...row].forEach((c, i) => { if (!c.trim()) return; const at: V3 = [2.7 + (i - 2) * 8.5 + (n % 2 ? 0.7 : -0.7), LANES[lane] + (i % 2 ? 0.25 : -0.15), Z], t = t0 + i * STEP, k = known(c); s.sign(c, at, t, { size: 4.0, known: k, hold: 4.3, rise: i ? undefined : 0.7, w: 0.036 }); s.letters(toRomaji(c), [at[0], at[1] - 2.75, Z + 0.1], t, { size: 1.05, hue: k ? 5 : 1, hold: 3.9 }); s.at(t, () => on.sing(c, n, i, at)); });
+    await s.ctx.breathe(); const t0 = SONG + n * ROW; s.at(t0 - 0.05, () => on.row(n));
+    [...row].forEach((c, i) => { if (!c.trim()) return; const at: V3 = [LINE[0] + (i - 2) * LINE[2], LINE[1] + (i % 2 ? 0.15 : -0.1), Z], t = t0 + i * STEP, k = known(c); s.sign(c, at, t, { size: LINE[3], known: k, hold: ROW - 0.34, rise: i ? undefined : 0.5, w: 0.042, life: 0.3 }); /* the next row takes the same places, sign for sign */ s.letters(toRomaji(c), [at[0], at[1] - 1.95, Z + 0.1], t, { size: 0.8, hue: k ? 5 : 1, hold: ROW - 0.62, life: 0.3 }); s.at(t, () => on.sing(c, n, i, at)); });
     const q = (n + 2) % 3, x = [18.6, -18.2, 13.5, -14.6, 19.4, -19.2, 8.5, -9.0, 17, -17][n % 10]; if (n < 10) boom([x, LANES[q] + 0.6, -35], t0 + 1.2, { r: 3.4 + (n % 3) * 0.7, hue: ([2, 3, 4, 5] as const)[n % 4], hue2: 1, rays: 56, kind: n % 4 === 3 ? 'ring' : 'kiku', rise: 0.8, life: 2.2 });
   }
   // everything she can read now. The old way round: from the right to the left, each row from the top to the bottom
-  const T = SONG + rows.length * ROW + 1.5; s.at(T - 0.1, () => on.all()); await s.ctx.breathe(); rows.forEach((row, n) => { [...row].forEach((c, i) => { if (c.trim()) s.sign(c, [2.55 + (5 - n) * 3.72, 19.4 - i * 3.5, Z], T + n * 0.13 + i * 0.045, { size: 2.85, known: true, hold: 5.0 - n * 0.13, w: 0.040, life: 2.2 }); }); });
+  const T = SONG + rows.length * ROW + 1.5; s.table = T; s.at(T - 0.1, () => on.all()); await s.ctx.breathe(); rows.forEach((row, n) => { [...row].forEach((c, i) => { if (c.trim()) s.sign(c, [2.55 + (5 - n) * 3.72, 19.4 - i * 3.5, Z], T + n * 0.13 + i * 0.045, { size: 2.85, known: true, hold: 5.0 - n * 0.13, w: 0.040, life: 2.2 }); }); });
   for (const [i, x] of [-20, 20, -11, 11, 0].entries()) boom([x, 13 + (i % 2) * 2, -30], T + 3.6 + i * 0.42, { r: i === 4 ? 13 : 8.5, rays: i === 4 ? 300 : 130, kind: 'willow', w: 0.12, rise: 1.0, hue: i % 2 ? 1 : 0, life: 6.4 }); s.at(T + 5.3, () => on.last()); s.end = T + 10.5;
 }

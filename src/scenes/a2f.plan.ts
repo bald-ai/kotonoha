@@ -22,6 +22,8 @@ export const SHOTS = {
   fox: { look: [5.35, 1.72, 8.6], yaw: -5, pitch: 0, fov: 26, frame: [5.7, 3.2], parallax: 0.3 },
   /** Three frogs go home, in the right order. */
   home: { look: [-2.6, 2.35, 8.4], yaw: 3, pitch: 0.5, fov: 26, frame: [9.4, 5.29], parallax: 0.4 },
+  /** Snow, the moon, the two of them in the grass, and the lamps that go on up the mountain: there it goes on. */
+  way: { look: [6.1, 4.7, 0], yaw: 0, pitch: -4, fov: 21, frame: [20.4, 11.5], parallax: 0.4, tall: { look: [5.6, 8.2, 0], frame: [14, 19] } },
   /** Above the trees somebody switches on the night. A longer lens from the same place. */
   up: { look: [5.87, 6.8, -3.2], yaw: -9, pitch: -4.5, fov: 17, frame: [20, 11.25], parallax: 0.3 },
 } satisfies Record<string, Shot> & { main: Shot };

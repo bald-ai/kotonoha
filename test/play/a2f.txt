@@ -1,36 +1,42 @@
-wait 4
+# II-F: three frogs and one match. Nobody only watches: the fuse is hers, and so is the sky
 until met
-hang 火 tube/left
+hang 山 tube/left     # that is no word here: it comes back at once
+wait 2
+hang 火 tube/left     # fire flower, as one says it in English: sparks
 hang 花 tube/right
 wait 6
 hang 花 tube/left
 hang 火 tube/right
 until pictures
 wait 2
-use sound:0
-wait 1
-use sound:0
+# five lights drift in, three holes. The frogs read out what she clicks; a wrong one hops back
+use sound:1
 wait 1
 use sound:4
-wait 1
 use sound:2
-wait 1
 use sound:0
 until wilted
 wait 1
-use drop:hi
+use drop:bucket
 until sounds
-until shown
-# there is powder left: two of hers side by side make a word, a third one does what it says
-wait 3
-hang 花 sky
-wait 5
-hang 火 sky
-wait 9
-hang 雨 sky
-wait 6
-until own
-until quiet
-until closed
 wait 4
+use light             # hers
+until fired
+# any leaf, as many as she likes
+hang 花 sky
+hang 火 sky
+wait 1
+hang 雨 sky
+hang 山 sky
+wait 3
+hang 日 sky
+hang 月 sky
+wait 6
+until shown
+until quiet
+wait 2
+use spark
+until lamps
+wait 5
+use lights
 expect left

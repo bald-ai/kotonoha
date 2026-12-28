@@ -511,10 +511,14 @@ goal.2-4.c | Show him which “niwa” means two birds.
 goal.2-4.d | Listen to the gardener.
 goal.2-4.e | Cross the water on the stones.
 # II-F
-goal.2-f.a | Put two leaves on the big tube.
+goal.2-f.a | Write “fire flower” on the big tube.   # she puts fire first, as in English, and that is the word for sparks: the joke. Then the other way round
 goal.2-f.b | Spell the word with the floating lights.
 goal.2-f.c | Look up at the sky.
 goal.2-f.d | Write your own words on the sky.
+goal.2-f.e | Make “hi” into “bi” with two drops.
+goal.2-f.f | Light the fuse.
+goal.2-f.g | One spark is still up there. Catch it.
+goal.2-f.h | Follow the lights up the mountain.
 # III-1
 goal.3-1.a | Light the girl with the cap.
 goal.3-1.b | Click what the girl points at.

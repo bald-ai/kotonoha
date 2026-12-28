@@ -25,11 +25,11 @@ import { AT } from './a2f.plan';
 import type { Play } from './a2f.play';
 
 /** The plane she writes on, how large, and as far as signs may stand there: x, y (a drop beside it counts as its edge). */
-const Z = -24, SIZE = 8.8, LEFT = -17, RIGHT = 17.5, LOW = 11.2, HIGH = 17.6;
+const Z = -24, SIZE = 7.8, LEFT = -17.5, RIGHT = 18, LOW = 10.8, HIGH = 17.4;
 /** Seconds from her hand to the bang, and from the picture to the sign. What a sign does counts from 1.75 s before it (it was once so long). */
 const RISE = 0.42, PIC = 0.75, OLD = 1.75;
 /** Where it goes when she only clicked: a free place, one after the other. */
-const PLACES: readonly V2[] = [[-7.6, 14.2], [7.8, 13.4], [-16, 12.2], [0.2, 16.6], [16.2, 15.2], [-11.5, 17.2], [12.2, 11.6]];
+const PLACES: readonly V2[] = [[-6.2, 15.6], [6.4, 15.0], [-16.4, 14.8], [16.6, 15.8], [0.2, 16.8], [-11.2, 16.0], [11.6, 14.6]];
 const GOLD = 0, WHITE = 1, RED = 2, TEAL = 3, PINK = 4, EMBER = 5;
 /** What colour the picture burns in. */
 const HUE: Readonly<Record<string, Hue>> = { 火: RED, 炎: RED, 日: RED, 花: PINK, 好: PINK, 女: PINK, 子: PINK, 石: EMBER, 岩: EMBER, 土: EMBER, 畑: EMBER, 金: GOLD, 雪: WHITE, 月: GOLD, 晶: WHITE, 紙: WHITE, 朝: RED, 羽: WHITE, 鳥: WHITE };
@@ -38,7 +38,7 @@ const said = (c: string): string => { if (c === '羽') return 'はね'; /* わ o
 /** き ょ う is two beats, not three. */
 const beats = (kana: string): string[] => kana.match(/.[ゃゅょぁぃぅぇぉ]?/gu) ?? [];
 /** A sign in the sky: since when, where, how large, which sparks; `two` = it has found the other one. */
-interface Up { readonly c: string; readonly t: number; readonly at: V2; readonly size: number; range: V2; two: boolean }
+interface Up { readonly c: string; readonly t: number; readonly at: V2; readonly size: number; readonly range: V2; /** how it is said, below it */ readonly kana: V2; two: boolean }
 
 export class Own {
   readonly shots: Show; private readonly ctx: SceneCtx; private readonly g: Stage;
@@ -67,10 +67,10 @@ export class Own {
   // ───────────────────────────────────────── her hand
   /** The sky is hers now. All her leaves lie there: one click, one rocket. */
   start(): void {
-    if (this.open) return; this.open = true; this.idle = 0; this.shots.start(0); const l = this.leaves()[0]?.glyph ?? '花';
+    if (this.open) return; this.open = true; this.g.mark('fired'); this.idle = 0; this.shots.start(0); const l = this.leaves()[0]?.glyph ?? '花';
     this.g.show('throw', { leaf: l, to: [-1, 13.4, Z], until: () => this.count > 0 || !this.open, after: 0.3 }); void this.hand();
   }
-  end(): void { if (!this.open) return; this.open = false; game.hold(null); game.ui.dismiss(); for (const u of this.up) this.shots.let(u.range); this.up = []; }
+  end(): void { if (!this.open) return; this.open = false; game.hold(null); game.ui.dismiss(); for (const u of this.up) this.drop(u); this.up = []; }
   /** Those that were not up there yet come first. */
   private leaves(): LeafView[] { const l = game.leaves().filter((x) => x.glyph), f = (x: LeafView): number => (this.seen.has([...x.glyph][0]) ? 1 : 0) - ([...x.glyph][0] === '花' && !this.count ? 2 : 0); return l.map((x) => ({ ...x, here: false })).sort((a, b) => f(a) - f(b)); }
   /** The leaves stay open while she throws. A click beside them closes them, a click on the sky brings them back. */
@@ -84,7 +84,9 @@ export class Own {
     } finally { this.choosing = false; }
   }
   /** The place in the sky under her pointer. */
-  private under(): V2 { const o = new Vector3(), d = new Vector3(); this.ctx.cam.ray(this.px, this.py, o, d); const k = d.z < -1e-4 ? (Z - o.z) / d.z : 0; return [Math.max(LEFT, Math.min(RIGHT, o.x + d.x * k)), Math.max(LOW, Math.min(HIGH, o.y + d.y * k))]; }
+  private under(): V2 { const o = new Vector3(), d = new Vector3(); this.ctx.cam.ray(this.px, this.py, o, d); const k = d.z < -1e-4 ? (Z - o.z) / d.z : 0; return [Math.max(LEFT, Math.min(RIGHT, o.x + d.x * k)), Math.max(this.low, Math.min(o.x + d.x * k < -8 ? HIGH - 1.2 /* the strip with what to do lies up there */ : HIGH, o.y + d.y * k))]; }
+  /** While the frogs sing, the line over the water is theirs. */
+  private get low(): number { return this.p.singing ? 14.4 : LOW; }
   private async take(item: string, sheet: Sheet): Promise<void> {
     const c = [...game.bag.glyph(item)][0]; if (!c) { this.p.tube.shake(0.03); audio.sfx('cough', { pitch: -9 }); await this.g.home(sheet); return; }
     sheet.free(); this.launch(c, null);
@@ -110,14 +112,15 @@ export class Own {
     else { mate = [...free].reverse().find((u) => this.pair(u.c, c) || this.pair(c, u.c)); if (mate) { const right = this.pair(mate.c, c) ? mate.at[0] < RIGHT - SIZE : mate.at[0] < LEFT + SIZE; at = [mate.at[0] + (right ? 1 : -1) * SIZE * 1.12, mate.at[1]]; if (!this.pair(...order(mate, at[0]))) mate = undefined; } }
     at ??= this.space(); if (mate && Math.abs(mate.at[0] - at[0]) < SIZE && Math.abs(mate.at[1] - at[1]) < SIZE) at = [Math.max(LEFT - 2, Math.min(RIGHT + 2, mate.at[0] + (at[0] < mate.at[0] ? -1 : 1) * SIZE * 1.05)), at[1]];
     // whatever stands in its way lets go; five are enough for one sky
-    for (const u of this.up) if (u !== mate && (Math.hypot((u.at[0] - at[0]) * 0.9, u.at[1] - at[1]) < (u.size + SIZE) * 0.42 || (!u.two && this.up.length > 4 && u === this.up[0]))) { S.let(u.range); u.two = true; }
-    const { t, spot, size } = this.write(c, at), kana = said(c), hit = this.wish === c, me: Up = { c, t, at: spot, size, range: S.more(), two: false }; this.seen.add(c); this.up.push(me);
+    for (const u of this.up) if (u !== mate && (Math.hypot((u.at[0] - at[0]) * 0.9, u.at[1] - at[1]) < (u.size + SIZE) * 0.42 || (!u.two && this.up.length > 4 && u === this.up[0]))) { this.drop(u); u.two = true; }
+    const { t, spot, size } = this.write(c, at), range = S.more(), kana = said(c), hit = this.wish === c; this.spell(kana, spot[0], spot[1] - size / 2 - 1.3, t + 0.2); const me: Up = { c, t, at: spot, size, range, kana: S.more(), two: false }; this.seen.add(c); this.up.push(me);
     this.at(t + 0.3, () => { if (!game.lex.knows(c)) this.g.confirm(c, 'sky', { quiet: true }); this.g.sound(c, 'sky'); });
     this.at(t + 0.3 + beats(kana).length * 0.2, () => { if (!this.hush) void p.says.boats.say({ text: hit ? `${kana}！` : kana, romaji: toRomaji(kana) + (hit ? '!' : '') }, { now: true, hold: 1.1 }); });
     if (hit) { this.wish = ''; this.at(t + 0.7, () => { this.thanks(); }); } else if (this.wish && this.idle > 12) this.wish = '';
     if (this.count === 1) this.at(t + 0.9, () => { this.g.keep('sky'); });
-    if (mate) { const m = mate; m.two = me.two = true; S.stay(m.range, t - S.clock + 4.6); this.at(t + 1.1, () => { this.together(m, me); }); }
+    if (mate) { const m = mate; m.two = me.two = true; S.stay(m.range, t - S.clock + 4.6); S.stay(m.kana, t - S.clock + 1.2); this.at(t + 1.1, () => { this.together(m, me); }); }
   }
+  private drop(u: Up): void { this.shots.let(u.range); this.shots.let(u.kana); }
   /** The free place farthest from everything that still stands. */
   private space(): V2 { let best = PLACES[this.place % PLACES.length], far = -1; for (let i = 0; i < PLACES.length; i++) { const q = PLACES[(this.place + i) % PLACES.length], d = Math.min(20, ...this.up.map((u) => Math.hypot(u.at[0] - q[0], u.at[1] - q[1]))) - i * 0.6; if (d > far) { far = d; best = q; } } this.place = PLACES.indexOf(best) + 1; return best; }
   /** Frogs know where the best place is when something burns. */
@@ -139,17 +142,17 @@ export class Own {
     if (!o.low) { audio.sfx('rocket', { gain: 0.5, pan: at0[0] / 24, pitch: 7 }); this.at(t, () => { audio.sfx('giantstep', { gain: 0.45, pan: at0[0] / 24 }); audio.sfx('sparkle', { gain: 0.3, pan: at0[0] / 24 }); }); }
     if (first) { S.sign(pic, at, t, { size: size * 0.92, known: true, hue, hold: PIC - 0.1, rise: o.low ? 0 : RISE, w: 0.026, life: 0.45 }); S.flower(at, t, { r: size * 0.74, rays: 54, kind: 'ring', rise: 0, hue, life: 1.4, w: 0.075 }); this.at(t, () => { p.burst(at, 6.5, hue); }); }
     S.sign(c, at, t1, { size, known: true, hold: 4.2, rise: first || o.low ? undefined : RISE, w: 0.034, life: 1.7 }); if (!o.soft) { S.flower([at[0], at[1], Z - 3], t1, { r: size * 0.95, rays: 80, rise: 0, hue, hue2: GOLD, life: 2.1, w: 0.1 }); this.at(t1, () => { p.burst(at, Math.max(7.5, size), GOLD); }); }
-    this.spell(said(c), at[0], at[1] - size / 2 - 1.3, t1 + 0.2); return { t: t1, spot: [at[0], at[1]], size };
+    return { t: t1, spot: [at[0], at[1]], size };
   }
   /** Two that belong together. */
   private together(a: Up, b: Up): void {
     const { p, shots: S, g } = this, [l, r] = a.at[0] <= b.at[0] ? [a, b] : [b, a], f = fuse([l.c, r.c]), w = f ? undefined : joinKanji([l.c, r.c]); if (!f && !w) return; const t = S.clock + 0.1, mid: V3 = [(l.at[0] + r.at[0]) / 2, (l.at[1] + r.at[1]) / 2 + 0.3, Z + 0.4];
     if (f) { // they fall into each other
-      S.let(a.range); S.let(b.range); const size = 11.4; audio.sfx('fuse'); S.sign(f.result, mid, t + 0.45, { size, known: game.lex.knows(f.result), hold: 4.6, w: 0.036, life: 2.0 }); S.flower([mid[0], mid[1], Z - 3], t + 0.45, { r: 12, rays: 190, rise: 0, hue: HUE[f.result] ?? TEAL, hue2: GOLD, life: 2.8, w: 0.12 }); this.spell(said(f.result), mid[0], mid[1] - size / 2 - 0.9, t + 0.8, 2.3); g.saw(f.result, 'sky'); this.at(t + 0.45, () => { p.burst(mid, 13, GOLD); }); this.at(t + 1.0 + beats(said(f.result)).length * 0.2, () => { if (!this.hush) void p.says.boats.say({ text: `${said(f.result)}！`, romaji: `${toRomaji(said(f.result))}!` }, { now: true, hold: 1.5 }); });
+      this.drop(a); this.drop(b); const size = 11.4; audio.sfx('fuse'); S.sign(f.result, mid, t + 0.45, { size, known: game.lex.knows(f.result), hold: 4.6, w: 0.036, life: 2.0 }); S.flower([mid[0], mid[1], Z - 3], t + 0.45, { r: 12, rays: 190, rise: 0, hue: HUE[f.result] ?? TEAL, hue2: GOLD, life: 2.8, w: 0.12 }); this.spell(said(f.result), mid[0], mid[1] - size / 2 - 0.9, t + 0.8, 2.3); g.saw(f.result, 'sky'); this.at(t + 0.45, () => { p.burst(mid, 13, GOLD); }); this.at(t + 1.0 + beats(said(f.result)).length * 0.2, () => { if (!this.hush) void p.says.boats.say({ text: `${said(f.result)}！`, romaji: `${toRomaji(said(f.result))}!` }, { now: true, hold: 1.5 }); });
     } else if (w) { // they stay as they are, and are called by one name
-      S.stay(a.range, 3.4); S.stay(b.range, 3.4);
+      S.stay(a.range, 3.6); S.stay(b.range, 3.6); S.let(a.kana); S.let(b.kana);
       for (const u of [l, r]) S.flower([u.at[0], u.at[1], Z - 2], t, { r: 6.6, rays: 60, kind: 'ring', rise: 0, hue: GOLD, life: 2.2, w: 0.09 }); if (w.kanji === '花火') { S.flower([mid[0], 14, -28], t + 1.6, { r: 14, rays: 420, kind: 'willow', rise: 0, hue: GOLD, w: 0.13, life: 6 }); this.at(t + 1.6, () => { p.burst([mid[0], 14, -28], 13.5, GOLD); }); }
-      this.spell(w.kana, mid[0], Math.min(l.at[1], r.at[1]) - SIZE / 2 - 3.6, t + 0.3, 2.4); g.saw(w.kanji ?? '', 'sky', { heard: true, words: [w.id] }); this.at(t + 0.6 + beats(w.kana).length * 0.2, () => { if (!this.hush) void p.says.boats.say({ text: `${w.kana}！`, romaji: `${w.romaji}!` }, { now: true, hold: 1.6 }); });
+      this.spell(w.kana, mid[0], Math.min(l.at[1], r.at[1]) - SIZE / 2 - 1.4, t + 0.35, 2.7); g.saw(w.kanji ?? '', 'sky', { heard: true, words: [w.id] }); this.at(t + 0.6 + beats(w.kana).length * 0.2, () => { if (!this.hush) void p.says.boats.say({ text: `${w.kana}！`, romaji: `${w.romaji}!` }, { now: true, hold: 1.6 }); });
     }
     p.all.joy = 1; this.ctx.after(3.4, () => { p.all.joy = 0; }); audio.cue('word'); this.at(t + 1.5, () => { g.keep('two'); }); S.more();
   }
