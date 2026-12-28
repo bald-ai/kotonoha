@@ -47,3 +47,12 @@ test('a climb from an older copy of the game knows everything of the places behi
   assert.ok(ids(rulesMet(['prologue', 'a1s1', 'a1s2', 'a1s3'], 'a1s2')).includes('two'), 'back in a place she has been through');
   assert.ok(!ids(rulesMet(['prologue', 'a1s1', 'a1s2', 'a1s3', 'a1s4', 'a1s5', 'a2s1'], 'a2s1')).includes('line'), 'a detour she has not walked');
 });
+test('every climb that was saved by an older copy has a page: the heart of the game, the rules behind her, nothing of what is ahead', () => {
+  const order = placesAll().map((p) => p.id), saves = []; for (const d of fs.readdirSync(new URL('./', import.meta.url)).filter((x) => /^saves-/.test(x))) for (const f of fs.readdirSync(new URL(`./${d}/`, import.meta.url)).filter((x) => x.endsWith('.json'))) { const j = JSON.parse(fs.readFileSync(new URL(`./${d}/${f}`, import.meta.url), 'utf8')); saves.push([`${d}/${f}`, typeof j['kotonoha.save'] === 'string' ? JSON.parse(j['kotonoha.save']) : j]); }
+  assert.ok(saves.length > 20, `${saves.length} saves`);
+  for (const [name, s] of saves) {
+    if (!s.scene || !order.includes(s.scene)) continue; const been = s.sec?.here?.been ?? [s.scene], far = Math.max(...[...been, s.scene].map((id) => order.indexOf(id))), got = rulesMet(been, s.scene).filter((r) => !doneRule(r.id));
+    assert.ok(['take', 'picture', 'put'].every((id) => ids(got).includes(id)), name); assert.ok(got.every((r) => order.indexOf(r.place) <= far), `${name}: ${ids(got).join()}`);
+    const act = Math.max(1, ...got.map((r) => r.act)); if (far > order.indexOf('a2s2')) assert.ok(act >= 2, `${name}: act ${act}`);
+  }
+});

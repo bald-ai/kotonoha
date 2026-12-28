@@ -714,6 +714,7 @@ export class Stage {
     const full = (x: string | Where): boolean => { const t = this.named(x)?.t; return !!t && t.current() !== null; }, open = (i: number): boolean => !leaf || leaf.length < 2 || leaf.length !== list.length || !full(list[i]);
     const start = (): void => {
       if (this.ruleNow !== rule || done()) return; const todo = list.map((_, i) => i).filter(open), to = todo.map((i) => this.named(list[i])).filter((x) => x !== null), from = o.from !== undefined ? this.named(o.from)?.at : how === 'walk' ? { pos: c.player.pos } : { pos: c.player.pos, lift: 0.72 }, size = o.size ?? to[0]?.size, signs = leaf && leaf.length === list.length ? todo.map((i) => leaf[i]) : leaf;
+      if (__DEV__ && list.length && todo.length && !to.length) console.warn(`show('${rule}'): nothing here is called ${list.map((x) => JSON.stringify(x)).join(', ')}`);
       if (how === 'write' || o.keys || to.length) game.ui.show?.({ how, to: o.keys ? o.keys.map((k) => ({ k })) : to.map((x) => x.at), ...(signs ? { leaf: signs } : {}), ...(from ? { from } : {}), ...(size ? { size } : {}) });
     }, first = list[0] === undefined ? null : typeof list[0] === 'string' ? this.named(list[0])?.at ?? null : list[0];
     this.nudge(`rule.${rule}` as StrId, { draw: ({ put: 'drag', press: 'click', walk: 'walk', write: 'hold', lay: 'drag' } as const)[how], until: () => done() || this.ruleNow !== rule, after, shown: start, ...(first ? { at: first } : {}) });
