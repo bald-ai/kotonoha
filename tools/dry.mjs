@@ -45,14 +45,14 @@ if (isMainThread) { if (process.argv[1] && path.resolve(process.argv[1]) === me)
 // ───────────────────────────────────────────────────────────────── one game, in a thread of its own: closing the page gives everything back
 
 async function page() {
-  const { file, hash, size: [w, h], saved, touch, draw, hear } = workerData, { FakeGL, world } = await import('../test/_stage.mjs');
+  const { file, hash, size: [w, h], saved, touch, draw, hear, probe } = workerData, { FakeGL, world } = await import('../test/_stage.mjs');
   if (!draw) FakeGL.prototype.linkProgram = function () { /* nobody looks at the picture: no need to read the shaders */ };
   const at = world({ hash, w, h, saved: new Map(saved) }), said = [];
   const say = (x) => (x instanceof Error ? x.stack.split('\n').slice(0, 4).join(' ') : typeof x === 'string' ? x : JSON.stringify(x));
   for (const k of ['error', 'warn']) console[k] = (...a) => { said.push((k === 'warn' ? 'warning: ' : '') + a.map(say).join(' ')); };
   process.on('unhandledRejection', (e) => said.push('uncaught: ' + say(e)));
   const born = new Set(Object.keys(globalThis));
-  const m = await import(pathToFileURL(file).href), g = m.begin(at.canvas, at.ui), { app, game, hands } = g, sounds = hear ? (await import('./audio-log.mjs')).listen(m.audio, app) : null, CODE = { h: 'KeyH', b: 'KeyB', e: 'KeyE', w: 'KeyW', a: 'KeyA', s: 'KeyS', d: 'KeyD' };
+  const more = probe ? await import(pathToFileURL(probe).href) : null, m = await import(pathToFileURL(file).href), g = m.begin(at.canvas, at.ui), { app, game, hands } = g, look = more?.install({ m, g, app, game, hands, at }) ?? null, /* (before the first promise runs) */ sounds = hear ? (await import('./audio-log.mjs')).listen(m.audio, app) : null, CODE = { h: 'KeyH', b: 'KeyB', e: 'KeyE', w: 'KeyW', a: 'KeyA', s: 'KeyS', d: 'KeyD' };
   let up = false; g.ready.then(() => { up = true; }, (e) => { up = true; said.push('start-up failed: ' + say(e)); });
   for (let t = 0; !up; t++) { app.frame(1 / 30, false); await at.settle(0); if (t > 20000) { said.push('the game did not start'); break; } }
   const point = (x, y) => ({ clientX: x, clientY: y, pointerId: 1, pointerType: touch ? 'touch' : 'mouse', button: 0 });
@@ -75,6 +75,7 @@ async function page() {
       at.fire(at.canvas, 'pointerdown', point(l[0], l[1])); for (let i = 2; i < l.length; i += 2) { at.fire(at.canvas, 'pointermove', point(l[i], l[i + 1])); await wait(); } for (let i = 0; i < 6; i++) await wait(); at.fire(at.canvas, 'pointerup', point(l[l.length - 2], l[l.length - 1]));
     },
     sounds: (note) => (note === undefined ? sounds?.take() ?? null : sounds?.note(note) ?? null),
+    probe: (name, ...a) => look[name](...a),
     problems: () => [...said, ...hands.problems, ...(at.canvas.gl?.ghosts ?? [])], log: () => hands.log, saved: () => [...at.saved],
     call: (name, a) => {
       switch (name) { case 'join': return game.join(a); case 'hold': game.hold(a); return null; case 'walk': void app.player.walkTo(a); return null; case 'knows': return game.lex.knows(a); case 'save': g.save(); return null; case 'person': return app.person(...[].concat(a)); case 'ground': { const y = app.ctx.nav.level(a[0], a[1], app.player.pos.y), s = { x: 0, y: 0 }; app.cam.project(a[0], Number.isNaN(y) ? app.player.pos.y : y, a[1], s); return s; } case 'eye': { // what the picture shows of her: her middle in it, how big she is, and where the camera stands
@@ -125,23 +126,23 @@ async function page() {
 
 // ───────────────────────────────────────────────────────────────── the player
 
-async function bundle(scenes = null, stubs = false) {
+async function bundle(scenes = null, stubs = false, map = false) {
   const esbuild = await import('esbuild'), { allScenes } = await import('./build.mjs'), { withStubs } = await import('./climb.mjs'), { workerPlugin } = await import('./worker-plugin.mjs');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kotonoha-dry-')), file = path.join(dir, 'game.mjs');
   process.on('exit', () => fs.rmSync(dir, { recursive: true, force: true }));
   await esbuild.build({
-    entryPoints: [path.join(root, 'test/_dry-entry.ts')], outfile: file, bundle: true, format: 'esm', platform: 'node', target: 'node22', logLevel: 'error', absWorkingDir: root, plugins: [workerPlugin, stubs ? withStubs(allScenes(scenes), stubs === 'all') : allScenes(scenes)],
+    entryPoints: [path.join(root, 'test/_dry-entry.ts')], outfile: file, bundle: true, format: 'esm', platform: 'node', target: 'node22', logLevel: 'error', absWorkingDir: root, ...(map ? { sourcemap: 'external' } : {}), plugins: [workerPlugin, stubs ? withStubs(allScenes(scenes), stubs === 'all') : allScenes(scenes)],
     alias: { three: path.join(root, 'node_modules/three/build/three.core.js') }, loader: { '.woff2': 'binary', '.bin': 'binary', '.glsl': 'text', '.txt': 'text', '.svg': 'text', '.json': 'json' }, define: { __DEV__: 'false', __BUILD__: '"dry"', __RELEASE__: 'null' },
   });
   await esbuild.stop(); // its helper process would keep 150 MB for as long as we play
   return file;
 }
 /** Opens games from a bundle: session(scene, { fresh }) like the one in tools/bot.mjs. scenes = only these places are in it, as in a release. */
-export async function player({ size = [1280, 720], touch = false, keyless = false, verbose = null, scenes = null, draw = false, hear = false, /** more for the address of every page: 'name=テレザ&hair=%23d2a75c' */ address = '', /** an empty place for every detour that is not built yet, 'all': for every detour (test/_detour-stub.ts) */ stubs = false } = {}) {
-  const { steps, Stuck, Goals } = await import('./player.mjs'), file = await bundle(scenes, stubs), goals = process.env.KOTONOHA_GOALS ? new Goals(process.env.KOTONOHA_GOALS === 'all' ? console.log : null) : null;
+export async function player({ size = [1280, 720], touch = false, keyless = false, verbose = null, scenes = null, draw = false, hear = false, /** more for the address of every page: 'name=テレザ&hair=%23d2a75c' */ address = '', /** an empty place for every detour that is not built yet, 'all': for every detour (test/_detour-stub.ts) */ stubs = false, /** a module whose install({ m, g, app, game, hands, at }) looks over the game's shoulder: b.probe(name, ...) calls what it returns (tools/pace.mjs) */ probe = null } = {}) {
+  const { steps, Stuck, Goals } = await import('./player.mjs'), file = await bundle(scenes, stubs, !!probe), goals = process.env.KOTONOHA_GOALS ? new Goals(process.env.KOTONOHA_GOALS === 'all' ? console.log : null) : null;
   if (goals) process.on('exit', () => goals.sum(console.log)); // for scripts that bring their own steps
   const start = (at, saved) => new Promise((ok, no) => {
-    const hash = [at, address].filter(Boolean).join('&'), w = new Worker(me, { workerData: { file, hash, size, touch, saved, draw, hear }, resourceLimits: { maxOldGenerationSizeMb: 1500 } }), open = new Map(); let n = 0;
+    const hash = [at, address].filter(Boolean).join('&'), w = new Worker(me, { workerData: { file, hash, size, touch, saved, draw, hear, probe }, resourceLimits: { maxOldGenerationSizeMb: 1500 } }), open = new Map(); let n = 0;
     w.on('message', ([k, x, err]) => { if (k === 0) { ok(ask); return; } const q = open.get(k); open.delete(k); if (err) q[1](new Error(err)); else q[0](x); });
     w.on('error', (e) => { no(e); for (const q of open.values()) q[1](e); });
     const ask = (name, ...a) => new Promise((yes, bad) => { open.set(++n, [yes, bad]); w.postMessage([n, name, a]); }); ask.stop = () => w.terminate();
@@ -165,7 +166,7 @@ export async function player({ size = [1280, 720], touch = false, keyless = fals
       load: async (saved) => { await ask('close'); await ask.stop(); ask = await start('cover&manual&cut', saved); await b.enter(); },
       reopen: async () => { b.read.push(...(await ask('log'))); const saved = await ask('close'); await ask.stop(); ask = await start(['cover&manual&cut', ...(String(scene ?? '').match(/(?:name|kana)=[^&]*/g) ?? [])].join('&'), saved); }, // F5 keeps the address, and with it her name
       close: async () => { if (b.over) return; b.over = true; b.read.push(...(await ask('log'))); await ask.stop(); },
-      buttons: () => ask('buttons'), heap: () => ask('heap'), doubles: () => ask('doubles'), tips: () => ask('tips'), leaks: () => ask('leaks'), silence: (wide, clicks) => ask('silence', wide, clicks), garbage: (warm, frames) => ask('garbage', warm, frames), file,
+      probe: (name, ...a) => ask('probe', name, ...a), buttons: () => ask('buttons'), heap: () => ask('heap'), doubles: () => ask('doubles'), tips: () => ask('tips'), leaks: () => ask('leaks'), silence: (wide, clicks) => ask('silence', wide, clicks), garbage: (warm, frames) => ask('garbage', warm, frames), file,
     };
     steps(b); void verbose; if (goals) b.goals = goals;
     if (!scene) await b.enter();
