@@ -156,7 +156,7 @@ export class Play {
     ctx.interact({ id: 'vines', at: [AT.vines[0], LEDGE + 1.5, AT.vines[2] + 0.3], r: 1.0, stand: [AT.vines[0], LEDGE, AT.vines[2] + 0.85], priority: -0.2, when: () => this.at_ === 'N', not: () => (this.s.t.N ? null : { say: 'not.4-1.vines', why: 'later' }), use: () => this.climb() });
     ctx.interact({ id: 'screen', at: [AT.screen[0], TOP + 1.4, AT.screen[2] + 0.1], r: 1.7, stand: [AT.screen[0], AT.screen[2] + 0.62], priority: -0.3, when: () => this.at_ === 'T' && solved(this.s), not: () => (solved(this.s) ? null : { say: 'not.4-1.screen', why: 'later' }), use: () => this.leave() });
     ctx.onUpdate((dt) => this.update(dt));
-    ctx.on('scene:enter', () => this.storey()); ctx.on('leaf:near' as 'hand:changed', (e) => { this.nearLeaf = e.id; });
+    ctx.on('scene:enter', () => this.storey()); ctx.on('leaf:near', (e) => { this.nearLeaf = e.id; });
     ctx.own({ dispose: () => { this.wayOut?.(); ctx.player.speed = this.speed0; ctx.player.surface = 'ground'; } });
   }
   private readonly board: Mesh;
@@ -346,7 +346,7 @@ export class Play {
   busy: Quarter | null = null;
   /** What she has in her hand stands in gold beside every 木 it makes a real sign with (seasons, and 木 人 花 林 喬). She may try. */
   private golden(dt: number): void {
-    const id = this.nearLeaf ?? game.held(), w = id ? game.bag.glyph(id) : '', fits = w !== '' && (w in MORE || YEAR.includes(w as Sign)), asked = (this.g as { asked?: Target | null }).asked; let fresh = false;
+    const id = this.nearLeaf ?? game.held(), w = id ? game.bag.glyph(id) : '', fits = w !== '' && (w in MORE || YEAR.includes(w as Sign)), asked = this.g.asked; let fresh = false;
     for (const q of QUARTERS) if (this.plates.gild(q, fits && !this.ended && this.busy !== q && !this.s.t[q] && this.reach(HOME[q]) && (!asked || asked.id === `ring:${q}`) ? w : '', this.ctx.time, dt)) { fresh = true; const a = plateAt(q); fx.gold([a[0] + HALF.w / 2, a[1], a[2] + 0.1], { n: 6, size: 0.7, floor: a[1] - 1, quiet: true }); }
     if (fresh) { audio.sfx('rin', { gain: 0.35, pitch: 3 }); }
   }

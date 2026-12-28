@@ -234,8 +234,8 @@ export class Play {
     if (!hill || all) w.apply(s, true); this.ways.set(s, !w.width.moving); this.tagging();
     if (ops.includes('cross')) this.other(was);
     if (hit('A')) { this.name('石', this.spot('A'), { reach: 60 }); this.stone(was); }
-    if (hit('C') && s.C !== was.C) { if (s.at === 'top' && !hill) { await this.sail(s.C, job); if (job !== this.wj) return; } else this.river(); }
-    if (hit('W') && s.W !== was.W) { this.name('水', this.world.at(TARN.at[0], 0, TARN.at[1], GROUP.east, v2)); this.tarn(true); if (s.W === '高') this.ctx.after(1.2, () => { if (this.s.W === '高') void this.g.tell('s42.lake'); }); else if (s.W === '低' || s.W === '小') this.ctx.after(2.4, () => { if ((this.s.W === '低' || this.s.W === '小') && this.see('bowl')) void this.g.tell('s42.bowl'); }); }
+    if (hit('C') && s.C !== was.C) { if (s.at === 'top' && !hill) { if (this.thirsty) { this.duck(); this.t.ducks.visible = false; } await this.sail(s.C, job); if (job !== this.wj) return; } else this.river(); }
+    if (hit('W') && s.W !== was.W) { this.name('水', this.world.at(TARN.at[0], 0, TARN.at[1], GROUP.east, v2)); this.tarn(true); if (s.W === '高') this.ctx.after(1.2, () => { if (this.s.W === '高') void this.g.tell('s42.lake'); }); else if (s.W === '低' || s.W === '小') void this.aside('s42.bowl', 'bowl', () => this.s.W === '低' || this.s.W === '小', 2.4); }
     if (hit('N') || hit('L')) { this.name('月', w.moonPos, { reach: 60 }); if (s.N === '木') this.name('木', [FIR[0], 3, FIR[2]]); this.moon(was); }
     if (all) { void this.gust.blow([this.ctx.player.pos.x + 4, 1.5, 0], 16, 5); audio.sfx('rin'); audio.sfx('whoosh', { gain: 0.6 }); }
     if (ops.includes('shake')) void this.shakeFir();
@@ -282,15 +282,22 @@ export class Play {
       this.film = true; void ctx.cam.play('far', 3.0, ease.inOut); await ctx.wait(7.2); this.film = false; if (!alive()) return; this.rest(3); void this.frame(2.4);
     } else { this.where(); void this.frame(up || down ? 2.4 : 1.4); }
     const j2 = ++this.job; await ctx.until(() => j2 !== this.job || !(w.hk.moving || w.hy.moving || w.lift.moving)); if (j2 !== this.job || !alive()) return;
-    if (carried) { this.lock(false); this.place(); } if (up) { void this.her.play('look').catch(quiet); if (moonOnTop(s)) { void this.g.fox.do('scratch'); if (this.see('along')) { this.rest(9); void this.g.tell('s42.moon').then(() => { this.calm = Math.min(this.calm, this.ctx.time + 0.4); }); } } } if (down) { audio.sfx('land'); this.splash(); } if (s.M === '小' && was.M !== '小') void this.rice(job); void this.finish();
+    if (carried) { this.lock(false); this.place(); } if (up) { void this.her.play('look').catch(quiet); if (moonOnTop(s)) { void this.g.fox.do('scratch'); if (this.see('along')) { this.rest(9); void this.g.tell('s42.moon').then(() => { this.calm = Math.min(this.calm, this.ctx.time + 0.4); }); } } } if (down) { audio.sfx('land'); this.splash(); if (s.C === '低' && !this.thirsty) void this.queue(); } if (s.M === '小' && was.M !== '小') void this.rice(job); void this.finish();
   }
 
   /** 山は 小さい, as small as a rice ball. Somebody has been waiting for that all evening. */
   private async rice(job: number): Promise<void> {
     const f = this.g.fox, ctx = this.ctx, on = (): boolean => job === this.wj && this.s.M === '小' && this.s.at === 'east' && f.here && !ctx.gone, x = HILL[0], z = HILL[1]; if (this.s.N === '山' && this.s.L === '下') return; // (it lies on top of the moon, and nobody can reach it)
-    audio.sfx('pop', { pitch: 5 }); await ctx.wait(0.7); if (!on()) return; await Promise.race([f.sit([x + 1.05, z + 0.95], { pose: 'stand', look: [x, 0.35, z], speed: 4.6 }), ctx.wait(4)]); if (!on()) return; await f.body.turnTo([x, z]); audio.sfx('sniff'); await f.do('sniff'); if (!on()) return;
-    void this.her.lookAt([x, 0.4, z]); void f.do('eat'); await ctx.wait(0.8); audio.sfx('pof', { pitch: 4, gain: 0.5 }); if (!on()) return; void this.her.play('shake').catch(quiet); await ctx.wait(1.1); this.her.lookAt(null); if (!on()) return;
-    f.look(this.her); f.body.settle('innocent'); if (this.see('rice')) void this.g.tell('s42.rice'); await ctx.wait(4.5); if (on()) f.follow();
+    void this.aside('s42.rice', 'rice', () => this.s.M === '小', 3.5);
+    try {
+      audio.sfx('pop', { pitch: 5 }); await ctx.wait(0.7); if (!on()) return; await Promise.race([f.sit([x + 1.05, z + 0.95], { pose: 'stand', look: [x, 0.35, z], speed: 4.6 }), ctx.wait(4)]); if (!on()) return; await f.body.turnTo([x, z]); audio.sfx('sniff'); await f.do('sniff'); if (!on()) return;
+      void this.her.lookAt([x, 0.4, z]); void f.do('eat'); await ctx.wait(0.8); audio.sfx('pof', { pitch: 4, gain: 0.5 }); if (!on()) return; void this.her.play('shake').catch(quiet); await ctx.wait(1.1); this.her.lookAt(null); if (!on()) return;
+      f.look(this.her); f.body.settle('innocent'); await ctx.wait(4.5);
+    } finally { this.her.lookAt(null); if (f.mode === 'stay' && !this.foxAt && !small(this.s)) f.follow(); }   // whatever she writes meanwhile, it comes along again
+  }
+  /** One line, once, when the sentence is rolled up again: with the strip open it would lie right on what it is about. */
+  private async aside(line: 's42.rice' | 's42.bowl', once: string, on: () => boolean, after: number): Promise<void> {
+    const ctx = this.ctx; if (this.seen(once)) return; await ctx.wait(after); await ctx.until(() => ctx.gone || !on() || (!this.near && !this.film && !this.unlock)); if (!ctx.gone && on() && this.see(once)) void this.g.tell(line);
   }
 
   // ───────────────────────────────────────── morning, volcano, one red disc
