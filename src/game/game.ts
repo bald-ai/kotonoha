@@ -208,11 +208,11 @@ export class Game implements GamePort {
 
   private told: Promise<void> = Promise.resolve();
   /** A line of the narrator, by id. Once per climb, one after another. Returns when it has gone. */
-  tell(id: StrId, o: { vars?: Record<string, string>; again?: boolean; hold?: number; /** at the upper edge, because what she needs lies below */ high?: boolean } = {}): Promise<void> {
+  tell(id: StrId, o: { vars?: Record<string, string>; again?: boolean; hold?: number; /** at the upper edge, because what she needs lies below */ high?: boolean; /** not in the middle of a film: then it stays unsaid, and may be said another time */ loose?: boolean } = {}): Promise<void> {
     const flag = `told.${id}`;
     if (!o.again && store.is(flag)) return Promise.resolve();
     store.set(flag);
-    return (this.told = this.told.then(() => this.ui.narrate(str(id, o.vars), { hold: o.hold, high: o.high })));
+    return (this.told = this.told.then(() => { if (o.loose && this.app.input.holds('cutscene')) { store.set(flag, false); return; } return this.ui.narrate(str(id, o.vars), { hold: o.hold, high: o.high }); }));
   }
   /** One of several lines that mean the same, a different one each time. */
   tellOne(prefix: string): Promise<void> { const l = strs(prefix), n = store.add(`n.${prefix}`) - 1; return (this.told = this.told.then(() => this.ui.narrate(l[n % l.length]))); }

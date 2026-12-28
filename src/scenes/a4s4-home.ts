@@ -7,6 +7,7 @@
  *   coming from the fire    the lens leaves the summit, goes back over every lamp, through the snow and through the glass · two lines · the credits
  *   afterwards              the quiet screen. Everything answers a touch: the fox, the lamps (her places), the tree (her words), cups, candle, orange,
  *                           envelope, scarf. The sky brings the title. The fox brings a blank sheet, and she can write back
+ *   the morning after       a small house on the shoulder of the mountain has its lights on: breakfast (a4d)
  *   another day             the small fox sits there again, with her sheet, and somebody has answered (docs/acts/post.md)
  * This side of the glass: a4s4.sill.ts · the other side: a4s4.far.ts (the village and the mountain of the very first picture)
  */
@@ -39,6 +40,7 @@ import { gift, names, toHer } from './a4s4.gift';
 import { Guest, knock } from './a4s4.guest';
 import { layoutLetter } from './a4s4.layout';
 import { Mail, SHEET_W, smallFox } from './a4s4.mail';
+import { Morning } from './a4s4.morning';
 import { Night, Snow } from './a4s4.night';
 import { LetterInk } from './a4s4.page';
 import { ReplySheet } from './a4s4.reply';
@@ -59,8 +61,9 @@ const SHEET: V3 = [1.62, 0.035, 1.34];
 /** The credits. Each of them: whose name stands there in its own script, and the line. */
 const PEOPLE: readonly StrId[] = ['cred.guard', 'cred.keepers', 'cred.she', 'cred.he', 'cred.child', 'cred.gate', 'cred.nagi', 'cred.gama', 'cred.frogs', 'cred.kachi', 'cred.hens', 'cred.chika', 'cred.beru', 'cred.moka', 'cred.karel', 'cred.noel', 'cred.koishi', 'cred.her', 'cred.fox'];
 
-interface Parts { deep: Snow; far: Far; guest: Guest; tree: Night; words: HerWord[]; sill: Sill; ink: LetterInk; sleeper: Sleeper; fox: Fox; sheet: Mesh; /** the small one, when it has come back */ mail: Mail | null }
+interface Parts { deep: Snow; far: Far; guest: Guest; tree: Night; words: HerWord[]; sill: Sill; ink: LetterInk; sleeper: Sleeper; fox: Fox; sheet: Mesh; /** the small one, when it has come back */ mail: Mail | null; /** the tea house, from the morning after on */ morning: Morning | null }
 /** Which window that is: the house to the right of the cups, the only one that can be seen whole. */ const READS = 9;
+const MORNING = (): string | null => (game as unknown as { morning?: string | null }).morning ?? null;
 const p14 = Array.from({ length: 14 }, (_, i) => i);
 interface Hot { id: string; at: () => V3 | { readonly x: number; readonly y: number; readonly z: number }; r: number; min?: number; when?: () => boolean; use: () => void | Promise<void>; near?: (on: boolean) => void }
 interface Key { t: number; eye: V3; look: V3; fov: number }
@@ -155,7 +158,7 @@ class Home {
     CUPS.forEach((c, i) => add({ id: `cup:${i}`, at: () => [c.x, 1.45, c.z + 0.5], r: 0.86, use: () => this.cup(i) }));
     add({ id: 'candle', at: () => [CANDLE[0], 1.25, CANDLE[2]], r: 0.85, use: () => this.flame() }); add({ id: 'orange', at: () => p.sill.orange.position, r: 0.55, use: () => this.orange() });
     add({ id: 'envelope', at: () => [ENV.at[0] - 0.3, 1.35, ENV.at[2]], r: 1.15, use: () => this.note('re.envelope') }); add({ id: 'scarf', at: () => [-2.1, 0.50, 1.35], r: 0.75, use: () => this.note('re.scarf') }); add({ id: 'scarf2', at: () => [6.75, -0.45, 2.4], r: 0.7, use: () => this.note('re.scarf') });
-    add({ id: 'tree', at: () => [TOP[0], TOP[1] + 5.6, TOP[2]], r: 5.2, min: 34, use: () => this.toTree() });
+    if (p.morning) add({ id: 'morning', at: () => p.morning!.at, r: 3.4, min: 24, near: (on) => { p.morning!.near = on; if (!on || !ctx.app.input.holds('title')) this.steams(on); }, use: () => this.breakfast() }); add({ id: 'tree', at: () => [TOP[0], TOP[1] + 5.6, TOP[2]], r: 5.2, min: 34, use: () => this.toTree() });
     const places = this.places(), order = places.map((_, i) => i).sort((a, b) => Number(lampOf(places[b].id) >= 0) - Number(lampOf(places[a].id) >= 0)); order.forEach((i) => { const q = places[i], j = this.lampOf(i, places.length); add({ id: `lamp:${q.id}`, at: () => far.lamps[j], r: 2.2, min: 17, near: (on) => { far.lamp(j, on ? 1.9 : 1); if (!on || !ctx.app.input.holds('title')) this.lampName(on ? i : null); }, use: () => this.go(i) }); });
   }
   private places(): readonly { id: string; title: string }[] { try { return game.places().filter((q) => q.id !== 'prologue' && q.id !== 'a4s4'); } catch { return []; } }
@@ -166,6 +169,13 @@ class Home {
     if (this.lampPicked !== i) { this.lampPicked = i; this.p.far.lamp(this.lampOf(i, this.places().length), 1.9); this.lampName(i); audio.sfx('light', { gain: 0.5 }); this.ctx.after(4, () => { if (this.lampPicked === i) { this.lampPicked = -1; if (this.hover?.id !== `lamp:${this.places()[i]?.id}`) { this.p.far.lamp(this.lampOf(i, this.places().length), 1); this.write_(null); } } }); return; }
     this.busy++; this.write_(null); audio.sfx('light'); await game.visit(this.places()[i].id);
   }
+  private steams(on: boolean): void { this.write_(on ? placeDef(MORNING() ?? '')?.sign ?? '茶' : null, on ? str('cover.breakfast') : ''); }
+  /** The first touch says what it is, the second one goes there. */
+  private async breakfast(): Promise<void> {
+    const id = MORNING(); if (!id) return; if (this.ctx.time - this.asked > 5) { this.asked = this.ctx.time; const t = this.asked; this.p.morning!.near = true; this.steams(true); audio.sfx('light', { gain: 0.5 }); this.ctx.after(4.6, () => { if (this.asked !== t || this.hover?.id === 'morning') return; this.p.morning!.near = false; if (!this.busy) this.write_(null); }); return; }
+    this.busy++; this.write_(null); audio.sfx('light'); await game.visit(id);
+  }
+  private asked = -9;
   private async note(id: StrId): Promise<void> { audio.sfx('leaf', { gain: 0.4 }); if (hasStr(id)) await this.over.narrate(str(id)); }
   private async cup(i: number): Promise<void> {
     const { ctx, p } = this, s = p.sill.steam.value; audio.sfx('breathe', { gain: 0.35, pitch: i * -2 }); void ctx.tween(3.4, (k) => { s[i] = 1 + 1.6 * Math.sin(Math.min(1, k * 1.6) * Math.PI * 0.5) * (1 - smoothstep(0.35, 1, k)); }, ease.linear);
@@ -275,7 +285,7 @@ export default defineScene({
     const g = gift(), room = await sill(ctx, toHer(g).glyphs.map((q) => q.char)); await ctx.breathe();
     const page = new LetterInk(layoutLetter(g)); await page.paint(() => ctx.breathe()); ctx.own(page);
     const sleeper = new Sleeper(ctx, page).place(BED, 0.06, 1.0), fox = ctx.actor(new Fox(), [BED[0], -40, 0], 0).letter(page.uniforms.tPage.value); underLamp(fox.body.mesh.material as RawShaderMaterial); fox.scale = BIG; fox.nav = null; fox.ink = 1; fox.visible = false;
-    live.set(ctx, new Home(ctx, { deep, far, guest: new Guest(ctx, far), tree, words, sill: room, ink: page, sleeper, fox, sheet: blank(ctx), mail: post.back && last.phase !== 'window' ? new Mail(ctx, post.d.sheet, !post.waits) : null })); ctx.expose('__home', live.get(ctx));
+    live.set(ctx, new Home(ctx, { deep, far, guest: new Guest(ctx, far), tree, words, sill: room, ink: page, sleeper, fox, sheet: blank(ctx), mail: post.back && last.phase !== 'window' ? new Mail(ctx, post.d.sheet, !post.waits) : null, morning: MORNING() && last.phase !== 'window' ? new Morning(ctx, far) : null })); ctx.expose('__home', live.get(ctx));
   },
   async start(ctx) { await live.get(ctx)!.run(); },
 });

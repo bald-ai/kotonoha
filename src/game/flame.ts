@@ -117,14 +117,14 @@ export class Flame {
   /** She has seen it. */
   async find(): Promise<void> { if (this.mode !== 'hides') return; this.mode = 'found'; flames.light(this.ctx.id); await this.story(); }
   private async story(): Promise<void> {
-    const { ctx, g } = this, her = ctx.player, fox = game.foxMind; this.glow = 1;
+    const { ctx } = this, her = ctx.player, fox = game.foxMind; this.glow = 1;
     if (her.visible) her.regard(this, 6); if (fox.here) fox.body.regard(this, 5); this.sfx('light', { gain: 0.5, pitch: 5 });
     void this.tween(0.3, (k) => { this.lids = 1 + 0.45 * Math.sin(k * Math.PI); }); // caught
     if (this.def.act) await this.def.act(this); else await this.wait(0.35);
     if (await this.onHat(her)) await this.wait(0.02);
     await this.home();
     if (lampOf(ctx.id) < 0) return; // a light beside a long way round: nobody speaks of it
-    const all = flames.all; if (all) void g.tell('lamp.last'); else void g.tell('lamp.first');
+    const all = flames.all; if (all) void game.tell('lamp.last'); else void game.tell('lamp.first', { loose: true }); // (not over a finale: the next light can say it, too)
   }
   /** The crown of her hat. */
   private hat(her: Actor): Vector3 | null { const p = her.puppets[0] as unknown as { point?(j: string, at: readonly [number, number, number], o: Vector3): Vector3 } | undefined; if (!p?.point || !her.visible) return null; p.point('head', TOP, b); b.y += this.height * 0.42; return b; }
