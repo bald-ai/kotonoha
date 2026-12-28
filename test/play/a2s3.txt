@@ -10,6 +10,7 @@ until fish
 until open3
 use cord &                   # the cat eats the fish, as always
 until old
+use puppet:sakana          # it hops, and its word swings
 # K3: one click, が and を change places, and the fates with them
 use plate:ga &
 until other
@@ -25,6 +26,7 @@ wait 5
 hang 月 stage/stand
 until moon
 wait 1
+? use puppet:tsuki            # if it is still on the stage
 use plate:tsuki &            # the moon eats the cat. Not quite
 use plate:sakana &
 wait 9

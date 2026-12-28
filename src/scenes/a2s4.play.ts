@@ -135,7 +135,7 @@ export class Play {
     const inn = (): boolean => this.state === 0 && !this.busy && g.is('dressed'); ctx.interact({ id: 'gate', at: [AT.gate[0], G + 1.35, AT.gate[2] + 0.5], r: 1.5, stand: [AT.gate[0] + 0.7, 10.6], remote: false, priority: 0.5, when: inn, use: () => this.enter() } as never);
     ctx.zone([[AT.gate[0] - 1.0, 7.0], [AT.gate[0] + 1.0, 7.0], [AT.gate[0] + 1.0, 9.9], [AT.gate[0] - 1.0, 9.9]], { enter: () => { if (inn()) void this.enter(); } });
     for (let i = 1; i < R.n; i++) ctx.interact({ id: `gap:${i}`, at: { pos: this.gaps[i] }, lift: 0, r: 0.60, remote: true, priority: 0.15, quiet: true, when: () => this.state === 1 && !this.busy && !this.stoneInHand && !this.joined(i), use: () => this.cut(i) });
-    for (let i = 0; i < R.n; i++) g.addTarget({ id: `tag:ribbon/${i}`, pos: this.cloths[i], knot: () => [this.cloths[i].x, this.cloths[i].y, this.cloths[i].z + 0.1], size: 0.5, cord: 0, r: 0.64, purpose: 'set', only: ['庭', '二', '羽', '鳥', '一'], stand: [Math.max(-6, Math.min(8.6, AT.ribbonA[0] + 0.6 + i * 1.22)), 5.7], active: () => this.state === 1 && !this.busy && this.four && (this.stoneInHand || g.flying > 0 || ((i === 4 || i === 5) && !R.stoneAt(i))), text: () => R.stoneAt(i)?.sign ?? '', current: () => null, beckon: (on: boolean) => { this.gapsTwo[i - 4]?.beckon(on && !R.stoneAt(i)); }, preview: (sign: string) => { this.gapsTwo[i - 4]?.set({ glyph: sign, shape: sign ? LEAF : EMPTY }); }, take: async (item, sheet) => { const sign = game.bag.glyph(item); if (!this.fits(i, sign)) { audio.sfx('no'); R.bump(i, -2.4); R.bump(i + 1, -2.4); await sheet.shudder(0.45); await g.home(sheet); g.progress(); return; } await sheet.growTo(0, 0.12); sheet.free(); await this.lay(i, sign); } });
+    for (let i = 0; i < R.n; i++) g.addTarget({ id: `tag:ribbon/${i}`, pos: this.cloths[i], knot: () => [this.cloths[i].x, this.cloths[i].y, this.cloths[i].z + 0.1], size: 0.5, cord: 0, r: 0.64, purpose: 'set', only: ['庭', '二', '羽', '鳥', '一'], stand: [Math.max(-6, Math.min(8.6, AT.ribbonA[0] + 0.6 + i * 1.22)), 5.7], active: () => this.state === 1 && !this.busy && this.four && (this.stoneInHand || g.flying > 0 || ((i === 4 || i === 5) && !R.stoneAt(i))), text: () => R.stoneAt(i)?.sign ?? '', current: () => null, ...(i === 4 || i === 5 ? { beckon: (on: boolean) => { this.gapsTwo[i - 4]?.beckon(on && !R.stoneAt(i)); }, preview: (sign: string) => { this.gapsTwo[i - 4]?.set({ glyph: sign, shape: sign ? LEAF : EMPTY }); } } : {}) /* only two of them call */, take: async (item, sheet) => { const sign = game.bag.glyph(item); if (!this.fits(i, sign)) { audio.sfx('no'); R.bump(i, -2.4); R.bump(i + 1, -2.4); await sheet.shudder(0.45); await g.home(sheet); g.progress(); return; } await sheet.growTo(0, 0.12); sheet.free(); await this.lay(i, sign); } });
     { const all = g.lying.bind(g); g.lying = (most) => (this.state === 1 && !this.busy && this.four ? all(most) : []); } // only then a leaf is wanted here: before and after it nothing lies over the garden
     for (const i of [4, 5]) { const q = g.sheets.add({ at: [0, -9, 0], shape: EMPTY, size: 0.88, visible: false }); q.follow = { pos: this.cloths[i], lift: 0.42, offset: [0, 0, 0.14] } as never; q.offset.set(0, 0.42, 0.14); this.gapsTwo.push(q); }
     // the old stones give their sign to whoever asks
@@ -286,8 +286,15 @@ export class Play {
   /** Every move of the knot has its number: a joke that is not over yet gives way to the next one. Her hands are free all the time. */
   private turn = 0;
   private async moveKnot(i: number): Promise<void> {
-    const S = this.sign, old = S.knotList()[0] ?? 0; if (old === i || this.busy) return; const { ctx, g } = this, my = ++this.turn; g.progress(); if (old) S.knot(old, false); S.knot(i, true); g.mark('signknot', i); audio.sfx('unhang'); audio.sfx('hang', { delay: 0.12 }); this.read0(i); g.saw('ここで', 'gate');
+    const S = this.sign, old = S.knotList()[0] ?? 0; if (this.busy) return; if (old === i) { this.grab(i); return; } const { ctx, g } = this, my = ++this.turn; g.progress(); if (old) S.knot(old, false); S.knot(i, true); g.mark('signknot', i); audio.sfx('unhang'); audio.sfx('hang', { delay: 0.12 }); this.read0(i); g.saw('ここで', 'gate');
     for (const l of S.lamps) { l.lit = 1.1; } if (i === GATE_SIGN.right) { await this.dressed(); return; } void this.misread(i, my);
+  }
+  /** Her finger is on the knot itself: it gives way a little, and the gaps on both sides call. Pulled to another gap and let go there, it is tied there. */
+  private grab(i: number): void {
+    const { ctx, sign: S } = this; S.bump(i, 1.8); audio.sfx('tok', { pitch: 4, pan: this.g.pan([this.signGaps[i].x, 4, 9]) });
+    for (const k of [i - 1, i + 1]) if (k > 0 && k < S.n) ctx.after(0.15, () => { const q = this.signGaps[k]; S.bump(k, 0.7); ctx.app.ripple(q.x, q.y, q.z + 0.1, 0.55); });
+    if (!ctx.app.input.down) return;
+    const up = (e: PointerEvent): void => { window.removeEventListener('pointerup', up, true); if (ctx.gone) return; const id = ctx.items.pick(e.clientX, e.clientY, ctx.cam, ctx.app.input.touch)?.id ?? ''; if (id.startsWith('sign:')) { const k = Number(id.slice(5)); if (k !== i) void this.moveKnot(k); } }; window.addEventListener('pointerup', up, true);
   }
   /** They read it again, and do what it says now. */
   private async misread(i: number, my: number): Promise<void> {
@@ -309,7 +316,7 @@ export class Play {
       for (const a of all) { void (a as Kachi).play('look'); a.lookAt([a.pos.x, G - 1, a.pos.z + 0.6]); } await ctx.wait(0.5); for (const a of all) void (a as Kachi).play('surprise'); await ctx.wait(0.35);
       for (const [i, k] of (['ka', 'e', 'ru', 'kachi'] as const).entries()) ctx.after(i * 0.1, () => { const a = this.guests[k]; fx?.puff([a.pos.x, a.pos.y + 0.7, a.pos.z + 0.3], { size: 1.1 }); wear.towels(k, false); wear.kimono(k, true); a.lookAt(null); }); ctx.after(0.2, () => { wear.onRack.visible = false; }); await ctx.wait(0.5);
       audio.sfx('step', { on: 'wood' }); wear.tidy(); void ctx.name('はきもの', [this.signGaps[3].x, 2.4, 10], { seconds: 2.6, reach: 24 }); g.confirm('はきもの', 'gate', { at: [this.signGaps[5].x, 6.0, 9.8] }); audio.cue('word');
-      await ctx.wait(0.3);
+      await ctx.wait(0.15);
     }, { skip: true });
     this.ajar(); this.open = 0; audio.cue('solved'); audio.sfx('gate', { gain: 0.6 }); void ctx.tween(1.1, (k) => { if (!this.inside) this.open = k; }); for (const a of all) void (a as Kachi).play('bow'); g.mark('dressed'); this.busy = false; g.progress();
   }
@@ -321,7 +328,7 @@ export class Play {
     const { ctx, g, her, wear, gama, ribbon: R } = this; if (this.busy) return; this.busy = true; const x = AT.gate[0]; g.mark('gate'); this.walk('street', 'gate', 'front', 'left', 'right');
     await ctx.cutscene(async () => {
       this.open = 1; if (her.pos.z > 10) { void her.play('boot', { speed: 1.5 } as never); await ctx.wait(0.55); } const s = this.garden.shelf[5]; wear.boots.position.set(s[0], s[1], s[2]); wear.boots.visible = true; audio.sfx('step', { on: 'wood', gain: 0.5 });
-      void her.walkTo([x, 7.2], { speed: 3.0 }).then(() => her.walkTo([-2.3, 5.9], { speed: 2.4 })); this.seats(false); gama.place(AT.gama, 0.55); void ctx.cam.play('main', 2.8); await ctx.wait(0.5); audio.sfx('page', { gain: 0.8 }); void ctx.mood.to(INSIDE, 1.4); ctx.after(0.7, () => { void gama.play('breath', { speed: 1.4 }); audio.sfx('breathe'); gama.wind = 1; }); await ctx.tween(1.3, (k) => { this.fold = k; for (const q of this.within) q.opacity(k); }, ease.in ?? ease.soft); audio.sfx('flutter');
+      void her.walkTo([x, 7.2], { speed: 3.0 }).then(() => her.walkTo([-2.3, 5.9], { speed: 2.4 })); this.seats(false); gama.place(AT.gama, 0.55); void ctx.cam.play('main', 2.6); await ctx.wait(0.25); audio.sfx('page', { gain: 0.8 }); void ctx.mood.to(INSIDE, 1.4); ctx.after(0.7, () => { void gama.play('breath', { speed: 1.4 }); audio.sfx('breathe'); gama.wind = 1; }); await ctx.tween(1.15, (k) => { this.fold = k; for (const q of this.within) q.opacity(k); }, ease.in ?? ease.soft); audio.sfx('flutter');
       this.indoors(); this.mouthAt.set(gama.pos.x + 0.6, gama.pos.y + 1.5, gama.pos.z); gama.settle('stand'); await this.oneBreath(2.1); void R;
     }, { skip: true });
     this.fold = 1; this.indoors(); ctx.mood.set(NIGHT); this.gama.place(AT.gama, 0.55); if (her.pos.z > 7.6) her.place([-2.3, G, 5.9], 2.6); g.mark('hung'); await this.run1();
@@ -329,7 +336,7 @@ export class Play {
   /** Everything in one breath: thirteen cloths out of one mouth, and he turns blue. */
   private async oneBreath(seconds: number): Promise<void> {
     const { ctx, gama, ribbon: R } = this; void gama.play('ribbon', { speed: 0.5 }); v.set(gama.pos.x + 0.45, gama.pos.y + 0.75, gama.pos.z + 0.4); R.hidden = false; const out = R.emerge(v, seconds); for (let i = 0; i < R.n; i++) ctx.after(0.12 + i * (seconds / 15), () => { audio.beat(R.text[i], 0.8, this.g.pan([-6 + i, 3, -3])); audio.sfx('leaf', { gain: 0.3, pitch: i * 0.7 }); const l = R.lamps[i]; l.lit = 1.4; l.litTo = 0.3; }); void ctx.tween(seconds + 0.2, (k) => { this.blue.value = k; this.blueTo = 1; }, ease.linear); await out;
-    audio.sfx('thud', { delay: 0.55, pan: -0.4 }); gama.wind = 0; void gama.play('faint'); this.poof(); await ctx.wait(0.4);
+    audio.sfx('thud', { delay: 0.55, pan: -0.4 }); gama.wind = 0; void gama.play('faint'); this.poof(); await ctx.wait(0.25);
   }
   private walk(...on: string[]): void { for (const k in this.areas) { const w = on.includes(k); if (this.areas[k].on !== w) this.areas[k].on = w; } }
   /** The street is behind us. */
@@ -364,7 +371,7 @@ export class Play {
       for (const x of slow) { const cells = [...x.kana]; for (let i = 0; i < cells.length; i++) { const c = x.at + i, l = R.lamps[c]; l.hueTo = 1; l.litTo = 1; l.lit = 1.5; l.vy += 1.2; R.lit[c] = 1; R.limp[c] = 0; audio.beat(R.text[c], 1, g.pan([this.cloths[c].x, 3, -3])); audio.beat(R.text[c], 0.5, 0, 0.02); await ctx.wait(0.14); } audio.cue('word'); await ctx.wait(0.14); }
       gama.wind = 0; audio.cue('solved');
       const h = this.hens; for (const [w, p] of [['にわ', [0, 1, 0]], ['にわとり', [AT.nest1[0], 1, AT.nest1[2]]], ['とり', [AT.stoneWa[0], 1, AT.stoneWa[2]]]] as const) void ctx.name(w, p as unknown as V3, { seconds: 2.2, reach: 22 });
-      this.wakes(true); this.now.there = true; h[0].visible = true; h[1].place([AT.nest2[0], G + 0.28, AT.nest2[2]], -0.35); h[1].visible = true; fx?.feathers([AT.nest2[0], G + 1.2, AT.nest2[2]], { n: 12 }); fx?.gold([AT.nest2[0], G + 1.5, AT.nest2[2]], { n: 9 }); audio.sfx('crow', { gain: 0.6, pitch: 3 }); void h[0].play('startle'); void h[1].play('flap'); void ctx.cam.play('nests', 1.6); await ctx.wait(1.0); h[0].lookAt(h[1]); h[1].lookAt(h[0]); for (const f of [this.ka, this.e, this.ru]) f.settle('cheer'); audio.sfx('laugh', { gain: 0.5 }); void h[0].play('bow'); void h[1].play('bow'); await ctx.wait(0.6); void ctx.cam.play('out', 2.2);
+      this.wakes(true); this.now.there = true; h[0].visible = true; h[1].place([AT.nest2[0], G + 0.28, AT.nest2[2]], -0.35); h[1].visible = true; fx?.feathers([AT.nest2[0], G + 1.2, AT.nest2[2]], { n: 12 }); fx?.gold([AT.nest2[0], G + 1.5, AT.nest2[2]], { n: 9 }); audio.sfx('crow', { gain: 0.6, pitch: 3 }); void h[0].play('startle'); void h[1].play('flap'); void ctx.cam.play('nests', 1.6); await ctx.wait(1.0); h[0].lookAt(h[1]); h[1].lookAt(h[0]); for (const f of [this.ka, this.e, this.ru]) f.settle('cheer'); audio.sfx('laugh', { gain: 0.5 }); void h[0].play('bow'); void h[1].play('bow'); await ctx.wait(0.3); void ctx.cam.play('out', 2.2);
     }, { skip: true });
     audio.hush(1, 0.5); this.blueTo = 0; for (const w of WORDS) if (!ctx.named(w) && !['わに', 'はにわ'].includes(w)) void ctx.name(w, [2, 1, -2], { seconds: 1.5, reach: 20 }); for (const w of ['庭', '羽', '鳥', '二羽', 'にわとり', 'いる', 'とり']) this.learn(w, [0, 5, -3], true); for (const k of ['sung', 'laid', 'chased']) g.mark(k); this.small.on.tray = this.small.on.tray2 = false; this.busy = false; g.progress();
     void this.party(); await this.liesDown();
@@ -400,7 +407,7 @@ export class Play {
   private async leave(): Promise<void> {
     const { ctx, her, ribbon: R, g } = this; if (this.busy) return; this.busy = this.going = true; ctx.app.rooted = true; void ctx.cam.play('out', 1.6); her.nav = null;
     await ctx.cutscene(async () => {
-      for (const [i, n] of [[0, 2], [2, 1], [4, 1], [5, 1], [6, 2], [8, 2], [10, 1], [12, 1]] as const) { R.mid(i, n, v); w3.set(v.x, 0.17, v.z); await this.hop(her, w3, 0.27, 0.42); R.bump(i + 1, -1.4); this.water.ring(v.x, v.z + 0.1, 0.9); audio.sfx('step', { on: R.stoneAt(i) ? 'stone' : 'water' }); audio.beat(R.text[i], 0.8, 0); await ctx.wait(0.04); }
+      for (const [i, n] of [[0, 2], [2, 1], [4, 1], [5, 1], [6, 2], [8, 2], [10, 1], [12, 1]] as const) { R.mid(i, n, v); w3.set(v.x, 0.17, v.z); await this.hop(her, w3, 0.25, 0.42); R.bump(i + 1, -1.4); this.water.ring(v.x, v.z + 0.1, 0.9); audio.sfx('step', { on: R.stoneAt(i) ? 'stone' : 'water' }); audio.beat(R.text[i], 0.8, 0); await ctx.wait(0.02); }
       w3.set(AT.raft[0] - 1.3, AT.raft[1] + 0.1, AT.raft[2] + 0.4); await this.hop(her, w3, 0.45, 0.6); audio.sfx('step', { on: 'wood' }); if (g.fox.here) g.fox.bag();
     }, { skip: true });
     ctx.app.rooted = false; await this.g.next();

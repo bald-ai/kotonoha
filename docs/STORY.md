@@ -504,7 +504,7 @@ goal.2-3.c | Let the fish eat the cat this time.
 goal.2-3.d | Make it night on the stage.
 goal.2-3.e | Call the moon onto the stage.
 goal.2-3.f | Let one of them eat the moon.
-goal.2-3.g | Get the moon back into the sky.
+goal.2-3.g | Spell “go home” with the three frogs.
 goal.2-3.h | Find an ending where nobody is eaten.
 goal.2-3.j | Follow the moon’s road over the water.
 goal.2-3.k | Pull the cord to start the play.
@@ -513,7 +513,7 @@ goal.2-3.m | Write the sign for “and”: “to”.
 # II-4
 goal.2-4.a | It should say shoes. Move the knot.   # then the towels are the joke, not the question
 goal.2-4.b | Give his sentence four gaps to breathe.
-goal.2-4.c | Show him which “niwa” means two birds.
+goal.2-4.c | Put the two leaves on the second “niwa”.
 goal.2-4.e | Cross the water on the stones.
 goal.2-4.f | The gate is open. Go in.
 # II-F
