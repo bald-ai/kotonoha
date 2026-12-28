@@ -166,7 +166,7 @@ uniform vec4 uPeek;          // a hole torn into whatever hides her: her middle 
 float torn(float dep, vec3 W) {
   float z = abs(uPeek.z);
 #ifdef PUPPET
-  z = uPeek.z - .2; vec2 own = W.xz - uHer[0].xz; if (dot(own, own) < .19) return -1.;
+  z = uPeek.z - .2; vec2 own = W.xz - uHer[0].xz; if (dot(own, own) < (W.y - uHer[0].y > .66 ? .44 : .20)) return -1.; // (her hat is wider than her coat)
 #endif
   if (uPeek.w <= 0. || dep > z) return -1.; vec2 d = (gl_FragCoord.xy - uPeek.xy) / uPeek.w; if (d.y < -1.02 || d.y > 1.7 || abs(d.x) > 1.3) return -1.;
   float n = textureLod(uNoise, d * .19, 0.).r + textureLod(uNoise, d * .61, 0.).g * .5 - .75; d.y = max(abs(d.y) - .55, 0.); return .70 + n * .42 - length(d);
