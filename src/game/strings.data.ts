@@ -1226,7 +1226,6 @@ export const STRINGS = {
   "d5.arrive": "This is where the weather is made. Somebody has hung it upside down.",
   "d5.wind": "The wind does not let you in.",
   "d5.fox": "One of these is not a doll. It hopes that you have not noticed.",
-  "d5.clear": "It was written on every one of them: clear sky. They only had to hang the right way round.",
   "d5.snow": "It snows. On you.",
   "d5.lids": "That one has a lid already.",
   "d5.leaf": "That was only the word. The real one comes out of the pot.",

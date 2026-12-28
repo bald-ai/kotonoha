@@ -395,6 +395,8 @@ Goes in a wide curve round the engine's chimney. Sits down on the buffer of ever
 
 **The hook.** *Somebody has been playing hide and seek for a hundred years, and he cannot write one word without his own name getting into it.*
 
+*Since 28 December 2026 the beginning is another one (`docs/acts/a2d.md`, `a2d.first.ts`, `a2d.twin.ts`): a shut umbrella and a note of three plates, か た さ. The one that is too many falls out, the umbrella opens, he sits under it and runs into the wood with it. So the first click is the rule of the whole place, and the noodle stall is only scenery with a joke. The three bowls, the first note in the wood and the round for the thing with a tail are gone; after the stone there are two of her.*
+
 **When she arrives.** Bamboo as high as a cathedral: a white picture made of nothing but upright lines, close together, no way in. In front of it a small lit world without light: a noodle cart with a dark lantern, a stone with one sign, three frogs who are hungry. From somewhere behind the lines, very small, very old: もう いいよ…
 
 **When it is in colour: the picture for the wall.** A clearing in the bamboo. Stems of jade and blue go up out of the picture on every side, moonlight falls between them in long bars. The biggest moon of the game stands on the ground like a house. In front of it, on a round hill, sits a row of twenty round shadows and drums on its bellies; the whole wood sways in time. Between them, small, a hat with a red scarf and a string of wooden plates round the neck, and a paper fox that dances although it would rather not.
@@ -789,6 +791,7 @@ Walks beside her. It likes the staircase in the air best and stays on one stone 
 **The hook.** *The weather house is two drops of rain away from being a power station.*
 
 *Built since 25 December, 03:00 (`src/scenes/a2e.*`, rules of the valley `a2e.valley.ts` with `test/a2e.test.mjs`, lines in `docs/acts/detours.md`). Different from the plan, and why:*
+- *Since 28 December 2026: in the storm only the dolls are clear, everything else that is written stands back. The pot has an empty outline from the beginning, and only the line of the scroll that is wanted is lit. The broom ヨ lies up in the room, beside the drum it is for. A click on the post fetches the plug.*
 - *The dolls hang on a line across the yard, against the storm, each with its own hole in the clouds above it: blue night in a white picture, doll by doll. On every skirt stands はれ. She gets one step further with each.*
 - *Stove and chimney stand against the house; the chimney goes past the girl's room, so the drum gets hot. One picture (`house`) holds pot, room, window, socket and roof sign.*
 - *Every answer can be read somewhere: 雲 雪 雫 on a scroll beside the stove, 雷 on father's drum, 電 with でんき under it on the post, てんき on the roof. The last puzzle is to compare two words.*
