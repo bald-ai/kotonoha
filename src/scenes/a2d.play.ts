@@ -173,7 +173,7 @@ export class Play {
 
   // ═══════════════════════════════════════════════════════════════ begin, or go on
   async start(): Promise<void> {
-    const { ctx } = this; audio.loop('insects', 0.3); audio.loop('wind', 0.12); ctx.own({ dispose: () => { for (const l of ['insects', 'wind'] as const) audio.loop(l, 0); audio.hush(1, 0.2); } });
+    const { ctx } = this; audio.loop('insects', 0.3); audio.loop('wind', 0.12); ctx.own({ dispose: () => { for (const l of ['insects', 'wind'] as const) audio.loop(l, 0); audio.hold(false); audio.hush(1, 0.2); } });
     this.restore(); ctx.cam.cut(this.home); await ctx.opened; this.free(); if (this.step === 'kasa') this.first.begin(); else if (this.step === 'toy') { this.drums(); this.toy.begin(); }
   }
   /** What it says, large, beside the thing: also when she has known the word for a long time. */
@@ -214,7 +214,7 @@ export class Play {
   private async pick(i: number, w: Top): Promise<void> {
     const { ctx, g } = this, b = this.bowls[i], from: V3 = [this.tops[w][i].x, this.tops[w][i].y, this.tops[w][i].z], to = this.stall.spot[w]; audio.sfx('pop', { pitch: w === 'egg' ? 4 : 7, pan: g.pan(from) }); audio.sfx('plip', { gain: 0.5 }); fx?.water(from, { size: 0.16, n: 4, quiet: true }); void this.crab.play('look'); g.saw(w === 'egg' ? 'たまご' : 'ねぎ', w === 'egg' ? 'eggs' : 'leeks');
     b[w] = 0; const right = NOT[i] === w; await ctx.tween(0.62, (k) => { this.air = { w, i, x: from[0] + (to.x - from[0]) * k, y: from[1] + (to.y - from[1]) * k + Math.sin(k * Math.PI) * 0.9, z: from[2] + (to.z - from[2]) * k, a: k * 6 }; }, ease.linear); this.air = null; audio.sfx('tok', { pitch: 5, gain: 0.6 });
-    if (right) { g.mark(`${w}${i}`); await this.eats(i); if (this.is('s0') && this.is('s2')) { for (const o of this.frogs) void o.play('joy'); void this.crab.play('wave'); void this.say('crab', 'd2.cook'); } return; }
+    if (right) { g.mark(`${w}${i}`); audio.yes(0, 0, { pan: g.pan(this.frogs[i]) }); await this.eats(i); if (this.is('s0') && this.is('s2')) { for (const o of this.frogs) void o.play('joy'); void this.crab.play('wave'); void this.say('crab', 'd2.cook'); } return; }
     // not that one. Into the bowl, under the bowl, at the crab
     const f = this.frogs[i]; if (i === 1) { audio.sfx('ribbit', { pitch: 6 }); void f.play('gasp'); await this.say('e', 'd2.soba'); } else { void f.play('belly'); await ctx.wait(0.9); b.tilt = 0.5; await ctx.wait(0.35); b.tilt = -0.4; await ctx.wait(0.3); b.tilt = 0; f.lookAt(this.crab); await ctx.wait(0.5); f.lookAt(null); }
     audio.sfx('snip'); void this.crab.play('snip'); await ctx.tween(0.5, (k) => { this.air = { w, i, x: to.x + (from[0] - to.x) * k, y: to.y + (from[1] - to.y) * k + Math.sin(k * Math.PI) * 0.8, z: to.z + (from[2] - to.z) * k, a: -k * 6 }; }, ease.linear); this.air = null; b[w] = 1; audio.sfx('plip'); g.progress();
@@ -222,7 +222,7 @@ export class Play {
   private air: { w: Top; i: number; x: number; y: number; z: number; a: number } | null = null;
   /** All of it, in one go. */
   private async eats(i: number): Promise<void> {
-    const { ctx, g } = this, f = this.frogs[i], b = this.bowls[i], y0 = b.y; g.mark(`s${i}`); audio.sfx('right', { gain: 0.5 }); f.settle('holdOut'); await ctx.tween(0.35, (k) => { b.y = y0 + (f.pos.y + 0.62 * f.m.h * 1.45 - y0) * k; b.z = AT.bowlZ - 0.12 * k; }); f.settle('gape'); audio.sfx('pool', { gain: 0.35, pitch: 9 }); for (let k = 0; k < 4; k++) audio.sfx('bubble', { gain: 0.3, pitch: 6 + k, delay: k * 0.12 });
+    const { ctx, g } = this, f = this.frogs[i], b = this.bowls[i], y0 = b.y; g.mark(`s${i}`); f.settle('holdOut'); await ctx.tween(0.35, (k) => { b.y = y0 + (f.pos.y + 0.62 * f.m.h * 1.45 - y0) * k; b.z = AT.bowlZ - 0.12 * k; }); f.settle('gape'); audio.sfx('pool', { gain: 0.35, pitch: 9 }); for (let k = 0; k < 4; k++) audio.sfx('bubble', { gain: 0.3, pitch: 6 + k, delay: k * 0.12 });
     await ctx.tween(0.6, (k) => { b.tilt = -0.9 * k; b.egg = Math.min(b.egg, 1 - k); b.leek = Math.min(b.leek, 1 - k); }); f.settle('stand'); void f.play('gulp'); await ctx.tween(0.3, (k) => { b.tilt = -0.9 * (1 - k); b.y = b.y + (y0 - b.y) * k; b.z = AT.bowlZ - 0.12 * (1 - k); }); b.y = y0; audio.sfx('tok', { gain: 0.6 }); void f.play('joy');
   }
 
