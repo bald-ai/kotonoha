@@ -148,7 +148,7 @@ export class Play {
     ctx.interact({ id: 'owl', at: [OWL[0], 1.95, OWL[2]], r: 0.45, near: 1.6, when: () => this.hands && this.is('bow'), use: async () => { this.head = 1; audio.sfx('creak', { gain: 0.3, pitch: 8 }); await ctx.wait(1.3); } });
     ctx.interact({ id: 'moss', at: [AT.moss[0], 0.4, AT.moss[2]], r: 0.9, near: 1.5, priority: -0.1, when: () => this.hands && this.is('bow') && !this.is('dug'), use: async () => { fx?.sparkle([AT.moss[0], 0.7, AT.moss[2]], { n: 8, size: 0.9 }); audio.sfx('sparkle', { gain: 0.4 }); if (this.step === 'dig') void game.foxFor(g).do('sniff'); await ctx.wait(0.7); } });
     ctx.interact({ id: 'chest', at: [AT.chest[0], 0.85, AT.chest[2]], r: 0.95, stand: AT.chestHer, priority: 0.05, when: at('lid'), use: () => this.lookInside() });
-    for (let k = 0; k < 8; k++) { this.pegs.push(new Vector3(0, -20, 0)); ctx.interact({ id: `ta:${k}`, at: { pos: this.pegs[k] }, lift: 0, r: 0.3, remote: true, pointer: true, quiet: true, priority: 0.7, touch: 'wood', when: () => this.hands && k < this.tas.length && (this.step === 'lid' || this.step === 'board'), use: () => this.drag(k) }); }
+    const due = (): boolean => this.step === 'lid' || this.step === 'board'; for (let k = 0; k < 8; k++) { this.pegs.push(new Vector3(0, -20, 0)); ctx.interact({ id: `ta:${k}`, at: { pos: this.pegs[k] }, lift: 0, r: 0.3, remote: true, pointer: true, quiet: true, get priority() { return due() ? 0.7 : -0.15; }, touch: 'wood', when: () => this.hands && k < this.tas.length && this.step !== 'twin' && this.step !== 'toy', use: () => (due() ? this.drag(k) : this.clack(k)) }); }
     SEATS.forEach(([x, , z], i) => { if (i !== 10) ctx.interact({ id: `seat:${i}`, at: [x, land(x, z) + 0.5 * sizeOf(i), z], r: 0.42, remote: true, quiet: true, touch: false, priority: -0.2, when: () => this.hands && (this.party || (this.step === 'toy' && this.toy.ready && !this.toy.busy && !this.toy.hiding)) && !this.writers.busy && this.band.here[i], use: () => this.tap(i) }); });
     ctx.interact({ id: 'him', at: this.him, lift: 0.6, r: 0.55, remote: true, when: () => this.hands && this.him.visible, use: () => this.tickle() });
     ctx.interact({ id: 'exit', at: AT.exit, r: 0.75, stand: AT.exitHer, label: 'The path goes on', when: () => this.hands && this.is('bow') && !this.toy.busy, use: () => this.leave() });
@@ -257,6 +257,8 @@ export class Play {
   private wear(now: boolean): void { this.peg(this.tas.length, v); const n = this.plates.spawn(TA, v, PEG); this.tas.push(n); void now; }
   /** Where plate k hangs on her scarf: from its end upwards. */
   private peg(k: number, out: Vector3): void { const long = k < 6, j = long ? 14 - k * 2 : 8 - (k - 6) * 2, s = this.her.scarf; LOCAL[0] = long ? 0 : 1; LOCAL[2] = long ? (j / 14) * 1.75 : (j / 8) * 0.72; s.point(`c${long ? j : 15 + j}`, LOCAL, out); out.y = Math.max(land(out.x, out.z) + 0.11, out.y - 0.12); out.z += 0.05; }
+  /** Before anybody needs one: it is wood, so it clacks, and its neighbours clack with it. */
+  private clack(k: number): void { for (const j of [k, k - 1, k + 1]) { const l = this.plates.loose[this.tas[j]]; if (!l?.used) continue; l.w += j === k ? 11 : 5; audio.sfx('xylo', { gain: j === k ? 0.4 : 0.2, pitch: 12 + j * 2, delay: j === k ? 0 : 0.08, pan: this.g.pan(this.her) }); } }
   /** She takes one off her scarf and holds it: it goes where the hand goes, and hangs where it is let go before an empty nail. A short tap sends it to the place in front. */
   private held = -1;
   private async drag(k: number): Promise<void> {
