@@ -116,7 +116,7 @@ export class Play {
   }
   /** After the end: the one umbrella that has stayed, and then the door. The toy itself needs no help. */
   private after(): void {
-    const { g, ctx } = this.p; g.hint({ id: 'mine', open: () => this.is('end') && !this.is('mine') && this.inside, look: () => ({ at: [P.counter[0] - 0.75, P.counterH + 0.62, P.counter[2] + 0.12], thing: 'board on the counter' }), sign: () => '本', show: async () => { await this.until(() => !this.busy && !!ctx.items.get('stamp:本')?.active); await ctx.items.get('stamp:本')!.def.use(); }, about: { verb: 'count', needs: 'an umbrella on the counter; the one beside the front door says 一本', kanji: '本, once more', funny: 'the last umbrella is hers' } });
+    const { g, ctx } = this.p; g.hint({ id: 'mine', open: () => this.is('end') && !this.is('mine') && this.inside, look: () => ({ at: [P.counter[0] - 1.28, P.counterH + 0.62, P.counter[2] + 0.12], thing: 'board on the counter' }), sign: () => '本', show: async () => { await this.until(() => !this.busy && !!ctx.items.get('stamp:本')?.active); await ctx.items.get('stamp:本')!.def.use(); }, about: { verb: 'count', needs: 'an umbrella on the counter; the one beside the front door says 一本', kanji: '本, once more', funny: 'the last umbrella is hers' } });
     g.hint({ id: 'on', open: () => this.is('mine') && this.inside, look: () => ({ at: P.outDoor, thing: 'open door on the right' }), show: async () => { if (this.mine.perch) await this.mine.float('floor'); await this.leave(); }, about: { verb: 'walk', needs: 'an open door' } });
   }
   private until(f: () => boolean): Promise<void> { return this.p.ctx.until(f); }
