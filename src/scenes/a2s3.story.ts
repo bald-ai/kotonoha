@@ -252,10 +252,10 @@ export class Story {
   private get asksWhat(): boolean { return this.step === 1 || (this.step === 4 && this.hour !== 'night'); }
   /** The frame in the door wants a name now: come, or the moon. */
   private get asksWho(): boolean { const g = this.g; return (this.step === 2 && g.is('gift') && !g.is('fish')) || (this.step === 4 && this.hour === 'night' && g.is('night') && !g.is('moon') && !this.dusk); }
-  /** What lies in her hand at this moment of the evening: the one or the few that he has just given her (one leaf, one golden place: one click), else what the place thinks of. What hangs over the stage or in the door is not in her hand any more, but of trees she has as many as she likes. */
+  /** What lies in her hand at this moment of the evening: the three times of day that he has just given her, else what the place thinks of (never the right one alone: which one it is, is hers to find). What hangs over the stage or in the door is not in her hand any more, but of trees she has as many as she likes. */
   private lies(all: (most?: number) => LeafView[], most?: number): LeafView[] {
-    if (!this.hands) return []; const s = this.step, love = s === 6 && !this.g.is('love'), few = s === 2 && this.asksWho ? '来' : s === 4 && this.asksWhat ? '朝雪夜' : love ? '好' : '', hangs = (c: string): boolean => c !== '木' && (this.beam.includes(c) || this.c.t.cards.char(STAND) === c);
-    return few ? game.leaves().filter((l) => l.glyph !== '' && few.includes(l.glyph) && !hangs(l.glyph)) : this.asksWhat || this.asksWho ? all(most).filter((l) => !hangs(l.glyph)) : [];
+    if (!this.hands) return []; const s = this.step, love = s === 6 && !this.g.is('love'), few = s === 4 && this.asksWhat ? '朝雪夜' : '', hangs = (c: string): boolean => c !== '木' && (this.beam.includes(c) || this.c.t.cards.char(STAND) === c);
+    return few ? game.leaves().filter((l) => l.glyph !== '' && few.includes(l.glyph) && !hangs(l.glyph)) : this.asksWhat || this.asksWho || love ? all(most).filter((l) => !hangs(l.glyph)) : [];
   }
   /** An outline where the next leaf belongs, one at a time. */
   gapAt(i: number): boolean { const t = this.c.t; return !t.playing && (i === STAND ? this.asksWho && !t.cards.char(STAND) && !this.calling : this.asksWhat && i === freeHook(this.beam)); }
