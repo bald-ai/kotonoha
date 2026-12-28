@@ -22,8 +22,8 @@
 /* ── a word has come back: always the same size and place ── */
 .label{opacity:0;transition:opacity .28s} .label.on{opacity:1}
 .label .card{display:flex;align-items:center;gap:1.3rem;padding:.9rem 2.1rem 1rem 1.7rem;transform:translateY(.7rem) rotate(-1deg);transition:transform .5s var(--out)} .label.on .card{transform:rotate(-1deg)}
-.label-sign{display:flex;margin:-.1rem 0} .label-text{display:grid;gap:.15rem;justify-items:start} .label-kana{display:flex;gap:.7rem;align-items:baseline;font-size:var(--t3);line-height:1.1;color:var(--sumi-2);white-space:nowrap} .label-mean{font-size:calc(2.6rem*var(--ts));line-height:1.05;max-width:22rem}
-@media (max-height:480px){.label .card{gap:.9rem;padding:.6rem 1.4rem .65rem 1.1rem} .label-mean{font-size:calc(1.9rem*var(--ts))}}
+.label-sign{display:flex;margin:-.1rem 0} .label-text{display:grid;gap:.15rem;justify-items:start} .label-says{display:grid;grid-template-columns:auto auto;gap:.05rem .75rem;align-items:baseline;justify-content:start;margin-top:.1rem;font-size:var(--t2);line-height:1.2;color:var(--sumi-2);white-space:nowrap} .label-says.one{grid-template-columns:auto} .vo-where{font-size:var(--t1)} .vo{color:var(--sumi)} .label-says .vo{font-size:var(--t3);line-height:1.05} .vo-dot{font-style:normal;margin:0 .38em;color:var(--sumi-3)} .vo-tail{opacity:.62} .label-mean{font-size:calc(2.6rem*var(--ts));line-height:1.05;max-width:22rem}
+@media (max-height:480px){.label .card{gap:.9rem;padding:.6rem 1.4rem .65rem 1.1rem} .label-mean{font-size:calc(1.9rem*var(--ts))} .label-says{font-size:var(--t1);line-height:1.15} .label-says .vo{font-size:var(--t2)}}
 
 /* ── the slip next to what the pointer is on ── */
 .slip{padding:.42rem 1.05rem .5rem;text-align:center;opacity:0;transition:opacity .16s;font-size:var(--t2);line-height:1.2}

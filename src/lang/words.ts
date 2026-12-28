@@ -1,7 +1,7 @@
 /**
  * The core vocabulary: every word the player is asked to know, plus true extras.
  * One word can have several faces. `kanjiAt` is where its picture is learned, `kanaAt` where its sound is.
- * 山 is met in Act I with no sound at all; やま arrives with the River Folk. That gap is the game.
+ * 山 is a picture in Act I, and no riddle there asks how it sounds; やま is needed for the first time with the River Folk. (Both voices of every kanji stand on its card from the start: voices.ts.)
  */
 import type { Act, Pos, SceneId, Tier } from './types';
 
@@ -67,8 +67,8 @@ const ROWS: readonly Row[] = [
   ['sanka', '山火', 'さんか', 'sanka', 'wildfire', 'noun', 'extra', 'a1.grove', '', 1, 'mountain fire', 'The last sign says what a thing is: 火山 is a mountain, 山火 is a fire. The everyday word is 山火事.'],
   ['sansui', '山水', 'さんすい', 'sansui', 'landscape', 'noun', 'extra', 'a1.shrine', '', 1, 'mountain water', 'The old word for ink paintings of mountains and rivers. You are standing in one.'],
   ['kyuukazan', '休火山', 'きゅうかざん', 'kyuukazan', 'sleeping volcano', 'noun', 'extra', 'a1.grove', '', 1, 'resting fire mountain', 'An older word, still loved. The people who measure volcanoes never promise that one is asleep.'],
-  ['ashita', '明日', 'あした', 'ashita', 'tomorrow', 'noun', 'extra', 'a1.shrine', '', 0, 'bright day'],
-  ['amanogawa', '天の川', 'あまのがわ', 'amanogawa', 'the Milky Way', 'noun', 'extra', 'a1.shrine', '', 1, 'river of heaven'],
+  ['ashita', '明日', 'あした', 'ashita', 'tomorrow', 'noun', 'extra', 'a1.shrine', '', 0, 'bright day', 'Neither sign says its own sound here. Together they simply say ashita.'],
+  ['amanogawa', '天の川', 'あまのがわ', 'amanogawa', 'the Milky Way', 'noun', 'extra', 'a1.shrine', '', 1, 'river of heaven', '天 says ama here, its old Japanese word, and kawa softens to gawa.'],
   ['kyuujitsu', '休日', 'きゅうじつ', 'kyuujitsu', 'day off', 'noun', 'extra', 'a1.grove', '', 0, 'rest day'],
   ['shinrin', '森林', 'しんりん', 'shinrin', 'woodland', 'noun', 'extra', 'a1.grove', '', 1, 'forest grove'],
   ['suiden', '水田', 'すいでん', 'suiden', 'flooded rice field', 'noun', 'extra', 'a1.terraces', '', 1, 'water field'],
@@ -79,7 +79,7 @@ const ROWS: readonly Row[] = [
   ['kakou', '火口', 'かこう', 'kakou', 'crater', 'noun', 'extra', 'a1.gate', '', 1, 'fire mouth'],
   ['jinkou', '人口', 'じんこう', 'jinkou', 'population', 'noun', 'extra', 'a1.gate', '', 0, 'person mouths', 'Counted in mouths, because every one of them has to be fed.'],
   ['nihon', '日本', 'にほん', 'nihon', 'Japan', 'noun', 'extra', 'a4.elders', 'a4.elders', 0, 'where the sun begins'],
-  ['otona', '大人', 'おとな', 'otona', 'grown-up', 'noun', 'extra', 'a4.steles', 'a4.steles', 1, 'big person'],
+  ['otona', '大人', 'おとな', 'otona', 'grown-up', 'noun', 'extra', 'a4.steles', 'a4.steles', 1, 'big person', 'Neither sign says its own sound here. Together they simply say otona.'],
   ['onnade', '女手', 'おんなで', 'onnade', 'an old name for the River script', 'noun', 'extra', 'a4.elders', 'a4.elders', 0, "women's hand", 'A thousand years ago the women at court wrote in it, and wrote the best books in Japan.'],
 
   // ── Act II, River
@@ -209,8 +209,8 @@ const ROWS: readonly Row[] = [
   ['oheso', '', 'おへそ', 'oheso', 'belly button', 'noun', 'extra', '', 'a2.weather', 1],
   ['teruterubouzu', '', 'てるてるぼうず', 'teruterubouzu', 'a doll that asks for good weather', 'noun', 'extra', '', 'a2.weather', 1, 'shine-shine monk'],
   ['kasa.sign', '傘', 'かさ', 'kasa', 'umbrella', 'noun', 'extra', 'a3.office', 'a2.ferry', 1],
-  ['hitori', '一人', 'ひとり', 'hitori', 'one person; alone', 'num', 'extra', 'a3.office', 'a3.office', 0, 'one person'],
-  ['futari', '二人', 'ふたり', 'futari', 'two people; the two together', 'num', 'extra', 'a3.office', 'a3.office', 0, 'two people'],
+  ['hitori', '一人', 'ひとり', 'hitori', 'one person; alone', 'num', 'extra', 'a3.office', 'a3.office', 0, 'one person', 'One and two people have words of their own: hitori, futari. From three on it is a number and nin: san-nin, yo-nin.'],
+  ['futari', '二人', 'ふたり', 'futari', 'two people; the two together', 'num', 'extra', 'a3.office', 'a3.office', 0, 'two people', 'One and two people have words of their own: hitori, futari. From three on it is a number and nin: san-nin, yo-nin.'],
   ['ichimai', '一枚', 'いちまい', 'ichimai', 'one (something flat)', 'num', 'extra', 'a3.office', 'a3.office', 0],
   ['ippon', '一本', 'いっぽん', 'ippon', 'one (something long)', 'num', 'extra', 'a3.office', 'a3.office', 0],
   ['ippai', '一杯', 'いっぱい', 'ippai', 'one cup; full', 'num', 'extra', 'a3.office', 'a3.office', 0],

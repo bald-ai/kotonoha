@@ -7,10 +7,10 @@ import { inkGlyph } from './brush';
 import { readingTime, type Desk } from './desk';
 import { asked, curly, el, ja, leave, rem, sentencesOf, svg, words } from './dom';
 import type { Pin } from './pins';
-import { toRomaji } from '../lang';
 import { verticalForm } from '../lang/kana';
 import { verbSign } from './learn';
 import { settings } from './settings';
+import { cardSays } from './voices';
 
 
 /** Little drawings, all in one hand: ink line, one touch of vermilion where the finger goes. Box 0 0 64 48. */
@@ -95,15 +95,15 @@ export class Teller {
 
   // ───────────────────────── a word has come back
   /**
-   * THE CARD, the moment in which she learns: the sign large, and what it means (in the valley of sounds and in the lantern town also how it is said), calm, near the thing and never on it.
-   * It stays for two seconds, then it flies into the notebook: that is how one understands what the notebook is.
+   * THE CARD, the moment in which she learns: the sign large, what it means, and small below it what it says, alone and in company (voices.ts), calm, near the thing and never on it.
+   * It stays for two seconds (0.6 longer with both voices; it never ties her hands), then it flies into the notebook: that is how one understands what the notebook is.
    */
   label(l: WordLabel): void {
     const d = this.desk, r = rem(), k = innerHeight <= 480 ? 0.72 : 1, e = el('div', 'label'), card = el('div', 'card paper s', el('i', 'shade')), sign = el('span', 'label-sign'), text = el('span', 'label-text'), big = l.kanji ?? l.kana ?? '';
     for (const [i, c] of [...big].entries()) sign.append(inkGlyph(c, r * k * (big.length > 3 ? 3 : big.length > 1 ? 4 : 5), { seed: i + 3 }));
-    if (l.kana) text.append(el('span', 'label-kana', ...(l.kanji ? [ja(l.kana)] : []), el('span', 'it', toRomaji(l.kana))));
-    text.append(el('span', 'label-mean', curly(l.meaning))); card.append(sign, text); e.append(card);
-    const p = d.pins.add(e, l.at, { about: 0.35, leave: 2, rank: 2 }), stay = Math.max(1.7, Math.min(2.8, l.seconds ?? 2.3)) + 0.3; d.show(e); d.sfx('card');
+    const says = cardSays(l.kanji, l.kana), two = !!says && !says.classList.contains('one');
+    text.append(el('span', 'label-mean', curly(l.meaning)), ...(says ? [says] : [])); card.append(sign, text); e.append(card);
+    const p = d.pins.add(e, l.at, { about: 0.35, leave: 2, rank: 2 }), stay = Math.max(1.7, Math.min(2.8, l.seconds ?? 2.3)) + (two ? 0.9 : 0.3); d.show(e); d.sfx('card');
     d.after(stay, () => {
       const book = d.play.querySelector('.mark-book'), a = card.getBoundingClientRect(), b = book?.getBoundingClientRect(), end = (): void => { d.pins.free(p); e.remove(); d.kept?.(); };
       if (!b || settings.calm || !a.width) { e.classList.remove('on'); d.after(0.5, end); return; }

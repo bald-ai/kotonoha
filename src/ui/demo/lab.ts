@@ -34,7 +34,7 @@ import { placesAll } from '../../game/climb';
 import { store } from '../../core/store';
 import { HowTo } from '../howto';
 import { NO_GIFT, saveDraft } from '../gift';
-import { KANA } from '../../lang';
+import { KANA, kanji, WORDS } from '../../lang';
 import { blindfoldInk } from '../../ink/blindfold';
 import { setGlyphSwap } from '../../ink';
 import { blindGlyph } from '../../lang/blind';
@@ -93,7 +93,10 @@ const pages: Record<string, () => void | Promise<void>> = {
   giver: () => { saveDraft({ ...NO_GIFT, name: q.get('name') ?? 'Tereza', kana: 'テレザ', from: 'Martin', fromKana: 'マルティン', note: 'Merry Christmas, lásko.', drawing: [] }); void new Giver(desk, game).show(); },
   letter: () => { const p = new LetterPage({ gift: { ...NO_GIFT, from: 'Martin', fromKana: 'マルティン' }, fold: (q.get('fold') as 'shut') ?? 'shut', furigana: q.has('furi'), size: 31, word: (t, _l, b) => { const r = b.getBoundingClientRect(); tell.readCard({ at: { x: r.left + r.width / 2, y: r.top }, base: t.text, kana: t.kana, romaji: t.romaji, meaning: t.gloss }); } }); p.root.style.cssText = 'position:absolute;inset:0'; ui.prepend(p.root); },
   snap: () => { marks.show(true); marks.book.classList.remove('none'); const p = game.album()[0].pics[0]; void marks.print(snaps.get(p.id) ?? ''); },
-  book: () => { const b = new Book(desk, game); Object.assign(window, { book: b }); b.show((q.get('tab') as 'words') ?? undefined); },
+  /** #word=森: the page of one sign; on an upright phone it lies on top at once. */
+  book: () => { const b = new Book(desk, game); Object.assign(window, { book: b }); const w = q.get('word')?.split(',')[0]; b.show(w ? { word: WORDS.find((x) => x.kanji === w)?.id ?? w } : (q.get('tab') as 'words') ?? undefined); if (w) document.querySelector('.nb')?.classList.add('detail'); },
+  /** The large card: #sign=山 (#kana=やま: with the word it teaches) #x=.6 #y=.3 */
+  voice: () => { const g = q.get('sign') ?? '山'; marks.show(true); tell.label({ at: P(+(q.get('x') ?? 0.6), +(q.get('y') ?? 0.35)), kanji: g, ...(q.has('kana') ? { kana: q.get('kana')! } : {}), meaning: q.get('mean') ?? kanji(g)?.meanings[0] ?? WORDS.find((x) => x.kanji === g)?.meaning ?? '', seconds: 60 }); },
   cover: () => { game.climb = () => (q.get('climb') as 'new') ?? 'new'; void new Cover(desk, game, () => menu.show(undefined, { fromCover: true }), () => { void new Giver(desk, game).show(); }).show().then((c) => console.log(JSON.stringify(c))); },
   old: () => { void new OldPage(desk, game).show().then((c) => console.log('climb', c?.title ?? 'none')); },
   menu: () => { menu.show(); },

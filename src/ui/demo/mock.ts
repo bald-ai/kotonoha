@@ -19,6 +19,7 @@ const word = (g: string, place: BookPlace['place'], sound = true): BookWord => {
 };
 const FULL = /full/.test(location.hash);
 if (FULL) { for (const w of WORDS) { known.add(w.kanji ?? w.kana); known.add(w.kana); } for (const k of KANJI) known.add(k.char); }
+const ASKED = decodeURIComponent(/word=([^&]+)/.exec(location.hash)?.[1] ?? ''); for (const g of ASKED.split(',')) if (g) known.add(g);
 export function mockGame(): GamePort {
   const lookup = (t: string): SignView | null => { const k = kanji(t), w = wordOf(t); if (!k && !w) return null; return known.has(t) ? { glyph: t, script: 'kanji', state: 'known', meaning: k?.meanings[0] ?? w?.meaning, sound: w?.romaji, story: k?.story.text } : { glyph: t, script: 'kanji', state: guess.get(t) ? 'guessed' : 'seen', ...(guess.get(t) ? { guess: guess.get(t) } : {}) }; };
   const leaves: LeafView[] = [...'山川木人日月火水明'].map((g, i): LeafView => ({ id: known.has(g) ? `*${g}` : `leaf.${g}`, kind: 'leaf', glyph: g, script: 'kanji', isNew: i === 2, here: i === 1 || i === 2 }));
@@ -30,6 +31,8 @@ export function mockGame(): GamePort {
       { place: 'a1.trailhead', title: 'The Smallest Stone', act: 1, words: [...'山川木人一二三大'].map((g) => word(g, 'a1.trailhead')) },
       { place: 'a1.shrine', title: 'Two Who Never Met', act: 1, words: [...'日月火水明'].map((g) => word(g, 'a1.shrine')) },
       { place: 'a1.grove', title: 'The Guard Is Not Tired', act: 1, words: [...'林森休本'].map((g) => word(g, 'a1.grove', false)) },
+      // #word=森 opens its page (both voices), as it is in Act I: without a word she has heard. #word=森&heard=1 as it is later
+      ...(ASKED ? [{ place: 'a1.gate' as const, title: 'The Great Gate', act: 1, words: [...ASKED.split(',')].map((g) => word(g, 'a1.gate', /heard=1/.test(location.hash))) }] : []),
       ...(FULL ? ([['a2.ferry', 'Do Not Mention the Bridge', 2], ['a3.market', 'Say It in the Dark', 3], ['a4.seasons', 'Four Kinds of Weather', 4]] as const).map(([place, title, act], k) => ({ place, title, act, words: WORDS.slice(30 + k * 34, 64 + k * 34).map((w) => word(w.kanji ?? w.kana, place)) })) : []),
     ],
     lookup, setGuess: (k, t) => { const g = [...k].length === 1 ? k : (WORDS.find((w) => w.id === k)?.kanji ?? k); if (t) guess.set(g, t); else guess.delete(g); },

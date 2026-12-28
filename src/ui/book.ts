@@ -26,6 +26,7 @@ import { fresh as freshPrint, more, ready } from './print/prints';
 import { Mountain } from './mountain/page';
 import { signGloss } from './tell';
 import { growTree, paintLeaf, paintTree, type TreeShape } from './tree';
+import { pageSays, readingOf, saysItself } from './voices';
 
 type Tab = 'mountain' | 'tree' | 'words' | 'sounds' | 'pictures' | 'envelope';
 interface Spread { key: string; tab: Tab; left: () => HTMLElement; right: () => HTMLElement; wide?: boolean }
@@ -210,7 +211,8 @@ export class Book {
       const n = [...w.glyph].length, b = button('nb-word known again', w.glyph, () => { this.picked.set(p.place, w.id); for (const x of grid.children) x.classList.toggle('now', x === b); this.desk.sfx('click', { gain: 0.6 }); this.showWord(p); }, inkWord(w.glyph, this.em * (n === 1 ? 3.1 : n === 2 ? 2.2 : 1.6), { seed: i + 40 }), el('span', 'nb-mean', curly(w.meaning ?? '')));
       b.dataset.k = `again:${w.id}`; if (!i) b.style.gridColumnStart = '1'; if (w.id === now) b.classList.add('now'); grid.append(b);
     });
-    box.append(grid); return box;
+    box.append(grid); if (part === 0 && this.game.book()[0]?.place === p.place && p.words.some((w) => w.state === 'known' && w.kanji)) box.append(el('p', 'nb-rule it', words(str('book.rule'))));
+    return box;
   }
   /** The mark on a word the wind has agreed with. */
   private stamp(act: number, seed: number): HTMLElement { const s = el('i', 'nb-stamp'); s.append(svg('0 0 100 100', `<path d="${sealPath(30 + (seed % 9), 16, 1.8)}" fill="${ACT_TONE[act] ?? ACT_TONE[1]}"/><path d="M50 14C74 30 82 52 74 68 66 82 52 82 50 76 48 82 34 82 26 68 18 52 26 30 50 14zM50 26V90" class="stamp-leaf"/>`)); s.style.rotate = `${((seed * 37) % 23) - 11}deg`; return s; }
@@ -218,8 +220,8 @@ export class Book {
   private showWord(p: BookPlace): void { const old = this.stage.querySelector('.nb-page.r:not(.turning)'); if (!old) return; const now = this.page('r', this.word(p)); now.classList.add('fresh'); old.replaceWith(now); this.root?.classList.add('detail'); }
   private word(p: BookPlace): HTMLElement {
     const id = this.picked.get(p.place), book = this.game.book(), w = book.find((x) => x.place === p.place)?.words.find((x) => x.id === id) ?? book.flatMap((x) => x.words).find((x) => x.id === id) ?? p.words[0], box = el('div', 'nb-in nb-detail'); if (!w) return box;
-    const n = [...w.glyph].length, big = this.em * (n === 1 ? 11 : n === 2 ? 7.4 : n === 3 ? 5.6 : 19 / n), k = Math.min(2.5, Math.max(1, devicePixelRatio || 1)), sheet = el('div', 'nb-square'), c = el('canvas', 'nb-canvas');
-    for (let i = 0; i < n && n < 4; i++) sheet.append(el('i', 'nb-cross')); sheet.style.setProperty('--n', String(Math.min(n, 3))); sheet.classList.toggle('row', n > 3);
+    const n = [...w.glyph].length, says = w.state === 'known' && w.kanji ? pageSays(w.kanji) : null, big = this.em * (n === 1 ? (says ? 8.2 : 11) : n === 2 ? 7.4 : n === 3 ? 5.6 : 19 / n), k = Math.min(2.5, Math.max(1, devicePixelRatio || 1)), sheet = el('div', 'nb-square'), c = el('canvas', 'nb-canvas');
+    for (let i = 0; i < n && n < 4; i++) sheet.append(el('i', 'nb-cross')); sheet.style.setProperty('--n', String(Math.min(n, 3))); sheet.classList.toggle('row', n > 3); if (says) box.classList.add('says');
     c.width = Math.round(big * n * 1.12 * k); c.height = Math.round(big * 1.12 * k); c.style.width = `${big * n * 1.12}px`; c.style.height = `${big * 1.12}px`; c.lang = 'ja'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', w.glyph);
     const back = button('nb-back btn small', str('book.back'), () => this.root?.classList.remove('detail'), words(str('book.back'))); back.dataset.k = 'back';
     const play = button('nb-play', str('book.write'), () => { void this.write(c, w.glyph, big, k, true); }, sheet); play.dataset.k = 'option:write'; sheet.append(c); void this.write(c, w.glyph, big, k, false);
@@ -227,13 +229,18 @@ export class Book {
     // Once it is hers: what it is, in a few strokes. The same picture the fox draws when it helps.
     const one = w.kanji ?? w.glyph, pic = w.state === 'known' && [...one].length === 1 ? pictureOf(one) : null;
     if (pic) { const d = el('span', 'nb-doodle', inkLater(pic, this.em * 5.4, { color: '#9a8d80', weight: 1.15, thirst: 0.5 })); d.setAttribute('aria-hidden', 'true'); box.append(d); }
-    // Faces and sound. In Act I the sound slot is there and empty: something is missing, and she can see it.
-    const faces = el('div', 'nb-faces');
-    if (w.kana && w.kana !== w.glyph) faces.append(ja(w.kana, 'nb-kana'));
-    if (w.kanji && w.kanji !== w.glyph) faces.append(ja(w.kanji, 'nb-kana'));
-    if (w.romaji) faces.append(el('span', 'nb-sound it', w.romaji)); else faces.append(el('span', 'nb-slot', svg('0 0 60 34', '<path d="M30 3c17 0 26 5 26 14S47 31 30 31 4 26 4 17 13 3 30 3z"/>')), p.act <= 1 ? words(str('book.quiet'), 'nb-quiet it') : el('span'));
-    box.append(faces);
+    // Faces and sound. A sign says both its voices under its meaning, and needs no line for one of them (his wish, 28 December); a word of several signs has its one reading, in Act I, too.
+    // What she does not know yet has an empty slot: something is missing, and she can see it.
+    const joined = w.state === 'known' && w.kanji && !w.romaji ? readingOf(w.kanji) : undefined, kana = w.kana ?? joined?.kana, romaji = w.romaji ?? joined?.romaji;
+    if (!says || !saysItself(w.kanji!, romaji)) {
+      const faces = el('div', 'nb-faces');
+      if (kana && kana !== w.glyph) faces.append(ja(kana, 'nb-kana'));
+      if (w.kanji && w.kanji !== w.glyph) faces.append(ja(w.kanji, 'nb-kana'));
+      if (romaji) faces.append(el('span', 'nb-sound it', romaji)); else faces.append(el('span', 'nb-slot', svg('0 0 60 34', '<path d="M30 3c17 0 26 5 26 14S47 31 30 31 4 26 4 17 13 3 30 3z"/>')), w.kanji ? words(str('book.quiet'), 'nb-quiet it') : el('span'));
+      box.append(faces);
+    }
     if (w.state === 'known') box.append(el('div', 'nb-meaning', words(w.meaning ?? ''), w.literal ? words(`“${w.literal}”`, 'nb-literal it') : null));
+    if (says) box.append(says);
     if (w.story) box.append(el('p', 'nb-story', words(w.story))); if (w.note) box.append(el('p', 'nb-note', words(w.note)));
     const places = w.scenes.map((s) => CLIMB.find((q) => q.place === s)).filter((q) => q && !q.secret).map((q) => placeTitle(q!));
     if (places.length) box.append(el('p', 'nb-met', words(`${str('book.met')} ${places.join(', ')}`)));
