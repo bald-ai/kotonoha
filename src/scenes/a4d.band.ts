@@ -48,7 +48,7 @@ export const PLAYERS: readonly Player[] = [
 ];
 /** Short names leave room in every other bar. */ const sings = (p: Player, k: number, bar: number): boolean => k < Math.max(2, p.sings.length) || bar % 2 === 1;
 /** His own word, when 言い is set: lines they have said before (src/lang/lines.ts), or the sign that a stone cuts. */
-const WORD: Readonly<Record<string, string>> = { frog: 'fr.ame', moka: 'mo.coffee', kachi: 'ka.begin', chika: 'ch.self', gama: 'ga.eggs', kettle: 'd4.good', guard: '人', child: '好', night: '月', day: '日' };
+export const WORD: Readonly<Record<string, string>> = { frog: 'fr.ame', moka: 'mo.coffee', kachi: 'ka.begin', chika: 'ch.self', gama: 'ga.eggs', kettle: 'd4.good', guard: '人', child: '好', night: '月', day: '日' };
 
 export class Band {
   readonly rows = new Map<string, { verb: VerbId; tail: Tail }>(); playing = false; private t = 0; private step = -1; private tutti: VerbId | null = null; private tuttiAt = -1; bar = 0; /** how many bars everybody does the same, the next time */ long = 1; /** They do it now. */ get together(): boolean { return this.tutti !== null && this.bar >= this.tuttiAt; }

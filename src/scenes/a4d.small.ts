@@ -8,6 +8,7 @@ import type { Stage } from '../game';
 import type { StrId } from '../game/strings';
 import type { V3 } from '../kit/geo';
 import { EXIT, HOUSE, PARASOL, SPRING, STONES, TABLE, TILL } from './a4d.plan';
+import { TALL } from './a4d.air';
 import { ICE, inHouse, LAMP, TINS } from './a4d.place';
 import type { Play } from './a4d.play';
 import { bridge } from './a4d.rules';
@@ -59,7 +60,8 @@ export function small(ctx: SceneCtx, g: Stage, play: Play): void {
   says({ id: 'cushion', at: { position: p.cushion.position }, lift: 0.1, r: 0.42, low: 0.05, when: () => p.cushion.visible && !s.cheers, line: () => 'd4.k.seat', act: () => { const c = p.cushion.position; sfx('pof', 0, 0.35, 3); magic.puff([c.x, c.y + 0.2, c.z + 0.1], { size: 0.22, n: 5, quiet: true }); } });
   says({ id: 'furled', at: { position: p.furled.position }, lift: 1.6, r: 0.55, when: () => p.furled.visible, act: () => { sfx('flutter', -3, 0.5, -4); } });
   says({ id: 'shade', at: [PARASOL[0], 3.2, PARASOL[2]], r: 1.0, low: 0.35, when: () => p.parasol.visible && !play.toy, act: () => { sfx('flutter', -2, 0.45, -2); magic.dust([PARASOL[0] + 1.2, 2.7, PARASOL[2] + 1.6], 'snow', { size: 0.12, n: 3 }); } });
-  for (const x of guests.list) if (x.id !== 'karel') says({ id: `sleeper:${x.id}`, at: { pos: x.body.pos }, lift: 0.7, r: 0.4, low: 0.1, when: () => guests.shown && !play.toy, line: () => (guests.asleep() ? 'd4.k.sleep' : s.how.yasumi === 'done' ? 'd4.k.guest' : null), act: () => { if (guests.asleep()) { audio.sfx('snore', { gain: 0.5, pitch: x.pitch * 0.5, pan: PAN(x.at[0]) }); x.body.hop(0.03); } else { guests.deed(x, 'nod'); guests.say(x, 0.5); } } });
+  for (const x of guests.list) if (x.id !== 'karel') says({ id: `sleeper:${x.id}`, at: { pos: x.body.pos }, lift: Math.max(0.55, (TALL[x.id] ?? 1.2) * 0.58), r: Math.max(0.4, (TALL[x.id] ?? 1.2) * 0.42), low: 0.1 + (TALL[x.id] ?? 1.2) * 0.05, // (the small ones sit in front of the tall ones)
+    when: () => guests.shown && !play.toy, line: () => (guests.asleep() ? 'd4.k.sleep' : s.how.yasumi === 'done' ? 'd4.k.guest' : null), act: () => { if (guests.asleep()) { audio.sfx('snore', { gain: 0.5, pitch: x.pitch * 0.5, pan: PAN(x.at[0]) }); x.body.hop(0.03); } else { guests.deed(x, 'wave'); play.hello(x.id); } } });
   // on the right: the slope, the spring, the way up
   says({ id: 'pile', at: [STONES.top[0], STONES.top[1] + 0.5, STONES.top[2] + 1], r: 1.3, low: 0.35, when: () => s.how.ochi === 'rest' || s.how.ochi === 'not', line: () => 'd4.k.pile', act: () => { sfx('gravel', 10, 0.5, 3); magic.dust([STONES.top[0] - 0.8, STONES.top[1] - 0.2, STONES.top[2] + 1.8], 'snow', { size: 0.22, n: 6 }); } });
   says({ id: 'rain', at: [9.6, 4.2, -0.6], r: 2.3, low: 0.38, when: () => s.how.ochi === 'now' || s.how.ochi === 'both', line: () => 'd4.k.hare', act: () => { sfx('whoosh', 9, 0.3, 3); verbs.fright = 1; } });

@@ -10,7 +10,7 @@ import type { Stage, Voice } from '../game';
 import type { Tail } from '../lang/till';
 import { became, meant, rung, rung as shine, seen, sent } from './a4d.air';
 import { Tanuki } from './a2d.tanuki';
-import { Band, BAR, VERBS, type VerbId } from './a4d.band';
+import { Band, BAR, VERBS, WORD, type VerbId } from './a4d.band';
 import type { Guests } from './a4d.guests';
 import type { Kettle } from './a4d.kettle';
 import type { Place } from './a4d.place';
@@ -211,6 +211,8 @@ export class Play {
   private async finale(): Promise<void> {
     const { ctx, g } = this; this.busy = true; this.band.long = 2; try { await ctx.wait(0.8); this.till.lower(); await ctx.until(() => this.band.together); this.till.away(true); ctx.cam.cut('toast'); this.guests.lift(); became.song(); await ctx.wait(1.4); g.keep('d4song'); await ctx.wait(BAR * 2 - 1.6); this.guests.toast(); became.toast(); await ctx.wait(3.6); ctx.cam.cut('wall'); this.till.stand(true, 1); this.till.away(false); this.band.pose_(); await this.till.emerge(); } finally { this.busy = false; this.till.away(false); } g.mark('wishes'); void g.tell('d4.wishes');
   }
+  /** Somebody at the table is greeted: he says the one word that is his. */
+  hello(id: string): void { const p = this.band.players.find((x) => x.who !== 'all' && x.ids.includes(id)), w = p && WORD[p.who], s = this.guests.list.find((x) => x.id === id); if (p && w && !this.busy) void this.voice(p.who).say(w, { now: true, hold: 0.8 }); else if (s) this.guests.say(s, 0.5); }
   private voice(who: string): Voice {
     const ids = this.band.players.find((p) => p.who === who)?.ids ?? [], s = this.guests.list.find((x) => ids.includes(x.id)), k = this.kettle; let v = this.voices.get(who);
     if (!v) { v = this.g.speaker({ id: `d4.${who}`, name: who, folk: s?.voice === 'robot' ? 'lantern' : s?.voice ?? 'river', at: s ? { pos: s.body.pos, lift: s.id === 'moka' || s.id === 'night' ? 1.7 : s.id === 'guard' ? 2.4 : s.id === 'karel' ? 9 : 1.15 } : who === 'you' ? { pos: this.her.pos, lift: 1.2 } : { pos: k.pos, lift: 1.0 }, pitch: s?.pitch ?? 0, ...(s?.voice === 'stone' ? { stamps: [[s.at[0] * 0.7 - 0.8, DECK.y + 0.012, 1.72]] as const, stampSize: 0.5, keeps: ['好', '人', '月', '日'] } : {}) }); this.voices.set(who, v); } return v;
