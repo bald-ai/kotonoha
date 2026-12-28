@@ -91,6 +91,7 @@ export class EchoPool {
   /** Asleep: the stones only float, nothing answers. */
   asleep: (() => boolean) | null = null;
   open = false; busy = false;
+  /** The hand is busy with something of its own: it stays up when she leaves. */ playing = false;
   /** She has asked for the whole bag. */ wide = false; private whole = 0;
   /** 3 while she is impatient. */
   rate = 1;
@@ -151,7 +152,7 @@ export class EchoPool {
   /** Ends the visit from outside, after the present answer. */
   leave(): void { this.leaving = true; if (this.asking) game.ui.dismiss(); }
   private over: (() => void) | null = null;
-  private close(): void { const w = this.o.water; this.open = false; this.over?.(); this.over = null; this.text = ''; this.stones.clear(); this.stones.rings(0); this.wide = false; this.dropLeaf(); w.stir = 0; w.glow = 0; this.bub = 0; if (this.hand.up > 0.01 && !this.busy) void this.hand.sink(); const h = this.o.home; void this.ctx.cam.play(typeof h === 'function' ? h() : (h ?? 'main'), 1.4); audio.sfx('close', { gain: 0.5 }); this.closed?.(); this.g.progress(); }
+  private close(): void { const w = this.o.water; this.open = false; this.over?.(); this.over = null; this.text = ''; this.stones.clear(); this.stones.rings(0); this.wide = false; this.dropLeaf(); w.stir = 0; w.glow = 0; this.bub = 0; if (this.hand.up > 0.01 && !this.busy && !this.playing) void this.hand.sink(); const h = this.o.home; void this.ctx.cam.play(typeof h === 'function' ? h() : (h ?? 'main'), 1.4); audio.sfx('close', { gain: 0.5 }); this.closed?.(); this.g.progress(); }
 
   /** Every one of them says how it sounds: here she spells, she does not guess. */
   private signs(): SignView[] {

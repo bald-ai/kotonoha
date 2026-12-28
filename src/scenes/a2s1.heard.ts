@@ -59,7 +59,7 @@ const F_BODY = /* glsl */ `
   if (vObj.x > 8.) { oA = vec4(vec3(.62, .52, .40), .85); oB = vec4(iz, 0., 900., 0.); return; }
   if (vLit.x < -1.5) { // an empty light: only its outline, in dashes, and one sees through it
     float rim = max(dot(N, V), 0.), a = fract(atan(vObj.y, vObj.x) * 2.2282 + .25); if (rim > .52 || a > .60) discard;
-    oA = vec4(mix(vec3(.70, .47, .13), vec3(1., .84, .46), vLit.y), .85 - .75 * vLit.y); oB = vec4(iz, 0., 901., 0.); return; }
+    oA = vec4(mix(vec3(.74, .50, .14), vec3(1., .84, .46), vLit.y), .85 - .75 * vLit.y); oB = vec4(iz, vAux.x, 900., 14.); return; }
   float lit = vLit.y, hue = vLit.z, face = max(dot(N, V), 0.), am = max(hue, 0.), bl = max(-hue, 0.), up = vObj.y;
   if (luma(C) < .4) { oA = vec4(mix(C, C + vec3(.30, .15, .04) * am, lit), .74); oB = vec4(iz, vAux.x, 900., 14.); return; }
   float core = smoothstep(.15, 1., face) * (.80 + .20 * (1. - abs(up) * 1.6)), rib = smoothstep(.34, .46, abs(fract(up * 9.) - .5)) * smoothstep(.95, .45, abs(up) * 1.9);

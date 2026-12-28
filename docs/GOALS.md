@@ -115,16 +115,16 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a2s1 | `ki` | goal.2-1.a | Take the light “ki” to its board. | from the first moment until “ki” hangs under 木 |
 | a2s1 | `kawa` | goal.2-1.b | Take the lights “ka wa” to their board. | “ki” hangs under 木, until “ka-wa” hangs under 川 |
 | a2s1 | `crank` | goal.2-1.c | Turn the crank to pull up the anchor. | the river runs, until the anchor is up (`up`) |
-| a2s1 | `four` | goal.2-1.d | Take each passenger’s word to its board. | the passengers queue, until the four are home (`tour`) |
-| a2s1 | `wani` | goal.2-1.e | Greet the four logs. They block the way. | after the tour, until the crocodiles have bowed (`wani`) |
-| a2s1 | `kame` | goal.2-1.f | Take both words to the white island. | before the white island, until it has its name and is awake (`risen`) |
+| a2s1 | `four` | goal.2-1.d | Take each passenger’s word to its board. | the anchor is up (`up`), until the four are home (`tour`); four small leaves behind the line, one for each who is home |
+| a2s1 | `wani` | goal.2-1.e | Click the new board. You can read it now. | the four are home, until the crocodiles have bowed (`wani`) |
+| a2s1 | `kame` | goal.2-1.f | Take “ka me” to the board on the island. | before the white island, until it has its name and is awake (`risen`) |
 | a2s1 | `way` | goal.2-1.g | Go up the river, towards the mountain. | the boat stands on the turtle, until 川上 |
 
 ## II-2 · Ask the Water Nicely
 
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
-| a2s2 | `two wishes` | goal.2-2.a | Ask the small pool for what the frogs want. | from the first moment until the first sweet has come (`ame`) |
+| a2s2 | `two wishes` | goal.2-2.a | The frog calls “a-me”. Ask the pool for it. | from the first moment until the first sweet has come (`ame`) |
 | a2s2 | `two wishes` | goal.2-2.rain | One frog wants rain. Ask the pool for it. | `ame`, until it rains on the one frog (`rain1`) |
 | a2s2 | `three presents` | goal.2-2.b | Get paper for the man’s empty drawer. | until the drawer is full of paper (`kami`) |
 | a2s2 | `wake it` | goal.2-2.c | Wake the big pool. Ask it for a hand. | until the big hand has come up (`hand`) |
