@@ -1,4 +1,51 @@
-# What two beginners have learnt (Acts I and II)
+# What beginners know afterwards (Acts I and II)
+
+## The night of 27 to 28 December: Petra from the first place, Jonas from II-1
+File rc7, both blindfolds on (signs and sounds). They are players who were told to forget what they know, not people: a tired human is slower, and nobody has asked them again after three days. The signs are the real ones here
+(`node tools/learned.mjs petra jonas`); Jonas writes his exams himself: `/home/claude/mail/jonas.md`. His one leak from outside (川) he reported himself and counted as NO.
+
+**Answer to the question of the goal: yes, whoever plays Act I can read afterwards.** Petra would bet on every sign that a place asks for, she still had all eight of the first place two places later without looking, and she worked out
+林 森 男 女 子 火山 before the game said them. "First time I feel I can read": I-2, the slabs under the two stone people. "First time I feel I read a sentence": I-3, the old milestone.
+
+| | would bet on it | has an idea | seen, not known |
+|---|---|---|---|
+| **Petra** I-1 | 山 川 木 人 大 一 二 三 | 石 | |
+| I-2 | 日 月 火 水 明 | | |
+| I-3 | 休 火山 休火山 林 森 | が and に on the milestone (a guess: "from … to"; the sense of 木が林になる, not the words) | な る の |
+| I-4 | 田 力 男 女 子 好 | | the letter's small signs |
+| I-5 (the new gate, so far) | 門 口 手, 問 (read from the title before the bag said it) | 耳 | |
+| **Jonas** II-1 | き か わ に さ つ め, 上 下 川, かさ かに にわ つき かめ, 川上 川下, 月 | わに, きつつき | かわ (!), 島 |
+| II-2 | あめ はし かみ in both meanings, て, が = か with two drops, 雨 紙 橋 | 花, は＋な | を beside お, the board この はし わたるべからず |
+| II-3 (so far) | 休 林 森 日 来 ねこ さかな | が = who does it, を = whom it happens to ("this looks like the real grammar moment") | は read as wa: "one sign, two sounds? Nobody explains" (II-4 does) |
+
+### What taught
+The same three things as on 25 December, without one exception: **her hand does it, the world answers at once, a slip says the word.** 日 hung on the mirror and the sun rose. 休 while he leans on the tree, and then the pause button. め painted, and the
+rock opens its eye ("that one I will still know tomorrow"). が and を swapped, and the fish eats the cat: "I understood it before I pulled. That is grammar and I had fun." "Same sound, two meanings, the leaf decides": found by Jonas alone, in II-2, the second time in ten seconds. Wrong answers teach as well when they are jokes (a bucket of 水, hair for かみ).
+
+### What did not, and what became of it
+| What they said | Cure | Where |
+|---|---|---|
+| Jonas did not know かわ, the first word he hung up himself: no slip ever said it | 木 き "tree", 川 かわ "river", picture, sound and meaning on one slip; a finished board that is touched says it again | II-1 |
+| "crocodile, I am pretty sure, though no paper came": the slip hung above the edge of the picture | it hangs over the water; `dry.mjs --read` prints "unseen" for every slip that nobody could see | II-1, tools |
+| "The birdhouse opened by itself, I would have liked to hang them" | the four lamps are out, she knocks: ki, tsu, tsu, ki | II-1 |
+| Clicked the stone on the turtle, never explained | the knock says 島 "island" | II-1 |
+| The umbrella man's lamps on the wrong board, the light on the turtle's eye: good thoughts, no answer | he shakes his head and looks at the right board; the eye takes the light | II-1 |
+| The flower stayed white: な is said by nobody in II-2 | the tag beside it gives its two sounds to the water | II-2 |
+| Passed the woman on the bridge "without understanding what was funny" | はし "edge", the third meaning, when she jumps there; whoever is across already may walk on; the light of the theatre is a way | II-2 |
+| "Tree on ring two only gave a joke: the ring said it wanted one, and refused" | 二 and 三 take the second and the third tree | I-3 |
+| "Everything pulls you to the dotted trees" (90 s) | a leaf brought there goes up to its hook | II-3 |
+| 来 was found by trying: "3 of 4 leaves wrong, solved without understanding" | the cat, then the fish, looks out of the wings until it is called; any other word makes it duck | II-3 |
+| 雪 was only shown | the card is hers now, the slip comes when she makes it snow | II-3 |
+| いる woke everybody, and nothing said what it was | a slip | II-4 |
+| "tree" said to the small stone: "no answer that I can see", three times | in a wide picture the joke plays along with his small gesture | everywhere |
+| つき was not on the page of II-1 (it stood in I-2) | the notebook page of a place shows, in pencil, older signs that stand there again: for whoever comes back after three days as well | notebook |
+| "The fox speaks every 60 seconds without being asked", "this hint for the 4th time" | 70 s and 130 s (45 s for whoever has not clicked at all), not while something is shown; joining is explained once in a place | everywhere |
+| The warm stone in the wall: 12 clicks, 4 minutes, "all my good mood" | with finish1 | I-4 |
+
+### Not proven
+Nobody has been asked three days later. Nobody who really knows no Japanese has played it. The cures above have been played by the headless player, not yet by a new beginner.
+
+## 25 December: Mia and Tom, rc5
 
 Question of the goal: does somebody who knows no Japanese know some afterwards? Two players, **Mia** (likes the notebook) and **Tom** (plays for the puzzles), file `kotonoha-gift-rc5.html`, both
 blindfolds on (signs and sounds, `play.mjs --blind`), rules in LEARN.md. Their notes: `node tools/learned.mjs mia --notes` (turned back into real signs). **As of 25 December, 07:00: places I-1 to I-3
