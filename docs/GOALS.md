@@ -193,7 +193,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 |---|---|---|---|---|
 | a2s4 | `gate` | goal.2-4.a | It should say shoes. Move the knot. | from the first moment until the knot in the sign is in the right gap (`dressed`) |
 | a2s4 | `enter` | goal.2-4.f | The gate is open. Go in. | `dressed`, until she goes in (`gate`) |
-| a2s4 | `ribbon` | goal.2-4.b | Show the gardener where to breathe. | `gate`, until all four knots hold. Four small leaves, one for every knot that is right |
+| a2s4 | `ribbon` | goal.2-4.b | Give his sentence four gaps to breathe. | `gate`, until all four knots hold. Four small leaves, one for every knot that is right |
 | a2s4 | `two` | goal.2-4.c | Show him which “niwa” means two birds. | the four hold, until 二 and 羽 lie on it. Two small leaves |
 | a2s4 | `way` | goal.2-4.e | Cross the water on the stones. | he has sung (`sung`), until she leaves |
 
