@@ -629,7 +629,7 @@ export class Stage {
     if (p && near && c.cam.project(p.x, p.y, p.z, spot)) { const x = spot.x, y = spot.y; if (c.cam.project(p.x, p.y + near.r, p.z, spot)) box = { x, y, r: Math.hypot(spot.x - x, spot.y - y) }; }
     game.keep(`${c.id}.${name}`, caption, true, box);
   }
-  card(): Promise<void> { return game.card(); }
+  card(only?: 'act' | 'scene'): Promise<void> { return game.card(null, only); }
   /** On to the next place that exists (docs: src/game/climb.ts). */
   next(spawn?: string): Promise<void> { return game.next(spawn); }
   /** Only in a detour: out by the way she came, back to the signpost. It stays open until the last picture (docs/EXPANSION.md §1.3). */

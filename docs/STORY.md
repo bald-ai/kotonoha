@@ -330,7 +330,7 @@ At most three lines a scene. If a scene works without one, leave it out.
 s11.arrive | A very small stone. It has waited a long time for visitors.
 s11.bow | Old things wake up here. It is better to be polite.   # she bows, the stone opens one eye
 s11.big | It has one favourite word. It needs both arms for it.
-s11.rule | Everything here has lost its word. Find its leaf and put it where it belongs.   # on the ribbon, once, after the first flood: the whole game in one sentence
+s11.rule | Everything here has lost its word. Give it back.   # on the ribbon, once, after the first flood: the whole game in one sentence
 s11.look | Every sign is a small picture. Find the thing it shows.   # on the ribbon, once, when the wood has become the sign and two things could take the leaf
 s12.arrive | Two stones live here. One of them is always asleep.
 s12.miss | They have never met.
@@ -421,7 +421,7 @@ end.2 | The other one is mine.   # three seconds after end.1. The only "mine" in
 ```strings
 # Prologue
 goal.p.open | Open the envelope.
-goal.p.page | Read the letter.
+goal.p.page | Turn the letter.
 goal.p.a | Ask at the window with the light.
 goal.p.b | Follow the letter up the mountain.
 # I-1

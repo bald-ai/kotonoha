@@ -15,7 +15,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
 | prologue | - | goal.p.open | Open the envelope. | when the lens has come down to her hands (flag `open`); before that no line |
-| prologue | - | goal.p.page | Read the letter. | while the page is out (`out`) |
+| prologue | - | goal.p.page | Turn the letter. | while the page is out (`out`) |
 | prologue | - | goal.p.a | Ask at the window with the light. | from `read` until the light goes out (`dark`); then no line until the white |
 | prologue | - | goal.p.b | Follow the letter up the mountain. | from the white until she walks up the mountain |
 
