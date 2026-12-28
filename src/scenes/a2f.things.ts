@@ -112,13 +112,17 @@ export class Sounds {
   put(i: number, h: number | null, now = false): void { this.on[i] = h; this.from[i].copy(this.at[i]); this.k[i] = now ? 1 : 0; }
   /** Two drops, and it is another sound. */
   change(i: number, c: string): void { this.signs.setChar(this.first + i, c); }
-  size = 1; private turn = 0;
+  size = 1; private turn = 0; private far = 0; private farN = 0;
+  /** Not needed yet: they lie out of the picture, to the right. */
+  away(on: boolean): void { this.far = on ? 1 : 0; this.farN = this.far; }
+  /** Here they come, five lights on the water. */
+  arrive(): void { this.farN = Math.max(this.farN, 0.999); this.far = 0; }
   private update(dt: number): void {
-    this.t += dt; const m = this.mesh.instanceMatrix.array as Float32Array, t = this.t, soft = 1 - Math.exp(-5 * dt), n = this.at.length; this.turn = (this.turn + 1) % n;
+    this.t += dt; const m = this.mesh.instanceMatrix.array as Float32Array, t = this.t, soft = 1 - Math.exp(-5 * dt), n = this.at.length; this.turn = (this.turn + 1) % n; if (this.farN !== this.far) { this.farN += (this.far - this.farN) * (1 - Math.exp(-dt * 2.6)); if (Math.abs(this.farN - this.far) < 0.002) this.farN = this.far; }
     for (let i = 0; i < n; i++) {
-      const h = this.on[i], a = this.at[i]; this.k[i] = Math.min(1, this.k[i] + dt / 0.62); this.litN[i] += (this.lit[i] - this.litN[i]) * soft; const u = this.k[i], e = u * u * (3 - 2 * u), q = this.home[i]; let x = q.x + 0.12 * Math.sin(t * 0.4 + i * 2), y = q.y + 0.045 * Math.sin(t * 1.3 + i * 1.7), z = q.z + 0.06 * Math.sin(t * 0.5 + i), s = 1;
+      const h = this.on[i], a = this.at[i]; this.k[i] = Math.min(1, this.k[i] + dt / 0.62); this.litN[i] += (this.lit[i] - this.litN[i]) * soft; const u = this.k[i], e = u * u * (3 - 2 * u), q = this.home[i]; let x = q.x + 0.12 * Math.sin(t * 0.4 + i * 2) + this.farN * (9.5 + i * 1.3), y = q.y + 0.045 * Math.sin(t * 1.3 + i * 1.7), z = q.z + 0.06 * Math.sin(t * 0.5 + i), s = 1;
       if (h !== null) { const p = this.holes[h]; x = p[0]; y = p[1]; z = p[2]; s = 0.86; }
-      if (u < 1) { const f = this.from[i]; x = f.x + (x - f.x) * e; y = f.y + (y - f.y) * e + Math.sin(u * Math.PI) * 0.75; z = f.z + (z - f.z) * e + Math.sin(u * Math.PI) * 0.25; } a.x = x; a.y = y; a.z = z; s *= this.size; const o = i * 16; m[o] = m[o + 5] = m[o + 10] = Math.max(0.001, s); m[o + 12] = x; m[o + 13] = s > 0.02 ? y : -80; m[o + 14] = z;
+      if (u < 1) { const f = this.from[i]; x = f.x + (x - f.x) * e; y = f.y + (y - f.y) * e + Math.sin(u * Math.PI) * 0.75; z = f.z + (z - f.z) * e + Math.sin(u * Math.PI) * 0.25; } a.x = x; a.y = y; a.z = z; s *= h === null && this.farN > 0.98 ? 0 : this.size; const o = i * 16; m[o] = m[o + 5] = m[o + 10] = Math.max(0.001, s); m[o + 12] = x; m[o + 13] = s > 0.02 ? y : -80; m[o + 14] = z;
       SPOT[0] = x; SPOT[1] = s > 0.1 ? y : -80; SPOT[2] = z + 0.185 * s; SPOT[3] = 0.36 * s; this.signs.put(this.first + i, SPOT); if (u < 1 || i === this.turn) this.shine(i, x, y, z, s > 0.1 ? this.litN[i] * (h === null || u < 0.5 ? 1 : 0.001) : 0); // one light a frame is enough while they only bob
     }
   }

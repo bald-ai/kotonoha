@@ -38,6 +38,8 @@ export const AT = {
   nagi: [1.35, BANK, 8.0] as V3, gama: [4.35, BANK, 8.05] as V3, seat: [6.55, BANK, 8.9] as V3,
   turtle: [19.5, 0, -25] as V3,
 } as const;
+/** The bucket on the raft, in case it goes wrong. */
+export const BUCKET: V3 = [-0.8, DECK, -3.65];
 /** Planks from the bank to the raft. */
 export const PIER: readonly V2[] = [[-5.7, 7.4], [-5.5, -2.6]];
 export const WALK = {

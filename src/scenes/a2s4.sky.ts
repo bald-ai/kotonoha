@@ -139,6 +139,8 @@ export class Sky {
   get moon(): number { return this.m.w; } set moon(k: number) { this.m.w = k; this.act.z = Math.max(0, (k - 0.35) / 0.65); }
   get veil(): number { return this.act.y; } set veil(k: number) { this.act.y = k; }
   get lamps(): number { return this.act.w; } set lamps(k: number) { this.act.w = k; }
+  /** A point of the sky (picture heights from the bottom left of the main picture), so far away in the world. */
+  point(x: number, y: number, far: number, out: Vector3): Vector3 { const { eye, fwd, right, up, t } = this; return out.copy(eye).addScaledVector(fwd, far).addScaledVector(right, ((x / (16 / 9)) * 2 - 1) * t * (16 / 9) * far).addScaledVector(up, (y * 2 - 1) * t * far); }
   /** Something bursts at a place in the world: the sky behind it answers. `size` in picture heights. */
   flash(x: number, y: number, z: number, strength: number, size = 0.35, r = 1, g = 0.80, b = 0.45): void {
     const { eye, fwd, right, up, t } = this, dx = x - eye.x, dy = y - eye.y, dz = z - eye.z, d = dx * fwd.x + dy * fwd.y + dz * fwd.z, i = this.next; this.next = (i + 1) % FLASHES;
