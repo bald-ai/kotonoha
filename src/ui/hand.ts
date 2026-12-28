@@ -79,6 +79,8 @@ export class Hand {
     // where the pointer is, is known before a leaf is in the hand: a leaf that the place itself gives her must not start in the corner of the page
     const at = (e: PointerEvent) => { this.px = e.clientX; this.py = e.clientY; }; window.addEventListener('pointerdown', (e) => { at(e); this.drawn = false; this.bag?.fan.at(this.py, this.follow); if (e.pointerType === 'mouse') this.near(); this.hurry(); }, { passive: true, capture: true });
     window.addEventListener('pointermove', (e) => { at(e); this.bag?.fan.at(this.py, this.follow); if (e.pointerType === 'mouse') this.near(); if (!this.follow) return; if (e.pointerType !== 'mouse' && !this.drawn) this.inHand.classList.remove('on'); else this.inHand.classList.add('on'); }, { passive: true });
+    // Let go anywhere, also when the leaf she pulled is gone by then: from that moment on nothing is being pulled, and the picture may move again.
+    const over = (): void => { setTimeout(() => this.game.drags?.(null), 0); }; for (const e of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(e, over, { passive: true, capture: true });
     // The leaf in her hand has weight, and is drawn a little to what would take it.
     const w = new Dangle(); let held = false; desk.stage.late.push((dt) => {
       if (!this.follow) { held = false; return; } if (!held) { held = true; w.start(); }
@@ -376,6 +378,7 @@ class Fan {
   }
   /** Show these leaves. Those that stay keep their element, so they glide to their new places. */
   fill(leaves: readonly LeafView[]): void {
+    if (this.row && this.cells.some((c) => c.b.classList.contains('held'))) return; // not under her hand: a leaf that is taken out of the page while she pulls it never hears that she has let go (the row is asked again in a moment)
     const old = new Map(this.cells.map((c) => [c.leaf.id, c])), list = this.row ? leaves : [...leaves.filter((l) => l.here), ...leaves.filter((l) => !l.here)];
     this.cells = list.map((leaf) => {
       const had = old.get(leaf.id); if (had && had.leaf.isNew === leaf.isNew) { old.delete(leaf.id); had.leaf = leaf; return had; }
