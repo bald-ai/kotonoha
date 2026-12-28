@@ -154,7 +154,7 @@ export class Play {
     const l = line(this.s, st); game.lex.see(l.map((x) => x.text).join(' '), `${this.g.place}:stone.${st}`, { words: l.map((x) => x.id).filter((x): x is string => !!x && hasEntry(x)) }); this.see(`read${st}`);
   }
   private watch(): void {
-    if (this.film || this.ctx.time < this.calm) { if (this.near) this.turn(null); return; }
+    if (!this.awake || this.film || this.ctx.time < this.calm) { if (this.near) this.turn(null); return; }   // (not behind the title: whoever had closed the game at a stone found its sentence under 'Go on')
     if (this.far) { const p = this.ctx.player.pos; if (this.shut || this.s.at !== 'top' || len2(p.x - this.farX, p.z - this.farZ) > 0.45) { this.far = false; this.clicked = null; } else { if (this.near !== 'C') this.turn('C'); return; } }
     const p = this.ctx.player.pos, app = this.ctx.app, l = this.spots; let best: Stone | null = null, d0 = 1e9;
     if (!this.shut && !this.unlock) for (let i = 0; i < l.length; i++) {
@@ -587,8 +587,10 @@ export class Play {
   private awake = false;
   /** She and the fox are on their feet: life begins. */
   /** Behind the title: the land as she left it, and nobody says anything. */
-  asLeft(): void { this.ctx.cam.floorY = 0; this.light(0); this.where(); this.framed = this.shot(); this.ctx.cam.cut(this.framed); }
-  begin(): void { this.awake = true; this.ctx.cam.floorY = 0; /* whoever opens the game on the summit had the summit for a floor, and on the way down the camera sank under the land: she was gone (25 December) */ this.light(0); this.aimed = -1; this.aim(); const s = this.s, k = this.kid; k.lookAt(this.her); this.foxFor(0); this.film = false; this.wide = 0; this.where(); this.framed = this.shot(); this.ctx.cam.cut(this.framed); this.snore(); this.river(false); const job = ++k.job; if (s.A === '大') { if (!small(s)) void this.lonely(job); } else if (small(s) && s.k === 0) void this.closer(job); else if (s.k === 0 && s.A !== '低' && s.A !== '高') void this.wish(job); void this.finish(); }
+  asLeft(): void {
+    const p = this.ctx.player, f = this.g.fox; if (!small(this.s)) { v.set(p.pos.x - 0.78, p.pos.y, p.pos.z + 0.32); this.ctx.nav.snap(v, p.pos); f.show([v.x, v.y, v.z], 0.7); f.body.settle('sit'); }   // the two of them, as she left them
+    this.ctx.cam.floorY = 0; this.light(0); this.where(); this.where(); this.framed = this.shot(); this.ctx.cam.cut(this.framed); }
+  begin(): void { this.awake = true; this.ctx.cam.floorY = 0; /* whoever opens the game on the summit had the summit for a floor, and on the way down the camera sank under the land: she was gone (25 December) */ this.light(0); this.aimed = -1; this.aim(); const s = this.s, k = this.kid; k.lookAt(this.her); this.foxFor(0); this.film = false; this.wide = 0; this.where(); this.where(); /* (from the corner to the lake in two steps) */ this.framed = this.shot(); this.ctx.cam.cut(this.framed); this.snore(); this.river(false); const job = ++k.job; if (s.A === '大') { if (!small(s)) void this.lonely(job); } else if (small(s) && s.k === 0) void this.closer(job); else if (s.k === 0 && s.A !== '低' && s.A !== '高') void this.wish(job); void this.finish(); }
 
   update(dt: number): void {
     this.world.blank = !this.seen('night');
