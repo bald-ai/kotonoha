@@ -298,9 +298,6 @@ export class Play {
     v.his.set(1); v.asleep(); v.guard.lookAt(null); g.take('休'); g.confirm('休', 'guard', { quiet: true }); void v.spill('rest', 0.01); if (!ctx.reveal.isOpen(0)) ctx.reveal.set(0, this.daylight); this.fact('rest'); this.done(mine); g.keep('rest', 'rest', { at: { pos: v.guard.pos, lift: 1.2 }, r: 2.4 });
     this.floors(); this.goals(); this.score(); game.openJoining();
     this.look(6); void this.home(1.8); void g.tell('s13.rest');
-    // A hint, not a notice board: gone when she has joined two signs, when she climbs the stairs (up there the hill needs the room), or when it has been read.
-    let read = false; g.onJoin(() => { read = true; return false; }); ctx.after(16.5, () => { read = true; });
-    g.nudge('nud.fuse', { draw: 'drag', until: () => read || is.mori || ctx.player.pos.y > 1 || !!document.querySelector?.('.fan-tip'), after: 7 }); // the open bag says it itself (src/ui/hand.ts)
   }
 
   // ───────────────────────────────────────────────────────────── the hill

@@ -57,13 +57,18 @@ export class Desk {
   private readonly feet = new Map<string, number>();
   /** Something lies along the lower edge of the picture now, `rem` tall (0 = gone again): bubbles, labels and slips keep above it, and so do she and her thing (lens.foot). */
   reserve(name: 'fan' | 'strip' | 'spell', rem: number): void { if (rem) this.feet.set(name, rem); else this.feet.delete(name); this.edges(); }
+  /** A card has flown into the notebook (tell.ts, label): the mark stirs (marks.ts). */
+  kept: (() => void) | null = null;
+  private low = 0;
+  /** The leaves in her hand lie along the lower edge, so many rem high (0 = none): paper lies above them. The picture does not make room: they lie on it like a hand on a table. */
+  row(rem: number): void { if (this.low === rem) return; this.low = rem; this.play.classList.toggle('rowed', rem > 0); this.play.style.setProperty('--row', `${rem}rem`); this.edges(); }
   /** The narrator is speaking: a nudge makes room for him. */
   lined(on: boolean): void { this.play.classList.toggle('lined', on); }
   /** A question is open (the fan, the spelling board, a choice). */
   asking(on: boolean): void { this.play.classList.toggle('asking', on); }
   private edges(): void {
     let most = 0; for (const v of this.feet.values()) most = Math.max(most, v);
-    if (this.stage.lens) this.stage.lens.foot = most && this.stage.height ? (most * rem()) / this.stage.height : 0; this.pins.foot = most;
+    if (this.stage.lens) this.stage.lens.foot = most && this.stage.height ? (most * rem()) / this.stage.height : 0; this.pins.foot = Math.max(most, this.low);
   }
   /** Every element that should fade in needs one frame without the class first. */
   show(e: HTMLElement, cls = 'on'): void { void this.wait(0).then(() => { e.classList.add(cls); }); }

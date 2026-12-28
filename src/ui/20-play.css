@@ -20,11 +20,10 @@
 .tell-draw .dash{stroke-dasharray:.5 5} .tell-draw .v{fill:var(--shu)} .tell-draw .v.line{fill:none;stroke:var(--shu);stroke-width:2.2;stroke-linecap:round} .tell-draw .i{fill:var(--ai)} .tell-draw .p{fill:var(--fibre)}
 
 /* ── a word has come back: always the same size and place ── */
-.label{display:flex;align-items:center;gap:.95rem;padding:.5rem 1.35rem .55rem 1.5rem;opacity:0;transition:opacity .35s}
-.label.on{opacity:1} .label.out{opacity:0;transition-duration:.7s}
-.label-sign{display:flex;margin:.1rem 0}
-.label-kana{font-size:var(--t3);color:var(--sumi-2);white-space:nowrap;flex:none} .label-mean{font-size:calc(1.9rem*var(--ts));line-height:1}
-.label-string{position:absolute;left:0;top:50%;width:2.4rem;height:2.4rem;translate:-.1rem -50%;overflow:visible} .label-string .hole{fill:var(--sumi-2)} .label-string .thread{fill:none;stroke:var(--shu);stroke-width:1.5;stroke-linecap:round}
+.label{opacity:0;transition:opacity .28s} .label.on{opacity:1}
+.label .card{display:flex;align-items:center;gap:1.3rem;padding:.9rem 2.1rem 1rem 1.7rem;transform:translateY(.7rem) rotate(-1deg);transition:transform .5s var(--out)} .label.on .card{transform:rotate(-1deg)}
+.label-sign{display:flex;margin:-.1rem 0} .label-text{display:grid;gap:.15rem;justify-items:start} .label-kana{display:flex;gap:.7rem;align-items:baseline;font-size:var(--t3);line-height:1.1;color:var(--sumi-2);white-space:nowrap} .label-mean{font-size:calc(2.6rem*var(--ts));line-height:1.05;max-width:22rem}
+@media (max-height:480px){.label .card{gap:.9rem;padding:.6rem 1.4rem .65rem 1.1rem} .label-mean{font-size:calc(1.9rem*var(--ts))}}
 
 /* ── the slip next to what the pointer is on ── */
 .slip{padding:.42rem 1.05rem .5rem;text-align:center;opacity:0;transition:opacity .16s;font-size:var(--t2);line-height:1.2}

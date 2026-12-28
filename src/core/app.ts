@@ -376,7 +376,7 @@ export class App {
     }
     if (U.uRes.value.w !== this.eyeRes) { this.eyeRes = U.uRes.value.w; U.uMpp.value = c.tall / (c.dist * this.eyeRes); } // metres per pixel at one metre
     if (r) {
-      U.uRev.value = r.a; U.uRevX.value = r.b; this.pipe.P.uAllNamed.value = r.allNamed ? 1 : 0;
+      U.uRev.value = r.a; U.uRevX.value = r.b; this.pipe.P.uAllNamed.value = r.allNamed ? 1 : 0; this.hushed += (this.hush - this.hushed) * (1 - Math.exp(-dt * 7)); this.pipe.P.uHush.value = this.hushed < 0.004 ? 0 : this.hushed;
       this.travelling(r.a);
     }
     U.uNight.value.w = ctx ? ctx.marks(at, dt) : 0;
@@ -409,6 +409,8 @@ export class App {
     const k = U.uKey.value, top = Math.max(k.x, k.y, k.z, 0.01); const w = 1 - 0.34 * nt; U.uRimC.value.set((0.30 + 0.70 * k.x / top) * w, (0.30 + 0.70 * k.y / top) * w, (0.30 + 0.70 * k.z / top) * w);
   }
   private lastT = -0;
+  /** 1 = she has a leaf in her hand and there are places that could take it: the rest of the picture steps back a little (COMPOSITE in look.ts). */
+  hush = 0; private hushed = 0;
 
   // ---------------------------------------------------------------- player control
 

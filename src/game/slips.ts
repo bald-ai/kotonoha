@@ -60,6 +60,7 @@ export class Slip implements Target {
   current(): string | null { return this.value || null; }
   flutter(): void { void this.sheet.push(0.5, 1.2); }
   beckon(on: boolean): void { this.sheet.beckon(on && !this.value); }
+  preview(glyph: string): void { if (!this.value) this.sheet.set({ glyph, shape: glyph ? LEAF : EMPTY }); }
   async take(item: string, s: Sheet): Promise<void> {
     const old = this.value, g = game.bag.glyph(item) || item;
     if (old) void this.stage.home(this.stage.sheets.add({ at: v3(this.sheet.pos), glyph: old, size: this.size }));

@@ -40,7 +40,7 @@
 .on .fan-leaf.off{opacity:0;pointer-events:none!important;transform:translate(var(--x),calc(var(--y) + 3rem)) rotate(var(--r)) scale(.7)}
 .fan-leaf:focus-visible .lf-rim,.fan-leaf.here .lf-rim,.fan-leaf.taken .lf-rim{fill:var(--shu)} .fan-leaf.lit .lf-rim,.in-hand.lit .lf-rim{fill:var(--akari)}
 /* A leaf is on its way out of the bag: the others sink out of the way, so that she can be seen, and aimed at, behind them. */
-.fan-hold{transition:transform .35s var(--out)} .fan.low .fan-hold{transform:translateY(calc(var(--fan)*1.06))} .fan.low .fan-leaf.held{translate:0 calc(var(--fan)*-1.06)} .fan.low .fan-leaf.taken:not(.held){translate:0 1.6rem} .fan.on .fan-leaf.held{transition:translate .35s var(--out)} .fan.low .fan-tip,.fan.low .fan-turn{opacity:0;pointer-events:none}
+.fan-hold{transition:transform .35s var(--out)} .fan.low .fan-hold{transform:translateY(calc(var(--fan)*1.06))} .fan.low .fan-leaf.held{translate:0 calc(var(--fan)*-1.06)} .fan.low .fan-leaf.taken:not(.held){translate:0 1.6rem} .fan.on .fan-leaf.held{transition:translate .35s var(--out)} .fan.low .fan-turn{opacity:0;pointer-events:none}
 /* While she looks at another leaf, "Take it down" makes room: it lay on the golden sign in the gate. */
 .fan.near .fan-back{opacity:0;pointer-events:none}
 .fan-back{position:absolute!important;left:50%;bottom:calc(var(--fan)*2.05 + 4rem + env(safe-area-inset-bottom));translate:-50% 0;display:flex!important;align-items:center;gap:.5rem;min-height:2.75rem;padding:.42rem 1.3rem .5rem 1rem!important;font-size:var(--t2)!important} .fan-hook{width:1.5rem;height:1.5rem;fill:none;stroke:var(--shu);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
@@ -48,11 +48,22 @@
 .fan-none{position:absolute;left:0;bottom:-6rem;translate:-50% 0;width:max-content;max-width:88vw;padding:.7rem 1.7rem .8rem;font-size:var(--t3)}
 .asking .marks-low{opacity:0;transform:translateY(1rem);pointer-events:none;transition:opacity .25s,transform .3s} .marks-low{transition:opacity .4s,transform .4s} .asking .marks-low *{pointer-events:none}
 .narr{transition:transform .5s var(--out)} .asking .narr:not(.high){bottom:auto;top:calc(1.6rem + env(safe-area-inset-top))}
-.in-hand{position:absolute;left:0;top:0;width:0;height:0;opacity:0;z-index:50} .in-hand.on{opacity:1} .in-hand>*{position:absolute!important;left:.9rem;top:.5rem;width:4.6rem;height:5.25rem;transform-origin:20% 0;translate:var(--mx,0px) var(--my,0px);rotate:9deg;transform:perspective(34rem) rotateX(var(--tx,0deg)) rotateY(var(--ty,0deg)) rotate(var(--rot,0deg));transition:scale .25s var(--out),rotate .25s var(--out)} .in-hand.lit>*{rotate:-3deg;scale:1.08}
+.in-hand{position:absolute;left:0;top:0;width:0;height:0;opacity:0;z-index:50} .in-hand.on{opacity:1} .in-hand>*{position:absolute!important;left:-2.3rem;top:-1.5rem;width:4.6rem;height:5.25rem;transform-origin:50% 0;translate:var(--mx,0px) var(--my,0px);rotate:4deg;transform:perspective(34rem) rotateX(var(--tx,0deg)) rotateY(var(--ty,0deg)) rotate(var(--rot,0deg));transition:scale .25s var(--out),rotate .25s var(--out)} .in-hand.lit>*{rotate:-3deg;scale:1.08}
 .flying{position:absolute;left:0;top:0;transform-origin:50% 50%;z-index:70} .flying>*{width:100%;height:100%}
 
+/* ── the row: the leaves in her hand lie at the lower edge, small and low like cards; they come up when she goes near, or when the game has asked for one ── */
+.fan.row{--fan:5rem;height:0;opacity:0;transform:translateY(6rem);transition:opacity .3s,transform .45s var(--out)} .fan.row.on{opacity:1;transform:none} .asking .fan.row{opacity:0;transform:translateY(6rem)} .fan.row:not(.on) *,.asking .fan.row *{pointer-events:none!important}
+.row .fan-hold{bottom:calc(var(--fan)*.95 + env(safe-area-inset-bottom))} .row.up .fan-hold{transform:translateY(calc(var(--fan)*-.34)) scale(1.12)} .row.asked .fan-hold{transform:translateY(calc(var(--fan)*-.42)) scale(1.18)}
+/* An ink line round it, like the leaves in the world: a white one is the one that matters, and it lies on white paper. */
+.row .lf-rim,.in-hand .lf-rim,.flying .lf-rim{stroke:var(--sumi);stroke-width:3.4;stroke-linejoin:round;paint-order:stroke} .row .k-leaf:not(.known) .lf-blade{fill:#f8f0d8}
+.row .leaf-gloss{font-size:calc(var(--t1)*.8);opacity:0;transition:opacity .2s} .row .fan-leaf:hover .leaf-gloss,.row .fan-leaf:focus-visible .leaf-gloss,.row.asked .leaf-gloss{opacity:1} .row .leaf-sign{transition:translate .2s var(--out);translate:0 -38%} .row .fan-leaf:hover .leaf-sign,.row .fan-leaf:focus-visible .leaf-sign,.row.asked .leaf-sign{translate:0 -50%}
+.row.on .fan-leaf:hover,.row.on .fan-leaf:focus-visible{transform:translate(var(--x),calc(var(--y) - 1.5rem)) scale(1.36)}
+.row.on:not(.finger) .fan-leaf.taken:not(.held){opacity:.3;transform:translate(var(--x),var(--y)) rotate(var(--r)) scale(.94)} .row .fan-leaf.coming{visibility:hidden} .row .landed>*{animation:landed .5s var(--out)} @keyframes landed{0%{transform:translateY(-.5rem) scale(1.08)}45%{transform:translateY(.25rem) scale(.96)}100%{transform:none}}
+.row .fan-leaf.held{transition:none!important} .on .fan-leaf.snapped>*,.in-hand.snapped>*{opacity:0} .fan-leaf>*,.in-hand>*{transition:opacity .12s}
+.rowed .narr:not(.high){bottom:calc(var(--row) + 1.2rem + env(safe-area-inset-bottom))} .rowed.stripped .narr:not(.high){bottom:calc(2.3rem + env(safe-area-inset-bottom))} .stripped .fan.row{opacity:0;transform:translateY(6rem)} .stripped .fan.row *{pointer-events:none!important}
+@media (max-height:480px){.fan.row{--fan:4.2rem}}
+
 /* ── joining ── */
-.fan-tip{position:absolute!important;left:0;right:0;margin-inline:auto;bottom:calc(var(--fan)*2.05 + 1.8rem + env(safe-area-inset-bottom));display:flex;align-items:center;gap:.9rem;width:max-content;max-width:88vw;padding:.6rem 1.4rem .65rem 1rem;font-size:var(--t2);line-height:1.26} .fan-tip .tell-draw{flex:none;width:4.4rem;height:3.4rem;margin:-.25rem 0}
 .fuse{position:absolute;left:50%;bottom:calc(var(--fan)*2.05 + 2rem + env(safe-area-inset-bottom));translate:-50% 0;display:grid;justify-items:center;gap:.7rem;opacity:0;transition:opacity .25s} .fuse.on{opacity:1}
 .fuse-spots{position:relative;display:flex;height:9rem;align-items:center;justify-content:center;min-width:18rem}
 .fuse-spot{display:block;width:7rem;height:8rem;transition:transform .42s var(--out),opacity .3s} .fuse-spot.a{transform:translateX(-2.6rem) rotate(-9deg)} .fuse-spot.b{transform:translateX(2.6rem) rotate(9deg)} .on .fuse-spot.a{transform:translateX(.6rem) rotate(-4deg)} .on .fuse-spot.b{transform:translateX(-.6rem) rotate(4deg)}

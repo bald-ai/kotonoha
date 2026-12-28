@@ -253,21 +253,29 @@ export class Game implements GamePort {
     if (this.hand === id) return;
     this.hand = id;
     this.app.lens.still = 0;
-    if (id) { this.bag.look(id); audio.sfx('leaf'); }
-    this.stage?.handChanged(id);
+    if (id) { this.bag.look(id); audio.sfx('lift'); }
+    this.stage?.lifted(this.aloft); this.stage?.handChanged(id);
     bus.emit('hand:changed', { id });
   }
   held(): string | null { return this.hand; }
   taker(x: number, y: number): unknown { return this.stage?.targetAt(x, y) ?? null; }
+  /** The leaf she drags over the picture. */
+  private dragged: string | null = null;
+  /** The leaf that is over the picture: in her hand, or dragged. */
+  get aloft(): string | null { return this.dragged ?? this.hand; }
+  drags(id: string | null): void { if (this.dragged === id) return; this.dragged = id; if (id) audio.sfx('lift'); this.stage?.lifted(this.aloft); }
+  /** What lies visibly in her hand has been seen: there is no mark for "new" on it (nobody shall play by the dot). */
+  lying(): LeafView[] { const l = this.stage?.lying() ?? []; for (const v of l) if (v.isNew) this.bag.look(v.id); return l.map((v) => (v.isNew ? { ...v, isNew: false } : v)); }
+  joins(ids: readonly string[]): boolean { const parts = ids.map((i) => this.bag.glyph(i) || i); return this.canJoin() && !!(fuse(parts) ?? joinKanji(parts)); }
   over(x: number, y: number): string | null { const t = this.stage?.targetAt(x, y); return t ? (t.name ?? '') : null; }
   /** The last leaf that was dropped was only played with: the bag stays open for the next one. */
   played = false;
-  private readonly aimAt = { x: 0, y: 0 };
+  private readonly aimAt = { x: 0, y: 0, snapped: false };
   private aiming = false;
   /** What would take the leaf that is over the picture right now. */
   aimed: unknown = null;
-  aim(x: number, y: number): { readonly x: number; readonly y: number } | null {
-    const a = this.app, s = this.stage, t = s && x >= 0 ? s.targetAt(x, y) : null, i = t ? s!.ctx.items.get(t.id) : undefined; this.aimed = t;
+  aim(x: number, y: number): { readonly x: number; readonly y: number; readonly snapped: boolean } | null {
+    const a = this.app, s = this.stage, t = s && x >= 0 ? s.targetAt(x, y, this.aloft) : null, i = t ? s!.ctx.items.get(t.id) : undefined; this.aimed = t; if (s) this.aimAt.snapped = s.snap(t, this.aloft);
     if (x >= 0) a.lens.still = 2;
     if (i) { a.touch.hover(i, a.cam); this.aiming = true; } else if (this.aiming) { this.aiming = false; a.touch.hover(a.hover, a.cam); }
     if (s && !t && x >= 0) s.prick(x, y);
@@ -275,11 +283,11 @@ export class Game implements GamePort {
   }
   drop(id: string, x: number, y: number): boolean {
     this.app.lens.still = 0;
-    const s = this.stage, t = s?.targetAt(x, y); this.played = false;
+    const s = this.stage, t = s?.targetAt(x, y, id); this.played = false;
     if (s && !t && this.bag.has(id) && s.answers(id, x, y)) return true; // it has answered in its own way, and the leaf is back in the bag
     if (s && !t && this.bag.has(id) && s.call(id, this.app.ctx?.items.pick(x, y, this.app.cam, this.app.input.touch) ?? null, x, y)) { this.played = true; return true; } // no puzzle there: any word works on any thing all the same, for three seconds
     if (!s || !t || !this.bag.has(id)) return false;
-    this.hold(null); void s.bring(t, id);
+    this.hold(null); void s.bring(t, id, 0);
     return true;
   }
   canJoin(): boolean { return store.is('join.open'); }

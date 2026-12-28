@@ -122,6 +122,7 @@ class Tag implements Target {
   back(): void { this.owner.takeDown(this); }
   flutter(): void { void this.sheet.push(0.5, 1.2); }
   beckon(on: boolean): void { this.sheet.beckon(on && !this.current()); }
+  preview(glyph: string): void { if (this.current()) return; this.dress(glyph); if (glyph) void this.sheet.push(0.18, 0.7); }
   thing(): Where | undefined { const j = this.def.of ?? this.def.joke; return typeof j === 'function' ? j() : j; }
   /** For pointing at it once it is right: only its card, no gold line. */
   readonly page: Interactable;

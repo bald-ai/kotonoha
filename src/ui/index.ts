@@ -106,7 +106,7 @@ export class Ui implements UiPort {
   /** Something else has the picture: a cutscene, a card, a page. No slips next to things then. */
   private quiet = false;
   private get busy(): boolean { return this.menu.open || this.book.open || this.front.open || !!this.desk.full.querySelector(':scope > :not(.out)'); } // (a page that is on its way out no longer counts: "Notebook" in the pause menu opened nothing)
-  private watch(): void { const input = this.app.input; let cut = false; for (let i = 0; i < ASIDE.length; i++) if (input.holds(ASIDE[i])) cut = true; const quiet = cut || this.desk.full.childElementCount > 0, on = this.playing && !quiet; if (quiet !== this.quiet) { this.quiet = quiet; if (quiet) this.teller.hover(null); if (cut) this.hand.dismiss(); /* nine leaves lay across the last picture of the fireworks, and nothing could close them */ } if (on !== this.shown) { this.shown = on; this.marks.show(on); } }
+  private watch(): void { const input = this.app.input; let cut = false; for (let i = 0; i < ASIDE.length; i++) if (input.holds(ASIDE[i])) cut = true; const quiet = cut || this.desk.full.childElementCount > 0, on = this.playing && !quiet; if (quiet !== this.quiet) { this.quiet = quiet; if (quiet) this.teller.hover(null); if (cut) this.hand.dismiss(); /* nine leaves lay across the last picture of the fireworks, and nothing could close them */ } if (on !== this.shown) { this.shown = on; this.marks.show(on); this.hand.show(on); } }
   private refresh(): void { this.marks.refresh(); this.watch(); }
 
   // ───────────────────────────────────────── what the game asks for (src/game/ports.ts)
@@ -126,7 +126,7 @@ export class Ui implements UiPort {
   show(s: Shown | null): void { this.ghost.set(s); }
   hover(c: HoverCard | null): void { this.teller.hover(this.quiet ? null : c); }
   label(l: WordLabel): void { this.teller.label(l); }
-  leafGained(leaf: LeafView, from?: Anchor): void { void this.marks.gained(leaf, from); }
+  leafGained(leaf: LeafView, from?: Anchor): void { this.marks.refresh(); void this.hand.gained(leaf, from); }
   wordConfirmed(_w: BookWord): void { this.marks.confirmed(); }
   hint(text: string, _step: 1 | 2 | 3, at?: readonly Anchor[], aim?: string): void { this.teller.hint(text, at, settings.get().todo === 'pause' ? aim : undefined); }
   goal(text: string | null, o?: GoalMore): void { this.todo.goal(text, o); }
