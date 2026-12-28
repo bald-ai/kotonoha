@@ -305,7 +305,7 @@ export class Play {
   /** 山火 and 山水 are words of their own: hers from the first moment of the joke (the page may be closed in the middle of it), and the name stands over the hill at its end. */
   private jokeName(word: string): () => void {
     if ((word !== '山火' && word !== '山水') || game.lex.knows(word)) return () => {};
-    this.g.confirm(word, 'hill', { quiet: true }); const meaning = game.lookup(word)?.meaning ?? '';
+    this.g.confirm(word, 'hill'); const meaning = game.lookup(word)?.meaning ?? '';
     return () => { game.ui.label({ at: [AT.hill[0], 6.4, AT.hill[2]], kanji: word, meaning, seconds: 4 }); };
   }
 
