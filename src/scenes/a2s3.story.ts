@@ -346,7 +346,7 @@ private async foxWedding(): Promise<void> { if (this.c.t.playing) return; this.g
       await this.hang(2, '日', 'kachi'); audio.sfx('chime', { gain: 0.5 }); frogs.forEach((f) => f.settle('moon')); void ctx.tween(1.6, (k) => { heaven.sunbeam = k; }).then(() => ctx.wait(1.2)).then(() => { frogs.forEach((f) => f.settle('sit')); return ctx.tween(3, (k) => { heaven.sunbeam = Math.max(0, heaven.sunbeam * (1 - k * 0.6)); }); });
       await ctx.wait(0.5); void t.grow('frame', 0.9); await ctx.wait(0.8); void kachi.play('give'); if (!game.bag.has('来')) g.take('来', [AT.kachi[0] + 0.6, 1.6, AT.kachi[2] + 0.75]); g.saw('来', 'drawer'); g.mark('gift'); await ctx.wait(0.5);
     }
-    this.hands = true; g.mark('open2'); g.progress(); ctx.after(0.7, () => { if (this.hands && this.gapAt(STAND) && this.step === 2 && !g.flying && !game.held() && game.bag.has('来')) game.hold('来'); });
+    this.hands = true; if (this.gapAt(STAND) && !game.held() && game.bag.has('来')) game.hold('来'); /* it lies in her hand already: one leaf, one empty frame */ g.mark('open2'); g.progress();
     await ctx.until(() => g.is('cat') && g.is('fish') && !this.calling); game.hold(null); this.step = 3;
   }
   /** Something is on the stand: only 来 means anything there. */
@@ -553,8 +553,8 @@ private async foxWedding(): Promise<void> { if (this.c.t.playing) return; this.g
     if (!g.is('love')) t.show.loves = false; const saved = this.savedRow(); if (saved?.includes('to')) g.mark('to');
     await t.curtain(0, 0.3); t.board.hooks(false); t.show.cancel(); t.show.reset(); t.show.tags.hidden = false; const now = fresh || !saved || saved.length < 5 || saved.includes('tsuki') || saved.includes('sora') ? row : saved; t.rail.set(now, g.is('to') ? ['to', 'ga', 'o'].filter((x) => !now.includes(x)) : [], { locked: row }); this.last = now.join(); g.mark('last'); g.mark('row', now.join(',')); t.preview(true); void t.curtain(1, 0.4);
     // The left door: he has written down why it always ends the same way, and one sign is missing
-    this.frame(!g.is('love')); void t.grow('script', 0.9); void kachi.play('clack'); void this.say('ka.owari'); if (!game.bag.has('好')) g.take('好', [AT.kachi[0], 1.4, AT.kachi[2]]); ctx.after(fresh ? 2.6 : 0.2, () => { this.rest(1.8); }); await ctx.wait(0.7); this.hands = true; t.rail.open = false; g.mark('open6'); g.progress();
-    if (!g.is('love')) { ctx.after(1.0, () => { if (this.step === 6 && !g.is('love') && this.hands && !g.flying && !game.held()) game.hold('好'); }); await ctx.until(() => g.is('love') && !this.loving); game.hold(null); }
+    this.frame(!g.is('love')); void t.grow('script', 0.9); void kachi.play('clack'); void this.say('ka.owari'); if (!game.bag.has('好')) g.take('好', [AT.kachi[0], 1.4, AT.kachi[2]]); ctx.after(fresh ? 2.6 : 0.2, () => { this.rest(1.8); }); await ctx.wait(0.7); this.hands = true; t.rail.open = false; if (!g.is('love') && !game.held()) game.hold('好'); g.mark('open6'); g.progress();
+    if (!g.is('love')) { await ctx.until(() => g.is('love') && !this.loving); game.hold(null); }
     if (!g.is('to')) await this.paint();
     t.rail.open = !t.playing; t.rail.only(['to', 'ga', 'o']); g.progress(); await ctx.until(() => g.is('together') && !t.playing); this.step = 7;
   }
