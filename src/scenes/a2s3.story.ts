@@ -443,6 +443,7 @@ private async foxWedding(): Promise<void> { if (this.c.t.playing) return; this.g
     const { ctx, g } = this, { t, kachi } = this.c, k = this.key(p), s = this.step; g.progress();
     if (!p.result.ok) { if (p.again >= 3) game.ui.hint(p.result.hint, 1); this.rest(1.2); await ctx.wait(0.4); if (s < 8) await t.fresh(); return; }
     const ate = p.plan!.verb === 'taberu', moon = ate && p.plan!.objects.some((o) => o.id === 'tsuki');
+    if (ate && !g.knows('たべる')) g.confirm('たべる', 'stage', { at: [0, 3.4, 0.4] }); // she has pulled the cord, somebody has been eaten: now a slip says the word (Jonas used it three times, "no paper ever says it")
     if (s >= 3 && s <= 4 && moon) { g.mark('eater', p.plan!.agents[0]?.id ?? 'neko'); t.hold = true; t.keepMoon = true; g.mark('eaten'); return; }
     if (s >= 8) { if (this.encore && this.gist(p.plan!) === this.encore.is) void this.granted(); this.watched(k, p.result.ok ? p.result.english : ''); this.rest(1.4); if (moon) { await ctx.wait(1.6); const e = t.show.eater; if (e) { audio.sfx('hiccup'); e.bump(0.9); e.jaw = 0.8; ctx.after(0.2, () => { e.jaw = 0; }); } t.show.bite(t.show.make('tsuki'), 0); } return; }
     if (k === 'neko>taberu>sakana') { if (!t.show.loves) { this.react('cry', 1); await ctx.wait(1.5); if (g.is('old')) { kachi.settle('sad'); await this.say('ka.mata'); kachi.settle('stand'); } else return; } else { await ctx.wait(0.8); await this.say('ka.demo'); } }
