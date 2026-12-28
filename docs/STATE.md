@@ -5,6 +5,13 @@
 
 
 
+
+## 28 Dec 04:42: CANDIDATE rc9 of the six hours (deadline 05:28)
+rc9 = rc8 (a32022d3) + one line (8429ccda, actor.ts: III-C could freeze after its end; found by closings --seed 8, cure by the judge). /home/claude/releases/kotonoha-gift-rc9.html, 6,839,808 bytes, sha256 08191527f8c319801d6d04fe263e0c2181703abf14e51f14a2f12bab033f9296. Proofs: /home/claude/gift/rel9.log, proof8/sum.log, proof9/sum.log. Message: /home/claude/gate/gift/message8.approved.md. After the judge's yes: copy to Kotonoha-giver.html and gift/web/index.html, artifact (base version 1798182685-519d), send, message word for word.
+Main was closed at 03:28. New since rc7: the gate in I-5 becomes what she holds; III-C One Cat Flat, II-E Two Drops (detours); IV-D Already Here (morning after the end, from the last window); somebody answers her letter; tanuki write any name; one rule for all paper (src/ui/room.ts); eight places lifted by art; I-4 giant + warm stone; IV-1 gold beside the trees; II-3 answers wrong leaves; the fox is patient; tools/dead.mjs.
+### For another day (none blocks)
+I-2: the fox's last help does not solve it when 日 lies in the right mirror (ring.ts:250). · I-3 and II-3: slip "Push two signs together" and the hint lie on the gold ring / the dotted tree. · II-3: by finger the ledge lies under the drawer in the free show (rc7 too); after the end she does not know that it is over (Vera); speech ribbon over the jokes. · III-3: "Something new lies in your notebook" covers a thing. · IV-D: the crank stands elsewhere in each view; twelve verbs on one wheel. · II-1: close-up not restored after closing (twin 15, 27, 29). · tools/uicheck.mjs waits for option:giver. · states.mjs --low never run whole. · the bot's drag line in I-3 step 30 (by hand it works). · a second stranger for II-E, III-C, IV-D in their final form; a native speaker for REVIEW-JA-5.
+
 ## 27 Dec 23:28: NEW GOAL OF THE USER: six hours (to 28 Dec 05:28), "polishing or expanding depending on quality", one judge must approve before the lead stops
 Plan /home/claude/mail/stage4b.md, briefing for new helpers /home/claude/mail/BRIEFING.md (the helpers of stage 3 are lost). Judge = the same as before; GATE-LOG 14. Two yeses: "file may go" any time, "you may stop" only near 05:28.
 01:25 on main: five lines that slept behind comments (tools/dead.mjs guards it now), a3c + a4d + a2e (outside the gift until strangers say yes: emil, ida, …), SOMEBODY ANSWERS HER LETTER, one rule for all paper (src/ui/room.ts), I-3 III-3 II-1 III-2 II-4 lifted, sounds calmer. Coming: the gate in I-5 (a1d, stranger klara), tanuki write any name (a3d), learning (goals). 02:00 judge looks at main; 03:45 main closes; 04:00 candidate rc8.
