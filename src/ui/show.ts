@@ -123,7 +123,6 @@ export class Ghost {
       a.x = l.from.x; a.y = l.from.y;
       const far = Math.hypot(b.x - a.x, b.y - a.y), s1 = this.scale(s, i), size = l.s0 + (s1 - l.s0) * k, x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k - Math.sin(k * Math.PI) * Math.min(far * 0.12, this.R * 5), snap = soft(u, 1.95, 2.1) * (1 - soft(u, 2.1, 2.35));
       this.move(l.e, x, y, size * (1 + 0.12 * snap - 0.06 * soft(u, 0.5, 0.66) * (1 - soft(u, 0.7, 0.9))), Math.sin(k * Math.PI) * (b.x > a.x ? 7 : -7), 0.86 * soft(u, 0.1, 0.45) * (1 - soft(t, (n - 1) * late + 2.7, (n - 1) * late + 3.25)));
-      if (l.blade) l.blade.style.transform = `rotate(${(l.hung ? 180 : 180 * k).toFixed(1)}deg)`;
       if (u >= 0 && (i === n - 1 || u < late)) { const tipX = x + this.S * size * 0.12, tipY = y + this.S * size * 0.3; this.finger(tipX, tipY, 1 - soft(u, 0.05, 0.5) + soft(u, 2.1, 2.5), soft(u, 0.05, 0.4) * (1 - soft(u, 2.25, 2.6))); this.light(u > 0.5 && u < 2.05); this.wave(this.ring, tipX, tipY, clamp((u - 0.5) / 0.6), 1); }
       if (u > 1.9) this.wave(this.aim, b.x, b.y, clamp((u - 1.95) / 0.9), Math.max(1, (s1 * this.S) / (this.R * 3.4)));
     });
@@ -151,7 +150,7 @@ export class Ghost {
   /** Less movement: everything stands where it should be in the end, for three seconds. */
   private quiet(s: Shown): boolean {
     const t = this.t, o = soft(t, 0, 0.3) * (1 - soft(t, 3, 3.4)), { b } = this, p = s.how === 'write' ? this.pen() : null; if (p) { b.x = p[0]; b.y = p[1]; } else if (s.how === 'write' || !this.where(s.to[0], b)) return true;
-    this.leaves.forEach((l, i) => { const at = s.to[Math.min(i, s.to.length - 1)], q = { x: 0, y: 0 }; if (this.where(at, q)) this.move(l.e, q.x, q.y, s.how === 'lay' ? 1 : this.scale(s, i), 0, 0.8 * o); if (l.blade) l.blade.style.transform = 'rotate(180deg)'; });
+    this.leaves.forEach((l, i) => { const at = s.to[Math.min(i, s.to.length - 1)], q = { x: 0, y: 0 }; if (this.where(at, q)) this.move(l.e, q.x, q.y, s.how === 'lay' ? 1 : this.scale(s, i), 0, 0.8 * o); });
     if (s.how === 'lay') return t > 3.5; this.finger(b.x + (this.leaves.length ? this.S * 0.1 : 0), b.y + (this.leaves.length ? this.S * 0.28 : 0), 0, o); if (!this.leaves.length) this.move(this.ring, b.x, b.y, 1.2, 0, 0.8 * o); return t > 3.5;
   }
 }
