@@ -8,7 +8,7 @@
  */
 export type Step = 1 | 2 | 3;
 /** Seconds without progress until look, think, show, by the setting "The fox may help": a little, a lot, it cannot keep a secret. */
-export const PATIENCE: Readonly<Record<1 | 2 | 3, readonly number[]>> = { 1: [75, 150, Infinity], 2: [45, 90, Infinity], 3: [20, 35, 50] };
+export const PATIENCE: Readonly<Record<1 | 2 | 3, readonly number[]>> = { 1: [120, 240, Infinity], 2: [70, 130, Infinity], 3: [20, 35, 50] };
 
 export class Ladder {
   /** 0 = nothing said yet. */
@@ -19,11 +19,16 @@ export class Ladder {
   taken = 0;
   /** Her own questions at this puzzle. What the fox said by itself is not one of them (two testers felt robbed when their second question solved it). */
   asked = 0;
+  /** Seconds in which she has not clicked anything at all (default setting only): then the first small sign comes after 45, she may not know that she can do something. */
+  private still = 0; private presses = -1;
   constructor(public level: 1 | 2 | 3 = 2) {}
-  progress(): void { this.idle = 0; this.step = 0; this.asked = 0; }
+  progress(): void { this.idle = this.still = 0; this.step = 0; this.asked = 0; }
   /** She did something, though it changed nothing (looked at a clue, tried a leaf): give her a little more time. */
-  busy(seconds = 8): void { const t = PATIENCE[this.level][this.step] ?? Infinity; this.idle = Math.max(0, Math.min(this.idle, t - seconds)); }
-  tick(dt: number): 0 | Step { this.idle += dt; return this.step < 3 && this.idle >= PATIENCE[this.level][this.step] ? this.up() : 0; }
+  busy(seconds = 8): void { const t = PATIENCE[this.level][this.step] ?? Infinity; this.idle = Math.max(0, Math.min(this.idle, t - seconds)); this.still = Math.min(this.still, 45 - seconds); }
+  tick(dt: number, presses = this.presses): 0 | Step {
+    if (presses !== this.presses) { this.presses = presses; this.still = 0; } this.idle += dt; this.still += dt;
+    return this.step < 3 && this.idle >= PATIENCE[this.level][this.step] || this.step === 0 && this.level === 2 && presses >= 0 && this.still >= 45 ? this.up() : 0;
+  }
   ask(): Step {
     const p = PATIENCE[this.level]; this.asked++;
     if (this.step >= 2 && this.asked < 3 && this.level < 3) { this.taken++; return 2; } // once more, in other words

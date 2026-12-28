@@ -177,6 +177,8 @@ export class Stage {
   private readonly puzzles: Puzzle[] = [];
   private readonly things = new Map<string, Target>();
   private readonly ladder = new Ladder(game.prefs.help);
+  /** Something is being shown for so many seconds: the fox keeps its hint to itself at least as long. */
+  showing(seconds = 8): void { this.ladder.busy(seconds); }
   private written: Signs | null = null;
   private asking = 0;
   /** The fan is open for this one: which leaf? */
@@ -575,7 +577,7 @@ export class Stage {
   private async help(rung: Step, asked = false): Promise<void> {
     const p = this.current(); if (!p) { this.ladder.progress(); return; }
     if (asked && this.looking) { await this.looking.leave(); if (game.stage !== this || !p.open()) return; } // from there she cannot see the fox
-    const now = this.rung(p, rung, asked); if (!now) return; if (!asked) this.mayAsk(p);
+    const now = this.rung(p, rung, asked); if (!now) { const l = p.look(); if (l) void this.fox.pointAt(whereTo(l.at, t1)); return; } /* nothing new to say: it only looks there, without a paper */ if (!asked) this.mayAsk(p);
     const step: Step = now === 'offer' ? 3 : now, l = p.look(), th = p.think?.() ?? null, own = p.lines?.[step - 1], thing = l?.thing ?? '';
     const line = (prefix: string, vars?: Record<string, string>) => { const a = strs(prefix); return fill(a[store.add(`n.${prefix}`) % a.length], vars); };
     const say = (text: string, ...at: Where[]) => { this.helpNow = { step, text }; if (step < 3 || now === 'offer') void this.glance(at); game.ui.hint(text, step, at, step === 1 ? game.goal() ?? undefined : undefined); }; // first of all: what it is about
@@ -650,7 +652,7 @@ export class Stage {
     const c = this.ctx, a = c.app;
     if (game.stage !== this) return;
     this.fox.update(dt); this.ladder.level = game.prefs.help;
-    if (!a.input.locked && !a.input.axis.x && !a.input.axis.y && c.time > 2) { const s = this.ladder.tick(dt); if (s) void this.help(s); }
+    if (!a.input.locked && !a.input.axis.x && !a.input.axis.y && c.time > 2) { const s = this.ladder.tick(dt, a.input.presses); if (s) void this.help(s); }
     if (this.looking) this.looking.update(dt); else if (a.input.over && !a.input.touch && game.held()) this.prick(a.input.x, a.input.y);
     this.seeT -= dt;
     if (this.seeT <= 0) { this.note(0.4 - this.seeT); this.seeT = 0.4; this.written?.watch(); this.aim(); this.invite(); }

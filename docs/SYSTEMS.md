@@ -142,7 +142,7 @@ Extras of a speaker: `beat: (n, sign, line) => …` as each sound is heard (ring
 ### 2.5 The fox helps
 
 Looks, tags, leaves (with `thing`) and rings (with `wants`) register themselves in the order you make them; the fox always helps with the **first open one**. So build them in the order of play.
-45 s without progress → it looks · 80 s → it walks from the `clue` to the thing, then draws a small picture with its tail that turns into the sign that is needed (`src/game/doodles.ts`; own puzzles: `sign: () => '木'`) · 120 s, or a third call → it does it, "by accident". H, or a click on the fox, takes the next step at once.
+70 s without progress (45 s for somebody who has not clicked anything at all) → it looks · 130 s → it walks from the `clue` to the thing, then draws a small picture with its tail that turns into the sign that is needed (`src/game/doodles.ts`; own puzzles: `sign: () => '木'`) · 120 s, or a third call → it does it, "by accident". H, or a click on the fox, takes the next step at once.
 To help, the fox leaves whatever it was doing and goes back to it afterwards (as soon as something useful happens, or after some seconds): walks with her again, or sits where you had put it. In your own `act` / `show` send it with `g.fox.attend(at)`, not `.sit(at)`. When she calls it from a looking stone, she first steps back, so that she sees it.
 `stage(ctx, { fox: 'bag' })`: it rides in her bag. Where the fox can't walk, give your `g.hint()` an `act(step)` that shows the thing in its own way.
 Give tags and rings a `clue: { at, name }` for the second step. `thing` and `name` fill "The fox is looking at the {thing}": say what it *looks like*, never what it *is* ("dead twig", not "tree").

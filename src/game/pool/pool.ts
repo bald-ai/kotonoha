@@ -197,6 +197,7 @@ export class EchoPool {
   // ───────────────────────────────────────── answering
   async answer(text: string, leaf: string | null): Promise<Reply> {
     this.busy = true; this.rate = 1; const c = this.ctx, w = this.o.water, big = this.o.size > 2, h = this.hand, asked: Asked = { text, leaf }, glyph = leaf ? this.glyph(leaf) : null, r = reply(text, glyph, (k) => this.times(k), c.flags.num(`${this.key}.asked`)); this.bub = 0;
+    if (r.kind === 'answer') this.g.progress(); else this.g.showing(15); // what the hand brings now is for looking at: the fox's paper must not come while it is shown (Jonas, three times: "exactly now, over the best picture")
     const stop = this.impatient(); this.stones.rings(0); if (this.peeping) { this.peeping = false; void h.sink(0.25).then(() => { h.stand = 0.42; }); }
     try {
       c.flags.add(`${this.key}.asked`); if (r.kind === 'answer') { if (!glyph) c.flags.add(`${this.key}.n.${r.kana}`); if (!this.seen.includes(r.result.id)) c.flags.set(`${this.key}.seen`, [...this.seen, r.result.id].join(' ')); }

@@ -28,7 +28,7 @@ put 人 crown
 wait 5
 put 木 crown
 expect known:林
-put 木 crown
+drag 木 =moss3                 # the third one where 三 stands: that counts, too
 until mori
 expect known:森
 walk 2.0,-9.8

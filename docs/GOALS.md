@@ -114,7 +114,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a2s2 | `ring:bridge` | goal.2-2.h | One sign is broken in two. Half of it is over there. Put it together. | until 木 and 喬 are 橋 |
 | a2s2 | `ha-shi with a sign` | goal.2-2.i | The others cannot walk on chopsticks. Get them a real bridge. | she has 橋, until the bridge stands (`bridge`) |
 | a2s2 | `this ha-shi` | goal.2-2.j | The woman from the boat stands on the bridge. Get past her. | until she has walked down the middle (`passed`) |
-| a2s2 | - | goal.2-2.k | Go to the theatre. It is over there, where the light is. | from then until she leaves |
+| a2s2 | `this ha-shi`, - | goal.2-2.k | Go to the theatre. It is over there, where the light is. | from then until she leaves; also instead of j for whoever stood on that side already when the woman came |
 
 ## II-3 · The Cat Loves the Fish
 

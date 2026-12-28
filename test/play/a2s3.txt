@@ -1,7 +1,7 @@
 # II-3, the Paper Theatre. K0: the cupboard unfolds. K1: the wood
 until open1
 hang 木 stage/beam2          # the sleeper leaves: 木 木 is a grove
-hang 木 stage/beam2          # and once more: a wood
+drag 木 =pencil3             # and once more, brought to the pencilled tree: a wood
 until open2                  # snow, a paper sun, one real ray, three cards for her
 # K1b: come
 hang 来 stage/stand

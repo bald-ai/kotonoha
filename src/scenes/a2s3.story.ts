@@ -109,7 +109,7 @@ export class Story {
     this.row = g.speaker({ id: 'crowd', name: 'the front row', folk: 'river', at: [0.15, 1.0, 5.75] }); this.asks = g.speaker({ id: 'crowd', name: 'the front row', folk: 'river', at: [5.4, -0.6, 5.75] });
     this.fr = frogs.map((f, i) => g.speaker({ id: `frog${i}`, name: 'one of the frogs', folk: 'river', at: { pos: f.pos, lift: 1.15 }, pitch: (i - 1) * 3 }));
     this.bellies = ink.signs(ctx, 3); frogs.forEach((f) => { this.bellies.add(f.sign, { position: [0, -9, 0], size: f.signSize, wet: 1 } as never); });
-    ctx.onUpdate((dt) => { this.makeRoom(dt); this.lead(dt); this.peep(dt); if (this.g.is('moon')) c.heaven.mirror(c.t.playing || c.t.stale ? c.t.show : null, dt); for (let i = 0; i < 3; i++) { frogs[i].signAt(v, qt); v.toArray(AT3); qt.toArray(AT4); this.bellies.place(i, AT3, AT4, BELLY[i]); } });
+    ctx.onUpdate((dt) => { this.makeRoom(dt); this.lead(dt); this.peep(dt); this.wings(dt); if (this.g.is('moon')) c.heaven.mirror(c.t.playing || c.t.stale ? c.t.show : null, dt); for (let i = 0; i < 3; i++) { frogs[i].signAt(v, qt); v.toArray(AT3); qt.toArray(AT4); this.bellies.place(i, AT3, AT4, BELLY[i]); } });
     this.lampGlow = c.glows.add(); this.catGlow = c.glows.add(); this.fireGlow = c.glows.add(); this.hookGlow = HOOK_X.map(() => c.glows.add());
     this.wire();
   }
@@ -188,7 +188,12 @@ export class Story {
   private wire(): void {
     const { ctx, g } = this, { t, frogs } = this.c;
     // the beam: three hooks that behave like one
-    for (let i = 0; i < 3; i++) this.target(`tag:stage/beam${i}`, () => t.cards.mid(i, v), t.cards.size(i), () => this.beam[i], (s) => this.hang(i, s), () => { this.unhang(i); });
+    const hooks = [0, 1, 2].map((i) => this.target(`tag:stage/beam${i}`, () => t.cards.mid(i, v), t.cards.size(i), () => this.beam[i], (s) => this.hang(i, s), () => { this.unhang(i); }));
+    // The trees that are only pencilled ask louder than the empty hooks over them: a leaf brought there goes up to a hook and means the same. (Jonas lost a minute and a half: "everything pulls you to the dotted trees".)
+    for (const [i, x] of [2.55, -2.75, -0.10].entries()) {
+      const hook = (): number => Math.max(0, freeHook(this.beam)), here = (): boolean => this.hands && this.planned(this.list()).includes(`?${i + 1}`), hung = (item: string): boolean => { const s = game.bag.glyph(item); if (!s || !here()) return false; game.hold(null); void this.hang(hook(), s); return true; };
+      ctx.interact({ id: `pencil${i + 1}`, at: [x, 3.2, -2.2], r: 1.2, remote: true, quiet: true, priority: 0.08, when: here, given: hung, use: () => { const held = game.held(); if (!held || !hung(held)) void g.choose(hooks[hook()]); } });
+    }
     // the stand
     this.target('tag:stage/stand', () => t.cards.mid(STAND, v), t.cards.size(STAND), () => t.cards.char(STAND) || null, (s) => this.onStand(s), () => { t.cards.down(STAND); t.cards.ready(STAND, false); g.mark('stand', ''); }, () => { if (t.cards.char(STAND) !== '来' || (this.whos > 0 && this.hour === 'night' && !g.is('moon'))) return false; /* they have asked who: now she may name somebody */ void this.next(); return true; });
     t.moved = (row) => { g.mark('row', row.map((x) => x ?? '').join(',')); };
@@ -221,11 +226,11 @@ export class Story {
     ctx.zone([[-20, -4], [-8.2, -4], [-8.2, 9.5], [-20, 9.5]], { enter: wide(true), leave: wide(false) }); // and on the left bank: from close by she was outside, under the two buttons
   }
   /** One place that takes picture leaves. */
-  private target(id: string, at: () => Vector3, size: number, now: () => string | null, take: (sign: string) => void | Promise<void>, back: () => void, touch?: () => boolean): void {
+  private target(id: string, at: () => Vector3, size: number, now: () => string | null, take: (sign: string) => void | Promise<void>, back: () => void, touch?: () => boolean): Target {
     const g = this.g, pos = new Vector3().copy(at());
     const t: Target = { id, pos, size, cord: 0, r: 0.72, purpose: 'set', only: undefined as never, knot: () => { at(); return [v.x, v.y + size / 2, v.z + 0.06]; }, active: () => this.hands && (id.endsWith('stand') ? this.step >= 2 && this.step !== 5 : this.step >= 1), text: () => now() ?? '', current: () => { const s = now(); return s && game.bag.has(s) ? s : null; }, take: (item, sheet) => { sheet.free(); void take(game.bag.glyph(item) || item); }, back,
       touch: () => { if (touch?.()) return; void g.choose(t); } };
-    delete (t as { only?: unknown }).only; g.addTarget(t);
+    delete (t as { only?: unknown }).only; return g.addTarget(t);
   }
 
   // ───────────────────────────────────────────────────────────────── voices
@@ -337,7 +342,7 @@ private async foxWedding(): Promise<void> { if (this.c.t.playing) return; this.g
     const { t } = this.c, g = this.g; t.cards.hang(STAND, sign); audio.sfx('hang', { pan: 0.7 }); g.progress();
     // At night she calls the moon by its name instead of saying "come" once more: whoever is announced comes, and the card turns over and says what it meant.
     if (sign === '月' && this.hour === 'night' && !g.is('moon') && !this.calling && !t.playing) { this.calling = true; try { await this.ctx.wait(0.35); t.cards.swap(STAND, '来'); g.saw('来', 'stand'); g.mark('stand', '来'); g.mark('called'); await this.moonComes(); } finally { this.calling = false; } return; }
-    if (sign !== '来') { this.lock++; this.react('lean', 1); await this.ctx.wait(1.4); this.react('what', 1); t.cards.nod(STAND); await this.ctx.wait(0.8); t.cards.down(STAND); audio.sfx('unhang', { pan: 0.7 }); this.lock--; if (this.hour === 'night') this.shy = 2.4; await this.stays(); return; }
+    if (sign !== '来') { this.lock++; this.react('lean', 1); await this.ctx.wait(1.4); this.react(sign === '好' ? 'aww' : 'what', 1); /* 好 is not wrong, only too early (Jonas: "that was MY ending!") */ t.cards.nod(STAND); await this.ctx.wait(0.8); t.cards.down(STAND); audio.sfx('unhang', { pan: 0.7 }); this.lock--; if (this.hour === 'night' || this.step === 2) this.shy = 2.4; await this.stays(); return; }
     g.saw('来', 'stand'); if (!this.ctx.named('来')) { void this.ctx.name('来', AT.stand as unknown as V3, { seconds: 2.6, reach: 24 }); audio.cue('colour'); audio.sfx('flood', { gain: 0.8 }); g.confirm('来', 'stand', { at: [7.3, 5.6, 1.2] }); }
     g.mark('stand', '来'); await this.ctx.wait(0.35); await this.next();
   }
@@ -357,6 +362,13 @@ private async foxWedding(): Promise<void> { if (this.c.t.playing) return; this.g
     if (!on && m.y > PEEP[1] - 0.1) m.hide();
   }
   private seenPeep = false; private dusk = false;
+  /** The stage is ready and two actors wait in the wings: the next one looks round the edge, sees the frame in the door, and draws back. Any word that is not "come" makes it duck. (Without that 来 was one leaf in three, found by trying.) */
+  private readonly waits: Partial<Record<'neko' | 'sakana', Cut>> = {}; private waitT = 0;
+  private wings(dt: number): void {
+    const { t } = this.c, g = this.g, on = this.step === 2 && this.hands && !this.calling && !t.playing && this.hour === 'day', who = !g.is('cat') ? 'neko' : 'sakana', side = who === 'neko' ? -1 : 1; this.waitT = on ? this.waitT + dt : 0;
+    if (on && this.waitT > 1.2) { const m = (this.waits[who] ??= t.show.extra(who)); if (!m.visible) { m.size = 1; m.z = -1.0; m.dir = -side as 1 | -1; m.set(side * 6.2, 0); m.snap(); m.show(); } }
+    for (const [id, m] of Object.entries(this.waits)) { if (!m?.visible) continue; const s = id === 'neko' ? -1 : 1, u = (this.waitT + 1) % 5.6, k = on && id === who && this.shy <= 0 ? ease.soft(Math.min(1, u / 0.9)) * (1 - ease.soft(Math.max(0, Math.min(1, (u - 4.2) / 0.5)))) : 0; m.x += (s * (6.2 - 1.85 * k) - m.x) * (1 - Math.exp(-dt * 7)); m.look(-s, 0); if (!(on && id === who) && Math.abs(m.x) > 6.0) m.hide(); }
+  }
   /** Next one, please. */
   private async next(): Promise<void> {
     const { t } = this.c, g = this.g; if (this.calling || t.playing) return; this.calling = true; t.cards.ready(STAND, false); t.cards.nod(STAND, 1.4); audio.sfx('bell', { gain: 0.4, pitch: 9, pan: 0.7 });

@@ -80,7 +80,7 @@ export class Play {
 
     // ── what she can do, in the order of play
     this.bench(); this.ringGuard(); await ctx.breathe(); this.hillNames(); this.hillRests(); await ctx.breathe();
-    for (const i of [0, 1, 2] as const) this.ringTree(i);
+    for (const i of [0, 1, 2] as const) { this.ringTree(i); this.moss(i); }
     this.crown();
     this.onward(); this.secret(); this.touches();
 
@@ -441,6 +441,11 @@ export class Play {
         if (game.gag && g.knows(s)) await game.gag(s, { at: v3(this.free3), size: 1.2, ctx }); else audio.sfx('leaf'); return true;
       },
     });
+  }
+  /** 二 and 三 stand on the other two rings, and whoever brings the second tree to ring two has read them. It grows there as well, and the word over the trees writes on by itself. (Petra dropped it there and got a joke for an answer: "the ring said it wanted one too, and refused".) */
+  private moss(i: I): void {
+    const { g } = this, P = PLACE[i], tree = (item: string): boolean => { const s = game.bag.glyph(item); if (s !== '木') return false; game.hold(null); void this.plant(i, 1); return true; };
+    this.ctx.interact({ id: `moss${i + 1}`, at: [P[0], P[1] + 0.12, P[2] + 0.2], r: 0.9, remote: true, quiet: true, priority: 0.1, when: () => is.rest && !is[DONE[i]] && !this.show && this.word1(), given: tree, use: () => { const held = game.held(), crown = g.rings.find((r) => r.def.id === 'crown'); if (held && tree(held)) return; if (crown && !held) void g.choose(crown.slots[0]); } });
   }
   /** Word and ring go where they belong: over the only tree, or between two of them. */
   private crowned(): void {
