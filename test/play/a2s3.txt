@@ -1,7 +1,7 @@
 # II-3, the Paper Theatre. It grows with the evening: one thing to do at a time. K1: a tree over the stage, and a paper tree unfolds
 until open1
 hang 木 stage/beam2          # two of them are a grove
-drag 木 =pencil3             # the next one is brought to the pencilled tree: a wood
+hang 木 stage/beam2          # and a third one: a wood (dragged onto the pencilled tree it works, too: --first drag)
 until open2                  # a paper sun, a real one, and the right door opens: in it an empty frame, and 来 lies in her hand
 # K1b: come
 hang 来 stage/stand
