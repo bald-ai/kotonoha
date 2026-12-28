@@ -18,7 +18,7 @@
 /* over a daylight picture the title is black ink on paper */
 .cover.day{color:var(--sumi)} .cover.day::before{background:linear-gradient(90deg,rgb(246 240 226/0) 52%,rgb(246 240 226/.72) 88%),linear-gradient(0deg,rgb(246 240 226/.8),rgb(246 240 226/0) 32%)} .day .cover-brush{filter:drop-shadow(0 0 .9rem rgb(250 245 233/.9))} .day .cover-latin,.day .cover-menu,.day .cover-sound{text-shadow:0 0 .7rem #f7f1e3,0 0 .3rem #f7f1e3} .day .bell{fill:var(--sumi)} .day .wave{stroke:var(--sumi)}
 /* After the end somebody comes down the mountain, from lantern to lantern, and on the sill they sleep: the slip hangs in the sky on the left, where the names stood (a4s4-home.ts) */
-@media (orientation:landscape){.cover.done::before{background:radial-gradient(38% 84% at 94% 28%,rgb(14 16 38/.52),rgb(14 16 38/.36) 55%,rgb(14 16 38/0))} .cover.done .cover-menu.paper{left:auto;right:calc(50% + 9vh);bottom:auto;top:max(.8rem,min(9vh,46vh - 11.5rem));translate:none}}
+@media (orientation:landscape){.cover.done::before{background:radial-gradient(38% 84% at 94% 28%,rgb(14 16 38/.52),rgb(14 16 38/.36) 55%,rgb(14 16 38/0))} .cover.done .cover-menu.paper{left:auto;right:calc(50% + 9vh);bottom:auto;top:max(.8rem,min(9vh,46vh - 11.5rem));translate:none} .cover.done .cover-latin{display:none}}
 /* the way so far */
 @media (orientation:portrait){.cover-title{right:auto;left:50%;translate:-50% 0;top:calc(3.4rem + env(safe-area-inset-top))}}
 /* an upright phone: it works, but the mountain is wide */
