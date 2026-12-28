@@ -233,7 +233,7 @@ export class Play {
     const { g, v } = this, need = () => !g.has('力') && !is.strong;
     // whatever she calls herself, wherever on her she lets go of it: the end of the scarf is only the place that shines
     g.self = (sign) => (this.show || g.looking ? null : sign === '力' ? async () => { if (is.strong) { this.her.hop(0.3); await this.ctx.wait(0.35); audio.sfx('giantstep'); v.hopAll(0.14); await this.ctx.wait(0.7); return; } await this.wear(); scarf.solved(); } : sign === '大' || ('女男子'.includes(sign) && !g.knows(sign)) ? () => this.worn(sign) : null);
-    g.hint({ id: 'lift', open: () => need() && !is.lifted, look: () => ({ at: v.v.things.carved.at, thing: 'orange stone beside her' }), show: () => { this.use('sign:dam'); }, about: { verb: 'ask', needs: 'the one who holds the wall', kanji: '力 looks like an arm', funny: 'she lifts the wall to show it' } });
+    g.hint({ id: 'lift', open: () => need() && !is.lifted, look: () => ({ at: v.v.things.carved.at, thing: 'orange stone in the wall' }), show: () => { this.use('sign:dam'); }, about: { verb: 'ask', needs: 'the one who holds the wall', kanji: '力 looks like an arm', funny: 'she lifts the wall to show it' } });
     g.leaf({ sign: '力', at: v.fallen, size: 0.40, lean: 0.75, thing: 'leaf beside the wall', when: () => is.lifted && this.leafUp, stand: up(120, 0.62) });
     // 力 is something one can wear. The ring is the end of her scarf
     const scarf = g.ring({
@@ -435,9 +435,9 @@ export class Play {
   /** The last stroke is its two arms. */
   private async dear(): Promise<void> {
     if (this.show || is.dear) return; const { ctx, g, v } = this, { mother, child } = v, tub = v.v.things.tub, A = AT.gap, B = AT.there, mid: V3 = [(AT.arms[0] + B[0]) / 2, 2.75, -5.15];
-    this.show++; this.cast.quiet(true); void ctx.cam.play('glide', 0.8);
+    this.show++; this.cast.quiet(true); void ctx.cam.play(ctxTall(ctx) ? 'glide' : this.shot({ look: [4.75, 1.3, -4.6], pitch: 22, frame: [17, 9.6] }), 0.8); /* the two of them left of the leaf she writes on: what the word means stands beside it (it lay on both of them) */
     try {
-      await ctx.wait(0.7); await g.brush('好', { given: 5, at: [mid[0], 1.0, mid[2]], size: 1.5 });
+      await ctx.wait(0.7); await g.brush('好', { given: 5, at: [mid[0], 2.62, mid[2]], size: 1.4 });
       await ctx.cutscene(async () => {
         void ctx.cam.play(this.shot({ look: [-1.0, 1.1, -5.0], pitch: 20, frame: [10.2, 5.75] }), 2.4); audio.hush(0.4, 0.4); child.settle('armsOut'); mother.settle('armsTo');
         await ctx.tween(2.1, (k) => { tub.position.set(lerp(A[0], B[0], k), v.tubY, lerp(A[2], B[2], k)); mother.yaw = tub.rotation.y = lerp(FACE, NEAR, k); }); audio.hush(1, 0.4);
