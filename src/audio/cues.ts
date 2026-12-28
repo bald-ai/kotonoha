@@ -7,7 +7,7 @@ import { READ, readSound, type Giver } from './read.ts';
 import { Studio } from './studio.ts';
 import { THEMES } from './themes/index.ts';
 import { tuneOf } from './tunes.ts';
-import { cardSound, yesSound } from './yesno.ts';
+import { cardSound, strokeSound, yesSound } from './yesno.ts';
 
 export type Act = 'home' | 'stone' | 'river' | 'lantern' | 'summit';
 export const actOf = (s: SceneMusic): Act => (['act1', 'trailhead', 'shrine', 'grove', 'terraces', 'gate', 'quarry'].includes(s) ? 'stone' : ['act2', 'ferry', 'pools', 'theatre', 'garden', 'finale', 'bamboo'].includes(s) ? 'river' : ['act3', 'cablecar', 'shops', 'robot', 'market'].includes(s) ? 'lantern' : ['act4', 'seasons', 'steles', 'elders'].includes(s) ? 'summit' : 'home'); // (the last place sounds like home already)
@@ -15,7 +15,7 @@ export const actOf = (s: SceneMusic): Act => (['act1', 'trailhead', 'shrine', 'g
 const P: Record<string, PartDef> = {
   koto: { in: 'koto', lay: 0, vol: -1 }, low: { in: 'bass', lay: 0, vol: 0 }, soft: { in: 'finger', lay: 0, vol: -2, pan: -0.2 }, box: { in: 'box', lay: 0, vol: -2, pan: 0.1 }, cel: { in: 'celesta', lay: 0, vol: -4, pan: 0.25 }, rin: { in: 'rin', lay: 0, vol: -6, pan: -0.15 }, jar: { in: 'jar', lay: 0, vol: -4, pan: 0.2 }, ishi: { in: 'ishi', lay: 0, vol: -3, pan: 0.15 },
   flute: { in: 'shaku', lay: 0, vol: -3 }, pad: { in: 'warm', lay: 0, vol: -4, swell: 0.5 }, air: { in: 'paper', lay: 0, vol: -10, swell: 0.8 }, bow: { in: 'bow', lay: 0, vol: -5, swell: 0.9, bright: 0.45 }, bell: { in: 'bonsho', lay: 0, vol: -6 }, chime: { in: 'furin', lay: 0, vol: -10, pan: 0.35 },
-  taiko: { in: 'drum:taiko', lay: 0, vol: -3 }, clap: { in: 'drum:hyoshigi', lay: 0, vol: 3, pan: 0.1 }, pon: { in: 'drum:tsuzumi', lay: 0, vol: -3 }, suzu: { in: 'drum:suzuLong', lay: 0, vol: -8, pan: -0.2 }, moku: { in: 'drum:mokugyo', lay: 0, vol: -6 }, frog: { in: 'drum:frog', lay: 0, vol: -8, pan: 0.3 }, shami: { in: 'shami', lay: 0, vol: -2 },
+  taiko: { in: 'drum:taiko', lay: 0, vol: -3 }, clap: { in: 'drum:hyoshigi', lay: 0, vol: 3, pan: 0.1 }, pon: { in: 'drum:tsuzumi', lay: 0, vol: -3 }, suzu: { in: 'drum:suzuLong', lay: 0, vol: -8, pan: -0.2 }, moku: { in: 'drum:mokugyo', lay: 0, vol: -6 }, frog: { in: 'drum:frog', lay: 0, vol: -8, pan: 0.3 }, shami: { in: 'shami', lay: 0, vol: -2 }, heart: { in: 'drum:heart', lay: 0, vol: 0 },
 };
 interface Band { scale: string; ladder: string[]; home: string; top: string; act: [bpm: number, tune: string]; colour: string; lead: 'koto' | 'flute' | 'box' | 'cel'; ring: 'rin' | 'jar' | 'cel' | 'chime' }
 const BAND: Record<Act, Band> = {
@@ -39,10 +39,10 @@ const up = (n: string, k = 1): string => n.replace(/(-?\d)$/, (d) => String(+d +
 /** The three notes. */
 const TE = ['D', 'A', 'B'];
 
-/** Everything that is composed on demand, by key: 'cue/word/stone/3' · 'beat/か/river' · 'tune/アナタへ/lantern/box' · 'read/12/stone' · 'yes/stone/2' · 'card/stone'. */
+/** Everything that is composed on demand, by key: 'cue/word/stone/3' · 'beat/か/river' · 'tune/アナタへ/lantern/box' · 'read/12/stone' · 'yes/stone/2' · 'stroke/stone/0' · 'card/stone'. */
 export function* piece(key: string, sr: number, rack: Rack): Work<Float32Array<ArrayBuffer>[]> {
   const [kind, a, b, c, place] = key.split('/'); if (kind === 'cue') return yield* cueSound(a as Cue, b as Act, +(c ?? 0), sr, rack, (place ?? FIRST[b as Act]) as SceneMusic);
-  if (kind === 'yes') { const s = yesSound(sr, a, b, BAND[a as Act].ladder); return s.stereo ? [s.l, s.r] : [s.l]; } if (kind === 'card') return [cardSound(sr, a).l];
+  if (kind === 'yes') { const s = yesSound(sr, a, b, BAND[a as Act].ladder); return s.stereo ? [s.l, s.r] : [s.l]; } if (kind === 'stroke') { const s = strokeSound(sr, a, b); return s.stereo ? [s.l, s.r] : [s.l]; } if (kind === 'card') return [cardSound(sr, a).l];
   if (kind === 'beat') { const q = beatsOf(a)[0]; if (!q) return [new Float32Array(1)]; return [beatSound(sr, q, b as Act).l]; }
   const go = (sec: number, p: Record<string, string>, bpm?: number): Work<Studio> => play(sr, rack, BAND.home.scale, sec, p, bpm, 0.5), end = (s: Studio, sec: number, lufs: number): Float32Array<ArrayBuffer>[] => { const n = s.n / sr; s.shape((t) => 1 - smooth((t - n + sec) / sec)).level(lufs); return [s.l, s.r]; };
   if (kind === 'flames') return end(yield* flames(+a, +b, go), 1.4, -27);
@@ -124,6 +124,8 @@ export function* cueSound(name: Cue, act: Act, step: number, sr: number, rack: R
   if (name === 'onetree') { // I-1: four timbers are one tree. creak, a climbing row of single notes, at 2.0 the first full chord of the game, 2.6 the root, 4.5 leaves
     const s = yield* go(9.5, { koto: 'mf -:.45 D4:.24 G4:.22 A4:.2 B4:.18 D5:.16 E5:.14 G5:.12 A5:.11 B5:.09 D6:.09 [G4 B4 D5 G5]:2 |', soft: 'f -:2 [G2 D3 G3 B3]:2 | -:.5 {G3..D5}:1 -:2.5 |', low: 'f -:2 G2:.6 D2:1.4 | C3:2 G2:2 |', taiko: '........X..x.... / ................', pad: 'mf -:2 [B3 D4 G4 A4]:2 | [B3 D4 E4 G4]:2 [B3 D4 G4]:2 |', bow: 'mp -:2 [G3 B3 D4 G4]:2 | [G3 C4 E4 G4]:2 [G3 B3 D4 G4]:2 |', cel: 'mp -:2.2 G5:.2 A5:.2 B5:.2 D6:.2 G6:1 | -:4 |', rin: 'mp -:2 D6:2 | -:2 G5:2 |' }, 60, 0.4), w = new Studio(sr, 9.5, 21, true);
     for (const [f, g] of [[150, 1], [240, 0.6]]) w.noise(0, 1.5, 'bp', f, 9, 0.6 * g, [0.2, 0.7, 0.6], 0, ((): (() => number) => { let p = 0; const r = w.rng; return () => { p += (26 + 14 * r.u()) / sr; if (p >= 1) { p -= 1; return 2 * r.u(); } return 0; }; })()); const r = w.rng; for (const p of [-0.6, 0.6]) w.noise(4.2, 4.8, 'bp', (t) => 3200 + 900 * Math.sin(t * 5 + p), 0.8, 0.5, (t) => smooth(t / 0.7) * Math.exp(-Math.max(0, t - 0.7) / 1.1), p, () => (r.u() < 0.02 ? r.u() * 2 - 1 : 0.02 * (r.u() - 0.5))); blend(s, w, 0.5); return tail(s, 2.4, -20); }
+  // I-1: the last leaf of the valley is for herself. A heart; when the mitten is off a flute sings what until now only strings have played; the red leaves run up a string, and the chord stays open for 'solved'
+  if (name === 'warm') return tail(yield* go(7.4, { heart: 'o...o...o...o... / ................', low: 'mp G2:2 C3:2 | D3:3.4 -:.6 |', pad: 'mf [B3 D4 G4]:2 [C4 E4 G4]:2 | [A3 D4 G4]:3.4 -:.6 |', bow: 'p [G3 D4]:2 [G3 C4 E4]:2 | mp [A3 D4 G4]:3.4 -:.6 |', soft: 'mp G3:.5 D4:.5 G4:1 C4:.5 E4:.5 G4:1 | -:.1 {D4..A5}:1 -:2.9 |', flute: 'mf -:1 (A4:.7 B4:.3 A4:.6 G4:.4 E4:1) | (G4:.4 A4:.4 B4:.5 D5%:2.1) -:.6 |', cel: 'mp -:4 | -:.4 D5:.18 E5:.18 G5:.18 A5:.18 B5:.18 D6:2.7 |', rin: 'p -:4 | -:1.4 A5:2.6 |' }, 60, 0.5), 1.9, -20.5);
   if (name === 'forest') { // I-3: three struck notes, the biggest drum of the act, every string there is, climbing, and then a view
     const g = (o: string, a: string): string => `mf -:1.2 {D3..${a}}:.5 {G3..${o}}:.5 {A3..D6}:.5 {D4..G6}:.5 {G4..B6}:.45 -:.35 | [G3 D4 G4 B4]:4 |`; const s = yield* go(11, { koto: g('B5', 'G5'), soft: 'f -:1.35 {G2..D5}:.6 {D3..G5}:.6 {G3..B5}:.6 {B3..D6}:.6 -:.25 | -:.2 [G2 D3 B3 D4 A4]:3.8 |', rin: 'mf -:.5 D5:.22 D5:.22 D5:3.06 | -:.2 G5:3.8 |', low: 'ff -:1.2 G2:2.8 | -:.2 G2:3.8 |', taiko: '....XX..o.o.x.x. / X...............', bow: 'mf -:2 [G3 B3 D4]:2 | -:.2 [G3 B3 D4 G4 A4]:3.8 | -:4 |', pad: 'mf -:4 | -:.2 [B3 D4 G4 A4]:3.8 | [B3 D4 G4]:2 -:2 |', flute: 'mf -:4 | -:.6 (D5:.5 G5:.5 A5:.5 B5%:1.9) | -:4 |', cel: 'mp -:4 | -:.3 D6:.15 G6:.15 A6:.15 B6:.15 D7:3.1 |' }, 60, 0.35); return tail(s, 3, -19.5); }
   if (name === 'ride') return tail(yield* go(3, { taiko: 'x..x..x.x.x.xxX.', moku: 'o.o.o.o.o.o.oo..', pon: '........x.......', koto: "mf D4':.33 G4':.33 A4':.33 G4':.33 A4':.33 B4':.33 D5':.25 E5':.25 G5':.25 A5:1.27 |" }, 60, 0.4), 0.5, -21);

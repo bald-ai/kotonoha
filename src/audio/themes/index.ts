@@ -30,4 +30,12 @@ export const THEMES: Record<SceneMusic, Theme> = {
   lostfound: own(lostfound, ['P1', 'solo', 8], 2, [6]), nighttrain: own(nighttrain, ['N1', 'solo'], 3, [3, 'box']), weather: own(weather, ['D1', 'solo'], 2, [3]), teahouse: own(teahouse, ['T1', 'solo'], 1, [3, 'two bue']),
   act1, act2, act3, act4,
 };
+/**
+ * How loud a place is with 1 to 7 layers, corrected so that it grows by about 4 dB from its first word to its last, in even steps. Before, most places were as loud with half their words as with all
+ * of them: the flute comes in with the fourth layer, and after that only colours were added. Measured with 45 s of each (28 December).
+ */
+const GROW: Partial<Record<SceneMusic, readonly number[]>> = {
+  trailhead: [1.3, 0.6, 0.9, -1.4, -0.8, -0.3, 0.3], shrine: [-0.8, -1, -0.9, -0.3, 0.3, 0.9, 1.4], grove: [-0.6, -0.9, -0.6, -1, -0.3, 0.1, 0.6], terraces: [-2.4, -1.4, -1.3, -1.1, -0.6, -0.4, 0.2], gate: [0, 0, 0.4, -1, -0.3, 0, 0.7],
+};
+for (const [k, v] of Object.entries(GROW)) THEMES[k as SceneMusic].grow = v;
 export { summit };

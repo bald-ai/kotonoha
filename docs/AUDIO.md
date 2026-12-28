@@ -29,7 +29,9 @@ audio.brush(speed, pan);               // every frame while the brush is on the 
 audio.intensity(0.3);                  // 0 calm (writing, reading) … 0.5 normal … 1 excited
 audio.hush(0, 0.4);                    // "the wind stops": music and loops go silent in 0.4 s, effects stay. hush(1) brings them back; hush(0.4, 2, 1) turns only the music down. First number = loudness 0..1, never more; fx.hush(2) = silence for two seconds
 audio.flames(mask, now);               // the fourteen hiding lights: bit 0 = the first; those that burn play one note each (together the first two lines of the letter), `now` = the one just lit, a little louder. At most 5 s
-audio.hurry(3);                        // a click hurries a film on (3 = three times as fast), hurry(1) = it is over: delays shrink with it, a long piece that belongs to it fades out when it ends
+audio.hurry(3);                        // a click hurries a film on (3 = three times as fast), hurry(1) = it is over: delays shrink with it, a long piece that belongs to it fades out when it ends. From 10 on the film is skipped: nobody makes a sound, and only a cue that was asked for in its last two seconds still comes
+audio.writing(true); audio.stroke(i, last, pan); // while she writes (ink/app.ts does it): orchestra and wind step back, every stroke lands as one note of the chord of the act, after the last one the hand strums the whole chord
+audio.cut('fill');                     // an effect that is still sounding stops ('cork' does that to 'fill' by itself)
 audio.hold(true);                      // the music stops in the middle of a bar; hold(false): it goes on from exactly there (somebody hides, and the tune hides with him). Everything else sounds on
 audio.alone();                         // nobody but her: no bird, no ember, no branch that lets go of its snow, until the next scene(name). For a moment in which one small sound has to be heard (the knock at the very end)
 audio.deaf = true;                       // nothing new is heard at all, not even a step or a button (III-3, between two heartbeats). Take it back: ctx.own({ dispose: () => { audio.deaf = false; } })
@@ -104,6 +106,8 @@ Every leaf she hangs is answered at once, everywhere, several hundred times in t
 | `sfx('card')` · `sfx('keep', { pan, to })` | the large card: a breath of paper and one low string (the string is left out while a cue is playing) · it flies into the notebook | −35, string −28 · −35 |
 | `sfx('strike')` · `sfx('line')` | the strip ticks off what is done, short and long · the next line writes itself | −35 · −46 |
 | `sfx('glow', { pan, delay: i * 0.1 })` | a place that waits for the leaf in her hand: one glint from where it stands, D E A B in this order | −37 |
+
+In a place where no word is back yet, music and wind hold their breath for the first yes: the stone falls into silence, and the reward waits a little longer (0.75 s).
 
 The order in time is kept by the engine, whoever calls first: 0 s the stone, 0.06 and 0.2 s the notes, from 0.3 s the colour (`flood`), from 0.6 s the reward (`cue('word')`, `'colour'`, `'solved'`; after the last answer from 0.95 s), the card and the stroke of the strip. The orchestra lifts its bows for a yes and a no (−7.5 and −5 dB for 0.7 s). `yes` replaces `hang`, `right` and `windtest`, `no` replaces `wrong`; a leaf that hangs without yes or no (the first half of a pair) keeps `hang`.
 

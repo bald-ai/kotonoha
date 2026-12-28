@@ -30,6 +30,7 @@ export const CUES = [
   'wave',       // 0.3 it hits, 0.6 signs fly, 1.0-3.4 the colour goes, 3.6 stillness and one glass note, then nothing
   'fold',       // the page folds itself: ear, ear, nose, tail (0, 0.5, 1.0, 1.55 s)
   'onetree',    // I-1: creak, climbing plucked notes, 2.0 the first full chord, 2.6 the root, 4.5 leaves
+  'warm',       // I-1: 人 on her own chest: 0 s a heart, 1.0 (the mitten) a flute sings the tune of the place, 4.1 (red leaves) a run upwards; it stays open at 5.5, for 'solved'
   'forest',     // I-3: 0.5 three struck notes, 1.2 the biggest drum, every string climbs, 4.2 one long chord
   'ride',       // I-4: drums for the tub, 3 s
   'almost',     // I-4: one flute, small water; the tune stops one note before its end (9 s)
@@ -108,6 +109,8 @@ export const SFX = [
   'card', 'keep',
   // the strip: what is done is ticked off with one stroke of the brush · the next line writes itself · a place that waits for the leaf in her hand: one glint from where it stands, { pan, delay: i * 0.1 }
   'strike', 'line', 'glow',
+  // I-1: water rises behind a very small stone, higher and higher, 2.7 s; 'cork' cuts it off · a leaf sticks to her back: paper on wool
+  'fill', 'stick',
 ] as const;
 export type Sfx = (typeof SFX)[number];
 export type Ground = 'stone' | 'wood' | 'grass' | 'snow' | 'water' | 'leaves' | 'paper';

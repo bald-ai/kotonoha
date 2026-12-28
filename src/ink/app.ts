@@ -137,21 +137,21 @@ export class Ink {
     let hold: (() => void) | null = o.live ? null : app.hold('write');
     const free = () => { hold?.(); hold = null; };
     const pan = (x: number) => (x - 0.5) * 0.5;
-    audio.intensity(0.15);
+    audio.writing(true);
     pad.hooks = {
       arrive: (s) => { audio.sfx('flutter'); h.arrive?.(s); },
       ready: () => { audio.sfx('leaf'); h.ready?.(); },
       strokeStart: (i, x, y) => { audio.sfx('brushdown', { pan: pan(x) }); h.strokeStart?.(i, x, y); },
       strokeMove: (v, p, x, y) => { audio.brush(Math.min(1, v / 3.5), pan(x)); h.strokeMove?.(v, p, x, y); },
       strokeEnd: (i, ok) => { audio.brush(0); audio.sfx('brushup', { gain: ok ? 1 : 0.6 }); h.strokeEnd?.(i, ok); },
-      settle: (i, last) => { audio.sfx('inkdrop', { pitch: i * 0.7 }); h.settle?.(i, last); },
-      finish: (c) => { audio.sfx('flood'); h.finish?.(c); },
+      settle: (i, last) => { audio.stroke(i, last); h.settle?.(i, last); },
+      finish: (c) => { audio.sfx('flood', { gain: 0.34, pitch: 4 }); h.finish?.(c); }, // a small bloom in the paper: the flood of the world comes after it
       leave: (s) => { free(); audio.sfx('flutter'); h.leave?.(s); },   // the world wakes up while the leaf flies to it
       land: (c) => { audio.sfx('leaf', { pitch: 3 }); h.land?.(c); },
     };
     try {
       return await pad.write(char, { color: tint, leave: o.leave, ...(o.given ? { given: o.given } : {}), to: o.at && (() => this.spot(o.at!, size)), from: o.from && (() => this.spot(o.from!, size)) });
-    } finally { free(); unlock(); audio.brush(0); audio.intensity(0.5); }
+    } finally { free(); unlock(); audio.brush(0); audio.writing(false); }
   }
 
   /** Characters melt together in the world. Shows the parts at once, resolves when the new character lies still; `show.remove()` takes it away. */

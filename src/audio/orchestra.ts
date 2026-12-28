@@ -54,6 +54,7 @@ export interface Theme {
   steady?: boolean;                  // always everybody, always in this order: pieces that tell something from beginning to end
   swing?: number;                    // 0 straight … 0.33 triplets: how late the off-beat half comes
   human?: number;                    // 1 people, 0 machines
+  grow?: readonly number[];          // dB for 1 to 7 layers: so that a place grows evenly with its words, not only at the moment when the flute comes in (measured, themes/index.ts)
 }
 
 /** Drum hits are rendered once and shared by everybody. */
@@ -272,7 +273,7 @@ export class Orchestra {
     const w = this.theme.wind, tgt = this.nLay <= 0 ? w.void : w.full + (w.void - w.full) * Math.max(0, 1 - this.nLay / 4) * 0.5; this.wind.base += (tgt - this.wind.base) * 0.0015;
     if (this.rng.u() < (n / this.sr) * (this.nLay <= 0 ? 0.11 : 0.04)) this.wind.blow(0.35 + 0.5 * this.rng.u());
     const { wl, wr } = this; wl.fill(0); wr.fill(0); this.wind.render(wl, wr, n); this.wg += (1 - this.wg) * 0.002;
-    const g = db(this.theme.gain), wg = this.wg; for (let i = 0; i < n; i++) { dl[i] = (dl[i] + wl[i] * wg) * g; dr[i] = (dr[i] + wr[i] * wg) * g; sl[i] = (sl[i] + wl[i] * wg * 0.25) * g; sr[i] = (sr[i] + wr[i] * wg * 0.25) * g; }
+    const to = this.nLay > 0 ? this.theme.grow?.[Math.min(7, this.nLay) - 1] ?? 0 : 0; this.arc = Number.isNaN(this.arc) ? to : this.arc + (to - this.arc) * Math.min(1, n / (this.sr * 1.2)); const g = db(this.theme.gain + this.arc), wg = this.wg; for (let i = 0; i < n; i++) { dl[i] = (dl[i] + wl[i] * wg) * g; dr[i] = (dr[i] + wr[i] * wg) * g; sl[i] = (sl[i] + wl[i] * wg * 0.25) * g; sr[i] = (sr[i] + wr[i] * wg * 0.25) * g; }
     this.pos = end; this.spare(dl, dr, sl, sr, n);
   }
   /** One block of foresight: a stroke of the big drum is taken back a moment before it comes, instead of being bent at the page's ceiling. Everything is one block late for it. */
@@ -281,7 +282,7 @@ export class Orchestra {
     const want = p > PEAK ? PEAK / p : 1, g0 = this.lg, g1 = Math.min(want, this.lw, g0 + (1 - g0) * 0.02), dg = (g1 - g0) / n; this.lw = want; this.lg = g1;
     [dl, dr, sl, sr].forEach((x, k) => { const y = this.late[k]; let g = g0; for (let i = 0; i < n; i++) { const v = y[i]; y[i] = x[i]; x[i] = v * (g += dg); } });
   }
-  private lg = 1; private lw = 1; private late = [0, 1, 2, 3].map(() => new Float32Array(BLOCK));
+  private arc = NaN; private lg = 1; private lw = 1; private late = [0, 1, 2, 3].map(() => new Float32Array(BLOCK));
   get time(): number { return this.pos / this.sr; }
 }
 /** Everybody who has something to play in this music. (Acts share a list of players; whoever is not needed does not have to unpack his drums.) */
