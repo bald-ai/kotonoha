@@ -89,7 +89,7 @@ export const named = (i: number): boolean => i > 0 && i < 12;
 /** Which of them is he. In the middle third of the picture. */
 export const HIS_STEM = 7;
 /** A bamboo child between them, and an owl that really is an owl. */
-export const SHOOT: V3 = [0.3, 0, -8.4], OWL: V3 = [10.0, 0, -8.5];
+export const SHOOT: V3 = [-0.66, 0, -8.4], OWL: V3 = [10.0, 0, -8.5];
 
 /** Seats on the hill, from left to right, one behind and one before: he has the middle one, right under the moon. */
 export const SEATS: readonly V3[] = Array.from({ length: 21 }, (_, i): V3 => { const a = i - 10, front = i % 2 === 0; return [HILL.x + a * 0.90, 0, HILL.z + (i === 10 ? 2.5 : front ? 1.75 : -0.35)]; });

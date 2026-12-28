@@ -110,7 +110,7 @@ export class Play {
     this.says = { crab: sp('crab', 'the crab', pos(this.crab, 0.75), 6), ka: sp('ka', 'the flat frog', pos(this.frogs[0], 0.95), -2), e: sp('e', 'the round frog', pos(this.frogs[1], 1.15), 0), ru: sp('ru', 'the long frog', pos(this.frogs[2], 1.5), 4), wood: sp('wood', 'somebody in the wood', [1.4, 3.6, -8.5], 3), him: sp('him', 'the tanuki', pos(this.him, 1.35), 2), all: sp('all', 'twenty tanuki', [HILL.x, 4.4, HILL.z], 5) };
   }
   /** One thing to read at a time: a thing in the wood has its name out only while somebody is asking for it. (Thirty plates that show their backs are thirty things to look at.) */
-  private asked_(id: string): boolean { if (!this.is('bow') || this.is('found') || id === `stem${HIS_STEM}`) return false; return THINGS.some((t) => t.id === id) ? this.is('n2') && !this.is('stone') : id.startsWith('stem') || id === 'shoot' || id === 'owl' ? this.is('stone') && !this.is('stem') : false; }
+  private asked_(id: string): boolean { if (!this.is('bow') || this.is('found') || id === `stem${HIS_STEM}`) return false; return THINGS.some((t) => t.id === id) ? this.is('n2') && !this.is('stone') : id.startsWith('stem') || id === 'shoot' ? this.is('stone') && !this.is('stem') : false; } // (the owl needs no name, and its plates hung behind the stone lantern)
   private faces(now = false): void {
     const p = this.plates; let n = 0;
     for (const [id, r] of Object.entries(this.rows)) {
