@@ -185,7 +185,7 @@ export class Gifts {
   // ───────────────────────────────────────── not mine
 
   private async wrong(id: FolkId | 'tegami', t: Gift): Promise<void> {
-    const m = this.m, { ctx } = m;
+    const m = this.m, { ctx } = m; audio.sfx('no', { pan: m.pan(m.her.pos.x) });
     if (id === 'tegami') { void m.g.fox.do('sniff'); audio.sfx('sniff', { gain: 0.6 }); await ctx.wait(1.0); void m.g.fox.do('shake'); await ctx.wait(0.9); if (++this.misses > 1 && t.d.who !== 'tegami') { const o = this.to(t.d.who); void m.g.fox.pointAt(new Vector3(o[0], o[1] + 0.3, o[2])); } else m.g.fox.settle('innocent'); await ctx.wait(0.5); return; }
     if (id === 'taro' && this.runs++ < 2) { // runs two rounds with it and brings it back
       const d = m.cast.taro, x = d.pos.x, z = d.pos.z; m.drop(); audio.sfx('bark'); d.nav = null; const off = ctx.onUpdate(() => { const h = this.v.set(d.pos.x + Math.sin(d.yaw) * 0.52, d.pos.y + 0.22, d.pos.z + Math.cos(d.yaw) * 0.52); t.item.pos.copy(h); t.item.touch(); t.pos.copy(h); this.write(t, h.x, h.y + 0.12, h.z + 0.28); });

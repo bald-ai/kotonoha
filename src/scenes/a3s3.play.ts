@@ -71,9 +71,9 @@ export class Play {
   film(fn: (open: () => void) => Promise<void>): Promise<void> {
     let open!: () => void; const hands = new Promise<void>((r) => { open = r; }); void fn(open).catch((e: unknown) => { if (!this.p.ctx.gone) console.error('a3s3', e); }).then(open); return this.p.ctx.cutscene(() => hands);
   }
-  /** The picture stays where something is going on, for so many seconds at most. As soon as she sets out it is hers again; if something else has sent it away it is left alone. */
+  /** The picture stays where something is going on, for so many seconds at most. As soon as she sets out it is hers again; if something else has sent it away it is left alone. Whoever is on her way already keeps her own picture. */
   async stay(seconds: number, shot?: string | Partial<Shot>, s = 1.5): Promise<void> {
-    const { ctx } = this.p, h = this.her.pos, x = h.x, z = h.z, t0 = ctx.time; if (shot !== undefined) void ctx.cam.play(shot, s); const mine = ctx.cam.shot;
+    const { ctx } = this.p, h = this.her.pos, x = h.x, z = h.z, t0 = ctx.time, { axis } = ctx.app.input; if (shot !== undefined) { if (this.her.walking || axis.x || axis.y) return; void ctx.cam.play(shot, s); } const mine = ctx.cam.shot;
     await ctx.until(() => { ctx.app.lens.wide(0.3); return ctx.gone || ctx.cam.shot !== mine || ctx.time - t0 > seconds || Math.hypot(h.x - x, h.z - z) > 0.45; }); if (!ctx.gone && ctx.cam.shot === mine && !ctx.app.input.holds('cutscene')) this.look(1.5);
   }
 
