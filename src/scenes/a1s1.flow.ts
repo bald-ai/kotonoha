@@ -254,8 +254,9 @@ export class Trailhead {
   private async beat(seconds: number, least = 0.3): Promise<void> { const { ctx } = this, q = ctx.app.input, n = q.presses, t = ctx.time; await ctx.until(() => ctx.time - t >= seconds || (q.presses > n && ctx.time - t >= least)); }
   /** She may pull the leaf straight from where it lies to where it belongs, without letting go: then the picture stands still until she lets go, and its place does the rest. true: it is on its way there. */
   private async pulled(sign: string): Promise<boolean> {
-    const { ctx, g } = this, q = ctx.app.input; if (!q.down) return false;
-    await ctx.until(() => !q.down); await ctx.wait(0.05); return !g.has(sign) || g.flying > 0;
+    const { ctx, g } = this, q = ctx.app.input, there = (): boolean => !g.has(sign) || g.flying > 0 || [this.mountain, this.river, this.wood, this.self].some((s) => s?.tags[0].current() === sign);
+    if (there()) return true; if (!q.down) return false;      // (a quick hand has let go before the leaf is off the ground: then it is on its way already, and nothing puts it into her hand again)
+    await ctx.until(() => !q.down); await ctx.wait(0.05); return there();
   }
   /** The view in which the world spells her sign, with the leaf in her hand: the sign lies over the thing for a breath, large and quiet, and only then the empty place is there. */
   private async toView(id: 'A' | 'B' | 'C'): Promise<void> {
