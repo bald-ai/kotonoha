@@ -75,6 +75,8 @@ export class Game implements GamePort {
     audio.agrees = () => { if (app.lens.on) app.cam.breathe(1); }; // (every yes of the game, whoever says it: the picture breathes in by two per cent)
     // Many small changes in one frame are one message.
     app.late.push(() => { if (this.dirty) { this.dirty = false; bus.emit('book:changed'); } });
+    // While she pulls a leaf with the button (or the finger) down, the picture stands still.
+    app.late.push(() => { const l = app.lens; l.grip = this.dragged !== null || (this.hand !== null && app.input.down); if (l.grip) l.still = Math.max(l.still, 0.5); });
     bus.on('scene:enter', (e) => this.entered(e.id, e.from));
     bus.on('scene:backdrop', (e) => audio.soon(this.tune(e.id)));
     bus.on('scene:leave', (e) => { audio.soon(this.tune(e.to)); this.hold(null); this.means = null; this.setGoal(null); /* the next place has its own; the pause page said 'Find a way across.' in the theatre */ this.ui.dismiss(); this.ui.nudge(null); this.ui.hover(null); this.ui.strip(null); this.outs.length = 0; this.ui.wayOut(false); this.diary.close(); for (const n of LOOPS) audio.loop(n, 0); /* rivers and crickets stay where they are; the next place asks for its own */ if (this.place) { const left = this.bag.leave(this.place.place), b = this.here.back; if (b?.scene === e.id && left.length) b.things = left; } });
@@ -254,7 +256,7 @@ export class Game implements GamePort {
     if (id !== null && !this.bag.has(id)) id = null;
     if (this.hand === id) return;
     this.hand = id;
-    this.app.lens.still = 0;
+    this.app.lens.still = 0; this.app.lens.takes = false;
     if (id) { this.bag.look(id); audio.sfx('lift'); }
     this.stage?.lifted(this.aloft); this.stage?.handChanged(id);
     bus.emit('hand:changed', { id });
@@ -277,14 +279,14 @@ export class Game implements GamePort {
   /** What would take the leaf that is over the picture right now. */
   aimed: unknown = null;
   aim(x: number, y: number): { readonly x: number; readonly y: number; readonly snapped: boolean } | null {
-    const a = this.app, s = this.stage, t = s && x >= 0 ? s.targetAt(x, y, this.aloft) : null, i = t ? s!.ctx.items.get(t.id) : undefined; this.aimed = t; if (s) this.aimAt.snapped = s.snap(t, this.aloft);
+    const a = this.app, s = this.stage, t = s && x >= 0 ? s.targetAt(x, y, this.aloft) : null, i = t ? s!.ctx.items.get(t.id) : undefined; this.aimed = t; a.lens.takes = !!t; if (s) this.aimAt.snapped = s.snap(t, this.aloft);
     if (x >= 0) a.lens.still = 2;
     if (i) { a.touch.hover(i, a.cam); this.aiming = true; } else if (this.aiming) { this.aiming = false; a.touch.hover(a.hover, a.cam); }
     if (s && !t && x >= 0) s.prick(x, y);
     return t && a.cam.project(t.pos.x, t.pos.y, t.pos.z, this.aimAt) ? this.aimAt : null;
   }
   drop(id: string, x: number, y: number): boolean {
-    this.app.lens.still = 0;
+    this.app.lens.still = 0; this.app.lens.grip = this.app.lens.takes = false;
     const s = this.stage, t = s?.targetAt(x, y, id); this.played = false;
     if (s && !t && this.bag.has(id) && s.answers(id, x, y)) return true; // it has answered in its own way, and the leaf is back in the bag
     if (s && !t && this.bag.has(id) && s.call(id, this.app.ctx?.items.pick(x, y, this.app.cam, this.app.input.touch) ?? null, x, y)) { this.played = true; return true; } // no puzzle there: any word works on any thing all the same, for three seconds

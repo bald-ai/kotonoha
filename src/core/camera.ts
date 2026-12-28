@@ -77,6 +77,10 @@ export class CameraRig {
   py = -0;
   /** She is aiming with a leaf: the picture stands still, and does not turn with the pointer (lens.ts sets it). */
   steady = false;
+  /** … and as long as this is true it does not turn with the pointer, even while it opens. */
+  level = false;
+  /** She pulls a leaf: a glide that has begun waits until she lets go (four seconds at most). */
+  grip = false; private gripped = -0;
   // --- the lens: nearer, inside the picture of the shot (lens.ts asks for it)
   /** What the lens wants to see: a point xyz, how many metres high the picture should be there (0 = the whole picture), how fast; and whether it slides towards the pointer (0..1). */
   readonly ask = new Float64Array(6);
@@ -255,15 +259,16 @@ export class CameraRig {
   update(dt: number): void {
     const s = this.s; this.clock += dt; this.dt = dt;
     if (this.resting()) return;
+    this.gripped = this.grip ? this.gripped + dt : 0;
     if (this.d > 0) {
-      this.t += dt;
+      if (!this.grip || this.gripped > 4) this.t += dt;
       const k = (this.k = this.e(Math.min(1, this.t / this.d)));
       for (let i = 0; i < N; i++) s[i] = this.a[i] + (this.b[i] - this.a[i]) * k;
       if (this.t >= this.d) { this.d = 0; this.finish(); }
     }
     this.still = this.d <= 0;
     this.follow(dt, false);
-    if (!this.steady) { this.lx = this.ease1(this.lx, this.px * s[10], 2.4, dt, 5e-4); this.ly = this.ease1(this.ly, this.py * s[10], 2.4, dt, 5e-4); }
+    if (!this.level) { this.lx = this.ease1(this.lx, this.px * s[10], 2.4, dt, 5e-4); this.ly = this.ease1(this.ly, this.py * s[10], 2.4, dt, 5e-4); }
     this.zoomNow = this.ease1(this.zoomNow, this.zoom, 8, dt, 1e-4);
     if (this.breath !== 0 || this.breathV !== 0) { this.still = false; this.breathV -= (this.breath * 26 + this.breathV * 6) * dt; this.breath += this.breathV * dt; if (Math.abs(this.breath) < 2e-4 && Math.abs(this.breathV) < 2e-3) this.breath = this.breathV = 0; }
     if (this.quakeT > 0) { this.still = false; this.quakeT -= dt; if (this.quakeT <= 0) this.quake = 0; }
