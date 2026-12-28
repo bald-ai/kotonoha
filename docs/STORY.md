@@ -498,7 +498,7 @@ goal.2-2.j | Get past the woman on the bridge.
 goal.2-2.k | Go to the theatre, where the light is.
 goal.2-2.rain | One frog wants rain. Ask the pool for it.
 # II-3
-goal.2-3.a | Put two more trees on the stage.
+goal.2-3.a | Make a forest on the stage.
 goal.2-3.b | Call the actors onto the stage.
 goal.2-3.c | Let the fish eat the cat this time.
 goal.2-3.d | Make it night on the stage.
@@ -629,7 +629,7 @@ goal.4-3.m | Find the two stones for this word.   # 手 紙
 ### The fox
 ```strings
 fox.meet | The fox is there first. It looks at you as if you were late.   # I-1, at the red gate after the great flood
-fox.leaf | The fox has eaten a leaf with two signs. It gives you another one, by accident.   # I-1, the first leaf. IV-3 answers it: it was never an accident
+fox.leaf | The fox has eaten a leaf with two signs. By accident.   # I-1, the first leaf. IV-3 answers it: it was never an accident
 fox.name | Everyone calls it Tegami. So that is its name, you decide.   # Act II, after the second person has said it
 fox.brush | It runs from your hand. It comes back for your brush.
 fox.hand1 | It has seen hands before.
@@ -923,9 +923,9 @@ pic.dolmen.a | From one place it is a word. From all the others it is a heap.
 pic.dolmen.q | A heap of stones that is proud of itself…
 pic.meet.a | They bowed at the same time. A little too close.
 pic.meet.q | Two people who are never awake together…
-pic.sea.a | The mirror was given water. It took the sky.
+pic.sea.a | The sky was given water. It made a sea of it.
 pic.sea.q | Fish, above the roofs…
-pic.stars.a | The mirror was given a river. It chose the big one.
+pic.stars.a | The sky was given a river. It chose the big one.
 pic.stars.q | A river that is not on the ground…
 pic.east.a | The sun, caught in a tree. That is where east is.
 pic.east.q | The sun, caught in a tree…

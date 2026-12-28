@@ -144,7 +144,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 
 | place | puzzle | id | line | from when to when |
 |---|---|---|---|---|
-| a2s3 | `wood` | goal.2-3.a | Put two more trees on the stage. | from the first moment until 森 stands on the stage. Two small leaves |
+| a2s3 | `wood` | goal.2-3.a | Make a forest on the stage. | from the first moment until 森 stands on the stage. Two small leaves |
 | a2s3 | `come` | goal.2-3.b | Call the actors onto the stage. | the forest stands (`forest`) and the right door is open, until cat and fish have come |
 | a2s3 | `cord` | goal.2-3.k | Pull the cord to start the play. | the words hang there (`open3`), until the old ending has been played once (`old`) |
 | a2s3 | `swap` | goal.2-3.c | Let the fish eat the cat this time. | `old`, until が and を have changed places and the fish has eaten the cat |
