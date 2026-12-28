@@ -116,7 +116,7 @@ export class Evening {
   private readonly back = new Vector3();
   private update(dt: number): void {
     this.drag(); this.holding(dt);
-    if (this.free && this.part > 0) { const want = this.frame(); if (this.quietCam && want === 'ring') { /* the three have the picture for a moment */ } else if (want !== this.shot) { this.quietCam = false; void this.cam(want, 1.9); } }
+    if (this.free && this.part > 0 && !this.ctx.behind) { const want = this.frame(); if (this.quietCam && want === 'ring') { /* the three have the picture for a moment */ } else if (want !== this.shot) { this.quietCam = false; void this.cam(want, 1.9); } }
     if (this.carrying) {
       const h = this.her, m = this.f.mum.mesh, s = Math.sin(h.yaw), c = Math.cos(h.yaw), bob = Math.abs(Math.sin((h.walked / h.stride) * Math.PI)) * 0.03 * h.gait;
       this.back.set(h.pos.x - s * 0.24, h.pos.y + h.air + 0.36 + bob, h.pos.z - c * 0.24); m.position.copy(this.back); m.rotation.set(0.20, h.yaw, Math.sin((h.walked / h.stride) * Math.PI) * 0.05 * h.gait);
@@ -286,7 +286,7 @@ export class Evening {
     void spawn; const { ctx } = this;
     this.dressed(); this.restore();
     const n = this.part; this.tunes(); ctx.after(0.3, () => this.tunes()); this.sounds();
-    if (n === 0) { ctx.cam.cut('vista'); this.shot = 'vista'; this.hangTwig(); if (ctx.behind) await ctx.opened; await this.arrive(); } else { const cut = (): void => { this.shot = this.frame(); ctx.cam.cut(this.shot as never); }; cut(); ctx.after(0.06, cut); if (ctx.behind) await ctx.opened; void this.g.card(); if (n === 6) void this.leave(); }
+    if (n === 0) { ctx.cam.cut('vista'); this.shot = 'vista'; this.hangTwig(); if (ctx.behind) await ctx.opened; await this.arrive(); } else { const cut = (): void => { this.shot = ctx.behind ? 'title' : this.frame(); ctx.cam.cut(this.shot as never); }; cut(); ctx.after(0.06, cut); if (ctx.behind) await ctx.opened; void this.g.card(); if (n === 6) void this.leave(); }
     this.life();
   }
   /** Opened straight from the address she still has her face, her hair and her coat. */
