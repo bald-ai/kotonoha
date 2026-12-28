@@ -91,8 +91,8 @@ export class Upper {
   private async right(): Promise<void> {
     const { t } = this, { ctx } = t, cam = ctx.cam; t.mark('upper'); t.busy = true; if (t.hand) t.back(); this.set.finish(); this.set.told(); t.g.confirm(this.signs.map((b) => b.word), 'upper', { quiet: true });
     try { await ctx.cutscene(async () => {
-      await ctx.wait(1.1); audio.sfx('relay'); void ctx.tween(0.25, (k) => this.lever(1 - k)); audio.cue('solved'); void t.flood(C.post, P.post, 1.8, 8); void ctx.wait(0.7).then(() => this.river()); await cam.play('main', 1.9); await ctx.wait(2.5);
-      void cam.play('gate', 1.9); await ctx.wait(1.5); void t.say('keeper', 'l.toilet', { act: 'panic', hold: 1.2 }); await ctx.wait(1.2);
+      await ctx.wait(0.7); audio.sfx('relay'); void ctx.tween(0.25, (k) => this.lever(1 - k)); audio.cue('solved'); void t.flood(C.post, P.post, 1.8, 8); void ctx.wait(0.7).then(() => this.river()); await cam.play('main', 1.8); await ctx.wait(1.9);
+      void cam.play('gate', 1.8); await ctx.wait(1.3); void t.say('keeper', 'l.toilet', { act: 'panic', hold: 1.2 }); await ctx.wait(0.8);
     }, { skip: true }); } finally { this.lever(0); t.L.set(G.far, 1); t.L.set(G.posts, 1); t.busy = false; } if (t.her.pos.x < 10.6) void cam.play('upper', 1.8); void t.chika.walkTo(P.chika3, { speed: 3.4 }); this.done(); t.g.progress();
   }
 
