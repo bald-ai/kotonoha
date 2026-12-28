@@ -25,7 +25,7 @@ import { FACTS, is, type Fact } from './a1s4.facts';
 import { giant } from './a1s4.giant';
 import { Life } from './a1s4.life';
 
-const GOAL = { who: 'goal.1-4.a', heavy: 'goal.1-4.b', wear: 'goal.1-4.wear', field: 'goal.1-4.c', man: 'goal.1-4.man', tags: 'goal.1-4.d', stone: 'goal.1-4.stone', gap: 'goal.1-4.e', on: 'goal.1-4.f' } as const;
+const GOAL = { who: 'goal.1-4.a', put: 'goal.1-4.put', heavy: 'goal.1-4.b', wear: 'goal.1-4.wear', field: 'goal.1-4.c', man: 'goal.1-4.man', tags: 'goal.1-4.d', stone: 'goal.1-4.stone', gap: 'goal.1-4.e', on: 'goal.1-4.f' } as const;
 const ctxTall = (c: SceneCtx): boolean => c.app.width < c.app.height * 0.85;
 /** Has she moved? */
 const her2 = (p: { x: number; z: number }, x: number, z: number): boolean => len2(p.x - x, p.z - z) > 0.05;
@@ -106,7 +106,7 @@ export class Play {
     })();
   }
   /** One step at a time (docs/GOALS.md). Also asked 2.5 times a second: two of the steps begin when a leaf is in her bag. */
-  goals(): void { const { g } = this, line = is.hugs ? GOAL.on : is.water ? GOAL.gap : is.family ? GOAL.stone : is.ploughed ? (g.has('男') ? GOAL.tags : GOAL.man) : is.strong ? GOAL.field : is.heavy ? (g.has('力') ? GOAL.wear : GOAL.heavy) : is.fist ? GOAL.field : GOAL.who; g.goal(line, line === GOAL.tags ? { count: 'set:family' } : {}); }
+  goals(): void { const { g } = this, line = is.hugs ? GOAL.on : is.water ? GOAL.gap : is.family ? GOAL.stone : !(is.ploughed && g.has('男')) && this.family?.tags.some((t) => t.active() && !t.current()) ? GOAL.put /* what she has just taken comes first */ : is.ploughed ? (g.has('男') ? GOAL.tags : GOAL.man) : is.strong ? GOAL.field : is.heavy ? (g.has('力') ? GOAL.wear : GOAL.heavy) : is.fist ? GOAL.field : GOAL.who; g.goal(line, line === GOAL.tags ? { count: 'set:family' } : {}); }
   private aimT = 0;
   /** One more voice in the round for everything that has come back. */
   private score(): void { audio.layers([is.strong, is.ploughed, is.family, is.water, is.dear, is.hugs].filter(Boolean).length, 6); audio.folk(is.dear ? 7 : is.family ? 7 : 4); audio.loop('frogs', is.water ? 0.35 : 0.12); audio.loop('crickets', is.family ? 0.25 : 0.1); }
@@ -334,12 +334,12 @@ export class Play {
   private tags(looks: Record<'father' | 'mother' | 'child', LookDef>): void {
     const { ctx, g, v } = this, post: { at: V3; name: string } = { at: [AT.post[0], 1.5, AT.post[2]], name: 'post with the marks' };
     this.family = g.set({
-      id: 'family', when: () => !this.brushing && (is.ploughed || is.family || !!this.family?.tags.some((t) => t.current() !== null)), // (nobody waits for a word before the man is out of the mud; in older climbs one may hang already)
+      id: 'family', when: () => !this.brushing, // each of the three has an empty place as soon as she carries the leaf for it: one new thing at a time, and never a leaf without its place
       about: { verb: 'name', needs: '女 男 子', kanji: 'each of them is seen from where the other one stands', funny: 'the wall sags a finger, the kite dips' },
       tags: [
-        { id: 'mother', is: '女', at: v3(rim(164.5, POND.r + 0.62), Y.ledge + 1.98), cord: 0.32, size: 0.56, joke: { pos: v.mother.pos, lift: 0.7 }, thing: 'empty outline at the wall', leaves: true, clue: post, stand: up(136.5, 0.76), from: [AT.mother[0], Y.ledge + 0.6, AT.mother[2]] },
-        { id: 'father', is: '男', at: { pos: v.father.pos, lift: 1.55, offset: [-1.35, 0, 0.1] }, cord: 0.10, size: 0.62, joke: { pos: v.father.pos, lift: 0.8 }, thing: 'empty outline in the field', leaves: true, clue: post, stand: low(CROSS[0] + 1.22, CROSS[1] + 0.92) },
-        { id: 'child', is: '子', at: v.slip, cord: 0.16, size: 0.50, joke: { pos: v.child.pos, lift: 0.45 }, thing: 'empty outline on the string', leaves: true, clue: post, stand: low(AT.child[0] + 1.42, AT.child[2] + 0.30) },
+        { id: 'mother', is: '女', at: v3(rim(164.5, POND.r + 0.62), Y.ledge + 1.98), cord: 0.32, size: 0.56, joke: { pos: v.mother.pos, lift: 0.7 }, when: () => g.has('女'), thing: 'empty place at the wall', leaves: true, clue: post, stand: up(136.5, 0.76), from: [AT.mother[0], Y.ledge + 0.6, AT.mother[2]] },
+        { id: 'father', is: '男', at: { pos: v.father.pos, lift: 1.55, offset: [-1.35, 0, 0.1] }, cord: 0.10, size: 0.62, joke: { pos: v.father.pos, lift: 0.8 }, when: () => g.has('男'), thing: 'empty place in the field', leaves: true, clue: post, stand: low(CROSS[0] + 1.22, CROSS[1] + 0.92) },
+        { id: 'child', is: '子', at: v.slip, cord: 0.16, size: 0.50, joke: { pos: v.child.pos, lift: 0.45 }, when: () => g.has('子'), thing: 'empty place on the string', leaves: true, clue: post, stand: low(AT.child[0] + 1.42, AT.child[2] + 0.30) },
       ],
       // try it on: whoever gets a word plays it at once. The right one stays, and with it his colour comes back; a wrong one costs the wall a finger, and the kite dips
       hung: (tag, sign) => { void this.cast.tryOn(tag as 'mother' | 'father' | 'child', sign); },

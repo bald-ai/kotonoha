@@ -15,6 +15,8 @@ Newest entry at the bottom. Verdicts are APPROVED or REJECTED, always with sha25
 | Stage 3, rc7 (sha256 73ae16b1…, d8229c11) | **APPROVED** 2026-12-25, entry 13 |
 | Stage 4, rc8 (sha256 5ba9247b…, a32022d3) | **REJECTED** 2026-12-28, entry 17 |
 | Stage 4, rc9 (sha256 08191527…, 8429ccda) | **APPROVED** 2026-12-28, entry 17 |
+| Stage 5, A.html, a new opening for him (sha256 3278d9cd…, 65821482) | **REJECTED** 2026-12-28, entry 19 |
+| Stage 5, rc10, the same with the cures, **for him to try, not for her** (sha256 ab977aa1…, fd612339) | **APPROVED** 2026-12-28, entry 19 |
 | Final | none requested; impossible before Wed 2026-12-23 18:14 Prague |
 
 ---
@@ -568,3 +570,31 @@ File `/home/claude/strangers/main-8a6ba8ed.html`, 6,901,132 bytes. By hand, in s
 ## 2026-12-28 05:44 · Entry 18 · The second yes: **THE LEAD MAY STOP**
 
 The six hours ended at 05:28. rc9 (sha256 08191527…) and the message went out at 04:56, says the lead; the file here still has that hash. The small faults stand in `docs/STATE.md`. Seen by me: main clean at 50c117ae, the log of the whole suite (659 tests, 657 pass, 2 skipped, 0 fail), `fork.test.mjs` run again (6 of 6), the fox in I-2 now solves it on main with 日 in either mirror. Four cures made after rc9 are on main only, **not** in his file.
+
+## 2026-12-28 21:13 · Entry 19 · The first human, and a new opening: A.html **REJECTED** 20:41 · rc10 **APPROVED** 21:13, for him to try
+
+**He has played it, and he did not understand it.** His words stand in `GOAL.md`. I had approved this opening three times (rc5, rc7, rc9) and played it by hand on the 25th. I knew the rules, so I noticed nothing; our AI testers read every slip and are patient. On 28 December at 17:40 I played the old file again the way he does: seven minutes, and the goal of the puzzle never once on the screen, a tip lying across the only tag, a right leaf on the river that was answered 90 seconds later.
+
+**What this changes in my work:** before every yes for a first quarter of an hour I play it without reading, I click the most conspicuous thing first, and at least one tester is impatient by rule.
+
+**A.html, no:** the sound check was red (six seconds of silence after "Open", measured by the lead) · whoever clicked the golden place first landed in a picture without the leaf · a leaf dragged from the ground counted only half; both testers had to do it again, four times each.
+
+**rc10**, `/home/claude/releases/kotonoha-gift-rc10.html`, 7,055,178 bytes, sha256 **ab977aa193ad63ed09631abbe7de74250d9149c6aabec8c09d0a032e38453000** (computed by me), commit fd612339. It is A.html with the cures: 28 files; I read the list and the lead's description, not every line.
+
+| Point | What, and by whom |
+|---|---|
+| His way tonight | Me, by hand, with my rc9 climb of this afternoon: title, "From the beginning", asked once more, prologue without the stray bag. The way back to the old climb I tried in A.html, not in rc10 |
+| Every leaf by drag | Me: I-1 three of four, I-2 all, I-3 the ring and the volcano, each in with **one** movement. The fourth of I-1 (person) by click |
+| The golden place first | Me: mountain, falls, tree, sky with an empty hand: no harm. In I-1 it is not there yet |
+| Wrong leaves | Me: fire on the cup, the volcano the wrong way round: answered at once, and after the first one the rule appears by itself. The sun on the wrong side goes to its own |
+| Red gate, big door | One click each |
+| Sound | Me, quiet machine: loud from the first second, 17 of 17. Only measured, heard by nobody |
+| All together | Me: 157 steps, 6:51, from the title to the volcano, 0 errors |
+| Release checks | Lead: all green, 33 of 33 scenes, kept saves of rc9 from I-1 and I-2 come back. Dry climb of everything with all long ways round: 0 stuck |
+| Strangers (AI) | Marek and Tomas, impatient, on **A.html**, not on rc10: door open at 4:33 and 4:39, sure 7.4 of 10 on average, both said the rule in their own words after the first right answer |
+
+**Not proven:** a finger · the places after I-2 in the new grammar · whether a human understands it. That is what he is asked for.
+
+**For part B:** a leaf that is dragged skips the best looks: the big 山 over the peaks does not come at all, the timbers are 木 for one second only. Let them stand before the brush comes · from I-3 on the ribbon names the goal, not the solution · the picture slides while she drags near its border · the pause button turns into 休, and Marek looked for his pause.
+
+**The message:** `/home/claude/gate/gift/message9.approved.md`, 145 words.

@@ -14,6 +14,7 @@ import { markOf } from './a3s2.cuts';
 import type { Parcel } from './a3s2.goods';
 import { LAYER, makeKnife, saves, type Lower } from './a3s2.lower';
 import { C, G, onShop, P, SHOPS, UP } from './a3s2.plan';
+import { Places } from './a3s2.places';
 import type { Sign, Signs } from './a3s2.signs';
 
 /** The small parcels stand on the sled in one row, however many her name needs; the four big ones ride on top of them (a3s2.lower.ts). */
@@ -38,6 +39,8 @@ export class Upper {
   build(): void {
     const { t, s } = this, { ctx } = t, w = t.goodsOf.words; this.lever = makeKnife(t, P.switch2, 0.1);
     this.order.forEach((k, i) => { const cs = [...w[k].kata].length, p = SHOPS[4 + i], room = (p.cart ? 2.1 : 2.86) - 0.2, size = Math.min(p.cart ? 0.44 : 0.52, room / (cs * 1.04 + 0.92)); const b = s.make(w[k].kata, size, p.word, { at: s.hook(4 + i).at }, { mark: markOf(w[k].tags), hue: ['#ffb45e', '#ff9ab4', '#ffc46a', '#f7a0c8', '#ffb45e', '#ff9ab4'][i] }); b.where = 4 + i; this.signs.push(b); });
+    // where a parcel is missing
+    { const pl = new Places(t, 'parcel', 0.8); for (let k = 0; k < this.n; k++) { const i = 4 + k, p = SHOPS[i]; pl.add(onShop(i, p.win.x, p.win.y + p.win.h * 0.5, p.cart ? 0.3 : 0.22), () => this.open && !this.set.isRight(String(i)) && !this.trying.has(i)); } }
     // the parcels in another order: nobody carries them past in the right one
     const pack = shuffled(this.n, t.env.name, 11); pack.forEach((k, i) => { const p = t.goods.parcel(w[k].kata, w[k].id, false, { w: Math.min(0.68, STEP[this.n] - 0.045), h: LAYER, d: 0.5 }); this.boxes.push({ p, id: w[k].id, word: w[k].kata, where: 'sled' }); this.low.load.push({ p, at: deck(i, this.n) }); });
     this.low.loaded = (p) => this.boxes.find((b) => b.p === p)?.where === 'sled';
@@ -91,8 +94,8 @@ export class Upper {
   private async right(): Promise<void> {
     const { t } = this, { ctx } = t, cam = ctx.cam; t.mark('upper'); t.busy = true; if (t.hand) t.back(); this.set.finish(); this.set.told(); t.g.confirm(this.signs.map((b) => b.word), 'upper', { quiet: true });
     try { await ctx.cutscene(async () => {
-      await ctx.wait(1.1); audio.sfx('relay'); void ctx.tween(0.25, (k) => this.lever(1 - k)); audio.cue('solved'); void t.flood(C.post, P.post, 1.8, 8); void ctx.wait(0.7).then(() => this.river()); await cam.play('main', 1.9); await ctx.wait(2.5);
-      void cam.play('gate', 1.9); await ctx.wait(1.5); void t.say('keeper', 'l.toilet', { act: 'panic', hold: 1.2 }); await ctx.wait(1.2);
+      await ctx.wait(0.7); audio.sfx('relay'); void ctx.tween(0.25, (k) => this.lever(1 - k)); audio.cue('solved'); void t.flood(C.post, P.post, 1.8, 8); void ctx.wait(0.7).then(() => this.river()); await cam.play('main', 1.8); await ctx.wait(1.9);
+      void cam.play('gate', 1.8); await ctx.wait(1.3); void t.say('keeper', 'l.toilet', { act: 'panic', hold: 1.2 }); await ctx.wait(0.8);
     }, { skip: true }); } finally { this.lever(0); t.L.set(G.far, 1); t.L.set(G.posts, 1); t.busy = false; } if (t.her.pos.x < 10.6) void cam.play('upper', 1.8); void t.chika.walkTo(P.chika3, { speed: 3.4 }); this.done(); t.g.progress();
   }
 

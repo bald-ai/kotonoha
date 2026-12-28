@@ -44,7 +44,7 @@ goal.2-d.d | He is on the bridge. Click the wrong name.
 goal.2-d.m | One of you is not you. Click it.
 goal.2-d.e | He is a bamboo now. Click the wrong name.
 goal.2-d.f | Take one sign out, and the fox digs.
-goal.2-d.g | Put one of your signs in front of から.
+goal.2-d.g | Make the empty chest a treasure.
 goal.2-d.h | Put your last sign on the old board.
 goal.2-d.n | Drum with them. Click a belly.
 goal.2-d.i | Play again at the old stem, or go on.

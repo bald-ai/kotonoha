@@ -49,6 +49,7 @@
 .asking .marks-low{opacity:0;transform:translateY(1rem);pointer-events:none;transition:opacity .25s,transform .3s} .marks-low{transition:opacity .4s,transform .4s} .asking .marks-low *{pointer-events:none}
 .narr{transition:transform .5s var(--out)} .asking .narr:not(.high){bottom:auto;top:calc(1.6rem + env(safe-area-inset-top))}
 .in-hand{position:absolute;left:0;top:0;width:0;height:0;opacity:0;z-index:50} .in-hand.on{opacity:1} .in-hand>*{position:absolute!important;left:-2.3rem;top:-1.5rem;width:4.6rem;height:5.25rem;transform-origin:50% 0;translate:var(--mx,0px) var(--my,0px);rotate:4deg;transform:perspective(34rem) rotateX(var(--tx,0deg)) rotateY(var(--ty,0deg)) rotate(var(--rot,0deg));transition:scale .25s var(--out),rotate .25s var(--out)} .in-hand.lit>*{rotate:-3deg;scale:1.08}
+.in-hand.finger>*{top:-4.6rem}
 .flying{position:absolute;left:0;top:0;transform-origin:50% 50%;z-index:70} .flying>*{width:100%;height:100%}
 
 /* ── the row: the leaves in her hand lie at the lower edge, small and low like cards; they come up when she goes near, or when the game has asked for one ── */
@@ -58,7 +59,7 @@
 .row .lf-rim,.in-hand .lf-rim,.flying .lf-rim{stroke:var(--sumi);stroke-width:3.4;stroke-linejoin:round;paint-order:stroke} .row .k-leaf:not(.known) .lf-blade{fill:#f8f0d8}
 .row .leaf-gloss{font-size:calc(var(--t1)*.8);opacity:0;transition:opacity .2s} .row .fan-leaf:hover .leaf-gloss,.row .fan-leaf:focus-visible .leaf-gloss,.row.asked .leaf-gloss{opacity:1} .row .leaf-sign{transition:translate .2s var(--out);translate:0 -38%} .row .fan-leaf:hover .leaf-sign,.row .fan-leaf:focus-visible .leaf-sign,.row.asked .leaf-sign{translate:0 -50%}
 .row.on .fan-leaf:hover,.row.on .fan-leaf:focus-visible{transform:translate(var(--x),calc(var(--y) - 1.5rem)) scale(1.36)}
-.row.on:not(.finger) .fan-leaf.taken:not(.held){opacity:.3;transform:translate(var(--x),var(--y)) rotate(var(--r)) scale(.94)} .row .fan-leaf.coming{visibility:hidden} .row .landed>*{animation:landed .5s var(--out)} @keyframes landed{0%{transform:translateY(-.5rem) scale(1.08)}45%{transform:translateY(.25rem) scale(.96)}100%{transform:none}}
+.row.on:not(.finger) .fan-leaf.taken:not(.held){opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--r)) scale(.94)} .row .fan-leaf.coming{visibility:hidden} .row .landed>*{animation:landed .5s var(--out)} @keyframes landed{0%{transform:translateY(-.5rem) scale(1.08)}45%{transform:translateY(.25rem) scale(.96)}100%{transform:none}}
 /* what nothing needs now lies further back, and paler */
 .row.on:not(.asked) .fan-leaf.rest:not(:hover):not(.held):not(:focus-visible){transform:translate(var(--x),calc(var(--y) + .9rem)) rotate(var(--r)) scale(.84);opacity:.62}
 .on .fan-leaf.snapped>*,.in-hand.snapped>*{opacity:0} .fan-leaf>*,.in-hand>*{transition:opacity .12s}

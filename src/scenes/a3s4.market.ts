@@ -4,7 +4,7 @@
  */
 import { Vector3 } from 'three';
 import type { SceneCtx } from '../core/scene';
-import { spotOf, type Spot } from '../core/actor';
+import type { Spot } from '../core/actor';
 import { ease } from '../core/ease';
 import type { Shot } from '../core/camera';
 import { audio } from '../audio/index.ts';
@@ -54,14 +54,7 @@ export class Market implements Pack {
     this.g = stage(ctx, { card: 'later', sheets: 24, signs: 150, warm: '火水木山口名夕光売言読' }); this.g.full = () => this.hand !== null;
     this.small = ctx.geo(200); this.ink = ink.signs(ctx, 96); this.called = new Called(this);
   }
-  take(p: Pack): void { Object.assign(this, p); this.legs(); }
-  /** The square is wide: for anything more than a few steps away she runs, and when a key is held down she gets faster (as in the lamp street). */
-  private legs(): void {
-    const { ctx, her } = this, walk = her.walkTo.bind(her), v0 = her.speed, own = her as { walkTo?: Courier['walkTo'] }, goal = new Vector3(); let fast = false, held = 0;
-    her.walkTo = (to, o = {}) => { spotOf(to, her.pos.y, goal); fast = o.speed === undefined && !o.free && goal.distanceTo(her.pos) > 5; return walk(to, fast ? { ...o, speed: 4.2 } : o); };
-    ctx.onUpdate((dt) => { const a = ctx.app.input.axis, keys = !ctx.app.input.locked && (a.x || a.y); held = keys ? Math.min(1.6, held + dt) : 0; her.speed = v0 + 1.8 * ease.soft(Math.max(0, held - 0.6)); her.running = (fast && her.walking) || held > 1.1; });
-    ctx.own({ dispose: () => { delete own.walkTo; her.speed = v0; her.running = false; } });
-  }
+  take(p: Pack): void { Object.assign(this, p); }
   get her(): Courier { return this.ctx.player as Courier; }
   get chika() { return this.cast.chika; }
   /** Asked hundreds of times in every frame: the full name of a flag is put together only once. */
@@ -175,7 +168,7 @@ export class Market implements Pack {
   /** A small print for her notebook: what is on the screen right now. */
   print(id: string, caption: string, take = true): void { game.keep(id, caption, take); }
   on(x: number, z: number): V3 { return [x, land(x, z), z]; }
-  goTo(to: V2 | V3, face?: Spot | number): Promise<boolean> { return this.her.walkTo(to as Spot, face === undefined ? {} : { face }); }
+  goTo(to: V2 | V3, face?: Spot | number, speed?: number): Promise<boolean> { return this.her.walkTo(to as Spot, { ...(face === undefined ? {} : { face }), ...(speed === undefined ? {} : { speed }) }); }
 }
 const ASIDE = ((p): readonly [number, number] => [p[0] - ARCH[0], p[2] - ARCH[2]])(byArch(-1.45, 0));
 const asleep = (): void => { /* nobody can see them breathe */ };

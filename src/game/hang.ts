@@ -49,6 +49,8 @@ export interface TagDef {
   cord?: number;
   size?: number;
   stand?: V2;
+  /** This place is there only while this is true: one new thing at a time. (A leaf that hangs there stays.) */
+  when?: () => boolean;
   /** Best clue, for the fox: { at: signpost, name: 'signpost' }. */
   clue?: { at: Where; name: string };
   /** The leaf lets go a few seconds after its word has come back: for a tag on somebody who walks about. */
@@ -113,7 +115,9 @@ class Tag implements Target {
   knot = (): V3 => v3(this.sheet.pos);
   /** Its leaf is right: nobody takes it down any more. */
   get fits(): boolean { return this.owner.done || (this.owner.each && this.owner.set.isRight(this.def.id)); }
-  active(): boolean { return this.owner.usable && !this.busy && !this.fits && !this.owner.aside(this); }
+  /** Not yet: its time has not come. */
+  get early(): boolean { return !this.current() && !(this.def.when?.() ?? true); }
+  active(): boolean { return this.owner.usable && !this.busy && !this.fits && !this.early && !this.owner.aside(this); }
   soon(): boolean { return this.busy && !this.fits && this.owner.usable; }
   get over(): boolean { return this.fits; }
   text(): string { const l = this.current(); return l ? game.bag.glyph(l) || l.replace(/^\*/, '') : ''; }
@@ -123,6 +127,7 @@ class Tag implements Target {
   flutter(): void { void this.sheet.push(0.5, 1.2); }
   beckon(on: boolean): void { this.sheet.beckon(on && !this.current()); }
   preview(glyph: string): void { if (this.current()) return; this.dress(glyph); if (glyph) void this.sheet.push(0.18, 0.7); }
+  needs(): readonly string[] { return this.right; }
   thing(): Where | undefined { const j = this.def.of ?? this.def.joke; return typeof j === 'function' ? j() : j; }
   /** For pointing at it once it is right: only its card, no gold line. */
   readonly page: Interactable;
@@ -145,7 +150,7 @@ export class TagSet implements Puzzle {
     this.set.each = this.each;
     this.tags = def.tags.map((t, i) => new Tag(this, t, i));
     for (const t of this.tags) stage.addTarget(t);
-    stage.ctx.onUpdate(() => { const there = this.there; for (let i = 0; i < this.tags.length; i++) { const t = this.tags[i], on = there && !t.gone && !this.aside(t); if (t.sheet.visible !== on) { t.sheet.grow = on ? 0.01 : 0; t.sheet.touch(); if (on) void t.sheet.growTo(1, 0.5); } if (on) stage.sheets.middle(t.sheet, t.pos); } });
+    stage.ctx.onUpdate(() => { const there = this.there; for (let i = 0; i < this.tags.length; i++) { const t = this.tags[i], on = there && !t.gone && !t.early && !this.aside(t); if (t.sheet.visible !== on) { t.sheet.grow = on ? 0.01 : 0; t.sheet.touch(); if (on) void t.sheet.growTo(1, 0.5); } if (on) stage.sheets.middle(t.sheet, t.pos); } });
   }
   get id(): string { return `set:${this.def.id}`; }
   get done(): boolean { return this.set.done; }
@@ -260,7 +265,8 @@ export class TagSet implements Puzzle {
     audio.cue('word');
     fx?.sparkle(v3(t.pos), { size: t.size * 1.4, quiet: true });
     void t.sheet.push(0.4); void t.sheet.tintTo(game.tint(g), 0.62);
-    const page = game.lex.lookup(g);
+    const page = game.lex.lookup(g), it = whereTo(o.from ?? t.def.from ?? t.thing() ?? v3(t.pos), new Vector3());
+    this.stage.subject = { x: it.x, y: it.y, z: it.z, k: Math.max(0.35, Math.min(1.2, it.distanceTo(t.pos) * 0.55)), until: c.time + 3.4 };
     if (page?.meaning) game.ui.label({ at: o.at ?? { pos: t.pos }, ...(page.script === 'kanji' ? { kanji: g } : { kana: g }), meaning: page.meaning, seconds: o.label ?? 4 });
     const book = game.lex.pageOf(g); if (book) game.ui.wordConfirmed(book);
     if (t.def.leaves) void c.wait(6).then(() => t.sheet.growTo(0, 0.6)).then(() => { t.gone = true; });
@@ -269,8 +275,9 @@ export class TagSet implements Puzzle {
 
   // ───────────────────────────────────────── for the fox
 
-  open(): boolean { return this.usable; }
-  private needy(): Tag | null { const id = this.set.firstOpen(); return id ? this.tag(id) : null; }
+  open(): boolean { return this.usable && this.needy() !== null; }
+  /** The next place that waits for its leaf, and whose time has come. */
+  private needy(): Tag | null { for (const t of this.tags) if (!t.early && !this.set.isRight(t.def.id)) return t; return null; }
   look() { const t = this.needy(); return t ? { at: { pos: t.pos }, thing: t.def.thing } : null; }
   think() { const t = this.needy(); return t?.def.clue ? { a: t.def.clue.at, aName: t.def.clue.name, b: { pos: t.pos } as Where, bName: t.def.thing } : null; }
   sign(): string | null { return this.needy()?.right[0] ?? null; }

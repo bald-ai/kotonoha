@@ -31,6 +31,7 @@ import { fxMaterial, live, U, worldMaterial } from '../core/materials';
 import type { Not } from '../core/interact';
 import type { SceneCtx } from '../core/scene';
 import { store } from '../core/store';
+import { fx } from '../fx';
 import { game } from '../game/game';
 import { newSet, WordSet, type SetSave } from '../game/sets';
 import type { Stage } from '../game/stage';
@@ -200,6 +201,7 @@ export class Heard {
   private readonly lights: Light[] = []; private readonly mesh: InstancedMesh; private readonly glow: Mesh;
   private readonly lit: InstancedBufferAttribute; private readonly cord: InstancedBufferAttribute; private readonly at: InstancedBufferAttribute;
   private readonly signs: InkGlyphs; private readonly syl = new Map<string, number>(); private readonly pen: CanvasRenderingContext2D; private readonly tex: IUniform<WebGLTexture | null> = { value: null };
+  /** The board her string is over now: there it snaps in. */ private over: Board | null = null;
   private focus = -1; private keysOff: (() => void) | null = null; private t = -0; private flying = 0;
   readonly water: Lagoon | null;
 
@@ -333,7 +335,8 @@ export class Heard {
     this.take(w);
   }
   private take(w: Word): void {
-    this.release(); this.held = w; this.focus = -1; w.pulse = 1; audio.sfx('leaf');
+    const each = w.set?.def.judge === 'each'; this.release(); this.held = w; this.over = null; this.focus = -1; w.pulse = 1; audio.sfx(each ? 'lift' : 'leaf', { pan: this.pan(w.pos.x, w.pos.y, w.pos.z) });
+    if (each) { let i = 0; for (const b of this.boards.values()) if (this.waits(b)) audio.sfx('glow', { pan: this.pan(b.pos.x, b.pos.y, b.pos.z), delay: 0.12 + 0.1 * i++ }); } // every place that could take it calls
     for (const l of w.lights) { l.litTo = 1; l.stiff = 1.5; }
     this.refresh(); this.listen(true); this.drag = this.ctx.app.input.down; this.dragX = this.ctx.app.input.x; this.dragY = this.ctx.app.input.y;
   }
@@ -376,7 +379,7 @@ export class Heard {
       if (w.board === b) { s.rules.take(id); s.touched(); w.board = null; b.word = null; for (const l of w.lights) l.litTo = 0.75; } this.refresh(); store.touch(); return;
     }
     const n = s.count, all = n === s.def.words.length; s.busy = true; this.release(); this.wants = null; if (all) { s.rules.judge(); s.rules.told(); } confirm(this.g, [...new Set(w.signs)], `boards-${s.def.id}`); store.save(); // first of all: whoever leaves now has learned them
-    audio.yes(n, s.def.words.length, { pan }); w.lights.forEach((l) => { l.hueTo = 1; l.litTo = 1; l.vy += 0.9; }); this.water?.ring(b.pos.x, b.pos.z + 0.3, 0.7); this.refresh(); this.g.progress();
+    audio.yes(n, s.def.words.length, { pan }); w.lights.forEach((l, i) => { l.hueTo = 1; l.litTo = 1; l.vy += 0.9; fx.sparkle([l.tx, l.ty, l.tz + 0.2], { size: b.lightSize * 0.9, n: 9, quiet: true, delay: i * 0.08 }); }); this.water?.ring(b.pos.x, b.pos.z + 0.3, 0.7); this.refresh(); this.g.progress();
     await s.def.yes?.(id, b.def.id, n); if (all) await s.def.right?.(); s.busy = false; store.save(); this.refresh();
   }
   private async judge(s: HeardSet, round: number): Promise<void> {
@@ -498,7 +501,7 @@ export class Heard {
       if (w.board) continue;
       let x = p[0], y = p[1], z = p[2], held = this.held === w, target: Board | null = null;
       if (held) {
-        target = this.aim(w);
+        target = this.aim(w); if (target !== this.over) { this.over = target; if (target && w.set?.def.judge === 'each' && !target.word) audio.sfx('near', { pan: this.pan(target.pos.x, target.pos.y, target.pos.z) }); }
         if (!target && this.focus < 0 && inp.over && !inp.touch || (held && this.drag && inp.down && Math.hypot(inp.x - this.dragX, inp.y - this.dragY) > 14)) { // follows the pointer at the depth of its owner
           const far = (p[0] - cam.cam.position.x) * cam.fwd.x + (p[1] - cam.cam.position.y) * cam.fwd.y + (p[2] - cam.cam.position.z) * cam.fwd.z; cam.ray(inp.x, inp.y - 26, org, dir); const k = (far - 3) / (dir.x * cam.fwd.x + dir.y * cam.fwd.y + dir.z * cam.fwd.z); x = org.x + dir.x * k; y = Math.max(0.7, org.y + dir.y * k); z = org.z + dir.z * k;
         } else y += 0.45;

@@ -196,11 +196,11 @@ export class Moon {
     const { m } = this, { ctx, beru, chika } = m; m.mark('soup'); m.busy = true;
     try {
       await ctx.cutscene(async () => {
-        this.now = 'beru'; void ctx.cam.play('beru', 1.2); beru.settle('stand'); void beru.play('sip'); fx.hush(1.2); await ctx.wait(0.9); beru.flame = 0.45; audio.sfx('light', { pitch: -7 }); await ctx.wait(0.25);
+        this.now = 'beru'; void ctx.cam.play('beru', 1.2); beru.settle('stand'); void beru.play('sip'); fx.hush(1.2); await ctx.wait(0.8); beru.flame = 0.45; audio.sfx('light', { pitch: -7 }); await ctx.wait(0.25);
         for (let i = 0; i < 3; i++) { audio.sfx('glass', { pitch: i * 4, gain: 0.5 }); ctx.cam.shake(0.03, 0.12); await ctx.wait(0.13); } audio.sfx('crack'); await ctx.wait(0.24); audio.sfx('crack', { pitch: 4 }); await ctx.wait(0.18);
         this.burst = 0; void m.flood(C.ice, [BY[0], BY[1] + 0.4, BY[2]], 0.35, 5); audio.sfx('pof'); audio.sfx('glass', { pitch: -5 }); ctx.cam.shake(0.10, 0.4); beru.flame = 1.35; audio.sfx('fire'); audio.yes(); this.icicle.visible = false; void beru.play('joy'); void chika.play('fall');
-        void m.give('スープ', [BY[0], BY[1] + 0.8, BY[2]], { seconds: 1.8, reach: 9 }); m.lamp(C.litFire, true, [BY[0], BY[1] + 1.4, BY[2]]); void m.flood(C.beruHut, P.hut, 1.8, 7); m.lamp(C.litHut, true); m.g.confirm('スープ', 'works.beru', { at: [BY[0] - 1.1, BY[1] + 1.55, BY[2] + 0.4] }); await ctx.wait(1.25);
-        this.iceBlock.on = false; void m.say('beru', 'スープ… ヨシ！', { hold: 0.6, romaji: 'suupu… yoshi!' }); void beru.play('salute'); await ctx.wait(0.85); chika.settle('stand');
+        void m.give('スープ', [BY[0], BY[1] + 0.8, BY[2]], { seconds: 1.8, reach: 9 }); m.lamp(C.litFire, true, [BY[0], BY[1] + 1.4, BY[2]]); void m.flood(C.beruHut, P.hut, 1.8, 7); m.lamp(C.litHut, true); m.g.confirm('スープ', 'works.beru', { at: [BY[0] - 1.1, BY[1] + 1.55, BY[2] + 0.4] }); await ctx.wait(1.0);
+        this.iceBlock.on = false; void m.say('beru', 'スープ… ヨシ！', { hold: 0.6, romaji: 'suupu… yoshi!' }); void beru.play('salute'); await ctx.wait(0.7); chika.settle('stand');
         await this.stampIt();
       }, { skip: true });
     } finally { this.solvedNow(); m.busy = false; }
@@ -209,8 +209,8 @@ export class Moon {
   private solvedNow(): void { const { m } = this, { beru } = m; this.ice.visible = false; this.iceBlock.on = false; this.icicle.visible = false; this.counter.visible = false; this.shut(); this.moonlet.visible = true; m.her.scarf.mood = 'free'; m.her.lookAt(null); m.chika.lookAt(null); beru.flame = Math.max(0.22, Math.min(0.75, beru.flame)); if (!m.busy || beru.flame < 0.3) beru.flame = 0.75; beru.settle('stand'); beru.stop(); m.chika.settle('stand'); m.chika.flame = 1; m.mark('stamped'); m.lamp(C.litFire, true); m.lamp(C.litHut, true); m.ctx.reveal.set(C.beruHut, 1); m.g.fox.body.nav = m.ctx.nav; m.g.fox.follow(); }
   /** He sees her. He looks at his counter. He looks at her. ワン！ Then the stamp, and whoever sits on the page gets one too. */
   private async stampIt(): Promise<void> {
-    const { m } = this, { ctx, beru, her } = m, f = m.g.fox; void beru.turnTo(-0.25); beru.lookAt(null); void ctx.cam.play('tally', 0.9); void beru.play('tally'); void m.say('beru', 'be.zero', { hold: 0.3 }); await ctx.wait(1.1); her.lookAt(beru);
-    this.count('ワン'); audio.sfx('tick', { gain: 1 }); audio.sfx('ding', { delay: 0.12 }); m.g.saw('ワン', 'counter'); await ctx.wait(0.45); void beru.play('joy'); void m.say('beru', 'be.one', { hold: 0.7 }); await ctx.wait(0.75); m.confirm('ゼロ'); m.confirm('ワン');
+    const { m } = this, { ctx, beru, her } = m, f = m.g.fox; void beru.turnTo(-0.25); beru.lookAt(null); void ctx.cam.play('tally', 0.9); void beru.play('tally'); void m.say('beru', 'be.zero', { hold: 0.3 }); await ctx.wait(0.9); her.lookAt(beru);
+    this.count('ワン'); audio.sfx('tick', { gain: 1 }); audio.sfx('ding', { delay: 0.12 }); m.g.saw('ワン', 'counter'); await ctx.wait(0.45); void beru.play('joy'); void m.say('beru', 'be.one', { hold: 0.7 }); await ctx.wait(0.6); m.confirm('ゼロ'); m.confirm('ワン');
     const at: V3 = [BY[0] - 0.55, BY[1] + 0.02, BY[2] + 1.05], pg = this.page, on = (x: number, y: number, z: number): V3 => [at[0] + x * Math.cos(TURN) + z * Math.sin(TURN), at[1] + y, at[2] - x * Math.sin(TURN) + z * Math.cos(TURN)];
     void m.chika.walkTo([BY[0] + 0.62, BY[1], BY[2] + 0.62]).then(() => { void m.chika.turnTo(-0.9); m.chika.lookAt(at); }); if (Math.hypot(her.pos.x - at[0], her.pos.z - at[2]) < 1.5) void her.walkTo([at[0] - 1.12, at[1], at[2] + 0.10] as never, { face: beru }); her.scarf.mood = 'up'; her.lookAt(at);
     pg.visible = true; pg.position.set(...at); pg.rotation.y = TURN; audio.sfx('page'); void ctx.tween(0.35, (k) => pg.scale.setScalar(Math.max(0.01, k)), ease.back);
@@ -220,7 +220,7 @@ export class Moon {
     await this.stampOn(on(-0.25, 0.045, -0.06), 0.42, () => { this.mark.visible = true; this.mark.position.set(...on(-0.25, 0.050, -0.06)); this.mark.rotation.y = TURN; }, () => { lay(this.seal[0], on(-0.25, 0.066, -0.06), 0.27); });
     lay(this.seal[1], on(-0.315, 0.062, 0.235), 0.115); lay(this.seal[2], on(-0.195, 0.062, 0.235), 0.115); this.date.forEach((i, k) => lay(i, on(-0.515, 0.062, (k - (this.date.length - 1) / 2) * 0.088), 0.078)); audio.sfx('pen', { gain: 0.5 }); await ctx.wait(0.2);
     // whoever sits on a page belongs to it
-    const b = f.at, back: V3 = [b.x, b.y + 0.12, b.z - 0.02]; f.look([b.x, b.y + 1.4, b.z]); await this.stampOn(back, 0.62, () => { f.settle('flat'); this.moonlet.visible = true; }, () => { void f.do('shiver'); }); audio.sfx('sneeze'); m.mark('stamped'); m.print('a3s1.stamp', 'One passenger'); await ctx.wait(0.45); f.settle('sit'); void f.do('offended'); await ctx.wait(0.4);
+    const b = f.at, back: V3 = [b.x, b.y + 0.12, b.z - 0.02]; f.look([b.x, b.y + 1.4, b.z]); await this.stampOn(back, 0.62, () => { f.settle('flat'); this.moonlet.visible = true; }, () => { void f.do('shiver'); }); audio.sfx('sneeze'); m.mark('stamped'); m.print('a3s1.stamp', 'One passenger'); await ctx.wait(0.4); f.settle('sit'); void f.do('offended'); await ctx.wait(0.25);
     fx.puff(on(-0.28, 0.12, 0.05), { quiet: true, size: 0.5 }); fx.puff(on(0.10, 0.12, 0.16), { quiet: true, size: 0.55 }); audio.sfx('page'); void ctx.tween(0.16, (k) => pg.scale.set(1 - 0.5 * k, 1, 1)); await ctx.wait(0.15); this.shut(); // she closes the book: a little snow flies up, and it is in her bag again
     her.scarf.mood = 'free'; her.lookAt(null); m.chika.lookAt(null); m.chika.flame = 1; void ctx.tween(0.8, (k) => { beru.flame = lerp(0.22, 0.75, k); });
   }
@@ -228,10 +228,10 @@ export class Moon {
   /** It takes aim, comes down with all its weight, rocks once, and goes up again. */
   private async stampOn(p: V3, aim: number, hit: () => void, off: () => void): Promise<void> {
     const { ctx, beru } = this.m, o = this.tool; o.visible = true; o.rotation.set(0, TURN, 0); o.scale.setScalar(1); void beru.play('stamp', { speed: 0.62 } as never);
-    await ctx.tween(0.32, (k) => o.position.set(p[0], p[1] + lerp(1.7, aim, k), p[2] - 0.45 * (1 - k)), ease.out); await ctx.tween(0.20, (k) => { o.position.y = p[1] + aim + 0.05 * Math.sin(k * Math.PI * 0.5); });
+    await ctx.tween(0.28, (k) => o.position.set(p[0], p[1] + lerp(1.7, aim, k), p[2] - 0.45 * (1 - k)), ease.out); await ctx.tween(0.16, (k) => { o.position.y = p[1] + aim + 0.05 * Math.sin(k * Math.PI * 0.5); });
     await ctx.tween(0.11, (k) => { o.position.y = p[1] + (aim + 0.05) * (1 - k * k); }, ease.linear); hit(); audio.sfx('stamp', { gain: 1 }); audio.sfx('thud', { gain: 0.6 }); ctx.cam.shake(0.09, 0.22); fx.puff([p[0], p[1] + 0.02, p[2] + 0.16], { quiet: true, size: 0.3 });
-    await ctx.tween(0.30, (k) => { o.scale.y = 1 - 0.20 * Math.sin(Math.min(1, k * 2.2) * Math.PI); o.rotation.z = 0.07 * Math.sin(k * Math.PI * 2); o.rotation.x = 0.05 * Math.sin(k * Math.PI * 2 + 1.2) * (1 - k); }, ease.linear);
-    let up = false; await ctx.tween(0.34, (k) => { const h = 1.7 * k * k; o.position.set(p[0], p[1] + h, p[2] - 0.45 * k); if (!up && h > 0.13) { up = true; off(); } }, ease.linear); if (!up) off(); o.visible = false;
+    await ctx.tween(0.24, (k) => { o.scale.y = 1 - 0.20 * Math.sin(Math.min(1, k * 2.2) * Math.PI); o.rotation.z = 0.07 * Math.sin(k * Math.PI * 2); o.rotation.x = 0.05 * Math.sin(k * Math.PI * 2 + 1.2) * (1 - k); }, ease.linear);
+    let up = false; await ctx.tween(0.26, (k) => { const h = 1.7 * k * k; o.position.set(p[0], p[1] + h, p[2] - 0.45 * k); if (!up && h > 0.13) { up = true; off(); } }, ease.linear); if (!up) off(); o.visible = false;
   }
   /** The red moon on the fox's back goes where the back goes. */
   private ride3(): void { const o = this.moonlet, q = this.m.g.fox.body.body; q.point('hips', BACK0, v4); const x = v4.x, y = v4.y, z = v4.z; q.point('chest', BACK1, v4); const dx = v4.x - x, dy = v4.y - y, dz = v4.z - z; o.position.set((v4.x + x) / 2, (v4.y + y) / 2, (v4.z + z) / 2); e4.set(-Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)), Math.atan2(dx, dz), 0, 'YXZ'); o.quaternion.setFromEuler(e4); }
@@ -270,10 +270,10 @@ export class Moon {
     const { m } = this, { ctx, chika, her, car2: c } = m, f = m.g.fox; m.busy = true; store.set('cabinDone');
     await ctx.cutscene(async () => {
       if (again) { her.place(c.to3([0.5, FLOORY, 0.3]), 1.2); chika.place(c.to3([1.3, FLOORY, 0.1]), 1.5); } f.body.nav = null; f.show(c.to3([0.95, FLOORY, 0.45]), 1.5); f.settle('sit'); m.board(c, [her, chika, f.body]); void her.walkTo(c.to3([0.95, FLOORY, -0.12])).then(() => her.turnTo(Math.PI / 2)); void chika.walkTo(c.to3([1.55, FLOORY, 0.12])).then(() => chika.turnTo(Math.PI / 2));
-      this.ride.start(); audio.sfx('clank'); audio.loop('cablecar', 0.5); audio.loop('wind', 0.4); this.floor2.on = false; m.beru.play('salute' as never).catch(() => { /* he stays */ }); void ctx.cam.play('up', 2.6); await ctx.wait(5.2);
+      this.ride.start(); audio.sfx('clank'); audio.loop('cablecar', 0.5); audio.loop('wind', 0.4); this.floor2.on = false; m.beru.play('salute' as never).catch(() => { /* he stays */ }); void ctx.cam.play('up', 2.4); await ctx.wait(4.2);
       ctx.cam.floorY = 0; const p = c.pos, far: V3 = [p.x + 30, p.y + 8, p.z - 4]; // three faces at a lit window, seen from out here in the dark. They stand on something
       m.lean = 0.3; for (const [a, x, z, up] of [[her, 1.90, 0.235, 0.40], [chika, 1.70, -0.235, 0.40], [f.body, 1.80, -0.02, 0.58]] as const) { a.stop(); a.pos.copy(c.to([x, FLOORY, z], v4)); a.yaw = Math.PI / 2; a.air = up; } f.settle('stand'); this.box.visible = true; ctx.cam.cut(this.ride.shot(ctx.cam.shots.faces, 0, 2.1));
-      void chika.play('eat'); her.lookAt(far); await ctx.wait(1.7); chika.settle('stand'); chika.lookAt(far); chika.gape = 0.5; fx.hush(1.8); await ctx.wait(2.2);
+      void chika.play('eat'); her.lookAt(far); await ctx.wait(1.4); chika.settle('stand'); chika.lookAt(far); chika.gape = 0.5; fx.hush(1.8); await ctx.wait(1.9);
     }, { skip: true });
     audio.loop('cablecar', 0); await m.g.next(); // (they stay at the window until the ink has closed)
   }

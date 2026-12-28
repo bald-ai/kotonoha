@@ -34,9 +34,9 @@ use board:moon
 until tour
 use logs &
 wait 5
-use logs &               # he bows deeper. So does she
+? use logs &             # he bows deeper. So does she. (One bow is enough: whoever waits longer than two seconds goes on)
 wait 2.6
-use logs &
+? use logs &
 until wani
 use word:kame
 use board:kame
