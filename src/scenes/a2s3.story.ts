@@ -205,6 +205,11 @@ export class Story {
       const hook = (): number => Math.max(0, freeHook(this.beam)), here = (): boolean => this.hands && this.planned(this.list()).includes(`?${i + 1}`), hung = (item: string): boolean => { const s = game.bag.glyph(item); if (!s || !here()) return false; game.hold(null); void this.hang(hook(), s); return true; };
       ctx.interact({ id: `pencil${i + 1}`, at: [x, 3.2, -2.2], r: 1.2, remote: true, quiet: true, priority: 0.08, when: here, given: hung, use: () => { const held = game.held(); if (!held || !hung(held)) void g.choose(hooks[hook()]); } });
     }
+    // Whoever clicks a puppet (or the moon) means its word: it hops, says who it is, and its word under the stage swings.
+    for (const id of ['neko', 'sakana', 'tsuki'] as const) {
+      const at = new Vector3(0, -9, 0), here = (): boolean => this.hands && !t.playing && t.rail.open && this.step >= 3 && this.step !== 5 && t.show.cuts.get(id)?.visible === true; ctx.onUpdate(() => { const c = t.show.cuts.get(id); if (c?.visible) at.set(c.x, 1.72 + c.y + c.def.h * 0.5, 0.2); });
+      ctx.interact({ id: `puppet:${id}`, at: { pos: at }, lift: 0, r: 0.75, remote: true, quiet: true, priority: 0.12, when: here, use: () => { const c = t.show.cuts.get(id), v0 = TRAITS[id].voice; if (!c) return; c.bump(0.9); t.show.sfx(v0.s, { at: c, ...(v0.p !== undefined ? { pitch: v0.p } : {}), ...(v0.who ? { who: v0.who } : {}) }); t.rail.jolt(id); } });
+    }
     // the stand
     this.target('tag:stage/stand', () => t.cards.mid(STAND, v), t.cards.size(STAND), () => t.cards.char(STAND) || null, (s) => this.onStand(s), () => { t.cards.down(STAND); g.mark('stand', ''); }, () => { if (t.cards.char(STAND) !== '来' || this.step < 8) return false; void this.next(); return true; });
     t.moved = (row) => { g.mark('row', row.map((x) => x ?? '').join(',')); this.plays(); };

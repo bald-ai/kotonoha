@@ -286,8 +286,15 @@ export class Play {
   /** Every move of the knot has its number: a joke that is not over yet gives way to the next one. Her hands are free all the time. */
   private turn = 0;
   private async moveKnot(i: number): Promise<void> {
-    const S = this.sign, old = S.knotList()[0] ?? 0; if (old === i || this.busy) return; const { ctx, g } = this, my = ++this.turn; g.progress(); if (old) S.knot(old, false); S.knot(i, true); g.mark('signknot', i); audio.sfx('unhang'); audio.sfx('hang', { delay: 0.12 }); this.read0(i); g.saw('ここで', 'gate');
+    const S = this.sign, old = S.knotList()[0] ?? 0; if (this.busy) return; if (old === i) { this.grab(i); return; } const { ctx, g } = this, my = ++this.turn; g.progress(); if (old) S.knot(old, false); S.knot(i, true); g.mark('signknot', i); audio.sfx('unhang'); audio.sfx('hang', { delay: 0.12 }); this.read0(i); g.saw('ここで', 'gate');
     for (const l of S.lamps) { l.lit = 1.1; } if (i === GATE_SIGN.right) { await this.dressed(); return; } void this.misread(i, my);
+  }
+  /** Her finger is on the knot itself: it gives way a little, and the gaps on both sides call. Pulled to another gap and let go there, it is tied there. */
+  private grab(i: number): void {
+    const { ctx, sign: S } = this; S.bump(i, 1.8); audio.sfx('tok', { pitch: 4, pan: this.g.pan([this.signGaps[i].x, 4, 9]) });
+    for (const k of [i - 1, i + 1]) if (k > 0 && k < S.n) ctx.after(0.15, () => { const q = this.signGaps[k]; S.bump(k, 0.7); ctx.app.ripple(q.x, q.y, q.z + 0.1, 0.55); });
+    if (!ctx.app.input.down) return;
+    const up = (e: PointerEvent): void => { window.removeEventListener('pointerup', up, true); if (ctx.gone) return; const id = ctx.items.pick(e.clientX, e.clientY, ctx.cam, ctx.app.input.touch)?.id ?? ''; if (id.startsWith('sign:')) { const k = Number(id.slice(5)); if (k !== i) void this.moveKnot(k); } }; window.addEventListener('pointerup', up, true);
   }
   /** They read it again, and do what it says now. */
   private async misread(i: number, my: number): Promise<void> {
