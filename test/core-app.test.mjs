@@ -134,6 +134,24 @@ test('a place that is left in the middle of a cutscene: skipping does nothing in
   await s.go('example'); await s.walk(0.2); const t = app.time, n = said('cutscene').length; await app.skip(); assert.ok(app.time - t < 0.5, `${app.time - t} s passed`); assert.equal(said('cutscene').at(-1).on, false); assert.equal(said('cutscene').length, n); assert.deepEqual(app.state().locked, []);
 });
 
+test('a click hurries a film on until the next thing there is to see, a second one goes to its end, and none is lost for the world', async () => {
+  await s.go('small'); const c = app.ctx, paces = [], had = app.onPace; app.onPace = (k, over) => { paces.push(over ? 'over' : k); }; let n = 0, lever = 0; app.player.place([0, 0.2, 2.5], 0);
+  c.interact({ id: 'lever', at: [-3, 0.6, 0], r: 0.5, remote: true, when: () => !app.input.locked, use: () => { lever++; } });
+  const film = (len, beat = -1) => { n = 0; return c.cutscene(async () => { for (let i = 0; i < len; i++) { await c.wait(0.5); n++; if (i === beat) app.beat(); } }); }, sky = () => s.click(640, 30), took = async (sec) => { const t = app.time; await s.walk(sec); return app.time - t; };
+  try {
+    let p = film(24, 9); await s.walk(0.1); sky(); assert.ok((await took(0.3)) < 0.35, 'the second half of a double click means the thing, not the film'); await s.walk(0.3);
+    sky(); const fast = await took(1); assert.ok(fast > 2.2 && fast < 3.2, `${fast}`); await s.walk(0.8); assert.ok(n >= 10); const calm = await took(1); assert.ok(calm < 1.3, `at its own pace again: ${calm}`); assert.deepEqual(paces, [3, 1]);
+    sky(); await s.walk(0.4); sky(); await s.until(p); assert.equal(n, 24); assert.ok(app.input.lockNames.length === 0); await s.walk(0.1); assert.deepEqual(paces.slice(2), [3, 30, 'over']); assert.equal(app.player.walking, false, 'a click that went to the end of the film is no wish to walk');
+    // the world after the film: a thing that wakes with its end …
+    const i = item('lever'); p = film(4); await s.walk(1.2); s.click(i.x, i.y); await s.until(p); await s.walk(0.3); assert.equal(lever, 1);
+    // … but not what was clicked long before it ended, and not the ground
+    p = film(30); await s.walk(1); s.click(i.x, i.y); await s.walk(2.6); app.beat(); await s.walk(1); await s.until(p, 40); await s.walk(0.3); assert.equal(lever, 1);
+    const at = { ...app.state().player }; p = film(9); await s.walk(1); s.click(i.x + 200, i.y + 60); await s.until(p); await s.walk(0.5); assert.deepEqual(app.state().player.at, at.at);
+    // somebody who listens to clicks himself is not hurried
+    p = film(3); const mine = app.input.answers(); await s.walk(0.6); sky(); assert.ok((await took(0.5)) < 0.6); mine(); await s.until(p); assert.equal(app.input.film, false);
+  } finally { app.onPace = had; }
+});
+
 test('a cut leaves the last picture on the screen until the next place can be drawn', async () => {
   await s.go('example'); await s.walk(0.3); const f = app.pipe.finish; let closed = 0, open = 0; app.pipe.finish = function (...a) { if (app.cover >= 1) closed++; else open++; return f.apply(this, a); };
   await s.go('small', undefined, { cut: true }); assert.equal(closed, 0); await s.walk(0.1); assert.ok(open > 0); assert.equal(app.cover, 0);
