@@ -79,6 +79,8 @@ export class Hand {
     // where the pointer is, is known before a leaf is in the hand: a leaf that the place itself gives her must not start in the corner of the page
     const at = (e: PointerEvent) => { this.px = e.clientX; this.py = e.clientY; }; window.addEventListener('pointerdown', (e) => { at(e); this.drawn = false; this.bag?.fan.at(this.py, this.follow); if (e.pointerType === 'mouse') this.near(); this.hurry(); }, { passive: true, capture: true });
     window.addEventListener('pointermove', (e) => { at(e); this.bag?.fan.at(this.py, this.follow); if (e.pointerType === 'mouse') this.near(); if (!this.follow) return; if (e.pointerType !== 'mouse' && !this.drawn) this.inHand.classList.remove('on'); else this.inHand.classList.add('on'); }, { passive: true });
+    // Let go anywhere, also when the leaf she pulled is gone by then: from that moment on nothing is being pulled, and the picture may move again.
+    const over = (): void => { setTimeout(() => this.game.drags?.(null), 0); }; for (const e of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(e, over, { passive: true, capture: true });
     // The leaf in her hand has weight, and is drawn a little to what would take it.
     const w = new Dangle(); let held = false; desk.stage.late.push((dt) => {
       if (!this.follow) { held = false; return; } if (!held) { held = true; w.start(); }
@@ -376,6 +378,7 @@ class Fan {
   }
   /** Show these leaves. Those that stay keep their element, so they glide to their new places. */
   fill(leaves: readonly LeafView[]): void {
+    if (this.row && this.cells.some((c) => c.b.classList.contains('held'))) return; // not under her hand: a leaf that is taken out of the page while she pulls it never hears that she has let go (the row is asked again in a moment)
     const old = new Map(this.cells.map((c) => [c.leaf.id, c])), list = this.row ? leaves : [...leaves.filter((l) => l.here), ...leaves.filter((l) => !l.here)];
     this.cells = list.map((leaf) => {
       const had = old.get(leaf.id); if (had && had.leaf.isNew === leaf.isNew) { old.delete(leaf.id); had.leaf = leaf; return had; }
@@ -447,14 +450,14 @@ class Fan {
       b.classList.toggle('snapped', typeof a === 'object' && !!a.snapped); b.style.setProperty('--dx', `${x - x0}px`); b.style.setProperty('--dy', `${y - y0}px`); b.classList.toggle('lit', hit);
       if (!settings.calm) { w.step(dt, x, y, typeof a === 'object' ? a : null); w.write(b); queued = true; requestAnimationFrame(move); }
     };
-    b.addEventListener('pointerdown', (e) => { if (e.button) return; id = e.pointerId; x0 = x = e.clientX; y0 = y = e.clientY; on = false; });
+    b.addEventListener('pointerdown', (e) => { if (e.button) return; id = e.pointerId; x0 = x = e.clientX; y0 = y = e.clientY; on = false; window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up); });      // (the window hears her let go even when this leaf has been taken out of the page meanwhile)
     b.addEventListener('pointermove', (e) => {
       if (e.pointerId !== id) return; x = e.clientX; y = e.clientY;
       if (!on && Math.hypot(x - x0, y - y0) > 9) { on = true; t0 = 0; w.start(); b.classList.add('held'); this.near(leaf.id); try { b.setPointerCapture(id); } catch { /* synthetic */ } }
       if (on && !queued) { queued = true; requestAnimationFrame(move); }
     });
     const up = (e: PointerEvent) => {
-      if (e.pointerId !== id) return; id = -1; if (!on) return; on = false;
+      if (e.pointerId !== id) return; id = -1; window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); if (!on) return; on = false;
       this.dragged = true; setTimeout(() => { this.dragged = false; }, 60);
       if (e.type !== 'pointercancel') { const o = other(); if ((o || y < y0 - this.size * 0.5 || Math.abs(x - this.desk.stage.width / 2) > this.half) && !this.onDrop(leaf.id, x, y, o)) this.up(); } else this.up(); /* (out of the fan sideways, too: the tree on the left stands as low as the leaves) */
       b.classList.remove('held', 'lit', 'snapped'); for (const k of ['--dx', '--dy', '--rot', '--tx', '--ty', '--mx', '--my']) b.style.removeProperty(k); this.onDrag('', -1, -1); this.near(null);
