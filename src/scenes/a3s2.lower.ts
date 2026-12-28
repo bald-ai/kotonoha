@@ -17,6 +17,7 @@ import { knife, sled } from '../kit/arch';
 import { PAL } from '../kit/stage/palette';
 import type { Town } from './a3s2.crew';
 import type { Parcel } from './a3s2.goods';
+import { Places } from './a3s2.places';
 import { C, G, LOWER, onShop, P, SHOPS, UP } from './a3s2.plan';
 import { MIRROR } from './a3s2.street';
 import type { Place, Sign, Signs } from './a3s2.signs';
@@ -52,6 +53,8 @@ export class Lower {
       const r = h * 0.46; k.group(() => { k.lathe([[0, 0], [r * 0.62, 0], [r * 0.98, h * 0.42], [r, h], [r * 0.90, h], [r * 0.86, h * 0.45], [0, h * 0.2]], { sides: 14, color: '#fbf6ea', kind: 'paper', line: 'bold' }); k.lathe([[r * 1.005, h * 0.62], [r * 1.02, h * 0.62], [r * 1.02, h * 0.76], [r * 1.005, h * 0.76]], { sides: 14, color: Q.pine }); k.tube(curve([[r * 0.95, h * 0.82, 0], [r * 1.6, h * 0.76, 0], [r * 1.6, h * 0.34, 0], [r * 0.9, h * 0.28, 0]], 7), h * 0.055, { sides: 5, color: '#fbf6ea', kind: 'paper' }); }).move(sx + x, sy + 0.02, sz);
       k.box(0.31, 0.31, 0.035, { color: '#2c2f35', kind: 'matte', bevel: 0.01, line: 'use' }).move(sx + x, 0.235, sz + 0.075); for (const e of [-1, 1]) k.rod([sx + x + e * 0.1, 0.54, sz + 0.075], [sx + x + e * 0.1, 0.62, sz + 0.05], 0.008, { color: Q.goldLeaf, kind: 'metal', line: 'thin' }); t.g.sign({ id: `size${i}`, text: '大中小'[i], at: [sx + x, 0.39, sz + 0.097], size: 0.25, style: 'paint', color: '#f0c65c', notice: 2.5, use: () => { audio.sfx('ding', { pitch: [-9, -2, 7][i], gain: 0.5 }); t.ctx.after(0.35, () => { audio.sfx('ding', { pitch: [-9, -2, 7][i], gain: 0.3 }); }); } }); // a big cup sounds deep, a small one high
     } ctx.add(k, { shadow: false });
+    // where a sign is missing
+    { const pl = new Places(t, 'board', 0.92); for (let i = 0; i < 4; i++) pl.add(s.hook(i).at, () => !this.solved && !s.at(i)); }
     // ── hands on
     for (const b of this.signs) ctx.interact({ id: `board:${b.word}`, at: { pos: b.board.pos }, lift: 0, r: 0.62, near: 1.15, sign: b.word, priority: 0.2, when: () => b.where === 'home' && !this.solved && !t.busy, use: () => { void this.lift(b); } });
     SHOPS.slice(0, 4).forEach((p, i) => ctx.interact({ id: `shop:${['camera', 'piano', 'coffee', 'hotel'][i]}`, at: onShop(i, p.win.x * 0.4, 1.95, 0.2), r: 1.38, /* the window and the beam over it, where the sign will hang */ stand: [p.at[0], 0.85], when: () => !t.busy && t.hand?.kind !== 'parcel' && t.hand?.kind !== 'lamp' && !this.trying.has(i) && !(this.solved && !t.is('out')), not: () => (this.solved ? (this.greet(i), true) : null), use: () => this.at(i) }));
@@ -126,7 +129,7 @@ export class Lower {
   /** The fourth sign. The current runs through the row, the lanterns climb, the wet snow carries the light, and somebody comes out with a cup. */
   private async street(): Promise<void> {
     const { t } = this, { ctx } = t; t.mark('lower'); t.busy = true; if (t.hand) t.back(); this.set.finish(); this.set.told(); await this.cupOf(async () => {
-      await ctx.wait(0.7); void ctx.cam.play('lower', 1.3); audio.sfx('relay'); void ctx.tween(0.25, (k) => this.lever(1 - k)); audio.loop('neon', 0.18); void t.flood(C.box, P.switch1, 1.6, 40); void ctx.tween(4, (k) => { MIRROR.uWet.value = lerp(DRY, 1, k); }); audio.cue('solved'); void t.L.fade(G.low, 1, 1.8, 'climb'); t.g.confirm([...LOWER], 'lower', { quiet: true }); await ctx.wait(1.7);
+      await ctx.wait(0.5); void ctx.cam.play('lower', 1.2); audio.sfx('relay'); void ctx.tween(0.25, (k) => this.lever(1 - k)); audio.loop('neon', 0.18); void t.flood(C.box, P.switch1, 1.6, 40); void ctx.tween(4, (k) => { MIRROR.uWet.value = lerp(DRY, 1, k); }); audio.cue('solved'); void t.L.fade(G.low, 1, 1.8, 'climb'); t.g.confirm([...LOWER], 'lower', { quiet: true }); await ctx.wait(1.3);
     });
   }
   /** One shop: the light comes from its window, the colour from its light, and somebody stretches. */
@@ -141,10 +144,10 @@ export class Lower {
       await ctx.cutscene(async () => {
         await first?.(); void ctx.cam.play('cup', 1.5); this.s.shops[2].open = false; w.act(2, 'gone'); m.place(d, 0); m.visible = true; m.flame = 0.8; void her.walkTo(hers, { speed: 3.6, face: 0.95 }); void t.chika.walkTo([here[0] + 1.35, 0, 1.45], { speed: 3.8 }).then(() => t.chika.turnTo(-0.85)); await m.walkTo(here, { speed: 1.9, free: true }); await m.turnTo(-0.9);
         // コーーー… and he is gone. ヒー。
-        m.gape = 0.2; void t.say('moka', 'コーーー…', { romaji: 'koooo…', hold: 1.6, words: [] }); await ctx.wait(0.55); m.settle('lean'); void ctx.tween(1.0, (k) => { m.shut = k; m.gape = 0.5 * (1 - k); m.flame = 0.8 - 0.4 * k; }); await ctx.wait(1.0); audio.sfx('snore'); t.chika.lookAt(m); await ctx.wait(1.0); m.settle('stand'); m.shut = 0; m.flame = 1; void m.play('surprise'); audio.sfx('pop', { pitch: -5, gain: 0.5 }); void t.say('moka', 'ヒー。', { romaji: 'hii.', hold: 0.7, words: [] }); g.saw('コーヒー', 'moka'); await ctx.wait(0.9);
+        m.gape = 0.2; void t.say('moka', 'コーーー…', { romaji: 'koooo…', hold: 1.4, words: [] }); await ctx.wait(0.45); m.settle('lean'); void ctx.tween(1.0, (k) => { m.shut = k; m.gape = 0.5 * (1 - k); m.flame = 0.8 - 0.4 * k; }); await ctx.wait(0.9); audio.sfx('snore'); t.chika.lookAt(m); await ctx.wait(0.85); m.settle('stand'); m.shut = 0; m.flame = 1; void m.play('surprise'); audio.sfx('pop', { pitch: -5, gain: 0.5 }); void t.say('moka', 'ヒー。', { romaji: 'hii.', hold: 0.7, words: [] }); g.saw('コーヒー', 'moka'); await ctx.wait(0.7);
         // she is cold. He sees it
         void her.play('shiver'); audio.sfx('sniff'); m.lookAt(her); void t.say('moka', 'mo.cold', { hold: 1.0 }); g.confirm(['サムイ', 'ノム'], 'moka', { quiet: true }); mug.visible = true; m.settle('hold'); const from: V3 = [m.pos.x - 0.38, 1.02, m.pos.z + 0.22], q = her.pos, to = (): V3 => [q.x + Math.sin(her.yaw) * 0.30, q.y + 0.56, q.z + Math.cos(her.yaw) * 0.30]; mug.position.set(...from); fx.smoke([from[0], from[1] + 0.25, from[2]], { size: 0.5, quiet: true }); await ctx.wait(0.7); void g.tell('s32.cup');
-        void m.play('reach'); await ctx.tween(0.7, (k) => { const b = to(); mug.position.set(lerp(from[0], b[0], k), lerp(from[1], b[1], k) + Math.sin(k * Math.PI) * 0.12, lerp(from[2], b[2], k)); }); her.settle('holdOut'); audio.sfx('tray', { gain: 0.3 }); m.settle('stand'); void ctx.tween(2, (k) => { m.flame = 1 - 0.35 * k; }); void her.play('delight'); fx.smoke([mug.position.x, mug.position.y + 0.25, mug.position.z], { size: 0.6, quiet: true }); audio.sfx('breathe', { gain: 0.4 }); await ctx.wait(1.3); mug.visible = false; void her.play('bow'); await ctx.wait(0.5);
+        void m.play('reach'); await ctx.tween(0.7, (k) => { const b = to(); mug.position.set(lerp(from[0], b[0], k), lerp(from[1], b[1], k) + Math.sin(k * Math.PI) * 0.12, lerp(from[2], b[2], k)); }); her.settle('holdOut'); audio.sfx('tray', { gain: 0.3 }); m.settle('stand'); void ctx.tween(2, (k) => { m.flame = 1 - 0.35 * k; }); void her.play('delight'); fx.smoke([mug.position.x, mug.position.y + 0.25, mug.position.z], { size: 0.6, quiet: true }); audio.sfx('breathe', { gain: 0.4 }); await ctx.wait(1.0); mug.visible = false; void her.play('bow'); await ctx.wait(0.15);
       }, { skip: true });
     } finally { this.after(); t.busy = false; this.pouring = false; }
     void m.walkTo(d, { speed: 1.1, free: true }).then(() => { m.visible = false; m.shut = 0; const s = this.s.shops[2]; s.open = true; this.s.obey(2, true); audio.sfx('rap', { gain: 0.25, pitch: -6 }); });

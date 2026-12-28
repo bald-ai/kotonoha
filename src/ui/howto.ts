@@ -1,5 +1,5 @@
 /**
- * HOW TO PLAY: one sheet. At the top the sentence that is the whole game, below it every rule she has met so far, each with its small moving drawing, at the foot the mouse and the keys.
+ * HOW TO PLAY: one sheet. At the top the sentence that is the whole game, below it every rule she has met so far, each with its small drawing (they move one after the other), at the foot the mouse and the keys.
  * What she has not met yet is not there, and nothing says that there is more. From the second act on the acts are slips along the upper edge; the one she is in lies open.
  * Ways in: the first entry of the rest page, the key ?, the small ? at the upper right, and the small drawing in the strip (bus: 'how:open').
  */
@@ -12,7 +12,7 @@ import { LEAF_BOX, leafShape } from './cut';
 import { onKeys, type Desk } from './desk';
 import { button, el, leave, rem, svg, words } from './dom';
 import { loadFonts } from './fonts';
-import { ruleDrawing } from './howto.draw';
+import { inTurn, ruleDrawing } from './howto.draw';
 import { knows } from './learn';
 import { makePaper } from './paper';
 
@@ -46,8 +46,9 @@ export class HowTo {
     const root = el('div', 'how'), sheet = el('section', 'how-sheet paper l', el('i', 'shade')), grid = el('div', 'how-grid'), tabs = el('nav', 'how-tabs'), rest = el('p', 'how-first', words(str('how.first'))); this.root = root; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', str('how.title'));
     const fill = (first = false): void => {
       const list = met.filter((r) => r.act === act), W = d.stage.width, H = d.stage.height, wide = W > H && W >= 640, { cols, draw, under } = layout(list.length, wide, wide && H < 480), px = draw * rem(); root.dataset.n = String(list.length); root.classList.toggle('tall', !wide);
-      grid.style.setProperty('--cols', String(cols)); grid.style.setProperty('--draw', `${draw}rem`); grid.classList.toggle('big', under); grid.classList.toggle('many', list.length > 12);
-      grid.replaceChildren(...list.map((r) => { const e = el('figure', `how-rule${r.id === at ? ' this' : ''}`, el('div', 'how-draw', ruleDrawing(r.id, px), news.has(r.id) ? svg(LEAF_BOX, NEW, 'how-new') : null), el('figcaption', '', words(ruleText(r.id, finger)))); e.dataset.rule = r.id; return e; }));
+      grid.style.setProperty('--cols', String(cols)); grid.style.setProperty('--draw', `${draw}rem`); grid.classList.toggle('big', under); grid.classList.toggle('many', list.length > 12); grid.classList.toggle('steps', list.length === 3 && act === 1); // (the first sheet: one, two, three, that is the game)
+      grid.replaceChildren(...list.map((r) => { const e = el('figure', `how-rule${r.id === at ? ' this' : ''}`, el('div', 'how-draw', ruleDrawing(r.id, px, undefined, 0), news.has(r.id) ? svg(LEAF_BOX, NEW, 'how-new') : null), el('figcaption', '', words(ruleText(r.id, finger)))); e.dataset.rule = r.id; return e; }));
+      const asked = list.findIndex((r) => r.id === at), fresh = list.findIndex((r) => news.has(r.id)); inTurn([...grid.querySelectorAll('canvas')], Math.max(0, asked < 0 ? fresh : asked)); // (one after the other; what she asked for, or what is new, first)
       rest.classList.toggle('none', acts.length > 1 || list.length > 6); for (const b of tabs.children) (b as HTMLElement).setAttribute('aria-pressed', String((b as HTMLElement).dataset.k === `option:act${act}`)); if (!first) d.sfx('page', { gain: 0.6 });
       if (at) grid.querySelector('.this')?.scrollIntoView({ block: 'nearest' });
     };

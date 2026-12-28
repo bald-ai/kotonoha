@@ -176,7 +176,7 @@ export class Play {
 
   // ═══════════════════════════════════════════════════════════════ begin, or go on
   async start(): Promise<void> {
-    const { ctx } = this; ctx.own({ dispose: () => { for (const l of ['rain', 'wind', 'fire', 'crickets'] as const) audio.loop(l, 0); audio.hush(1, 0.2); } }); this.restore(); audio.layers(this.right, 8); audio.mood(this.is('on') ? 'clear' : 'storm'); ctx.on('word:named', () => { audio.layers(this.right, 8); }); /* the players are the dolls, not the words */ ctx.cam.cut(this.home === 'house' && this.her.pos.x < WEST ? 'main' : this.home); await ctx.opened; this.free(); if (this.step === 'dolls' && !this.is('came')) this.arrive();
+    const { ctx } = this; ctx.own({ dispose: () => { for (const l of ['rain', 'wind', 'fire', 'crickets'] as const) audio.loop(l, 0); audio.hush(1, 0.2); } }); this.restore(); audio.layers(this.right, 8); audio.mood(this.is('on') ? 'clear' : 'storm'); ctx.on('word:named', () => { audio.layers(this.right, 8); }); /* the players are the dolls, not the words */ ctx.cam.cut(this.home === 'house' && this.her.pos.x < WEST ? 'main' : this.home); await ctx.opened; this.free(); if (this.step === 'dolls' && !this.is('came')) this.arrive(); else if (ctx.cam.shot === ctx.cam.shots.main && this.home !== 'main' && this.her.pos.x > WEST) void ctx.cam.play(this.home, 1.4); /* she had stood up in the room, and that was not open yet when the game put her somewhere: it does it a second time, and then takes the widest picture (game.ts, entered) */
     ctx.every(1, () => this.pulse());
   }
   private free(): void { this.hands = true; this.busy = false; this.g.progress(); }

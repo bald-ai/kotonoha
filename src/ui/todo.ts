@@ -75,7 +75,7 @@ export class Todo {
 
   /** may: the picture is hers (no film, no page), and she wants the ribbon. told: for so many seconds somebody has been telling her something new. alone: she writes; the leaf is where it belongs, only how one writes is still to be said. */
   update(dt: number, may: boolean, told = 9, alone = false): void {
-    if (alone !== this.alone) { this.alone = alone; this.root.classList.toggle('td-alone', alone); }
+    alone ||= !this.want && !this.now && !!this.wantHow; if (alone !== this.alone) { this.alone = alone; this.root.classList.toggle('td-alone', alone); }
     this.calm = may ? this.calm + dt : 0; const on = this.calm > 0.35 && (this.want !== null || this.wantHow !== null || this.now !== null);
     if (on !== this.shown) { this.shown = on; this.root.classList.toggle('on', on); this.measure(); if (on && !this.now) this.t = -0.25; }
     if (!on) return;
@@ -102,28 +102,27 @@ export class Todo {
   /** The ribbon comes out of the edge again, as long as the next line is, and the line writes itself. */
   private write(): void {
     const g = this.want; this.phase = 'write'; this.t = 0; this.pen = null; if (!g) { this.clear(); return; }
-    this.now = { ...g }; this.tick.width = 0; const b = this.bar; b.classList.remove('td-done', 'td-on', 'td-wet'); b.setAttribute('aria-label', g.text); this.text.replaceChildren(written(g.text)); this.grow(g.of); this.fill(g.done, true); this.snug(this.text); void b.offsetWidth; b.classList.add('td-on', 'td-wet'); this.desk.sfx('line');
+    this.now = { ...g }; this.tick.width = 0; const b = this.bar; b.classList.remove('td-done', 'td-on', 'td-wet'); b.setAttribute('aria-label', g.text); this.text.replaceChildren(written(g.text)); this.grow(g.of); this.fill(g.done); this.snug(this.text); void b.offsetWidth; b.classList.add('td-on', 'td-wet'); this.desk.sfx('line');
   }
   /** A line that has to break is balanced: the ribbon is as wide as its words, not as wide as it might have been. */
   private snug(e: HTMLElement): void { e.style.width = ''; const r = document.createRange(); r.selectNodeContents(e); let a = Infinity, z = -Infinity; for (const q of r.getClientRects()) { if (q.left < a) a = q.left; if (q.right > z) z = q.right; } if (z - a < e.offsetWidth - 2) e.style.width = `${Math.ceil(z - a + 1)}px`; }
   private grow(n: number): void { this.now!.of = n; this.now!.done = 0; this.leaves.replaceChildren(...Array.from({ length: n }, () => svg('0 0 24 25', LEAF, 'td-leaf'))); this.leaves.classList.toggle('many', n > 6); }
-  private fill(n: number, silent = false): void {
-    const g = this.now; if (!g || g.done === n) return; const more = n > g.done; g.done = n; [...this.leaves.children].forEach((e, i) => e.classList.toggle('full', i < n)); void more; void silent; // (no sound of its own: the yes of the leaf is its sound)
-  }
+  /** So many of the small leaves are full. (No sound of its own: the yes of the leaf is its sound.) */
+  private fill(n: number): void { const g = this.now; if (!g || g.done === n) return; g.done = n; [...this.leaves.children].forEach((e, i) => e.classList.toggle('full', i < n)); }
   private raise(n: Nudge): void {
     this.nowHow = n; this.howT = 0; const finger = this.desk.stage.input.touch || (typeof matchMedia !== 'undefined' && matchMedia('(hover: none)').matches), draw = finger && n.draw === 'click' ? 'hold' : finger && n.draw === 'keys' ? undefined : n.draw, text = finger && n.touch ? n.touch : n.text, e = this.low;
     const rule = /^rule\.(\w+)/.exec(n.id ?? '')?.[1], pic = rule && rule in PLAYS ? ruleDrawing(rule as RuleId, rem() * 4.7, undefined, 3) : n.rule ? svg('0 0 24 25', LEAF, 'td-leaf full') : draw ? picture(draw) : null; /* a rule moves: it is the scene from the page HOW TO PLAY, small */ e.replaceChildren(el('i', 'td-shade'), pic && rule ? button('td-pic', str('td.how'), () => this.open(rule), pic) : pic ?? '', button('td-how-text', text, () => this.seek(true), written(text))); this.snug(e.lastChild as HTMLElement); e.classList.remove('up', 'td-wet'); void e.offsetWidth; e.classList.add('up', 'td-wet');
-    if (!n.quiet) { this.box.classList.remove('td-blink'); void this.box.offsetWidth; this.box.classList.add('td-blink'); } this.desk.sfx('line'); n.shown?.();
+    if (!n.quiet) { this.box.classList.remove('td-blink'); void this.box.offsetWidth; this.box.classList.add('td-blink'); } this.desk.sfx('line'); this.measure(); n.shown?.();
   }
-  private lower(): void { this.nowHow = null; this.low.classList.remove('up'); }
+  private lower(): void { this.nowHow = null; this.low.classList.remove('up'); this.measure(); }
   /** She has left the place, or there is nothing to do: the ribbon goes as it is, and is empty when nobody sees it any more. */
   private clear(): void {
     this.want = this.now = this.wantHow = null; this.lower(); this.phase = 'rest'; this.howT = 9; this.pen = null;
     this.desk.after(0.5, () => { if (this.now || this.phase !== 'rest') return; this.tick.width = 0; this.bar.classList.remove('td-done', 'td-on', 'td-wet'); this.text.replaceChildren(); this.leaves.replaceChildren(); });
   }
-  /** How much of the upper left corner it takes, for all other paper (pins.ts). */
+  /** How much of the upper left corner it takes, for all other paper (pins.ts): where it lies, not where it is on its way there. */
   private measure(): void {
-    const p = this.desk.pins, a = this.shown && this.now ? this.bar.getBoundingClientRect() : null, b = a && this.nowHow ? this.low.getBoundingClientRect() : null;
-    p.ribbon.r = a ? Math.max(a.right, b?.right ?? 0) : 0; p.ribbon.b = a ? Math.max(a.bottom, b?.bottom ?? 0) : 0;
+    const p = this.desk.pins.ribbon, o = this.root, parts = this.shown ? [...(this.now && !this.alone ? [this.bar] : []), ...(this.nowHow ? [this.low] : [])] : []; p.r = p.b = 0;
+    for (const e of parts) { p.r = Math.max(p.r, o.offsetLeft + e.offsetLeft + e.offsetWidth); p.b = Math.max(p.b, o.offsetTop + e.offsetTop + e.offsetHeight); }
   }
 }

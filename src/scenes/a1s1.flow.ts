@@ -115,7 +115,7 @@ export class Trailhead {
     const mine = (sign: string, s: TagSet | undefined): boolean => g.has(sign) || (!!s && (s.busy || s.set.done || s.tags[0].busy || !!s.tags[0].current()));
 
     // ── one leaf, one place, one after the other. In this order the fox helps, and the line "what to do" follows it (src/game/goals.ts)
-    const leaf = (sign: string, at: V3 | { readonly pos: Vector3 }, thing: string, o: { size: number; lean: number; stand?: V2; when: () => boolean; taken: () => void }): Sheet => g.leaf({ sign, at, thing, size: o.size, lean: o.lean, ...(o.stand ? { stand: o.stand } : {}), next: true, when: o.when, taken: () => { if (!game.held()) game.hold(sign); o.taken(); } });
+    const leaf = (sign: string, at: V3 | { readonly pos: Vector3 }, thing: string, o: { size: number; lean: number; stand?: V2; when: () => boolean; taken: () => void }): Sheet => g.leaf({ sign, at, thing, size: o.size, lean: o.lean, ...(o.stand ? { stand: o.stand } : {}), next: true, when: o.when, taken: async () => { if (await this.pulled(sign)) return; if (!game.held()) game.hold(sign); o.taken(); } });
     const single = (id: string, tag: { id: string; is: string; at: V3 | { readonly pos: Vector3 }; size: number; thing: string; word?: null; from?: V3; clue: V3; clueName: string }, when: () => boolean, about: { needs: string; kanji: string; funny: string }, right: (s: TagSet) => Promise<void>, done?: () => void): TagSet => g.set({
       id, when, about: { verb: 'look, put, write', ...about }, right, ...(done ? { done } : {}),
       tags: [{ id: tag.id, is: tag.is, at: tag.at, cord: 0, size: tag.size, thing: tag.thing, leaves: true, clue: { at: tag.clue, name: tag.clueName }, ...(tag.word === null ? { word: null } : {}), ...(tag.from ? { from: tag.from } : {}) }],
@@ -126,9 +126,10 @@ export class Trailhead {
     this.mountain = single('mountain', { id: 'peak', is: '山', at: this.peak, size: HOLE_SIZE.peak, thing: 'mountain', from: SUMMIT, clue: SEAT.rock, clueName: 'small stone' }, () => g.is('met') && mine('山', this.mountain), { needs: 'the leaf held against the view', kanji: 'the far mountain is the sign: three peaks, three strokes', funny: 'the fox eats the first leaf' }, (s) => this.nameMountain(s));
     this.leaves[1] = leaf('川', [B[0] - 0.02, deck(B[0]) + 0.62, B[2] - 0.1], 'leaf at the end of the bridge', { size: 0.6, lean: 0.35, stand: [B[0], B[2]], when: now(1), taken: () => { void this.toView('B'); } });
     this.river = single('river', { id: 'falls', is: '川', at: HOLE.falls, size: HOLE_SIZE.falls, thing: 'waterfall', from: [3.2, 1.5, -11.2], clue: [B[0], B[1], B[2]], clueName: 'round stone' }, () => this.phase === 1 && mine('川', this.river), { needs: 'two falls and somebody who sits where the third should be', kanji: 'three falls stand like three strokes', funny: 'he plugs the third one, until a pebble comes' }, (s) => this.theRiver(s));
-    this.leaves[2] = leaf('木', { pos: p.beetle.back.pos }, 'beetle', { size: 0.52, lean: 0.9, when: now(2), taken: () => { void this.toView('C'); } });
+    this.leaves[2] = leaf('木', { pos: p.beetle.back.pos }, 'beetle', { size: 0.52, lean: 0.9, when: now(2), taken: () => { this.wood.busy = true; void this.toView('C'); } });
     this.wood = single('tree', { id: 'tree', is: '木', at: this.trunk, size: HOLE_SIZE.trunk, thing: 'dead tree', from: p.tree.heart, clue: [C[0], ground(C[0], C[2]), C[2]], clueName: 'round stone' }, () => this.phase === 2 && mine('木', this.wood), { needs: 'four pieces of junk wood and one place to stand', kanji: 'they line up as the four strokes of 木', funny: 'the leaf walks away on a beetle' }, (s) => this.oneTree(s));
     this.leaves[3] = this.tail = g.leaf({ sign: '人', at: this.back, thing: 'back of your coat', size: 0.36, lean: 0.02, stand: [BANK[0], BANK[1]], when: () => this.phase === 3 && g.is('stuck'), pick: () => { this.glows = true; ctx.after(0.15, () => { void her.turnTo(TO_US); }); }, taken: () => { if (!game.held()) game.hold('人'); this.whose(); } });
+    this.tail.gilt = 1;
     this.self = single('me', { id: 'me', is: '人', at: this.chest, size: HOLE_SIZE.her, thing: 'girl with the red scarf', word: null, clue: [C[0], ground(C[0], C[2]), C[2]], clueName: 'round stone' }, () => this.phase === 3 && (this.glows || g.has('人')), { needs: 'whose word is this?', kanji: 'the sign for a person is she herself', funny: 'she turns round and round like a dog after its tail' }, (s) => this.herself(s), () => { g.mark('whole'); });
     // A word whose colour has come back was given to the end, whatever the page was closed in the middle of.
     for (const [s, w] of [[this.mountain, '山'], [this.river, '川'], [this.wood, '木']] as const) if (ctx.named(w) && !told(s)) { s.set.save.on[s.tags[0].def.id] = w; s.set.save.done = true; s.set.told(); }
@@ -146,7 +147,7 @@ export class Trailhead {
     view('C', [C[0], ground(C[0], C[2]) + 0.12, C[2]], this.wood, '木', this.fitC, () => this.phase === 2 && g.has('木'), 'round stone', 'they line up as the four strokes of 木', () => { void this.small.play('木', { times: 3 }); }, () => { if (this.phase === 2 && !this.wood.done) void p.hush.to(0, 0.7); });
     // Four pieces of wood, and she has to stand right: the view follows the pointer (or the keys) until they are the sign. She does that herself
     Object.assign(this.look.C.def, { shot: this.shotC, update: () => { const e = ctx.cam.cam.position; this.fitC.at = [FIT_C[0] + e.x - EYE_C[0], FIT_C[1] + e.y - EYE_C[1], FIT_C[2] + e.z - EYE_C[2]]; }, keys: (x: number, _y: number, dt: number) => { if (this.lined) return false; ctx.cam.sway = clamp(ctx.cam.sway + x * dt * 0.7, -2, 2); return true; } });
-    g.hint({ id: 'line', open: () => this.phase === 2 && !this.lined && g.looking === this.look.C && !this.wood.done, look: () => ({ at: HOLE.trunk, thing: 'dead tree' }), show: () => { this.help = true; } });
+    g.hint({ id: 'line', open: () => this.phase === 2 && !this.lined && g.has('木') && !this.wood.done, look: () => ({ at: HOLE.trunk, thing: 'dead tree' }), show: () => { this.help = true; if (g.looking !== this.look.C) void this.toView('C'); } });
     // The thing itself means its place: anywhere on the mountain, the falls, the wood. (Dropped there, or the leaf in the hand and a click.) Before she has the leaf, the leaf calls.
     const thing = (id: string, at: { readonly pos: Vector3 } | V3, lift: number, r: number, n: Phase, set: TagSet): void => {
       const tag = set.tags[0] as { touch?: () => void };
@@ -223,7 +224,7 @@ export class Trailhead {
   }
   /** Back again: she goes on where she was. A leaf that is in her bag and has not found its place yet is in her hand, before the view it belongs to. */
   async resume(): Promise<void> {
-    const { ctx, g } = this, n = this.phase; if (n === 4) { this.her.speed = 2.9; ctx.own({ dispose: () => { this.her.speed = 2.3; } }); return; }
+    const { ctx, g } = this, n = this.phase; if (n === 4) return;
     if (n === 3) { this.close(); if (!g.has('人')) g.mark('stuck'); else void this.her.turnTo(TO_US); }
     await ctx.opened; await ctx.wait(0.4); await this.inHand(n, true);
   }
@@ -251,18 +252,25 @@ export class Trailhead {
 
   /** A breath in a film: so long, or until she clicks. */
   private async beat(seconds: number, least = 0.3): Promise<void> { const { ctx } = this, q = ctx.app.input, n = q.presses, t = ctx.time; await ctx.until(() => ctx.time - t >= seconds || (q.presses > n && ctx.time - t >= least)); }
+  /** She may pull the leaf straight from where it lies to where it belongs, without letting go: then the picture stands still until she lets go, and its place does the rest. true: it is on its way there. */
+  private async pulled(sign: string): Promise<boolean> {
+    const { ctx, g } = this, q = ctx.app.input; if (!q.down) return false;
+    await ctx.until(() => !q.down); await ctx.wait(0.05); return !g.has(sign) || g.flying > 0;
+  }
   /** The view in which the world spells her sign, with the leaf in her hand: the sign lies over the thing for a breath, large and quiet, and only then the empty place is there. */
   private async toView(id: 'A' | 'B' | 'C'): Promise<void> {
     const { ctx, g, her } = this, l = this.look[id], at = l.def.at; if (g.looking === l) return;
     if (Math.hypot(her.pos.x - at[0], her.pos.z - at[2]) > 0.35) await her.walkTo([at[0], at[2]], { speed: 3.2 });
     this.clear = false; if (id === 'C') { this.askew(); this.wood.busy = true; audio.hush(0.25, 1.5, 0.4); }      // (busy: its place is to be seen, and takes nothing before the wood is the sign)
-    const go = l.enter(); await ctx.wait(1.3); if (id === 'C') { await this.lineUp(); this.wood.busy = false; }
-    if (g.looking === l) await ctx.wait(g.has(l.def.spells!) ? 1.0 : 0); this.clear = true; ctx.after(0.3, () => { if (game.held()) g.beckon(true); });
-    if (id === 'A') { audio.hush(1, 3); if (g.has('山') && !this.mountain.done) g.show('put', { leaf: '山', to: 'mountain/peak' }); }      // one string begins to remember a tune
+    const go = l.enter(); await ctx.wait(1.3); if (id === 'C') { await this.lineUp(); this.idle(); }
+    if (g.looking === l) await ctx.wait(1.0); this.clear = true; ctx.after(0.3, () => { if (game.held()) g.beckon(true); });
+    if (id === 'A') { audio.hush(1, 3); ctx.after(2.5, () => { if (this.phase === 0 && g.has('山') && !this.mountain.busy && !this.mountain.done && !g.flying) g.show('put', { leaf: '山', to: 'mountain/peak' }); }); }      // one string begins to remember a tune
     await go;
   }
 
   // ── the view of the wood
+  /** Its place takes a leaf again. (Not while its own film runs: the leaf may have been put there from afar.) */
+  private idle(): void { if (!this.wood.tags[0].current() && !this.wood.tags[0].busy) this.wood.busy = false; }
   /** The four pieces are the sign (in this visit of the view). */
   private lined = false;
   /** Whoever waits, or asks the fox, is moved to the spot. */
@@ -280,7 +288,7 @@ export class Trailhead {
     this.steps = 0; g.nudge('nud.side', { draw: 'drag', until: () => this.lined || g.looking !== l, after: 0.5 }); const by = ctx.onUpdate((dt) => { t += dt; if (g.looking !== l) return; if (this.steps > 0) { this.steps--; const d = -off() / SLIDE; cam.sway += Math.sign(d) * Math.min(Math.abs(d) + 0.04, 0.24); } if (t > 6 || this.help) cam.sway -= clamp(off() * 0.9, -0.6, 0.6) * dt * (this.help ? 2 : 1 + Math.max(0, t - 6) * 0.4); });
     await ctx.until(() => { const now = off(), hit = Math.abs(now) < 0.12 || now * was < 0; was = now; return hit || g.looking !== l; }); by();
     if (g.looking !== l) return;
-    this.lined = true; cam.sway = 0; const s = this.shotC; s.eye = [...EYE_C] as V3; s.look = [...LOOK.C.look] as V3; delete s.slide;
+    this.lined = true; this.idle(); cam.sway = 0; const s = this.shotC; s.eye = [...EYE_C] as V3; s.look = [...LOOK.C.look] as V3; delete s.slide;
     audio.sfx('tok'); audio.sfx('near', { pitch: 5 }); void cam.play({ ...LOOK.C, slide: undefined, follow: 0, parallax: 0 }, 0.45); cam.breathe(0.6);
     void this.p.hush.to(1, 0.9); await ctx.wait(0.5); if (!this.wood.done) void g.rule('s11.look', 6);
   }
@@ -311,7 +319,7 @@ export class Trailhead {
       her.lookAt(null); f.settle('innocent');
       g.mark('met'); leaf.free(); void push;
     });
-    f.mode = 'stay'; g.show('take', { to: 'leaf:山' });
+    f.mode = 'stay'; ctx.after(3.5, () => { if (this.phase === 0 && !g.has('山')) g.show('take', { to: 'leaf:山' }); });      // (HOW is for whoever hesitates: "gone before I could read it")
   }
 
   /** A leaf with two signs comes down between them. She reaches. It is faster. */
@@ -356,7 +364,8 @@ export class Trailhead {
 
   /** She writes it, and every stroke lets a little more blue soak into the summit. Then the first flood: the drawing runs on, sky and ground follow. */
   private async nameMountain(s: TagSet): Promise<void> {
-    const { ctx, g, p, small, her } = this, r = ctx.reveal, ch = ctx.ch('山'); await ctx.until(() => this.clear);
+    const { ctx, g, p, small, her } = this, r = ctx.reveal, ch = ctx.ch('山'); if (g.looking !== this.look.A && !ctx.gone) await this.toView('A');      // (put there from afar: she sees first that it IS the sign)
+    await ctx.until(() => this.clear);
     r.set(ch, 0); const a = r.a, i = ch * 4; let soaked = 0, goal = 0;
     a[i] = SUMMIT[0]; a[i + 1] = SUMMIT[1]; a[i + 2] = SUMMIT[2];
     const soak = ctx.onUpdate((dt) => { soaked += (goal - soaked) * Math.min(1, dt * 1.6); if (goal > 0) { a[i + 3] = soaked; r.b[ch * 2] = 1; } });
@@ -448,8 +457,8 @@ export class Trailhead {
       audio.sfx('grow'); void ctx.tween(1.8, (k) => p.root.grow(k), ease.linear);
       await ctx.wait(1.85);
       p.root.grow(1); for (const f of p.east) f.on = true;
-      void ctx.mood.to({ leaves: 1, wind: 0.85 }, 1.2);
-      await this.beat(1.4); g.keep('root');
+      void ctx.mood.to({ leaves: 1, wind: 0.85 }, 1.2); g.keep('root');
+      await this.beat(1.9);
     });
     void ctx.until(() => this.phase === 3).then(() => this.stick());
   }
@@ -468,7 +477,7 @@ export class Trailhead {
   private async stick(): Promise<void> {
     const { ctx, g, p, her } = this; if (g.is('stuck')) return;
     await ctx.cutscene(async () => {
-      void ctx.mood.to({ windYaw: -70, leaves: 0.7 }, 1.0);
+      void ctx.mood.to({ windYaw: 24, leaves: 0.7 }, 1.0);      // across the picture: her scarf shall not lie over the leaf on her back
       if (her.walking) await Promise.race([her.walkTo([BANK[0], BANK[1]], { speed: 3.6 }), ctx.wait(1.6)]);
       this.close(); void her.turnTo(TO_TREE);
       void ctx.cam.play('her', 2.0, ease.soft); if (g.has('人')) { g.mark('stuck'); await ctx.wait(1.6); return; }
@@ -571,9 +580,11 @@ export class Trailhead {
 
   /** The way is open. She walks a little faster, and somebody is at the gate before her. */
   private async off(): Promise<void> {
-    const { ctx, g, her } = this; her.speed = 2.9; ctx.own({ dispose: () => { her.speed = 2.3; } });
+    const { ctx, g, her } = this;
     void g.fox.sit([16.25, 2, -5.0], { look: her, speed: 5.4 }); await ctx.wait(1.6); if (this.phase === 4 && !g.is('late')) { g.mark('late'); void g.tell('fox.meet', { hold: 3 }); }
   }
+  /** Here there is something to see: she does not run past it, she walks and looks. */
+  stroll(on: boolean): void { const m = this.her.mo; if (!this.her.walking || this.phase < 4) return; if (on && m.walkSpeed > 3.3) { m.walkSpeed = 3.3; this.her.running = false; } else if (!on && m.walkSpeed < 4.4) m.walkSpeed = 4.4; }
   /** Something white and folded by the water. It has seen her, too. */
   async heron(): Promise<void> {
     const { ctx, g, p, her } = this; if (g.is('heron') || this.phase < 4) return; g.mark('heron');
@@ -595,9 +606,9 @@ export class Trailhead {
     const { ctx, g, small, her } = this; if (g.is('big') || this.phase < 4) return; g.mark('big'); const [mx, , mz] = AT.mile3, y = ground(mx, mz);
     const news = [...'一二三'].filter((c) => !g.knows(c)); for (const [i, c] of [...'一二三'].entries()) { g.mark(`mile${i + 1}`); g.confirm(c, 'mile', { quiet: true }); } g.confirm('大', 'small', { quiet: true });      // (known before anything is shown: she may be through the gate sooner)
     small.lookAt(her);
-    for (const [i, c] of [...'一二三'].entries()) { if (!news.includes(c)) continue; this.hop(i); this.word(c, [mx + [-1.5, -0.1, 1.3][i], y + [1.35, -0.35, 1.35][i], mz + 0.6]); await ctx.wait(0.8); }
-    small.lookAt(null); small.side = -1; void small.play('大', { times: 2 }); audio.sfx('say', { who: 'stone', pitch: -4 }); await ctx.wait(0.7);
-    void this.carveBig(); this.word('大', [mx, y + 2.1, mz]); if (!g.has('大')) g.take('大', [mx, y + 1.5, mz]);
+    for (const [i, c] of [...'一二三'].entries()) { if (!news.includes(c)) continue; this.hop(i); this.word(c, [mx + [-1.5, 0, 1.5][i], y + [1.55, 2.25, 1.55][i], mz]); await ctx.wait(0.62); }
+    small.lookAt(null); small.side = -1; void small.play('大', { times: 2 }); audio.sfx('say', { who: 'stone', pitch: -4 }); await ctx.wait(0.5);
+    void this.carveBig(); if (!g.has('大')) g.take('大', [mx, y + 1.5, mz]);
   }
   private hop(i: number): void { const { ctx } = this, m = this.p.three[i], y = m.position.y; audio.sfx('pebble', { pitch: i * 4 }); void ctx.tween(0.34, (k) => { m.position.y = y + Math.sin(k * Math.PI) * 0.34; m.rotation.y = k * 3 + i; }, (k) => k).then(() => { m.position.y = y; }); }
   private carveBig(): Promise<unknown> { const [x, , z] = STAMP.dai, at: V3 = [x, ground(x, z) + 0.01, z]; magic.dust([x, at[1] + 0.02, z], 'ground', { n: 7, size: 0.24 }); return this.g.signs.stamp('大', at, { size: 1.0, where: 'small' }); }

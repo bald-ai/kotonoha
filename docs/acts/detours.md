@@ -20,21 +20,22 @@ d1.dog | Couriers know about dogs. They are usually smaller.
 d1.fetch | It brings it back. It is a very good dog. That is the problem.
 d1.stay | A dog brings things back. A stone does not.
 d1.big | He writes it every autumn, as big as he can. Nobody down there can read it.
-d1.lamp | On the river a small lamp stands still for a while. Then it goes on.
+d1.lamp | On the river a small lamp stands still for a while. Then it goes on.   # not said any more (stage 6): the lamps answer when she stands on the paw
 d1.came | He only wanted somebody to look.
-d1.turn | It wants to turn round three times first. There is no room for that.
-d1.up | It is not quite asleep. There is something one can only see from up here.
+d1.turn | It wants to turn round three times first. There is no room for that.   # not said any more: it simply lies down
+d1.up | It is not quite asleep. There is something one can only see from up here.   # not said any more: one is up there and sees it
 d1.row | Lamps. Down there somebody has found a very large field.
 d1.answer | An eye. It means: we have seen it.
 d1.book | It is full of very big things. The last page has been read most.
-goal.1-d.a | Cross the brook. Put the line into the sign.
+goal.1-d.a | Get across the brook. Use the line.
 goal.1-d.b | Make the stairs one step longer.
 goal.1-d.c | Get the black dot from the crow.
-goal.1-d.d | Put the dot on the sign at the big rocks.
+goal.1-d.d | Find a place for the black dot.
 goal.1-d.e | Finish the big sign on the hill.
 goal.1-d.f | Stop the dog from fetching the line.
 goal.1-d.g | Light the torch.
 goal.1-d.h | Put the last dot on the burning sign.
+goal.1-d.nose | Say hello. Click the big nose.
 goal.1-d.i | Walk over the big paw.
 goal.1-d.take | Take the black line from the small stone.
 pic.d1hill.a | It was a hill all day.
@@ -67,7 +68,7 @@ d3.lose | It ends on ン, so the game is over. They were all hoping for it.
 d3.ring | It has no last car any more.
 goal.3-d.a | Find the car that begins with ト.
 goal.3-d.b | Add the next car. Look at the last lamp.
-goal.3-d.c | Pull the lever. The engine must be last.
+goal.3-d.c | The engine cannot be in front. Move it.
 goal.3-d.d | Find a car that fits before the engine.
 goal.3-d.e | Find a loose lamp for the pudding car.
 goal.3-d.f | Add the last car.
@@ -123,9 +124,9 @@ not.2-e.up1 | It is up there. You are down here. That is the whole trouble.
 not.2-e.up2 | You stretch. It is still three metres.
 not.2-e.back | Behind you it is dark. In front of you it is not, for once.
 goal.2-e.a | Turn the dolls the right way up.
-goal.2-e.b | Cook a cloud that can carry you up.
+goal.2-e.b | Make weather that can carry you up.
 goal.2-e.h | Click the cloud and ride up.
-goal.2-e.c | Cook snow, then cool the hot drum.
+goal.2-e.c | Cool down the hot drum.
 goal.2-e.d | Cook a thunder as small as a cat.
 goal.2-e.e | Give the small thunder its tail.
 goal.2-e.i | Plug the tail into the post.

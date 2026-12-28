@@ -1,6 +1,6 @@
 # III-3 It Used to Know Everybody: a bark, a heap, a light, a lift, a heart, the second beat, an eye, a name
 # a bark: two halves find each other by themselves, and one hole glows
-use taro
+use taro &
 use sock:口
 until dug
 use barrel &
