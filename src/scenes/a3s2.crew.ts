@@ -30,6 +30,9 @@ const PITCH: Record<Who, number> = { chika: 4, moka: -7, keeper: -2, photo: 1, p
 /** One thing she carries over her head or in front of her. */
 export interface Held { kind: 'board' | 'parcel' | 'lamp'; id: string; /** metres above her feet, metres ahead */ up: number; ahead: number; follow(x: number, y: number, z: number, yaw: number): void; /** it goes back where it came from */ back(): void }
 
+/** What is needed now, and where it is: a word of the street, or a line of his own. */
+export interface Asked { word: string; at: V3; lamps?: readonly (Lamp | null)[]; romaji?: string; words?: readonly string[] }
+
 export class Town {
   readonly g: Stage;
   L!: Lights; letters!: LampLetters; goods!: Goods; windows!: Windows;
@@ -68,6 +71,11 @@ export class Town {
   async call(at: V3, word: string, k: { yoshi?: boolean; lamps?: readonly (Lamp | null)[]; quick?: boolean } = {}): Promise<void> {
     const c = this.chika, q = k.quick ? 0.72 : 1; c.lookAt([at[0], at[1], at[2]]); await c.turnTo([at[0], at[2]] as unknown as Spot); void c.play('point', { speed: 1 / q });
     if (k.lamps) void this.spell(k.lamps); void this.say('chika', word, { hold: 0.6 }); await this.ctx.wait(0.9 * q); if (k.yoshi) await this.good(word, q); c.lookAt(this.her);
+  }
+  /** She asks him: he says it at once, from where he stands, and points there. `still`: he has his hands full (he pulls at a sign, or he is on his way). */
+  answer(k: Asked, still = false): void {
+    const c = this.chika, [x, y, z] = k.at; c.lookAt([x, y, z]); if (k.lamps) void this.spell(k.lamps); void this.say('chika', k.word, { hold: 1.5, ...(k.romaji ? { romaji: k.romaji } : {}), ...(k.words ? { words: k.words } : {}) });
+    if (!still && !c.walking) void c.turnTo([x, z] as unknown as Spot).then(() => { if (!c.walking && !this.ctx.gone) void c.play('point'); }); this.ctx.after(2.4, () => { if (!this.busy) c.lookAt(this.her); });
   }
   async good(word: string, q = 1): Promise<void> { audio.sfx('whistle', { gain: 0.3 }); void this.chika.play('yoshi'); void this.say('chika', `${word}、ヨシ！`, { hold: 0.6, romaji: `${toRomaji(word)}, yoshi!` }); await this.ctx.wait(1.0 * q); }
   /** Letters light one after the other, each with its own note. */

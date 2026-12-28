@@ -26,7 +26,7 @@ export class Hole {
   constructor(private readonly t: Town, id: number, at: V3, yaw: number, r: number, private readonly empty: () => boolean) {
     this.m = ([['#dfe6f2', 0.013], ['#ffcf62', 0.03]] as const).map(([color, thick], j) => {
       const g = new Geo(id + j), n = 9, p = (k: number): V3 => [r * Math.sin((k / n) * Math.PI * 2), r * Math.cos((k / n) * Math.PI * 2), 0]; g.paint({ word: 63 }); for (let i = 0; i < n; i++) g.tube([p(i + 0.18), p(i + 0.5), p(i + 0.82)], thick, { color, kind: 'paper', sides: 5, line: 'thin' });
-      const m = t.ctx.prop(g, { shadow: false }); m.position.set(at[0], at[1], at[2]); m.rotation.y = yaw; m.visible = false; return m;
+      const m = t.ctx.prop(g, { shadow: false }); m.position.set(at[0], at[1], at[2]); m.rotation.y = yaw; m.visible = false; m.name = j ? 'gold' : ''; return m;
     }); t.ctx.onUpdate((dt) => this.update(dt));
   }
   private update(dt: number): void { const { t } = this, e = this.empty(), up = e && !t.busy && t.hand?.kind === 'lamp'; this.k = up ? this.k + dt : 0; this.m[0].visible = e && !up; this.m[1].visible = up; if (up) this.m[1].scale.setScalar(1.04 + 0.07 * Math.sin(this.k * 4.4)); }

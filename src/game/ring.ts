@@ -101,7 +101,7 @@ const tmp = new Vector3();
 
 class Slot implements Target {
   readonly id: string;
-  readonly pos = new Vector3();
+  readonly pos = new Vector3(); readonly mid = new Vector3();
   readonly purpose = 'set' as const;
   readonly size: number;
   /** The whole ring is the button, however big it is. */
@@ -119,7 +119,7 @@ class Slot implements Target {
     if (ring.def.only) this.only = ring.def.only;
     this.not = ring.def.not ?? (ring.def.drawn === false ? undefined : false);
     const l = ring.def.foot, f = !l ? undefined : 'length' in l ? l[n] : n === 0 ? l : undefined; if (f) { const v = new Vector3(); whereTo(f.at, v); this.foot = { pos: v, r: f.r ?? 0.9 }; }
-    whereTo(at, this.pos); this.sheet = ring.stage.sheets.add({ at: this.knot(), shape: EMPTY, size: this.size, visible: false });
+    this.mid.copy(whereTo(at, this.pos)); this.sheet = ring.stage.sheets.add({ at: this.knot(), shape: EMPTY, size: this.size, visible: false });
     if ('pos' in at) { this.sheet.follow = at; this.sheet.offset.set(at.offset?.[0] ?? 0, (at.lift ?? 0) + (at.offset?.[1] ?? 0) + this.size * STEM, (at.offset?.[2] ?? 0) + 0.03); }
   }
   /** The stem: half a leaf above the middle. */
@@ -142,7 +142,7 @@ class Slot implements Target {
   /** A leaf lies here as a preview. */
   private shown = false;
   /** Every frame: the empty place is there while the ring waits for a word. (One that can be used, but only for fun, takes leaves without asking for any.) */
-  watch(): void { if (this.current() || this.shown) return; const p = this.sheet, on = this.ring.waits; if (p.visible !== on) { p.grow = on ? 0.01 : 0; p.touch(); if (on) void p.growTo(1, 0.45); } }
+  watch(): void { if (this.sheet.visible) this.ring.stage.sheets.middle(this.sheet, this.mid); else this.mid.copy(this.pos); if (this.current() || this.shown) return; const p = this.sheet, on = this.ring.waits; if (p.visible !== on) { p.grow = on ? 0.01 : 0; p.touch(); if (on) void p.growTo(1, 0.45); } }
 }
 
 export class Ring implements Puzzle {

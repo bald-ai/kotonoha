@@ -23,7 +23,7 @@ import { store } from '../core/store';
 import { game, stage, type Stage } from '../game';
 import { legs } from '../game/legs';
 import { EMPTY, type Sheet } from '../game/sheets';
-import { str } from '../game/strings';
+import { str, type StrId } from '../game/strings';
 import { fx } from '../fx';
 import { ink } from '../ink/app';
 import { ONE_CHIP, ONE_STONE } from '../lang';
@@ -121,15 +121,17 @@ export class Evening {
   private cam(shot: string, s = 1.8): Promise<void> { this.shot = shot; if (s === 0) { this.ctx.cam.cut(shot as unknown as Shot); return Promise.resolve(); } return this.ctx.cam.play(shot as unknown as Shot, s); }
 
   // Pressing a piece and letting go somewhere else means: take this there.
-  private pressed = false; private grab = false; private px = 0; private py = 0; private letGo = false; private asks = 0; private onRack = false; private dx = 0; private dy = 0;
+  private pressed = false; private grab = false; private px = 0; private py = 0; private letGo = false; private asks = 0; private onto: string | null = null; private dx = 0; private dy = 0;
   private drag(): void {
     const c = this.ctx, n = c.app.input;
-    if (n.down && !this.pressed) { this.pressed = true; this.px = n.x; this.py = n.y; this.letGo = false; this.grab = this.free && !!c.items.pick(n.x, n.y, c.cam, n.touch)?.id.startsWith('piece:'); } else if (!n.down && this.pressed) { this.pressed = false; if (this.grab && Math.hypot(n.x - this.px, n.y - this.py) > 40) { this.letGo = true; this.asks = 0; this.dx = n.x; this.dy = n.y; this.onRack = this.overRack(n.x, n.y); } this.grab = false; }
+    if (n.down && !this.pressed) { this.pressed = true; this.px = n.x; this.py = n.y; this.letGo = false; this.grab = this.free && !!c.items.pick(n.x, n.y, c.cam, n.touch)?.id.startsWith('piece:'); } else if (!n.down && this.pressed) { this.pressed = false; if (this.grab && Math.hypot(n.x - this.px, n.y - this.py) > 40) { this.letGo = true; this.asks = 0; this.dx = n.x; this.dy = n.y; this.onto = this.under(n.x, n.y); } this.grab = false; }
     if (!this.letGo || !this.held || !this.free || n.locked) return;
     // (the stand takes a piece only from the moment she holds it, and that is one picture later: ask again until something answers, for a second)
-    const i = this.onRack ? c.items.get('rack') : c.items.pick(this.dx, this.dy, c.cam, n.touch); if (i?.active && !i.id.startsWith('piece:')) { this.letGo = false; void c.app.use(i); } else if ((this.asks += 1) > 60) this.letGo = false;
+    const i = this.onto ? c.items.get(this.onto) : c.items.pick(this.dx, this.dy, c.cam, n.touch); if (i?.active && !i.id.startsWith('piece:')) { this.letGo = false; void c.app.use(i); } else if ((this.asks += 1) > 60) this.letGo = false;
   }
-  /** Did she let go over the stand? Asked at once: the picture moves while she fetches the piece. */
+  /** What did she let go over? Asked at once: the picture moves while she fetches the piece. The gold of a place means the place. */
+  private under(x: number, y: number): string | null { if (this.overRack(x, y)) return 'rack'; const id = this.ctx.items.pick(x, y, this.ctx.cam, this.ctx.app.input.touch)?.id; return id && !id.startsWith('piece:') && id !== 'fox' ? this.golden.get(id) ?? id : null; }
+  private readonly golden = new Map<string, string>();
   private overRack(x: number, y: number): boolean { const o = new Vector3(), d = new Vector3(), m = new Vector3(RACK.at[0], 0.95, RACK.at[2]); this.ctx.cam.ray(x, y, o, d); d.normalize(); return o.addScaledVector(d, m.clone().sub(o).dot(d)).distanceTo(m) < 1.0; }
   private readonly back = new Vector3();
   private update(dt: number): void {
@@ -188,7 +190,7 @@ export class Evening {
     }
     const tap = (): boolean => this.carrying || this.beside() || (this.held?.stuff === 'stone' && this.part > 2 && this.part < 5);
     for (const [who, e] of f.three.list) ctx.interact({ id: `elder:${who}`, at: e, lift: who === 'koishi' ? 0.35 : 0.95, r: who === 'koishi' ? 0.36 : 0.5, near: who === 'koishi' ? 2.1 : 1.6, get stand() { return who !== 'beru' ? undefined : tap() ? STAND.hammer : STAND.beru; } /* (behind the stand only when he has something to tap) */, priority: who === 'beru' ? 0.1 : 0, when: () => this.free && this.part < 6, use: () => (this.part === 0 ? this.hello() : who === 'beru' && tap() ? (this.carrying || this.beside() ? this.hammer() : this.toy('hammer')) : this.poke(who, e)) });
-    for (const k of ['a', 'b'] as const) { const h = hollow(k); ctx.interact({ id: `hollow:${k}`, at: [h.at[0], h.at[1] + 0.15, h.at[2]], r: 0.42, stand: STAND.a, priority: 0.2, when: () => this.free && this.part === 3 && !this.at(k) && (this.held?.id === 'chop' || this.held?.id === 'bridge'), use: () => this.bed(k) }); }
+    for (const k of ['a', 'b'] as const) { const h = hollow(k); ctx.interact({ id: `hollow:${k}`, at: [h.at[0], h.at[1] + 0.15, h.at[2]], r: 0.42, stand: STAND.a, priority: 0.45 /* before the fox, who likes to sit there */, when: () => this.free && this.part === 3 && !this.at(k) && (this.held?.id === 'chop' || this.held?.id === 'bridge'), use: () => this.bed(k) }); }
     ctx.interact({ id: 'plank', at: f.plank, lift: 0.1, r: 0.75, stand: STAND.a, priority: 0.1, sign: 'はし', when: () => this.free && this.part === 3 && f.plank.visible, use: () => this.lay() });
     ctx.interact({ id: 'kettle', at: [KETTLE[0], KETTLE[1] - 0.40, KETTLE[2]], r: 0.42, stand: STAND.kettle, priority: 0.4, when: () => this.free && this.part === 4 && this.sung && !this.is('cups') && !this.is('tea'), use: () => this.tea() });
     for (const i of [0, 1, 2, 3] as const) ctx.interact({ id: `cup:${i}`, at: f.cups[i], lift: 0.12, r: 0.32, stand: [TEA[0], TEA[2]], priority: 0.5, when: () => this.free && this.part === 4 && this.is('cups') && !this.is('tea') && !this.is(`pour${i}`), use: () => (i === 3 ? this.mine() : this.pour(i)) });
@@ -199,20 +201,33 @@ export class Evening {
     ctx.interact({ id: 'icicle', at: f.icicle, lift: -0.12, r: 0.34, stand: [RACK_STAND[0], RACK_STAND[2]], priority: 0.6, when: () => this.free && this.is('words') && !this.is('kotoba') && f.icicle.visible, use: () => this.drip() });
     ctx.interact({ id: 'drops', at: P.get('ga'), lift: 0.24, r: 0.24, stand: [RACK_STAND[0], RACK_STAND[2]], priority: 0.7, when: () => this.free && this.part === 5 && !this.is('drops') && !this.held && P.get('ga').where.startsWith('rack'), use: () => this.shake() });
     // whatever is not its turn says so (a4s3-mute.ts)
-    const now: Now = { get part() { return me.part; }, get held() { return me.held; }, get carrying() { return me.carrying; }, is: (k) => me.is(k), fixed: (p) => me.fixed(p), at: (k) => me.at(k), piece: (id) => P.list.find((p) => p.id === id) }, me = this;
+    const now: Now = this.now = { get part() { return me.part; }, get held() { return me.held; }, get carrying() { return me.carrying; }, is: (k) => me.is(k), fixed: (p) => me.fixed(p), at: (k) => me.at(k), piece: (id) => P.list.find((p) => p.id === id) }, me = this;
     for (const i of ctx.items.list) if (i.def.not === undefined) i.def.not = () => (this.free ? mute(i.id, now) : null);
   }
   /** What waits for a word up here looks as it does everywhere: a leaf is missing. The three fittings of the stand, the free half of its hollow, the gaps on two labels, two hollows in the snow. */
-  private readonly waits: { readonly s: Sheet; readonly on: () => boolean; readonly call: () => boolean }[] = [];
+  private readonly waits: { readonly s: Sheet; readonly on: () => boolean; readonly call: () => boolean; readonly mid: Vector3 }[] = [];
   private outlines(): void {
-    const S = this.g.sheets, put = (c: V3, size: number, yaw: number, on: () => boolean, call: () => boolean, lean = 0): void => { this.waits.push({ s: S.add({ at: [c[0] - Math.sin(yaw) * Math.sin(lean) * size * 0.5, c[1] + Math.cos(lean) * size * 0.52, c[2] - Math.cos(yaw) * Math.sin(lean) * size * 0.5], shape: EMPTY, size, face: false, yaw, lean, visible: false }), on, call }); };
+    const S = this.g.sheets, put = (c: V3, size: number, yaw: number, on: () => boolean, call: () => boolean, lean = 0, like?: string, fit?: (p: Piece) => boolean, taken?: () => boolean): void => { const mid = new Vector3(...c); if (like && fit && taken) this.area(`gold:${this.waits.length}`, mid, size, () => on() && !taken(), like, fit); this.waits.push({ mid, s: S.add({ at: [c[0] - Math.sin(yaw) * Math.sin(lean) * size * 0.5, c[1] + Math.cos(lean) * size * 0.52, c[2] - Math.cos(yaw) * Math.sin(lean) * size * 0.5], shape: EMPTY, size, face: false, yaw, lean, visible: false }), on, call }); }, stand = (): boolean => !!this.held && this.fits(this.held);
     const front = (p: { at: V3; yaw?: number }, up: number, out: number): V3 => { const y = p.yaw ?? 0; return [p.at[0] + Math.sin(y) * out, p.at[1] + up, p.at[2] + Math.cos(y) * out]; };
-    for (const [k, up] of [['stone', 0.19], ['slat', 0.15], ['lamp', 0.15]] as const) { const p = fitting(k); put(front(p, up, 0.10), 0.36, p.yaw ?? 0, () => this.part === 1 && !this.at(`rack:${k}0`), () => this.held?.stuff === k); }
-    for (const i of [0, 1] as const) { const p = fitting('stone', i, 2); put(front(p, 0.19, 0.10), 0.36, p.yaw ?? 0, () => !this.at(`rack:stone${i}`) && (this.part === 5 ? this.ready && this.is('drops') : i === 1 && this.part === 4 && this.is('tea') && !this.is('words')), () => !!this.held && this.fits(this.held)); }
-    for (const who of ['nagi', 'beru'] as const) { const t = this.f.tins[who], x = who === 'nagi' ? 0.115 : -0.27, y = who === 'nagi' ? 0.185 : 0.305, z = TIN[who].d / 2 + 0.05, c = Math.cos(t.yaw), s = Math.sin(t.yaw), want = who === 'nagi' ? 'me' : 'me2'; put([t.at[0] + x * c + z * s, t.at[1] + y, t.at[2] - x * s + z * c], who === 'nagi' ? 0.21 : 0.17, t.yaw, () => this.part === 2 && this.is(want) && t.open === 0, () => this.held?.id === want); }
-    for (const k of ['a', 'b'] as const) { const h = hollow(k); put([h.at[0], land(h.at[0], h.at[2]) + 0.05, h.at[2]], 0.62, 0, () => this.part === 3 && this.f.plank.visible && !this.at(k), () => this.bedding, 1.35); }
+    for (const [k, up] of [['stone', 0.19], ['slat', 0.15], ['lamp', 0.15]] as const) { const p = fitting(k); put(front(p, up, 0.10), 0.36, p.yaw ?? 0, () => this.part === 1 && !this.at(`rack:${k}0`), () => this.held?.stuff === k, 0, 'rack', (q) => q.stuff === k, stand); }
+    for (const i of [0, 1] as const) { const p = fitting('stone', i, 2); put(front(p, 0.19, 0.10), 0.36, p.yaw ?? 0, () => !this.at(`rack:stone${i}`) && (this.part === 5 ? this.ready && this.is('drops') : i === 1 && this.part === 4 && this.is('tea') && !this.is('words')), stand, 0, 'rack', (q) => this.fits(q), stand); }
+    for (const who of ['nagi', 'beru'] as const) { const t = this.f.tins[who], x = who === 'nagi' ? 0.115 : -0.27, y = who === 'nagi' ? 0.185 : 0.305, z = TIN[who].d / 2 + 0.05, c = Math.cos(t.yaw), s = Math.sin(t.yaw), want = who === 'nagi' ? 'me' : 'me2'; put([t.at[0] + x * c + z * s, t.at[1] + y, t.at[2] - x * s + z * c], who === 'nagi' ? 0.21 : 0.17, t.yaw, () => this.part === 2 && this.is(want) && t.open === 0, () => this.held?.id === want);
+      // (the gap on the label is the tin, too, in front of the old lady who sits before it, and wherever from afar it is drawn larger than it is)
+      const w = this.waits[this.waits.length - 1]; this.ctx.interact({ id: `tin:${who}:gold`, at: { pos: w.mid }, lift: 0, r: 0.15, stand: STAND[who], pointer: true, quiet: true, not: false, priority: 0.5, when: () => this.free && w.on(), use: () => this.tin(who) }); }
+    for (const k of ['a', 'b'] as const) { const h = hollow(k); put([h.at[0], land(h.at[0], h.at[2]) + 0.05, h.at[2]], 0.62, 0, () => this.part === 3 && this.f.plank.visible && !this.at(k), () => this.bedding, 1.35, `hollow:${k}`, (q) => q.id === 'chop' || q.id === 'bridge', () => this.bedding); }
   }
-  private outline(): void { for (let i = 0; i < this.waits.length; i++) { const { s, on, call } = this.waits[i], v2 = on(); if (s.visible !== v2) { s.set({ visible: v2 }); if (v2) { s.grow = 0.01; s.touch(); void s.growTo(1, 0.45); } } if (v2) s.beckon(call()); } }
+  /**
+   * Gold is where it goes: with the right thing in her hands the stand and the hollows take it, wherever on them she clicks. But the gold asks as soon as it is there, and a click on it with empty hands sent her for a
+   * walk (the judge's NO in II-1, 28 December, looked for in all places). So each outline is a click area of its own: whatever would go in there stirs where it lies, and the stand says what it always says.
+   */
+  private area(id: string, mid: Vector3, size: number, when: () => boolean, like: string, fit: (p: Piece) => boolean): void {
+    this.golden.set(id, like); this.ctx.interact({ id, at: { pos: mid }, lift: 0, r: size * 0.62, remote: true, pointer: true, quiet: true, not: false, priority: 0.3, when: () => this.free && when(), use: () => {
+      const { ctx, f } = this; audio.sfx('leaf'); if (ctx.time - this.stirred > 0.8) { this.stirred = ctx.time; const l = f.pieces.list.filter((p) => p.show > 0.5 && p.where === 'home' && fit(p)); if (l.length) void f.pieces.shiver(l, 0.7); }
+      const n = this.now ? mute(like, this.now) : null, say = typeof n === 'string' || Array.isArray(n) ? n as StrId | readonly StrId[] : null; if (say) game.asleep.remark(say);
+    } });
+  }
+  private stirred = -9; private now: Now | null = null;
+  private outline(): void { for (let i = 0; i < this.waits.length; i++) { const { s, on, call, mid } = this.waits[i], v2 = on(); if (s.visible) this.g.sheets.middle(s, mid); if (s.visible !== v2) { s.set({ visible: v2 }); if (v2) { s.grow = 0.01; s.touch(); void s.growTo(1, 0.45); } } if (v2) s.beckon(call()); } }
   /** The hollow has room for two stones. */
   private get two(): boolean { return this.part === 5 || (this.part === 4 && this.is('tea')); }
   /** Pieces that stay where they are. */

@@ -41,6 +41,8 @@ export default defineScene({
     const nav = ctx.nav, box = (x: number, z: number, w: number, d: number): V2[] => [[x - w / 2, z - d / 2], [x + w / 2, z - d / 2], [x + w / 2, z + d / 2], [x - w / 2, z + d / 2]]; nav.area(LOW, street.land); nav.area(HIGH, street.land); nav.ramp([P.stairs.x0 - 0.15, 0, 3.4], [P.stairs.x1 + 0.15, UP, 3.4], 4.4);
     nav.block(box(P.sled2[0], P.sled2[2], 3.7, 0.95)); for (let i = 8; i < 4 + n; i++) nav.block(box(SHOPS[i].at[0], SHOPS[i].at[2] - 0.45, 2.5, 1.2)); for (const p of [P.switch1, P.switch2]) nav.block({ x: p[0], z: p[2], r: 0.24 });
     for (const f of [...st.hut.block, ...st.post.block, ...st.gate.block]) nav.block(f as never); nav.block([[16.75, -0.95], [19, -0.95], [19, 4.4], [18.6, 4.4], [18.4, 2.2], [16.75, 0.2]]); // behind the hut nobody can see her
+    // The boy with the lantern is the one here who can read. Whoever clicks him hears what is needed NOW, from wherever he stands, and never what he has said a while ago ("ka me ra, yoshi!" to the second sign: Eva, 28 December)
+    ctx.interact({ id: 'chika', at: t.chika, lift: 0.75, r: 0.5, remote: true, quiet: true, priority: 0.12, when: () => !t.busy && t.chika.visible && t.is('arrived') && (!t.is('lower') || t.is('sled')), use: () => { const k = low.asked() ?? (t.is('upper') ? gate.asked() : up.asked()); if (k) t.answer(k, low.tugs); } });
     // the whole street at a glance
     t.g.look({ id: 'S', at: P.look, shot: { ...shots.main, frame: [41, 23] } });
     ctx.app.report('street', () => (ctx.gone ? null : { busy: t.busy, hand: t.hand?.id ?? null, lost: s.lost, over: s.list.map((x) => [s.text(x), x.where]), boxes: up.boxes.map((b) => [b.word, b.where]) }));
