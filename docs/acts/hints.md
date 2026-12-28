@@ -387,11 +387,11 @@ hint2.a3d.middle | トイレ ends with レ, so レコード is next. Then ド, t
 hint1.a3d.lever | The engine ends with ン, and no word begins with ン. It cannot be in front.
 hint2.a3d.lever | Pull the lever. Then the engine waits at the end of the train.
 hint1.a3d.plug | The pudding says プリン, and nothing begins with ン. It has room for one more lamp.
-hint2.a3d.plug | Put a loose ス into it: プリンス. Now it is a prince, and ス can go on.
+hint2.a3d.plug | Take ス out of the signal ストップ and put it behind the pudding: プリンス, a prince.
 hint1.a3d.start | One car is left. Look at the last lamp of the prince and at the first lamp of the engine.
 hint2.a3d.start | Click スタート. It fits on both sides.
-hint1.a3d.go | The train is complete. It only waits for somebody to say it.
-hint2.a3d.go | Click スタート once more.
+hint1.a3d.go | The train is complete. The green lever on the last car waits for somebody who can read.
+hint2.a3d.go | Click the green lever.
 hint1.a3d.far | The engine still looks behind itself. Something is there, under the snow.
 hint2.a3d.far | Click the heap of snow. The engine is warm, it can help.
 hint1.a3d.out | The signpost shows two ways: 上 is up, 下 is down.
