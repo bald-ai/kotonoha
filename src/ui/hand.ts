@@ -64,8 +64,8 @@ export class Hand {
     bus.on('hover', (e) => { this.inHand.classList.toggle('lit', e.id !== null); });
     desk.play.append(this.inHand);
     // where the pointer is, is known before a leaf is in the hand: a leaf that the place itself gives her must not start in the corner of the page
-    const at = (e: PointerEvent) => { this.px = e.clientX; this.py = e.clientY; }; window.addEventListener('pointerdown', (e) => { at(e); this.bag?.fan.at(this.py); }, { passive: true, capture: true });
-    window.addEventListener('pointermove', (e) => { at(e); this.bag?.fan.at(this.py); if (!this.follow) return; if (e.pointerType !== 'mouse') this.inHand.classList.remove('on'); else this.inHand.classList.add('on'); }, { passive: true });
+    const at = (e: PointerEvent) => { this.px = e.clientX; this.py = e.clientY; }; window.addEventListener('pointerdown', (e) => { at(e); this.bag?.fan.at(this.py, this.follow); }, { passive: true, capture: true });
+    window.addEventListener('pointermove', (e) => { at(e); this.bag?.fan.at(this.py, this.follow); if (!this.follow) return; if (e.pointerType !== 'mouse') this.inHand.classList.remove('on'); else this.inHand.classList.add('on'); }, { passive: true });
     // The leaf in her hand has weight, and is drawn a little to what would take it.
     const w = new Dangle(); let held = false; desk.stage.late.push((dt) => {
       if (!this.follow) { held = false; return; } if (!held) { held = true; w.start(); }
@@ -350,7 +350,7 @@ class Fan {
   /** The leaves sink to the rim of the picture: only their tips look out. They come up again when she goes there with the pointer or a finger, or puts her leaf back. */
   down(): void { if (!this.low) { this.low = true; this.root.classList.add('low'); } }
   up(): void { if (this.low) { this.low = false; this.root.classList.remove('low'); } }
-  at(y: number): void { if (this.low && y > this.desk.stage.height - this.size * 0.42) this.up(); }
+  at(y: number, held: boolean): void { const H = this.desk.stage.height; if (y > H - this.size * 0.42) this.up(); else if (held && y < H - this.size * 1.75) this.down(); }
   private drag(b: HTMLButtonElement, leaf: LeafView): void {
     let id = -1, x0 = 0, y0 = 0, on = false, x = 0, y = 0, queued = false;
     const other = (): string | undefined => { const h = this.size * 0.42; for (const c of this.cells) { if (c.b === b || c.b.disabled) continue; const r = c.b.getBoundingClientRect(); if (Math.abs(r.left + r.width / 2 - x) < h && Math.abs(r.top + r.height / 2 - y) < h * 1.2) return c.leaf.id; } return undefined; };
