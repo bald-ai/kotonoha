@@ -38,11 +38,12 @@ export const knowsRule = (id: RuleId): boolean => store.num(flag(id)) > 0;
 export const doneRule = (id: RuleId): boolean => store.num(flag(id)) > 1;
 export function learnRule(id: RuleId, done = false): void { const n = done ? 2 : 1, had = store.num(flag(id)); if (had >= n) return; store.set(flag(id), n); if (done && !BASIC.has(id)) bus.emit('rule:learned', { id }); }
 
+const HEART = new Set<RuleId>(['take', 'put', 'picture']);
 /**
  * What stands on the page: everything she has met, and everything that belongs to a place she has left behind. `been` = the places she has been to, `at` = where she is: a place she has only just
- * entered teaches nothing yet, one she has come back to does. To take a leaf and to put it where it belongs is the game itself: that is there from the first moment.
+ * entered teaches nothing yet, one she has come back to does. The heart of the game is there from the first moment: take a leaf, look at its sign, put it where it belongs.
  */
 export function rulesMet(been: readonly string[], at: string | null): readonly Rule[] {
   const order = placesAll().map((p) => p.id), last = Math.max(-1, ...been.map((id) => order.indexOf(id)));
-  return RULES.filter((r) => !r.basic && (r.id === 'take' || r.id === 'put' || knowsRule(r.id) || (been.includes(r.place) && r.place !== at) || (r.place === at && order.indexOf(r.place) < last)));
+  return RULES.filter((r) => !r.basic && (HEART.has(r.id) || knowsRule(r.id) || (been.includes(r.place) && r.place !== at) || (r.place === at && order.indexOf(r.place) < last)));
 }

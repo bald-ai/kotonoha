@@ -26,8 +26,8 @@ test('the grid of the page: it fits on a screen without scrolling, one column on
   const { layout } = await load('src/ui/howto.ts'); for (let n = 1; n <= 15; n++) { const l = layout(n, true, false), rows = Math.ceil(n / l.cols), high = rows * (l.draw * 0.75 + (l.under ? 3.2 : 0.6)); assert.ok(high <= 26.5, `${n}: ${high} rem`); } assert.equal(layout(9, false, false).cols, 1); assert.equal(layout(9, true, true).cols, 2);
 });
 test('a rule comes onto the page when it is shown, and a place that has only been entered teaches nothing', () => {
-  assert.deepEqual(ids(rulesMet([], 'prologue')), ['take', 'put'], 'the game itself is there from the first moment'); assert.deepEqual(ids(rulesMet(['prologue', 'a1s1'], 'a1s1')), ['take', 'put']);
-  learnRule('look'); assert.equal(knowsRule('look'), true); assert.equal(doneRule('look'), false); assert.deepEqual(ids(rulesMet(['prologue', 'a1s1'], 'a1s1')), ['take', 'put', 'look']);
+  assert.deepEqual(ids(rulesMet([], 'prologue')), ['take', 'put', 'picture'], 'the heart of the game is there from the first moment'); assert.deepEqual(ids(rulesMet(['prologue', 'a1s1'], 'a1s1')), ['take', 'put', 'picture']);
+  learnRule('look'); assert.equal(knowsRule('look'), true); assert.equal(doneRule('look'), false); assert.deepEqual(ids(rulesMet(['prologue', 'a1s1'], 'a1s1')), ['take', 'put', 'picture', 'look']);
   learnRule('look', true); learnRule('look'); assert.equal(doneRule('look'), true, 'what is done stays done');
 });
 test('a climb from an older copy of the game knows everything of the places behind her, and nothing of what is ahead', () => {

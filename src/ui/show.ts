@@ -49,7 +49,7 @@ export class Ghost {
     window.addEventListener('pointerdown', () => { if (this.on && this.ask?.how !== 'write') { this.end(); this.t = -3.5; } }, { capture: true, passive: true });
   }
   /** What is being shown, for tests. */
-  get now(): string | null { return this.on ? this.ask!.how : null; }
+  get now(): string | null { return this.on ? this.cur!.how : null; }
   set(s: Shown | null): void { this.end(); this.ask = s; this.times = 0; this.t = s ? -0.05 : 0; }
 
   /** Takes the ghost off the page. */
@@ -83,16 +83,19 @@ export class Ghost {
   }
 
   private step(dt: number): void {
-    const s = this.ask!;
+    const s = this.on ? this.cur! : this.ask!;
     // Her own hand is at work, or the picture belongs to somebody else: then there is only one leaf to be seen, hers. (The leaf that this is about may be in her hand: then it starts there.)
     const held = this.game.held(); if ((s.how !== 'write' && this.busy()) || (held !== null && !s.leaf?.some((x) => this.idOf(x) === held)) || document.querySelector('.fan-leaf.held,.dragging')) { if (this.on) { this.end(); this.times = Math.max(0, this.times - 1); } this.t = -1.4; return; }
     this.t += dt; if (this.t < 0) return;
     if (!this.on && held !== null && this.stir > 0) { this.stir -= dt; return; } // (she is on her way with it)
-    if (!this.on) { if (this.times >= TIMES) { this.ask = null; return; } this.t = 0; if (!this.begin(s)) { this.t = -0.5; return; } }
-    const over = settings.calm ? this.quiet(s) : s.how === 'put' ? this.put(s) : s.how === 'walk' ? this.walk(s) : s.how === 'write' ? this.write() : s.how === 'lay' ? this.lay(s) : this.press(s);
+    if (!this.on) { if (this.times >= TIMES) { this.ask = null; return; } this.t = 0; this.cur = s; if (!this.begin(s)) { if (!this.bagged(s)) { this.t = -0.5; return; } this.cur = { how: 'press', to: [{ k: 'bag' }] }; if (!this.begin(this.cur)) { this.t = -0.5; return; } } }
+    const c = this.cur!, over = settings.calm ? this.quiet(c) : c.how === 'put' ? this.put(c) : c.how === 'walk' ? this.walk(c) : c.how === 'write' ? this.write() : c.how === 'lay' ? this.lay(c) : this.press(c);
     if (over) { this.end(); this.t = -AGAIN; }
   }
 
+  /** What is being played: what was asked for, or the way to it (the leaf that it is about lies in the closed bag: a finger presses the bag). */
+  private cur: Shown | null = null;
+  private bagged(s: Shown): boolean { return s.to.some((p) => 'k' in p && p.k.startsWith('leaf:') && !this.lying(p.k.slice(5))) && !!this.desk.play.querySelector('.marks.on [data-k="bag"]:not(.none)'); }
   private where(p: Place, to: P): boolean {
     if (!('k' in p)) return this.desk.pins.where(p, to);
     if (p.k.startsWith('leaf:')) { const l = this.lying(p.k.slice(5)); if (!l) return false; to.x = l.left + l.width / 2; to.y = l.top + l.height / 2; return true; }
