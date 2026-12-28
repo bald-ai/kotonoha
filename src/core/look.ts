@@ -476,7 +476,7 @@ uniform vec4 uRes;       // xy = target size, zw = used part, all in target pixe
 uniform vec2 uUse; uniform vec2 uOut;   // uOut = size of what we draw into
 uniform float uPx;       // target pixels per paper pixel
 uniform float uAspect; uniform vec4 uPan; uniform vec4 uNight; uniform float uTime;
-uniform vec3 uPaper; uniform vec3 uInk; uniform float uMargin; uniform float uAllNamed;
+uniform vec3 uPaper; uniform vec3 uInk; uniform float uMargin; uniform float uAllNamed; uniform float uDusk;
 uniform vec4 uRim; uniform vec3 uRimC;      // xy = towards the light on the picture, z = how much of a lit outline is painted with light, w = how much thinner it is
 uniform vec4 uWave;      // w > -1000: a flood is on its way
 in vec2 vUv; out vec4 o;
@@ -512,7 +512,7 @@ void main() {
   }
   // un-named: a finished ink drawing
   vec2 vg = vUv - vec2(.53, .42); float vig = smoothstep(.16, .62, dot(vg, vg) * 1.5), cl = (nz.g - .5) * .8; vec3 paper = uPaper * (1. + gr * .05);
-  float tone = (A.a * (1. + (gr * .60 + cl) * (1. - .65 * A.a)) + breath * (.21 + .12 * cl) + vig * .07 * (1. + cl)) * (1. - .85 * halo); vec3 U = paper * mix(vec3(1.), uInk * 1.35, sat(tone));
+  float tone = (A.a * (1. + (gr * .60 + cl) * (1. - .65 * A.a)) + breath * (.21 + .12 * cl) + vig * .07 * (1. + cl)) * (1. - .85 * halo); vec3 U = paper * mix(vec3(1.), vec3(.74, .815, .97), uDusk) * mix(vec3(1.), uInk * 1.35, sat(tone));      // (mood.dusk: the night lies on what is still white)
   // named: the same washes, now mineral pigment on the same sheet
   float settle = smoothstep(6., 170., P0); vec3 tint = vec3(1.), col = U;
   if (water > 0. && (pig < 1. || band > .001)) tint = pow(max(S.rgb, vec3(.02)), vec3(1.75)) * mix(vec3(1.), vec3(.62, .76, .84), smoothstep(.50, .95, min(S.r, min(S.g, S.b))));

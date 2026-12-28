@@ -386,9 +386,9 @@ const P_ARCH = byArch(0, 0);
 const v2 = (p: V3): V2 => [p[0], p[2]];
 const quatY = (a: number): readonly [number, number, number, number] => [0, Math.sin(a / 2), 0, Math.cos(a / 2)];
 /** Clear cold night air. */
-export const NIGHT_AIR = { fogNear: 26, fogFar: 150, mist: 0.0, mistTop: -2 } as const;
+export const NIGHT_AIR = { dusk: 0.75, fogNear: 26, fogFar: 150, mist: 0.0, mistTop: -2 } as const;
 /** Before: one sees as far as the arch, the rest is untouched paper. */
-export const WHITE_AIR = { fogNear: 0, fogFar: 9, mist: 0, mistTop: 0 } as const;
+export const WHITE_AIR = { dusk: 0, fogNear: 0, fogFar: 9, mist: 0, mistTop: 0 } as const;
 void circle; void rect; void game; void WOOD_L;
 
 const BEAM_VERT = /* glsl */ `

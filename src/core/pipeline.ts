@@ -62,7 +62,7 @@ export class Pipeline {
   private sky: RawShaderMaterial;
   private brush: RawShaderMaterial;
   /** Uniforms of the composite that the game steers. */
-  readonly P = { /* starts covered with paper: the first scene opens like a sheet being inked */ uWipe: { value: new Vector4(1, 0.5, 0, 0.3) }, /** Where the cover closes and opens: see WIPE_FRAG. */ uSoak: { value: new Vector4(0.5, 0.5, 0, 0) }, uMargin: { value: 9 }, uAllNamed: { value: 0 } };
+  readonly P = { /* starts covered with paper: the first scene opens like a sheet being inked */ uWipe: { value: new Vector4(1, 0.5, 0, 0.3) }, /** Where the cover closes and opens: see WIPE_FRAG. */ uSoak: { value: new Vector4(0.5, 0.5, 0, 0) }, uDusk: { value: 0 }, uMargin: { value: 9 }, uAllNamed: { value: 0 } };
   private Q = { tSrc: { value: null as WebGLTexture | null }, uUse: U.uUse };
   /** Give these to materials of see-through things (ctx.fx); see FX_HIDE in look.ts. */
   readonly fxUniforms = { tB: U.tB, uUse: U.uUse, uOut: U.uOut };

@@ -21,7 +21,7 @@ import { Upper } from './a3s2.upper';
 import { Windows } from './a3s2.windows';
 
 /** A clear night with a low moon behind the gate; teal where it is far away. */
-export const NIGHT = { ...MOODS.snowNight, fogNear: 4, fogFar: 84, mist: 0.85, mistTop: 4.0, snowfall: 0.42, wind: 0.12, sunYaw: 152, sunPitch: 41, skyLow: '#3f5f8c', skyHigh: '#111b42', fog: '#4a6790', light: '#98abcd', shade: '#2b3c66', melt: 1, disc: 0, horizon: 0.42 } as const;
+export const NIGHT = { ...MOODS.snowNight, dusk: 0.55, fogNear: 4, fogFar: 84, mist: 0.85, mistTop: 4.0, snowfall: 0.42, wind: 0.12, sunYaw: 152, sunPitch: 41, skyLow: '#3f5f8c', skyHigh: '#111b42', fog: '#4a6790', light: '#98abcd', shade: '#2b3c66', melt: 1, disc: 0, horizon: 0.42 } as const;
 interface Here { lamp: Light; lampAt: [number, number, number]; t: Town; s: Signs; low: Lower; up: Upper; gate: Gate; now: string; block1: NavPiece; block2: NavPiece }
 const here = new WeakMap<SceneCtx, Here>();
 

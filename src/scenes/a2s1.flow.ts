@@ -33,7 +33,7 @@ export const NIGHT = { ...MOODS.moonNight, disc: 0, wet: 0.6, light: '#6480ae', 
 /** The moon is back, and with it the white of everything that has no name yet. */
 const MOONLIT = { light: '#93aed6', shade: '#374f7c', fog: '#a9c0dc', paper: '#f3f1ea' }, DAYLESS = { paper: '#fbf7ed' };
 /** Beyond the pier there is nothing yet. */
-const CLOSED = { ...DAYLESS, fogNear: 3.4, fogFar: 40, mist: 1, mistTop: 11 }, OPEN = { paper: NIGHT.paper, fogNear: NIGHT.fogNear, fogFar: NIGHT.fogFar, mist: NIGHT.mist, mistTop: NIGHT.mistTop };
+const CLOSED = { ...DAYLESS, dusk: 0, fogNear: 3.4, fogFar: 40, mist: 1, mistTop: 11 }, OPEN = { paper: NIGHT.paper, dusk: 0.7, fogNear: NIGHT.fogNear, fogFar: NIGHT.fogFar, mist: NIGHT.mist, mistTop: NIGHT.mistTop };
 
 type RiderId = 'frogs' | 'gama' | 'crab' | 'kachi';
 interface Rider { id: RiderId; who: { a: Actor; seat: SeatId; at: V3; yaw: number }[]; in: boolean; want: boolean; busy: boolean; here: boolean }

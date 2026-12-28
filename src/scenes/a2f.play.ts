@@ -36,7 +36,7 @@ import { Own } from './a2f.own';
 import { AT, BANK, BOATS, DECK, SHOTS, SKY, TABLE, WALK } from './a2f.plan';
 import { bankY, buildBank, CRATE, crateFace, Everybody, KX, lanternFace, PICNIC, Sounds, Tube } from './a2f.things';
 
-export const NIGHT = { ...MOODS.moonNight, disc: 0, light: '#7f97cb', shade: '#2d4170', fog: '#3f5b88', fogNear: 34, fogFar: 150, mist: 0.3, mistTop: 0.16, wind: 0.22, windYaw: 95, sunYaw: 158, sunPitch: 34, horizon: 0 };
+export const NIGHT = { ...MOODS.moonNight, dusk: 0.8, disc: 0, light: '#7f97cb', shade: '#2d4170', fog: '#3f5b88', fogNear: 34, fogFar: 150, mist: 0.3, mistTop: 0.16, wind: 0.22, windYaw: 95, sunYaw: 158, sunPitch: 34, horizon: 0 };
 export const WORDS = ['花火'] as const;
 const LIGHTS = 'ひかなては', WORD = ['は', 'な', 'ひ'];
 /** Every sign of the table. */

@@ -55,6 +55,8 @@ export interface MoodSpec {
   snowfall: number; rain: number; petals: number; leaves: number; sparks: number;
   /** The blank world: paper and ink. */
   paper: Col; ink: Col;
+  /** At night, once the sky or the ground has its colour: how much of the night lies on what has none yet, 0..1. White things are paper in moonlight then, not holes in the dark. */
+  dusk: number;
 }
 
 type NumKey = { [K in keyof MoodSpec]: MoodSpec[K] extends number ? K : never }[keyof MoodSpec];
@@ -64,7 +66,7 @@ const BASE: MoodSpec = {
   skyLow: '#ffd694', skyHigh: '#3d70b0', fog: '#f6eedc', fogNear: 14, fogFar: 85, mist: 0.75, mistTop: 0.6, melt: 1, beams: 0.8,
   sunYaw: -56, sunPitch: 33, cast: 1, rim: 1, split: 0, light: '#fffaf0', shade: '#9aa9e0', disc: 1, discX: 0.46, discY: 0.835, discR: 0.062, horizon: 0.545, stars: 0, clouds: 0.35, wet: 0, margin: 9,
   night: 0, glow: 0.8, wind: 0.35, windYaw: 80,
-  leaf: '#cf4c28', leafMix: 0, snow: 0, snowfall: 0, rain: 0, petals: 0, leaves: 0, sparks: 0, paper: '#fbf7ed', ink: '#1b191d',
+  leaf: '#cf4c28', leafMix: 0, snow: 0, snowfall: 0, rain: 0, petals: 0, leaves: 0, sparks: 0, paper: '#fbf7ed', ink: '#1b191d', dusk: 0,
 };
 const NIGHT: MoodSpec = { ...BASE, stars: 0.85, clouds: 0.55, night: 1, glow: 1, melt: 0, ink: '#090d18', skyLow: '#2f4474', skyHigh: '#121d42', fog: '#3f5680', light: '#6484bb', shade: '#22335a', sunYaw: -132, sunPitch: 38 };
 

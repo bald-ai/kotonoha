@@ -71,7 +71,7 @@ export class Shrine {
   private spot: 'seat' | 'rock' | 'wall' | 'away' | 'fox' = 'seat';
   /** What has happened, as plain fields: conditions ask every frame. The truth is in the save (g.mark / g.is). */
   private readonly did = { sun: false, moon: false, named: false, apart: false, met: false };
-  private readonly m: Partial<MoodSpec> = { sunYaw: 0, sunPitch: 58, cast: 0, night: 0, split: 0 };
+  private readonly m: Partial<MoodSpec> = { sunYaw: 0, sunPitch: 58, cast: 0, night: 0, dusk: 0, split: 0 };
   private readonly tint = { light: [0, 0, 0] as RGB, shade: [0, 0, 0] as RGB, fog: [0, 0, 0] as RGB, ink: [0, 0, 0] as RGB };
   /** The four that sit in the light at the end: nobody walks through them. */
   private readonly sitting: { on: boolean }[] = [];
@@ -275,7 +275,7 @@ export class Shrine {
   private goodnight(w: Who): Promise<void> { return this.pair.goodnight(w, () => this.real !== w && this.real !== 'both', this.did.named); }
   /** While she writes 月 the sun goes down, a quarter with every stroke, and the sign on the sand runs away from it. */
   private sink(k: number): void {
-    const m = this.m, e = k * k; m.sunPitch = lerp(LIGHT.pitch, 11, e); m.sunYaw = LIGHT.sun - 14 * e; m.cast = 1; m.night = 0; m.split = 0;
+    const m = this.m, e = k * k; m.sunPitch = lerp(LIGHT.pitch, 11, e); m.sunYaw = LIGHT.sun - 14 * e; m.cast = 1; m.night = m.dusk = 0; m.split = 0;
     for (const t of TINTS) { const c = this.tint[t], a = rgb(AIR.day[t]), d = rgb(AIR.dusk[t]); for (let i = 0; i < 3; i++) c[i] = lerp(a[i], d[i], k * 0.75); m[t] = c; }
     this.ctx.mood.set(m);
   }
@@ -291,7 +291,7 @@ export class Shrine {
       else if (b) { const u = (k - cut) / (1 - cut), e = 1 - Math.pow(1 - u, 2.3); m.sunPitch = lerp(5, LIGHT.pitch, e); m.sunYaw = b * (LIGHT.moon + 26 * (1 - e)); m.cast = smoothstep(0, 0.2, u); }
       else { m.sunYaw = 0; m.sunPitch = 58; m.cast = 0; }
       const q = smoothstep(0.12, 0.85, k), dusk = a && b ? 4 * q * (1 - q) * glow : b && from === 'none' ? 0.8 * (1 - smoothstep(0.1, 0.9, k)) : 0;
-      m.split = lerp(s0, s1, q); m.night = to === 'both' && n0 > 0.5 ? (k >= 1 ? 0 : n0) : lerp(n0, n1, q); if (to === 'both') sandU.uSand.value.y = q;
+      m.split = lerp(s0, s1, q); m.night = to === 'both' && n0 > 0.5 ? (k >= 1 ? 0 : n0) : lerp(n0, n1, q); m.dusk = 0.75 * lerp(n0, n1, q); if (to === 'both') sandU.uSand.value.y = q;
       for (const t of TINTS) { const c = this.tint[t], g = rgb(goal[t]), d = rgb(AIR.dusk[t]), o = old[t]; for (let i = 0; i < 3; i++) c[i] = lerp(lerp(o[i], g[i], to === 'both' && n0 > 0.5 ? (k >= 1 ? 1 : 0) : q), d[i], dusk * 0.85); m[t] = c; }
       mood.set(m);
     }, ease.linear);
@@ -299,7 +299,7 @@ export class Shrine {
   }
   /** The light of a sky, at once. */
   private light(k: Real): void { STAND[0] = k === 'day' ? 3.2 : -3.2; this.ctx.mood.set(this.goal(k)); sandU.uSand.value.y = k === 'both' ? 1 : 0; sandU.uSand.value.z = 0; }
-  private goal(k: Real): Partial<MoodSpec> { const sun = k === 'day' || k === 'night'; return { ...airOf(k), sunYaw: k === 'day' ? LIGHT.sun : k === 'night' ? LIGHT.moon : 0, sunPitch: sun ? LIGHT.pitch : 58, cast: sun ? 1 : 0, night: k === 'night' ? 1 : 0, split: k === 'both' ? 1 : 0, sparks: 0 }; }
+  private goal(k: Real): Partial<MoodSpec> { const sun = k === 'day' || k === 'night'; return { ...airOf(k), sunYaw: k === 'day' ? LIGHT.sun : k === 'night' ? LIGHT.moon : 0, sunPitch: sun ? LIGHT.pitch : 58, cast: sun ? 1 : 0, night: k === 'night' ? 1 : 0, dusk: k === 'night' ? 0.75 : 0, split: k === 'both' ? 1 : 0, sparks: 0 }; }
   private wink_ = 1.5;
   /** Nothing says that the mirror takes a leaf. So it winks at the one she carries for it: now and then, and oftener when she holds one in her hand. */
   private wink(dt: number): void {
@@ -327,7 +327,7 @@ export class Shrine {
     this.busy = true; this.visit = kind; void ctx.cam.play('main', 1.3);
     void ctx.tween(0.4, (k) => { l.x = r.x = Math.max(l.x, k); });
     audio.sfx(kind === 'fire' ? 'fire' : kind === 'sea' ? 'pool' : 'sparkle'); if (kind === 'stars') { audio.cue('secret'); this.mark('river'); }
-    const M: Partial<MoodSpec> = kind === 'fire' ? { ...AIR.fire, night: 0.7, cast: 0, split: 0, sparks: 0.7 } : kind === 'sea' ? { ...AIR.sea, night: 0.6, cast: 0, split: 0 } : { ...AIR.night, night: 1, cast: 0, split: 0 };
+    const M: Partial<MoodSpec> = kind === 'fire' ? { ...AIR.fire, night: 0.7, cast: 0, split: 0, sparks: 0.7 } : kind === 'sea' ? { ...AIR.sea, night: 0.6, cast: 0, split: 0 } : { ...AIR.night, night: 1, dusk: 0.75, cast: 0, split: 0 };
     void ctx.mood.to(M, 1.3);
     if (kind === 'sea') void ctx.tween(1.3, (k) => { sandU.uSand.value.z = k; });
     if (kind === 'fire') { void this.cat.play('wash'); if (back !== 'both') void this.keeper[back].play('surprise'); } else if (kind === 'sea') this.fish?.(true);

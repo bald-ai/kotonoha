@@ -373,7 +373,7 @@ export async function far(ctx: SceneCtx): Promise<{ peaks: Mesh }> {
   ctx.add(m, { shadow: false }); await ctx.breathe();
   // the summit: a set piece for the low pictures, where it can be seen
   const q = new Geo(74);
-  q.paint({ word: C.town });
+  q.paint({ word: C.ground }); // the mountain is night from the first picture on, like the sky: as white paper it was the brightest thing of the market
   const peak = (x: number, z: number, w: number, hh: number, seed: number): void => {
     q.cone(w, hh, { sides: 26, rings: 12, kind: 'rock', color: '#6f86ad', line: 'normal' }).noise(w * 0.09, 3.2 / w, seed).warp((p) => { p[1] *= 1 + 0.06 * Math.sin(p[0] * 0.4 + seed); }).tint((px, y) => (y > hh * (0.30 + 0.13 * noise2(px * 0.35, y * 0.25, seed)) ? '#f4f6f6' : undefined)).move(x, -14, z);
   };

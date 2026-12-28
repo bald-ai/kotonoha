@@ -339,7 +339,7 @@ export class App {
     U.uAir.value.set(m.num('fogNear'), m.num('fogFar'), m.num('mist'), m.num('mistTop'));
     m.col('leaf', o); U.uLeaf.value.set(o.x, o.y, o.z, m.num('leafMix'));
     U.uDisc.value.set(m.num('discX'), m.num('discY'), m.num('discR'), m.num('disc')); U.uHorizon.value = m.num('horizon'); U.uSkyX.value.x = m.num('stars'); U.uSkyX.value.y = m.num('clouds'); U.uSkyX.value.z = Math.max(m.num('wet'), Math.min(1, m.num('rain') * 1.25)); U.uAirSky.value.x = m.num('melt'); U.uAirSky.value.w = m.num('beams');
-    this.pipe.P.uMargin.value = m.num('margin'); this.rim();
+    this.pipe.P.uMargin.value = m.num('margin'); this.pipe.P.uDusk.value = m.num('dusk'); this.rim();
   }
   /** Which side of an outline is lit: the light as the picture sees it. Low suns and the moon paint it, most of all when they stand behind the things. */
   private rim(): void {
