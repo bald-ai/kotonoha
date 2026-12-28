@@ -549,11 +549,12 @@ export class Play {
   /** A close view begins, or the wide picture comes back. */
   private look(view: string, glide: number): void {
     this.view = view; this.wayOut?.(); this.wayOut = null; void this.ctx.cam.play(view, glide);
-    if (view !== 'main' && view !== 'all' && view !== 'roll') this.wayOut = game.closeUp(() => { this.enough = view; this.hold = 0; this.lookT = 1; });
+    if (view !== 'main' && view !== 'all' && view !== 'roll' && !view.startsWith('tree')) this.wayOut = game.closeUp(() => { this.enough = view; this.hold = 0; this.lookT = 1; });
   }
   /** A closer look where there is something small to see. */
   private camera(dt: number, x: number, y: number, z: number): void {
     const c = this.ctx, s = this.s, T = y > TOP - 1; if (c.cam.target !== c.player || c.time < this.hold) return;
+    const ask = this.g.asked?.id; if (ask?.startsWith('ring:') && !this.ended) { const v2 = `tree${ask.slice(5)}`; if (this.view !== v2) { this.lookT = 0; this.look(v2, 1.0); } return; }   // the fan is open for this tree
     const want = T ? (solved(s) ? 'top' : 'main') : !s.got && Math.hypot(x - AT.plate[0], z - AT.plate[2]) < 3.4 ? 'plate' : x > 4.4 && x < 10.6 && z < 3.9 && z > -4 && y < 2 && s.got.includes('春') && s.fruit === 'tree' ? 'bed' : 'main';
     if (want !== this.enough) this.enough = ''; const go = want === this.enough ? 'main' : want;
     if (go === this.view) { this.lookT = 0; return; }
