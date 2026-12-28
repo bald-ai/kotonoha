@@ -346,8 +346,8 @@ private async foxWedding(): Promise<void> { if (this.c.t.playing) return; this.g
       await this.hang(2, '日', 'kachi'); audio.sfx('chime', { gain: 0.5 }); frogs.forEach((f) => f.settle('moon')); void ctx.tween(1.6, (k) => { heaven.sunbeam = k; }).then(() => ctx.wait(1.2)).then(() => { frogs.forEach((f) => f.settle('sit')); return ctx.tween(3, (k) => { heaven.sunbeam = Math.max(0, heaven.sunbeam * (1 - k * 0.6)); }); });
       await ctx.wait(0.5); void t.grow('frame', 0.9); await ctx.wait(0.8); void kachi.play('give'); if (!game.bag.has('来')) g.take('来', [AT.kachi[0] + 0.6, 1.6, AT.kachi[2] + 0.75]); g.saw('来', 'drawer'); g.mark('gift'); await ctx.wait(0.5);
     }
-    this.hands = true; g.mark('open2'); g.progress(); ctx.after(0.7, () => { if (this.step === 2 && this.hands && !game.held() && game.bag.has('来')) game.hold('来'); });
-    await ctx.until(() => g.is('cat') && g.is('fish') && !this.calling); this.step = 3;
+    this.hands = true; g.mark('open2'); g.progress(); ctx.after(0.7, () => { if (this.hands && this.gapAt(STAND) && this.step === 2 && !g.flying && !game.held() && game.bag.has('来')) game.hold('来'); });
+    await ctx.until(() => g.is('cat') && g.is('fish') && !this.calling); game.hold(null); this.step = 3;
   }
   /** Something is on the stand: only 来 means anything there. */
   private async onStand(sign: string): Promise<void> {
@@ -513,7 +513,7 @@ private async foxWedding(): Promise<void> { if (this.c.t.playing) return; this.g
   private async tapFrog(i: number): Promise<void> {
     if (this.frogBusy || this.where[i] !== null) return; const { frogs, t, glows } = this.c, { ctx } = this, f = frogs[i], free = this.hung.indexOf(null), right = i === free; if (free < 0) return; this.g.progress(); this.frogBusy = true;
     void this.fr[i].say({ text: f.sign, romaji: ['ka', 'e', 'ru'][i] }, { now: true, hold: 0.6 }); audio.sfx('ribbit', { pitch: (i - 1) * 4, gain: 0.5 }); audio.beat(f.sign, 0.8, 0.2); await this.leap(f, [HOOK_X[free], this.hangY(f), 1.0]); f.settle('hangOn'); audio.sfx('hang', { pan: 0.3 });
-    if (right) { this.hung[free] = i; this.where[i] = free; audio.yes(free + 1, 3, { pan: 0.25 }); fx.gold([HOOK_X[free], 1.2, 1.3], { n: 8 }); this.frogBusy = false; if (!this.hung.includes(null)) { this.frogBusy = true; await ctx.wait(0.4); await this.moment(); this.frogBusy = false; } return; }
+    if (right) { this.hung[free] = i; this.where[i] = free; audio.yes(free + 1, 3, { pan: 0.25 }); fx?.gold([HOOK_X[free], 1.2, 1.3], { n: 8 }); this.frogBusy = false; if (!this.hung.includes(null)) { this.frogBusy = true; await ctx.wait(0.4); await this.moment(); this.frogBusy = false; } return; }
     await ctx.wait(0.3); audio.sfx('no', { pan: 0.25 }); f.settle('sit'); void f.play('shake'); const e = t.show.eater ?? t.show.make('neko'); audio.sfx('hiccup'); e.bump(1); e.jaw = 0.9; void ctx.tween(0.5, (k) => { glows.set(this.catGlow, e.x, 1.72 + 0.8, 0.2, 2.3 + 5 * Math.sin(k * Math.PI), 0.55 + 0.9 * Math.sin(k * Math.PI)); }).then(() => { e.jaw = 0; }); await this.leap(f, AT.edge[i]); this.frogBusy = false; this.g.progress();
   }
   /** All three bellies at one height, so that they can be read like a word. */
@@ -554,7 +554,7 @@ private async foxWedding(): Promise<void> { if (this.c.t.playing) return; this.g
     await t.curtain(0, 0.3); t.board.hooks(false); t.show.cancel(); t.show.reset(); t.show.tags.hidden = false; const now = fresh || !saved || saved.length < 5 || saved.includes('tsuki') || saved.includes('sora') ? row : saved; t.rail.set(now, g.is('to') ? ['to', 'ga', 'o'].filter((x) => !now.includes(x)) : [], { locked: row }); this.last = now.join(); g.mark('last'); g.mark('row', now.join(',')); t.preview(true); void t.curtain(1, 0.4);
     // The left door: he has written down why it always ends the same way, and one sign is missing
     this.frame(!g.is('love')); void t.grow('script', 0.9); void kachi.play('clack'); void this.say('ka.owari'); if (!game.bag.has('好')) g.take('好', [AT.kachi[0], 1.4, AT.kachi[2]]); ctx.after(fresh ? 2.6 : 0.2, () => { this.rest(1.8); }); await ctx.wait(0.7); this.hands = true; t.rail.open = false; g.mark('open6'); g.progress();
-    if (!g.is('love')) { ctx.after(1.0, () => { if (this.step === 6 && !g.is('love') && this.hands && !game.held()) game.hold('好'); }); await ctx.until(() => g.is('love') && !this.loving); }
+    if (!g.is('love')) { ctx.after(1.0, () => { if (this.step === 6 && !g.is('love') && this.hands && !g.flying && !game.held()) game.hold('好'); }); await ctx.until(() => g.is('love') && !this.loving); game.hold(null); }
     if (!g.is('to')) await this.paint();
     t.rail.open = !t.playing; t.rail.only(['to', 'ga', 'o']); g.progress(); await ctx.until(() => g.is('together') && !t.playing); this.step = 7;
   }
@@ -568,7 +568,7 @@ private async foxWedding(): Promise<void> { if (this.c.t.playing) return; this.g
     const l = [on('brush', at, 0.8, 'her', { sign: 'かく' }), on('kachi', kachi.pos, 0.8, 'him', { lift: 0.8 })], call = ctx.every(1.6, () => { if (who === null) ctx.app.ripple(d[0], d[1], d[2] + 0.1, 0.7); });
     await ctx.until(() => who !== null); call(); for (const i of l) ctx.items.remove(i); this.blank = false; audio.sfx('tray', { pan: 0.7 });
     if (who === 'her') await g.brush('と', { at: [0, 1.0, 1.3], size: 0.9 }); else { void kachi.play('scratch'); audio.sfx('brushdown'); await ctx.wait(0.8); }
-    t.rail.set(t.rail.row, ['to'], { locked: ['neko', 'sakana', 'taberu'] }); audio.sfx('stamp', { gain: 0.7 }); audio.yes(1, 1); fx.gold([0, 1.0, 1.2], { n: 8 }); g.saw('と', 'tag'); g.mark('to'); await ctx.wait(0.3);
+    t.rail.set(t.rail.row, ['to'], { locked: ['neko', 'sakana', 'taberu'] }); audio.sfx('stamp', { gain: 0.7 }); audio.yes(1, 1); fx?.gold([0, 1.0, 1.2], { n: 8 }); g.saw('と', 'tag'); g.mark('to'); await ctx.wait(0.3);
   }
   private framed = false;
   /** An empty square on the script board, over すき: the size of one of her leaves. */
