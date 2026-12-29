@@ -1,8 +1,8 @@
 /**
  * IV-4, the reading (docs/acts/act4.md §4.5 to §4.6, docs/STORY.md §5). Two hands, one page, and the night above it.
  *
- * She reads it herself. She touches a word: its ink turns wet, takes the colour of the people who gave it to her, its note sounds, and the same word
- * goes up into the dark as a leaf of light. What she reads comes true. Nothing goes on without her.
+ * She touches a line, and it reads itself to her: word by word the ink turns wet, takes the colour of the people who gave her the word, its note sounds, and the
+ * same word goes up into the dark as a leaf of light. What is read comes true. No line begins without her.
  */
 import { Euler, Object3D, Quaternion, Vector3 } from 'three';
 import { audio } from '../audio/index.ts';
@@ -12,7 +12,7 @@ import { MOODS } from '../core/mood';
 import type { Shot } from '../core/camera';
 import { defineScene, type SceneCtx } from '../core/scene';
 import { game } from '../game';
-import { str } from '../game/strings';
+import { str, type StrId } from '../game/strings';
 import type { V3 } from '../kit/geo';
 import { gift, toHer } from './a4s4.gift';
 import { Cover, ENVELOPE_W, K } from './a4s4.cover';
@@ -78,6 +78,8 @@ export default defineScene({
   },
 });
 
+/** The small words that hold the others together: their note sounds, and no slip comes for them. */
+const little = (w: Word): boolean => w.id === 'desu' || w.id.startsWith('p.');
 const page_ = (s: Set, w: Word) => s.page.layout.lines[w.line];
 class Reading {
   private readonly over: Overlay; private readonly r: Reader; private readonly order: Word[]; private readonly v = new Vector3(); private readonly q = new Quaternion(); private readonly e = new Euler(); private lit: Box | null = null;
@@ -119,7 +121,8 @@ class Reading {
     for (let i = 0; i < n; i++) { const w = this.order[i], s = WORD_IS[`${page.layout.lines[w.line].id}:${w.id}`]; this.leaf(w, LONG_AGO); if (s) night.set(s); }
     if (n > 0) { const w = this.order[Math.min(n, this.order.length) - 1]; for (const l of page.layout.lines) if (l.first + l.count - 1 < w.i || (this.order.indexOf(page.layout.words[l.first + l.count - 1]) < n)) this.settle(l.i); if (n >= this.word('l4')) for (const t of words) night.rise(t, [0, 0, 0], LONG_AGO, 0.86); }
     const inside = p === 'inside' || p === 'walk' || p === 'back';
-    if (inside) { page.open = 1; hands.glow = 0; night.set({ light: p === 'inside' ? 0.10 : 1, moon: p === 'inside' ? 0 : 1, steam: 0, ...(p === 'inside' && last.words < this.word('l8') ? { name: 0 } : {}) }); }
+    page.open = inside ? 1 : 0; /* (closed: a game that was opened again in the middle of the letter showed her the three lines nobody has found yet) */
+    if (inside) { hands.glow = 0; night.set({ light: p === 'inside' ? 0.10 : 1, moon: p === 'inside' ? 0 : 1, steam: 0, ...(p === 'inside' && last.words < this.word('l8') ? { name: 0 } : {}) }); }
     if (p === 'walk' || p === 'back') { night.set({ bloom: 1, spring: 1, light: 1, feast: 1 }); this.s.snow.petals = 0.6; } else this.s.snow.petals = 0;
     this.base = inside ? (p === 'inside' ? 'close' : 'bloom') : n >= this.word('l4') ? 'far' : 'main'; this.cam(this.base, 0);
     audio.scene(null); audio.loop('snow', 0.6);
@@ -157,20 +160,40 @@ class Reading {
   /** The words of the open lines leave their meaning at the lower edge, one after the other, so that she has the sentence before it comes. Behind the fold nobody helps any more: by then she can do it. */
   private gather(w: Word, atOnce = false): void { if (page_(this.s, w).fold || englishOnTap() || w.id === 'desu' || w.id.startsWith('p.')) return; this.over.gather(w.gloss.replace(/\s*\([^)]*\)\s*/g, ' ').trim(), w.giver, atOnce); }
   private async read(from: number, to: number): Promise<void> {
-    const { ctx, r, order } = this, { page } = this.s, at = Math.max(from, last.words); if (at > from && at < to) for (let i = order.indexOf(page.layout.words[page.layout.lines[order[at].line].first]); i < at; i++) this.gather(order[i], true);
-    for (let i = Math.max(from, last.words); i < to; i++) {
-      const w = order[i]; r.next = w; this.shine(w); this.approach(w);
-      await r.touched();
-      r.next = null; if (this.over.captionText) this.over.caption(null); last.words = i + 1; this.leaf(w, this.t); this.gather(w); audio.read(w.i, w.giver); game.lex.use(w.text, 'a4.tree:letter');
-      await this.word_(w);
-      if (w.last) { this.dark(); r.quiet(true); await this.line(w.line); r.quiet(false); }
+    const { ctx, r, order } = this, { page } = this.s; let i = Math.max(from, last.words), idle = 0, seen = 0; r.early = 99;
+    if (i > from && i < to) for (let k = order.indexOf(page.layout.words[page.layout.lines[order[i].line].first]); k < i; k++) this.gather(order[k], true);
+    r.other = () => { idle = 99; }; const off = ctx.onUpdate((dt) => { if (!r.ready) { idle = 0; return; } seen += dt; idle += dt; if (!this.calm && this.lit && seen > 0.8) page.light(null, 0.86 + 0.14 * Math.sin(seen * 2.6) + 0.55 * Math.max(0, 1 - Math.abs(idle - 99.35) / 0.35)); if (idle > 99.7) idle = 7; if (idle > 9 && idle < 90) this.asks('goal.4-4.d'); });
+    while (i < to) {
+      // one line of the letter: all of it glows, and one touch anywhere on it is enough
+      let end = i + 1; while (end < to && order[end].line === order[i].line) end++; const row = order.slice(i, end);
+      r.next = row[0]; r.row = row; this.shine(this.around(row)); this.approach(row[0]); seen = 0; if (this.told < 2) this.asks('goal.4-4.d');
+      await this.wanted(); r.next = null; r.row = []; if (this.over.captionText) this.over.caption(null); if (++this.told >= 2) this.asks(null);
+      // it reads itself, sign by sign, with the voice of the people who gave her the words. Another touch only makes it go faster
+      this.hurry = 0; r.telling = true; r.onTouch = () => { this.hurry = Math.min(3, this.hurry + 1); return true; };
+      for (const w of row) {
+        this.shine(w, 0.2); this.approach(w); last.words = ++i; this.leaf(w, this.t); this.gather(w); audio.read(w.i, w.giver); game.lex.use(w.text, 'a4.tree:letter');
+        const small = little(w), l = page_(this.s, w); if (!small && l.id !== 'l10') r.show(w, true); else if (l.id === 'l10') r.hide();      // (the line nobody has to explain any more: no slip lies over it)
+        await Promise.all([this.word_(w), this.breath((small ? 0.36 : 0.74 + 0.07 * w.signs.length) * (l.fold ? 1.3 : 1))]);
+      }
+      r.telling = false; r.onTouch = null; r.early = 99; this.dark(); r.quiet(true); await this.line(row[0].line); r.quiet(false);
     }
-    void ctx; void page;
+    off(); r.other = null; this.asks(null);
   }
+  /** Lines she has touched on this visit; how often she has touched the one that is reading itself. */ private told = 0; private hurry = 0;
+  /** Her touch. One that came while the sentence was still happening counts, too: then the next line only waits until the English has been read. */
+  private async wanted(): Promise<void> { const { r } = this; if (r.early < 1.8) { await this.ctx.wait(Math.max(0, 0.9 + 0.035 * this.over.captionText.length - (this.t - this.said))); return; } await r.touched(); }
+  /** When the English of the last line came. */ private said = 0;
+  /** So long a word has the picture to itself. */
+  private breath(s: number): Promise<void> { return new Promise((d) => { let t = 0; const off = this.ctx.onUpdate((dt) => { t += dt * (1 + 1.7 * this.hurry); if (t >= s) { off(); d(); } }); }); }
+  /** All that is still to be read of a line, as one place. */
+  private around(row: readonly Word[]): Box { return { x0: Math.min(...row.map((w) => w.x0)), x1: Math.max(...row.map((w) => w.x1)), y0: Math.min(...row.map((w) => w.y0)), y1: Math.max(...row.map((w) => w.y1)) }; }
+  /** The ribbon says what her hand can do here. She holds the letter, so nothing else of the interface is there. null = she knows. */
+  private asks(line: StrId | null): void { if (line === this.asked) return; this.asked = line; if (line) { game.setGoal(str(line)); this.free ??= this.ctx.app.input.lock('asked'); } else { this.free?.(); this.free = null; game.setGoal(null); } }
+  private asked: StrId | null = null; private free: (() => void) | null = null;
   /** The soft light slides to the word that is waiting. */
-  private shine(b: Box): void {
+  private shine(b: Box, s = 0.26): void {
     const { page } = this.s, a = this.lit; this.lit = b;
-    if (!a || this.calm) { page.light(b, 0); void this.ctx.tween(0.7, (k) => page.light(null, k)); } else void this.ctx.tween(0.26, (k) => { if (this.lit === b) { page.slide(a, b, k); page.light(null, 1); } }, ease.soft);
+    if (!a || this.calm) { page.light(b, 0); void this.ctx.tween(0.7, (k) => { if (this.lit === b) page.light(null, k); }); } else void this.ctx.tween(s, (k) => { if (this.lit === b) { page.slide(a, b, k); page.light(null, 1); } }, ease.soft);
   }
   private dark(): void { const { page } = this.s; if (!this.lit) return; this.lit = null; void this.ctx.tween(0.5, (k) => page.light(null, 1 - k)); }
   /** Its ink turns wet and takes its colour; the word goes up into the dark. */
@@ -215,7 +238,7 @@ class Reading {
       case 'l6': { night.set({ pour: 0 }); night.go({ pour: 1 }, 3.6, { ease: ease.linear }); audio.sfx('melt', { gain: 0.35 }); await wait(1.7); void ctx.tween(1.8, (k) => { hands.glow = k * 0.85; }); await wait(1.4); void ctx.tween(4, (k) => { hands.glow = 0.85 - 0.6 * k; }); before = 0.3; break; }
       case 'l7': before = 2.0; if (last.d.again) ctx.after(4.6, () => { void this.over.narrate(str('re.moon')); }); break;                                                       // two seconds of just looking
       case 'l12': { this.cam('bloom', 3); audio.sfx('chime', { gain: 0.5 }); night.go({ feast: 1 }, 2.8, { ease: ease.linear }); night.go({ name: 1 }, 1.4, { delay: 2.3 }); before = 1.8; after = 1.5; break; }
-      case 'l8': { this.cam('bloom', 2.6); await wait(2.9); if (!englishOnTap()) this.over.caption(l.english); await wait(2.4); this.cam('close', 2.4); await wait(1.2); return; }
+      case 'l8': { this.cam('bloom', 2.6); await wait(2.9); this.says(l.english); await wait(2.4); this.cam('close', 2.4); await wait(1.2); return; }
       case 'l9': snow.freeze(); audio.hush(0, 0.4); audio.loop('snow', 0, 0.4); before = 2.0; after = 0.4; break;           // two seconds of nothing at all
       case 'l10': { // four seconds of nothing at all. Then the English, small. Then every word at once
         await wait(4); this.over.caption(l.english); await wait(1.5);
@@ -224,8 +247,9 @@ class Reading {
         this.cam('whole', 5.4); this.lights('tree', 3); night.go({ spring: 1 }, 5.2, { delay: 2.8, ease: ease.linear }); night.lonely = 0; night.go({ light: 1, moon: 1 }, 1.6); night.go({ bloom: 1, wood_: 1 }, 4.2, { delay: 0.3, ease: ease.soft }); snow.speed = 1; void ctx.tween(6, (k) => { snow.petals = 0.6 * k; }, ease.linear); audio.hush(1, 1.5); audio.cue('blossom'); audio.sfx('leaves', { gain: 0.5, delay: 0.4 }); audio.loop('snow', 0.6); await wait(12.5); this.cam('bloom', 3.2); if (this.calm) sink(0); else await ctx.tween(2.8, (k) => sink(1 - k), ease.inOut); await wait(1.2); if (last.d.again) { await this.over.narrate(str('re.love')); await wait(0.6); await this.over.narrate(str('re.you')); } return; }
       default: break;
     }
-    await wait(before); if (!englishOnTap()) this.over.caption(l.english); await wait(after);
+    await wait(before); this.says(l.english); await wait(after);
   }
+  private says(english: string): void { if (englishOnTap()) return; this.over.caption(english); this.said = this.t; }
   /** How the night looks once a line is behind her. */
   private settle(i: number): void {
     const { night, hands } = this.s, id = this.s.page.layout.lines[i].id;
@@ -255,12 +279,12 @@ class Reading {
       if (done) return; t += dt; const beat = t % 3.4; if (!this.calm) page.tremble = pull * 0.6 + 0.16 * Math.max(0, 1 - Math.abs(beat - 0.5) / 0.5) + (told ? 0.05 : 0);
     };
     const off = ctx.onUpdate(ear); page.light(seam, 0); void ctx.tween(1.4, (k) => page.light(null, k * 0.8)); audio.sfx('ear', { gain: 0.6 });
-    const cancel = ctx.after(10, () => { told = true; void this.over.narrate(str('let.fold')); });
+    const tell = (): void => { if (done || told) return; told = true; this.asks('goal.4-4.e'); }, cancel = ctx.after(2.6, tell);
     await new Promise<void>((open) => {
-      r.onTouch = (x) => { if (x === null || told || (x > L.at - 2.4 && x < L.at + L.wide + 2.4)) { open(); return true; } t = 0; audio.sfx('ear', { gain: 0.5 }); return false; };
+      r.onTouch = (x) => { if (x === null || told || (x > L.at - 2.4 && x < L.at + L.wide + 2.4)) { open(); return true; } t = 0; audio.sfx('ear', { gain: 0.5 }); tell(); return false; };
       r.onPull = (dx) => { if (Math.abs(dx) > 1.1) open(); else pull = Math.min(1, Math.abs(dx)); };
     });
-    done = true; r.onTouch = null; r.onPull = null; off(); cancel(); page.tremble = 0; r.hide(); this.over.caption(null); void ctx.tween(0.4, (k) => page.light(null, 0.8 * (1 - k)));
+    done = true; r.onTouch = null; r.onPull = null; off(); cancel(); this.asks(null); page.tremble = 0; r.hide(); this.over.caption(null); void ctx.tween(0.4, (k) => page.light(null, 0.8 * (1 - k)));
     // the hands part, three lines come out; above, the light goes, leaf by leaf
     audio.scene(null, { fade: 1.6 } as never); audio.sfx('unfold'); this.cam('close', 2.8); this.lights('alone', 2.8); night.go({ light: 0.10, steam: 0, moon: 0, name: 0 }, 2.6); night.lonely = 0; void ctx.tween(2, (k) => { hands.glow = 0.25 * (1 - k); });
     await ctx.tween(2.5, (k) => { page.open = k; }, ease.inOut); page.open = 1; audio.sfx('page'); await ctx.wait(0.5);

@@ -399,4 +399,12 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 
 ## IV-4 · A Letter
 
-None. Everything there happens by itself or is only a gesture, and the title of the place is a secret until it appears.
+Alena played it by hand: KNOWING WHAT TO DO 4 of 10. So there is one line wherever her hand is wanted, and none where something happens by itself.
+
+| scene | moment | id | line | until |
+|---|---|---|---|---|
+| a4s4 | `hand` | goal.4-4.a | Hold out your hand. The fox is shy. | until its forehead lies in her hand |
+| a4s4 | `ask` | goal.4-4.b | Put the word on the fox. | until it hangs there |
+| a4s4 | `deliver1` | goal.4-4.c | Deliver the letter. | until she has touched it |
+| a4s4-letter | `read` | goal.4-4.d | Click a line. It reads itself to you. | until two lines are read; again after nine idle seconds |
+| a4s4-letter | `fold` | goal.4-4.e | There is still the fold. Open it. | until it is open |

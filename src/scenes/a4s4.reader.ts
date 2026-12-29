@@ -1,11 +1,12 @@
 /**
- * Reading with one finger: she touches the words. A click, a tap, a stroke down the column, Space: the next word is read. Nothing goes on by itself,
- * nothing can be skipped by accident: one touch is one word, never faster than she could mean it, and while the world answers a touch does nothing.
+ * Reading with one finger: she touches a line, and it reads itself to her. A click, a tap, a stroke down the column, Space: every one of them means the line that
+ * glows. (It was one touch for one word, 69 of them: Alena stopped after two lines.) No line begins without her.
  *
  *   const r = new Reader(ctx, page, overlay);
- *   r.next = word;                     // which word is waiting. null = nothing is
+ *   r.next = word; r.row = words;      // the first word of the line that is waiting, and all of its words. null = nothing is
  *   await r.touched();                 // she has touched it
- *   r.onPlace = (x, y) => …            // other places on the sheet (the pleat, the back)
+ *   r.other = () => …                  // she has touched a line whose turn has not come: she gets its slip, and the line that waits shines
+ *   r.onTouch = (x, y) => …            // any touch while no line is waiting (the pleat, the back, a line that is reading itself)
  */
 import type { SceneCtx } from '../core/scene';
 import type { Word } from './a4s4.layout';
@@ -14,7 +15,9 @@ import { giverOf, type Overlay } from './a4s4.ui';
 
 export class Reader {
   /** The word that waits for her. */
-  next: Word | null = null;
+  next: Word | null = null; /** The words of its line that are still to be read. */ row: readonly Word[] = []; /** A line whose turn has not come. */ other: (() => void) | null = null;
+  /** A line is reading itself: its slips come from there, not from where the mouse rests. */ telling = false;
+  /** Seconds since a touch that nobody was waiting for: she wants to go on. */ early = 99;
   /** Words that have been read show their card, others too: she may puzzle ahead. Set to false while nothing should answer. */
   cards = true;
   /** Has she read this one? The slip of a word she has not come to yet only comes when she asks for it with a click: under a resting mouse it told her the meaning before she had it (Anna). */
@@ -35,7 +38,7 @@ export class Reader {
     this.free = () => { for (const f of offs) f(); unlock(); mine(); el.classList.remove('fin-touch'); };
     ctx.on('action', (e) => { if (e.name === 'use') this.go(null, null); });
     ctx.own({ dispose: () => this.free() });
-    ctx.onUpdate((dt) => { this.lastAt += dt; if (this.hot) { this.hotAt += dt; if (this.hotAt > 0.32 && this.cardOf !== this.hot && this.cards && !ctx.app.input.touch && this.known(this.hot)) this.show(this.hot, false); } });
+    ctx.onUpdate((dt) => { this.lastAt += dt; this.early += dt; if (this.hot && !this.telling) { this.hotAt += dt; if (this.hotAt > 0.32 && this.cardOf !== this.hot && this.cards && !ctx.app.input.touch && this.known(this.hot)) this.show(this.hot, false); } });
   }
   /** Resolves when she touches the word that is waiting. */
   touched(): Promise<void> { return new Promise((r) => { this.waiting = r; }); }
@@ -47,18 +50,18 @@ export class Reader {
     if (this.waiting) { if (this.lastAt < 0.16) return true; this.lastAt = 0; const f = this.waiting; this.waiting = null; this.hide(); f(); return true; }
     return this.onTouch?.(x, y) ?? false;
   }
+  /** Any place means the line that glows, also beside the sheet. Only a word of another line speaks for itself. */
   private press(px: number, py: number): void {
-    const p = this.page.pick(px, py); if (!p) { this.hide(); return; }
-    this.x0 = p.x; const w = p.word;
-    if (this.next && this.waiting) { if (!w || w === this.next) { this.go(p.x, p.y); return; } if (this.cards) this.show(w, true); return; }
-    if (this.go(p.x, p.y)) return;
-    if (w && this.cards) this.show(w, true); else this.hide();
+    const p = this.page.pick(px, py), w = p?.word ?? null, x = p ? p.x : null, y = p ? p.y : null; if (p) this.x0 = p.x;
+    if (this.next && this.waiting) { if (!w || !this.cards || this.row.includes(w)) this.go(x, y); else { this.show(w, true); this.other?.(); } return; }
+    if (this.go(x, y)) return;
+    this.early = 0; if (w && this.cards) this.show(w, true); else this.hide();
   }
   private move(px: number, py: number): void {
     const p = this.page.pick(px, py), w = p?.word ?? null;
     if (this.down && p && this.onPull) this.onPull(p.x - this.x0, p.x);
-    if (this.down && this.waiting && w && w === this.next) { this.go(p!.x, p!.y); return; }
-    if (w !== this.hot) { this.hot = w; this.hotAt = 0; if (this.cardOf && !this.pinned && w !== this.cardOf) this.hide(); }
+    if (this.down && this.waiting && w && this.row.includes(w)) { this.go(p!.x, p!.y); return; }
+    if (w !== this.hot) { this.hot = w; this.hotAt = 0; if (this.cardOf && !this.pinned && !this.telling && w !== this.cardOf) this.hide(); }
     this.ctx.app.canvas.classList.toggle('fin-touch', !!p);
   }
   /** Where a place on the sheet is on the screen (for the bot, and for slips). */
