@@ -17,6 +17,7 @@ import { loadFonts, loadPrint } from './fonts';
 import { Giver } from './giver';
 import { Hand } from './hand';
 import { Marks } from './marks';
+import { Road } from './road';
 import { applyQuality, Menu } from './menu';
 import { beforeHer, OldPage } from './old';
 import { makePaper } from './paper';
@@ -71,6 +72,7 @@ export class Ui implements UiPort {
     this.how = new HowTo(this.desk, game); bus.on('how:open', (e) => this.openHow(e.rule));
     this.book = new Book(this.desk, game); installSnaps(app); installTracks(app);
     this.menu = new Menu(this.desk, game, { how: () => this.openHow(), book: () => this.openBook(), cover: () => { void this.toCover(); }, old: () => { void this.climbed(); }, postcard: () => postcardLine(app), quality: (q) => applyQuality(app, q) });
+    new Road(this.desk, game, () => this.app.mood.num('night') > 0.5);
     this.marks = new Marks(this.desk, game, { book: () => this.openBook(), bag: () => this.hand.toggleBag(), menu: () => { this.hand.dismiss(); this.menu.show(); }, how: () => this.openHow(), out: () => { this.hand.dismiss(); game.out(); } });
     bus.on('print', ({ id, src }) => { if (game.pictures().some((x) => x.id === id)) { pictured(id); void this.marks.print(src); } });
     this.giver = new Giver(this.desk, game);
@@ -86,7 +88,7 @@ export class Ui implements UiPort {
     bus.on('scene:leave', () => { this.speech.closeAll(); this.teller.hush(); this.teller.left(); this.playing = false; this.refresh(); });
     // Paper goes warm at night; the marks step back while the game holds the picture (cutscenes, the writing leaf).
     app.late.push(() => { const n = app.mood.num('night') > 0.5; if (n !== this.night) { this.night = n; app.ui.classList.toggle('night', n); } this.watch(); });
-    app.late.push((dt) => { this.todo.update(dt, (this.shown || (this.playing && this.todo.helping && app.input.holds('write') && !this.desk.full.childElementCount)) && settings.get().todo !== 'pause', Math.min(this.teller.told, app.script.time - this.named), !this.shown); this.quietly(dt); });
+    app.late.push((dt) => { this.todo.update(dt, (this.shown || (this.playing && ((this.todo.helping && app.input.holds('write')) || app.input.holds('asked') /* the last evening: her hands are tied, and yet one thing is asked of her */) && !this.desk.full.childElementCount)) && settings.get().todo !== 'pause', Math.min(this.teller.told, app.script.time - this.named), !this.shown); this.quietly(dt); });
     { const her = [0, 0, 0, 0]; app.late.push((dt) => { if (this.shown) this.marks.behind(herBox(app, her) ? her : null, dt); }); }
     // A page holds the world the moment before it appears, and then no frame comes any more: so look again when a page comes or goes.
     new MutationObserver(() => this.watch()).observe(this.desk.full, { childList: true });
