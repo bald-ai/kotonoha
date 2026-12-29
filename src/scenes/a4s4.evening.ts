@@ -178,7 +178,7 @@ export class LastEvening {
     // 5: the wind stops
     this.now = 'hush'; this.cuts.clear(); audio.hush(0, 0.4); audio.loop('wind', 0, 0.4); this.snow.freeze(); void f.fire.to(1, 0.4, 0); f.steam.on.fill(0); ctx.mood.set({ wind: 0 }); t.all((e) => { e.settle('sit' as never); e.lookAt(fox); }); game.ui.dismiss();
     fox.settle('stand'); this.look(fox, [GATE[0], 0.6, GATE[2]]); await ctx.wait(1.1);
-    void her.walkTo(HER, { speed: 1.5, face: EAST }); void fox.walkTo([HER[0] + REACH + 1.6, 0, HER[2] + SIDE], { speed: 1.7, face: WEST }); void this.cam('hand', 3.0); await ctx.wait(1.6); this.look(her, fox); await ctx.wait(1.3); this.look(fox, [GATE[0], 0.6, GATE[2]]); await ctx.wait(1.0); this.look(fox, her); await ctx.wait(0.7);
+    void her.walkTo(HER, { speed: 1.5, face: EAST }); void fox.walkTo([HER[0] + REACH + 1.6, 0, HER[2] + SIDE], { speed: 1.7, face: WEST }); void this.cam('hand', 3.0); await ctx.wait(1.6); this.asks('goal.4-4.a'); this.look(her, fox); await ctx.wait(1.3); this.look(fox, [GATE[0], 0.6, GATE[2]]); await ctx.wait(1.0); this.look(fox, her); await ctx.wait(0.7);
     await this.holdStill();
     await this.touched(); await this.pages();
     last.phase = 'bend'; await ctx.app.go('a4s4-bend', undefined, { cut: true }); return null;
@@ -221,9 +221,9 @@ export class LastEvening {
   }
   private async ask(): Promise<Phase | null> {
     const { ctx, fox, her, touch, leaf, f } = this; this.set({ cam: 'ask' }); this.now = 'cough'; this.snow.freeze(); audio.hush(1, 0.1); audio.scene(null, { fade: 0.1 } as never); audio.loop('fire', 0.10, 2); audio.loop('snow', 0.15, 2);
-    await ctx.wait(1.1); void fox.play('cough'); audio.sfx('cough'); await ctx.wait(0.55);
-    fox.noseAt(this.v); const a = this.v.clone(); her.hand.getWorldPosition(this.v); const b = this.v.clone().add(new Vector3(0.03, 0.10, 0.02)); this.leafAt = 'air'; let landed!: () => void; const inHand = new Promise<void>((d) => { landed = d; }), given = this.given(), hung = given.then(() => inHand).then(() => this.hangs()); await ctx.tween(0.55, (k) => { leaf.position.lerpVectors(a, b, k); leaf.position.y += Math.sin(k * Math.PI) * 0.16; leaf.rotation.set(-0.42 + (1 - k) * 2.2, 0.1 + (1 - k) * 3, (1 - k) * 1.6); leaf.scale.setScalar(lerp(0.35, 1, k)); }, ease.out); this.leafAt = 'hand'; leaf.scale.setScalar(1); audio.sfx('leaf'); landed();
-    this.look(her, xyz(b)); this.golden(true); this.asks('goal.4-4.b');
+    await ctx.wait(0.6); void fox.play('cough'); audio.sfx('cough'); await ctx.wait(0.55);
+    fox.noseAt(this.v); const a = this.v.clone(); her.hand.getWorldPosition(this.v); const b = this.v.clone().add(new Vector3(0.03, 0.10, 0.02)); this.leafAt = 'air'; let landed!: () => void; const inHand = new Promise<void>((d) => { landed = d; }), given = this.given(), hung = given.then(() => inHand).then(() => this.hangs()); this.golden(true); this.asks('goal.4-4.b'); await ctx.tween(0.55, (k) => { leaf.position.lerpVectors(a, b, k); leaf.position.y += Math.sin(k * Math.PI) * 0.16; leaf.rotation.set(-0.42 + (1 - k) * 2.2, 0.1 + (1 - k) * 3, (1 - k) * 1.6); leaf.scale.setScalar(lerp(0.35, 1, k)); }, ease.out); this.leafAt = 'hand'; leaf.scale.setScalar(1); audio.sfx('leaf'); landed();
+    this.look(her, xyz(b));
     // it turns round and shows her the place. The evening goes on in its own time, but it waits for nothing any more once she has given the word
     const soon = (s: number): Promise<unknown> => Promise.race([ctx.wait(s), given]);
     await soon(0.8); void f.three.koishi.play('clap' as never); audio.sfx('clap', { gain: 0.35 }); await soon(0.7);
