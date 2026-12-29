@@ -99,13 +99,18 @@ class Engine {
   ready(first: boolean): void {
     if (this.post || typeof window === 'undefined' || !(window.AudioContext ?? (window as { webkitAudioContext?: unknown }).webkitAudioContext)) return; this.startWorkshop();
     for (const k of first ? FIRST : ['click']) this.fetch(k, true);
-    if (first) { for (const name of ['wind', 'snow'] as const) { this.asked.add('loop' + name); this.post!({ t: 'loop', name }, true); } this.prepare('stroke/home/z', true); }
+    if (first) { for (const name of ['wind', 'snow'] as const) { this.asked.add('loop' + name); this.post!({ t: 'loop', name }, true); } this.prepare('stroke/home/z', true); for (const i of [0, 1, 2, 'over', 3, 4, 7, 5, 6] as const) this.prepare(`read/${i}/${typeof i === 'number' ? READ[i].who : 'lantern'}`, i === 0 || i === 1 || i === 2); this.fetch('breathe'); this.fetch('bell'); /* (the first line of the letter, word by word, and what else is to be heard round it) */ }
     this.room(this.space()); const s = this.want.scene; if (s && !this.warmed.has(s)) { this.warmed.add(s); this.post!({ t: 'warm', scene: s }); }
   }
   /** The first page of all: one chord with her click, at once snow and wind, and no music before somebody says hold(false). The door says it with the click and the place says it when it begins: whatever the page still has to build in between, nobody sits in silence. */
   greet(): void {
     const now = performance.now(); if (now - this.met > 30000) this.perform('stroke/home/z', { gain: 1.2, room: 0.5, patience: 1.5, music: false }); this.met = now;
     this.hold(true); this.greeted = true; this.loop('snow', 1.2, 0.5); this.loop('wind', 0.5, 0.6);
+  }
+  /** The light at the top of the mountain. star(false): everything holds its breath, the last notes too (after 0.9 s it comes back by itself, whatever has become of the film). star(): the chord of her first click once more, wider, and after it the music begins. */
+  star(on = true): void {
+    const c = this.ctx; if (c && !this.hidden && !this.set.muted) { const g = this.master.gain, t = c.currentTime, full = MASTER / WIDE; g.cancelScheduledValues(t); if (on) g.setTargetAtTime(full, t, 0.004); else { g.setTargetAtTime(full * 0.06, t, 0.09); g.setTargetAtTime(full, t + 0.9, 0.06); } }
+    if (on) this.perform('stroke/home/z', { gain: 1.25, room: 0.7, patience: 0.4, music: false });
   }
   private met = -1e9; private greeted = false;
 
@@ -340,8 +345,8 @@ class Engine {
   /** Makes the tune of a word, and the note of every sign in it, ahead of time: played by everybody it takes a moment to write, and a name must not come late. */
   learn(text: string, how: 'box' | 'all' = 'box'): void { for (const c of flat(text)) this.prepare(`beat/${c}/${this.here()}`); this.prepare(`tune/${text}/${this.here()}/${how}`); }
   /** Word i of the letter as it is written, 0..68, punctuation not counted (the fold is 47..60), or 'dai' 'suki' for the halves of the last word, 'from' for the signature. */
-  read(i: number | keyof typeof EXTRA, who?: Giver): void {
-    const w = who ?? (typeof i === 'number' ? READ[i]?.who : undefined) ?? 'lantern'; this.perform(`read/${i}/${w}`, { room: 0.42, patience: 0.6, music: true });
+  read(i: number | keyof typeof EXTRA, who?: Giver, gain = 1): void {
+    const w = who ?? (typeof i === 'number' ? READ[i]?.who : undefined) ?? 'lantern'; this.perform(`read/${i}/${w}`, { gain, room: 0.42, patience: 0.6, music: true });
     if (typeof i === 'number') for (const k of [i + 1, i + 2, ...(i === 46 ? [61, 62] : [])]) if (READ[k]) this.prepare(`read/${k}/${READ[k].who}`);
   }
 
