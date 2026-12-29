@@ -30,6 +30,11 @@ test('first the world answers, then the card comes; and only calm seconds count 
   run(5); t.add(turn('click')); run(0.5, { clicks: 7 }); run(2.5, { moving: true, clicks: 8 }); assert.equal(log.at(-1), '+click'); run(1, { moving: true, clicks: 8 }); assert.equal(log.at(-1), '-click', 'she has clicked on, and it has had its time');
   run(5); t.add(turn('hand')); run(3.6, { busy: true }); assert.deepEqual(lost, ['hand'], 'she does something else already'); run(1); t.add(turn('a')); run(3, world); t.add(turn('b')); run(3, world); assert.deepEqual(log.slice(-3), ['+a', '-a', '+b'], 'a film that tells one word after the other: each has its time');
 });
+test('she has gone through the gate before the card came: no card over another place, only the notebook has the word', () => {
+  const { t, log, lost, turn, run } = table(); let gone = false; const word = (key) => Object.assign(turn(key), { gone: () => gone });
+  t.add(word('shoes')); run(0.2); gone = true; run(3); assert.deepEqual([log, lost], [[], []], 'it waits: the picture may come back'); run(0.6); assert.deepEqual([log, lost], [[], ['shoes']]);
+  gone = false; t.add(word('gate')); run(0.2); gone = true; run(1.5); gone = false; run(0.3); assert.deepEqual(log, ['+gate'], 'the camera had only looked away'); gone = true; run(2); assert.deepEqual(log, ['+gate'], 'and whoever is reading reads on');
+});
 test('whoever looks at it may keep it: the pointer holds its time, a click pins it, the next click lets it go', () => {
   const { t, log, turn, run } = table(), on = () => log.at(-1)?.[0] === '+'; t.add(turn('a')); run(1.4); t.over(true); run(5); assert.ok(on(), 'the pointer lies on it'); t.over(false); run(0.6); assert.ok(on(), 'and a moment longer'); run(1); assert.ok(!on());
   run(5); t.add(turn('b')); run(1); t.over(true); run(30); assert.ok(!on(), 'a hand that lies still is no wish: not for ever'); run(5); t.add(turn('c')); run(1); assert.equal(t.pin(), true); run(40); assert.ok(on(), 'pinned'); assert.equal(t.pin(), false); run(0.4); assert.ok(!on(), 'let go');

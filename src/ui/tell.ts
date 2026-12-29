@@ -113,7 +113,7 @@ export class Teller {
    * (pins.ts, stays). It stays as long as it takes to read it aloud once, also when a film begins; the pointer on it keeps it, a click pins it, the next click lets it go. Then it flies into the
    * notebook: that is how one understands what the notebook is, and the notebook opens at this very word (news.ts).
    */
-  label(l: WordLabel): void { carded(l); this.turns.add({ key: `${l.kanji ?? ''} ${l.kana ?? ''} ${l.meaning}`, seconds: cardSeconds(l), show: () => this.card(l) }); }
+  label(l: WordLabel): void { carded(l); const p = this.desk.pins, seen = p.sees(l.at); this.turns.add({ key: `${l.kanji ?? ''} ${l.kana ?? ''} ${l.meaning}`, seconds: cardSeconds(l), gone: () => seen && !p.sees(l.at), show: () => this.card(l) }); }
   private readonly turns = new Turns();
   /** She walks on to another place: what has not been told yet stands in the notebook. */
   left(): void { this.turns.leave(); this.mine?.drift(); }

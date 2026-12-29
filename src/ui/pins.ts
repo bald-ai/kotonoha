@@ -191,6 +191,8 @@ export class Pins {
   }
   /** The element stays where it is (it may still be fading) but no longer follows. */
   free(p: Pin): void { const i = this.list.indexOf(p); if (i >= 0) this.list.splice(i, 1); this.sizes?.unobserve(p.el); }
+  /** Is it in the picture, or close beside it? */
+  sees(at: Anchor): boolean { const s = this.stage, m = 5 * this.rem; return this.where(at, out) && out.x > -m && out.y > -m && out.x < s.width + m && out.y < s.height + m; }
   /** Where a point of the world is on the page right now, in CSS pixels. */
   where(at: Anchor, to: { x: number; y: number }): boolean {
     if ('pos' in at) return this.stage.cam.project(at.pos.x, at.pos.y + (at.lift ?? 0), at.pos.z, to);

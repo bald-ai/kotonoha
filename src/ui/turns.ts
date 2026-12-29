@@ -32,6 +32,7 @@ export function cardSeconds(l: Pick<WordLabel, 'kanji' | 'kana' | 'meaning'>): n
 
 export interface Turn {
   /** Which word: the same one is not told twice in a row. */ readonly key: string; readonly seconds: number;
+  /** Its thing was in the picture when the word came, and is not there any more: she has gone on, and the card would lie over another place. */ gone?(): boolean;
   /** Puts it on the picture. What comes back takes it away again: into the notebook, or (quick) at once. */ show(): (quick: boolean) => void;
 }
 /** How the picture is: a page or a title covers it; the world is changing (colour, camera); she is in the middle of something (a leaf in her hand, the brush). */
@@ -50,7 +51,7 @@ export class Turns {
     const n = this.now, w = this.wait; this.rest -= dt;
     if (o.covered) { if (n) { const again = !n.left && !w && n.t < n.turn.seconds * 0.7; this.end(true); if (again) { this.told = ''; this.wait = { turn: n.turn, all: 0, calm: 0, late: 0 }; } } if (w) w.late += dt * 0.5; this.rest = 0.6; return; } // (whoever has not read it yet gets it once more after that)
     if (w) {
-      w.all += dt; w.calm = o.moving ? 0 : w.calm + dt; const free = !n && this.rest <= 0 && !o.busy; if (!free) w.late += dt;
+      w.all += dt; w.calm = o.moving ? 0 : w.calm + dt; const free = !n && this.rest <= 0 && !o.busy && !w.turn.gone?.(); if (!free) w.late += dt;
       if (w.late > LATE) { this.lost(w.turn.key); this.wait = null; } else if (free && w.all > BEGIN && (w.calm > CALM || w.all > FIRST)) { this.wait = null; this.told = w.turn.key; this.now = { turn: w.turn, away: w.turn.show(), t: 0, all: 0, over: false, pinned: false, kept: 0, left: false, clicks: o.clicks ?? 0 }; return; }
     }
     if (!n) return; if (!o.moving) n.t += dt; n.all += dt;
