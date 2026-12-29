@@ -252,7 +252,9 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a3s2 | `lower` | goal.3-2.shops | Put each sign over its shop. | from the first moment until all four are right (`lower`), four small leaves |
 | a3s2 | `upper` | goal.3-2.parcels | Take each parcel to its shop. | from the cup of coffee (`cup`) until everybody upstairs has his thing (`upper`), one small leaf for each |
 | a3s2 | `hut` | goal.3-2.hut | The little house has lost a lamp. Find it. | until イ is in トイレ (`relief`) |
+| a3s2 | `hut` | goal.3-2.hut2 | Put the lamp into the sign of the little house. | instead of it while she holds イ |
 | a3s2 | `gate` | goal.3-2.gate | The gate has lost a lamp, too. Find it. | until ラ is in スライド (`la`) |
+| a3s2 | `gate` | goal.3-2.gate2 | Put the lamp into the sign over the gate. | instead of it while she holds ラ |
 | a3s2 | `out` | goal.3-2.out | Go through the gate. | `out`, until she leaves |
 
 ## III-3 · It Used to Know Everybody

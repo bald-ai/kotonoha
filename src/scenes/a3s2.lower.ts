@@ -15,6 +15,8 @@ import { newSet, WordSet, type SetSave } from '../game/sets';
 import { curve, Geo, lerp, type V2, type V3 } from '../kit/geo';
 import { knife, sled } from '../kit/arch';
 import { PAL } from '../kit/stage/palette';
+import { toBeatRomaji } from '../lang';
+import { str } from '../game/strings';
 import type { Asked, Town } from './a3s2.crew';
 import type { Parcel } from './a3s2.goods';
 import { Places } from './a3s2.places';
@@ -61,13 +63,14 @@ export class Lower {
     ctx.interact({ id: 'switch1', at: [P.switch1[0] + 0.05, 1.2, P.switch1[2] + 0.15], r: 0.5, stand: [P.switch1[0] + 0.35, P.switch1[2] + 0.85], when: () => false, use: () => { /* it falls by itself when the fourth sign burns; what it says to a click: answers.ts */ } });
     // ── what helps
     t.g.hint({ id: 'lower', about: { verb: 'hang a word', needs: 'letters from the cable car, read out loud; a picture in each window', funny: 'the pianist drinks his piano' }, open: () => t.is('arrived') && !this.solved && !t.busy, count: () => ({ of: 4, done: LOWER.filter((_, i) => this.set.isRight(String(i))).length }),
-      look: () => { const b = this.missing(); return b ? { at: { pos: b.board.pos }, thing: 'signs in the snow' } : null; },
-      think: () => { const b = this.missing(); if (!b) return null; const i = LOWER.indexOf(b.word as never); return { a: { pos: b.board.pos }, aName: 'sign', b: onShop(i, 0, 1.4, 0.3), bName: ['window with three legs', 'window with a lid', 'steaming window', 'window with a moon'][i] }; },
+      look: () => { const h = this.inHand(), b = h ?? this.missing(); return b ? { at: { pos: b.board.pos }, thing: h ? 'sign in your hands' : 'signs in the snow' } : null; },
+      think: () => { const b = this.inHand() ?? this.missing(); if (!b) return null; const i = LOWER.indexOf(b.word as never), bName = ['window with three legs', 'window with a lid', 'steaming window', 'window with a moon'][i]; return { a: { pos: b.board.pos }, aName: 'sign', b: onShop(i, 0, 1.4, 0.3), bName, line: str('s32.window', { word: b.word, sound: toBeatRomaji(b.word), window: bName }) }; },
       show: async () => { const b = this.missing(); if (!b) return; const i = LOWER.indexOf(b.word as never); if (t.hand?.id !== b.word) { if (t.hand) t.back(); await this.lift(b); } await t.goTo([SHOPS[i].at[0], 0.85]); await this.at(i); } });
   }
   /** What she would like to have read to her now: the sign in her hands, else the next one that lies in the snow. */
-  asked(): Asked | null { const h = this.t.hand, b = this.solved ? null : (h?.kind === 'board' ? this.signs.find((x) => x.word === h.id) : null) ?? this.missing(), p = b?.board.pos; return b && p ? { word: b.word, at: [p.x, p.y, p.z], lamps: b.lamps } : null; }
+  asked(): Asked | null { const b = this.solved ? null : this.inHand() ?? this.missing(), p = b?.board.pos; return b && p ? { word: b.word, at: [p.x, p.y, p.z], lamps: b.lamps } : null; }
   /** He pulls at the first sign with both hands. */ get tugs(): boolean { return this.tugging; }
+  /** The sign she holds. */ private inHand(): Sign | null { const h = this.t.hand; return (h?.kind === 'board' ? this.signs.find((x) => x.word === h.id) : undefined) ?? null; }
   private missing(): Sign | null { for (let i = 0; i < 4; i++) if (!this.set.isRight(String(i))) return this.signs[i]; return null; }
 
   // ───────────────────────────────────────── the sled
