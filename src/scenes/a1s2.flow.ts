@@ -563,8 +563,9 @@ export class Shrine {
       place.light.visible = place.rays.visible = false; place.light.position.z = 0; rayU.value = 0;
       // over there: the other handle, and somebody who snores
       k.settle('stand'); void k.turnTo(-e * Math.PI * 0.62); k.lookAt(this.keeper[o]); audio.sfx('snore', { gain: 0.45, delay: 0.2 }); this.mark(`push.${w}`); if (!g.is(`push.${o}`)) void g.tell('s12.miss'); await ctx.wait(0.9); audio.hold(false);
-      this.busy = false; if (g.is(`push.${o}`)) await this.open(); else void ctx.cam.play('main', 1.3);
+      if (g.is(`push.${o}`)) { this.busy = false; await this.open(); } else void ctx.cam.play('main', 1.3);
     });
+    if (this.busy) { await ctx.wait(1.0); this.busy = false; } // (the golden place in the sky comes when the sky is in the picture: three players saw it cut off at the upper edge, under the "?")
     ctx.after(2.5, () => { if (this.real === w) k.lookAt(null); });
   }
   /** It needs both. Now two places stand open in the sky, one for each light; and the mirror on the roof, which was two all the time, does as they do. */
