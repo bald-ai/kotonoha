@@ -18,28 +18,29 @@ function desk() {
 }
 const hit = (a, b) => a.x + 1 < b.x + b.w && a.x + a.w - 1 > b.x && a.y + 1 < b.y + b.h && a.y + a.h - 1 > b.y, box = (l, t, r, b) => ({ x: l, y: t, w: r - l, h: b - t });
 
-test('one card at a time: the second waits for the first, and nothing is told twice in a row', () => {
-  const t = new Turns(), log = [], turn = (key, seconds = 3) => ({ key, seconds, show: () => { log.push(`+${key}`); return (quick) => { log.push(`${quick ? '!' : '-'}${key}`); }; } }), run = (s) => { for (let i = 0; i < s * 60; i++) t.update(1 / 60); };
-  t.add(turn('sun')); t.add(turn('water')); t.add(turn('sun')); t.add(turn('water')); assert.deepEqual(log, ['+sun']); run(2.9); assert.deepEqual(log, ['+sun']); run(0.2); assert.deepEqual(log, ['+sun', '-sun']); run(0.6); assert.deepEqual(log, ['+sun', '-sun', '+water'], 'after its flight into the notebook');
-  run(3.2); assert.equal(log.at(-1), '+water', 'nobody waits: a breath longer'); run(0.5); assert.equal(log.at(-1), '-water');
+const table = () => { const t = new Turns(), log = [], lost = []; t.lost = (k) => lost.push(k); return { t, log, lost, turn: (key, seconds = 3) => ({ key, seconds, show: () => { log.push(`+${key}`); return (quick) => { log.push(`${quick ? '!' : '-'}${key}`); }; } }), run: (s, look) => { for (let i = 0; i < Math.round(s * 60); i++) t.update(1 / 60, look); } }; };
+test('one card at a time: never two, and never queued behind the action', () => {
+  const { t, log, lost, turn, run } = table(); t.add(turn('one')); run(0.5); assert.deepEqual(log, ['+one']); run(0.4); t.add(turn('two')); run(0.4); t.add(turn('three')); run(0.4); t.add(turn('big')); assert.deepEqual(lost, ['two', 'three'], 'the newest one waits'); run(2); assert.deepEqual(log, ['+one', '-one'], 'one is read'); run(0.8); assert.deepEqual(log, ['+one', '-one', '+big'], 'it did not have to wait long'); run(4); assert.equal(log.at(-1), '-big');
+  t.add(turn('sun', 4)); run(0.5); t.add(turn('water')); run(6); assert.deepEqual(log.slice(4), ['+sun', '-sun']); assert.deepEqual(lost.slice(2), ['water'], 'too late: only the notebook has it');
+});
+test('first the world answers, then the card comes; and only calm seconds count as reading time', () => {
+  const { t, log, lost, turn, run } = table(), world = { moving: true }; t.add(turn('mountain')); run(4.4, world); assert.deepEqual(log, [], 'the valley folds open: no paper on it'); run(0.35); assert.deepEqual(log, ['+mountain']); run(2); run(3, world); assert.deepEqual(log, ['+mountain'], 'the camera goes on: it stays'); run(1.2); assert.deepEqual(log, ['+mountain']); run(0.6); assert.deepEqual(log, ['+mountain', '-mountain']);
+  run(1); t.add(turn('restless')); run(0.5); run(20, world); assert.equal(log.at(-1), '-restless', 'a picture that never rests does not hold it for ever'); run(1); t.add(turn('film')); run(12, world); assert.deepEqual(lost, ['film'], 'after a long film it is no news any more'); t.add(turn('hand')); run(3, { busy: true }); assert.deepEqual(lost, ['film', 'hand'], 'she does something else already');
 });
 test('whoever looks at it may keep it: the pointer holds its time, a click pins it, the next click lets it go', () => {
-  const t = new Turns(); let on = false; const turn = { key: 'a', seconds: 3, show: () => { on = true; return () => { on = false; }; } }, run = (s) => { for (let i = 0; i < s * 60; i++) t.update(1 / 60); };
-  t.add(turn); run(1); t.over(true); run(5); assert.ok(on, 'the pointer lies on it'); t.over(false); run(0.6); assert.ok(on, 'and a moment longer'); run(1); assert.ok(!on);
-  run(1); t.add(turn); run(1); t.over(true); run(30); assert.ok(!on, 'a hand that lies still is no wish: not for ever');
-  run(1); t.add(turn); run(1); assert.equal(t.pin(), true); run(40); assert.ok(on, 'pinned'); assert.equal(t.pin(), false); run(0.4); assert.ok(!on, 'let go');
-  run(1); t.add(turn); t.pin(); run(10); const next = { key: 'b', seconds: 3, show: () => () => {} }; t.add(next); run(6); assert.ok(!on, 'the next word has come back: she has gone on');
+  const { t, log, turn, run } = table(), on = () => log.at(-1)?.[0] === '+'; t.add(turn('a')); run(1.4); t.over(true); run(5); assert.ok(on(), 'the pointer lies on it'); t.over(false); run(0.6); assert.ok(on(), 'and a moment longer'); run(1); assert.ok(!on());
+  run(5); t.add(turn('b')); run(1); t.over(true); run(30); assert.ok(!on(), 'a hand that lies still is no wish: not for ever'); run(5); t.add(turn('c')); run(1); assert.equal(t.pin(), true); run(40); assert.ok(on(), 'pinned'); assert.equal(t.pin(), false); run(0.4); assert.ok(!on(), 'let go');
+  run(5); t.add(turn('d')); run(1); t.pin(); run(10); assert.ok(on()); t.add(turn('e')); run(1); assert.deepEqual(log.slice(-2), ['-d', '+e'], 'the next word has come back: she has gone on');
 });
-test('a new place: what still waits is in the notebook, the card she is reading stays until it is read; a page or a title over the picture: whoever has not read it gets it once more', () => {
-  const make = () => { const t = new Turns(), log = [], turn = (key) => ({ key, seconds: 3, show: () => { log.push(`+${key}`); return (quick) => { log.push(`${quick ? '!' : '-'}${key}`); }; } }); return { t, log, turn, run: (s, covered) => { for (let i = 0; i < s * 60; i++) t.update(1 / 60, covered); } }; };
-  const a = make(); a.t.add(a.turn('a')); a.t.add(a.turn('b')); a.run(1); a.t.leave(); a.run(1); assert.deepEqual(a.log, ['+a']); a.run(3); assert.deepEqual(a.log, ['+a', '-a'], 'b is only in the notebook');
-  const b = make(); b.t.add(b.turn('a')); b.t.add(b.turn('b')); b.run(1); b.run(4, true); assert.deepEqual(b.log, ['+a', '!a']); b.run(1); assert.deepEqual(b.log, ['+a', '!a', '+a']); b.run(4); assert.deepEqual(b.log.slice(3), ['-a', '+b']); b.run(2.5); b.run(0.1, true); b.run(3); assert.deepEqual(b.log.slice(5), ['!b'], 'b was read: once is enough');
-  const c = make(); c.t.add(c.turn('a')); c.run(1); c.t.leave(); c.run(1, true); c.run(3); assert.deepEqual(c.log, ['+a', '!a'], 'it belongs to the place before: not in the next one'); const d = make(); d.t.add(d.turn('a')); d.t.add(d.turn('b')); d.t.clear(); d.run(5); assert.deepEqual(d.log, ['+a', '!a'], 'she looks into the notebook: all of it stands there');
+test('a new place: the card she is reading stays until it is read; a page or a title over the picture: whoever has not read it gets it once more', () => {
+  const a = table(); a.t.add(a.turn('a')); a.run(1); a.t.leave(); a.run(1); assert.deepEqual(a.log, ['+a']); a.run(3); assert.deepEqual(a.log, ['+a', '-a']);
+  const b = table(); b.t.add(b.turn('a')); b.run(1); b.run(4, { covered: true }); assert.deepEqual(b.log, ['+a', '!a']); b.run(1); assert.deepEqual(b.log, ['+a', '!a', '+a']); b.run(2.4); b.run(0.1, { covered: true }); b.run(3); assert.deepEqual(b.log.slice(3), ['!a'], 'read: once is enough');
+  const c = table(); c.t.add(c.turn('a')); c.run(1); c.t.leave(); c.run(1, { covered: true }); c.run(3); assert.deepEqual(c.log, ['+a', '!a'], 'it belongs to the place before: not in the next one'); const d = table(); d.t.add(d.turn('a')); d.run(1); d.t.add(d.turn('b')); d.t.clear(); d.run(5); assert.deepEqual(d.log, ['+a', '!a'], 'she looks into the notebook: all of it stands there');
 });
 test('reading time: counted for a beginner who reads the card aloud once', () => {
   const near = (l, s) => assert.ok(Math.abs(cardSeconds(l) - s) < 0.02, `${l.kanji ?? l.kana}: ${cardSeconds(l).toFixed(2)} s, not ${s}`);
   near({ kanji: '山', meaning: 'mountain' }, EYES + 4 / WORDS + 4 / BEATS); /* mountain, alone, in, company · ya-ma, sa-n */ near({ kanji: '大', meaning: 'big' }, EYES + 4 / WORDS + 6 / BEATS); /* o-o-ki-i, da-i */ near({ kanji: '峠', meaning: 'mountain pass' }, EYES + 3 / WORDS + 3 / BEATS);
-  near({ kana: 'かに', meaning: 'crab' }, 2.4); assert.ok(cardSeconds({ kanji: '四', meaning: 'four' }) > 5, 'three voices'); for (const l of [{ kana: 'は', meaning: 'as for' }, { kana: 'いる', meaning: 'be there (living things)' }]) assert.ok(cardSeconds(l) >= 2.4 && cardSeconds(l) <= 7);
+  near({ kana: 'かに', meaning: 'crab' }, 3); assert.ok(cardSeconds({ kanji: '四', meaning: 'four' }) > 5, 'three voices'); for (const l of [{ kana: 'は', meaning: 'as for' }, { kana: 'いる', meaning: 'be there (living things)' }]) assert.ok(cardSeconds(l) >= 3 && cardSeconds(l) <= 7);
 });
 
 test('no room beside its thing: the nearest free place, wherever it is, and a thread that leads to the thing', () => {
@@ -48,7 +49,7 @@ test('no room beside its thing: the nearest free place, wherever it is, and a th
   const e = desk(), n = e.card([640, 300, 1]); e.frame(5); assert.equal(e.ties[0], null, 'right beside its thing: none'); assert.ok(n.y > 300 && Math.abs(n.x + 178 - 640) < 2, 'below it');
 });
 test('it stands still while the picture pans and its thing walks away, and it stays when its thing has left the picture', () => {
-  const d = desk(), at = { pos: { x: 640, y: 300, z: 1 } }, c = d.card(at); d.frame(5); const x = c.x, y = c.y; for (let i = 0; i < 60; i++) { at.pos.x += 4; d.frame(); } assert.deepEqual([c.x, c.y], [x, y]); assert.ok(d.ties[0], 'the thread follows');
+  const d = desk(), at = { pos: { x: 640, y: 300, z: 1 } }, c = d.card(at); d.frame(5); const x = c.x, y = c.y; for (let i = 0; i < 90; i++) { at.pos.x += 4; d.frame(); } assert.deepEqual([c.x, c.y], [x, y]); assert.ok(d.ties[0], 'the thread follows');
   at.pos.z = -1; d.frame(30); assert.deepEqual([c.x, c.y], [x, y]); assert.equal(c.hidden, false); assert.equal(d.ties[0], null); at.pos.z = 1; at.pos.x = 5000; d.frame(30); assert.deepEqual([c.x, c.y], [x, y]);
 });
 test('she walks under it, or a golden place opens there: it makes room at once, and only as far as it must', () => {
@@ -79,5 +80,5 @@ test(`every card of the climb (${room.length}) finds a place where it covers not
 
 test('the notebook opens at the word on the newest card', () => {
   const w = (id, glyph, kanji, kana, state = 'known') => ({ id, glyph, ...(kanji ? { kanji } : {}), ...(kana ? { kana } : {}), state }), book = [{ words: [w('yama', '山', '山', 'やま'), w('ookii', '大', '大きい')] }, { words: [w('kani', 'かに', '', 'かに'), w('hana', '花', '花')] }];
-  assert.deepEqual(pagesOf(['かに', '山'], book), ['kani', 'yama']); assert.deepEqual(pagesOf(['大'], book), ['ookii'], '大 stands on the page of 大きい'); assert.deepEqual(pagesOf(['は', '花'], book), ['hana'], 'a little word has no page'); assert.deepEqual(pagesOf([], book), []);
+  assert.deepEqual(pagesOf(['かに', '山'], book), ['kani', 'yama']); assert.deepEqual(pagesOf(['大'], book), ['ookii'], '大 stands on the page of 大きい'); assert.deepEqual(pagesOf(['は', '花'], book), ['hana'], 'a little word has no page'); assert.deepEqual(pagesOf([], book), []); assert.deepEqual(pagesOf(['@pic:a1s1.x', '山'], book), ['yama'], 'pictures and sounds have pages of another kind');
 });

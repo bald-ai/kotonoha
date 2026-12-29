@@ -55,13 +55,23 @@ export class Teller {
   private keys = false;
   constructor(private readonly desk: Desk) {
     for (const l of [this.line, this.high]) { l.setAttribute('role', 'status'); l.setAttribute('aria-live', 'polite'); desk.play.append(l); }
-    this.thread.removeAttribute('viewBox'); desk.world.prepend(this.thread); desk.stage.late.push((dt) => this.turns.update(Math.min(0.1, dt / (desk.stage.pace || 1)), desk.full.childElementCount > 0)); // (a film that somebody hurries on runs three times as fast; nobody reads three times as fast)
+    this.thread.removeAttribute('viewBox'); desk.world.prepend(this.thread); desk.stage.late.push((dt) => this.tick?.(Math.min(0.1, dt / (desk.stage.pace || 1)))); desk.stage.late.push((dt) => this.turns.update(Math.min(0.1, dt / (desk.stage.pace || 1)), { covered: desk.full.childElementCount > 0, moving: desk.moving(), busy: desk.doing() })); // (a film that somebody hurries on runs three times as fast; nobody reads three times as fast)
     window.addEventListener('keydown', (e) => { if (/^(Arrow|Key[WASD]$)/.test(e.code)) this.keys = true; }, { capture: true, passive: true });
     window.addEventListener('pointermove', (e) => { if (this.keys && (e.pointerType !== 'mouse' || e.movementX || e.movementY)) this.keys = false; }, { passive: true });
   }
 
-  /** One line at a time. A new one takes the place of the old one. high: at the upper edge, because something happens below. */
-  narrate(text: string, o: { hold?: number; draw?: NonNullable<Nudge['draw']>; cls?: string; high?: boolean; /** a small line above it: what it is all about */ aim?: string } = {}): Promise<void> {
+  /**
+   * One line at a time. The sheet stays until it can have been read, and only calm seconds count (the best sentence of the opening stood there while the camera moved and signs flew: "I nearly missed
+   * it"). No film gets longer by it: the promise is kept after `hold`, as the scene has asked; only the paper stays, and a line that follows at once waits for it, three seconds at most. Whoever has
+   * clicked meanwhile is answered at once.
+   */
+  narrate(text: string, o: Parameters<Teller['line_']>[1] = {}): Promise<void> {
+    const i = this.desk.stage.input, t = this.desk.stage.script.time; if (!this.stop || this.unread <= 0 || (i.presses ?? 0) !== this.pressed) return this.line_(text, o);
+    return (async () => { while (this.stop && this.unread > 0 && (i.presses ?? 0) === this.pressed && this.desk.stage.script.time - t < 3) await this.desk.wait(0.1); await this.line_(text, o); })();
+  }
+  /** Calm seconds she still needs for the line that stands there; what it does every frame. */ private unread = 0; private pressed = 0; private tick: ((dt: number) => void) | null = null;
+  /** A new one takes the place of the old one. high: at the upper edge, because something happens below. */
+  private line_(text: string, o: { hold?: number; draw?: NonNullable<Nudge['draw']>; cls?: string; high?: boolean; /** a small line above it: what it is all about */ aim?: string } = {}): Promise<void> {
     const after = !!this.stop; this.stop?.(); if (after) for (const l of [this.line, this.high]) for (const old of l.children) old.classList.add('quick');      // two sheets on top of each other are read by nobody
     const d = this.desk, strip = el('div', `narr-strip paper s ${o.cls ?? ''}${after ? ' next' : ''}`, el('i', 'shade')), t = el('span', 'narr-text');
     if (o.draw) strip.append(picture(o.draw));
@@ -77,10 +87,10 @@ export class Teller {
     }
     strip.append(t); (o.high ? this.high : this.line).append(strip); snug(strip, t); d.show(strip); d.lined(true); const free = d.pins.loose(strip);
     return new Promise((done) => {
-      let over = false;
-      const end = () => { if (over) return; over = true; cancel(); free(); if (this.stop === end) { this.stop = null; if (!this.held) d.lined(false); } strip.classList.remove('on'); leave(strip, 'out', 700); done(); };
-      const cancel = d.after(o.hold ?? readingTime(text), end);
-      this.stop = end; this.since = d.stage.script.time;
+      const hold = o.hold ?? readingTime(text); let over = false, due = false, late = 0;
+      const end = () => { if (over) return; over = true; cancel(); free(); if (this.stop === end) { this.stop = null; this.tick = null; this.unread = 0; if (!this.held) d.lined(false); } strip.classList.remove('on'); leave(strip, 'out', 700); done(); };
+      const cancel = d.after(hold, () => { due = true; done(); if (this.unread <= 0) end(); });
+      this.stop = end; this.since = d.stage.script.time; this.pressed = d.stage.input.presses ?? 0; this.unread = Math.min(hold, 60) === hold ? readingTime(text) * 0.85 : 0; this.tick = (dt) => { if (!d.moving()) this.unread -= dt; if (due && (late += dt) && (this.unread <= 0 || late > 4)) end(); };
     });
   }
   hush(): void { this.stop?.(); }
@@ -98,8 +108,8 @@ export class Teller {
 
   // ───────────────────────── a word has come back
   /**
-   * THE CARD, the moment in which she learns: the sign large, what it means, and small below it what it says, alone and in company (voices.ts), calm, near the thing and never on it. ONE AT A TIME
-   * (turns.ts): the next one waits. It lies on nothing that matters and nothing lies on it; when there is no room beside its thing it takes the nearest free place, and a thread leads to the thing
+   * THE CARD, the moment in which she learns: the sign large, what it means, and small below it what it says, alone and in company (voices.ts), calm, near the thing and never on it. ONE AT A TIME,
+   * and after the world has answered (turns.ts); a word that would be told too late is only in the notebook. It lies on nothing that matters and nothing lies on it; when there is no room beside its thing it takes the nearest free place, and a thread leads to the thing
    * (pins.ts, stays). It stays as long as it takes to read it aloud once, also when a film begins; the pointer on it keeps it, a click pins it, the next click lets it go. Then it flies into the
    * notebook: that is how one understands what the notebook is, and the notebook opens at this very word (news.ts).
    */

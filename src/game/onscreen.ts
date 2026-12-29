@@ -29,6 +29,11 @@ const flat = (a: App, X: number, Y: number, Z: number, x: number, y: number, z: 
 let goldIn: object | null = null, goldAt = -9; const golden: Object3D[] = [];
 function gold(a: App, c: NonNullable<App['ctx']>): void { if (goldIn === c && c.time - goldAt < 1 && c.time >= goldAt) return; goldIn = c; goldAt = c.time; golden.length = 0; c.scene.traverseVisible((o) => { if (o.name === 'gold' || o.name === 'lights') golden.push(o); }); void a; }
 
+/** Where she stands on the page, all of her: left, top, right, bottom. false = she is not to be seen. */
+export function herBox(a: App, to: number[]): boolean {
+  const h = a.player; if (!a.ctx || !h.visible) return false; const R = a.cam.right, s = wideOf(h) * 0.9; begin(); corner(a, h.pos.x - R.x * s, h.pos.y, h.pos.z - R.z * s); corner(a, h.pos.x + R.x * s, h.pos.y + tallOf(h), h.pos.z + R.z * s); to[0] = l; to[1] = t; to[2] = r; to[3] = b; return ok;
+}
+
 export function onScreen(a: App, to: Boxes): void {
   const c = a.ctx; if (!c) return; const her = a.player;
   if (her.visible) upright(a, her.pos.x, her.pos.y, her.pos.z, tallOf(her) * 1.04, wideOf(her) * 1.15, to, 3);
@@ -48,6 +53,9 @@ export function onScreen(a: App, to: Boxes): void {
     for (let i = 0; i < g.count; i++) { g.read(i, one); if (one[9] * Math.min(1, one[8] * 5) > 0.2 && one[3] > 0.02) flat(a, one[0], one[1], one[2], one[4], one[5], one[6], one[7], one[3] * 0.47, one[3] * 0.47, to, g.mesh.matrixWorld); }
   }
 }
+
+/** The world is changing in a big way: the camera is on its way to another picture, or colour floods over the paper. Nobody reads then (src/ui/turns.ts, tell.ts). */
+export function changing(a: App): boolean { const f = a.ctx?.reveal.front; return a.cam.moving || (!!f && f[5] > 0); }
 
 /** Does this very word stand there already, big enough to be read, close to this point of the page? Then nobody has to write it a second time. */
 export function standsNear(a: App, text: string, x: number, y: number, far: number): boolean {

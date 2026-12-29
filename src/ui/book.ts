@@ -26,7 +26,7 @@ import { fresh as freshPrint, more, ready } from './print/prints';
 import { Mountain } from './mountain/page';
 import { signGloss } from './tell';
 import { growTree, paintLeaf, paintTree, type TreeShape } from './tree';
-import { cards, looked, pagesOf } from './news';
+import { cards, compare, looked, pagesOf } from './news';
 import { pageSays, readingOf, saysItself } from './voices';
 
 type Tab = 'mountain' | 'tree' | 'words' | 'sounds' | 'pictures' | 'envelope';
@@ -57,7 +57,8 @@ export class Book {
   close(): void { this.shut?.(); }
 
   /**
-   * Opens at the word she has just learned: the card has flown in here, so this is what she looks for (news.ts). Else where something new has been written, or where she left it; or at a tab.
+   * Opens at the newest thing: the word whose card has just flown in, a picture, new sounds, the name on the envelope (news.ts). Else where something new has been written, or where she left it; or
+   * at a tab.
    */
   show(where?: Tab | { word: string }): void {
     if (this.root) return;
@@ -67,7 +68,7 @@ export class Book {
     this.narrow = d.stage.width <= d.stage.height; root.classList.toggle('narrow', this.narrow); this.list = this.spreads();
     let to = this.list.findIndex((s) => s.key === memory().at);
     if (typeof where === 'string') to = this.tabAt(where);
-    else if (where) { to = this.findWord(where.word); } else if (this.told().length) { to = this.findWord(this.fresh[0]); if (this.narrow && to >= 0) root.classList.add('detail'); /* (one page at a time: the word lies on top) */ } else { const sheet = ready(this.game).findIndex((x) => freshPrint(x.id)), fresh = this.news(); if (sheet >= 0) to = this.list.findIndex((x) => x.key === `prints.${this.narrow ? sheet : sheet - (sheet % 2)}`); else if (fresh >= 0) to = fresh; } // a sheet that has just come from the printer lies on top
+    else if (where) { to = this.findWord(where.word); } else if ((to = this.told()) >= 0) { if (this.narrow && this.list[to].tab === 'words') root.classList.add('detail'); /* (one page at a time: the word lies on top) */ } else { to = this.list.findIndex((s) => s.key === memory().at); const sheet = ready(this.game).findIndex((x) => freshPrint(x.id)), fresh = this.news(); if (sheet >= 0) to = this.list.findIndex((x) => x.key === `prints.${this.narrow ? sheet : sheet - (sheet % 2)}`); else if (fresh >= 0) to = fresh; } // a sheet that has just come from the printer lies on top
     this.at = Math.max(0, to);
 
     const tabs = el('nav', 'nb-tabs');
@@ -83,7 +84,7 @@ export class Book {
     this.fill(); d.show(root); d.sfx('open'); d.sfx('page', { delay: 0.25 });
 
     this.shut = () => {
-      if (this.root !== root) return; this.root = this.shut = null; this.fresh = []; off(); offBook(); free(); unlock(); forgetLater(); this.remember();
+      if (this.root !== root) return; this.root = this.shut = null; this.fresh = []; this.freshAt.clear(); off(); offBook(); free(); unlock(); forgetLater(); this.remember();
       root.classList.remove('on'); leave(root, 'out', 620); d.sfx('close');
     };
     root.addEventListener('pointerdown', (e) => { if (e.target === root) this.close(); });
@@ -130,7 +131,17 @@ export class Book {
   }
   /** Pages whose cards she has been shown since she last looked in here, newest first: they carry a small golden leaf until she closes it. */
   private fresh: readonly string[] = [];
-  private told(): readonly string[] { this.fresh = pagesOf(cards(), this.game.book()).filter((id) => this.findWord(id) >= 0); looked(); return this.fresh; }
+  private freshAt = new Set<string>();
+  /** The spread with the newest thing, -1 = nothing is new. */
+  private told(): number {
+    compare(this.game); const all = cards(), book = this.game.book(), at = (c: string): number => {
+      if (c === '@envelope') return this.list.findIndex((s) => s.tab === 'envelope'); if (c === '@hira') return this.list.findIndex((s) => s.key === 'sounds'); if (c === '@kata') return this.list.findIndex((s) => s.key === (this.narrow ? 'sounds.2' : 'sounds'));
+      if (c.startsWith('@pic:')) { const id = c.slice(5), n = this.narrow ? 2 : 4; for (const p of this.game.album()) { const i = p.pics.findIndex((x) => x.id === id && x.taken); if (i >= 0) return this.list.findIndex((s) => s.key === `pictures.${p.id}.${Math.floor(i / n) * n}`); } return -1; }
+      const w = pagesOf([c], book)[0]; return w === undefined ? -1 : this.findWord(w);
+    };
+    let to = -1, first = ''; for (const c of all) { to = at(c); if (to >= 0) { first = c; break; } }
+    this.freshAt = new Set(all.filter((c) => c[0] === '@')); this.fresh = pagesOf(all, book); for (const id of [...this.fresh].reverse()) this.findWord(id); /* (each place shows its newest word) */ if (first) at(first); looked(); return to;
+  }
   private mark(): HTMLElement { return el('span', 'nb-new it', svg('0 0 24 25', '<path d="M12.300 21.500C12.300 22.800 11.800 23.600 10.900 24.600" class="nn-rib"/><path d="M12.4 1.6C16.600 4.200 21.600 8.300 21.700 13.700C21.800 18.600 16.300 21.500 12.300 18.900C8.200 21.400 2.400 18.500 2.500 13.500C2.600 8.300 8.200 4.400 12.400 1.600Z" class="nn-leaf"/><path d="M12.300 7V18.500M12.300 11.500L8.600 9.800M12.300 15L7.400 13.200M12.300 11.500L16 9.800M12.300 15L17.200 13.200" class="nn-rib"/>'), str('book.new')); }
   private news(): number { const done = new Set(memory().stamped), p = this.game.book().find((x) => x.words.some((w) => w.state === 'known' && !done.has(w.id))); if (!p) return -1; const w = p.words.find((x) => x.state === 'known' && !done.has(x.id))!; this.picked.set(p.place, w.id); return this.findWord(w.id); }
   private findWord(id: string): number { for (const p of this.game.book()) { const i = p.words.findIndex((w) => w.id === id); if (i >= 0) { this.picked.set(p.place, id); return this.list.findIndex((s) => s.key === `${p.place}.${Math.floor(i / PER_PAGE)}`); } } return -1; }
@@ -301,6 +312,7 @@ export class Book {
     const line = (side: number) => { const p: string[] = []; for (let i = 0; i <= 20; i++) { const y = (i / 20) * rows.length, e = edge(y) + 0.34; p.push(`${(15.5 + side * e).toFixed(2)} ${(y0 + (i / 20) * H - bulge(e)).toFixed(2)}`); } return p; };
     const rim = `M${line(-1).join('L')}C12 ${y0 + H + 1.1} 19 ${y0 + H + 1.1} ${line(1).reverse().join('L')}C21 ${y0 - 1.9} 10 ${y0 - 1.9} ${line(-1)[0]}Z`;
     box.append(svg('0 0 31 39', '<path class="tu-limb" d="M5.200 8.600C2.600 6.200.8 6.800.9 9.400 1 12 3 13.400 4.800 13.800zM25.800 8.600c2.600-2.400 4.400-1.800 4.300.8-.1 2.600-2.100 4-3.900 4.400zM5.400 28.600C3 29.600 2 32.200 3.400 33.900c1.500 1.600 4-.2 5.200-2.200zM25.600 28.600c2.400 1 3.400 3.600 2 5.300-1.500 1.600-4-.2-5.200-2.200zM14.400 35.200c.4 1.400.8 2.300 1.100 3.100.3-.8.7-1.700 1.100-3.100z"/><path class="tu-limb" d="M12.600 4.400C11.700 1.500 13.200.3 15.500.3s3.800 1.200 2.900 4.100z"/>' + (own.size >= 46 ? '<path class="tu-open" d="M14.100 2.200v.01M16.900 2.200v.01"/>' : '<path class="tu-eye" d="M13.500 2.300c.4-.5 1-.5 1.300 0M16.200 2.300c.4-.5 1-.5 1.300 0"/>') + `<path class="tu-shell" d="${rim}"/>` + art.join(''), 'nb-turtle'), plates);
+    if (this.freshAt.has('@hira')) box.append(this.mark());
     if (!own.size) box.append(el('p', 'nb-caption it paper s', el('i', 'shade'), verse(str('emp.kana.river'))));
     return box;
   }
@@ -315,6 +327,7 @@ export class Book {
     }));
     if (own.has('ー')) { art.push('<path class="win own" d="M13.200 36.100h4.600v2h-4.600z"/>'); plates.append(this.kanaCell('ー', 15.5, 37.1, 1.7)); }
     box.append(svg('0 0 31 39', '<path class="ho-sky" d="M.6.5h29.900v38H.5z"/><path class="ho-star" d="M4 3.200v.01M9 1.900v.01M24.500 2.500v.01M28 4.600v.01M2.600 6v.01M20 1.500v.01"/><path class="ho-wall" d="M2.600 6.200h25.800v32.300H2.600z"/><path class="ho-roof" d="M.7 6.500C5.200 5.700 9.200 4.600 11.900 2.700h7.200c2.700 1.900 6.700 3 11.200 3.800l-.4.95H1.100z"/><path class="ho-snow" d="M5.200 5.050C8 4.300 10.300 3.500 11.900 2.350c2.400-.35 4.800-.35 7.200 0 1.600 1.150 3.900 1.950 6.700 2.700-1.300.35-2.300-.25-3.500.05s-1.900.75-3.300.3-2.400.35-3.700.25-2.100-.6-3.500-.2-2.300-.1-3.300-.25-1.900.2-3.300-.15z"/><path class="ho-top" d="M12.300 2.300c1-.7 5.400-.7 6.400 0l-.2.5h-6z"/><path class="ho-smoke" d="M22.800 3.300c-.5-.7.6-1 .1-1.700s.5-1 .1-1.500"/><path class="ho-roof" d="M22 3.200h1.700v2.200H22z"/><path class="ho-snow" d="M21.800 3.300c.3-.5 1.800-.5 2.100 0z"/>' + art.join(''), 'nb-turtle'), plates);
+    if (this.freshAt.has('@kata')) box.append(this.mark());
     if (!own.size) box.append(el('p', 'nb-caption it paper s', el('i', 'shade'), verse(str('emp.kana.lantern'))));
     return box;
   }
@@ -335,6 +348,7 @@ export class Book {
       const f = el('figure', 'nb-print'), src = x.taken ? snaps.get(x.id) : undefined, pic = el('div', 'nb-photo'); f.style.rotate = `${[-1.4, 1.1, 0.8, -0.9][(from + i) % 4]}deg`;
       if (!x.taken) { pic.classList.add('want'); pic.append(svg('0 0 226 124', '<path d="M4 26C3 16 4 8 5 4 12 3 20 3 28 4M198 3C206 4 214 3 222 5 223 11 222 20 223 27M223 98C222 106 223 114 221 120 213 121 206 120 199 121M27 121C19 120 12 121 5 120 4 113 5 106 4 97"/>', 'nb-corners'), el('p', 'pencil', words(x.caption))); f.append(pic); box.append(f); return; }
       if (src) { const im = el('img'); im.src = src; im.alt = ''; im.draggable = false; pic.append(im); } else { pic.classList.add('blank'); if (sign) pic.append(inkLater(sign, this.em * 6, { color: '#cbbd9e', thirst: 0.7 })); }
+      if (this.freshAt.has(`@pic:${x.id}`)) f.append(this.mark());
       const cap = el('figcaption', 'pencil'); if (x.was) cap.append(el('s', '', x.was), ' '); cap.append(words(x.caption)); f.append(pic, cap); box.append(f);
     });
     return box;
@@ -345,7 +359,7 @@ export class Book {
   private envelope(): HTMLElement {
     const n = this.game.envelope(), box = el('div', 'nb-in nb-env'), e = el('div', 'nb-letter paper v', el('i', 'shade')), col = el('div', 'nb-to'); e.append(svg('0 0 226 160', '<path d="M2 156L108 78M224 156L118 78" class="seam"/><path d="M2 3L106 96Q113 101 120 96L224 3"/>', 'nb-flap')); if (!n) e.classList.add('blank');
     if (n) { const px = Math.min(this.em * 4, (this.em * 22) / [...n].length); for (const [i, c] of [...n].entries()) { const g = inkLater(c, px, { color: '#7a4a22', seed: i + 3, thirst: 0.6 }); const v = verticalForm(c); if (v !== 'plain') g.classList.add(`v-${v}`); col.append(g); } }
-    e.append(col); box.append(e); return box;
+    e.append(col); box.append(e); if (this.freshAt.has('@envelope')) box.append(this.mark()); return box;
   }
 }
 const asSign = (w: BookWord): SignView => ({ glyph: w.glyph, script: w.kanji === w.glyph ? 'kanji' : 'hira', state: w.state, ...(w.meaning ? { meaning: w.meaning } : {}), ...(w.romaji ? { sound: w.romaji } : {}) });

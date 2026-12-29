@@ -8,14 +8,14 @@ import { sayings } from '../src/ui/voices';
 import type { App } from '../src/core/app';
 import type { Anchor, ChooseAsk, HoverCard, Nudge, SayLine, SignView, WordLabel } from '../src/game/ports';
 import type { GamePort } from '../src/game/ports';
-import { onScreen, standsNear } from '../src/game/onscreen';
+import { changing, onScreen, standsNear } from '../src/game/onscreen';
 import { Pins, type Loose, type Pin, type PinOptions } from '../src/ui/pins';
 import { Boxes } from '../src/ui/room';
 
 /** Writes one line into the file KOTONOHA_ROOM names (tools/labels.mjs --room). */
 const PAPERS_ROOM = (): ((t: string) => void) | null => { const p = (globalThis as unknown as { process?: { env: Record<string, string | undefined>; getBuiltinModule?(n: string): { appendFileSync(f: string, t: string): void } } }).process, f = p?.env.KOTONOHA_ROOM; return f ? (t) => p!.getBuiltinModule!('node:fs').appendFileSync(f, `${t}\n`) : null; };
 interface Rect { x: number; y: number; w: number; h: number }
-interface Sheet { kind: string; text: string; big: string; pin: Pin | null; free: (() => void) | null; loose: Loose | null; w: number; h: number; at: Anchor | null; up: number; t: number; her: number; other: number; bad: number; badWas: number; herWas: number; otherWas: number; scene: string; /** a card: seconds to read it, and the thread to its thing */ need?: number; tied?: readonly number[] | null; /** a card or the narrator: seconds on something that matters, by its name, and the largest share */ on?: Record<string, number>; share?: Record<string, number>; away?: number }
+interface Sheet { kind: string; text: string; big: string; pin: Pin | null; free: (() => void) | null; loose: Loose | null; w: number; h: number; at: Anchor | null; up: number; t: number; her: number; other: number; bad: number; badWas: number; herWas: number; otherWas: number; scene: string; /** a card: seconds to read it, and the thread to its thing */ need?: number; tied?: readonly number[] | null; /** a card or the narrator: seconds on something that matters, by its name, and the largest share */ on?: Record<string, number>; share?: Record<string, number>; /** seconds it waited until the world had answered */ wait?: number }
 const out = { x: 0, y: 0 };
 
 export class Papers {
@@ -23,7 +23,7 @@ export class Papers {
   /** Every sheet that has gone, with how much it covered and for how long. */
   readonly done: Sheet[] = [];
   constructor(private readonly app: App, private readonly game: GamePort) {
-    this.rem = (16 * app.height) / 720; const rem = this.rem, old = globalThis.getComputedStyle; void game;
+    this.rem = (16 * app.height) / 720; const rem = this.rem, old = globalThis.getComputedStyle;
     Object.defineProperty(globalThis, 'getComputedStyle', { configurable: true, writable: true, value: (e: { fake?: boolean; style: { translate: string } }) => (e?.fake ? { translate: e.style.translate || 'none' } : { ...(old?.(e as never) ?? {}), fontSize: `${rem}px` }) });
     this.pins = new Pins(app as never, { append() { /* nobody looks */ } } as never); (this.pins as unknown as { rem: number }).rem = rem; this.pins.marks = true;
     this.pins.eyes = (to) => onScreen(app, to); this.pins.stands = (t, at) => this.pins.where(at, out) && standsNear(app, t, out.x, out.y, app.height * 0.2);
@@ -57,8 +57,9 @@ export class Papers {
     this.slip = this.put('slip', `${(c.signs ?? []).map((s) => s.sound ?? '').join(' ')} ${(c.signs ?? []).map((s) => s.meaning ?? '').join(' ')} ${c.label ?? ''}`.trim(), twice ? '' : (c.signs ?? []).map((s) => s.glyph).join(''), 2.1 + Math.max((c.label ?? '').length * 0.46, n ? (c.signs ?? []).reduce((a, s) => a + one(s), 0) + (n - 1) * 0.8 : 0), 0.92 + (n ? (twice ? 2.3 : 4.5) : 0) + (c.label ? 1.35 : 0), c.at, { about: c.size ?? 0.4, keep: 0.8 }, 0, 1.1);
   }
   /** The large card, measured on the real one (28 December, 22:00: 山 is 21.5 rem wide and 8 high at 1280 x 720). Its turn, its time, its place and its thread are the real ones (src/ui/turns.ts, pins.ts: stays). */
-  label(l: WordLabel): void { this.turns.add({ key: `${l.kanji ?? ''} ${l.kana ?? ''} ${l.meaning}`, seconds: cardSeconds(l), show: () => { const s = this.card(l); return () => this.gone(s); } }); }
+  label(l: WordLabel): void { const asked = this.app.script.time; this.turns.lost = (k) => this.line_({ scene: this.app.ctx?.id ?? '', kind: 'dropped', text: k }); this.turns.add({ key: `${l.kanji ?? ''} ${l.kana ?? ''} ${l.meaning}`, seconds: cardSeconds(l), show: () => { const s = this.card(l); s.wait = this.app.script.time - asked; return () => this.gone(s); } }); }
   readonly turns = new Turns();
+  private line_(o: object): void { const p = (globalThis as unknown as { process?: { env: Record<string, string | undefined>; getBuiltinModule?(n: string): { appendFileSync(f: string, t: string): void } } }).process, f = p?.env.KOTONOHA_PAPERS; if (f) p!.getBuiltinModule!('node:fs').appendFileSync(f, `${JSON.stringify(o)}\n`); }
   private card(l: WordLabel): Sheet {
     const k = this.app.height <= 480 ? 0.76 : this.app.width <= 560 ? 0.82 : 1, big = l.kanji ?? l.kana ?? '', n = [...big].length, says = sayings(l.kanji, l.kana), two = says.some((s) => s.where), row = Math.max(0, ...says.map((s) => (two ? 5.4 : 0) + s.romaji.length * 0.68 + (s.kana ? 0.9 + [...(s.kana + s.tail)].length * 1.25 : 0)));
     const long = l.meaning.length > 15, most = long ? 16 : 22, mean = l.meaning.length * (long ? 0.8 : 1.1), lines = Math.ceil(Math.min(mean, 60) / most); let me: Sheet | null = null; const s = this.put('label', `${l.meaning}${says.map((q) => ` | ${q.where && `${q.where} `}${q.romaji}${q.kana && ` · ${q.kana}${q.tail}`}`).join('')}`, big, k * (5.1 + n * (n > 3 ? 3 : n > 1 ? 4 : 5) + Math.max(Math.min(most, mean), row)), k * (1.9 + Math.max(n > 1 ? 4 : 4.8, 0.2 + lines * (long ? 2.13 : 2.73) + says.length * 1.66)), l.at, { about: 0.35, leave: 2, rank: 3, stays: true, tie: (on, x, y, tx, ty) => { if (me) me.tied = on ? [x, y, tx, ty] : null; } }, 0, 0.4); me = s; s.need = cardSeconds(l); this.keep(s); return s;
@@ -95,11 +96,11 @@ export class Papers {
   /** For the small test of the rule (test/ui-room.test.mjs): what was in the way whenever a card came, in all places of the dry climb. */
   private keep(s: Sheet): void { const n = Math.round, f = PAPERS_ROOM(); if (!f || !s.at) return; this.pins.where(s.at, out); this.b.n = 0; onScreen(this.app, this.b); const a = this.b.a, seen: number[] = []; for (let i = 0; i < this.b.n * 5; i++) seen.push(n(a[i])); f(JSON.stringify({ at: s.scene, card: s.big, w: n(s.w), h: n(s.h), x: n(out.x), y: n(out.y), ribbon: [n(this.pins.ribbon.r), n(this.pins.ribbon.b)], paper: this.all.filter((o) => o !== s && (o.kind === 'say' || o.kind === 'narrator' || o.kind === 'question')).map((o) => { const q = this.rect(o); return [o.kind, n(q.x), n(q.y), n(q.x + q.w), n(q.y + q.h)]; }), seen })); }
   private watch(dt: number): void {
-    if (!dt) return; this.ribbon(); this.turns.update(dt / (this.app.pace || 1)); /* (a dry climb looks at the paper in larger steps than a page does) */ if (!this.all.length) return; this.b.n = 0; onScreen(this.app, this.b); for (const s of this.all) if (s.kind === 'label' || s.kind === 'narrator') this.touches(s, dt); this.b.n = 0; onScreen(this.app, this.b); const i = this.app.input, film = ['cutscene', 'scene', 'ink', 'write', 'title', 'letter', 'page'].some((n) => i.holds(n));
+    if (!dt) return; this.ribbon(); this.turns.update(dt / (this.app.pace || 1), { moving: changing(this.app), busy: this.app.input.holds('write') || !!(this.game as unknown as { held?(): string | null }).held?.() }); /* (a dry climb looks at the paper in larger steps than a page does) */ if (!this.all.length) return; this.b.n = 0; onScreen(this.app, this.b); for (const s of this.all) if (s.kind === 'label' || s.kind === 'narrator') this.touches(s, dt); this.b.n = 0; onScreen(this.app, this.b); const i = this.app.input, film = ['cutscene', 'scene', 'ink', 'write', 'title', 'letter', 'page'].some((n) => i.holds(n));
     for (const s of this.all) { if (s.pin?.hidden || (film && (s.kind === 'goal' || s.kind === 'how'))) continue; s.t += dt; const [h, o] = this.covers(this.rect(s)), [h2, o2] = this.covers(this.was(s)); if (h > 0.06 || o > 0.1) s.bad += dt; if (h2 > 0.06 || o2 > 0.1) s.badWas += dt; s.her = Math.max(s.her, h); s.other = Math.max(s.other, o); s.herWas = Math.max(s.herWas, h2); s.otherWas = Math.max(s.otherWas, o2); }
   }
   private tell(s: Sheet): void {
     const p = (globalThis as unknown as { process?: { env: Record<string, string | undefined>; getBuiltinModule?(n: string): { appendFileSync(f: string, t: string): void } } }).process, f = p?.env.KOTONOHA_PAPERS; if (!f) return;
-    const r = this.rect(s), n = (x: number): number => Math.round(x * 100) / 100; p!.getBuiltinModule!('node:fs').appendFileSync(f, `${JSON.stringify({ scene: s.scene, kind: s.kind, text: `${s.big} ${s.text}`.trim().slice(0, 60), t: n(s.t), bad: n(s.bad), her: n(s.her), other: n(s.other), badWas: n(s.badWas), herWas: n(s.herWas), otherWas: n(s.otherWas), at: [r.x, r.y, r.w, r.h].map(Math.round).join(','), ...(s.need ? { need: n(s.need) } : {}), ...(s.on ? { on: Object.fromEntries(Object.entries(s.on).map(([k, x]) => [k, [n(x), n(s.share![k])]])) } : {}), ...(s.tied ? { thread: Math.round(Math.hypot(s.tied[0] - s.tied[2], s.tied[1] - s.tied[3])) } : {}) })}\n`);
+    const r = this.rect(s), n = (x: number): number => Math.round(x * 100) / 100; p!.getBuiltinModule!('node:fs').appendFileSync(f, `${JSON.stringify({ scene: s.scene, kind: s.kind, text: `${s.big} ${s.text}`.trim().slice(0, 60), t: n(s.t), bad: n(s.bad), her: n(s.her), other: n(s.other), badWas: n(s.badWas), herWas: n(s.herWas), otherWas: n(s.otherWas), at: [r.x, r.y, r.w, r.h].map(Math.round).join(','), ...(s.need ? { need: n(s.need), wait: n(s.wait ?? 0) } : {}), ...(s.on ? { on: Object.fromEntries(Object.entries(s.on).map(([k, x]) => [k, [n(x), n(s.share![k])]])) } : {}), ...(s.tied ? { thread: Math.round(Math.hypot(s.tied[0] - s.tied[2], s.tied[1] - s.tied[3])) } : {}) })}\n`);
   }
 }

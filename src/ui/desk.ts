@@ -14,7 +14,7 @@ export interface Stage {
   readonly cam: { project(x: number, y: number, z: number, out: { x: number; y: number }): boolean; pixelsPerMetre(x: number, y: number, z: number): number };
   readonly late: ((dt: number) => void)[];
   readonly script: { readonly time: number; wait(s: number): Promise<void>; after(s: number, fn: () => void): () => void; tween(s: number, fn: (k: number) => void): Promise<void> };
-  readonly input: { lock(name: string): () => void; readonly touch: boolean };
+  readonly input: { lock(name: string): () => void; readonly touch: boolean; /** clicks into the picture so far */ readonly presses?: number };
   readonly mood: { num(k: 'night'): number };
   readonly frames: number;
   /** How fast the game runs now: 1, or 3 while she hurries a film on. */ readonly pace?: number;
@@ -58,6 +58,10 @@ export class Desk {
   private readonly feet = new Map<string, number>();
   /** Something lies along the lower edge of the picture now, `rem` tall (0 = gone again): bubbles, labels and slips keep above it, and so do she and her thing (lens.foot). */
   reserve(name: 'fan' | 'strip' | 'spell', rem: number): void { if (rem) this.feet.set(name, rem); else this.feet.delete(name); this.edges(); }
+  /** The world is changing in a big way now (index.ts): colour runs, the camera goes. Nobody reads then. */
+  moving: () => boolean = () => false;
+  /** She is in the middle of something (index.ts): a leaf in her hand, a question, the brush. */
+  doing: () => boolean = () => false;
   /** A card has flown into the notebook (tell.ts, label): the mark stirs (marks.ts). */
   kept: (() => void) | null = null;
   private low = 0;
