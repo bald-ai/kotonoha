@@ -67,7 +67,7 @@ export async function ground(ctx: SceneCtx): Promise<void> {
   const tint = (x: number, z: number) => { const k = trod(x, z) * smoothstep(-6.2, -5.2, z), d = deep(x, z); return [lerp(0.975, 0.80, k) * d ** 1.35, lerp(0.975, 0.85, k) * d ** 1.12, lerp(0.970, 0.90, k) * d ** 0.86] as const; };
   g.paint({ kind: 'snow', word: C.ground, line: 'thin' });
   g.terrain(64, 34, 96, 60, (x, z) => land(x - 8, z + 9.6), { tint: (x, z) => tint(x - 8, z + 9.6), keep: (x, z) => z + 9.6 > -7.4 && (x - 8 < 17 || z + 9.6 > -4) }).move(-8, 0, 9.6);
-  await ctx.breathe(); ctx.add(g); await ctx.breathe();
+  await ctx.breathe();
 
   // the terrace, its wall and three low steps of trodden snow
   const t = ctx.geo(4);
@@ -78,7 +78,7 @@ export async function ground(ctx: SceneCtx): Promise<void> {
   snowSlab(t, 32.4, 0.62, 0.17, { seed: 4, sag: 0.1, round: 0.08 }).move(0, P.terrace - 0.06, P.terraceZ + 0.06);
   // heaps of swept snow along the edges
   for (const [x, z, s] of [[-12.8, -5.4, 1.1], [13.2, -5.5, 1.2], [-13.4, 0.6, 0.9], [13.9, 0.2, 0.9], [-6.8, 8.6, 1.0], [6.4, 8.9, 1.1], [0.6, 9.3, 0.7], [12.8, 7.2, 1.2]] as const) t.ico(0.8 * s, 2, { color: SNOW, kind: 'snow', line: 'thin' }).noise(0.25, 1.2, x).scale(1.7, 0.62, 1).move(x, -0.06, z);
-  ctx.add(t);
+  await ctx.breathe(); g.merge(t); ctx.add(g); // (one mesh with the square: the picture of the arch had 81 of them)
 }
 
 // ───────────────────────────────────────────────────────────── one small stall
@@ -148,7 +148,8 @@ export const MOKA = {
 export function toWorld(at: V3, yaw: number, p: V3): V3 { const c = Math.cos(yaw), s = Math.sin(yaw); return [at[0] + p[0] * c + p[2] * s, at[1] + p[1], at[2] - p[0] * s + p[2] * c]; }
 export const onMoka = (p: V3): V3 => toWorld(P.moka, P.mokaYaw, p);
 
-export function moka(ctx: SceneCtx): void {
+/** `into`: both big stalls are one mesh. */
+export function moka(ctx: SceneCtx, into?: Geo): void {
   const g = ctx.geo(31), W = MOKA.w, up = MOKA.up;
   g.paint({ word: C.stand });
   g.group(() => {
@@ -185,7 +186,7 @@ export function moka(ctx: SceneCtx): void {
     // the banner: gold and cream on dark stone, and a short row of scallops above it
     { const [bx, by, bz] = MOKA.banner; g.box(W + 0.3, 0.44, 0.06, { color: INK.slate, kind: 'stone', bevel: 0.02, line: 'bold' }).move(bx, by - 0.22, bz - 0.05); for (const s of [-1, 1]) g.rod([s * (W / 2 - 0.3), by + 0.2, bz - 0.05], [s * (W / 2 - 0.3), 3.05 + up, bz - 0.35], 0.018, { color: IRON, kind: 'metal' }); }
   }).rotY(P.mokaYaw).at(P.moka);
-  ctx.add(g);
+  if (into) into.merge(g); else ctx.add(g);
 }
 
 /** The order board: four rows. Frame of old wood, dark slate inside. Rows are written by a3s4.orders.ts. */
@@ -205,7 +206,7 @@ export function board(g: Geo): void {
 
 export const WORDSTALL = { w: 3.7, up: 0.45, frame: [-0.35, 2.32, 0.86] as V3, half: 0.62, tray: [-0.35, 1.05, 0.74] as V3, trayX: [-0.96, -0.55, -0.14, 0.27], slips: [0, 2.0, -0.5] as V3, keeper: [0.95, 0, -0.05] as V3, crate: [2.25, 0, 0.85] as V3 };
 export const onWords = (p: V3): V3 => toWorld(P.words, P.wordsYaw, p);
-export function wordStall(ctx: SceneCtx): void {
+export function wordStall(ctx: SceneCtx, into?: Geo): void {
   const g = ctx.geo(41), W = WORDSTALL.w;
   g.paint({ word: C.words });
   g.group(() => {
@@ -236,7 +237,7 @@ export function wordStall(ctx: SceneCtx): void {
     for (const [y, w] of [[0, 0.8], [0.2, 0.8]] as const) { for (const s of [-1, 1]) { g.box(w, 0.15, 0.04, { color: WOOD_L, kind: 'wood', bevel: 0.01 }).move(0, y, s * 0.27); g.box(0.04, 0.15, 0.54, { color: WOOD_L, kind: 'wood', bevel: 0.01 }).move(s * 0.39, y, 0); } }
     for (let i = 0; i < 22; i++) { const a = i % 6, b = Math.floor(i / 6); g.sphere(0.075, { seg: 8, color: r.pick(['#f08a2c', '#e87a24', '#f39c3a']), line: 'thin' }).scale(1, 0.88, 1).move(-0.31 + a * 0.125 + (b % 2) * 0.05, 0.36 + (b > 2 ? 0.07 : 0) + r() * 0.03, -0.19 + (b % 4) * 0.125); }
   }).rotY(P.wordsYaw + 0.3).at(onWords(WORDSTALL.crate));
-  ctx.add(g);
+  if (into) into.merge(g); else ctx.add(g);
 }
 
 // ───────────────────────────────────────────────────────────── tables, switch, hut, fire

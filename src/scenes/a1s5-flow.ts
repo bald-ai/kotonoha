@@ -26,7 +26,8 @@ import { clamp, lerp } from '../kit/geo';
 import type { Mesh } from 'three';
 import type { DoorStone, Hand } from './a1s5-folk';
 import { M, type Gate } from './a1s5-gate';
-import { AFTER, END, HOME, LATE, MOON, NIGHT, walk } from './a1s5-plan';
+import { AFTER, END, HOME, LATE, MOON, NIGHT, OPEN, walk } from './a1s5-plan';
+import type { Light } from '../core/fx';
 import type { Blade, Dust, Flock, Slabs } from './a1s5-things';
 import { EYE, SLIDE, type Peep, type Valley } from './a1s5-valley';
 
@@ -49,6 +50,8 @@ const SLAB = { who: [0, 1, 2], what: 3, child: 4 } as const;
 const e = new Euler(0, 0, 0, 'YXZ'), q = new Quaternion(), v = new Vector3(), v2 = new Vector3(), v3 = new Vector3();
 const pan = (x: number): number => clamp(x / 18, -0.8, 0.8);
 
+/** Light that falls out of the open gate: from its two windows, onto the doors below them, onto the road, and from the little house in the rock. x, y, z, how far it reaches. */
+const LAMPS = [[-4.7, 10.2, 0.8, 7.5], [4.7, 10.2, 0.8, 7.5], [-5.4, 4.2, 2.8, 6.5], [5.4, 4.2, 2.8, 6.5], [-17.2, 11.9, -4.2, 4.5]] as const;
 export class Flow {
   readonly g: Stage;
   private ring!: Ring; private slip!: Slip; private gap: Look | null = null;
@@ -89,8 +92,10 @@ export class Flow {
 
   // ───────────────────────────────────────── building
 
+  private readonly lamps: Light[] = [];
+  private shine(k: number): void { for (const l of this.lamps) l.power = k; }
   build(): void {
-    const { g, ctx, p } = this, { gate } = p;
+    const { g, ctx, p } = this, { gate } = p; for (const [x, y, z, r] of LAMPS) this.lamps.push(ctx.light([x, y, z], { r, color: '#ffbd62' })); this.shine(0);
     this.track(); ctx.own({ dispose: bus.on('leaf:near', (x) => { this.near = x.id; }) });
     this.board = ink.signs(ctx, 8); this.doors = ink.signs(ctx, 6, { big: true }); for (const s of new Set(Object.values(COMES))) ink.big.slot(inside(s)); // painted now, not when she takes a leaf in her hand
     for (let i = 0; i < 2; i++) this.board.add('門', { position: [0, -90, 0], size: 2.35, progress: 0, color: i ? [1.0, 0.88, 0.58] : [0.09, 0.07, 0.08] }); // the one on its back is only seen by moonlight
@@ -764,7 +769,7 @@ export class Flow {
     this.p.crowd.forEach((a, i) => { (a as { beat?: number }).beat = 0.6; a.place([spots[i][0] * 1.15, 0, 14.4], Math.PI); void a.walkTo(spots[i], { face: [0, 4, -4] }).then(() => { a.settle('groove' as never); }); }); for (let i = 0; i < 14; i++) { await c.wait(0.6); const a = this.p.crowd[i % this.p.crowd.length]; fx.note([a.pos.x, a.pos.y + 1.7, a.pos.z], i, { size: 0.42 }); } for (const a of this.p.crowd) a.settle('stand' as never);
   }
   /** Night falls through the open doors. */
-  private fall(seconds: number): void { this.night = true; void this.ctx.mood.to(NIGHT, seconds); this.p.blade.goal = 0; }
+  private fall(seconds: number): void { this.night = true; void this.ctx.mood.to(OPEN, seconds); void this.ctx.tween(seconds, (k) => this.shine(k)); this.p.blade.goal = 0; }
   /** The way through is free. */
   private open(): void { this.way.on = true; for (const b of this.before) b.on = false; for (const b of this.later) b.on = true; }
   /** Floor plan: the road behind the gate, what stands in the way before it has turned, and after. */
@@ -784,7 +789,7 @@ export class Flow {
     const { ctx: c, p, g } = this, { gate, bar, stones, hands, slabs, blade } = p;
     gate.pos.set(END[0], 0, END[1]); gate.yaw = -Math.PI; gate.toe = 0; gate.feel('happy', { ring: 0, swing: 1 }); gate.lookAt(0, 9, -60); gate.settle(); this.say('', '', true); this.post.opacity(0);
     this.night = true; bar.visible = false; stones[0].pos.set(...AFTER.mouthStone); stones[1].pos.set(...AFTER.earStone); hands[0].pos.set(...AFTER.handL); hands[1].pos.set(...AFTER.handR); hands[0].yaw = 0.35; hands[1].yaw = -0.35;
-    void slabs.say(0, '人。', { quick: true }); void slabs.shut(SLAB.what, 0); void slabs.say(1, '好。', { quick: true }); blade.goal = 0; blade.settle(); c.mood.set({ ...NIGHT, rain: g.is('rain') ? 0.55 : 0 }); audio.loop('river', 0.35); this.open(); this.ring.solved();
+    void slabs.say(0, '人。', { quick: true }); void slabs.shut(SLAB.what, 0); void slabs.say(1, '好。', { quick: true }); blade.goal = 0; blade.settle(); c.mood.set({ ...OPEN, rain: g.is('rain') ? 0.55 : 0 }); this.shine(1); audio.loop('river', 0.35); this.open(); this.ring.solved();
     for (const a of p.crowd) show(a); p.crowd.forEach((a, i) => { a.place(CROWD[i], CROWD[i][0] > 0 ? -2.8 : 2.8); });
     if (!g.is('rain')) void c.opened.then(() => this.rain()); else { audio.loop('rain', 0.4); void c.opened.then(() => { g.fox.bag(); (c.player as Courier).nose = 1; }); }
     this.dear();
@@ -794,7 +799,7 @@ export class Flow {
   /** 12: under the gate stands a person. 人 in 間. */
   async through(): Promise<void> {
     const { ctx: c, g } = this; if (this.leaving || !this.turned) return; this.leaving = true;
-    await c.cutscene(async () => { if (!g.is('rain')) await this.rain(); this.p.gate.lookAhead(); void c.cam.play('last', 2.4); this.say('間'); audio.cue('secret'); game.bag.add('人間', game.placeId(c)); game.lex.see('人間', `${g.place}:doorway`); void c.player.walkTo([0, 0, -11.4]); await c.wait(3.6); });
+    await c.cutscene(async () => { if (!g.is('rain')) await this.rain(); this.p.gate.lookAhead(); void c.cam.play('last', 2.4); void c.tween(1.8, (k) => this.shine(1 - 0.42 * k)); /* (they hang close to the eye there) */ this.say('間'); audio.cue('secret'); game.bag.add('人間', game.placeId(c)); game.lex.see('人間', `${g.place}:doorway`); void c.player.walkTo([0, 0, -11.4]); await c.wait(3.6); });
     await g.next();
   }
   private leaving = false;
