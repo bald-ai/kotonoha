@@ -26,6 +26,8 @@ test('one card at a time: never two, and never queued behind the action', () => 
 test('first the world answers, then the card comes; and only calm seconds count as reading time', () => {
   const { t, log, lost, turn, run } = table(), world = { moving: true }; t.add(turn('mountain')); run(2, world); assert.deepEqual(log, [], 'the valley folds open: no paper on it'); run(0.4, world); assert.deepEqual(log, ['+mountain'], 'the first two seconds are for the world'); run(4, world); run(2.9); assert.deepEqual(log, ['+mountain'], 'three calm seconds from the moment the camera stands'); run(0.7); assert.deepEqual(log, ['+mountain', '-mountain']);
   run(5); t.add(turn('small')); run(0.6); assert.equal(log.at(-1), '+small', 'nothing big happens: at once'); run(5); t.add(turn('restless')); run(0.5); run(20, world); assert.equal(log.at(-1), '-restless', 'a picture that never rests does not hold it for ever');
+  run(5); t.add(turn('next', 6)); run(1); run(1.4, { busy: true }); assert.equal(log.at(-1), '+next', 'a glance at least'); run(0.5, { busy: true }); assert.equal(log.at(-1), '-next', 'the next leaf is in her hand: she has gone on');
+  run(5); t.add(turn('click')); run(0.5, { clicks: 7 }); run(2.5, { moving: true, clicks: 8 }); assert.equal(log.at(-1), '+click'); run(1, { moving: true, clicks: 8 }); assert.equal(log.at(-1), '-click', 'she has clicked on, and it has had its time');
   run(5); t.add(turn('hand')); run(3.6, { busy: true }); assert.deepEqual(lost, ['hand'], 'she does something else already'); run(1); t.add(turn('a')); run(3, world); t.add(turn('b')); run(3, world); assert.deepEqual(log.slice(-3), ['+a', '-a', '+b'], 'a film that tells one word after the other: each has its time');
 });
 test('whoever looks at it may keep it: the pointer holds its time, a click pins it, the next click lets it go', () => {
@@ -46,7 +48,7 @@ test('reading time: counted for a beginner who reads the card aloud once', () =>
 
 test('no room beside its thing: the nearest free place, wherever it is, and a thread that leads to the thing', () => {
   const d = desk(), wall = []; for (let x = 0; x < 9; x++) for (let y = 0; y < 5; y++) if (x > 2) wall.push([60 + x * 140, 60 + y * 130, 180 + x * 140, 170 + y * 130, 2]); d.pins.eyes = (to) => { for (const b of wall) to.add(...b); };
-  const c = d.card([900, 360, 1]); d.frame(5); for (const b of wall) assert.ok(!hit(c, box(...b)), `${c.x},${c.y} lies on ${b}`); assert.ok(d.ties[0], 'it is far away: a thread'); assert.ok(c.x < 330);
+  const c = d.card([700, 360, 1]); d.frame(5); for (const b of wall) assert.ok(!hit(c, box(...b)), `${c.x},${c.y} lies on ${b}`); assert.ok(d.ties[0], 'it is far away: a thread'); assert.ok(c.x < 330);
   const e = desk(), n = e.card([640, 300, 1]); e.frame(5); assert.equal(e.ties[0], null, 'right beside its thing: none'); assert.ok(n.y > 300 && Math.abs(n.x + 178 - 640) < 2, 'below it');
 });
 test('it stands still while the picture pans and its thing walks away, and it stays when its thing has left the picture', () => {

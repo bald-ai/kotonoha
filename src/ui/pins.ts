@@ -26,7 +26,8 @@ export interface PinOptions {
    * the picture, because a film begins or she walks on, it stays where it is, and only makes room for what must be seen.
    */
   stays?: boolean;
-  /** Told every frame how it lies to its thing: from this point of its edge to that point of the thing, or not at all (it lies right beside it, or the thing is not in the picture). For a thread. */
+  /** Told every frame how it lies to its thing: from this point of its edge to that point of the thing, or not at all (it lies right beside it, or so far away that a thread would only cut the picture
+   * in two, or the thing is not to be seen). For a thread. */
   tie?: (on: boolean, x: number, y: number, tx: number, ty: number) => void;
 }
 interface Pos { readonly x: number; readonly y: number; readonly z: number }
@@ -110,7 +111,7 @@ export class Pin {
       }
     }
     const e = 1 - Math.exp(-13 * dt), to = (now: number, goal: number): number => (first || Math.abs(goal - now) < 0.5 ? goal : now + (goal - now) * e), x = to(this.x, this.gx), y = to(this.y, this.gy); this.move(x, y);
-    if (o.tie) { const ex = Math.max(x, Math.min(x + w, X)), ey = Math.max(y, Math.min(y + h, Y)), d = Math.hypot(X - ex, Y - ey); if (gone || this.adrift || d < r + 4.5 * rem) o.tie(false, 0, 0, 0, 0); else { const k = Math.min(0.85, (r * 0.75) / d); o.tie(true, ex, ey, X + (ex - X) * k, Y + (ey - Y) * k); } }
+    if (o.tie) { const ex = Math.max(x, Math.min(x + w, X)), ey = Math.max(y, Math.min(y + h, Y)), d = Math.hypot(X - ex, Y - ey); if (gone || this.adrift || d < r + 4.5 * rem || d > 24 * rem || X < 0 || Y < 0 || X > s.width || Y > s.height) o.tie(false, 0, 0, 0, 0); else { const k = Math.min(0.85, (r * 0.75) / d); o.tie(true, ex, ey, X + (ex - X) * k, Y + (ey - Y) * k); } }
   }
   /**
    * Straight below its thing (or above, or beside it), or moved to one side, and as far away as it must. It stays on its side as long as that is any good, and where it has to move while it is

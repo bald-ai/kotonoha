@@ -25,12 +25,12 @@ for (const id of places) {
     for (const i of s.items) { if (!i.active || !i.onScreen || k > 9 || /^flame|^leaf/.test(i.id)) continue; k++; await b.move(i.x, i.y); await b.step(0.35); }
     await b.move(3, 3); await b.step(0.1);
   };
-  try { await b.settle(); while (n < end && n < steps.length) { if (!o.quick && !CARDS) await point(); await b.do(steps[n++]); } } catch (e) { why = ` (stopped at step ${n}: ${String(e.message).slice(0, 120)})`; } await b.step(6); await b.close();
+  try { await b.settle(); while (n < end && n < steps.length) { if (!o.quick && !CARDS) await point(); await b.do(steps[n++]); } } catch (e) { why = ` (stopped at step ${n}: ${String(e.message).slice(0, 120)})`; } await b.step(6); const nowhere = CARDS ? [...new Set((await b.said()).filter((x) => /^\s*[\d.]+\s+no page /.test(x)).map((x) => x.replace(/^\s*[\d.]+\s+no page\s*/, '').trim()))] : []; await b.close();
   if (CARDS) {
     const raw = fs.readFileSync(file, 'utf8').split('\n').filter(Boolean).map((x) => JSON.parse(x)), l = raw.filter((x) => x.kind === 'label' || x.kind === 'narrator'), c = l.filter((x) => x.kind === 'label'), late = raw.filter((x) => x.kind === 'dropped').map((x) => x.text.trim().split(' ')[0]), wait = c.map((x) => x.wait ?? 0).sort((a, b) => a - b), wrong = [];
     for (const x of l) { const on = Object.entries(x.on ?? {}).filter(([k, [t]]) => t > 0.3 && k !== 'what changes' && (k !== 'sign or face' || (o['all-lines'] && t > 1))), short = x.kind === 'label' && x.t < x.need - 0.15; if (on.length || short) wrong.push({ x, on, short }); }
     cardsAll += c.length; faults += wrong.filter((w) => w.x.kind === 'label').length; threads += c.filter((x) => x.thread).length;
-    console.log(`${id}: ${c.length} cards, ${c.filter((x) => x.thread).length} with a thread, ${wrong.length} faults; they came ${wait.length ? `${wait[Math.floor(wait.length / 2)].toFixed(1)} s (at most ${wait.at(-1).toFixed(1)})` : '-'} after the word${late.length ? `; only in the notebook: ${late.join(' ')}` : ''}${why}`);
+    console.log(`${id}: ${c.length} cards, ${c.filter((x) => x.thread).length} with a thread, ${wrong.length} faults; they came ${wait.length ? `${wait[Math.floor(wait.length / 2)].toFixed(1)} s (at most ${wait.at(-1).toFixed(1)})` : '-'} after the word${late.length ? `; only in the notebook: ${late.join(' ')}` : ''}${nowhere.length ? `; NO PAGE in the notebook: ${nowhere.join(' ')}` : ''}${why}`);
     for (const { x, on, short } of wrong) console.log(`    ${x.kind} "${x.text.slice(0, 46)}" at ${x.at}: ${[...on.map(([k, [t, s]]) => `${k} ${t} s (${k === 'gap' ? `${s} rem` : `${Math.round(s * 100)} %`})`), ...(short ? [`gone after ${x.t} s of ${x.need}`] : [])].join(', ')}`);
     continue;
   }

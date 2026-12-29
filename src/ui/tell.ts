@@ -55,7 +55,7 @@ export class Teller {
   private keys = false;
   constructor(private readonly desk: Desk) {
     for (const l of [this.line, this.high]) { l.setAttribute('role', 'status'); l.setAttribute('aria-live', 'polite'); desk.play.append(l); }
-    this.thread.removeAttribute('viewBox'); desk.world.prepend(this.thread); desk.stage.late.push((dt) => this.tick?.(Math.min(0.1, dt / (desk.stage.pace || 1)))); desk.stage.late.push((dt) => this.turns.update(Math.min(0.1, dt / (desk.stage.pace || 1)), { covered: desk.full.childElementCount > 0, moving: desk.moving(), busy: desk.doing() })); // (a film that somebody hurries on runs three times as fast; nobody reads three times as fast)
+    this.thread.removeAttribute('viewBox'); desk.world.prepend(this.thread); desk.stage.late.push((dt) => this.tick?.(Math.min(0.1, dt / (desk.stage.pace || 1)))); desk.stage.late.push((dt) => this.turns.update(Math.min(0.1, dt / (desk.stage.pace || 1)), { covered: desk.full.childElementCount > 0, moving: desk.moving(), busy: desk.doing(), clicks: desk.stage.input.presses ?? 0 })); // (a film that somebody hurries on runs three times as fast; nobody reads three times as fast)
     window.addEventListener('keydown', (e) => { if (/^(Arrow|Key[WASD]$)/.test(e.code)) this.keys = true; }, { capture: true, passive: true });
     window.addEventListener('pointermove', (e) => { if (this.keys && (e.pointerType !== 'mouse' || e.movementX || e.movementY)) this.keys = false; }, { passive: true });
   }
@@ -132,11 +132,11 @@ export class Teller {
     for (const [i, c] of [...big].entries()) sign.append(inkGlyph(c, r * k * (big.length > 3 ? 3 : big.length > 1 ? 4 : 5), { seed: i + 3 }));
     const says = cardSays(l.kanji, l.kana); text.append(el('span', `label-mean${l.meaning.length > 15 ? ' long' : ''}`, curly(l.meaning)), ...(says ? [says] : []));
     card.append(sign, text, svg('0 0 24 34', '<path d="M12 12L14.500 32" class="ld-steel"/><circle cx="11.500" cy="8.500" r="7" class="ld-head"/><path d="M8 6.500c1-1.800 2.600-2.400 4.200-2.300" class="ld-glint"/>', 'label-pin')); e.append(card);
-    const p = d.pins.add(e, l.at, { about: 0.35, leave: 2, rank: 3, stays: true, tie: (on, x, y, tx, ty) => this.tie(on, x, y, tx, ty) }); this.mine = p; d.show(e); d.sfx('card');
+    let gone = false; const p = d.pins.add(e, l.at, { about: 0.35, leave: 2, rank: 3, stays: true, tie: (on, x, y, tx, ty) => { if (!gone) this.tie(on, x, y, tx, ty); } }); this.mine = p; d.show(e); d.sfx('card');
     card.addEventListener('pointerenter', (x) => { if (x.pointerType !== 'touch') this.turns.over(true); }); card.addEventListener('pointerleave', () => this.turns.over(false));
     card.addEventListener('click', () => { const on = this.turns.pin(); e.classList.toggle('held', on); d.sfx(on ? 'tick' : 'leaf', { gain: 0.5 }); });
     return (quick) => {
-      const book = d.play.querySelector('.mark-book'), a = card.getBoundingClientRect(), b = book?.getBoundingClientRect(), end = (): void => { d.pins.free(p); e.remove(); d.kept?.(); }; e.classList.remove('held'); e.classList.add('going'); this.tie(false);
+      const book = d.play.querySelector('.mark-book'), a = card.getBoundingClientRect(), b = book?.getBoundingClientRect(), end = (): void => { d.pins.free(p); e.remove(); d.kept?.(); }; e.classList.remove('held'); e.classList.add('going'); gone = true; this.tie(false); /* (the thread goes first: it hung there alone until the next card came) */
       if (quick || !b || settings.calm || !a.width) { e.classList.remove('on'); setTimeout(end, 320); return; }
       const x = b.left + b.width / 2 - (a.left + a.width / 2), y = b.top + b.height / 2 - (a.top + a.height / 2); d.sfx('keep', { pan: ((a.left + a.width / 2) / d.stage.width) * 1.4 - 0.7, to: -0.7 });
       const m = card.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${(x * 0.45).toFixed(1)}px,${(y * 0.45 - r * 5).toFixed(1)}px) rotate(-7deg) scale(.62)`, opacity: 1, offset: 0.5 }, { transform: `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(4deg) scale(.1)`, opacity: 0.5 }], { duration: 640, easing: 'cubic-bezier(.45,.05,.4,1)', fill: 'forwards' });

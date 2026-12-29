@@ -19,6 +19,7 @@ const LEAST = 3, MOST = 7;
 const BEGIN = 0.3, CALM = 0.2, FIRST = 2.2;
 /** She does something else already, or another card is being read: so long a card may wait, then it is too late for it. */ export const LATE = 3.2;
 /** The picture may never come to rest under a card: so much longer than its reading time it stays at most. */ const RESTLESS = 8;
+/** She has the next leaf in her hand: she has gone on, and the card with her, but nobody loses it in the moment in which it comes. */ const GLANCE = 2.5;
 /** The pointer rests on it: it may stay so much longer, no more (a hand that lies still is no wish). */ const HOVER = 8;
 /** Pinned by a click: until the next click, but not for ever; and when the next word has come back, she has gone on. */ const PINNED = 90, NEXT = 2;
 
@@ -34,8 +35,8 @@ export interface Turn {
   /** Puts it on the picture. What comes back takes it away again: into the notebook, or (quick) at once. */ show(): (quick: boolean) => void;
 }
 /** How the picture is: a page or a title covers it; the world is changing (colour, camera); she is in the middle of something (a leaf in her hand, the brush). */
-export interface Look { readonly covered?: boolean; readonly moving?: boolean; readonly busy?: boolean }
-interface Now { readonly turn: Turn; readonly away: (quick: boolean) => void; /** calm seconds */ t: number; all: number; over: boolean; pinned: boolean; kept: number; /** she has left its place */ left: boolean }
+export interface Look { readonly covered?: boolean; readonly moving?: boolean; readonly busy?: boolean; /** clicks into the picture so far */ readonly clicks?: number }
+interface Now { readonly turn: Turn; readonly away: (quick: boolean) => void; /** calm seconds */ t: number; all: number; over: boolean; pinned: boolean; kept: number; /** she has left its place */ left: boolean; readonly clicks: number }
 interface Next { readonly turn: Turn; all: number; calm: number; late: number }
 export class Turns {
   private wait: Next | null = null; private now: Now | null = null; private rest = 0; private told = '';
@@ -50,11 +51,11 @@ export class Turns {
     if (o.covered) { if (n) { const again = !n.left && !w && n.t < n.turn.seconds * 0.7; this.end(true); if (again) { this.told = ''; this.wait = { turn: n.turn, all: 0, calm: 0, late: 0 }; } } if (w) w.late += dt * 0.5; this.rest = 0.6; return; } // (whoever has not read it yet gets it once more after that)
     if (w) {
       w.all += dt; w.calm = o.moving ? 0 : w.calm + dt; const free = !n && this.rest <= 0 && !o.busy; if (!free) w.late += dt;
-      if (w.late > LATE) { this.lost(w.turn.key); this.wait = null; } else if (free && w.all > BEGIN && (w.calm > CALM || w.all > FIRST)) { this.wait = null; this.told = w.turn.key; this.now = { turn: w.turn, away: w.turn.show(), t: 0, all: 0, over: false, pinned: false, kept: 0, left: false }; return; }
+      if (w.late > LATE) { this.lost(w.turn.key); this.wait = null; } else if (free && w.all > BEGIN && (w.calm > CALM || w.all > FIRST)) { this.wait = null; this.told = w.turn.key; this.now = { turn: w.turn, away: w.turn.show(), t: 0, all: 0, over: false, pinned: false, kept: 0, left: false, clicks: o.clicks ?? 0 }; return; }
     }
     if (!n) return; if (!o.moving) n.t += dt; n.all += dt;
     if (n.pinned) { n.kept += dt; if (this.wait && n.kept > NEXT && n.t > n.turn.seconds + NEXT) n.pinned = false; else if (n.kept < PINNED) return; n.pinned = false; }
-    if (n.over && n.kept < HOVER) { n.kept += dt; if (n.t > n.turn.seconds) return; }
+    if (n.over && n.kept < HOVER) { n.kept += dt; if (n.t > n.turn.seconds) return; } else if ((o.busy && n.all > GLANCE) || ((o.clicks ?? 0) !== n.clicks && n.all > n.turn.seconds)) { this.end(false); return; } // (or she has clicked on, and it has had its time, calm or not)
     if (n.t >= n.turn.seconds + (this.wait ? 0 : BREATH) || n.all > n.turn.seconds + (this.wait ? 0 : RESTLESS)) this.end(false); // (a film that tells one word after the other: each has its time, calm or not)
   }
   /** The pointer has come onto the card, or has left it. */
