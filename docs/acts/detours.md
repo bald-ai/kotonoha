@@ -28,7 +28,9 @@ d1.row | Lamps. Down there somebody has found a very large field.
 d1.answer | An eye. It means: we have seen it.
 d1.book | It is full of very big things. The last page has been read most.
 goal.1-d.a | Get across the brook. Use the line.
+goal.1-d.over | Cross the brook on the two stones.
 goal.1-d.b | Make the stairs one step longer.
+goal.1-d.up | Three steps. Go up the stairs.
 goal.1-d.c | Get the dot from the crow. Crows like fields.
 goal.1-d.d | Find a place for the black dot.
 goal.1-d.e | Finish the big sign on the hill.
@@ -71,6 +73,7 @@ goal.3-d.b | Add the next car. Look at the last lamp.
 goal.3-d.c | The engine cannot be in front. Move it.
 goal.3-d.d | Find a car that fits before the engine.
 goal.3-d.e | Find a loose lamp for the pudding car.
+goal.3-d.e2 | Put the lamp behind the pudding.   # ス is in her hand
 goal.3-d.f | Add the last car.
 goal.3-d.go | Pull the green lever. The train is ready.
 goal.3-d.ride | Click the cars. Each one can do something.   # on the way up, under the stars
@@ -132,7 +135,7 @@ goal.2-e.d | Cook a thunder as small as a cat.
 goal.2-e.e | Give the small thunder its tail.
 goal.2-e.i | Plug the tail into the post.
 goal.2-e.f | Make the roof say what the post says.
-goal.2-e.g | Look into the glass valley, or go on.
+goal.2-e.g | Look into the glass dome in the room, or go on.
 pic.d5cloud.a | It purrs.
 pic.d5line.a | A hundred lamps, and the last one is a star.
 ```

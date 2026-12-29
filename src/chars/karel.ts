@@ -85,7 +85,7 @@ export class Karel extends Performer<J, KarelAct> {
   /** The pole is on its back. */ pole = true;
   /** キラ in the eye: how far it turns its head to shine somewhere, radians, + = towards its long arm. */ aim = 0;
   /** グル in the hand: the middle of the circle it turns, in the standing model; null = in the air. */ crank: V3 | null = null;
-  /** Its eye is dark: it hears, it feels, it does not see. 0..1 */ blind = 0; /** The lid, when the scene wants to say something with it: -1 = as it likes, 0 open .. 1 shut. */ squint = -1;
+  /** Its eye is dark: it hears, it feels, it does not see. 0..1 */ blind = 0; /** The lid, when the scene wants to say something with it: -1 = as it likes, 0 open .. 1 shut. */ squint = -1; /** Where its eye rolls while it dozes: right and up, -1..1. null = as ever. */ glance: readonly [number, number] | null = null;
   /** How far it leans over to its long arm to reach something, 0..1. */ lean = 0;
   /** In the long hand. */ readonly grip = new Object3D();
   private readonly on: Record<Socket, { s: Sound | null; t: number; once: ((ok: boolean) => void) | null }> = { '口': { s: null, t: 0, once: null }, '手': { s: null, t: 0, once: null }, '目': { s: null, t: 0, once: null } };
@@ -163,6 +163,7 @@ export class Karel extends Performer<J, KarelAct> {
     const g = this.g; this.layers(dt); this.beatT += dt;
     if (this.blind > 0 && !this.on['目'].s) { g.eye.sx = g.eye.sy = Math.max(0.001, 1 - this.blind); this.beam *= 1 - 0.9 * this.blind; this.shut(0.90 - 0.05 * Math.abs(wave(this.t, 0.23))); }
     else if (this.eyesOn && !this.on['目'].s) { g.head.ry += this.lookYaw * 0.65; g.chest.ry += this.lookYaw * 0.20; g.head.rx += this.lookPitch * 0.7; g.eye.x += this.lookYaw * 0.16; g.eye.y += -this.lookPitch * 0.16; this.blinkAt -= dt; if (this.blinkAt < 0) this.blinkAt = 2.5 + dice(++this.count) * 4; if (this.blinkAt < 0.14) this.shut(0.98); }
+    if (this.glance) { g.eye.x += this.glance[0] * 0.13; g.eye.y += this.glance[1] * 0.10; }
     if (this.squint >= 0) this.shut(this.squint);
     if (this.rattle > 0) { const t = this.t, r = this.rattle * (0.5 + 0.5 * Math.max(0, wave(t, 0.9))); g.jaw.rx += (0.05 + 0.05 * wave(t, 12.7)) * r; g.jaw.x += 0.015 * wave(t, 10.3) * r; g.cap.y += 0.03 * Math.abs(wave(t, 8.9)) * r; g.chest.x += 0.008 * wave(t, 13.9) * r; }
     const b = this.beatT < 0.5 ? Math.exp(-this.beatT * 9) : 0, q = Math.max(0.0001, this.heart); g.heart.sx = g.heart.sy = g.heart.sz = q * (1 + 0.32 * b); g.chest.sx += 0.012 * b; g.chest.sz += 0.02 * b;

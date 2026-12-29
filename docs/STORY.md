@@ -453,6 +453,7 @@ goal.1-3.b | Give the smoking hill its two leaves.
 goal.1-3.c | Make the volcano fall asleep.
 goal.1-3.d | Get up to the two lanterns on the cliff.
 goal.1-3.e | Walk over the treetops to the lanterns.
+goal.1-3.f | Go on between the two lanterns.
 # I-4
 goal.1-4.a | See what the man in the mud is holding.
 goal.1-4.put | Put the leaf where it belongs.
@@ -485,7 +486,7 @@ goal.2-1.f | Take “ka me” to the board on the island.
 goal.2-1.g | Go up the river, towards the mountain.
 # II-2
 goal.2-2.a | The frog calls “a-me”. Ask the pool for it.
-goal.2-2.b | Get paper for the man’s empty drawer.
+goal.2-2.b | Get paper for the empty drawer.
 goal.2-2.c | Wake the big pool. Ask it for a hand.
 goal.2-2.d | Ask the big pool for a bridge.
 goal.2-2.e | Cross the pool on the chopsticks.
@@ -495,7 +496,7 @@ goal.2-2.half | Take the leaf from the far rock.
 goal.2-2.h | Put the two halves of the sign together.
 goal.2-2.i | Ask the big pool for a real bridge.
 goal.2-2.j | Get past the woman on the bridge.
-goal.2-2.k | Go to the theatre, where the light is.
+goal.2-2.k | Go on to the theatre, on the right.
 goal.2-2.rain | One frog wants rain. Ask the pool for it.
 # II-3
 goal.2-3.a | Make a forest on the stage.
@@ -514,14 +515,14 @@ goal.2-3.m | Write the sign for “and”: “to”.
 goal.2-4.a | It should say shoes. Move the knot.   # then the towels are the joke, not the question
 goal.2-4.b | Give his sentence four gaps to breathe.
 goal.2-4.c | Show him which “niwa” means two birds.
-goal.2-4.e | Cross the water on the stones.
+goal.2-4.e | Cross the water on his sentence.
 goal.2-4.f | The gate is open. Go in.
 # II-F
 goal.2-f.a | Write “fire flower” on the big tube.   # she puts fire first, as in English, and that is the word for sparks: the joke. Then the other way round
 goal.2-f.b | Spell the word with the floating lights.
 goal.2-f.d | Write your own words on the sky.
 goal.2-f.e | Make “hi” a little heavier: “bi”.
-goal.2-f.f | Light the fuse.
+goal.2-f.f | Light the big tube.   # (there is no fuse to be seen: only what one sees has a name)
 goal.2-f.g | One spark is still up there. Catch it.
 goal.2-f.h | Follow the lights up the mountain.
 # III-1
@@ -615,8 +616,10 @@ goal.4-2.l | Go on over the clouds.
 # IV-3
 goal.4-3.a | Say hello to the three people.
 goal.4-3.b | Light the fire. One word, three ways.   # 火 ひ ヒ: three small leaves
-goal.4-3.c | The old lady is cold. Help her.
-goal.4-3.d | The other box needs a sign with corners.
+goal.4-3.c | Carry the old lady to the warm water.   # two small leaves from here on: the two boxes
+goal.4-3.d | Carry her to the man with the hammer.   # め has come off her in the water
+goal.4-3.bath | One more box. Carry her to the warm water.   # the big box is open, め still sits on her
+goal.4-3.tap | One more box. Carry her to the hammer.   # the small box is open, メ still sits on her
 goal.4-3.e | Each box has lost a sign. Put them back.   # め and メ
 goal.4-3.f | Put a stone under each end of the board.
 goal.4-3.g | Lay the board across the water.

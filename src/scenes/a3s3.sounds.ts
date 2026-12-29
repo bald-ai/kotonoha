@@ -36,6 +36,7 @@ export class Sounds {
   readonly plug: Record<Where, Word | null> = { 手: null, 目: null, 口: null, 心: null };
   private readonly fly: Fly[] = Array.from({ length: 44 }, () => ({ on: false, c: 'ワ', tint: TINT.ワン, mode: 'toss' as Mode, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, t: 0, life: 1, size: 0.5, a: 0, r: 0, flat: false, spin: 0, o: null, of: null }));
   private next = 0;
+  /** A whole word that has just been pushed out of a hole by another one. true = somebody has picked it up; otherwise it is gone. */ onOut: ((w: Word) => boolean) | null = null;
   /** Everything that is heard pushes the silence up: metres a second for this frame. */ push = 0;
   /** Where the ball of snow is while the hand rolls it. */ readonly ball = new Vector3(0, -50, 0); ballR = 0;
   /** Where a shadow barks. */ muzzle: V3 = [12.55, 3.62, -2.25];
@@ -84,7 +85,7 @@ export class Sounds {
 
   /** Into a socket. A single one happens once and comes back to her; a double one stays. Resolves with what was there before, or for a single one when it is over. */
   async insert(where: Where, w: Word): Promise<void> {
-    const old = this.plug[where], to = this.m.at[where]; await this.go(w, () => v.copy(to).add(w3.set(0, 0, 0.12)), { seconds: 0.6, size: where === '心' ? 0.23 : 0.245, up: 0.7 }); if (old) { this.plug[where] = null; this.quiet(where); void this.drop(old); }
+    const old = this.plug[where], to = this.m.at[where]; await this.go(w, () => v.copy(to).add(w3.set(0, 0, 0.12)), { seconds: 0.6, size: where === '心' ? 0.23 : 0.245, up: 0.7 }); if (old) { this.plug[where] = null; this.quiet(where); if (!this.onOut?.(old)) void this.drop(old); }
     w.state = 'plug'; w.slot = where; w.squash = 1; this.plug[where] = w; audio.sfx('screw', { gain: 0.6 }); audio.sfx('tok', { pitch: -7, gain: 0.8 }); this.clock[where] = 0;
   }
   /** Out of a socket again, into nothing. */

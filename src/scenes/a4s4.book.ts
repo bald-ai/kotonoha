@@ -75,13 +75,13 @@ export class OldBook {
       c.restore();
     } }); await breathe?.(); keep(this.canvas); this.tex.needsUpdate = true;
   }
-  /** Turns back, page by page, faster and faster, and strikes out what was wrong. */
-  async back(): Promise<void> {
-    const { ctx, pen, tile, tile2, leaf, turn } = this, T = [1.6, 1.0, 0.62, 0.42];
+  /** Turns back, page by page, and strikes out what was wrong. Every page stays long enough to be read (this is what the whole climb was for); a click (next) takes her on to the one before it. */
+  async back(next: () => Promise<void> = () => new Promise(() => { /* nobody is in a hurry */ })): Promise<void> {
+    const { ctx, pen, tile, tile2, leaf, turn } = this, T = [2.7, 2.4, 2.4, 2.6]; let now = -1; await ctx.wait(0.4);
     for (let n = 0; n < 4; n++) {
-      const t = T[n], flip = Math.min(0.62, t * 0.5), write = t - flip * 0.55; if (n === 0) await ctx.wait(0.5);
-      audio.sfx('pen', { gain: 0.8, pitch: n }); void ctx.tween(write * 0.42, (k) => { pen.x = k; }); ctx.after(write * 0.40, () => { void ctx.tween(write * 0.55, (k) => { pen.y = k; }); }); await ctx.wait(write + (n === 0 ? 0.35 : 0.06));
-      audio.sfx('page', { gain: 0.7, pitch: n }); tile2.x = n + 1; turn.value.set(1, 1, 0, 0); leaf.visible = true; await ctx.tween(flip, (k) => { turn.value.x = 1 - k; turn.value.y = Math.sin(k * Math.PI) * 0.9; }, ease.inOut); tile.x = n + 1; pen.set(0, 0, 0, 0); leaf.visible = false;
+      now = n; audio.sfx('pen', { gain: 0.8, pitch: n }); void ctx.tween(0.42, (k) => { if (now === n) pen.x = k; }); ctx.after(0.46, () => { if (now === n) void ctx.tween(0.55, (k) => { if (now === n) pen.y = k; }); });
+      await Promise.race([ctx.wait(T[n]), next()]); now = -1;
+      audio.sfx('page', { gain: 0.7, pitch: n }); tile2.x = n + 1; turn.value.set(1, 1, 0, 0); leaf.visible = true; await ctx.tween(0.45, (k) => { turn.value.x = 1 - k; turn.value.y = Math.sin(k * Math.PI) * 0.9; }, ease.inOut); tile.x = n + 1; pen.set(0, 0, 0, 0); leaf.visible = false;
     }
     await ctx.wait(0.35);
   }

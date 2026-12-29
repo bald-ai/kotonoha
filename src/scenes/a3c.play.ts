@@ -473,12 +473,13 @@ export class Play {
     fx?.mark('smoke', v.x, v.y, v.z, 0, 0.12, 0, { size: 0.62, life: 0.75, alpha: 0.30, color: '#ff9a3d', from: 0.8 }); if (this.emberN++ % 3 === 0) fx?.mark('glint', v.x + 0.05 * Math.sin(this.emberN), v.y + 0.12, v.z + 0.02, 0.12 * Math.sin(this.emberN * 2.4), 0.55, 0, { size: 0.09, life: 0.9, color: '#ffd06a', from: 0.6 });
   }
   private emberT = 0; private emberN = 0;
-  /** The clockwork waltz has three states, and the cat plays along in the voice of its shape. */
+  /** The clockwork waltz has three states, and the cat plays along in the voice of its shape. With every errand that is done one more of its players comes in: no word here is named, so the place says itself how many are back. */
   private tune(): void {
+    const n = (['in', 'over', 'handle', 'up', 'staff', 'two', 'end'] as const).filter((x) => this.is(x)).length; if (n !== this.players) { this.players = n; audio.layers(n, 7); }
     const c = this.p.cats.shape, lit = this.is('handle'), m = c && VOICE[c] ? VOICE[c] : !lit ? 'cold' : this.is('flown') && !this.is('two') ? 'empty' : 'waltz'; if (m !== this.mood) { this.mood = m; audio.mood(m); }
     const room = !this.inside ? 0 : lit ? 2 : 1; if (room !== this.room) { this.room = room; audio.loop('clock', room === 0 ? 0 : room === 1 ? 0.34 : 0.16); audio.loop('fire', room === 2 ? 0.3 : 0); }
   }
-  private mood = ''; private room = -1; private tuneT = 0;
+  private mood = ''; private room = -1; private tuneT = 0; private players = 0;
   /** The stove has two dials, and whoever has two dials looks at people. While it is cold they hang down, asleep. */
   private stare(dt: number): void {
     const { hall, ctx } = this.p, N = hall.needles, T = ctx.time, lit = hall.fire.visible, p = this.flight >= 0 ? null : this.her.pos;

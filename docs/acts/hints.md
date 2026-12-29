@@ -102,6 +102,12 @@ hint1.a1s4.man | Look at the kite: his sign is two signs, one above the other.
 hint2.a1s4.man | A field above, strength below. Put 力 on 田.
 hint1.a1s4.set-family | Three people, three leaves. Each of them was holding the leaf of somebody else.
 hint2.a1s4.set-family | Arms spread wide: 女. A big head and open arms: 子. Field and strength: 男.
+hint1.a1s4.set-family.empty-place-at-the-wall | You hold a leaf for one of the three. Somebody holds a wall with both arms, and beside her hangs a golden place.
+hint2.a1s4.set-family.empty-place-at-the-wall | Put 女 on the golden place at the wall.
+hint1.a1s4.set-family.empty-place-at-the-child | You hold a leaf for one of the three. The smallest of them has a golden place beside it.
+hint2.a1s4.set-family.empty-place-at-the-child | Put 子 on the golden place beside the child.
+hint1.a1s4.set-family.empty-place-in-the-field | Your leaf has two parts: a field above, strength below. Who works in a field with all his strength?
+hint2.a1s4.set-family.empty-place-in-the-field | Put 男 on the golden place beside the man.
 hint1.a1s4.stone | He holds the wall now. One stone in it shakes and drips.
 hint2.a1s4.stone | Click the loose stone beside the man. It is wet behind it.
 hint1.a1s4.ring-gap | Mother and child cannot reach each other. Two of your leaves can.
@@ -140,7 +146,7 @@ hint1.a1d.brook | The sign at the brook is one line, 一. The small stone holds 
 hint2.a1d.brook | Take his line and put it under 一. Then look at the brook.
 hint1.a1d.stairs | The stairs are one step short. So is their sign.
 hint2.a1d.stairs | Take the line out of the first sign and put it under 二.
-hint1.a1d.crow | The crow sits on something round and black. Change the sign under the big wheel.
+hint1.a1d.crow | The crow has something round and black in its beak. Change the sign under the big wheel.
 hint2.a1d.crow | Put the line upright into 日. That is a field, 田, and crows like fields.
 hint1.a1d.big | The sign at the big rocks is 大, big. It has room for your dot.
 hint2.a1d.big | Put the dot at the shoulder, on the right: 犬. It is a dog then.
@@ -162,7 +168,7 @@ hint1.a1d.stairs.long-hollow-under-the-two-lines | The sign at the stairs says t
 hint2.a1d.stairs.long-hollow-under-the-two-lines | Click the gap under 二. Two lines and one line is three.
 hint1.a1d.stairs.third-step | There are three steps now. That is enough.
 hint2.a1d.stairs.third-step | Click the top of the stairs.
-hint1.a1d.crow.black-line | The crow sits on something round and black. With your line you can make it curious.
+hint1.a1d.crow.black-line | The crow has something round and black in its beak. With your line you can make it curious.
 hint2.a1d.crow.black-line | Take the line with you: out of the last sign. The step goes, too.
 hint1.a1d.crow.standing-hollow-in-the-sign-under-the-sun | Under the big wheel stands the sign 日. One line more, and it is something else.
 hint2.a1d.crow.standing-hollow-in-the-sign-under-the-sun | Upright it makes a field, 田. Crows like fields.
@@ -275,7 +281,7 @@ hint2.a2e.way | Click the road.
 hint1.a2f.drops | The paper flower hangs its head. ひ is too light for it. There is a bucket of water.
 hint2.a2f.drops | Click the bucket. Two drops make ひ heavier: び.
 hint1.a2f.fuse | The big tube has its word. Now it only needs a flame.
-hint2.a2f.fuse | Click the fuse of the big tube. The others have stepped back already.
+hint2.a2f.fuse | Click the big tube. The others have stepped back already.
 hint1.a2f.spark | The smoke is gone. One spark has stayed up there.
 hint2.a2f.spark | Click the last spark in the sky.
 hint1.a2f.lights | On the mountain the lamps are coming on, one after the other.
@@ -442,15 +448,17 @@ hint2.a3s3.handle | Click the thing in front of the dog.
 hint1.a3s3.peg | The handle has a square hole. On the wall of the shed something square is sticking out.
 hint2.a3s3.peg | Click the square peg on the shed.
 hint1.a3s3.light | The shed is black inside. The lamp in the ice sparkles, and sparkling has a sound here.
-hint2.a3s3.light | Click the ice twice and take the word. It goes into the hole 目, the eye.
+hint2.a3s3.light | Click the ice and take the word. It goes into the hole 目, the eye.
 hint1.a3s3.light.hole-for-an-eye | You carry the sparkling sound. Something in the robot could shine with it, right into the shed.
 hint2.a3s3.light.hole-for-an-eye | Click the hole 目, the eye, in the robot’s chest.
 hint1.a3s3.turn | The lift has a handle now, and nobody to turn it. The wind wheel knows how turning sounds.
-hint2.a3s3.turn | Turn the wheel twice and take the sound. It goes into the hole 手, the hand.
+hint2.a3s3.turn | Turn the wheel and take the sound. It goes into the hole 手, the hand.
 hint1.a3s3.turn.hole-for-a-hand | You carry the turning sound. The handle of the lift waits for somebody who can turn it.
 hint2.a3s3.turn.hole-for-a-hand | Click the hole 手, the hand, in the robot’s chest.
 hint1.a3s3.drawer | Three drawers, high up in the shed. Read them out loud. One of them has a pulse.
 hint2.a3s3.drawer | Ride up with the lift. ノート is a notebook, コート a coat, ハート a heart.
+hint1.a3s3.drawer.last-drawer | You are up there: three drawers. Read them out loud. One of them has a pulse.
+hint2.a3s3.drawer.last-drawer | ノート is a notebook, コート a coat, ハート a heart. Click ハート.
 hint1.a3s3.hollow | The robot has a hole in its chest. It has the shape of what you are carrying.
 hint2.a3s3.hollow | Click the hole in its chest.
 hint1.a3s3.beat | The heart beats once and stops. There is another one very near, and it is not quiet at all.
@@ -555,6 +563,8 @@ hint1.a4s1.islet | One pink flower in all that snow, on the small island. There 
 hint2.a4s1.islet | Walk over the ice and take it. It is 春: spring.
 hint1.a4s1.sow | The box beside the round bed has a seed in it. No seed goes into frozen ground.
 hint2.a4s1.sow | Put 春, spring, on the tree beside the box. Then click the bed.
+hint1.a4s1.sow.box-with-a-seed-in-it | It is spring in the round bed, and the ground is soft. In the box beside it lies a seed.
+hint2.a4s1.sow.box-with-a-seed-in-it | Click the box, then the round bed.
 hint1.a4s1.sow.soft-ground | You hold the seed. It is spring in the round bed, and the ground is soft.
 hint2.a4s1.sow.soft-ground | Click the round bed.
 hint1.a4s1.sow.hard-ground | You hold the seed, but the round bed is frozen. The tree beside the box decides what season it is there.
@@ -625,6 +635,8 @@ hint1.a4s3.plank.golden-places-in-the-snow | You hold one of the two stones. The
 hint2.a4s3.plank.golden-places-in-the-snow | Click one of the golden places beside the water.
 hint1.a4s3.plank.empty-hole-beside-the-water | One end has its stone. The other hole beside the water is still empty.
 hint2.a4s3.plank.empty-hole-beside-the-water | Put the second stone into the empty hole. Then click the board.
+hint1.a4s3.plank.board-with-a-stone-for-each-end | Both stones are in their places. The long board has something to lie on now.
+hint2.a4s3.plank.board-with-a-stone-for-each-end | Click the long board.
 hint1.a4s3.tea | The kettle is singing, and nobody wants to be the first to speak.
 hint2.a4s3.tea | Click the kettle.
 hint1.a4s3.tea.empty-cup | Their cups are still empty. Nobody pours tea for himself up here.

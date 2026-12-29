@@ -37,9 +37,9 @@ const drawers: Record<string, Section> = {
     cup: 'mp D6:3 | -:3 | C#6:3 | -:3 | A5:3 | -:3 | E6:3 | -:3 | B5:3 | -:3 | A5:3 | F#5:3 | D6:3 | A5:3 | G#5:3 | -:3 |', pad: '@pad', koto: '@waltz p', bass: '@b_w', tick: 'x..,.. / o..,..', suzu: 'o..... / ......' } },
 };
 // before the stove burns: the drawers tick, and a note falls now and then
-drawers.PC = { ch: 'Fm | Fm | Bm | AC | Bm | Es | Cs | Fm |', tempo: 0.9, p: { solo: "p F#4' -:2 | -:3 | - D5' - | -:3 | -:2 F#5' | -:3 | F5' -:2 | -:3 |", tick: 'x.,.,. / o.,.,.' } };
+drawers.PC = { ch: 'Fm | Fm | Bm | AC | Bm | Es | Cs | Fm |', tempo: 0.9, p: { solo: "mp F#4 -:2 | -:2 C#5 | - D5 - | -:3 | -:2 F#5 | - E5 - | F5 -:2 | -:2 C#5 |", tick: 'X.o.o. / x.o.o.' } };
 // the umbrellas have flown: the ticking and one note
-drawers.PE = { ch: 'Fm | Fm | Fm | Fm | Fm | Fm | Fm | Fm |', tempo: 0.9, p: { solo: 'p C#5:3 | -:3 | -:3 | -:3 | C#5:3 | -:3 | -:3 | -:3 |', tick: 'x.,.,. / o.,.,.' } };
+drawers.PE = { ch: 'Fm | Fm | Fm | Fm | Fm | Fm | Fm | Fm |', tempo: 0.9, p: { solo: 'mp C#5:3 | -:3 | -:3 | -:3 | C#5:3 | -:3 | -:3 | -:3 |', tick: 'x.o.o. / o.o.o.' } };
 export const lostfound: Theme = { ...market, act: 'lantern', gain: -1.6, bpm: 124, space: 'room', key: 'F# minor', form: 'P1 P2 P4 P1 P3 P2 P4 P3', mood: 'waltz', moods: { cold: 'PC', empty: 'PE' }, sec: { ...market.sec, ...drawers }, parts: { ...market.parts,
   solo: { in: 'celesta', lay: 0, vol: -1.5, pan: 0.05, send: -9 }, cat: { in: 'bass', lay: 2, vol: -2, pan: -0.25, send: -14 }, bass: { ...market.parts.bass, lay: 4 }, tick: { in: 'drum:block', lay: 1, vol: -17, pan: 0.4, send: -14 },
   flat: { in: 'drum:brush', lay: 1, vol: -5, pan: -0.2, send: -14, tag: 'flat' }, long: { in: 'bow', lay: 1, vol: -5, pan: -0.15, send: -9, swell: 0.3, bright: 0.6, tag: 'long' }, wings: { in: 'koto', lay: 1, vol: -4, pan: 0.25, send: -8, tag: 'wings' }, cup: { in: 'jar', lay: 1, vol: -3, pan: 0.2, send: -5, tag: 'cup' } } };

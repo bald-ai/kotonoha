@@ -19,8 +19,8 @@ import { Water } from './a1s4.water';
 
 /** Late in the day, and then the evening that comes while he wades uphill. */
 export const DAY: Partial<MoodSpec> = { ...MOODS.goldenHour, sunYaw: -80, sunPitch: 24, cast: 0.9, wind: 0.35, leaves: 0, fogNear: 10, fogFar: 60, mist: 0.8, mistTop: -1.5, horizon: 0.80, discX: 0.72, discY: 0.90, discR: 0.05 };
-/** The morning before anything has a name: paper like straw, and mist on the terraces, so that the three people, the rope and the plough stand clear before it. The rice field drinks it (DAY). */
-export const MORNING: Partial<MoodSpec> = { ...DAY, paper: '#fbefd9', ink: '#28211d', fogNear: 7, fogFar: 64, mist: 0.62, mistTop: 2.6 };
+/** The morning before anything has a name: paper like straw, blue shadows of a low sun, and mist on the terraces, so that the three people, the rope and the plough stand clear before it. The rice field drinks it (DAY). */
+export const MORNING: Partial<MoodSpec> = { ...DAY, paper: '#fcefd8', ink: '#25204a', sunPitch: 15, cast: 1, fogNear: 7, fogFar: 64, mist: 0.62, mistTop: 2.6 };
 export const EVENING: Partial<MoodSpec> = { ...DAY, sunYaw: -64, sunPitch: 15, skyLow: '#ffb38a', skyHigh: '#8fbfb9', fog: '#f8cdb4', light: '#ffd6a6', shade: '#8f83bb', discY: 0.845, wind: 0.16 };
 export const GOLD: Partial<MoodSpec> = { ...EVENING, skyLow: '#ffc069', skyHigh: '#c99a86', fog: '#ffdba0', light: '#ffe0a0', shade: '#a48bb4', glow: 1, wind: 0.05 };
 
