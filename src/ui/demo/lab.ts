@@ -35,6 +35,7 @@ import { store } from '../../core/store';
 import { HowTo } from '../howto';
 import { NO_GIFT, saveDraft } from '../gift';
 import { KANA, kanji, WORDS } from '../../lang';
+import { carded } from '../news';
 import { blindfoldInk } from '../../ink/blindfold';
 import { setGlyphSwap } from '../../ink';
 import { blindGlyph } from '../../lang/blind';
@@ -94,9 +95,13 @@ const pages: Record<string, () => void | Promise<void>> = {
   letter: () => { const p = new LetterPage({ gift: { ...NO_GIFT, from: 'Martin', fromKana: 'マルティン' }, fold: (q.get('fold') as 'shut') ?? 'shut', furigana: q.has('furi'), size: 31, word: (t, _l, b) => { const r = b.getBoundingClientRect(); tell.readCard({ at: { x: r.left + r.width / 2, y: r.top }, base: t.text, kana: t.kana, romaji: t.romaji, meaning: t.gloss }); } }); p.root.style.cssText = 'position:absolute;inset:0'; ui.prepend(p.root); },
   snap: () => { marks.show(true); marks.book.classList.remove('none'); const p = game.album()[0].pics[0]; void marks.print(snaps.get(p.id) ?? ''); },
   /** #word=森: the page of one sign; on an upright phone it lies on top at once. */
-  book: () => { const b = new Book(desk, game); Object.assign(window, { book: b }); const w = q.get('word')?.split(',')[0]; b.show(w ? { word: WORDS.find((x) => x.kanji === w)?.id ?? w } : (q.get('tab') as 'words') ?? undefined); if (w) document.querySelector('.nb')?.classList.add('detail'); },
-  /** The large card: #sign=山 (#kana=やま: with the word it teaches) #x=.6 #y=.3 */
-  voice: () => { const g = q.get('sign') ?? '山'; marks.show(true); tell.label({ at: P(+(q.get('x') ?? 0.6), +(q.get('y') ?? 0.35)), kanji: g, ...(q.has('kana') ? { kana: q.get('kana')! } : {}), meaning: q.get('mean') ?? kanji(g)?.meanings[0] ?? WORDS.find((x) => x.kanji === g)?.meaning ?? '', seconds: 60 }); },
+  /** … #cards=森,水: she has just been shown these cards (newest first): it opens at the first one. */
+  book: () => { const b = new Book(desk, game); for (const c of (q.get('cards') ?? '').split(',').filter(Boolean).reverse()) carded({ kanji: c }); Object.assign(window, { book: b }); const w = q.get('word')?.split(',')[0]; b.show(w ? { word: WORDS.find((x) => x.kanji === w)?.id ?? w } : (q.get('tab') as 'words') ?? undefined); if (w) document.querySelector('.nb')?.classList.add('detail'); },
+  /** The large card: #sign=山 (#kana=やま: with the word it teaches) #x=.6 #y=.3; #far=1: no room beside its thing (a thread); #held=1: pinned; #talk=1: somebody speaks, the narrator, too; #two=水: a second one waits */
+  voice: () => {
+    const g = q.get('sign') ?? '山', X = innerWidth * +(q.get('x') ?? 0.6), Y = innerHeight * +(q.get('y') ?? 0.35); marks.show(true); if (q.has('far')) desk.pins.eyes = (to) => { for (const [a, b, c, d] of [[X - 330, Y - 170, X + 330, Y + 190]]) to.add(a, b, c, d, 2); };
+    if (q.has('talk')) { todo.goal('Wake the big pool. Ask it for a hand.'); setTimeout(() => { void speech.say(P(+(q.get('x') ?? 0.6), +(q.get('y') ?? 0.35)), { who: 'river', text: 'ありがとう。', romaji: 'arigatou.', hold: 60 }); }, 500); }
+    if (q.has('held')) setTimeout(() => document.querySelector<HTMLElement>('.label .card')?.click(), 700); const two = q.get('two'); if (two) setTimeout(() => tell.label({ at: P(0.3, 0.4), kanji: two, meaning: kanji(two)?.meanings[0] ?? '' }), 60); tell.label({ at: P(+(q.get('x') ?? 0.6), +(q.get('y') ?? 0.35)), kanji: g, ...(q.has('kana') ? { kana: q.get('kana')! } : {}), meaning: q.get('mean') ?? kanji(g)?.meanings[0] ?? WORDS.find((x) => x.kanji === g)?.meaning ?? '', seconds: 60 }); },
   cover: () => { game.climb = () => (q.get('climb') as 'new') ?? 'new'; void new Cover(desk, game, () => menu.show(undefined, { fromCover: true }), () => { void new Giver(desk, game).show(); }).show().then((c) => console.log(JSON.stringify(c))); },
   old: () => { void new OldPage(desk, game).show().then((c) => console.log('climb', c?.title ?? 'none')); },
   menu: () => { menu.show(); },

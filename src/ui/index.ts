@@ -64,7 +64,7 @@ export class Ui implements UiPort {
     // Somebody who opens it for the first time sees two words on a picture: no paper, no pencil. Those are made while she reads them.
     const paper = () => makePaper(() => app.breathe()), all = () => Promise.all([loadFonts(), paper()]).then(() => undefined);
     if (app.params.scene || app.params.manual || game.climb() !== 'new' || beforeHer(game).length) this.ready = all(); else { this.ready = loadPrint(); app.behind(() => loadFonts()); app.behind(paper); }
-    this.desk = new Desk(app, game); { const p = this.desk.pins, q = { x: 0, y: 0 }; p.eyes = (to) => onScreen(app, to); p.stands = (t, at) => p.where(at, q) && standsNear(app, t, q.x, q.y, app.height * 0.2); } app.ui.append(el('div', 'tiny', el('span', '', words(str('sys.small')))));
+    this.desk = new Desk(app, game); { const p = this.desk.pins, q = { x: 0, y: 0 }; p.eyes = (to) => { onScreen(app, to); if (app.input.holds('write')) { const q = ink.pad.place, k = q.size * 0.6; if (q.size > 1) to.add(q.x - k, q.y - k, q.x + k, q.y + k, 4); } }; /* (nothing on the leaf she writes on) */ p.stands = (t, at) => p.where(at, q) && standsNear(app, t, q.x, q.y, app.height * 0.2); } app.ui.append(el('div', 'tiny', el('span', '', words(str('sys.small')))));
     this.speech = new Speech(this.desk); this.teller = new Teller(this.desk); this.hand = new Hand(this.desk, game); this.sentence = new StripView(this.desk); this.todo = new Todo(this.desk, (how) => game.seek(how), (id) => bus.emit('how:open', { rule: id }));
     this.ghost = new Ghost(this.desk, game, () => !this.shown || this.busy || this.sentence.open, () => ink.pad.asks());
     this.how = new HowTo(this.desk, game); bus.on('how:open', (e) => this.openHow(e.rule));
@@ -80,7 +80,7 @@ export class Ui implements UiPort {
     app.ui.addEventListener('pointerdown', () => { if (!this.woke) { this.woke = true; bus.emit('gesture'); } }, { capture: true });
     bus.on('action', (e) => { if (this.busy) return; if (e.name === 'menu') { if (this.hand.open) this.hand.dismiss(); else if (!this.game.back()) this.menu.show(); } else if (e.name === 'book') this.openBook(); else if (e.name === 'how') this.openHow(); });
     bus.on('scene:enter', () => { this.playing = true; this.marks.place++; this.refresh(); });
-    bus.on('scene:leave', () => { this.speech.closeAll(); this.teller.hush(); this.playing = false; this.refresh(); });
+    bus.on('scene:leave', () => { this.speech.closeAll(); this.teller.hush(); this.teller.left(); this.playing = false; this.refresh(); });
     // Paper goes warm at night; the marks step back while the game holds the picture (cutscenes, the writing leaf).
     app.late.push(() => { const n = app.mood.num('night') > 0.5; if (n !== this.night) { this.night = n; app.ui.classList.toggle('night', n); } this.watch(); });
     app.late.push((dt) => { this.todo.update(dt, (this.shown || (this.playing && this.todo.helping && app.input.holds('write') && !this.desk.full.childElementCount)) && settings.get().todo !== 'pause', Math.min(this.teller.told, app.script.time - this.named), !this.shown); this.quietly(dt); });
@@ -143,7 +143,7 @@ export class Ui implements UiPort {
 
   // ───────────────────────────────────────── for main.ts
   /** Shows the cover over whatever scene is on stage and resolves with what she chose. */
-  async cover(o?: { extras?: boolean; going?: boolean }): Promise<CoverChoice> { await this.ready; this.playing = false; this.refresh(); const c = this.front.show(o); if (this.app.params.has('giver') && !this.asked) { this.asked = true; void this.giver.show(); } const r = await c; if ('go' in r && r.go === 'begin') { this.playing = true; this.refresh(); } return r; }
+  async cover(o?: { extras?: boolean; going?: boolean }): Promise<CoverChoice> { await this.ready; this.playing = false; this.teller.read(); this.refresh(); const c = this.front.show(o); if (this.app.params.has('giver') && !this.asked) { this.asked = true; void this.giver.show(); } const r = await c; if ('go' in r && r.go === 'begin') { this.playing = true; this.refresh(); } return r; }
   private asked = false;
   /** A climb from an older copy of the game: over the cover it is one of its choices, anywhere else she goes there at once. */
   private async climbed(): Promise<void> { if (this.front.old) return this.front.old(); const c = await new OldPage(this.desk, this.game).show(); if (c) await this.game.load(c); }
@@ -151,7 +151,7 @@ export class Ui implements UiPort {
   /** The page with every rule she has met. Not in a film, and not over another page. */
   openHow(rule?: Parameters<HowTo['show']>[0]): void { if (this.front.open ? this.menu.open || this.how.open || this.book.open : this.busy || !this.playing) return; this.hand.dismiss(); this.how.show(rule); }
   /** Opens the notebook: where she left it, where something new has been written, or at a tab or word. */
-  openBook(where?: Parameters<Book['show']>[0]): void { if (this.busy) return; this.hand.dismiss(); this.marks.read(); this.book.show(where); }
+  openBook(where?: Parameters<Book['show']>[0]): void { if (this.busy) return; this.hand.dismiss(); this.marks.read(); this.teller.read(); this.book.show(where); }
 }
 declare module '../core/events' {
   interface Events {

@@ -10,6 +10,8 @@ import type { Pin } from './pins';
 import { verticalForm } from '../lang/kana';
 import { verbSign } from './learn';
 import { settings } from './settings';
+import { carded } from './news';
+import { cardSeconds, Turns } from './turns';
 import { cardSays } from './voices';
 
 
@@ -53,6 +55,7 @@ export class Teller {
   private keys = false;
   constructor(private readonly desk: Desk) {
     for (const l of [this.line, this.high]) { l.setAttribute('role', 'status'); l.setAttribute('aria-live', 'polite'); desk.play.append(l); }
+    this.thread.removeAttribute('viewBox'); desk.world.prepend(this.thread); desk.stage.late.push((dt) => this.turns.update(Math.min(0.1, dt / (desk.stage.pace || 1)), desk.full.childElementCount > 0)); // (a film that somebody hurries on runs three times as fast; nobody reads three times as fast)
     window.addEventListener('keydown', (e) => { if (/^(Arrow|Key[WASD]$)/.test(e.code)) this.keys = true; }, { capture: true, passive: true });
     window.addEventListener('pointermove', (e) => { if (this.keys && (e.pointerType !== 'mouse' || e.movementX || e.movementY)) this.keys = false; }, { passive: true });
   }
@@ -95,22 +98,40 @@ export class Teller {
 
   // ───────────────────────── a word has come back
   /**
-   * THE CARD, the moment in which she learns: the sign large, what it means, and small below it what it says, alone and in company (voices.ts), calm, near the thing and never on it.
-   * It stays for two seconds (0.6 longer with both voices; it never ties her hands), then it flies into the notebook: that is how one understands what the notebook is.
+   * THE CARD, the moment in which she learns: the sign large, what it means, and small below it what it says, alone and in company (voices.ts), calm, near the thing and never on it. ONE AT A TIME
+   * (turns.ts): the next one waits. It lies on nothing that matters and nothing lies on it; when there is no room beside its thing it takes the nearest free place, and a thread leads to the thing
+   * (pins.ts, stays). It stays as long as it takes to read it aloud once, also when a film begins; the pointer on it keeps it, a click pins it, the next click lets it go. Then it flies into the
+   * notebook: that is how one understands what the notebook is, and the notebook opens at this very word (news.ts).
    */
-  label(l: WordLabel): void {
+  label(l: WordLabel): void { carded(l); this.turns.add({ key: `${l.kanji ?? ''} ${l.kana ?? ''} ${l.meaning}`, seconds: cardSeconds(l), show: () => this.card(l) }); }
+  private readonly turns = new Turns();
+  /** She walks on to another place: what has not been told yet stands in the notebook. */
+  left(): void { this.turns.leave(); this.mine?.drift(); }
+  /** She looks into the notebook. */
+  read(): void { this.turns.clear(); }
+  private mine: Pin | null = null;
+  private readonly thread = svg('0 0 1 1', '<path class="th-halo"/><path class="th-line"/><circle class="th-knot" r="3.4"/>', 'card-thread');
+  private readonly tied = [0, 0, 0, 0];
+  private tie(on: boolean, x = 0, y = 0, tx = 0, ty = 0): void {
+    this.thread.classList.toggle('on', on); const t = this.tied; if (!on || (Math.abs(t[0] - x) + Math.abs(t[1] - y) + Math.abs(t[2] - tx) + Math.abs(t[3] - ty) < 0.8)) return; t[0] = x; t[1] = y; t[2] = tx; t[3] = ty;
+    const n = (v: number): string => v.toFixed(1), d = `M${n(x)} ${n(y)}Q${n((x + tx) / 2)} ${n((y + ty) / 2 + Math.hypot(tx - x, ty - y) * 0.12)} ${n(tx)} ${n(ty)}`, [halo, line, knot] = this.thread.children; // (it hangs a little, as threads do)
+    halo.setAttribute('d', d); line.setAttribute('d', d); knot.setAttribute('cx', n(tx)); knot.setAttribute('cy', n(ty));
+  }
+  private card(l: WordLabel): (quick: boolean) => void {
     const d = this.desk, r = rem(), k = innerHeight <= 480 ? 0.72 : innerWidth <= 560 ? 0.8 : 1, e = el('div', 'label'), card = el('div', 'card paper s', el('i', 'shade')), sign = el('span', 'label-sign'), text = el('span', 'label-text'), big = l.kanji ?? l.kana ?? '';
     for (const [i, c] of [...big].entries()) sign.append(inkGlyph(c, r * k * (big.length > 3 ? 3 : big.length > 1 ? 4 : 5), { seed: i + 3 }));
-    const says = cardSays(l.kanji, l.kana), two = !!says && !says.classList.contains('one');
-    text.append(el('span', 'label-mean', curly(l.meaning)), ...(says ? [says] : [])); card.append(sign, text); e.append(card);
-    const p = d.pins.add(e, l.at, { about: 0.35, leave: 2, rank: 2 }), stay = Math.max(1.7, Math.min(2.8, l.seconds ?? 2.3)) + (two ? 0.9 : 0.3); d.show(e); d.sfx('card');
-    d.after(stay, () => {
-      const book = d.play.querySelector('.mark-book'), a = card.getBoundingClientRect(), b = book?.getBoundingClientRect(), end = (): void => { d.pins.free(p); e.remove(); d.kept?.(); };
-      if (!b || settings.calm || !a.width) { e.classList.remove('on'); d.after(0.5, end); return; }
+    const says = cardSays(l.kanji, l.kana); text.append(el('span', `label-mean${l.meaning.length > 15 ? ' long' : ''}`, curly(l.meaning)), ...(says ? [says] : []));
+    card.append(sign, text, svg('0 0 24 34', '<path d="M12 12L14.500 32" class="ld-steel"/><circle cx="11.500" cy="8.500" r="7" class="ld-head"/><path d="M8 6.500c1-1.800 2.600-2.400 4.200-2.300" class="ld-glint"/>', 'label-pin')); e.append(card);
+    const p = d.pins.add(e, l.at, { about: 0.35, leave: 2, rank: 3, stays: true, tie: (on, x, y, tx, ty) => this.tie(on, x, y, tx, ty) }); this.mine = p; d.show(e); d.sfx('card');
+    card.addEventListener('pointerenter', (x) => { if (x.pointerType !== 'touch') this.turns.over(true); }); card.addEventListener('pointerleave', () => this.turns.over(false));
+    card.addEventListener('click', () => { const on = this.turns.pin(); e.classList.toggle('held', on); d.sfx(on ? 'tick' : 'leaf', { gain: 0.5 }); });
+    return (quick) => {
+      const book = d.play.querySelector('.mark-book'), a = card.getBoundingClientRect(), b = book?.getBoundingClientRect(), end = (): void => { d.pins.free(p); e.remove(); d.kept?.(); }; e.classList.remove('held'); e.classList.add('going'); this.tie(false);
+      if (quick || !b || settings.calm || !a.width) { e.classList.remove('on'); setTimeout(end, 320); return; }
       const x = b.left + b.width / 2 - (a.left + a.width / 2), y = b.top + b.height / 2 - (a.top + a.height / 2); d.sfx('keep', { pan: ((a.left + a.width / 2) / d.stage.width) * 1.4 - 0.7, to: -0.7 });
       const m = card.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${(x * 0.45).toFixed(1)}px,${(y * 0.45 - r * 5).toFixed(1)}px) rotate(-7deg) scale(.62)`, opacity: 1, offset: 0.5 }, { transform: `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(4deg) scale(.1)`, opacity: 0.5 }], { duration: 640, easing: 'cubic-bezier(.45,.05,.4,1)', fill: 'forwards' });
       let over = false; const done = (): void => { if (!over) { over = true; end(); } }; m.onfinish = done; setTimeout(done, 900);
-    });
+    };
   }
 
   // ───────────────────────── what the pointer is on

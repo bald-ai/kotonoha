@@ -235,7 +235,7 @@ export class App {
   /** Something new begins: whoever has hurried on sees it at its own pace. */
   beat(): void { if (this.rushing || this.fast < 2) return; this.fast = 1; this.tell(1); }
   /** How fast the film should run, and how fast it does. */
-  private fast = 1; private pace = 1;
+  private fast = 1; pace = 1;
   /** How fast it goes now, for the sound (audio.hurry): 1 again at a beat, and `over` when the film that somebody has hurried is over. */
   onPace: ((k: number, over: boolean) => void) | null = null; private told = 1;
   private tell(k: number, over = false): void { if (k === this.told && !over) return; this.told = k; this.onPace?.(k, over); }

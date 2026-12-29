@@ -17,6 +17,7 @@ export interface Stage {
   readonly input: { lock(name: string): () => void; readonly touch: boolean };
   readonly mood: { num(k: 'night'): number };
   readonly frames: number;
+  /** How fast the game runs now: 1, or 3 while she hurries a film on. */ readonly pace?: number;
   /** The camera that goes nearer (core/lens.ts): it is told how much of the lower edge is covered. */
   readonly lens?: { foot: number };
   hold(name: string): () => void;

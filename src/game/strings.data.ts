@@ -850,6 +850,7 @@ export const STRINGS = {
   "book.on": "on'yomi, the sound that came from China",
   "book.rule": "Alone a sign mostly says its Japanese word, in company the sound that came from China. That is a rule of thumb, and it has exceptions. Where it says ou or oo, say one long o.",
   "book.met": "You have met it here:",
+  "book.new": "new",
   "book.write": "See it written",
   "book.next": "Next page",
   "book.prev": "Previous page",

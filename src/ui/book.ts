@@ -26,6 +26,7 @@ import { fresh as freshPrint, more, ready } from './print/prints';
 import { Mountain } from './mountain/page';
 import { signGloss } from './tell';
 import { growTree, paintLeaf, paintTree, type TreeShape } from './tree';
+import { cards, looked, pagesOf } from './news';
 import { pageSays, readingOf, saysItself } from './voices';
 
 type Tab = 'mountain' | 'tree' | 'words' | 'sounds' | 'pictures' | 'envelope';
@@ -55,7 +56,9 @@ export class Book {
   get open(): boolean { return this.root !== null; }
   close(): void { this.shut?.(); }
 
-  /** Opens where she left it, or where something new has been written, or at a tab. */
+  /**
+   * Opens at the word she has just learned: the card has flown in here, so this is what she looks for (news.ts). Else where something new has been written, or where she left it; or at a tab.
+   */
   show(where?: Tab | { word: string }): void {
     if (this.root) return;
     const d = this.desk, free = d.stage.hold('book'), unlock = d.stage.input.lock('ui');
@@ -64,7 +67,7 @@ export class Book {
     this.narrow = d.stage.width <= d.stage.height; root.classList.toggle('narrow', this.narrow); this.list = this.spreads();
     let to = this.list.findIndex((s) => s.key === memory().at);
     if (typeof where === 'string') to = this.tabAt(where);
-    else if (where) { to = this.findWord(where.word); } else { const sheet = ready(this.game).findIndex((x) => freshPrint(x.id)), fresh = this.news(); if (sheet >= 0) to = this.list.findIndex((x) => x.key === `prints.${this.narrow ? sheet : sheet - (sheet % 2)}`); else if (fresh >= 0) to = fresh; } // a sheet that has just come from the printer lies on top
+    else if (where) { to = this.findWord(where.word); } else if (this.told().length) { to = this.findWord(this.fresh[0]); if (this.narrow && to >= 0) root.classList.add('detail'); /* (one page at a time: the word lies on top) */ } else { const sheet = ready(this.game).findIndex((x) => freshPrint(x.id)), fresh = this.news(); if (sheet >= 0) to = this.list.findIndex((x) => x.key === `prints.${this.narrow ? sheet : sheet - (sheet % 2)}`); else if (fresh >= 0) to = fresh; } // a sheet that has just come from the printer lies on top
     this.at = Math.max(0, to);
 
     const tabs = el('nav', 'nb-tabs');
@@ -80,7 +83,7 @@ export class Book {
     this.fill(); d.show(root); d.sfx('open'); d.sfx('page', { delay: 0.25 });
 
     this.shut = () => {
-      if (this.root !== root) return; this.root = this.shut = null; off(); offBook(); free(); unlock(); forgetLater(); this.remember();
+      if (this.root !== root) return; this.root = this.shut = null; this.fresh = []; off(); offBook(); free(); unlock(); forgetLater(); this.remember();
       root.classList.remove('on'); leave(root, 'out', 620); d.sfx('close');
     };
     root.addEventListener('pointerdown', (e) => { if (e.target === root) this.close(); });
@@ -125,6 +128,10 @@ export class Book {
     if (t === 'words') { const book = this.game.book(), p = book.find((x) => x.place === here) ?? book[book.length - 1]; to = p ? this.list.findIndex((s) => s.key === `${p.place}.0`) : -1; if (again && to === this.at) to = first; }
     return to >= 0 ? to : first;
   }
+  /** Pages whose cards she has been shown since she last looked in here, newest first: they carry a small golden leaf until she closes it. */
+  private fresh: readonly string[] = [];
+  private told(): readonly string[] { this.fresh = pagesOf(cards(), this.game.book()).filter((id) => this.findWord(id) >= 0); looked(); return this.fresh; }
+  private mark(): HTMLElement { return el('span', 'nb-new it', svg('0 0 24 25', '<path d="M12.300 21.500C12.300 22.800 11.800 23.600 10.900 24.600" class="nn-rib"/><path d="M12.4 1.6C16.600 4.200 21.600 8.300 21.700 13.700C21.800 18.600 16.300 21.500 12.300 18.900C8.200 21.400 2.400 18.500 2.500 13.500C2.600 8.300 8.200 4.400 12.400 1.600Z" class="nn-leaf"/><path d="M12.300 7V18.500M12.300 11.500L8.600 9.800M12.300 15L7.400 13.200M12.300 11.500L16 9.800M12.300 15L17.200 13.200" class="nn-rib"/>'), str('book.new')); }
   private news(): number { const done = new Set(memory().stamped), p = this.game.book().find((x) => x.words.some((w) => w.state === 'known' && !done.has(w.id))); if (!p) return -1; const w = p.words.find((x) => x.state === 'known' && !done.has(x.id))!; this.picked.set(p.place, w.id); return this.findWord(w.id); }
   private findWord(id: string): number { for (const p of this.game.book()) { const i = p.words.findIndex((w) => w.id === id); if (i >= 0) { this.picked.set(p.place, id); return this.list.findIndex((s) => s.key === `${p.place}.${Math.floor(i / PER_PAGE)}`); } } return -1; }
   private remember(): void { memory().at = this.list[this.at]?.key ?? ''; store.touch(); }
@@ -203,6 +210,7 @@ export class Book {
       const n = [...w.glyph].length, b = button(`nb-word ${w.state}`, w.glyph, () => { this.picked.set(p.place, w.id); for (const x of grid.children) x.classList.toggle('now', x === b); this.desk.sfx('click', { gain: 0.6 }); this.showWord(p); }, inkWord(w.glyph, this.em * (n === 1 ? 3.7 : n === 2 ? 2.5 : n === 3 ? 1.85 : Math.min(1.5, 6.3 / n)), { seed: i + 2 }));
       b.dataset.k = `word:${w.id}`; b.append(w.state === 'known' ? el('span', 'nb-mean', curly(w.meaning ?? '')) : w.guess ? el('span', 'nb-guess pencil', asked(w.guess)) : el('span', 'nb-none'));
       if (w.state === 'known') { const st = this.stamp(p.act, i); b.append(st); if (!done.has(w.id)) { st.classList.add('fresh'); void this.desk.wait(0.75 + i * 0.05).then(() => { st.classList.add('down'); this.desk.sfx('stamp', { gain: 0.5 }); }); memory().stamped.push(w.id); store.touch(); } }
+      if (this.fresh.includes(w.id)) b.append(this.mark());
       if (w.id === now) b.classList.add('now'); grid.append(b);
     });
     // Signs from earlier places that stand here, too: whoever comes back after some days finds everything this place says on one page. In pencil, without a stamp, in the rows that are free: never a page more.
@@ -227,6 +235,7 @@ export class Book {
     const play = button('nb-play', str('book.write'), () => { void this.write(c, w.glyph, big, k, true); }, sheet); play.dataset.k = 'option:write'; sheet.append(c); void this.write(c, w.glyph, big, k, false);
     // The page of a sign is laid out like its card: the sign, beside it what it means, below it what it says.
     const top = says ? el('div', 'nb-side') : null; box.append(back, ...(top ? [el('div', 'nb-top', play, top)] : [play]));
+    if (this.fresh.includes(w.id)) (top ?? box).append(this.mark());
     // Once it is hers: what it is, in a few strokes. The same picture the fox draws when it helps.
     const one = w.kanji ?? w.glyph, pic = w.state === 'known' && [...one].length === 1 ? pictureOf(one) : null;
     if (pic) { const d = el('span', 'nb-doodle', inkLater(pic, this.em * 5.4, { color: '#9a8d80', weight: 1.15, thirst: 0.5 })); d.setAttribute('aria-hidden', 'true'); (top ?? box).append(d); }
