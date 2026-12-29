@@ -29,6 +29,10 @@ export class Gate {
       const at = this.home(i), l = letters.add(c, { at: [...at], size: 0.82, yaw: ARCH_YAW + (i - 1) * 0.12, lean: 0.62, word: C.arch, color: '#e2589f', tag: `loose${i}` }); l.roll = (i - 1) * -0.16; l.touch(); this.loose.push(l);
       ctx.interact({ id: `loose:${c}`, at: { pos: l.pos }, lift: 0, r: 0.46, near: 0.85, sign: c, when: () => this.ready && !this.rolls.has(i), use: () => this.put(i) });
     });
+    // The hole over the entrance is what the ribbon names, and nobody answered there: a finger in it, and the three in the snow stir, one after the other. One of us, please.
+    ctx.interact({ id: 'arch:hole', at: [...onArch(GATE.gap, GATE.signY, 0.17)], lift: 0, r: 0.6, remote: true, quiet: true, priority: 0.15, when: () => this.ready, use: () => {
+      void m.her.play('point' as never); this.loose.forEach((l, i) => { if (this.rolls.has(i)) return; const roll = (i - 1) * -0.16; ctx.after(0.15 + i * 0.22, () => { audio.sfx('tok', { pitch: i * 2, gain: 0.5, pan: m.pan(l.pos.x) }); void ctx.tween(0.55, (k) => { l.roll = this.busy ? roll : roll + 0.34 * Math.sin(k * Math.PI * 3) * (1 - k); l.touch(); }); }); });
+    } });
     this.bar = ctx.nav.block([byArch(-2.4, 0.45), byArch(2.4, 0.45), byArch(2.4, -0.45), byArch(-2.4, -0.45)].map((p) => [p[0], p[2]] as const), { on: !this.open });
     g.hint({ id: 'arch', about: { verb: 'read', needs: 'the first word she drove with has the ト, the signpost has the マ; there is snow, a fir, lights', funny: 'the arch says "kurisurasu" and spits the lamp out' }, open: () => this.ready, look: () => ({ at: this.home(1), thing: 'three lamps in the snow' }),
       think: () => ({ a: [P.post[0], 1.3, P.post[2]], aName: 'signpost', b: onArch(GATE.gap, 1.6, 0.6), bName: 'dark lamp over the entrance' }), show: () => this.put(2) });
