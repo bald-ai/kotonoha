@@ -62,7 +62,7 @@ export default defineScene({
     const page = new LetterPage(ctx, { layout, scale: SCALE });
     await page.paint();
     page.at.position.set(...REST); page.at.rotation.x = LEAN; page.exact = true;
-    const hands = new Hands(ctx, page, { coat: g.coat ?? DEFAULT_LOOK.coat });
+    const hands = new Hands(ctx, page, { coat: g.coat ?? DEFAULT_LOOK.coat }); hands.along = 0.745;      // (a little lower than half way: her thumb lay on the last sign of "Merry Christmas")
     await ctx.breathe();
     const cover = new Cover(ctx, name, HOLD); await ctx.breathe();
     await night.warm([...layout.words.map((w) => w.text), ...words.map((w) => w.text)], () => ctx.breathe());
@@ -322,8 +322,8 @@ class Reading {
   }
   /** Waits for a touch. When none comes the lower corner lifts now and then, as paper does that would like to be turned. */
   private async turnMe(): Promise<void> {
-    const { ctx } = this, { page } = this.s; let t = 0, n = 0; const off = ctx.onUpdate((dt) => { t += dt; if (t < 8 + n * 6 || this.calm) return; n++; audio.sfx('ear', { gain: 0.3 }); void ctx.tween(1.1, (k) => { page.curl = 0.7 + 1.5 * Math.sin(k * Math.PI) ** 2; }, ease.linear); });
-    await this.anyTouch(); off();
+    const { ctx } = this, { page } = this.s; let t = 0, n = 0; const off = ctx.onUpdate((dt) => { t += dt; if (t > 7 && t - dt <= 7) this.asks('goal.p.page'); if (t < 8 + n * 6 || this.calm) return; n++; audio.sfx('ear', { gain: 0.3 }); void ctx.tween(1.1, (k) => { page.curl = 0.7 + 1.5 * Math.sin(k * Math.PI) ** 2; }, ease.linear); });
+    await this.anyTouch(); off(); this.asks(null);
   }
   private anyTouch(): Promise<void> { return new Promise((d) => { this.r.onTouch = () => { this.r.onTouch = null; d(); return true; }; }); }
 }

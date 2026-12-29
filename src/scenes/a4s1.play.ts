@@ -151,6 +151,9 @@ export class Play {
     this.leaf('夏', { at: P(B[0] + 0.02, by + 1.02, B[2] + 0.1), size: 0.46, when: (here) => planted(here === 0), after: 1.6, reach: 'A', stand: [B[0] - 0.4, B[2] + 1.7], near: 1.6 });
     this.leaf('秋', { at: P(B[0] + 0.05, by + 3.75, B[2] + 0.3), size: 0.50, tint: '#e2622b', when: (here) => planted(here === 1), after: 1.3, reach: 'A', stand: [B[0] + 0.1, B[2] + 1.75], near: 1.8, high: true });
 
+    // The tall tree in the round bed is what the ribbon speaks about, and its season hangs at the board to the right of it: a season let go on the tree itself is that board's (Alena, 29 December: "it flew back without a word")
+    { const spot = { x: 0, y: 0 }, cam = ctx.cam; g.catch = (sign, x, y, hit) => { if (hit || this.ended || !this.s.planted || !YEAR.includes(sign as Sign)) return null; const e = g.targets.find((t) => t.id === 'ring:E'); if (!e?.active()) return null; for (const h of [0.7, 1.7, 2.7, 3.7]) if (cam.project(B[0], by + h, B[2], spot) && Math.hypot(spot.x - x, spot.y - y) < Math.max(34, 0.8 * cam.pixelsPerMetre(B[0], by + h, B[2]))) return e; return null; }; }
+
     // ---- ways
     this.floors();
     this.iceNav = ctx.nav.area(pondFloor(), (x, z) => (shore(x, z) > 0.12 ? land(x, z) : isle(x, z) < 1.05 ? Math.max(WATER, land(x, z)) : WATER), { on: false });
