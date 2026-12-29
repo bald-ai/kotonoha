@@ -89,7 +89,8 @@ export class Play {
   day = false;
   constructor(readonly ctx: SceneCtx, readonly g: Stage, readonly lamp: Lamp, readonly world: World, readonly stones: StoneSet, readonly ways: Ways, readonly kid: Small, readonly gust: Gust, readonly t: Things) {
     this.s = save().s; this.shown = this.s; this.here = reach(this.s);
-    ctx.on('use:start', (e) => { if (e.id.startsWith('stone:')) this.open(e.id.slice(6, 7) as Stone); else if (e.id.startsWith('word:')) this.open(stoneAt(e.id.slice(5))); });
+    ctx.on('walk:click', (e) => { this.sent = { x: e.x, y: e.y, z: e.z, t: ctx.time }; });
+    ctx.on('use:start', (e) => { this.sent = null; if (e.id.startsWith('stone:')) this.open(e.id.slice(6, 7) as Stone); else if (e.id.startsWith('word:')) this.open(stoneAt(e.id.slice(5))); });
     const key = (e: KeyboardEvent) => { if (e.key !== 'Tab') this.lastKey = ctx.time; }, point = () => { this.lastKey = -99; }; window.addEventListener('keydown', key); window.addEventListener('pointerdown', point);
     ctx.own({ dispose: () => { window.removeEventListener('keydown', key); window.removeEventListener('pointerdown', point); game.ui.strip(null); game.ui.caption(null); } });
     kid.boom = () => { if (!this.her.air) this.her.hop(0.13); const f = this.g.fox; if (f.here) f.body.hop(0.16); this.splash(); };
@@ -597,6 +598,12 @@ export class Play {
   /** She stands on the other bank now. */
   private side(): void { if (this.s.at === 'top' || this.hopping || this.hold) return; const l = this.local(), at = l[0] < riverX(l[1]) ? 'west' : 'east'; if (at !== this.s.at && apply(this.s, 'cross')) this.do('cross'); }
   private other(_was: State): void { const s = this.s; this.world.anchorWest = s.at === 'west'; if (small(s)) { this.foxFor(1.6); if (s.at === 'east' && this.see('over')) { void this.her.play('look').catch(quiet); } } }
+  /** Where she was sent while the banks were still on their way: as soon as there is something to hop to, she goes on (Alena, 29 December: "he stops on my side; the second click worked"). */
+  private sent: { x: number; y: number; z: number; t: number } | null = null;
+  private goOn(): void {
+    const q = this.sent, s = this.s, a = this.ctx.app; this.sent = null; if (!q || this.ctx.time - q.t > 6 || this.film || this.shut || a.using || a.input.locked || s.at === 'top' || sizeOf(s) !== 'normal' || !apply(s, 'cross') || (q.x < riverX(q.z) ? 'west' : 'east') === s.at) return;
+    void this.ctx.player.walkTo([q.x, q.y, q.z]);
+  }
   private edge = 0;
   /** With the keys: walking against the edge of the bank for a moment is a hop. */
   private keys(dt: number): void {
@@ -649,7 +656,7 @@ export class Play {
   update(dt: number): void {
     this.world.blank = !this.seen('night');
     const w = this.world, p = this.ctx.player, st = this.stones, still = w.width.moving; w.update(dt); const S = w.s;
-    if (still && !w.width.moving) this.ways.set(this.s, true);
+    if (still && !w.width.moving) { this.ways.set(this.s, true); this.goOn(); }
     // she stays where she stands; the world does the rest
     const h = this.hold;
     if (h) {

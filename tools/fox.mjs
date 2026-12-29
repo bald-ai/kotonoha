@@ -28,7 +28,7 @@ export function install({ app, game }) {
     says: () => {
       const g = game.stage, p = g?.current?.() ?? null; if (!g || g.ctx !== app.ctx) return null; const goal = game.goal?.() ?? null; if (!p) return { id: null, goal, bag: game.leaves().map((l) => l.id) };
       const l = p.look?.() ?? null, th = p.think?.() ?? null, thing = l?.thing ?? '', own = (s) => p.lines?.[s - 1] ?? g.written_for(p, s, thing);
-      return { id: p.id, thing, own: [own(1), own(2)], th: th ? [th.aName, th.bName, th.line ?? null] : null, goal, hand: game.held(), bag: game.leaves().map((x) => x.id), locked: app.input.locked, looking: !!g.looking, at: app.input.locked ? null : there(l?.at), aim: app.input.locked || !g.goalAt ? null : there(g.goalAt), first: app.input.locked || !th?.a ? null : there(th.a), then: app.input.locked || !th?.b ? null : there(th.b) };
+      return { id: p.id, thing, own: [own(1), own(2)], th: th ? [th.aName, th.bName, th.line ?? null] : null, goal, hand: game.held(), bag: game.leaves().map((x) => x.id), locked: app.input.locked, looking: !!g.looking, at: app.input.locked ? null : there(l?.at), aim: app.input.locked || !g.spoken ? null : there(g.spoken) /* what the ribbon NAMES (stage.names) */, first: app.input.locked || !th?.a ? null : there(th.a), then: app.input.locked || !th?.b ? null : there(th.b) };
     },
   };
 }
