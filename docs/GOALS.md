@@ -408,3 +408,5 @@ Alena played it by hand: KNOWING WHAT TO DO 4 of 10. So there is one line wherev
 | a4s4 | `deliver1` | goal.4-4.c | Deliver the letter. | until she has touched it |
 | a4s4-letter | `read` | goal.4-4.d | Click a line. It reads itself to you. | until two lines are read; again after nine idle seconds |
 | a4s4-letter | `fold` | goal.4-4.e | There is still the fold. Open it. | until it is open |
+| a4s4-letter | `back` | goal.p.page | Turn the letter. | only after seven idle seconds: the line of the prologue once more |
+| a4s4 | `still` | goal.4-4.f | One word is not true any more. Turn it. | after four seconds, until ある is いる |

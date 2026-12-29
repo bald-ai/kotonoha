@@ -634,6 +634,7 @@ goal.4-4.b | Put the word on the fox.   # 手紙, the leaf it once ate
 goal.4-4.c | Deliver the letter.   # one click: she does all of it
 goal.4-4.d | Click a line. It reads itself to you.   # until two lines are read, and again when she waits
 goal.4-4.e | There is still the fold. Open it.
+goal.4-4.f | One word is not true any more. Turn it.   # 手紙が ある, after four seconds
 ```
 
 ### The fox

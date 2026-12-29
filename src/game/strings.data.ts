@@ -334,6 +334,7 @@ export const STRINGS = {
   "goal.4-4.c": "Deliver the letter.",
   "goal.4-4.d": "Click a line. It reads itself to you.",
   "goal.4-4.e": "There is still the fold. Open it.",
+  "goal.4-4.f": "One word is not true any more. Turn it.",
   "fox.meet": "The fox is there first. It looks at you as if you were late.",
   "fox.leaf": "The fox has eaten a leaf with two signs. By accident.",
   "fox.name": "Everyone calls it Tegami. So that is its name, you decide.",
