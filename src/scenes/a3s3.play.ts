@@ -290,7 +290,7 @@ export class Play {
   private forget(): void { const w = this.kept; if (!w) return; this.kept = null; this.mark('kept', false); void this.p.so.drop(w); }
   /** She has turned its hand with this word once already. When there is a crank to turn, the word gets up by itself and goes back where it was: nobody has to fetch it a second time. */
   private async recall(): Promise<void> {
-    const { ctx, so, k } = this.p, on = (): boolean => !ctx.gone && this.kept !== null && this.need === 'turn' && !this.up && !this.riding && so.held?.s !== 'グル'; if (!on()) return; await ctx.wait(1.9); await ctx.until(() => ctx.gone || !this.busy); if (!on()) return;
+    const { ctx, so, k } = this.p, on = (): boolean => !ctx.gone && this.kept !== null && this.need === 'turn' && !this.up && !this.riding && so.held?.s !== 'グル'; if (!on()) return; this.guide.wait = Math.max(this.guide.wait, 4.5); /* (nobody goes ahead to the wheel for nothing) */ await ctx.wait(1.9); await ctx.until(() => ctx.gone || !this.busy); if (!on()) return;
     const w = this.kept!; this.kept = null; this.busy = true; void this.stay(4.5, 'arm', 1.4); try { audio.sfx('letters', { gain: 0.5 }); w.shake = 1; w.squash = 1; await ctx.wait(0.55); w.shake = 0; await so.insert('手', w); this.mark('kept', false); this.mark('sock.手', 'グル'); this.aimFor('手', 'グル', false); void k.sound('手', 'グル'); await this.ran('手', 'グル'); } finally { this.busy = false; }
   }
   private async dance(): Promise<void> { const { ctx, chika, taro, g } = this.p; audio.cue('secret'); chika.settle('cheer'); for (let i = 0; i < 6; i++) { void taro.play('jump'); fx.note([chika.pos.x, chika.top + 0.4, chika.pos.z], i); await ctx.wait(0.8); } chika.settle('stand'); g.mark('danced'); }
