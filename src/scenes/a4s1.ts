@@ -31,12 +31,12 @@ import { buildSky } from './a4s1.sky';
 import { bed, fittings, icicles, mist, paintings, panelAt, panelFrame } from './a4s1.things';
 
 const CALM: MoodSpec = { ...MOODS.day, disc: 0, fogNear: 60, fogFar: 240, mist: 0, leaves: 0 };
-/** Before anything has a name the feet of the two cliffs stand in mist: three quiet planes instead of one net of lines. The first season blows it away. */
-const HAZE: Partial<MoodSpec> = { fogNear: 5, fogFar: 46, mist: 0.92, mistTop: 2.0, melt: 0 };
+/** Before anything has a name it is early on a winter morning: rose on the paper, mist at the feet of the two cliffs, and a low sun behind them, so that everything throws a long blue shadow over the snow. The first season blows it away. */
+const HAZE: Partial<MoodSpec> = { paper: '#fde8d8', ink: '#24265e', shade: '#dcc6d2', sunYaw: 125, sunPitch: 13, fogNear: 7, fogFar: 70, mist: 0.82, mistTop: 1.6, melt: 0 };
 /** Light of the hour each season stands for: morning, noon, late afternoon, dusk · none · the whole year. */
 export const HOURS: readonly Partial<MoodSpec>[] = [
-  { sunYaw: -42, sunPitch: 42, wind: 0.32 }, { sunYaw: -20, sunPitch: 60, wind: 0.22 }, { sunYaw: -66, sunPitch: 27, wind: 0.5 }, { sunYaw: -52, sunPitch: 35, wind: 0.2 }, { sunYaw: -48, sunPitch: 38, wind: 0.25, ...HAZE }, { sunYaw: -46, sunPitch: 38, wind: 0.3 },
-].map((h) => ({ fogNear: CALM.fogNear, fogFar: CALM.fogFar, mist: 0, ...h }));
+  { sunYaw: -42, sunPitch: 42, wind: 0.32 }, { sunYaw: -20, sunPitch: 60, wind: 0.22 }, { sunYaw: -66, sunPitch: 27, wind: 0.5 }, { sunYaw: -52, sunPitch: 35, wind: 0.2 }, { wind: 0.25, ...HAZE }, { sunYaw: -46, sunPitch: 38, wind: 0.3 },
+].map((h) => ({ paper: CALM.paper, ink: CALM.ink, shade: CALM.shade, fogNear: CALM.fogNear, fogFar: CALM.fogFar, mist: 0, ...h }));
 /** `up` = the same place in an upright window, like a hanging scroll: width of the picture, middle of it (x, y). */
 const near = (look: readonly [number, number, number], w: number, pitch = 17, up?: readonly [w: number, x: number, y: number]): Shot => ({ look, yaw: 0, pitch, fov: 22, frame: [w, (w * 9) / 16], ...(up ? { tall: { look: [up[1], up[2], look[2]] as const, frame: [up[0], up[0] * 1.34] as const } } : {}) });
 /** Upright, the wide picture shows two thirds of the garden and goes along with her. */

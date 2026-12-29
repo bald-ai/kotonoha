@@ -58,7 +58,7 @@ export class Called {
   /** Everything is dark. `rings`: the empty places for her own letters. */
   async roll(rings: (k: number) => void, crowd: readonly FolkId[]): Promise<void> {
     const { m } = this, { ctx } = m, { chika: c, taro, noel } = m.cast, say = (t: string, o: Parameters<Market['say']>[2]): void => { m.voice('chika').hush(); void m.say('chika', t, o); };
-    for (const id of crowd) m.cast[id].lookAt(null); c.lookAt(null); c.nav = null; taro.nav = null; void taro.walkTo([2.45, 0, 1.75], { free: true, speed: 2, face: -0.2 }); void ctx.mood.to({ paper: '#414d79' }, 1.0); await c.walkTo([0.66, 0, 1.45], { free: true, speed: 2.4, face: 0.05 });
+    for (const id of crowd) m.cast[id].lookAt(null); c.lookAt(null); c.nav = null; taro.nav = null; void taro.walkTo([2.45, 0, 1.75], { free: true, speed: 2, face: -0.2 }); void ctx.mood.to({ paper: '#7e8fbd' /* (deeper than the moonlight of the hub: the names are written in light) */ }, 1.0); await c.walkTo([0.66, 0, 1.45], { free: true, speed: 2.4, face: 0.05 });
     this.answer('chika', 1.25, 0.5); say('チカ！', { act: 'yoshi', hold: 1.4 }); await ctx.wait(1.15);
     void c.turnTo(taro); say('タロ？', { act: 'point', hold: 1.4 }); await ctx.wait(0.65);
     this.answer('taro', 1.4, 0.4); audio.sfx('bark'); void taro.play('jump'); void m.voice('taro').say({ text: 'ワン！', romaji: 'wan!', words: [] }, { now: true, hold: 1.2 }); await ctx.wait(1.15); m.voice('chika').hush(); void c.turnTo(0.05);

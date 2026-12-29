@@ -25,7 +25,7 @@ export const CUES = [
   'secret',     // a hidden extra, a joke found
   'colour',     // a big flood of colour, 6 s (use with sfx 'flood')
   // ---- the great moments, timed second by second as in docs/acts ----
-  'wind',       // prologue, one piece: bar 1 (0 s) the lanterns go out, bar 2 (3.2 s) the page, bar 3 (6.4 s) the wave, 9.6 s white, nothing
+  'wind',       // prologue, one piece: 0 s the lanterns go out, 2.0 s the page, 4.0 s the wave, 7.2 s white, nothing
   'gather',     // … or in two: slow drum and wind rising, up to 11 s, until 'wave' cuts it off
   'wave',       // 0.3 it hits, 0.6 signs fly, 1.0-3.4 the colour goes, 3.6 stillness and one glass note, then nothing
   'fold',       // the page folds itself: ear, ear, nose, tail (0, 0.5, 1.0, 1.55 s)

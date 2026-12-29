@@ -98,14 +98,14 @@ export class Cast {
     void (async () => {
       try {
         while (mine() && !g.has('女')) {
-          if (is.ploughed) { f.settle('holdOut'); await ctx.wait(0.35); this.offering = true; await ctx.until(() => !mine() || g.has('女')); f.settle('stand'); } else { const p = f.play('fist', { speed: 0.42 }); if (!this.offering) { await ctx.wait(2.5); if (!mine()) break; audio.sfx('page', { gain: 0.4 }); } this.offering = true; await ctx.wait(4.2); if (g.has('女')) break; void p; }
+          if (is.ploughed) { f.settle('holdOut'); await ctx.wait(0.35); this.offering = true; await ctx.until(() => !mine() || g.has('女')); f.settle('stand'); } else { const first = !this.offering, p = f.play('fist', { speed: first ? 0.8 : 0.42 }); /* (his hand is open at 1.1 s of it) */ if (first) { await ctx.wait(1.4); if (!mine()) break; audio.sfx('page', { gain: 0.4 }); this.offering = true; this.p.goals(); } await ctx.wait(first ? 2.9 : 4.2); if (g.has('女')) break; void p; }
         }
       } finally { this.offering = false; this.done('father', mine); }
     })();
   }
   gave(k: 'father' | 'mother'): void {
-    if (k === 'father') { this.offering = false; this.busy.father = false; const f = this.v.father; void f.play('nod'); f.lookAt(this.v.mother); this.ctx.after(1.0, () => { if (!is.family && !this.still && !this.p.show) void f.play('wavesUp'); }); }
-    else { void this.v.mother.play('nod'); audio.sfx('breathe', { gain: 0.4, pitch: -4 }); this.p.closer('mum', [this.her.pos.x, this.her.pos.z], 1.2); }
+    if (k === 'father') { this.offering = false; this.busy.father = false; this.p.apart(); /* the picture of the three comes with the leaf, not after it */ const f = this.v.father; void f.play('nod'); f.lookAt(this.v.mother); this.ctx.after(1.0, () => { if (!is.family && !this.still && !this.p.show) void f.play('wavesUp'); }); }
+    else { void this.v.mother.play('nod'); audio.sfx('breathe', { gain: 0.4, pitch: -4 }); this.p.apart(); /* (it is the child's: the wide picture at once) */ }
     this.p.goals();
   }
   private async fatherDay(): Promise<void> {

@@ -389,7 +389,13 @@ export class Play {
   /** He says it with both arms, and cuts it into the ledge. */
   private async big_(): Promise<void> { await this.voice.say('大', { now: true }); }
   private async talk(): Promise<void> { const s = this.small; s.lookAt(this.her); audio.sfx('say', { who: 'stone' }); await s.play(this.is.lit ? 'proud' : this.region() === 'west' ? '人' : '大', { seconds: 1.8 }); }
-  private async teaseCrow(): Promise<void> { this.ctx.app.lens.wide(4); /* the eye that stares, the crow and she belong in one picture */ audio.sfx('crow', { gain: 0.6 }); const c = this.crow; if (this.dot === 'crow') { c.hop(0.4); const s = c.pos.x > this.home_[0] ? -1.15 : 0.95; const x0 = c.pos.x; await this.ctx.tween(0.3, (k) => { c.pos.x = lerp(x0, this.home_[0] + s, k); }); } else await c.play('tilt'); }
+  private async teaseCrow(): Promise<void> { this.ctx.app.lens.wide(4); /* the eye that stares, the crow and she belong in one picture */ audio.sfx('crow', { gain: 0.6 }); const c = this.crow; if (this.dot === 'crow') { c.hop(0.4); const s = c.pos.x > this.home_[0] ? -1.15 : 0.95; const x0 = c.pos.x; await this.ctx.tween(0.3, (k) => { c.pos.x = lerp(x0, this.home_[0] + s, k); }); await this.hungry(); } else await c.play('tilt'); }
+  /** What it wants stands on the ribbon, and it looks there itself: the sign under the sun has room for a line, and a field is what a crow dreams of. */
+  private async hungry(): Promise<void> {
+    const { ctx, L, crow: c } = this, h = L.hollow('up'); if (!h || this.line === 'up' || this.show || this.dreaming) return; this.dreaming = true; const p = h.lie.at, yaw = c.yaw;
+    await ctx.wait(0.25); c.yaw = Math.atan2(p[0] - c.pos.x, p[2] - c.pos.z); await c.play('tilt'); if (this.line !== 'up' && !this.show) { fx.sparkle([p[0], p[1], p[2] + 0.25], { size: 1.3 }); audio.sfx('chime', { gain: 0.4 }); void c.play('bow'); } await ctx.wait(1.6); if (this.dot === 'crow' && this.line !== 'up') c.yaw = yaw; this.dreaming = false;
+  }
+  private dreaming = false;
   /** One ear, or a sigh, or it dreams of running. */
   private async pet(): Promise<void> {
     const { ctx, hill } = this, n = this.petted++ % 3; if (n === 0) { audio.sfx('ear', { pitch: -9 }); await ctx.tween(1.0, (k) => { hill.ears = 0.45 + 0.4 * Math.sin(k * 12) * (1 - k); }); hill.ears = 0.45; } else if (n === 1) { audio.sfx('breathe', { pitch: -12 }); fx.leaves([6, 7, -12], { n: 40, size: 1.4 }); await ctx.tween(2.2, (k) => { hill.heave = Math.sin(k * Math.PI); }); hill.heave = 0; } else { audio.sfx('leaves'); await ctx.tween(1.8, (k) => { hill.wag = Math.sin(k * Math.PI) * 0.9; }); hill.wag = 0; }
@@ -433,6 +439,7 @@ export class Play {
       brook: { verb: 'lay', needs: 'one line under another', kanji: '一 and a line is 二, and there are two stones', funny: 'across her own shoulders it makes her 大' }, stairs: { verb: 'take along', needs: 'to take the line out of the first sign', kanji: '二 and a line is 三', funny: 'the step goes back into the wall under her' },
       crow: { verb: 'lay', needs: 'to try both ways', kanji: 'the same line in 日 makes 目 lying down and 田 standing up', funny: 'the eye stares at the crow, the crow poses' }, big: { verb: 'lay', needs: 'where the dot belongs', kanji: '大 with a dot is 犬 at the shoulder and 太 between the legs', funny: 'the block blows up like a rice cake' },
       throw: { verb: 'throw', needs: 'somebody who can jump that far', kanji: '人 and a line is 大', funny: 'it brings it back' }, stay: { verb: 'take out', needs: 'to take the dot while it stands there', kanji: '犬 without its dot is 大: a stone', funny: 'it does it as often as she likes' }, ear: { verb: 'throw', needs: 'to dare', kanji: '大 and a dot is 犬', funny: 'the hill yawns' }, nose: { verb: 'greet', needs: 'a click', kanji: '', funny: 'couriers bow to everything' }, way: { verb: 'walk', needs: 'to walk over a paw', kanji: '', funny: '' } };
+    this.g.names({ 'goal.1-d.c': () => ({ pos: this.crow.pos, lift: 0.3 }) });
     for (const id of ['brook', 'stairs', 'crow', 'big', 'throw', 'stay', 'ear', 'nose', 'way'] as const) this.g.hint({ id, open: () => this.puzzle() === id && !this.show, look: () => { const n = this.next(); return n && { at: n.at, thing: n.thing }; }, show: () => this.help(), ...(id === 'brook' ? { goal: () => (this.line === 'stone' ? 'goal.1-d.take' : 'goal.1-d.a') } : {}), ...(about[id] ? { about: about[id]! } : {}) } as never);
   }
 

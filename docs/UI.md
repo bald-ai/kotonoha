@@ -241,17 +241,21 @@ cover.sound | Better with sound. It works without.
 cover.home.en | Welcome home.
 book.quiet | Nobody has said it out loud yet.
 card.alone | alone
-card.company | in company
+card.company | with others
 card.things | for things
 card.money | as money
 book.alone | Alone:
-book.company | In company:
-book.both | Alone and in company:
+book.company | With others:
+book.both | Alone and with others:
 book.things | For things:
 book.money | As money:
 book.kun | kun'yomi, the Japanese word
 book.on | on'yomi, the sound that came from China
-book.rule | Alone a sign mostly says its Japanese word, in company the sound that came from China. That is a rule of thumb, and it has exceptions. Where it says ou or oo, say one long o.
+book.same | {sign}, the {what}, says *{sound}*, too. Same sound, different sign.
+book.same2 | {sign}, the {what}, and {sign2}, the {what2}, say *{sound}*, too. Same sound, different signs.
+book.count | Numbers count with the sound from China: *ichi, ni, san*.
+book.count4 | Numbers count with the sound from China: *ichi, ni, san*. But four is *yon*: *shi* sounds like an unlucky word.
+book.rule | Alone, a sign says its Japanese word. With other signs, it says the sound that came from China. Mostly. Numbers often do it the other way round. Where you read ou or oo, say one long o.
 book.met | You have met it here:
 book.write | See it written
 book.next | Next page

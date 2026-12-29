@@ -28,7 +28,7 @@ export const SHOTS = {
   up: { look: [5.87, 6.8, -3.2], yaw: -9, pitch: -4.5, fov: 17, frame: [20, 11.25], parallax: 0.3 },
 } satisfies Record<string, Shot> & { main: Shot };
 
-export const SKY = { horizon: 0.262, moon: [1.02, 0.64, 0.066], peak: [1.36, 0.205, 0.235, 0.55] } as const;
+export const SKY = { horizon: 0.262, moon: [1.02, 0.64, 0.066], peak: [1.36, 0.36, 0.34, 0.55] /* (high enough to stand over the turtle: at the end the way goes up there) */ } as const;
 
 export const DECK = 0.42, BANK = 0.62;
 export const AT = {

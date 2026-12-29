@@ -367,7 +367,8 @@ export class Play {
     if (old) { game.bag.lay(old, null); void g.home(g.sheets.add({ at: [at[0] + 0.2, at[1] + 0.3, at[2] + 0.06], glyph: old, size: 0.5 })); }
     game.bag.lay(w, `ring:${q}`);
     void this.plates.dress(q, w as Sign);
-    const f = foot(q); this.move({ do: 'hang', on: q, leaf: w as Sign }, [f[0], f[1] + 1.4, f[2]], 0.42);
+    const f = foot(q), before = need({ ...this.s, at: this.place() }); this.move({ do: 'hang', on: q, leaf: w as Sign }, [f[0], f[1] + 1.4, f[2]], 0.42);
+    if (need({ ...this.s, at: this.place() }) !== before) audio.yes(0, 0, { pan: clamp(f[0] / 16, -0.7, 0.7) }); // (this season has brought her one step further)
     await this.ctx.wait(0.7);
   }
   private async unhang(q: Quarter): Promise<void> {

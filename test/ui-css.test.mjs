@@ -25,3 +25,8 @@ test('no look-behind in the game: one such pattern and an older Safari refuses t
   const bad = walk(root).filter((f) => f.pathname.endsWith('.ts') && /\/[^/\n]*\(\?<[=!][^/\n]*\//.test(fs.readFileSync(f, 'utf8'))).map((f) => f.pathname.split('/src/')[1]);
   assert.deepEqual(bad, []);
 });
+test('what she pulls belongs to her finger: a button that may be scrolled is taken away from it after a centimetre', () => {
+  const css = all.map((x) => x[1]).join('\n'), rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => /touch-action:none/.test(m[2])).map((m) => m[1]);
+  for (const s of ['.fan-leaf', '.strip-slot.tile', '.prt-block', '.pad']) assert.ok(rules.some((r) => r.split(',').some((x) => x.trim().endsWith(s))), s);
+  assert.ok(!/touch-action:(manipulation|auto)/.test(css), 'two fingers or a double tap would make the page grow');
+});

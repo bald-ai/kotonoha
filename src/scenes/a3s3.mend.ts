@@ -27,13 +27,13 @@ const RINGS: readonly (readonly number[])[] = [[C.robot, C.stencil], [C.plan, C.
 export class Mend {
   private pole!: Mesh; private readonly tip = new Vector3(); private readonly aimAt = new Vector3(); poleOn = 0; private poleLit = 0; private readonly poleLight: Lamp; private readonly heartLight: Lamp; private readonly eyeLight: Lamp; private readonly chikaLight: Lamp; /** The glow of the heart: where, and how strong in this moment. */ private readonly glow = new Vector4(0, -50, 0, 0);
   private rings: { age: Float32Array; at: Vector3 } = { age: new Float32Array(6).fill(-1), at: new Vector3() }; private nextRing = 0; private beatIn = -1; private n = 0;
-  ring!: Ring; private riding = false; private readonly fire = { nose: 0, tail: 0, tea: 0 }; private readonly noseLight: Lamp; private readonly tailLight: Lamp; private readonly teaLight: Lamp; private steamT = 0;
+  ring!: Ring; private riding = false; private readonly fire = { nose: 0, tail: 0, tea: 0 }; private readonly noseLight: Lamp; private readonly tailLight: Lamp; private readonly teaLight: Lamp; private readonly roomLight: Lamp; private steamT = 0;
   /** Where the snow on his badge was when it was made: it goes where he goes. */ private readonly lump = new Vector3();
   /** The giant fir: 0 = on its sleds, 1 = over his shoulder. */ private firUp = 0; private readonly firAt = new Vector3(); private readonly dir = new Vector3(); private readonly qb = new Quaternion();
   constructor(readonly p: Parts, readonly play: Play, readonly yd: Yard) {
     this.firAt.copy(yd.fir.position); this.lump.copy(p.m.at.badge);
     const { ctx } = p; const lamp = (r: number, color: string, word: number): Lamp => new Lamp(ctx.light([0, -50, 0], { r, color, word })); this.poleLight = lamp(2.7, '#ffb455', C.litPole); this.heartLight = lamp(2.6, '#ff5a48', C.litHeart); this.eyeLight = lamp(2.2, '#ffd98c', C.litEye); this.chikaLight = lamp(2.5, '#ffb455', C.litChika);
-    this.noseLight = lamp(1.1, '#ffb455', C.litPole); this.tailLight = lamp(0.9, '#ffb455', C.litPole); this.teaLight = lamp(1.0, '#ffb455', C.litTea).at(P.sled[0] + 0.1, 0.75, P.sled[2] + 0.1);
+    this.noseLight = lamp(1.1, '#ffb455', C.litPole); this.tailLight = lamp(0.9, '#ffb455', C.litPole); this.teaLight = lamp(1.0, '#ffb455', C.litTea).at(P.sled[0] + 0.1, 0.75, P.sled[2] + 0.1); this.roomLight = lamp(5.4, '#ffb455', C.litShed).at(13.1, 3.3, -3.1);
   }
   build(): void {
     const { ctx, g, m, k } = this.p, pole = new Geo(91); pole.paint({ word: 63 }); pole.rod([0, -1.5, 0], [0, 3.0, 0], 0.055, { sides: 7, color: '#8a5c3c', kind: 'wood', line: 'bold' }); pole.cyl(0.10, 0.07, 0.22, { sides: 8, ...BRASS }).move(0, 2.92, 0); pole.group(() => { pole.sphere(0.13, { seg: 9, color: '#ff9e45', kind: 'emissive' }).scale(0.8, 1.6, 0.8).move(0, 3.30, 0); pole.sphere(0.07, { seg: 7, color: '#ffe9b0', kind: 'emissive' }).scale(0.8, 1.5, 0.8).move(0, 3.24, 0.08); }, { oneId: true }); this.pole = ctx.prop(pole, { shadow: false }); this.pole.visible = false;
@@ -153,7 +153,7 @@ void main() { if (vA < 0.) { float g = 1. - length(vP); if (g <= 0. || hiddenAt(
   private brow(c: string | null): void { const { m } = this.p; if (!c) { m.show(m.id.eye, 0); return; } m.char(m.id.eye, c); m.show(m.id.eye, 1); }
   /** 見. The eye opens, narrows, widens. The first thing it sees is you. */
   private async see(): Promise<void> {
-    const { ctx, k, m, chika } = this.p, pl = this.play; pl.busy = true; ctx.reveal.set(C.litEye, 1); audio.yes(1, 1);
+    const { ctx, k, m, chika } = this.p, pl = this.play; pl.busy = true; ctx.reveal.set(C.litEye, 1); /* (the ring has said yes already) */
     await ctx.cutscene(async () => {
       m.show(m.id.legs, 0); this.brow('見'); void ctx.cam.play('seen', 1.4); audio.hush(0.4, 0.5); k.squint = 0.95; k.lookAt(pl.her); await ctx.wait(0.6); audio.sfx('screw', { pitch: 5 }); await ctx.tween(1.0, (t) => { k.blind = 1 - t; k.squint = 0.95 - 0.55 * t; this.eyeLight.set(0.9 * t); }); audio.sfx('light', { pitch: -4 }); await ctx.wait(0.35);
       await ctx.tween(0.3, (t) => { k.squint = 0.40 + 0.28 * t; }); await ctx.wait(0.4); void ctx.name('見', [m.at.eye.x, m.at.eye.y, m.at.eye.z], { seconds: 1.4, reach: 8 }); await ctx.tween(0.22, (t) => { k.squint = 0.68 * (1 - t); this.eyeLight.set(0.9 + 0.4 * t); }, ease.back); audio.cue('word'); audio.hush(1, 1.2); void pl.her.play('wave'); await ctx.wait(0.9);
@@ -187,7 +187,7 @@ void main() { if (vA < 0.) { float g = 1. - length(vP); if (g <= 0. || hiddenAt(
   /** His hand lies on the snow. */ private offers = false;
   /** As it is from now on: *he*. The big hand lies on the snow like a step. */
   private named(live = false): void {
-    const { ctx, k, m, F, L } = this.p; this.offers = true; if (!live) this.play.mark('name'); k.rattle = 0; k.blind = 0; k.squint = -1; k.nav = null; F.gone(FG.badge); m.show(m.id.na, 1); for (const i of m.id.name) m.show(i, 1); if (!live) { for (const [ch, gr] of [[C.litYard, GL.yard], [C.litRoof, GL.roof], [C.litTown, GL.town]] as const) { ctx.reveal.set(ch, 1); L.set(gr, 1); } this.poleLit = 1; void ctx.cam.play('offer', 1.8); } ctx.reveal.set(C.litPole, 1); k.pole = false; this.pole.visible = true; this.poleOn = 1; this.aimAt.set(P.robot[0] + 2.2, 7.5, P.robot[2] + 3.4); k.settle('offer'); k.lookAt(this.play.her);
+    const { ctx, k, m, F, L, shed } = this.p; this.offers = true; { const room = shed.u.uAim.value, on = (t: number): void => { room.w = 0.88 * t; this.roomLight.set(t); }; ctx.reveal.set(C.litShed, 1); if (live) void ctx.wait(1.6).then(() => ctx.tween(1.8, on)); else on(1); } /* and a lamp hangs in the black shed for good */ if (!live) this.play.mark('name'); k.rattle = 0; k.blind = 0; k.squint = -1; k.nav = null; F.gone(FG.badge); m.show(m.id.na, 1); for (const i of m.id.name) m.show(i, 1); if (!live) { for (const [ch, gr] of [[C.litYard, GL.yard], [C.litRoof, GL.roof], [C.litTown, GL.town]] as const) { ctx.reveal.set(ch, 1); L.set(gr, 1); } this.poleLit = 1; void ctx.cam.play('offer', 1.8); } ctx.reveal.set(C.litPole, 1); k.pole = false; this.pole.visible = true; this.poleOn = 1; this.aimAt.set(P.robot[0] + 2.2, 7.5, P.robot[2] + 3.4); k.settle('offer'); k.lookAt(this.play.her);
     // Chika steps out of the way: the hand on the snow is what one should see now
     const c = this.p.chika; void c.walkTo([P.robot[0] + 1.3, P.robot[2] + 5.7] as unknown as V2).then(async () => { if (this.riding) return; await c.turnTo([m.at.hand.x, m.at.hand.z] as unknown as V2); void c.play('point', { speed: 0.8 } as never); });
   }

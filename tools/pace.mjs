@@ -4,6 +4,7 @@
 //
 //   node tools/pace.mjs a1s3 [a1s4 …] | --all     one row per place, and every stretch of tied hands longer than 5 s with the lines of the script that made it
 //   … --long 8      only stretches longer than that          --brief   only the table            --json f.json   keeps the numbers
+//   … --load save.json   begins from the save with which she enters that place in a whole climb (tools/dry.mjs --all --saves dir). Alone, III-4 is played with the beginning nobody sees who comes from III-1
 //   … --against f.json   a second table: before and after    --top 10  the worst stretches of everything that was measured
 //
 // tied      = something else than she herself has the game: a film, a ride, the time a thing needs to answer. Not: a page she has opened, the writing leaf, the title, the letter, four knocks at a door.
@@ -116,6 +117,7 @@ if (isMainThread && process.argv[1] && path.resolve(process.argv[1]) === me) {
   const open = await player({ probe: me }), t0 = Date.now(); let map = null;
   for (const id of list) {
     const b = await open(id === 'a4s4' ? 'a4s4' : id, { fresh: true }); map ??= (() => { const m = new SourceMap(JSON.parse(fs.readFileSync(`${b.file}.map`, 'utf8'))), memo = new Map(), dir = path.dirname(b.file); return (p) => { let r = memo.get(p); if (r === undefined && p) { const [l, c] = p.split(':').map(Number), e = m.findEntry(l - 1, c - 1); r = e.originalSource ? `${path.relative(path.resolve(here, '..'), path.resolve(dir, e.originalSource.replace(/^file:\/\//, '')))}:${e.originalLine + 1}` : '?'; memo.set(p, r); } return r ?? '?'; }; })();
+    if (o.load) await b.load(Object.entries(JSON.parse(fs.readFileSync(String(o.load), 'utf8')))); // (what she has behind her changes a place: III-4 without the lamp street has another beginning)
     const run = b.do, spot = b.spot; b.do = async (l) => { await b.probe('mark', l); return run(l); }; b.spot = async (x) => { await b.probe('want', x); return spot(x); }; if (o.hurry) await b.probe('hurry', true);
     let stuck = null; try { await play(b, id, {}); } catch (e) { stuck = e.message.split('\n')[0]; }
     const rec = await b.probe('take'); await b.close(); Object.assign(res, measure(rec, [id], map)); const r = res[id]; if (stuck && r) r.stuck = stuck;

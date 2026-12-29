@@ -5,7 +5,7 @@
  *   2 street   the lens rises back over her head, and up the mountain the lanterns are lit, one by one, to the star on top. One letter left, and no name on it
  *   3 window   the first steps are hers: the last lit window. Somebody leans over the page, shakes his head. The light goes out
  *   4 up       nobody down here can read it. She sets out for the star, and in that moment it goes out
- *   5 dark     fourteen lanterns, from the summit down to her; the wind; the page is gone. Cut to the music (cue 'wind', 9.6 s to the white)
+ *   5 dark     fourteen lanterns, from the summit down to her; the wind; the page is gone. Cut to the music (cue 'wind', 7.2 s to the white)
  *   6 wave     every sign flies up the mountain, and the colour runs after them. White. Silence
  *   7 white    "Well." An envelope for the bag, a hat for the way, footprints of ink; and up the path she goes, behind her own scarf
  *
@@ -41,6 +41,8 @@ const FLOOR: [number, number][] = [[-9.4, 9.4], [10, 9.4], [10, 5.6], [6.3, 5.6]
 const KNOCK = inHouse(LAST, PANE.x + 0.55, 0, LAST.d / 2 + 0.99);
 const DOORSTEP = inHouse(LAST, DOOR + 0.15, 0, LAST.d / 2 + 0.95);
 const UNDER_LAMP: V3 = [0.55, 0, 5.75];
+/** Seconds of the cue 'wind' (src/audio/cues.ts, the same numbers there): the lamps go out, the page stands up in her hands, the storm. White is 3.3 s after that. */
+const PAGE_UP = 2.0, STORM = 4.0;
 const STEPS = ['', 'open', 'out', 'read', 'dark', 'white'];
 /** How she is in every other place: metres a second, half the width of what she holds. */
 const WALK = 2.3, SPAN = 0.085;
@@ -348,7 +350,7 @@ class Prologue {
   /** It is dark in there now. She knocks once more: the light comes on again for a breath, his whole arm points up, twice, at the star, and out it goes. And the page in her hands shivers: that is the wind already. */
   private async nobody(): Promise<void> {
     const { ctx, st, her, hold } = this, f = st.glass.uFig.value, h = st.glass.uFig2.value; if (this.now !== 'up') return; this.asked = true;
-    void ctx.cam.play('window', 0.8); audio.sfx('knock'); await her.play('knock'); await ctx.wait(0.2); if (this.now !== 'up') return;
+    void ctx.cam.play('window', 0.8); audio.sfx('knock'); await her.play('knock', { speed: 1.5 }); if (this.now !== 'up') return;
     f.set(0.80, 0.66, 1, 1); h.set(0, 1.14, 0.46, 0); audio.sfx('light', { gain: 0.5, pan: -0.4 }); await ctx.tween(0.22, (k) => st.window(k), ease.out); this.look([SUMMIT[0], 16, SUMMIT[2]]);
     await ctx.tween(1.25, (k) => { const up = Math.abs(Math.sin(k * Math.PI * 2)); h.set(-0.10 * up, 1.14, 0.46 + 0.36 * up, smoothstep(0, 0.12, k) * (1 - smoothstep(0.9, 1, k))); f.y = 0.66 + 0.035 * up; }, ease.linear);
     await ctx.tween(0.25, (k) => { st.window(1 - k); f.w = 1 - k; }, ease.in); st.window(0); f.w = h.w = 0; audio.sfx('snuff', { pan: -0.4 });
@@ -359,25 +361,21 @@ class Prologue {
     if (this.now === 'up') { await this.nobody(); return; }
     const { ctx, st, her } = this, f = st.glass.uFig.value, h = st.glass.uFig2.value;
     this.now = 'knock'; this.look(null);
+    // Four seconds. (It was eight, and twenty-five from this click until she could do anything again: "I pressed the house, and then?")
     await ctx.cutscene(async () => {
-      void ctx.cam.play('window', 1.3);
-      if (!heard) { await ctx.wait(0.2); audio.sfx('knock'); await her.play('knock'); }
-      f.set(-0.2, 0.66, 1, 0); h.set(0, 0, 0, 0);
-      if (!heard) for (let i = 0; i < 4; i++) audio.sfx('step', { on: 'wood', gain: 0.22 + 0.05 * i, pan: -0.5 + 0.06 * i, pitch: -5, delay: 0.1 + i * 0.3 });
-      await ctx.tween(0.85, (k) => { f.set(lerp(-0.25, 0.78, k), 0.66 + 0.025 * Math.abs(Math.sin(k * 9)), 1, smoothstep(0, 0.9, k)); }, ease.out);
-      her.settle('show'); st.window(1, 0.4); await ctx.tween(0.45, (k) => { this.lifted = k; }, ease.out);
-      // He leans over it. One way, the other way.
-      await ctx.tween(0.55, (k) => { f.x = lerp(0.78, 0.98, k); f.y = 0.66 - 0.10 * k; h.x = 0.30 * k; }, ease.inOut); await ctx.wait(0.4);
-      await ctx.tween(0.4, (k) => { h.x = lerp(0.30, -0.42, k); f.x = lerp(0.98, 1.02, k); }, ease.inOut); await ctx.wait(0.4);
-      await ctx.tween(0.32, (k) => { h.x = lerp(-0.42, 0, k); f.x = lerp(1.02, 0.82, k); f.y = lerp(0.56, 0.66, k); }, ease.inOut); await ctx.wait(0.1);
+      void ctx.cam.play('window', 1.0); f.set(-0.2, 0.66, 1, 0); h.set(0, 0, 0, 0);
+      if (!heard) { audio.sfx('knock'); void her.play('knock', { speed: 1.6 }); await ctx.wait(0.5); for (let i = 0; i < 3; i++) audio.sfx('step', { on: 'wood', gain: 0.22 + 0.06 * i, pan: -0.5 + 0.08 * i, pitch: -5, delay: i * 0.17 }); }
+      await ctx.tween(0.45, (k) => { f.set(lerp(-0.25, 0.78, k), 0.66 + 0.025 * Math.abs(Math.sin(k * 9)), 1, smoothstep(0, 0.9, k)); }, ease.out);
+      her.settle('show'); st.window(1, 0.4); void ctx.tween(0.3, (k) => { this.lifted = k; }, ease.out); await ctx.wait(0.12);
+      // He leans over it, and tilts his head. One look is enough.
+      await ctx.tween(0.4, (k) => { f.x = lerp(0.78, 1.0, k); f.y = 0.66 - 0.10 * k; h.x = 0.36 * k; }, ease.inOut); await ctx.wait(0.35);
+      await ctx.tween(0.22, (k) => { h.x = lerp(0.36, 0, k); f.x = lerp(1.0, 0.82, k); f.y = lerp(0.56, 0.66, k); }, ease.inOut);
       // No.
-      await ctx.tween(1.35, (k) => { f.z = Math.cos(k * Math.PI * 4); h.set(0.05 * Math.sin(k * 25), 1.16 + 0.05 * Math.sin(k * 30), 0.62, smoothstep(0.1, 0.25, k) * (1 - smoothstep(0.85, 1, k))); }, ease.linear);
-      f.z = 1; await ctx.wait(0.1);
-      await ctx.tween(0.5, (k) => { f.w = 1 - k; f.x = lerp(0.82, 0.45, k); }, ease.in);
-      void ctx.tween(0.5, (k) => { this.lifted = 1 - k; }); her.settle('read');
-      await ctx.tween(0.35, (k) => st.window(k < 0.3 ? 1.12 : 1 - k), ease.linear); st.window(0); audio.sfx('snuff', { pan: -0.4 }); void ctx.tween(7, (k) => { this.smoke.amount.value = 1 - k; }, ease.linear);
+      await ctx.tween(1.0, (k) => { f.z = Math.cos(k * Math.PI * 4); h.set(0.05 * Math.sin(k * 25), 1.16 + 0.05 * Math.sin(k * 30), 0.62, smoothstep(0.05, 0.2, k) * (1 - smoothstep(0.85, 1, k))); }, ease.linear);
+      f.z = 1; void ctx.tween(0.3, (k) => { this.lifted = 1 - k; }); her.settle('read');
+      await ctx.tween(0.4, (k) => { f.w = 1 - Math.min(1, k * 1.8); f.x = lerp(0.82, 0.45, k); st.window(k < 0.4 ? 1.12 : 1 - (k - 0.4) / 0.6); }, ease.linear); st.window(0); audio.sfx('snuff', { pan: -0.4 }); void ctx.tween(5, (k) => { this.smoke.amount.value = 1 - k; }, ease.linear);
       this.mark(4);
-      await ctx.wait(0.35); void ctx.cam.play('main', 1.2); void her.play('tug');
+      await ctx.wait(0.1); void ctx.cam.play('main', 1.0); void her.play('tug');
     }, { skip: true });
     this.lifted = 0; f.w = 0; st.window(0); this.mark(4); this.now = 'up';
   }
@@ -398,18 +396,18 @@ class Prologue {
     this.now = 'dark'; this.lifted = 0; this.g.mark('wind');
     await ctx.cutscene(async () => {
       this.take(true); st.window(0); this.look(null); if (ctx.cam.shot !== ctx.cam.shots.main) void ctx.cam.play('main', 1.0);
-      this.g.keep('before'); audio.cue('wind'); const t0 = ctx.time, at = (t: number) => ctx.until(() => ctx.time - t0 >= t);
+      this.g.keep('before'); audio.cue('wind'); this.cued = performance.now() / 1000; const t0 = ctx.time, at = (t: number) => ctx.until(() => ctx.time - t0 >= t);
       audio.loop('snow', 0, 2);
-      void ctx.mood.to({ wind: 0.9, snowfall: 0.9 }, 5.5);
-      void ctx.tween(6, (k) => { this.snow.speed.set(lerp(0.25, -3.2, k), lerp(-0.62, -1.1, k), lerp(0.05, -1.8, k)); }, ease.in);
+      void ctx.mood.to({ wind: 0.9, snowfall: 0.9 }, 3.6);
+      void ctx.tween(3.9, (k) => { this.snow.speed.set(lerp(0.25, -3.2, k), lerp(-0.62, -1.1, k), lerp(0.05, -1.8, k)); }, ease.in);
       // Thirteen of them, from the star down. The last one is hers.
-      void at(0.2).then(() => ctx.tween(0.35, (k) => this.shine(1 - k), ease.in));
-      for (let i = 0; i < LAMPS - 1; i++) void at(0.25 + 3.1 * (1 - Math.pow(1 - i / (LAMPS - 2), 1.6))).then(() => this.snuff(i));
+      void at(0.1).then(() => ctx.tween(0.3, (k) => this.shine(1 - k), ease.in));
+      for (let i = 0; i < LAMPS - 1; i++) void at(0.15 + 1.85 * (1 - Math.pow(1 - i / (LAMPS - 2), 1.6))).then(() => this.snuff(i));
       // She has set out for the star, and it goes out. She stands and looks; one lamp after the other; and she runs to the only one that still burns.
       void p.walkTo([1.0, -3.3], { speed: 2.7 });
-      await at(0.7); p.stop(); her.settle('lookup'); this.look([SUMMIT[0], 16, SUMMIT[2]]);
-      await at(1.5); this.look(null); her.settle('read'); her.running = true; await p.walkTo(UNDER_LAMP, { speed: 4.8 }); her.running = false; void p.turnTo([SUMMIT[0], SUMMIT[2]]);
-      await at(3.35); await this.lose(at);
+      await at(0.4); p.stop(); her.settle('lookup'); this.look([SUMMIT[0], 16, SUMMIT[2]]);
+      await at(0.95); this.look(null); her.settle('read'); her.running = true; await p.walkTo(UNDER_LAMP, { speed: 5.4 }); her.running = false; void p.turnTo([SUMMIT[0], SUMMIT[2]]);
+      await at(PAGE_UP); await this.lose(at);
     });
     await this.wave();
   }
@@ -420,50 +418,55 @@ class Prologue {
   /** The page stands up in her hands. She has it. She has it! She has it on her face. */
   private async lose(at: (t: number) => Promise<void>): Promise<void> {
     const { ctx, hold, her, st } = this, p = ctx.player, pg = hold.page;
-    void ctx.cam.play(NEAR_HER, 1.4, ease.inOut);
+    void ctx.cam.play(NEAR_HER, 0.9, ease.inOut);
     // It pulls her arms up like a kite: held by two corners, beating over her hood.
     audio.sfx('flutter'); her.settle('show'); pg.flutter(1.6, 12);
-    void ctx.tween(0.6, (k) => { this.flagged = k; pg.flag = k; }, ease.back);
+    void ctx.tween(0.4, (k) => { this.flagged = k; pg.flag = k; }, ease.back);
     // The lamp beside her is fighting, too.
-    void ctx.tween(2.9, (k) => st.lamp(LAMPS - 1, 0.72 + 0.28 * Math.sin(k * 60) * Math.sin(k * 23)), ease.linear);
+    void ctx.tween(STORM - PAGE_UP, (k) => st.lamp(LAMPS - 1, 0.72 + 0.28 * Math.sin(k * 40) * Math.sin(k * 15)), ease.linear);
     // Click, or not: the wind does not wait.
-    const t = this.tap(1.2); await Promise.race([t.done, at(4.8)]); t.off();
+    const t = this.tap(0.75); await Promise.race([t.done, at(PAGE_UP + 0.75)]); t.off();
     audio.sfx('page'); her.settle('read');
-    await ctx.tween(0.2, (k) => { this.flagged = 1 - k; pg.flag = 1 - k; pg.flutter(1.6 - 1.3 * k, 8); }, ease.out);
-    await ctx.wait(0.28);
+    await ctx.tween(0.15, (k) => { this.flagged = 1 - k; pg.flag = 1 - k; pg.flutter(1.6 - 1.3 * k, 8); }, ease.out);
     this.inHand = false; const hx = p.pos.x, hz = p.pos.z, hy = p.pos.y, front = (d: number, y: number) => { hold.pos.set(p.pos.x + Math.sin(p.yaw) * d, hy + y, p.pos.z + Math.cos(p.yaw) * d); };
     // Slap. It turns her right round, arms out.
     this.now = 'slap'; audio.sfx('slap'); her.settle('slapped'); ctx.after(0.55, () => { this.g.keep('slap'); });
     const y0 = p.yaw, spin = Math.PI * 0.94;
-    await ctx.tween(0.30, (k) => { p.yaw = y0 + spin * k; const q = smoothstep(0, 0.3, k); front(lerp(0.27, 0.175, q), lerp(0.56, 0.80, q)); hold.rot.set(0, p.yaw, 0.12 * k); pg.wrap(q, 0.17); }, ease.out);
-    await ctx.tween(0.55, (k) => { p.yaw = y0 + spin + 0.10 * Math.sin(k * 15) * (1 - k); front(0.175, 0.80 + 0.012 * Math.sin(k * 20)); hold.rot.set(0, p.yaw, 0.12 * Math.cos(k * 14)); pg.flutter(0.35, 16); }, ease.linear);
+    await ctx.tween(0.26, (k) => { p.yaw = y0 + spin * k; const q = smoothstep(0, 0.3, k); front(lerp(0.27, 0.175, q), lerp(0.56, 0.80, q)); hold.rot.set(0, p.yaw, 0.12 * k); pg.wrap(q, 0.17); }, ease.out);
+    await ctx.tween(0.5, (k) => { p.yaw = y0 + spin + 0.10 * Math.sin(k * 15) * (1 - k); front(0.175, 0.80 + 0.012 * Math.sin(k * 20)); hold.rot.set(0, p.yaw, 0.12 * Math.cos(k * 14)); pg.flutter(0.35, 16); }, ease.linear);
     // Off it peels, and up, and up.
     audio.sfx('flutter'); const s: V3 = [hold.pos.x, hold.pos.y, hold.pos.z], e: V3 = [SUMMIT[0], SUMMIT[1] + 0.6, SUMMIT[2]], c1: V3 = [hx - 1.7, hy + 3.3, hz + 1.3], c2: V3 = [3, 12.5, -34], ry = hold.rot.y;
-    void ctx.tween(1.95, (k) => {
+    void ctx.tween(1.6, (k) => {
       const q = 1 - k; pg.wrap(Math.max(0, 1 - k * 8), 0.17); pg.flag = smoothstep(0.02, 0.15, k) * 0.8; pg.flutter(1.6, 13);
       const f = (i: number) => s[i] * q * q * q + 3 * c1[i] * q * q * k + 3 * c2[i] * q * k * k + e[i] * k * k * k;
       hold.pos.set(f(0) + Math.sin(k * 17) * 0.9 * q * smoothstep(0, 0.2, k), f(1), f(2)); hold.rot.set(Math.sin(k * 11) * 0.8, ry + Math.sin(k * 7) * 0.7, k * 9); hold.size = 1 + 8 * k * k;
     }, ease.in).then(() => { pg.visible = false; hold.size = 1; });
-    void ctx.cam.play('main', 1.25, ease.inOut); her.settle('stand'); await ctx.player.turnTo([SUMMIT[0], SUMMIT[2]]);
+    void ctx.cam.play('main', 1.0, ease.inOut); her.settle('stand'); await ctx.player.turnTo([SUMMIT[0], SUMMIT[2]]);
     void her.play('grab');
-    await at(6.3);
+    await at(STORM);
   }
 
-  // ───────────────────────────────────────── 6 wave. 0 = 6.3 s of the cue, 3.3 = white
+  // ───────────────────────────────────────── 6 wave. 0 = STORM of the cue, 3.3 = white
   private async wave(): Promise<void> {
     const { ctx, st } = this;
     this.now = 'wave';
+    // Clicks may hurry the way to the storm. The storm itself belongs to nobody's hurry: it is the picture he remembers ("it was gone after two seconds"). From here to the glass note every click means nothing.
+    const mine = ctx.app.input.answers(), late = Math.abs(performance.now() / 1000 - this.cued - STORM) > 0.4; ctx.app.beat(); game.ui.dismiss();
     await ctx.cutscene(async () => {
+      if (late) { await ctx.wait(0.02); audio.cue(null); audio.cue('wave'); }      // (she has hurried, and the music of the lamps is still at the lamps: the storm has a piece of its own, second by second the same)
       void ctx.tween(0.2, (k) => st.lamp(LAMPS - 1, 1 - k), ease.linear).then(() => st.lamp(LAMPS - 1, 0)); audio.sfx('snuff', { pitch: -9, gain: 1 });
       await ctx.wait(0.3);
       this.smoke.amount.value = 0; void ctx.mood.to({ wind: 2.4, windYaw: 168 }, 0.7); void ctx.tween(0.5, (k) => { this.snow.speed.set(lerp(-3.2, -9, k), lerp(-1.1, -0.4, k), lerp(-1.8, -12, k)); }, ease.out); ctx.cam.shake(0.5, 2.6);
       await ctx.wait(0.3); this.words.fly.value = 0;
       await ctx.wait(0.4);
       await ctx.tween(2.3, (k) => this.drain(k), ease.linear);
-      this.blank(1.4);
-    });
-    this.mark(5);
+      this.blank(1.4); this.mark(5); await this.white();
+    }).finally(mine);
+    // That is all the white asks of her: from here on her feet are free, and what is said and packed goes on beside her.
+    this.leaving(); void this.g.tell('pro.7', { hold: 1.2 }); void this.g.tell('pro.8', { hold: 2.2 }); void this.pack();
   }
+  /** When the music of the lamps began, in seconds on the wall. */
+  private cued = -99;
   /** How far the white has come, 0..1. In the picture the edge moves evenly: slowly down the mountain, in one leap over the wood behind the roofs, slowly through the street. */
   private drain(k: number): void {
     const { a, b } = this.ctx.reveal, r = k < 0.5 ? lerp(0, 66, Math.pow(k / 0.5, 1.15)) : k < 0.6 ? lerp(66, 94, (k - 0.5) / 0.1) : lerp(94, 124, (k - 0.6) / 0.4);
@@ -482,24 +485,19 @@ class Prologue {
 
   // ───────────────────────────────────────── 7 white
   private async white(): Promise<void> {
-    const { ctx, her } = this;
-    this.now = 'white';
-    await ctx.cutscene(async () => {
-      her.settle('lookup');
-      await ctx.wait(0.4); audio.sfx('glass'); await ctx.wait(1.0); this.g.keep('after');   // the last sign has just gone
-      her.settle('stand'); await this.line('pro.7', 1.2);
-      const put = this.pack(); await Promise.all([put, this.line('pro.8', 2.2)]);              // the envelope is still there. It has done nothing wrong. Into the bag
-    }, { skip: true });
-    this.leaving();
+    const { ctx, her } = this; this.now = 'white'; her.settle('lookup');
+    await ctx.wait(0.35); audio.sfx('glass'); await ctx.wait(0.85); this.g.keep('after');   // the last sign has just gone
+    her.settle('stand');
   }
-  /** The envelope is still there. It has done nothing wrong. Into the bag. */
+  /** The envelope is still there. It has done nothing wrong. Into the bag. (Whoever walks on at once has it in the bag at once, and the hat on.) */
   private async pack(): Promise<void> {
-    const { ctx, her, hold } = this, p = her.pos, y = her.yaw, c = Math.cos(y), n = Math.sin(y), at = (x: number, h: number, z: number): V3 => [p.x + x * c + z * n, p.y + h, p.z - x * n + z * c];
+    const { ctx, her, hold } = this, p = her.pos, y = her.yaw, c = Math.cos(y), n = Math.sin(y), at = (x: number, h: number, z: number): V3 => [p.x + x * c + z * n, p.y + h, p.z - x * n + z * c]; let off = false;
+    const goes = (): boolean => (off ||= her.walking || ctx.player.gait > 0.15 || this.now !== 'leave');
     void her.play('pat'); audio.sfx('page', { pitch: 3, gain: 0.7 });
-    await ctx.tween(1.15, (k) => { const a = smoothstep(0, 0.55, k), b = smoothstep(0.55, 1, k); hold.loose(at(lerp(0.10, 0.285, a) - 0.03 * b, lerp(0.50, 0.70, Math.sin(a * Math.PI * 0.62)) - 0.29 * b, lerp(0.22, 0.02, a) - 0.05 * b), y + Math.PI * 0.5 * a + 0.2, 0.25 * (1 - b), 0.66); }, ease.linear);
-    hold.loose(null); audio.sfx('tok', { gain: 0.5 }); await ctx.wait(0.15);
+    await ctx.tween(1.15, (k) => { if (goes()) { hold.loose(null); return; } const a = smoothstep(0, 0.55, k), b = smoothstep(0.55, 1, k); hold.loose(at(lerp(0.10, 0.285, a) - 0.03 * b, lerp(0.50, 0.70, Math.sin(a * Math.PI * 0.62)) - 0.29 * b, lerp(0.22, 0.02, a) - 0.05 * b), y + Math.PI * 0.5 * a + 0.2, 0.25 * (1 - b), 0.66); }, ease.linear);
+    hold.loose(null); if (!goes()) { audio.sfx('tok', { gain: 0.5 }); await ctx.wait(0.15); }
     // The wind has torn the hood off her. A hat for the way: she is the same one in the next picture. ("I look different now")
-    void her.play('grab'); await ctx.wait(0.22); her.wearing('hat'); audio.sfx('leaf', { pitch: -4, gain: 0.7 }); await ctx.wait(0.3);
+    if (!goes()) { void her.play('grab'); await ctx.wait(0.22); } if (ctx.gone) return; her.wearing('hat'); audio.sfx('leaf', { pitch: -4, gain: 0.7 });
   }
   private leaving(): void {
     const { ctx } = this;
@@ -528,7 +526,6 @@ class Prologue {
     if (s < 3) await this.letter();
     if (s < 4) await this.search();
     await this.setOut(); await this.dark();
-    await this.white();
   }
 }
 const live = new WeakMap<SceneCtx, Prologue>();
