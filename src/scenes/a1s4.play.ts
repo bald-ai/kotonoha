@@ -25,7 +25,7 @@ import { FACTS, is, type Fact } from './a1s4.facts';
 import { giant } from './a1s4.giant';
 import { Life } from './a1s4.life';
 
-const GOAL = { who: 'goal.1-4.a', take: 'goal.1-1.a', put: 'goal.1-4.put', heavy: 'goal.1-4.b', wear: 'goal.1-4.wear', field: 'goal.1-4.c', man: 'goal.1-4.man', tags: 'goal.1-4.d', stone: 'goal.1-4.stone', gap: 'goal.1-4.e', on: 'goal.1-4.f' } as const;
+const GOAL = { who: 'goal.1-4.a', take: 'goal.1-1.a', next: 'goal.1-2.b', put: 'goal.1-4.put', heavy: 'goal.1-4.b', wear: 'goal.1-4.wear', field: 'goal.1-4.c', man: 'goal.1-4.man', tags: 'goal.1-4.d', stone: 'goal.1-4.stone', gap: 'goal.1-4.e', on: 'goal.1-4.f' } as const;
 const ctxTall = (c: SceneCtx): boolean => c.app.width < c.app.height * 0.85;
 /** Has she moved? */
 const her2 = (p: { x: number; z: number }, x: number, z: number): boolean => len2(p.x - x, p.z - z) > 0.05;
@@ -106,8 +106,10 @@ export class Play {
     })();
   }
   /** One step at a time (docs/GOALS.md). Also asked 2.5 times a second: two of the steps begin when a leaf is in her bag. */
-  goals(): void { const { g } = this, line = is.hugs ? GOAL.on : is.water ? GOAL.gap : is.family ? GOAL.stone : !(is.ploughed && g.has('男')) && this.family?.tags.some((t) => t.active() && !t.current()) ? GOAL.put /* what she has just taken comes first */ : !g.has('女') && (this.cast?.offering || (is.fist && !is.heavy && !is.strong && !is.ploughed)) ? GOAL.take /* (from the moment his hand opens: the ribbon sent a tester to the plough while the man held the leaf out to him) */ : is.ploughed ? (g.has('男') ? GOAL.tags : GOAL.man) : is.strong ? GOAL.field : is.heavy ? (g.has('力') ? GOAL.wear : GOAL.heavy) : is.fist ? GOAL.field : GOAL.who; g.goal(line, line === GOAL.tags ? { count: 'set:family' } : {}); }
+  goals(): void { const { g } = this, line = is.hugs ? GOAL.on : is.water ? GOAL.gap : is.family ? GOAL.stone : !(is.ploughed && g.has('男')) && this.family?.tags.some((t) => t.active() && !t.current()) ? GOAL.put /* what she has just taken comes first */ : !g.has('女') && (this.cast?.offering || (is.fist && !is.heavy && !is.strong && !is.ploughed)) ? (this.cast?.offering ? GOAL.take : GOAL.who) /* (never ahead of the picture: until his hand is open it is still about what he holds) */ : is.fist && !is.heavy && !is.strong && !is.ploughed && !g.has('子') ? GOAL.next /* (she stands beside the woman, and there it is, in her mouth; the plough is out of the picture up here: Filip, 29 December) */ : is.ploughed ? (g.has('男') ? GOAL.tags : GOAL.man) : is.strong ? GOAL.field : is.heavy ? (g.has('力') ? GOAL.wear : GOAL.heavy) : is.fist ? GOAL.field : GOAL.who; g.goal(line, line === GOAL.tags ? { count: 'set:family' } : {}); }
   private aimT = 0;
+  /** What she stood close to is over: the picture that belongs to her now, at once. */
+  apart(): void { this.near = null; }
   /** One more voice in the round for everything that has come back. */
   private score(): void { audio.layers([is.strong, is.ploughed, is.family, is.water, is.dear, is.hugs].filter(Boolean).length, 6); audio.folk(is.dear ? 7 : is.family ? 7 : 4); audio.loop('frogs', is.water ? 0.35 : 0.12); audio.loop('crickets', is.family ? 0.25 : 0.1); }
 
@@ -250,7 +252,8 @@ export class Play {
       other: (sign) => { if (sign !== '大') return this.worn(sign); void giant(this); return true; }, // (the leaf does not hang there while she is as tall as the kite)
     });
     void this.ctx.until(() => is.strong || (is.heavy && !this.show && g.has('力') && scarf.slots[0].active())).then(() => { if (!is.strong) g.show('self', { leaf: '力', to: 'ring:scarf', after: 1, until: () => is.strong }); });
-    void this.ctx.until(() => g.has('男') || (is.ploughed && !this.show && g.has('田') && g.has('力'))).then(() => { if (!g.has('男')) g.show('join', { leaf: '力', keys: ['leaf:田'], after: 2.5, until: () => g.has('男') }); });
+    // (never while she holds a leaf for somebody: then the ribbon speaks of that one, and two papers asked for two things at once: Ondra)
+    const join = (): void => { void this.ctx.until(() => g.has('男') || (is.ploughed && !this.show && g.has('田') && g.has('力') && !this.owed())).then(() => { if (g.has('男')) return; g.show('join', { leaf: '力', keys: ['leaf:田'], after: 2.5, until: () => g.has('男') || this.owed() }); void this.ctx.until(() => g.has('男') || this.owed()).then(() => { if (!g.has('男')) join(); }); }); }; join();
   }
   /** Does her scarf ask for a word? On the ledge only when she has the right one: there it hung in front of the orange stone. */
   /** Not before this moment: somebody is hugging her boot. */
