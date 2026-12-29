@@ -223,7 +223,7 @@ export const GOALS: Readonly<Record<string, readonly Goal[]>> = {
     ['goal.4-3.a', ['hello']],
     ['goal.4-3.b', ['fire'], 'met'],
     ['goal.4-3.c', ['labels'], 'fire'],
-    ['goal.4-3.f', ['plank'], 'kin'],
+    ['goal.4-3.f', ['plank']], // (no flag: the line comes with the board, not four seconds before it)
     ['goal.4-3.h', ['tea'], 'bridge'],
     ['goal.4-3.j', ['words'], 'tea'],
     ['goal.4-3.k', ['drops'], 'words'],

@@ -617,8 +617,10 @@ goal.4-2.l | Go on over the clouds.
 # IV-3
 goal.4-3.a | Say hello to the three people.
 goal.4-3.b | Light the fire. One word, three ways.   # 火 ひ ヒ: three small leaves
-goal.4-3.c | The old lady is cold. Help her.
-goal.4-3.d | The other box needs a sign with corners.
+goal.4-3.c | Carry the old lady to the warm water.   # two small leaves from here on: the two boxes
+goal.4-3.d | Carry her to the man with the hammer.   # め has come off her in the water
+goal.4-3.bath | One more box. Carry her to the warm water.   # the big box is open, め still sits on her
+goal.4-3.tap | One more box. Carry her to the hammer.   # the small box is open, メ still sits on her
 goal.4-3.e | Each box has lost a sign. Put them back.   # め and メ
 goal.4-3.f | Put a stone under each end of the board.
 goal.4-3.g | Lay the board across the water.
