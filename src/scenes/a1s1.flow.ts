@@ -174,10 +174,6 @@ export class Trailhead {
     const hill = ground(secretAt(0.46, 0.9, 0)[0], secretAt(0.46, 0.9, 0)[2]), mid = secretAt(0.46, 0.5, hill), e0 = ground(SECRET.at[0], SECRET.at[2]);
     g.look({ id: 'S', at: [SECRET.at[0], e0 + 0.12, SECRET.at[2]], drawn: false, mossy: true, shot: { eye: [SECRET.at[0], e0 + 1.45, SECRET.at[2]], look: mid, fov: 30, parallax: 0 }, when: free, seconds: 1.4, enter: () => this.secret(mid), leave: () => { if (this.phase < 4) this.put(SEAT_OF[this.phase], SEAT_YAW[this.phase]); else this.put('mile', -0.55); } });
 
-    // ── the one small choice of this place: at the wood two things could take the leaf, and only one of them is what the sign shows. He does what he can. It costs nothing
-    const hat = { pos: new Vector3() }, his = g.sheets.add({ at: SEAT.tree, shape: EMPTY, size: 0.5 }), wants = (): boolean => this.phase === 2 && this.clear && this.lined && g.looking === this.look.C && !this.wood.done && !this.wood.busy && !this.shy;
-    his.visible = false; his.follow = hat; ctx.onUpdate(() => { const q = this.small.pos; hat.pos.set(q.x + 0.12, q.y + 1.12, q.z + 0.02); const on = wants(); if (his.visible !== on) { his.grow = on ? 0.01 : 0; his.touch(); if (on) void his.growTo(1, 0.4); } });
-    const him = g.receiver({ id: 'him', at: hat, r: 0.42, when: wants, touch: () => { void his.push(0.4); void this.small.play('surprise'); }, take: async () => { await this.notHim(); return false; } }); Object.assign(him, { beckon: (on: boolean) => his.beckon(on) });
 
     // ── the leaf held out to him instead of the mountain: he would like that. He does what he can, and then he has to admit it
     ctx.interact({ id: 'notme', at: this.small, lift: 0.24, r: 0.44, remote: true, quiet: true, priority: 0.25, when: () => g.looking === this.look.A && !this.mountain.done && !this.mountain.busy, given: () => { void this.notMe(); return true; }, use: () => { void this.small.play('山'); } });
@@ -265,12 +261,19 @@ export class Trailhead {
     this.clear = false; if (id === 'C') { this.askew(); this.wood.busy = true; audio.hush(0.25, 1.5, 0.4); }      // (busy: its place is to be seen, and takes nothing before the wood is the sign)
     const go = l.enter(), hangs = !game.held() && !!l.tag?.over; if (hangs) l.lay(l.def.spells!);      // (pulled there from where it lay: she has not seen it in her hand, so the sign lies over the thing now, as large as for everybody, and stands there for two seconds before the brush comes)
     await ctx.wait(1.3); if (id === 'C') { await this.lineUp(); this.idle(); }
+    if (id === 'C' && !hangs && this.lined && g.looking === l) { await ctx.wait(0.55); this.clear = true; void this.goesIn(); await go; return; }
     if (g.looking === l) await ctx.wait(hangs ? (id === 'C' ? 1.6 : 2.0) : 1.0); this.clear = true; ctx.after(0.3, () => { if (game.held()) g.beckon(true); });
     if (id === 'A') { audio.hush(1, 3); ctx.after(2.5, () => { if (this.phase === 0 && g.has('山') && !this.mountain.busy && !this.mountain.done && !g.flying) g.show('put', { leaf: '山', to: 'mountain/peak' }); }); }      // one string begins to remember a tune
     await go;
   }
 
   // ── the view of the wood
+  /** The wood has become the sign: that was the whole riddle, and she has solved it. Nothing more is asked ("It IS there. I do not know if I must click or if it hangs": Filip, 29 December). The leaf leaves her hand, or
+   *  the bag, by itself and hangs where it belongs while the wood still stands there as its sign; then the brush comes. */
+  private async goesIn(): Promise<void> {
+    const { g } = this, t = this.wood.tags[0]; this.idle(); if (t.current() || t.busy || !g.has('木') || g.flying > 0) return;
+    const from = g.heldAt('木') ?? undefined; if (game.held() === '木') game.hold(null); await g.bring(t, '木', undefined, from);
+  }
   /** Its place takes a leaf again. (Not while its own film runs: the leaf may have been put there from afar.) */
   private idle(): void { if (!this.wood.tags[0].current() && !this.wood.tags[0].busy) this.wood.busy = false; }
   /** The four pieces are the sign (in this visit of the view). */
@@ -292,7 +295,7 @@ export class Trailhead {
     if (g.looking !== l) return;
     this.lined = true; this.idle(); cam.sway = 0; const s = this.shotC; s.eye = [...EYE_C] as V3; s.look = [...LOOK.C.look] as V3; delete s.slide;
     audio.sfx('tok'); audio.sfx('near', { pitch: 5 }); void cam.play({ ...LOOK.C, slide: undefined, follow: 0, parallax: 0 }, 0.45); cam.breathe(0.6);
-    void this.p.hush.to(1, 0.9); await ctx.wait(0.5); if (!this.wood.done) void g.rule('s11.look', 6);
+    void this.p.hush.to(1, 0.9); await ctx.wait(0.5);
   }
 
   // ───────────────────────────────────────── 0: she arrives, the fox eats a leaf
@@ -543,13 +546,6 @@ export class Trailhead {
     this.calm = false;
   }
   private shy = false;
-  /** 木 on a very small stone. He makes himself long, he makes himself wide, one red leaf comes out of his moss, and then he has to admit it. */
-  private async notHim(): Promise<void> {
-    const { ctx, g, small } = this; this.shy = true; audio.sfx('no');
-    await small.play('木'); small.settle('plug'); await ctx.tween(0.9, (k) => { small.strain = 0.8 * Math.sin(k * Math.PI); }, ease.linear); small.settle('stand');
-    const q = small.pos; audio.sfx('pop'); magic.leaves([q.x + 0.05, q.y + 0.62, q.z], { n: 3, size: 0.42, floor: q.y }); void small.play('proud'); await ctx.wait(0.9); void small.play('shake'); await ctx.wait(0.5);
-    this.shy = false; ctx.after(0.9, () => { if (this.phase === 2 && g.looking === this.look.C && !this.wood.done && !game.held()) game.hold('木'); });
-  }
   private async notMe(): Promise<void> {
     const { ctx, small } = this; if (this.shy) return; this.shy = true;
     audio.sfx('say', { who: 'stone', pitch: 5 }); void small.play('surprise'); await ctx.wait(0.8); await small.play('山'); await ctx.wait(0.15); void small.play('shake'); small.lookAt([SUMMIT[0] * 0.2 - 9, 14, -60]); await ctx.wait(1.4); small.lookAt(null); this.shy = false;
@@ -603,14 +599,18 @@ export class Trailhead {
   }
   /** A small word beside a thing: what it is, and gone again. */
   private word(c: string, at: V3): void { const m = game.lex.lookup(c)?.meaning; if (m) game.ui.label({ at, kanji: c, meaning: m, seconds: 1.9 }); }
-  /** She has passed three stones with one, two and three pebbles. He says them again as she goes by, a pebble and a word each, and then the word he never let go of, and throws her its leaf. */
+  /** She has passed three stones with one, two and three pebbles. He says them again as she goes by, a pebble each, and then the word he never let go of, and throws her its leaf. No card, no large leaf, not one: she is on
+   *  her way out and has asked for none of it ("four word cards in three seconds, all moving, none readable. I learned nothing there": Filip, 29 December). They stand in the notebook, with their mark. Whoever clicks him gets all of it, one after the other. */
   async farewell(): Promise<void> {
     const { ctx, g, small, her } = this; if (g.is('big') || this.phase < 4) return; g.mark('big'); const [mx, , mz] = AT.mile3, y = ground(mx, mz);
-    const news = [...'一二三'].filter((c) => !g.knows(c)); for (const [i, c] of [...'一二三'].entries()) { g.mark(`mile${i + 1}`); g.confirm(c, 'mile', { quiet: true }); } g.confirm('大', 'small', { quiet: true });      // (known before anything is shown: she may be through the gate sooner)
+    const news = [...'一二三'].filter((c) => !g.knows(c)), her_ = new Vector3(); for (const [i, c] of [...'一二三'].entries()) { g.mark(`mile${i + 1}`); g.confirm(c, 'mile', { quiet: true }); } g.confirm('大', 'small', { quiet: true });      // (known before anything is shown: she may be through the gate sooner)
     small.lookAt(her);
-    for (const [i, c] of [...'一二三'].entries()) { if (!news.includes(c)) continue; this.hop(i); this.word(c, [mx + [-1.5, 0, 1.5][i], y + [1.55, 2.25, 1.55][i], mz]); await ctx.wait(0.62); }
+    for (const [i, c] of [...'一二三'].entries()) { if (!news.includes(c)) continue; this.hop(i); await ctx.wait(0.42); }
     small.lookAt(null); small.side = -1; void small.play('大', { times: 2 }); audio.sfx('say', { who: 'stone', pitch: -4 }); await ctx.wait(0.5);
-    void this.carveBig(); if (!g.has('大')) g.take('大', [mx, y + 1.5, mz]);
+    void this.carveBig(); if (g.has('大')) return;
+    // It is hers at once, whatever happens to the picture; and one sees it fly over to her.
+    const l = g.sheets.add({ at: [mx, y + 1.5, mz], glyph: '大', size: 0.46 }), off = ctx.onUpdate(() => her_.set(her.pos.x, her.pos.y + 0.7, her.pos.z)); her_.copy(her.pos); game.gain('大', { quiet: true }); audio.sfx('flutter', { gain: 0.5 });
+    await l.fly({ pos: her_ }, 0.9, { size: 0.16, up: 1.4 }); off(); l.free(); audio.sfx('caught');
   }
   private hop(i: number): void { const { ctx } = this, m = this.p.three[i], y = m.position.y; audio.sfx('pebble', { pitch: i * 4 }); void ctx.tween(0.34, (k) => { m.position.y = y + Math.sin(k * Math.PI) * 0.34; m.rotation.y = k * 3 + i; }, (k) => k).then(() => { m.position.y = y; }); }
   private carveBig(): Promise<unknown> { const [x, , z] = STAMP.dai, at: V3 = [x, ground(x, z) + 0.01, z]; magic.dust([x, at[1] + 0.02, z], 'ground', { n: 7, size: 0.24 }); return this.g.signs.stamp('大', at, { size: 1.0, where: 'small' }); }

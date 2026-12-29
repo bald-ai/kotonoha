@@ -7,9 +7,7 @@ until relief
 take 川                       # at the end of the broken bridge: the view of the falls comes by itself
 hang 川 river/falls
 until water
-take 木                       # it walks away on a beetle; then she moves until the four pieces of wood are the sign (or waits)
-wait 12
-hang 木 tree/tree
+take 木                       # it walks away on a beetle; then she moves until the four pieces of wood are the sign (or waits), and the leaf goes in by itself
 write
 until stuck                   # one leaf comes down from the tree and sticks to her back
 take 人

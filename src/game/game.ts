@@ -242,14 +242,13 @@ export class Game implements GamePort {
     const top = (l: LeafView): boolean => !!l.here || (l.glyph !== '' && [...l.glyph].every((s) => this.lex.metIn(s, p))); return [...v.filter(top), ...v.filter((l) => !top(l)).reverse()];
   }
   /** She gets something. A leaf counts as met, but it is no clue. */
-  gain(item: string | Item, from?: { readonly at: readonly [number, number, number] }): boolean {
+  gain(item: string | Item, from?: { readonly at?: readonly [number, number, number]; /** somebody puts it into her bag while she walks on: no large leaf, no fanfare, only the mark on the bag */ readonly quiet?: boolean }): boolean {
     const c = this.app.ctx, place = c ? this.placeId(c) : 'prologue';
     if (!this.bag.add(item, place)) return false;
     const it: Item = typeof item === 'string' ? { id: item, glyph: item } : item;
     if (it.glyph) this.lex.see(it.glyph, `${place}:~leaf`);
     const v = this.leaves().find((l) => l.id === it.id);
-    if (v) this.ui.leafGained(v, from?.at);
-    audio.cue('found'); this.checkpoint();
+    if (!from?.quiet) { if (v) this.ui.leafGained(v, from?.at); audio.cue('found'); } this.checkpoint();
     return true;
   }
   hold(id: string | null): void {

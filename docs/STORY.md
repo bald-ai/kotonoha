@@ -331,7 +331,6 @@ s11.arrive | A very small stone. It has waited a long time for visitors.
 s11.bow | Old things wake up here. It is better to be polite.   # she bows, the stone opens one eye
 s11.big | It has one favourite word. It needs both arms for it.
 s11.rule | Everything here has lost its word. Give it back.   # on the ribbon, once, after the first flood: the whole game in one sentence
-s11.look | Every sign is a small picture. Find the thing it shows.   # on the ribbon, once, when the wood has become the sign and two things could take the leaf
 s12.arrive | Two stones live here. One of them is always asleep.
 s12.miss | They have never met.
 s12.meet | They have a lot to say. They do not say it.
@@ -432,7 +431,6 @@ goal.1-1.c | Take the leaf at the end of the bridge.
 goal.1-1.d | Put the leaf on the river.
 goal.1-1.e | Take the next leaf.
 goal.1-1.j | Walk until the wood becomes the sign.
-goal.1-1.f | Put the leaf where it belongs.   # two things could take it: the wood that is the sign, and a very small stone
 goal.1-1.g | One leaf is left. It is stuck to your back.
 goal.1-1.h | Whose word is this? Put it there.
 goal.1-1.i | Cross the river to the red gate.
