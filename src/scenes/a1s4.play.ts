@@ -212,6 +212,8 @@ export class Play {
   private tooHeavy(): void {
     const { ctx, g, v } = this, m = v.v.things.plough;
     ctx.interact({ id: 'plough', at: { position: m.position }, lift: 0.55, r: 0.95, stand: low(AT.plough[0] + 2.0, AT.plough[2] + 0.12), when: () => !this.show && !is.ploughed, use: () => (is.strong ? this.plough() : this.strain()) });
+    // all of it that is drawn: the end of the beam (there one pulls) and the two handles. One circle in its middle sent every other click to the grass behind it
+    for (const [id, dx, y, r] of [['beam', 1.3, 0.62, 0.62], ['handles', -1.0, 0.95, 0.6]] as const) ctx.interact({ id: `plough:${id}`, at: [AT.plough[0] + dx, y, AT.plough[2]], r, quiet: true, stand: low(AT.plough[0] + 2.0, AT.plough[2] + 0.12), when: () => !this.show && !is.ploughed, use: () => (is.strong ? this.plough() : this.strain()) });
     g.hint({ id: 'heavy', open: () => !is.heavy && !is.strong, look: () => ({ at: { pos: m.position, lift: 0.5 }, thing: 'plough' }), show: () => { this.use('plough'); }, about: { verb: 'pull', needs: 'more strength than she has', funny: 'her boots run on the spot' } });
   }
   /** She pulls. The plough does not. */
