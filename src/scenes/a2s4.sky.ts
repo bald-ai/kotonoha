@@ -104,8 +104,8 @@ ${finale ? /* glsl */ `
   if (veil > .001) {
     vec2 q = p * vec2(1.05, 1.35) + vec2(uTime * .0050, -uTime * .0062), k = texture(uNoise, q * .62 + 3.1).rg - .5; float a = texture(uNoise, q * .80 + k * .20).r, b = texture(uNoise, q * 2.2 + k * .34 + .3).g, c = texture(uNoise, q * 5.0 + k * .5).r;
     float body = a * .60 + b * .28 + c * .12, rise = smoothstep(-.12, .10, Y) * smoothstep(1.55, .25, Y), dens = smoothstep(.62 - .34 * veil, .86 - .26 * veil, body + .10 * rise) * rise * veil, edge = smoothstep(.0, .5, dens) * (1. - smoothstep(.5, 1., dens));
-    vec3 sm = mix(vec3(.085, .110, .205), vec3(.27, .33, .46), smoothstep(.40, .75, body)) * (.85 + .3 * c); sm += (fl * .82 + wide * .20) * (.30 + .9 * smoothstep(.42, .72, body)) + vec3(.55, .60, .66) * edge * uAct.z * exp(-max(d - 1., 0.) * .38) * .6;
-    C = mix(C, sm, dens * .90); tone = max(tone, dens * .12);
+    vec3 sm = mix(vec3(.085, .110, .205), vec3(.27, .33, .46), smoothstep(.40, .75, body)) * (.85 + .3 * c); vec3 hot = fl * fl / (.18 + max(fl.r, max(fl.g, fl.b))); sm += (hot * .86 + wide * .13) * (.22 + .84 * smoothstep(.42, .72, body)) + vec3(.55, .60, .66) * edge * uAct.z * exp(-max(d - 1., 0.) * .38) * .6;
+    C = mix(C, sm, dens * .74); tone = max(tone, dens * .10); // (thin enough for the stars, and it keeps the colour of the burst that lights it)
   }` : /* glsl */ `
   // ---- the rain has gone: torn clouds, dark in the middle, silver where the moon is behind them
   { vec2 q = p * vec2(.40, 1.90) + vec2(uTime * .0017, .07), k = texture(uNoise, q * .8 + 2.7).rg - .5; float a = texture(uNoise, q * .50 + k * .12 + .21).r, b = texture(uNoise, q * 1.45 + k * .22).g, body = a * .66 + b * .34 + (pp.a - .5) * .10;
