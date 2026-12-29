@@ -28,7 +28,7 @@ test('the goal lines: docs/GOALS.md says the same as STORY.md, each line has its
     assert.ok(rows.some((r) => r[2] === id), `Error: ${id} has no row in docs/GOALS.md`);
     assert.ok(line.split(' ').length <= (/^goal\.[p1]/.test(id) ? 12 : 15), `Error: ${id} is too long for somebody who is tired`);
     assert.doesNotMatch(line.replace(/“[^”]*”/g, '“”') /* (a sound in quotation marks is a sound: “ka me”) */, /\b(I|me|my|mine)\b|!|tegami|てがみ|手紙|kanji|kana\b/i, `Error: ${id} says something it must not say (docs/STORY.md, "What she wants")`);
-    if (!id.startsWith('goal.p.')) assert.doesNotMatch(line, /\bletters?\b/i, `Error: ${id}: "letter" belongs to the prologue and to IV-4`);
+    if (!/^goal\.(p|4-4)\./.test(id)) assert.doesNotMatch(line, /\bletters?\b/i, `Error: ${id}: "letter" belongs to the prologue and to IV-4`);
   }
 });
 test('no scene asks for a goal line that does not exist, and every line is used by somebody', () => {
