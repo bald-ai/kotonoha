@@ -36,7 +36,7 @@ export class Guide {
       case 'peg': return on('crank', spot(P.crank), [P.crank[0] - 2.1, P.crank[2] + 1.6]);
       case 'light': return two === 'キラ' ? hole('目') : on('ice', spot(src.at.ice.mid), by(P.ice, -1.6, 0.9));
       case 'turn': return two === 'グル' ? hole('手') : on('wheel', v.set(src.at.wheel.mid[0], 1.6, src.at.wheel.mid[2]), by(P.wheel, -1.6, 1.4));
-      case 'drawer': return play.up ? on('drawer', v.set(P.drawers.heart, P.drawers.y, P.drawers.z), null) : on('lift', v.set(P.lift[0], 0.6, P.lift[2]), [P.lift[0] - 1.9, P.lift[2] + 1.0]);
+      case 'drawer': return play.up ? (!play.sure ? null : /* (three words to read: whoever is shown which one it is has nothing to read) */ on('drawer', v.set(P.drawers.heart, P.drawers.y, P.drawers.z), null)) : on('lift', v.set(P.lift[0], 0.6, P.lift[2]), [P.lift[0] - 1.9, P.lift[2] + 1.0]);
       case 'hollow': return play.up ? on('down', v.set(P.lift[0], P.liftTop + 0.5, P.lift[2]), null) : on('心', m.at.心, HIS);
       default: return null;
     }

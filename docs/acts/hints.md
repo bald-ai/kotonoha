@@ -448,11 +448,11 @@ hint2.a3s3.handle | Click the thing in front of the dog.
 hint1.a3s3.peg | The handle has a square hole. On the wall of the shed something square is sticking out.
 hint2.a3s3.peg | Click the square peg on the shed.
 hint1.a3s3.light | The shed is black inside. The lamp in the ice sparkles, and sparkling has a sound here.
-hint2.a3s3.light | Click the ice twice and take the word. It goes into the hole 目, the eye.
+hint2.a3s3.light | Click the ice and take the word. It goes into the hole 目, the eye.
 hint1.a3s3.light.hole-for-an-eye | You carry the sparkling sound. Something in the robot could shine with it, right into the shed.
 hint2.a3s3.light.hole-for-an-eye | Click the hole 目, the eye, in the robot’s chest.
 hint1.a3s3.turn | The lift has a handle now, and nobody to turn it. The wind wheel knows how turning sounds.
-hint2.a3s3.turn | Turn the wheel twice and take the sound. It goes into the hole 手, the hand.
+hint2.a3s3.turn | Turn the wheel and take the sound. It goes into the hole 手, the hand.
 hint1.a3s3.turn.hole-for-a-hand | You carry the turning sound. The handle of the lift waits for somebody who can turn it.
 hint2.a3s3.turn.hole-for-a-hand | Click the hole 手, the hand, in the robot’s chest.
 hint1.a3s3.drawer | Three drawers, high up in the shed. Read them out loud. One of them has a pulse.
