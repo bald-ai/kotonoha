@@ -438,6 +438,8 @@ export interface GamePort {
   /** new = first visit · going = there is a saved climb · done = she has read the letter */
   climb(): 'new' | 'going' | 'done';
   /** The place that opens on the morning after the climb, for the cover. */ readonly morning: string | null;
+  /** How far is it? The road has `of` places behind the first evening; `at` = the one where she is, or behind which her long way round lies (0 = still at home). With `to`: the place she is on her way to; fresh = it is on the road, and she has never been there. */
+  way?(to?: string): { readonly at: number; readonly of: number; readonly fresh: boolean };
   /** Places she has been to, for the cover. */
   places(): readonly { readonly id: string; readonly title: string; readonly act: number }[];
   /** From the cover: go on, or start again from the first snow. */
