@@ -23,9 +23,9 @@ export function arrange(words: readonly string[], name: string): number[] {
   const n = words.length, len = words.map((w) => [...w].length), from = len.map((_, s) => len.slice(0, s).reduce((a, x) => a + x, 0)), q = Array.from({ length: len.reduce((a, x) => a + x, 0) }, (_, k) => k), p = mix(words, [...name].reduce((a, c) => a * 33 + (c.codePointAt(0) ?? 0), 11) | 0), old = q.slice();
   p.forEach((i, s) => { const b = (s + n - 1) % n; q[from[s] + i] = old[from[b] + p[b]]; }); return q;
 }
-/** What a player who can read clicks: place, place, place, place … */
+/** What a player who can read clicks: place, place, place, place … until two words are right (then the others go home by themselves: a3s4.mixed.ts). */
 export function steps(words: readonly string[], name: string): number[] {
-  const want = words.flatMap((w) => [...w]), have = arrange(words, name).map((k) => want[k]), out: number[] = [];
-  for (let k = 0; k < want.length; k++) { if (have[k] === want[k]) continue; const h = have.findIndex((c, i) => c === want[k] && c !== want[i]); if (h < 0) break; out.push(h, k); [have[h], have[k]] = [have[k], have[h]]; }
+  const want = words.flatMap((w) => [...w]), have = arrange(words, name).map((k) => want[k]), out: number[] = [], right = (): number => { let k = 0; return words.filter((w) => { const n = [...w].length, a = k; k += n; return have.slice(a, k).join('') === w; }).length; };
+  for (let k = 0; k < want.length && right() < 2; k++) { if (have[k] === want[k]) continue; const h = have.findIndex((c, i) => c === want[k] && c !== want[i]); if (h < 0) break; out.push(h, k); [have[h], have[k]] = [have[k], have[h]]; }
   return out;
 }
