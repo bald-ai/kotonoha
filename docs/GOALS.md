@@ -313,6 +313,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a3d | `lever` | goal.3-d.c | The engine cannot be in front. Move it. | until the lever says 下 (`low`) |
 | a3d | `plug` | goal.3-d.d | Find a car that fits before the engine. | until a wrong pair has met down there (`seen`) |
 | a3d | `plug` | goal.3-d.e | Find a loose lamp for the pudding car. | until プリン is プリンス (`prince`) |
+| a3d | `plug` | goal.3-d.e2 | Put the lamp behind the pudding. | instead of d or e while she holds ス |
 | a3d | `start` | goal.3-d.b | Add the next car. Look at the last lamp. | the pudding fits now (`prince`): instead of f until it hangs on |
 | a3d | `start` | goal.3-d.f | Add the last car. | until everybody is coupled (`all`) |
 | a3d | `go` | goal.3-d.go | Pull the green lever. The train is ready. | until it goes (`riding`) |

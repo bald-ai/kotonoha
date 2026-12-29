@@ -794,6 +794,8 @@ export class Stage {
     game.diary.spend(id, dt);
     for (const p of this.puzzles) { if (p.id.startsWith('leaf:')) continue; if (p.open()) this.wasOpen.add(p.id); else if (this.wasOpen.delete(p.id)) game.diary.solved(`${this.ctx.id}/${p.id}`); }
   }
+  /** Whenever this one is open it comes before all others: the fox and the ribbon speak about the same thing (I-4: she has a leaf, and its place is waiting). */
+  first(p: Puzzle): void { const l = this.puzzles, i = l.indexOf(p); if (i > 0) { l.splice(i, 1); l.unshift(p); } }
   /** The one she should be working on. */
   current(): Puzzle | null { for (const p of this.puzzles) if (p.open()) return p; return null; }
   /** She has clicked the ribbon: the picture shows her what it is about, when it does not already, and the thing answers. */
