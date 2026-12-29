@@ -63,8 +63,8 @@ test('the secret: nothing here says or explains tegami and daisuki', () => {
 test('the card: both voices, the one reading of a word, and nothing twice', async () => {
   const V = await ui(), said = (...a) => V.sayings(...a).map((s) => `${s.where} ${s.romaji} ${s.kana}${s.tail}`.trim());
   assert.deepEqual(said('山'), ['alone yama やま', 'company san サン']); assert.deepEqual(said('山', 'やま'), ['alone yama やま', 'company san サン']);
-  assert.deepEqual(said('峠'), ['alone touge とうげ']); assert.deepEqual(said('火山'), ['kazan かざん']); assert.deepEqual(said('天の川'), ['amanogawa あまのがわ']); assert.deepEqual(said(undefined, 'かに'), ['kani']);
-  assert.deepEqual(said('茶', 'ちゃ'), ['both cha チャ']); assert.deepEqual(said('門', 'もん'), ['both mon モン']); assert.deepEqual(said('来ました'), ['kimashita きました', 'alone kuru くる', 'company rai ライ']); assert.deepEqual(said('山', 'ヤマ'), ['yama ヤマ']);
+  assert.deepEqual(said('峠'), ['touge とうげ']); /* one voice: nothing it could be compared with */ assert.deepEqual(said('火山'), ['kazan かざん']); assert.deepEqual(said('天の川'), ['amanogawa あまのがわ']); assert.deepEqual(said(undefined, 'かに'), ['kani']);
+  assert.deepEqual(said('茶', 'ちゃ'), ['cha チャ']); assert.deepEqual(said('門', 'もん'), ['mon モン']); assert.deepEqual(said('電'), ['company den デン']); assert.deepEqual(said('来ました'), ['kimashita きました', 'alone kuru くる', 'company rai ライ']); assert.deepEqual(said('山', 'ヤマ'), ['yama ヤマ']);
   // the secret has no voice of its own, and says one only when the game itself gives it
   assert.deepEqual(said('手紙'), []); assert.deepEqual(said('大好き'), []); assert.deepEqual(said('手紙', 'てがみ'), ['tegami てがみ']);
   for (const k of L.KANJI) { const e = L.WORDS.find((w) => w.kanji === k.char || (w.kanji?.startsWith(k.char) && ![...w.kanji].slice(1).some(L.isKanji))); const s = V.sayings(k.char, e?.kana); assert.ok(s.length <= 3, k.char); assert.equal(new Set(s.map((x) => x.romaji)).size, s.length, `${k.char} says the same twice: ${s.map((x) => x.romaji)}`); }
@@ -92,4 +92,20 @@ test('no place and no rule of the game asks for a voice: only the card and the n
   assert.deepEqual(users, ['src/lang/voices.ts', 'src/ui/voices.ts']);
   // and whoever takes a sound from kanji.ts takes the first one
   for (const f of files(path.join(root, 'src')).filter((x) => x.endsWith('.ts') && !x.includes('/lang/kanji.ts') && !x.includes('/lang/voices.ts'))) for (const m of readFileSync(f, 'utf8').matchAll(/kanji\([^)]*\)\?*\.readings(.{0,4})/g)) assert.match(m[1], /^\[0\]/, `${path.relative(root, f)}: ${m[0]}`);
+});
+
+test('signs that say the same word alone: exactly these, and the page says so only of signs that she knows', async () => {
+  const groups = new Set(L.KANJI.map((k) => [k.char, ...L.soundsLike(k.char)]).filter((g) => g.length > 1).map((g) => g.sort().join('')));
+  // a new pair turns up here: look at it first (would one teach it? is each of them "the ..." in English?), then add it
+  assert.deepEqual([...groups].sort(), ['日火灯', '橋箸'].map((g) => [...g].sort().join('')).sort());
+  const V = await ui(), says = (sign, known) => V.sameSound(sign, (c) => known.includes(c));
+  assert.equal(says('火', '火月'), ''); assert.equal(says('山', '山川日火'), '');
+  assert.equal(says('火', '日火'), '日, the sun, says *hi*, too. Same sound, different sign.');
+  assert.equal(says('日', '日火灯'), '火, the fire, and 灯, the lamp, say *hi*, too. Same sound, different signs.');
+  assert.equal(says('箸', '橋箸'), '橋, the bridge, says *hashi*, too. Same sound, different sign.');
+  assert.equal(says('橋', '橋箸'), '箸, the chopsticks, says *hashi*, too. Same sound, different sign.');
+});
+
+test('the signs one counts with stand in their order, and four is the only one of them that says a Japanese word alone', () => {
+  assert.equal(L.COUNT_SIGNS.join(''), '一二三四十'); for (const c of L.COUNT_SIGNS) { assert.ok(L.kanji(c), c); assert.equal(L.voicesOf(c)[0].kind, c === '四' ? 'kun' : 'on', c); assert.ok(L.voicesOf(c).some((v) => v.where === 'things'), c); }
 });

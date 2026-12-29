@@ -28,7 +28,7 @@ export interface Kanji {
   tier: Tier;
   /** the first one is the label in the Leafbook */
   meanings: readonly string[];
-  /** The first is THE sound of the sign, the one the River Folk teach: every puzzle takes readings[0] and nothing else. The others are for the eye: how both voices are shown (alone, in company) is in voices.ts */
+  /** The first is THE sound of the sign, the one the River Folk teach: every puzzle takes readings[0] and nothing else. The others are for the eye: how both voices are shown (alone, with others) is in voices.ts */
   readings: readonly KanjiReading[];
   strokes: number;
   layout: Layout;
