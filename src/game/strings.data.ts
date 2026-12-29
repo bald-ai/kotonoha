@@ -1148,6 +1148,7 @@ export const STRINGS = {
   "not.2-1.up": "The river comes from up there. It cannot take you along yet.",
   "not.2-1.down": "Everything goes down there sooner or later. You are going up.",
   "not.2-3.hook": "An empty hook. It takes words, not fingers.",
+  "not.2-3.frogs": "Three empty hooks, and three frogs below them. Somebody has counted.",
   "not.2-3.shape": "This word has another shape. It would fall down at once.",
   "not.2-3.stays": "This one belongs to the play. It has a contract.",
   "not.2-3.road": "The road is on the right. The play is not over yet.",

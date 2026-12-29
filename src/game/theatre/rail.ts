@@ -85,8 +85,8 @@ export class Rail {
     ctx.onUpdate((dt) => { this.update(dt); });
     this.listen();
   }
-  /** Somebody touches the words while the play is on: what the audience thinks of that. */
-  hush: (() => Not) | null = null;
+  /** Somebody touches the words (or an empty hook: which one) while the rail is closed: what the audience thinks of that. */
+  hush: ((hook?: number) => Not) | null = null;
   private make(id: string, sheet: Puppet): Plate {
     const shape = shapeOf(id), kana = kanaOf(id), n = [...kana].length, { w, h } = H[shape], room = shape === 'act' ? w - 0.40 : w - 0.24, size = shape === 'tag' ? 0.50 : Math.min(0.50, room / n), pos = new Vector3(0, -3, Z);
     const glyphs = [...kana].map((c, i) => this.ink.add(c, { position: [0, -9, 0], size, hand: [...kana].indexOf(c) === i ? 0 : 1 } as never));
@@ -98,7 +98,7 @@ export class Rail {
   }
   private hookAt(i: number): Hook {
     const h: Hook = { x: 0, shape: 'word', pos: new Vector3(0, HOOK_Y - 0.36, Z), item: null as never };
-    h.item = this.ctx.interact({ id: `hook:${i}`, at: { position: h.pos }, r: 0.7, remote: true, priority: 0.3, when: () => this.open && this.hooks[i] === h && this.held !== null && this.held.shape === h.shape && this.row[i] === null, not: () => (this.hooks[i] !== h || this.row[i] !== null ? false : !this.open ? this.hush?.() ?? null : { say: this.held ? 'not.2-3.shape' : 'not.2-3.hook', stay: true }), use: () => { this.put(i); } });
+    h.item = this.ctx.interact({ id: `hook:${i}`, at: { position: h.pos }, r: 0.7, remote: true, priority: 0.3, when: () => this.open && this.hooks[i] === h && this.held !== null && this.held.shape === h.shape && this.row[i] === null, not: () => (this.hooks[i] !== h || this.row[i] !== null ? false : !this.open ? this.hush?.(i) ?? null : { say: this.held ? 'not.2-3.shape' : 'not.2-3.hook', stay: true }), use: () => { this.put(i); } });
     return h;
   }
   private layout(n: number): void { const L = n === 7 ? HOOKS7 : HOOKS5; this.hooks = L.map((l, i) => { const h = this.pool[i]; h.x = l.x; h.shape = l.shape; h.pos.x = l.x; return h; }); }
