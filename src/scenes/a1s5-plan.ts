@@ -28,6 +28,8 @@ export const DUSK = { ...MOODS.goldenHour, sunYaw: -34, sunPitch: 24, disc: 2 };
 export const LATE = { ...DUSK, night: 0.38, glow: 1, skyLow: '#e8a07c', skyHigh: '#46498a', fog: '#c6a6ae', light: '#efcfb8', shade: '#6468ab', sunYaw: -31, sunPitch: 21 };
 /** Behind the gate it is always night. When it opens, the moon shines through it, towards us. */
 export const NIGHT = { ...MOODS.moonNight, disc: 2, sunYaw: 176, sunPitch: 27, light: '#93b3df', shade: '#1b2744', skyLow: '#37507f', fog: '#33486f', fogFar: 150 };
+/** And when it stands open for good: the moon is over the valley, and nothing in front of the gate is black any more. Its two windows are lit (LAMPS in a1s5-flow.ts). */
+export const OPEN = { ...NIGHT, light: '#a9c6f2', shade: '#31477c', skyLow: '#4f74b4', fog: '#46639a', stars: 1.2 };
 
 /** Where it sits down. */
 export const END: readonly [number, number] = [-0.09, -2.88];
