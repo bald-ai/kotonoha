@@ -33,11 +33,14 @@ const LINES: Record<string, string> = {
 const WHO = 'srsrrsrs srssrs rrrs srsssrs srsrsrsrr srrsrsrr srrrr rsrssrrr rs rrsr rrrlrr ll'.replace(/ /g, '');
 export const READ: readonly { line: string; note: string; chord?: string; who: Giver }[] = Object.entries(LINES).flatMap(([line, t]) => t.split(' ').map((x) => [line, ...x.split('=')])).map(([line, note, chord], i) => ({ line, note, chord, who: ({ s: 'stone', r: 'river', l: 'lantern' } as const)[WHO[i] as 's'] }));
 /** Beyond the 69: the halves of 大好き while they are apart, and the signature. */
-export const EXTRA: Record<string, { note: string; chord?: string }> = { dai: { note: 'F#5', chord: 'G' }, suki: { note: 'E5', chord: 'Gm' }, from: { note: 'A5', chord: 'D9' } };
+export const EXTRA: Record<string, { note: string; chord?: string }> = { dai: { note: 'F#5', chord: 'G' }, suki: { note: 'E5', chord: 'Gm' }, from: { note: 'A5', chord: 'D9' }, over: { note: 'G4' } };
+/** 'over': she holds the page upside down (prologue). The first five notes of the letter, just as they stand on a sheet that is turned by half: from the back, and what was high is low. It does not help, either. */
+const OVER = 'mf F#4:.27 E4:.27 B3:.27 C#4:.35 -:.5 G4:2.34 |';
 
 const down = (n: string, k = 1): string => n.replace(/(-?\d)$/, (d) => String(+d - k));
 /** One word: a music box with a soft string under it, the voice of whoever gave her the word, and the chord if it changes here. */
 export function* readSound<T>(step: number | string, who: Giver, go: (sec: number, p: Record<string, string>) => Work<T>): Work<T> {
+  if (step === 'over') return yield* go(3.4, { box: OVER, soft: OVER.replace('mf', 'p') });
   const q = typeof step === 'number' ? READ[Math.max(0, Math.min(READ.length - 1, step))] : EXTRA[step], { note, chord } = q, last = typeof step === 'number' && READ[step]?.line === 'l10' && note === 'D5';
   const p: Record<string, string> = { box: `mf ${note}:4 |`, soft: `mp ${down(note)}:4 |` };
   if (who === 'stone') p.rin = `p ${note}:4 |`; else if (who === 'river') p.jar = `mp ${note}:4 |`; else p.cel = `mp ${note}:4 |`;

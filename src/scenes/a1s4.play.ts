@@ -13,19 +13,19 @@ import { game, stage, type Stage } from '../game';
 import type { LookDef } from '../game/look';
 import type { TagSet } from '../game/hang';
 import { ink } from '../ink/app';
-import type { Face } from '../kit/arch';
-import { inPoly, len2, lerp, type V2, type V3 } from '../kit/geo';
+import { place, poleLantern, type Face } from '../kit/arch';
+import { CH_ALWAYS, inPoly, len2, lerp, type V2, type V3 } from '../kit/geo';
 import { FIELD } from './a1s4.land';
 import { AT, CLIMB, CROSS, FIT, HER, POND, SHOTS, Y, over, rim } from './a1s4.plan';
 import { harness } from './a1s4.plough';
 import { Water } from './a1s4.water';
-import { EVENING, FACE, GOLD, NEAR, OPEN, Terraces } from './a1s4.world';
+import { DAY, EVENING, FACE, GOLD, NEAR, OPEN, Terraces } from './a1s4.world';
 import { Cast } from './a1s4.cast';
 import { FACTS, is, type Fact } from './a1s4.facts';
 import { giant } from './a1s4.giant';
 import { Life } from './a1s4.life';
 
-const GOAL = { who: 'goal.1-4.a', take: 'goal.1-1.a', put: 'goal.1-4.put', heavy: 'goal.1-4.b', wear: 'goal.1-4.wear', field: 'goal.1-4.c', man: 'goal.1-4.man', tags: 'goal.1-4.d', stone: 'goal.1-4.stone', gap: 'goal.1-4.e', on: 'goal.1-4.f' } as const;
+const GOAL = { who: 'goal.1-4.a', take: 'goal.1-1.a', next: 'goal.1-2.b', put: 'goal.1-4.put', heavy: 'goal.1-4.b', wear: 'goal.1-4.wear', field: 'goal.1-4.c', man: 'goal.1-4.man', tags: 'goal.1-4.d', stone: 'goal.1-4.stone', gap: 'goal.1-4.e', on: 'goal.1-4.f' } as const;
 const ctxTall = (c: SceneCtx): boolean => c.app.width < c.app.height * 0.85;
 /** Has she moved? */
 const her2 = (p: { x: number; z: number }, x: number, z: number): boolean => len2(p.x - x, p.z - z) > 0.05;
@@ -106,8 +106,10 @@ export class Play {
     })();
   }
   /** One step at a time (docs/GOALS.md). Also asked 2.5 times a second: two of the steps begin when a leaf is in her bag. */
-  goals(): void { const { g } = this, line = is.hugs ? GOAL.on : is.water ? GOAL.gap : is.family ? GOAL.stone : !(is.ploughed && g.has('男')) && this.family?.tags.some((t) => t.active() && !t.current()) ? GOAL.put /* what she has just taken comes first */ : !g.has('女') && (this.cast?.offering || (is.fist && !is.heavy && !is.strong && !is.ploughed)) ? GOAL.take /* (from the moment his hand opens: the ribbon sent a tester to the plough while the man held the leaf out to him) */ : is.ploughed ? (g.has('男') ? GOAL.tags : GOAL.man) : is.strong ? GOAL.field : is.heavy ? (g.has('力') ? GOAL.wear : GOAL.heavy) : is.fist ? GOAL.field : GOAL.who; g.goal(line, line === GOAL.tags ? { count: 'set:family' } : {}); }
+  goals(): void { const { g } = this, line = is.hugs ? GOAL.on : is.water ? GOAL.gap : is.family ? GOAL.stone : !(is.ploughed && g.has('男')) && this.family?.tags.some((t) => t.active() && !t.current()) ? GOAL.put /* what she has just taken comes first */ : !g.has('女') && (this.cast?.offering || (is.fist && !is.heavy && !is.strong && !is.ploughed)) ? (this.cast?.offering ? GOAL.take : GOAL.who) /* (never ahead of the picture: until his hand is open it is still about what he holds) */ : is.fist && !is.heavy && !is.strong && !is.ploughed && !g.has('子') ? GOAL.next /* (she stands beside the woman, and there it is, in her mouth; the plough is out of the picture up here: Filip, 29 December) */ : is.ploughed ? (g.has('男') ? GOAL.tags : GOAL.man) : is.strong ? GOAL.field : is.heavy ? (g.has('力') ? GOAL.wear : GOAL.heavy) : is.fist ? GOAL.field : GOAL.who; g.goal(line, line === GOAL.tags ? { count: 'set:family' } : {}); }
   private aimT = 0;
+  /** What she stood close to is over: the picture that belongs to her now, at once. */
+  apart(): void { this.near = null; }
   /** One more voice in the round for everything that has come back. */
   private score(): void { audio.layers([is.strong, is.ploughed, is.family, is.water, is.dear, is.hugs].filter(Boolean).length, 6); audio.folk(is.dear ? 7 : is.family ? 7 : 4); audio.loop('frogs', is.water ? 0.35 : 0.12); audio.loop('crickets', is.family ? 0.25 : 0.1); }
 
@@ -120,6 +122,7 @@ export class Play {
     const p = this.ctx.player.pos;
     if (is.water && !is.dear) return p.y > 1.2 ? 'wall' : 'glide';
     if (this.near) return this.near.shot;
+    if (is.hugs && !ctxTall(this.ctx)) return 'away'; // (she, the stairs, and the lamp where the road goes on)
     // From his open hand to the last leaf of the family man, woman, child and plough are all in the picture, with their golden places: two testers held the child's leaf up at the wall, and nothing was there that wanted it.
     // (On an upright screen that is far away: there only while she really carries a leaf for one of them.)
     if (!is.family && this.owed()) return 'three';
@@ -227,6 +230,7 @@ export class Play {
   private warmth(dt: number): void { if (is.strong || is.family || is.lifted || (this.wisp -= dt) > 0) return; this.wisp = 2.2; const a = this.v.v.things.carved.at; fx.smoke([a[0], a[1] + 0.34, a[2] + 0.12], { n: 1, size: 0.30, color: '#d98a4a' }); }
   /** She lays her hand on it. Behind the stone somebody pushes, beside it somebody pushes back: like this. */
   private async touchWarm(): Promise<void> {
+    if (is.family && !is.water && !this.show) { this.use('stone'); return; } // (the loose stone sits right beside this sign, and the sign is the larger of the two: a player clicked it four times while the ribbon said pull)
     if (this.show || is.family) return; if (this.g.looking) { await this.g.looking.leave(); this.wantShot = ''; } /* (from the father's stone it is right in front of one's eyes: Petra) */ const { ctx, v } = this, her = this.her, a = v.v.things.carved.at, to = up(127, 0.66) as unknown as V3;
     if (her.pos.y < 4 || len2(her.pos.x - to[0], her.pos.z - to[2]) > 0.9) { if (!(await her.walkTo([to[0], to[1], to[2]] as unknown as V2)) || this.show) return; }
     await her.turnTo([a[0], a[2]]); void her.play('pat'); await ctx.wait(0.35); if (this.show) return; audio.sfx('thud', { gain: 0.35, pitch: -4 }); fx.rays([a[0], a[1], a[2] + 0.1], { size: 0.62, n: 11, color: '#e8863a', quiet: true }); v.plug.shake(); await ctx.wait(0.3); if (!this.show && !is.family) void this.cast.meetMother(true);
@@ -248,7 +252,8 @@ export class Play {
       other: (sign) => { if (sign !== '大') return this.worn(sign); void giant(this); return true; }, // (the leaf does not hang there while she is as tall as the kite)
     });
     void this.ctx.until(() => is.strong || (is.heavy && !this.show && g.has('力') && scarf.slots[0].active())).then(() => { if (!is.strong) g.show('self', { leaf: '力', to: 'ring:scarf', after: 1, until: () => is.strong }); });
-    void this.ctx.until(() => g.has('男') || (is.ploughed && !this.show && g.has('田') && g.has('力'))).then(() => { if (!g.has('男')) g.show('join', { leaf: '力', keys: ['leaf:田'], after: 2.5, until: () => g.has('男') }); });
+    // (never while she holds a leaf for somebody: then the ribbon speaks of that one, and two papers asked for two things at once: Ondra)
+    const join = (): void => { void this.ctx.until(() => g.has('男') || (is.ploughed && !this.show && g.has('田') && g.has('力') && !this.owed())).then(() => { if (g.has('男')) return; g.show('join', { leaf: '力', keys: ['leaf:田'], after: 2.5, until: () => g.has('男') || this.owed() }); void this.ctx.until(() => g.has('男') || this.owed()).then(() => { if (!g.has('男')) join(); }); }); }; join();
   }
   /** Does her scarf ask for a word? On the ledge only when she has the right one: there it hung in front of the orange stone. */
   /** Not before this moment: somebody is hugging her boot. */
@@ -325,7 +330,7 @@ export class Play {
         void ctx.cam.play('field', 1.2); await ctx.wait(0.6); void this.cast.offered(); await f.play('boot', { speed: 1.25 }); audio.sfx('laugh', { gain: 0.4 });
         // all this is his: four squares
         void f.play('田'); audio.cue('colour'); audio.sfx('flood'); void ctx.cam.play('main', 3.2);
-        g.confirm('田', 'field', { at: [CROSS[0], 2.7, CROSS[1]] }); g.take('田', [CROSS[0], 1.2, CROSS[1]]); void ctx.name('田', [CROSS[0], 0.3, CROSS[1]], { seconds: 4.6, reach: 74 }); await ctx.wait(1.3); // (the colour runs on over the terraces, and she may walk in it)
+        g.confirm('田', 'field', { at: [CROSS[0], 2.7, CROSS[1]] }); g.take('田', [CROSS[0], 1.2, CROSS[1]]); void ctx.name('田', [CROSS[0], 0.3, CROSS[1]], { seconds: 4.6, reach: 74 }); void ctx.mood.to(DAY, 3.6); await ctx.wait(1.3); // (the colour runs on over the terraces, and she may walk in it)
       } finally { lock2(); }
       this.fact('ploughed');
     } finally { unlock(); this.brushing = false; her.nav = nav; harness(her, false, { x: 0, z: 0 }); her.settle('stand'); this.show--; this.cast.quiet(false); }
@@ -360,7 +365,7 @@ export class Play {
     const lay = this.family.tag('father').sheet; lay.lean = 0.95; lay.touch();
     looks.father.tag = this.family.tag('mother'); looks.mother.tag = this.family.tag('child'); looks.child.tag = this.family.tag('father');
     // The man has his word, and which leaf the other two are one sees only from the round stones: that is new here.
-    void ctx.until(() => is.family || (is.ploughed && !this.show && !g.looking && this.family.tag('father').current() !== null)).then(() => { if (!is.family) g.show('look', { to: 'look:father', after: 3, until: () => g.looking !== null || is.family }); });
+    void ctx.until(() => is.family || (is.ploughed && !this.show && !g.looking && g.has('女') && !this.family.tag('mother').given)).then(() => { if (!is.family) g.show('look', { to: 'look:father', after: 9, until: () => g.looking !== null || is.family || this.family.tag('mother').given }); }); // (only while the stone in the mud really shows a sign, and only for somebody who hesitates: it sent a player to a stone without one)
   }
 
   /** They look at each other for the first time in a long while. Then he goes up to her, ten minutes in three seconds, and takes the wall. From then on her hands are free. */
@@ -505,7 +510,13 @@ export class Play {
 
   private onward(): void {
     const { ctx, g, v } = this;
-    g.hint({ id: 'on', open: () => is.hugs, look: () => ({ at: v3(rim(168, POND.r + 0.6), Y.ledge + 0.4), thing: 'path under the kite' }), show: async () => { await this.her.walkTo([...AT.exit]); }, about: { verb: 'walk', needs: 'a way past somebody', funny: 'he breathes in' } });
+    // The lamp of the road. It is lit when everybody is hugged, and from then on it is the one thing that glows; a click on it, or anywhere on the wall, the stairs and the hill behind the pond, takes her all the way out.
+    const q = ctx.geo(233), made = place(poleLantern(q, { style: 'hook', height: 2.3, color: '#ffc52e', word: CH_ALWAYS }), [...AT.lamp], 0.25, 1.9), post = ctx.prop(q), hang = made.lights[0].at, open = (): boolean => is.hugs && !this.show;
+    const lit = (): void => { if (post.visible || !is.hugs) return; post.visible = true; ctx.light(hang, { r: 5.5, color: '#ffb52a' }).power = 1; ctx.every(2.4, () => { if (!this.show && !this.hugging) fx.rays([hang[0], hang[1], hang[2] + 0.4], { size: 1.7, n: 14, color: '#f0a818', quiet: true }); }); }; post.visible = false; lit(); ctx.every(0.4, lit);
+    const go = async (): Promise<void> => { if (g.looking) await g.looking.leave(); this.hugging = false; await this.her.walkTo([...AT.exit], { speed: 4.6 }); };
+    ctx.interact({ id: 'exit', at: hang, lift: -0.4, r: 1.5, remote: true, label: 'Go on', priority: 0.6, when: open, use: go });
+    for (const [k, at, r] of [['stairs', [10.4, 3.2, -6.4], 3.0], ['pond', [13.4, 7.2, -13.2], 5.0], ['hill', [5.6, 5.4, -19.0], 3.2]] as const) ctx.interact({ id: `exit:${k}`, at: [...at], lift: 0, r, remote: true, quiet: true, pointer: true, priority: -0.5, when: open, use: go });
+    g.hint({ id: 'on', open: () => is.hugs, look: () => ({ at: [...hang], thing: 'lamp up there' }), show: async () => { await this.her.walkTo([...AT.exit]); }, about: { verb: 'walk', needs: 'a way past somebody', funny: 'he breathes in' } });
     // he breathes in, she squeezes past
     ctx.zone([...[128, 140, 152, 164].map((d) => rim(d, POND.r + 1.6)), ...[164, 152, 140, 128].map((d) => rim(d, POND.r - 0.4))], { enter: () => { if (!is.hugs || this.ctx.player.pos.y < 4) return; audio.sfx('breathe', { pitch: -9 }); void v.father.play('breathIn'); } });
   }

@@ -22,6 +22,8 @@ const lens = { fov: 26, yaw: 0 } as const;
 export const SHOTS = {
   /** The whole place. It opens here, and the three trees are read from here. */
   main: { ...lens, look: [0.2, 4.7, -3.3], pitch: 15, frame: [32, 18], parallax: 0.7 },
+  /** The two lanterns on the cliff, the three rings and she: all of it stays in the picture while the ribbon talks about them (a player read "the two lanterns on the cliff" and saw neither). */
+  trees: { ...lens, look: [0.4, 5.1, -3.3], pitch: 15, frame: [32, 18], parallax: 0.7, near: false },
   /** Walking in the clearing. */
   walk: { ...lens, look: [-1.6, 2.5, 2.4], pitch: 15, frame: [19.2, 10.8], follow: 0.8, dead: [0.2, 0.25], limit: [-6.4, 1.6, 3.6, 5] },
   /** High enough that his head stays in front of the pale wall and the looking stone does not sit on it like a hat. */

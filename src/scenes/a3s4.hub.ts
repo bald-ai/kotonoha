@@ -26,6 +26,12 @@ const onHut = (p: V3): V3 => toWorld([P.hut[0], land(P.hut[0], P.hut[2]), P.hut[
 /** Everybody who has a face and a flame. Noel does not count: it does not work. */
 export const CROWD: readonly FolkId[] = ['chika', 'moka', 'seller', 'kidA', 'kidB', 'kidC', 'she', 'he', 'big', 'girl', 'boy', 'taro', 'snowman'];
 
+const { paper, light, shade, stars } = MOODS.snowNight;
+/** The current is gone, the moon is not: silver blue on snow and roofs, more stars, and everything can be seen. Every small flame is warm before it. */
+export const MOONLIT = { paper: '#a6b7df', light: '#a2c0f6', shade: '#2b4480', stars: 1.4 } as const;
+/** And the night with all its lamps again. */
+const LAMPLIT = { paper, light, shade, stars };
+
 export class Hub {
   private sockets: Lamp[] = []; private button!: Mesh; private plate: WrittenSign[] = []; private hut: Lamp[] = [];
   private busy = false;
@@ -68,7 +74,7 @@ export class Hub {
     this.voice = g.speaker({ id: 'hut', name: 'somebody', folk: 'lantern', at: onHut([0, 1.9, 0.75]), pitch: -4 });
 
     g.hint({ id: 'star', goal: () => (m.is('names') ? 'goal.3-4.again' : m.is('to') ? 'goal.3-4.f' : m.carries('lamp') ? 'goal.3-4.put' : m.is('star') ? 'goal.3-4.e' : 'goal.3-4.press'), about: { verb: 'carry a letter', needs: 'スター lights only the star; スタート was the first word she drove with; ト hangs in トイレ and トマト', funny: 'the lamp comes from the toilet, and it gets dark in there' }, open: () => this.live, look: () => (m.is('to') ? { at: onBox([0, 1, 0.3]), thing: 'fat red button' } : m.carries('lamp') ? { at: onBox([1.5 * SOCK, 1.7, 0]), thing: 'empty place for a lamp' } : m.is('star') ? { at: onHut([-0.4, 2.8, 0.8]), thing: 'sign on the small hut' } : { at: onBox([0, 1, 0.3]), thing: 'fat red button' }),
-      think: () => (m.is('star') && !m.is('to') ? { a: onBox([-0.4, 1.7, 0.1]), aName: 'red box', b: onHut([-0.4, 2.8, 0.8]), bName: 'loose lamp' } : null), show: async () => { if (!m.is('star') || m.is('to')) { await m.goTo(stand as unknown as V3); await this.press(); return; } if (m.carries('lamp') && !m.hand!.id.startsWith('ト')) this.putBack(); if (!m.carries('lamp')) await this.take('トイレ', 0); await m.goTo(stand as unknown as V3); await this.screwIn(); } });
+      think: () => (m.is('star') && !m.is('to') && !m.carries('lamp') ? { a: onBox([-0.4, 1.7, 0.1]), aName: 'red box', b: onHut([-0.4, 2.8, 0.8]), bName: 'loose lamp' } : null), show: async () => { if (!m.is('star') || m.is('to')) { await m.goTo(stand as unknown as V3); await this.press(); return; } if (m.carries('lamp') && !m.hand!.id.startsWith('ト')) this.putBack(); if (!m.carries('lamp')) await this.take('トイレ', 0); await m.goTo(stand as unknown as V3); await this.screwIn(); } });
   }
   private voice!: { say(l: { text: string; romaji?: string; words?: readonly string[] }, o?: { now?: boolean; hold?: number }): Promise<void> };
   /** Every lamp of these signs can be unscrewed. Call it after the stalls are built. */
@@ -194,7 +200,7 @@ export class Hub {
     const m = this.m, { ctx, L } = m, [a, b, s] = RUNGS[n], last = n === RUNGS.length - 1, z = 0.245, hurry = fast ? 0.55 : 1;
     void m.her.play('reach'); audio.sfx('switch'); audio.yes(n + 1, RUNGS.length); void ctx.tween(0.26, (k) => { this.button.position.z = onBox([0, 0, z - Math.sin(k * Math.PI) * 0.07])[2]; });
     if (!n) { // nobody has an answer to who she is. Then the tree has one
-      for (const id of CROWD) m.cast[id].lookAt(STAR); m.g.fox.look(STAR as never); m.called.over((k) => this.rings?.(k), 1.2); void ctx.mood.to({ paper: '#6b7aa2' }, 3); void ctx.cam.play('tree', 2.0, ease.inOut);
+      for (const id of CROWD) m.cast[id].lookAt(STAR); m.g.fox.look(STAR as never); m.called.over((k) => this.rings?.(k), 1.2); void ctx.mood.to(MOONLIT, 1.4); void ctx.cam.play('tree', 2.0, ease.inOut);
       L.on[G.ember] = 1.5; L.run[G.ember] = 0.2; L.on[G.tree] = 1.4; void m.give('スタート', STAR, { seconds: 7, reach: 11.5 }); void ctx.tween(0.5, (k) => { L.run[G.ember] = 0.2 + 0.55 * k; });
     }
     this.plate[Math.min(1, n)].opacity(1); for (let i = 0; i < 7; i++) audio.sfx('ornament', { gain: 0.34, pitch: n * 5 + i * 0.9 - 5, delay: 0.05 + (i * s * hurry) / 8 });
@@ -211,7 +217,7 @@ export class Hub {
   /** Everything goes out. Stars. Snow. */
   private async dark(): Promise<void> {
     const m = this.m, { ctx, L } = m; audio.hush(0, 0.15); audio.loop('neon', 0); audio.loop('crowd', 0); audio.loop('fire', 0); const on = Float32Array.from(L.on), lamps = m.letters.list, lit = lamps.map((l) => l.lit), fl = CROWD.map((id) => m.cast[id].flame); this.before = on;
-    for (const c of LIT) ctx.reveal.set(c, 0); void ctx.mood.to({ paper: '#6b7aa2' }, 0.7); this.fire?.(0.0, 0.35);
+    for (const c of LIT) ctx.reveal.set(c, 0); void ctx.mood.to(MOONLIT, 0.7); this.fire?.(0.0, 0.35);
     await ctx.tween(0.3, (k) => { for (let i = 0; i < on.length; i++) if (i !== G.star && i !== G.sky) L.on[i] = on[i] * (1 - k); L.on[G.star] = 1 + 0.55 * k; L.on[G.sky] = 1 + 0.5 * k; lamps.forEach((l, i) => { if (lit[i] > 0) { l.lit = lit[i] * (1 - k); l.touch(); } }); CROWD.forEach((id, i) => { m.cast[id].flame = fl[i] + (0.10 - fl[i]) * k; }); });
     for (const id of CROWD) m.cast[id].lookAt(STAR); m.her.lookAt(STAR as never); m.g.fox.look(STAR as never);
   }
@@ -226,7 +232,7 @@ export class Hub {
     await ctx.cutscene(async () => {
       void ctx.cam.play('switch', 0.6); await ctx.wait(0.3); await m.spell(this.row, { step: 0.16, gain: 0.8 }); audio.sfx('relay'); const on = Float32Array.from(L.on), lit = m.letters.list.map((l) => l.lit), fl = CROWD.map((id) => m.cast[id].flame); await ctx.wait(0.2); await this.dark(); void ctx.cam.play(ROLL, 1.6, ease.inOut); await ctx.wait(0.6);
       await m.called.roll((k) => this.rings?.(k), CROWD); m.called.over((k) => this.rings?.(k), 0.6);
-      audio.sfx('relay'); audio.sfx('light', { gain: 0.6 }); audio.hush(1, 1.4); audio.loop('crowd', 0.55); audio.loop('fire', 0.4); void ctx.mood.to({ paper: MOODS.snowNight.paper }, 0.9); this.fire?.(0.8, 0.7);
+      audio.sfx('relay'); audio.sfx('light', { gain: 0.6 }); audio.hush(1, 1.4); audio.loop('crowd', 0.55); audio.loop('fire', 0.4); void ctx.mood.to(LAMPLIT, 0.9); this.fire?.(0.8, 0.7);
       for (const c of LIT) void ctx.reveal.flood(c, FOOT, { seconds: 1.3, reach: 30 }); await ctx.tween(0.9, (k) => { for (let i = 0; i < on.length; i++) L.on[i] = on[i] * (i === G.sky || i === G.star ? 1 : k); m.letters.list.forEach((l, i) => { if (lit[i] > 0) { l.lit = lit[i] * k; l.touch(); } }); CROWD.forEach((id, i) => { m.cast[id].flame = 0.1 + (fl[i] - 0.1) * k; }); });
       for (const id of CROWD) m.cast[id].lookAt(null); m.her.lookAt(null); await ctx.cam.play(m.view, 1.5);
     });
@@ -235,7 +241,7 @@ export class Hub {
   /** A ring of colour runs from the foot of the tree over the square, the roofs, the valley, up the mountain. */
   private async ring(free: () => void): Promise<void> {
     const m = this.m, { ctx, L } = m; audio.cue('treelight'); audio.sfx('flood'); audio.hush(1, 0.8); audio.layers(6, 6); audio.loop('crowd', 0.6); audio.loop('fire', 0.4);
-    for (const c of PLACES) if (!ctx.reveal.isOpen(c)) void ctx.reveal.flood(c, FOOT, { seconds: 3.0, reach: 30 }); void ctx.reveal.flood(C.town, FOOT, { seconds: 5.0, reach: 125 }); void ctx.mood.to({ paper: MOODS.snowNight.paper }, 1.6); void ctx.wait(0.5).then(() => this.fire?.(0.8, 0.7));
+    for (const c of PLACES) if (!ctx.reveal.isOpen(c)) void ctx.reveal.flood(c, FOOT, { seconds: 3.0, reach: 30 }); void ctx.reveal.flood(C.town, FOOT, { seconds: 5.0, reach: 125 }); void ctx.mood.to(LAMPLIT, 1.6); void ctx.wait(0.5).then(() => this.fire?.(0.8, 0.7));
     for (const c of LIT) void ctx.reveal.flood(c, FOOT, { seconds: 2.6, reach: 30 }); void ctx.tween(1.6, (k) => { L.on[G.star] = 1.55 - 0.45 * k; L.on[G.tree] = 1.4 - 0.4 * k; L.on[G.ember] = 1.5 - 0.5 * k; });
     const at: readonly (readonly [number, number])[] = [[G.strStalls, 0.1], [G.strMoka, 0.1], [G.strWords, 0.1], [G.tabA, 0.35], [G.tabC, 0.4], [G.tabB, 0.45], [G.words, 0.5], [G.moka, 0.55], ...STALL_LAMPS.map((g) => [g, 0.6] as const), [G.tabD, 0.65], [G.hut, 0.8], [G.box, 1.1], [G.ride, 1.1], [G.arch, 1.0], [G.fire, 0.5]];
     for (const [g, t] of at) void ctx.wait(t).then(() => L.fade(g, 1, 0.35)); void ctx.wait(1.0).then(() => L.fade(G.town, 1, 3.6, 'climb'));

@@ -685,8 +685,23 @@ export class Stage {
   /** So many small leaves behind the line have all been full. */ private brim = 0;
   /** The line that stands on the ribbon. row: the puzzles it is about, when goals.ts says so. */
   private stand(line: string | null, row: readonly string[]): void {
-    if (this.left) return; const t = line && hasStr(line) ? str(line as StrId) : line, news = t !== this.line, back = news && t !== null && this.stood.has(t); let n = t === null ? null : this.counted(row); if (news || n?.of !== this.brim) this.brim = 0; if (n && this.brim) n = { of: n.of, done: n.of }; else if (n && n.done >= n.of) this.brim = n.of; /* (what was full stays full until another line comes, also when the scene has cleared the table already) */ this.line = t; if (t) this.stood.add(t);
+    if (this.left) return; const t = line && hasStr(line) ? str(line as StrId) : line, news = t !== this.line, back = news && t !== null && this.stood.has(t); let n = t === null ? null : this.counted(row); if (news || n?.of !== this.brim) this.brim = 0; if (n && this.brim) n = { of: n.of, done: n.of }; else if (n && n.done >= n.of) this.brim = n.of; /* (what was full stays full until another line comes, also when the scene has cleared the table already) */ this.line = t; this.lineId = line; if (t) this.stood.add(t); if (news) this.fresh = t !== null && !back ? { for: 0, till: this.ctx.time + 9 } : null;
     game.setGoal(t, { ...(n ?? {}), ...(back ? { back } : {}) });
+  }
+  /**
+   * THE THING IS IN THE PICTURE WHEN THE RIBBON NAMES IT. A new line, and what it is about lies outside (two lanterns on a cliff, a plough, a crow): as soon as the picture stands still and
+   * nobody acts, it goes there once for three seconds, as it does when she clicks the ribbon. (Filip: "the task names something that is not in the picture. This happened four times. I would have closed the game here.")
+   */
+  /** What a line NAMES, when that is not what the fox would look at first ("Get the dot from the crow": he looks at the line she needs, she looks for a crow). For the rule below, and for a click on the ribbon. */
+  names(o: Partial<Record<StrId, Where | (() => Where | null)>>): void { Object.assign(this.lineAt, o); }
+  private readonly lineAt: Partial<Record<string, Where | (() => Where | null)>> = {}; private lineId: string | null = null;
+  private get spoken(): Where | null { const n = this.lineId ? this.lineAt[this.lineId] : undefined, w = typeof n === 'function' ? (n as () => Where | null)() : n ?? null; return w ?? this.goalAt ?? this.current()?.look()?.at ?? null; }
+  private fresh: { for: number; till: number } | null = null; /** for the tests: which lines the picture had to go and look for. */ readonly shown: string[] = [];
+  private showIt(dt: number): void {
+    const f = this.fresh; if (!f) return; const { cam, app, player, time } = this.ctx, p = this.current(), at = this.spoken; if (time > f.till) { this.fresh = null; return; }
+    if (!p || !at || app.input.locked || cam.moving || player.walking || player.gait > 0.05 || this.looking || this.flying || app.using || cam.shot.eye) { f.for = 0; return; }
+    if ((f.for += dt) < 0.8) return; this.fresh = null; const v = whereTo(at, new Vector3()), q = { x: 0, y: 0 }; if (cam.project(v.x, v.y, v.z, q) && q.x > app.width * 0.02 && q.x < app.width * 0.98 && q.y > app.height * 0.03 && q.y < app.height * 0.97) return;
+    this.shown.push(`${this.line ?? ''} > ${p.look()?.thing ?? ''}`); void this.glance([at], 3.2).then(() => { if (this.ctx.gone) return; whereTo(at, v); const k = Math.max(0.5, 46 / cam.pixelsPerMetre(v.x, v.y, v.z)); this.ctx.after(1.3, () => { app.ripple(v.x, v.y, v.z, k); fx?.sparkle(v3(v), { size: k * 1.3, quiet: true }); }); });
   }
   /** How many of the things this line is about are done? row: the puzzles of this line; the first one that has something to count, best one that is open. */
   private counted(row: readonly string[]): { of: number; done: number } | null {
@@ -803,7 +818,7 @@ export class Stage {
   current(): Puzzle | null { for (const p of this.puzzles) if (p.open()) return p; return null; }
   /** She has clicked the ribbon: the picture shows her what it is about, when it does not already, and the thing answers. */
   seek(how = false): void {
-    if (this.how?.id === 'nud.stuck' && how) { this.askHelp(); return; } const c = this.ctx, l = this.looking, at = this.how?.at ?? this.goalAt ?? this.current()?.look()?.at; if (c.app.input.locked) return; if (l) { l.tag?.flutter?.(); return; }
+    if (this.how?.id === 'nud.stuck' && how) { this.askHelp(); return; } const c = this.ctx, l = this.looking, at = this.how?.at ?? this.spoken; if (c.app.input.locked) return; if (l) { l.tag?.flutter?.(); return; }
     if (!at) { c.app.lens.wide(7); const she = c.player as unknown as { walking: boolean; act?: string | null; play?(x: string): Promise<boolean> }; if (!she.walking && !she.act) void she.play?.('look'); return; } // (a way to go and nothing to solve: the picture opens, and she looks round)
     const p = whereTo(at, new Vector3());
     void this.glance([at]).then(() => { if (c.gone) return; whereTo(at, p); const k = Math.max(0.5, 46 / c.cam.pixelsPerMetre(p.x, p.y, p.z)); c.app.ripple(p.x, p.y, p.z, k); fx?.sparkle(v3(p), { size: k * 1.3, quiet: true }); c.after(0.35, () => c.app.ripple(p.x, p.y, p.z, k * 1.25)); for (const t of this.targets) if (t.active() && !t.current() && t.pos.distanceTo(p) < 0.7) t.flutter?.(); });
@@ -868,7 +883,7 @@ export class Stage {
    * What the fox points at is in the picture, or the words are of no use. When it is not, the camera goes to a view of this place that has all of it (the wide one
    * if it does, else the closest, with her in it if there is one), and comes back after a few seconds, or as soon as she walks on.
    */
-  private async glance(at: readonly Where[]): Promise<void> {
+  private async glance(at: readonly Where[], stay = 7): Promise<void> {
     const { cam, app, player } = this.ctx, w = app.width, h = app.height, q = { x: 0, y: 0 }, now = this.helpNow, t = this.ctx.time; if (!at.length) return;
     if (cam.nearness > 0.02) { app.lens.wide(8); await this.ctx.wait(1.1); } // the near picture opens first: mostly that is all it needs
     if (cam.moving) await this.ctx.until(() => !cam.moving || this.ctx.time - t > 4); if (cam.moving || this.helpNow !== now || this.looking || cam.shot.eye || player.walking) return; // (she asks while the picture is still on its way)
@@ -876,7 +891,7 @@ export class Stage {
     const was = cam.shot, all = Object.entries(cam.shots).filter(([, s]) => s !== was), size = (s: (typeof was)): number => s.frame?.[1] ?? 9, main = cam.shots.main;
     const best = [[...points, player.pos], points, out].map((l) => (main && main !== was && cam.holds(main, l) ? main : all.filter(([, s]) => cam.holds(s, l)).sort((a, b) => size(a[1]) - size(b[1]))[0]?.[1])).find((s) => s); if (!best) return;
     const home = all.length < Object.keys(cam.shots).length ? Object.keys(cam.shots).find((k) => cam.shots[k] === was)! : was; void cam.play({ ...best, follow: 0 }, 1.5); const mine = cam.shot, t0 = this.ctx.time;
-    void this.ctx.until(() => cam.shot !== mine || this.ctx.time - t0 > 7 || (player.walking && this.ctx.time - t0 > 2.5)).then(() => { if (cam.shot === mine) void cam.play(home, 1.8); });
+    void this.ctx.until(() => cam.shot !== mine || this.ctx.time - t0 > stay || (player.walking && this.ctx.time - t0 > Math.min(2.5, stay * 0.5))).then(() => { if (cam.shot === mine) void cam.play(home, 1.8); });
   }
   /** With the inky tip of its tail: a small picture in the air above `at`, on a patch of white, and the picture turns into the sign. */
   async picture(sign: string, at: V3, seconds = 1.4): Promise<void> {
@@ -912,6 +927,7 @@ export class Stage {
     if (this.looking) this.looking.update(dt); else if (a.input.over && !a.input.touch && game.held()) this.prick(a.input.x, a.input.y);
     this.seeT -= dt;
     if (this.seeT <= 0) { const t = 0.4 - this.seeT; this.note(t); this.seeT = 0.4; this.written?.watch(); const h = this.hows[this.hows.length - 1]; if (h?.left !== undefined && !a.input.locked) h.left -= t; this.aim(); }
+    this.showIt(dt);
   }
   /** Called once when the place opens. */
   open(): void {
@@ -932,6 +948,6 @@ export class Stage {
   }
   report(): Record<string, unknown> {
     const p = this.current();
-    return { looking: this.looking?.def.id ?? null, flying: this.flying, asked: this.asked?.id ?? null, lying: this.lying().filter((l) => !l.rest).map((l) => l.id), sets: this.sets.map((s) => s.report()), rings: this.rings.map((r) => r.report()), ...(this.stones.length ? { stones: this.stones.map((s) => s.report()) } : {}), ...(this.light ? { flame: this.light.report() } : {}), puzzle: p?.id ?? null, open: this.puzzles.filter((x) => x.open()).map((x) => x.id), idle: Math.round(this.ladder.idle), hintStep: this.ladder.step, fox: this.fox.report() };
+    return { looking: this.looking?.def.id ?? null, flying: this.flying, asked: this.asked?.id ?? null, lying: this.lying().filter((l) => !l.rest).map((l) => l.id), sets: this.sets.map((s) => s.report()), rings: this.rings.map((r) => r.report()), ...(this.stones.length ? { stones: this.stones.map((s) => s.report()) } : {}), ...(this.light ? { flame: this.light.report() } : {}), puzzle: p?.id ?? null, open: this.puzzles.filter((x) => x.open()).map((x) => x.id), idle: Math.round(this.ladder.idle), hintStep: this.ladder.step, shown: this.shown, fox: this.fox.report() };
   }
 }

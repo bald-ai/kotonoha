@@ -46,8 +46,8 @@ export default defineScene({
     await town.ground(ctx); await ctx.breathe();
     const m = new Market(ctx), L = new Lights(ctx), letters = new LampLetters(ctx, 200, { halo: 1.35 }), n = m.goods.words.length;
     await ctx.breathe(); await town.stalls(ctx, n);
-    town.moka(ctx); await ctx.breathe();
-    town.wordStall(ctx); await ctx.breathe();
+    const two = ctx.geo(42); town.moka(ctx, two); await ctx.breathe();
+    town.wordStall(ctx, two); await ctx.breathe(); ctx.add(two); await ctx.breathe();
     town.square(ctx); await ctx.breathe();
     const front = ctx.geo(62); town.arch(ctx, front); await ctx.breathe(); // arch and yard are one mesh
     const peaks = (await town.far(ctx)).peaks; await ctx.breathe();
@@ -94,7 +94,7 @@ export default defineScene({
     const again = m.is('tree') && !m.is('bells'); audio.loop('snow', 0.35); if (m.is('arch')) audio.loop('crowd', m.is('tree') ? 0.55 : 0.3);
     await ctx.opened;
     if (!m.is('card')) { m.mark('card'); await m.g.card(); if (m.full) void m.g.tell('s34.arrive'); else void m.g.tell('act3.open'); }
-    if (again) void h.gifts.bells();
+    if (again) void h.gifts.bells(); h.stalls.mixed?.resume(); h.orders.resume(); // (closed after her second sign or her second table: the rest goes on by itself)
   },
   update(dt, ctx) {
     const h = here.get(ctx); if (!h) return; h.peaks.visible = ctx.cam.fwd.y > -0.2; h.m.update(); h.m.giant?.update(dt); h.opening.update(dt); h.words.update(dt); h.name.update(dt); h.m.called.update();

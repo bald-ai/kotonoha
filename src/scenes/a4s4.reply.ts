@@ -23,16 +23,16 @@ import { SHEET_RATIO } from './a4s4.state';
 import { calm } from './a4s4.ui';
 
 const CSS = `
-.fin-re{position:absolute;inset:0;z-index:30;pointer-events:auto;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:.9rem;place-items:center;padding:clamp(.8rem,4.5vh,3.4rem) clamp(1rem,4vw,4rem) clamp(.7rem,2.6vh,1.6rem);background:radial-gradient(120% 100% at 50% 44%,rgb(14 16 38/.26),rgb(9 11 28/.78));opacity:0;transition:opacity .8s;color:var(--sumi);perspective:170rem}
+.fin-re{position:absolute;inset:0;z-index:30;pointer-events:auto;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:.9rem;place-items:center;padding:clamp(.8rem,4.5dvh,3.4rem) clamp(1rem,4vw,4rem) clamp(.7rem,2.6dvh,1.6rem);background:radial-gradient(120% 100% at 50% 44%,rgb(14 16 38/.26),rgb(9 11 28/.78));opacity:0;transition:opacity .8s;color:var(--sumi);perspective:170rem}
 .fin-re.on{opacity:1}
-.fin-re-sheet{position:relative;width:min(100%,calc((100vh - 9.4rem)*${SHEET_RATIO}));aspect-ratio:${SHEET_RATIO};cursor:var(--cur-pointer,pointer);will-change:transform}
+.fin-re-sheet{position:relative;width:min(100%,calc((100dvh - 9.4rem)*${SHEET_RATIO}));aspect-ratio:${SHEET_RATIO};cursor:var(--cur-pointer,pointer);will-change:transform}
 .fin-re-face{position:absolute;inset:0} .fin-re-face[hidden]{display:none} .fin-re-face>canvas.mine{position:absolute;inset:0;width:100%;height:100%} .fin-re-fold{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .fin-re-fold path{fill:none;stroke:#8d7b5c;stroke-width:.22;opacity:.30}
 .fin-tok{position:absolute;display:block;margin:0;padding:0;border:0;background:none;cursor:var(--cur-pointer,pointer);border-radius:.5rem;outline:none} .fin-tok>canvas{position:absolute;pointer-events:none} .fin-tok::before{content:"";position:absolute;inset:-4% 6%;border-radius:.7rem;background:rgb(226 168 78/.0);transition:background .2s} .fin-tok.on::before,.fin-tok:focus-visible::before{background:rgb(226 168 78/.26)}
 .fin-re-seal{position:absolute;display:grid;place-items:center;pointer-events:none;rotate:2deg} .fin-re-seal>svg{position:absolute;inset:0;width:100%;height:100%} .fin-re-seal>span{position:relative;display:grid;grid-auto-flow:column;direction:rtl;place-items:center}
 .fin-re-say{min-height:2.9rem;display:grid;place-items:center;text-align:center;color:#fdf4e2;text-shadow:0 0 .8rem rgb(8 10 28/.9);font-size:var(--t3);line-height:1.2;pointer-events:none;transition:opacity .45s;opacity:0} .fin-re-say.on{opacity:1} .fin-re-say.hint{font-size:var(--t2)}
-.fin-re .fin-card{z-index:3;transform:none;font-size:clamp(17px,2.9vh,34px);padding:.42em .8em .5em;white-space:normal;width:max-content;max-width:8.2em}
-@media (max-height:480px){.fin-re{gap:.3rem;padding-top:.6rem;padding-bottom:.35rem} .fin-re-sheet{width:min(100%,calc((100vh - 4.6rem)*${SHEET_RATIO}))} .fin-re-say{min-height:2.2rem;font-size:var(--t2)}}
+.fin-re .fin-card{z-index:3;transform:none;font-size:clamp(17px,2.9dvh,34px);padding:.42em .8em .5em;white-space:normal;width:max-content;max-width:8.2em}
+@media (max-height:480px){.fin-re{gap:.3rem;padding-top:.6rem;padding-bottom:.35rem} .fin-re-sheet{width:min(100%,calc((100dvh - 4.6rem)*${SHEET_RATIO}))} .fin-re-say{min-height:2.2rem;font-size:var(--t2)}}
 `;
 const INK = '#2b2530', HERS = '#a8391f';
 /** Who plays when her eyes reach the back (src/audio): the people of whoever has written; nobody when the letter was not for them. */

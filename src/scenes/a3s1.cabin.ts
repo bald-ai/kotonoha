@@ -42,7 +42,7 @@ export class Cabin {
 
   constructor(readonly m: Crew, readonly land: Partial<Land>) {
     const { ctx } = m; this.ride = new Ride(m, m.car, DOCK.low, DOCK.high, RIDE.seconds, land, true);
-    this.board = new Board(m, m.car, 'car', { press: (k) => this.press(k), when: () => !m.busy && this.inside, awake: (k) => this.need === k || this.warm(k), dull: (k) => { void this.dull(k); } }); this.board.warm = (k) => this.warm(k);
+    this.board = new Board(m, m.car, 'car', { press: (k) => this.press(k), when: () => this.inside && (!m.busy || m.is('badge')), awake: (k) => this.need === k || this.warm(k), dull: (k) => { void this.dull(k); } }); this.board.warm = (k) => this.warm(k);
     this.litCar = ctx.light(m.car.to3([1.26, 2.5, 0.1]), { r: 2.6, color: '#ffc676', word: C.litCar }); this.litChika = ctx.light(m.car.to3([CHIKA[0], 0.95, 0.15]), { r: 1.35, color: '#ffb455', word: C.litChika });
   }
 
@@ -129,13 +129,23 @@ export class Cabin {
   /** A grey sign was pressed. Before she burns: nobody at home, a dull knock, and the snow on her cap slides. Later: not this one, and she says once more which. */
   private dulls = 0;
   private async dull(k: Knob): Promise<void> {
-    const { m } = this, { ctx, chika } = m; if (m.busy) return; void m.her.play('reach'); this.board.move(k); audio.sfx('knock', { pitch: -4, gain: 0.7 });
+    const { m } = this, { ctx, chika } = m; void m.her.play('reach'); this.board.move(k); audio.sfx('knock', { pitch: -4, gain: 0.7 }); if (m.busy || this.still) { void this.keep(k); return; }
     if (m.is('lit')) { void chika.play('shake'); await ctx.wait(0.5); if (!this.still) { this.calling = 0; void this.wants(); } return; }
     if (++this.dulls > 1) m.g.remark(...(this.dulls > 3 ? (['not.3-1.smoke', 'not.3-1.dull'] as const) : (['not.3-1.dull'] as const)));
     void chika.play('nod'); await ctx.tween(0.55, (q) => { this.cap.rotation.z = Math.sin(q * Math.PI * 2) * 0.14 * (1 - q); this.dip = 0.02 * Math.sin(q * Math.PI); });
   }
+  /**
+   * A click that comes while she still talks, or while the door still swings, is not lost: it is done as soon as it can be, and the last one counts.
+   * (Pavel read ドア on the glowing lamps, clicked them twice, then the bell twice, while she was speaking. Nothing. "I never found the rule.")
+   */
+  private kept: Key | null = null;
+  private async keep(k: Key): Promise<void> {
+    const { m } = this, { ctx } = m; if (this.kept) { this.kept = k; return; } this.kept = k; const t0 = ctx.time;
+    const ok = (): boolean => { const n: Knob = this.kept === 'open' || this.kept === 'shut' ? 'door' : this.kept!; return !m.busy && m.is('lit') && this.inside && (this.need === n || this.warm(n)); };
+    await ctx.until(() => ctx.gone || ctx.time - t0 > 5 || ok()); const go = !ctx.gone && ok(), now = this.kept; this.kept = null; if (go) void this.press(now);
+  }
   async press(k: Key): Promise<void> {
-    const { m } = this; if (m.busy || !m.is('lit')) return; this.calling = 0;
+    const { m } = this; if (m.busy || !m.is('lit')) { if (m.is('badge')) void this.keep(k); return; } this.calling = 0;
     const knob: Knob = k === 'open' || k === 'shut' ? 'door' : k; m.g.saw(LABEL[knob], 'car'); void this.board.say(knob); if (knob !== k) m.g.saw(k === 'open' ? '開' : '閉', 'car');
     this.still = true; void m.ctx.wait(1.4).then(() => { this.still = false; }); // (one thing at a time, but the bell always rings)
     const first = !this.warm(knob) && this.need === knob;
@@ -210,7 +220,7 @@ export class Cabin {
   // ───────────────────────────────────────── light her: 火 on 人 = 光
 
   private ring(): void {
-    const { m } = this, { ctx, chika } = m, head = { pos: chika.pos, lift: 0.88 }, up = (): V3 => [chika.pos.x, chika.pos.y + 1.0, chika.pos.z];
+    const { m } = this, { ctx, chika } = m; chika.body.point('head', BROW, this.brow); const head = { pos: this.brow } /* on the front of her cap, and it nods with her: behind her head, which hangs down while she sleeps, one saw hardly anything of the gold */, up = (): V3 => [chika.pos.x, chika.pos.y + 1.0, chika.pos.z];
     m.g.ring({ id: 'chika', at: head, drawn: false, r: 0.36, fixed: ['人'], layout: 'tb', stand: flat(m.car.to3([0.42, 0, 0.42])), thing: 'dark girl with the cap', wants: ['火'], when: () => !m.is('lit') && !m.busy,
       about: { verb: 'give', needs: 'a head like a lamp, without a fire; 火 from the shrine; a sign can be put on a person', kanji: '火 on 人 makes 光, light', funny: '木 lets her snore under a pine, 山 makes her a hermit, 口 a big brother' },
       makes: { 光: () => this.wake(), 兄: () => this.near(async () => { // the big brother: he disapproves, in his sleep
@@ -232,6 +242,7 @@ export class Cabin {
   /** A joke is only one if it can be seen: from close by, and back again. */
   private async near(fn: () => Promise<void>): Promise<void> { const c = this.m.ctx.cam; void c.play('chika', 0.9); await this.m.ctx.wait(0.45); await fn(); if (!this.m.busy && c.shot === c.shots.chika) void c.play('cabin', 1.3); }
   /** Something on her face: it goes where her head goes. y = height on her head as she stands. */
+  private readonly brow = new Vector3();
   private wear(o: Mesh, y: number, z = 0.215): void { const c = this.m.chika; c.body.point('head', [0, y, z], spot); o.position.copy(spot); o.rotation.y = c.yaw; }
 
   private async wake(): Promise<void> {
@@ -398,6 +409,7 @@ export class Cabin {
     r.update(dt); m.carry(); if (this.still || m.busy || this.asks) { if (m.busy || !m.is('lit')) this.board.want = null; } else if (!out) this.board.want = this.need; this.board.update(dt);
     car.to(LAMP, spot); if (spot.distanceToSquared(this.lampWas) > 1e-4) { this.lampWas.copy(spot); this.litCar.move(spot.x, spot.y, spot.z); } spot.copy(chika.pos); spot.y += chika.air + 0.9; spot.z += 0.1; if (spot.distanceToSquared(this.headWas) > 1e-5) { this.headWas.copy(spot); this.litChika.move(spot.x, spot.y, spot.z); } this.litChika.power = (chika.flame > 0.5 ? 1 : 0.3) * (m.lean ? 0.35 : 1);
     if (this.letter.visible) { car.to(SEAT, spot); this.letter.position.set(spot.x, spot.y + 0.01, spot.z); this.letter.rotation.z = car.swing; if (m.travelling && !m.g.fox.body.walking) { const f = m.g.fox.body.pos, a = f.x - spot.x, b = f.z - spot.z; if (a * a + b * b < 0.09) f.y = spot.y + 0.07; } }
+    if (!m.is('lit')) chika.body.point('head', BROW, this.brow);
     if (m.is('night') && !out && !m.busy) { head.set(chika.pos.x + 0.35, chika.pos.y + 0.86, chika.pos.z); night.shine(head, DIR, this.lamp ? 1 : 0); }
     if (this.dark > 0 && !this.lamp) this.dark += dt;
     if (!m.is('lit') && !m.busy) { this.snore -= dt; if (this.snore < 0) { this.snore = 6.8; audio.sfx('snore', { pitch: 5, gain: this.inside ? 0.30 : 0.13, pan: m.pan(chika.pos.x) }); } if (this.cap.visible) { this.wear(this.cap, chika.top - 0.02 - this.dip, 0); this.cap.rotation.x = chika.base === 'droop' ? 0.42 : 0; } if ((this.wick -= dt) < 0) { this.wick = 0.95; const q = this.cap.position; fx.smoke([q.x + 0.05, q.y + 0.17, q.z + 0.12], { size: 0.4, n: 2, quiet: true, color: '#fbfaf4' }); } } // fast asleep on her feet. A thin thread of smoke: she is a lamp, and she is out
@@ -407,4 +419,4 @@ export class Cabin {
     const n = this.need; this.calling = n ? this.calling + dt : 0; if (this.calling > CALL && !ctx.app.input.locked && !(this.dark > 0 && this.dark < 15)) { this.calling = 0; void this.wants(n); }
   }
 }
-const head = new Vector3(), spot = new Vector3(), DIR: V3 = [0.952, 0.306, 0], LAMP: V3 = [1.26, 2.5, 0.1];
+const BROW: V3 = [-0.16, 1.20, 0.26] /* in front of her cap, as the head hangs */, head = new Vector3(), spot = new Vector3(), DIR: V3 = [0.952, 0.306, 0], LAMP: V3 = [1.26, 2.5, 0.1];

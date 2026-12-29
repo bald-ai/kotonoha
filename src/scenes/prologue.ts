@@ -58,6 +58,7 @@ const OVER = 0.13;
 const crane = (from: Shot): Key[] => [key(0, from), { t: OVER, eye: [0.06, 1.30, AT - 0.20], look: [0.02, 0.56, HOLD[2]], fov: 31 }, { t: 0.27, eye: [0.22, 1.98, AT + 0.95], look: [0, 0.74, AT - 0.75], fov: 32 }, { t: 0.47, eye: [0.30, 2.40, AT + 4.3], look: [0, 1.05, AT - 1.7], fov: 34 }, { t: 0.73, eye: [0.10, 3.60, 17.4], look: [0, 2.0, 0.3], fov: 32 }, key(1, SHOT)];
 const RISE = crane(COVER), AWAY = crane(HANDS), DOWN = AWAY.map((k) => ({ ...k, t: 1 - k.t })).reverse();
 /** Notes for thirteen lanterns, from her up to the summit: the scale of the prologue, as distances from the A of 'ding'. */
+/** How softly the letter sounds as long as nobody can read it. */ const LOW = 0.4;
 const UP = [-10, -8, -7, -3, -2, 2, 4, 5, 9, 10, 14, 16, 17];
 
 class Prologue {
@@ -169,8 +170,8 @@ class Prologue {
     for (let n = 0; n < LAMPS - 1; n++) {
       const i = LAMPS - 2 - n, top = i === 0; void ctx.tween(top ? 0.9 : 0.42, (k) => st.lamp(i, k < 0.3 ? k * 4.4 : 1.32 - 0.32 * smoothstep(0.3, 1, k)), ease.linear);
       if (n < 2) audio.sfx('light', { gain: 0.7 });
-      audio.sfx('ding', { take: 0, pitch: UP[n], gain: top ? 1.1 : 0.52 + 0.026 * n, pan: clamp((st.lights[i][0] - 4) * 0.05, -0.6, 0.6) });
-      if (top) { audio.hold(false); this.air(5); audio.sfx('sparkle', { gain: 0.6, delay: 0.1 }); void ctx.tween(1.1, (k) => this.shine(k < 0.25 ? k * 6 : lerp(1.5, 1, smoothstep(0.25, 1, k))), ease.linear); } else await ctx.wait(0.30 - 0.010 * n);
+      audio.sfx('ding', { take: 0, pitch: UP[n], gain: top ? 1.1 : 0.34 + 0.034 * n, pan: clamp((st.lights[i][0] - 4) * 0.05, -0.6, 0.6) });
+      if (top) { audio.star(); audio.hold(false); this.air(5); audio.sfx('sparkle', { gain: 0.6, delay: 0.1 }); void ctx.tween(1.1, (k) => this.shine(k < 0.25 ? k * 6 : lerp(1.5, 1, smoothstep(0.25, 1, k))), ease.linear); } else if (n < LAMPS - 3) await ctx.wait(0.26 - 0.010 * n); else { await ctx.wait(0.1); audio.star(false); await ctx.wait(0.55); } // (thirteen notes, and before the last one everything holds its breath: the star comes out of a silence)
     }
   }
   private unlit(): void { for (let i = 0; i < LAMPS - 1; i++) this.st.lamp(i, 0); this.shine(0); }
@@ -197,11 +198,11 @@ class Prologue {
       // "Open." It opens. She has been asked once, and once is enough.
       let last = 0; const lift = (to: number, s: number, e: Ease = ease.inOut) => { const from = h.flap.tilt, me = ++last; return ctx.tween(s, (k) => { if (me === last) h.flap.tilt = lerp(from, to, k); }, e); };
       audio.sfx('leaf'); await lift(-0.62, 0.34); await lift(-0.40, 0.24);
-      audio.sfx('page'); void this.g.tell('pro.3', { hold: 2.2 }); void lift(-3.35, 0.42, ease.out); await ctx.wait(0.22);
+      audio.sfx('page', { gain: 1.3 }); this.murmur(); void this.g.tell('pro.3', { hold: 2.2 }); void lift(-3.35, 0.42, ease.out); await ctx.wait(0.22);
       // Out it comes, folded once, on its side; turns upright, opens.
       h.page.on = true; h.page.r = Math.PI / 2; h.page.z = -0.0012; pg.book = 1; hold.stiff(1); hold.size = 0.72;
       await ctx.tween(0.5, (k) => { h.page.y = 0.125 * k; }, ease.inOut);
-      audio.sfx('page', { pitch: 2, delay: 0.25 });
+      audio.sfx('page', { pitch: 2, delay: 0.25, gain: 1.2 }); void ctx.wait(0.4).then(() => this.murmur());
       void ctx.cam.play(PAGE, 1.1);
       await ctx.tween(0.95, (k) => {
         const a = smoothstep(0, 0.55, k), b = smoothstep(0.25, 1, k);
@@ -209,7 +210,7 @@ class Prologue {
         h.env.y = h.flap.y = -0.30 * smoothstep(0.1, 0.9, k); grip(b, a);
         for (const p of [h.left, h.right]) { p.y -= 0.03 * Math.sin(a * Math.PI); p.tilt = Math.sin(Math.min(1, k * 1.15) * Math.PI) * 0.9; }
       }, ease.linear);
-      this.mark(2); void this.g.tell('pro.4', { hold: 2.6 });
+      this.mark(2); void this.g.tell('pro.4', { hold: 2.6 }); this.murmur();
     });
     // The page picture. This is also where a reload brings her back to.
     this.now = 'page'; this.stand(true); hold.warm = 0.55; hold.close(true); hold.veil(1); hold.scarf(1); hold.size = 1; ctx.player.visible = false; h.env.on = h.flap.on = false; Object.assign(h.page, { on: true, x: 0, y: 0, z: 0.030, r: 0 }); pg.book = 0; hold.stiff(0); grip(1); this.st.lamp(LAMPS - 1, 0.34); h.left.tilt = h.right.tilt = 0;
@@ -222,26 +223,32 @@ class Prologue {
       if (this.want !== 'page' || this.turns || this.up || (rest -= 0.1) > 0) return; rest = 3.6; audio.sfx('page', { pitch: 3, gain: 0.35 });
       void ctx.tween(0.95, (k) => { if (this.turns || this.up || this.want !== 'page') return; const a = 0.17 * Math.sin(Math.min(1, k * 1.35) * Math.PI) * (1 - 0.35 * k) - 0.03 * Math.sin(Math.max(0, k - 0.74) / 0.26 * Math.PI); h.page.r = a; for (const [p, e] of [[h.left, -1], [h.right, 1]] as const) { p.y = GRIP[1] + e * GRIP[0] * a; p.r = a; } }, ease.linear);
     });
+    // She hears what she cannot read: note by note the first line goes on, as long as she looks. Her breath; and somewhere down in the village a bell.
+    let next = 1.6; const line = ctx.every(0.1, () => { if (this.want !== 'page' || this.turns || (next -= 0.1) > 0) return; next = this.word % 2 ? 2.1 : 1.6; this.murmur(); });
+    audio.sfx('breathe', { gain: 0.6, delay: 0.7 }); audio.sfx('bell', { gain: 0.15, pitch: 5, far: 0.75, pan: -0.5, delay: 2.9 });
     // One click: upside down. It does not help, and she puts it away; a second click, and she does that at once. (Whoever only looks is not kept here, either.)
     await ctx.until(() => { const t = ctx.time - this.since; return this.up === 0 && (this.enough || (this.turns > 0 && ctx.time - this.touched > 2.9) || t > 15); });
-    nod(); this.want = ''; this.now = 'back';
+    nod(); line(); this.want = ''; this.now = 'back';
     game.ui.hush();
     // She lowers it. The lens goes up and back over her head, and up the mountain somebody lights the way, bend by bend; as soon as it is far enough the page is the small one in her mittens.
     await ctx.cutscene(async () => {
       this.unlit(); audio.sfx('page', { pitch: -2 });
       const yl = h.left.y; await ctx.tween(0.5, (k) => { h.page.y = -0.105 * k; h.left.y = yl - 0.105 * k; h.right.y = GRIP[1] - 0.105 * k; }, ease.inOut);
-      const lit = this.light(1.0); void ctx.mood.to(UNDIM, 2.4);
+      const lit = this.light(1.0); void ctx.mood.to(UNDIM, 2.4); void ctx.wait(0.4).then(() => { audio.read(7, undefined, LOW * 1.1); }); // (the windows come into view: the last word of the line, with its warm chord, and it stays open)
       void ctx.wait(0.5).then(() => this.g.tell('pro.1', { hold: 1.5 })).then(() => this.g.tell('pro.2', { hold: 2.6 }));
       await this.fly(AWAY, 4.2, ease.inOut, (k) => { this.rig(k); hold.scarf(1); if (k > 0.40 && hold.isClose) { hold.close(false); hold.reset(); this.take(true); } });
       ctx.cam.cut('main'); await lit;
     }, { skip: true });
     this.allLit(); this.mark(3); audio.hold(false); this.air(3); this.stand(false);
   }
+  /** The first line of the letter, one note for every word of it, as slowly as somebody tries to read. At the very end she touches the words, and these are the notes (src/audio/read.ts). */
+  private murmur(): void { if (this.word < 14) audio.read(this.word++, undefined, LOW); }
+  private word = 0;
   private aim(): void { const x = HOLD[0] + (this.turns % 2 ? 0.0666 : -0.0666); this.foldAt.forEach((p, i) => { const up = 0.06 * (1 - i); p.set(x, HOLD[1] + 0.02 + up * Math.cos(PITCH * D), HOLD[2] + 0.03 - up * Math.sin(PITCH * D)); }); }
   /** She turns it round, to be sure. */
   private async turn(): Promise<void> {
-    if (this.up) return; this.up = 1; this.turns++; this.touched = this.ctx.time;
-    const h = this.hold.at, from = h.page.r, to = Math.PI * this.turns, y0 = h.left.y, yr = h.right.y, y1 = this.turns % 2 ? 0.012 : GRIP[1]; audio.sfx('page', { pitch: 1 });
+    if (this.up) { if (this.turns) return; await this.ctx.until(() => !this.up); if (this.turns || this.want !== 'page') return; } this.up = 1; this.turns++; this.touched = this.ctx.time; // (a click while the fold still trembles counts)
+    const h = this.hold.at, from = h.page.r, to = Math.PI * this.turns, y0 = h.left.y, yr = h.right.y, y1 = this.turns % 2 ? 0.012 : GRIP[1]; audio.sfx('page', { pitch: 1, gain: 1.3 }); audio.read('over', undefined, LOW * 1.2); // … and the notes stand on their heads, too
     if (this.turns === 1) void this.ctx.wait(0.7).then(() => { if (this.turns === 1 && this.want === 'page') void this.g.tell('pro.5', { hold: 2.6 }); }); else game.ui.hush();      // the right way up again: the line about upside down goes at once
     // Round it goes with a little too much swing; the hands let go, wait for it, take it again.
     await this.ctx.tween(1.05, (k) => {
@@ -252,7 +259,7 @@ class Prologue {
     h.page.r = to % (Math.PI * 2); this.aim(); this.up = 0; this.touched = this.ctx.time; this.g.mark('turned');
   }
   private async fold(): Promise<void> {
-    if (this.up) return; this.up = 1; this.folded = true; this.touched = this.ctx.time; const pg = this.hold.page; audio.sfx('flutter', { gain: 0.6 }); void this.g.tell('pro.6', { hold: 3.2 });
+    if (this.up) return; this.up = 1; this.folded = true; this.touched = this.ctx.time; const pg = this.hold.page; audio.sfx('flutter', { gain: 0.6 }); audio.read(47, undefined, LOW); /* the first note of what is in there */ void this.g.tell('pro.6', { hold: 3.2 });
     await this.ctx.tween(1.1, (k) => { pg.tremble = 0.9 * Math.sin(Math.min(1, k * 1.6) * Math.PI) ** 0.7 * (1 - k); }, ease.linear); pg.tremble = 0; this.up = 0;
   }
 

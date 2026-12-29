@@ -63,12 +63,20 @@ void main() {
     C += lit * t * open * mix(vec3(1., .90, .62), vec3(.86, .93, 1.), step(.25, r3)) * (.62 + .38 * sin(uTime * (1. + r2 * 2.4) + r * 60.)) * (1. - .45 * uMoon.w);
   }
   float tone = smoothstep(.55, 1.25, Y + n * .5) * .12;
-  // ---- the mountain she is going to, behind the hills
+${finale ? /* glsl */ `  // ---- the river goes on: while the lamps come on, the River of Heaven rises out of the mountain, over the whole sky
+  { float riv = smoothstep(.10, .95, uAct.w) * open; if (riv > .004) {
+    vec2 ax = vec2(-.788, .616), q = p - vec2(uPeak.x + .02, H + uPeak.y * .62); float al = dot(q, ax), k1 = texture(uNoise, vec2(al * .62 + .31, .47)).r - .5, ac = dot(q, vec2(.616, .788)) - .035 + k1 * .20 - al * al * .10, wd = .060 + .055 * smoothstep(.0, .9, al);
+    float body = exp(-ac * ac / (wd * wd)) * smoothstep(-.10, .20, al), c1 = texture(uNoise, vec2(al * 1.15 + .2, ac * 2.6 + .6)).g, c2 = texture(uNoise, vec2(al * 3.4 + .1, ac * 5.2)).r, rift = smoothstep(.040, .004, abs(ac + .010 + (c1 - .5) * .10)) * smoothstep(.35, .62, c2);
+    C += riv * body * (.30 + 1.15 * smoothstep(.34, .72, c1 * .7 + c2 * .3)) * (1. - .62 * rift) * mix(vec3(.20, .26, .44), vec3(.48, .40, .38), smoothstep(.42, .72, c2)) * (1. + st * 2.);
+    vec2 g = p * 104. + 3.7, gc = floor(g), gf = fract(g) - .5; float r1 = h1(gc + 5.), r2 = h1(gc + 41.); vec2 go = (vec2(r2, h1(gc + 73.)) - .5) * .7;
+    C += riv * step(.62, r1) * smoothstep(.02, .55, body) * smoothstep(.20 + .10 * r2, .04, length(gf - go)) * mix(vec3(1., .88, .66), vec3(.82, .90, 1.), step(.3, r2)) * (.45 + .55 * r2) * (.75 + .25 * sin(uTime * (1. + 2. * r2) + r1 * 50.));
+  } }
+` : ''}  // ---- the mountain she is going to, behind the hills
   { float a = abs(p.x - uPeak.x) / uPeak.z, rough = (texture(uNoise, vec2(p.x * 1.7, .31)).r - .5) * .050 + (texture(uNoise, vec2(p.x * 5.1, .77)).r - .5) * .018, e = H + uPeak.y * (1. - pow(a, .80)) + rough * (.35 + a) - p.y;
     float in_ = smoothstep(0., .0022, e) * step(a, 1.6), hh = (p.y - H) / uPeak.y + (texture(uNoise, vec2(p.x * 3.4, p.y * .9)).g - .5) * .55 + (texture(uNoise, vec2(p.x * 11., p.y * 2.3)).r - .5) * .16, cap_ = smoothstep(.60, .68, hh), fade = exp(-max(e, 0.) * 6.5);
-    vec3 rock = ${finale ? 'mix(C * .58, vec3(.10, .17, .33), smoothstep(.0, .9, 1. - hh) * .55)' : 'mix(C * .80, vec3(.12, .20, .40), .72 * fade)'}; rock = mix(rock, vec3(.62, .72, .86) * ${finale ? '.72' : '1.'}, cap_ * .80 * smoothstep(-.25, .25, .5 + (p.x - uPeak.x) / uPeak.z * 2.2 + (nz.g - .5) * 2.)); C = mix(C, rock, in_ * ${finale ? '.90' : '.86'}); tone = mix(tone, .16 * fade * (1. - cap_), in_);
+    vec3 rock = ${finale ? 'mix(C * .58, vec3(.10, .17, .33), smoothstep(.0, .9, 1. - hh) * .55)' : 'mix(C * .80, vec3(.12, .20, .40), .72 * fade)'}; rock = mix(rock, vec3(.62, .72, .86) * ${finale ? '.72' : '1.'}, cap_ * .80 * smoothstep(-.25, .25, .5 + (p.x - uPeak.x) * sign(uMoon.x - uPeak.x) / uPeak.z * 2.2 + (nz.g - .5) * 2.)); C = mix(C, rock, in_ * ${finale ? '.90' : '.86'}); tone = mix(tone, .16 * fade * (1. - cap_), in_);
     // lamps along the rope of a cable car nobody has met yet: they come on one after another, from the foot to the top
-    for (int i = 0; i < 9; i++) { float f = float(i) / 8.; vec2 l = vec2(uPeak.x - uPeak.z * .46 * (1. - f) + .012 * sin(f * 9.), H + uPeak.y * (.12 + .60 * f)); float on = smoothstep(f * .8, f * .8 + .12, uAct.w), q = length(p - l); C += on * (vec3(1., .80, .42) * smoothstep(${finale ? '.0062' : '.0052'}, .0016, q) * 1.5 + vec3(1., .54, .18) * exp(-q * ${finale ? '78.' : '95.'}) * ${finale ? '.62' : '.55'}); } }
+    for (int i = 0; i < ${finale ? 13 : 9}; i++) { float f = float(i) / ${finale ? '12.' : '8.'}; vec2 l = vec2(uPeak.x - uPeak.z * .46 * (1. - f) + .012 * sin(f * 9.), H + uPeak.y * ${finale ? '(.12 + .82 * f)' : '(.12 + .60 * f)'}); float on = smoothstep(f * .8, f * .8 + .12, uAct.w), q = length(p - l); C += on * (vec3(1., .80, .42) * smoothstep(${finale ? '.0068' : '.0052'}, .0016, q) * 1.5 + vec3(1., .54, .18) * exp(-q * ${finale ? '96.' : '95.'}) * ${finale ? '.62' : '.55'}${finale ? ' + vec3(1., .60, .26) * exp(-q * 24.) * .040 * (.4 + in_)' : ''}); } }
   // ---- far hills, painted in one pull and wiped out downwards
   for (int i = 0; i < 3; i++) {
     float fi = float(i), side = abs(p.x - .97); vec2 ab = texture(uNoise, vec2(p.x * (.30 + .12 * fi) + fi * .37 + ${finale ? '.18' : '.62'}, .21 + fi * .31)).rg;
