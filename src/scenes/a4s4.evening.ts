@@ -305,15 +305,16 @@ export class LastEvening {
   private async deliver(n: 1 | 2 | 3): Promise<Phase | null> {
     const { ctx, her, env, f } = this, L: V3 = [HER[0] - 0.25, 0, HER[2] - 0.10], R: V3 = [HER[0] + 0.95, 0, HER[2] - 0.10], M: V3 = [(L[0] + R[0]) / 2, 0.02, HER[2] + 0.30 /* before the dry grass, not in it */];
     if (this.now !== `deliver${n}`) { ctx.mood.set(MOON); this.fox.visible = this.inside.visible = this.letter.visible = false; this.hollow.show = 0; this.paws.clear(); her.stop(); her.place(n === 3 ? R : L, n === 3 ? WEST : EAST); her.bare = false; her.settle(n === 1 ? 'holdOut' : 'stand'); this.envAt = n === 1 ? 'hands' : 'air'; this.snow.amount = 1; this.snow.speed = 0.8; if (n > 1) { env.position.set(M[0], M[1] + 0.10, M[2]); env.rotation.set(-0.12, 0, 0); } ctx.cam.cut('give'); f.three.all((e) => { e.settle('sit' as never); void e.turnTo([-0.8, 0, 5.4]); e.lookAt(her); }); audio.loop('fire', 0.12, 1.5); audio.loop('snow', 0.2, 1); audio.hush(1, 0.2); if (n > 1) await ctx.wait(0.7); }
-    this.now = `deliver${n}`;
-    if (n === 1) { // the badge, the name, the badge, the name. Then both hands, and a bow, to nobody
-      this.asks('goal.4-4.c'); await this.wants(() => this.v.copy(env.position), 9); this.asks(null); await her.play('check'); her.settle('holdOut'); await ctx.wait(0.3); void her.play('bow'); await ctx.wait(0.95);
+    this.now = `deliver${n}`; this.asks('goal.4-4.c');      // the line stays until it is delivered
+    if (n === 1) { // the badge, the name, the badge, the name: she does that for herself, again and again, while nobody clicks. Then at once a bow, to nobody
+      let look = 0.5; const off = ctx.onUpdate((dt) => { if ((look -= dt) > 0) return; look = 8; void her.play('check'); });
+      await this.wants(() => this.v.copy(env.position), 9); off(); her.settle('holdOut'); void her.play('bow'); fx.sparkle(xyz(env.position), { size: 0.5 }); audio.sfx('flutter', { gain: 0.4 }); await ctx.wait(0.95);
       env.getWorldPosition(this.v); const a = this.v.clone(), rx = env.rotation.x, ry = env.rotation.y; this.envAt = 'air'; await ctx.tween(0.55, (k) => { env.position.set(lerp(a.x, M[0], k), lerp(a.y, M[1] + 0.10, k * k), lerp(a.z, M[2], k)); env.rotation.set(lerp(rx, -0.12, k), lerp(ry, 0, k), 0); }, ease.linear); audio.sfx('snowfall', { gain: 0.4 }); her.settle('stand'); await ctx.wait(0.3); this.now = 'deliver2'; return 'deliver2';
     }
     if (n === 2) { // she walks round to the other side and bows back
       await her.walkTo([M[0], 0, HER[2] + 0.82], { speed: 1.6 }); await her.walkTo(R, { speed: 1.6, face: WEST }); await ctx.wait(0.2); await her.play('bow'); this.now = 'deliver3'; return 'deliver3';
     }
-    void her.play('take'); await ctx.wait(1.0); this.envAt = 'hands'; audio.cue('delivered'); audio.sfx('page', { gain: 0.5 }); await ctx.wait(0.9); her.settle('holdOut'); void this.over.narrate(str('del.1'), 2.4); f.three.all((e, _w, i) => { ctx.after(0.35 + i * 0.37, () => { void e.play('clap' as never); }); }); await ctx.wait(3.2);
+    void her.play('take'); await ctx.wait(1.0); this.envAt = 'hands'; audio.cue('delivered'); this.asks(null); audio.sfx('page', { gain: 0.5 }); await ctx.wait(0.9); her.settle('holdOut'); void this.over.narrate(str('del.1'), 2.4); f.three.all((e, _w, i) => { ctx.after(0.35 + i * 0.37, () => { void e.play('clap' as never); }); }); await ctx.wait(3.2);
     last.phase = 'envelope'; await ctx.app.go('a4s4-letter', 'envelope'); return null;
   }
 
