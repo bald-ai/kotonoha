@@ -17,7 +17,8 @@ const LEAST = 3, MOST = 7;
 /** Its flight into the notebook, before the next one comes. */ const FLIGHT = 0.5;
 /** So long the world gets to begin its answer; so long the picture must have been calm; and when it goes on and on: after so many seconds the card comes all the same. */
 const BEGIN = 0.3, CALM = 0.2, FIRST = 2.2;
-/** She does something else already, or another card is being read: so long a card may wait, then it is too late for it. */ export const LATE = 3.2;
+/** She does something else already, or another card is being read: so long a card may wait, then it is too late for it. */ export const LATE = 5;
+/** Another word has come back while she reads this one: so long it stays at least, and then it makes room. (Fire was given two seconds after water: "a FIRE card never came, so I do not know how fire is said", Lucie. It is the moment of learning: a word is lost only when many come at once.) */ const YIELD = 2.4;
 /** The picture may never come to rest under a card: so much longer than its reading time it stays at most. */ const RESTLESS = 8;
 /** She has the next leaf in her hand: she has gone on, and the card with her, but nobody loses it in the moment in which it comes. */ const GLANCE = 2.5;
 /** The pointer rests on it: it may stay so much longer, no more (a hand that lies still is no wish). */ const HOVER = 8;
@@ -57,7 +58,7 @@ export class Turns {
     if (!n) return; if (!o.moving) n.t += dt; n.all += dt;
     if (n.pinned) { n.kept += dt; if (this.wait && n.kept > NEXT && n.t > n.turn.seconds + NEXT) n.pinned = false; else if (n.kept < PINNED) return; n.pinned = false; }
     if (n.over && n.kept < HOVER) { n.kept += dt; if (n.t > n.turn.seconds) return; } else if ((o.busy && n.all > GLANCE) || ((o.clicks ?? 0) !== n.clicks && n.all > n.turn.seconds)) { this.end(false); return; } // (or she has clicked on, and it has had its time, calm or not)
-    if (n.t >= n.turn.seconds + (this.wait ? 0 : BREATH) || n.all > n.turn.seconds + (this.wait ? 0 : RESTLESS)) this.end(false); // (a film that tells one word after the other: each has its time, calm or not)
+    const time = this.wait ? Math.min(n.turn.seconds, YIELD) : n.turn.seconds; if (n.t >= time + (this.wait ? 0 : BREATH) || n.all > time + (this.wait ? 0.6 : RESTLESS)) this.end(false); // (a film that tells one word after the other: each has its time, calm or not)
   }
   /** The pointer has come onto the card, or has left it. */
   over(on: boolean): void { const n = this.now; if (!n) return; n.over = on; if (!on && n.t > n.turn.seconds - 0.8) n.t = n.turn.seconds - 0.8; }

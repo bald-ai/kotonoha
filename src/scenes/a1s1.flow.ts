@@ -147,6 +147,7 @@ export class Trailhead {
     view('C', [C[0], ground(C[0], C[2]) + 0.12, C[2]], this.wood, '木', this.fitC, () => this.phase === 2 && g.has('木'), 'round stone', 'they line up as the four strokes of 木', () => { void this.small.play('木', { times: 3 }); }, () => { if (this.phase === 2 && !this.wood.done) void p.hush.to(0, 0.7); });
     // Four pieces of wood, and she has to stand right: the view follows the pointer (or the keys) until they are the sign. She does that herself
     Object.assign(this.look.C.def, { shot: this.shotC, update: () => { const e = ctx.cam.cam.position; this.fitC.at = [FIT_C[0] + e.x - EYE_C[0], FIT_C[1] + e.y - EYE_C[1], FIT_C[2] + e.z - EYE_C[2]]; }, keys: (x: number, _y: number, dt: number) => { if (this.lined) return false; ctx.cam.sway = clamp(ctx.cam.sway + x * dt * 0.7, -2, 2); return true; } });
+    g.names({ 'goal.1-1.i': [16.7, 4.4, -5.6] }); // (the red gate: it was outside the picture when the ribbon sent her there. Lucie)
     g.hint({ id: 'line', open: () => this.phase === 2 && !this.lined && g.has('木') && !this.wood.done, look: () => ({ at: HOLE.trunk, thing: 'dead tree' }), show: () => { this.help = true; if (g.looking !== this.look.C) void this.toView('C'); } });
     // The thing itself means its place: anywhere on the mountain, the falls, the wood. (Dropped there, or the leaf in the hand and a click.) Before she has the leaf, the leaf calls.
     const thing = (id: string, at: { readonly pos: Vector3 } | V3, lift: number, r: number, n: Phase, set: TagSet): void => {

@@ -136,7 +136,7 @@ export class Flow {
       enter: () => this.peepIn(), leave: () => this.peepOut(), update: (nx, _ny, dt) => this.peeping(nx, dt),
       about: { verb: 'look', needs: 'three things seen one after another', kanji: 'three lines side by side are 川' },
     });
-    this.helps();
+    this.helps(); g.names({ 'goal.1-5.f': [0, 3.4, -8] }); // (the open gate itself: the picture stays on it)
     g.look({
       id: 'road', at: [HOME.look[0], 0.04, HOME.look[2]], shot: { eye: [0, 1.6, HOME.look[2]], look: [0, 7.6, -8], fov: 52 }, spells: '門', fit: { at: [0, 7.6, -6.6], size: 21 }, thing: 'flat stone in the road',
       when: () => !this.hold, about: { verb: 'look', needs: 'one step in the right place', kanji: 'the gate is the sign' },
