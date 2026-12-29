@@ -178,6 +178,8 @@ export class HeardSet {
   /** How many do. */
   get count(): number { let n = 0; for (const w of this.def.words) if (this.right(w)) n++; return n; }
   get done(): boolean { return this.rules.done; }
+  /** Somebody has said the first of its words (or one hangs already): from then on its boards ask for one. Before that the lights under them would ask for something that is not there yet. */
+  get begun(): boolean { return this.began ||= this.count > 0 || this.def.words.some((w) => this.h.said_(w)); } private began = false;
   get open(): boolean { return !this.done && !this.busy && (this.def.when?.() ?? true); }
   boardOf(word: string): string | null { return this.rules.leafOn(word); }
   /** Everything about this set as if it had been solved (coming back to the place). */
@@ -295,7 +297,8 @@ export class Heard {
   /** She reads it out loud: sign after sign. */
   read(id: string, gap = 0.3): void { const b = this.boards.get(id)!; b.slots.forEach((_, i) => { this.ctx.after(i * gap, () => { this.blink(b, i, true); }); }); }
   /** Does this board wait for a word right now? */
-  private waits(b: Board): boolean { if (!b.ready || b.low || b.word || b.shown <= 0.5) return false; for (const s of this.sets) if (s.def.judge === 'each' && !s.done && s.def.boards.includes(b.def.id)) return true; return false; }
+  private waits(b: Board): boolean { if (!b.ready || b.low || b.word || b.shown <= 0.5) return false; for (const s of this.sets) if (s.def.judge === 'each' && !s.done && s.def.boards.includes(b.def.id) && s.begun) return true; return false; }
+  /** Is this word in the air? */ said_(id: string): boolean { const w = this.words.get(id); return !!w && this.here(w); }
   /** How much of a board's writing is there, 0..1. */
   show(b: Board, k: number): void { const on = b.shown > 0.5; b.shown = k; if (on !== k > 0.5) this.refresh(); for (let i = 0; i < b.slots.length; i++) this.signs.setOpacity(b.first + i, k); }
   word(d: WordDef): Word {
