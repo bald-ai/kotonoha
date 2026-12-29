@@ -387,9 +387,11 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 |---|---|---|---|---|
 | a4s3 | `hello` | goal.4-3.a | Say hello to the three people. | from the first moment until they have turned away again (`met`) |
 | a4s3 | `fire` | goal.4-3.b | Light the fire. One word, three ways. | until 火 ひ ヒ stand on the stand (`fire`): three small leaves |
-| a4s3 | `labels` | goal.4-3.c | The old lady is cold. Help her. | until め has come off the old lady (`me`) |
-| a4s3 | `labels` | goal.4-3.d | The other box needs a sign with corners. | until メ has come off her, too (`me2`) |
-| a4s3 | `labels` | goal.4-3.e | Each box has lost a sign. Put them back. | until both tins are open (`kin`): two small leaves |
+| a4s3 | `labels` | goal.4-3.c | Carry the old lady to the warm water. | until め has come off the old lady (`me`). From here on two small leaves: the two boxes |
+| a4s3 | `labels` | goal.4-3.d | Carry her to the man with the hammer. | until メ has come off her, too (`me2`) |
+| a4s3 | `labels` | goal.4-3.bath | One more box. Carry her to the warm water. | instead of c when the big box is open already (`merry`) |
+| a4s3 | `labels` | goal.4-3.tap | One more box. Carry her to the hammer. | instead of d when the small box is open already (`ame`) |
+| a4s3 | `labels` | goal.4-3.e | Each box has lost a sign. Put them back. | both signs have come off her, until both tins are open (`kin`) |
 | a4s3 | `plank` | goal.4-3.f | Put a stone under each end of the board. | until both stones lie in their hollows: two small leaves |
 | a4s3 | `plank` | goal.4-3.g | Lay the board across the water. | until the board lies on both (`bridge`) |
 | a4s3 | `tea` | goal.4-3.h | The kettle sings. Make tea. | until the cups are there (`cups`) |
