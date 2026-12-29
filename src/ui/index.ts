@@ -78,6 +78,8 @@ export class Ui implements UiPort {
     bus.on('climb:loaded', () => settings.apply());
     // Clicks on buttons never reach the canvas, so the page tells the sound module itself.
     app.ui.addEventListener('pointerdown', () => { if (!this.woke) { this.woke = true; bus.emit('gesture'); } }, { capture: true });
+    // On glass the keys come up from below while she writes a word and push the page up; not every browser brings it back, and then a finger meets what lies beside the thing it touches.
+    window.addEventListener('focusout', () => { setTimeout(() => { if ((window.scrollX || window.scrollY) && !/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName ?? '')) window.scrollTo(0, 0); }, 120); });
     bus.on('action', (e) => { if (this.busy) return; if (e.name === 'menu') { if (this.hand.open) this.hand.dismiss(); else if (!this.game.back()) this.menu.show(); } else if (e.name === 'book') this.openBook(); else if (e.name === 'how') this.openHow(); });
     bus.on('scene:enter', () => { this.playing = true; this.marks.place++; this.refresh(); });
     bus.on('scene:leave', () => { this.speech.closeAll(); this.teller.hush(); this.playing = false; this.refresh(); });
