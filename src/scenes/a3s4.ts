@@ -46,8 +46,8 @@ export default defineScene({
     await town.ground(ctx); await ctx.breathe();
     const m = new Market(ctx), L = new Lights(ctx), letters = new LampLetters(ctx, 200, { halo: 1.35 }), n = m.goods.words.length;
     await ctx.breathe(); await town.stalls(ctx, n);
-    town.moka(ctx); await ctx.breathe();
-    town.wordStall(ctx); await ctx.breathe();
+    const two = ctx.geo(42); town.moka(ctx, two); await ctx.breathe();
+    town.wordStall(ctx, two); await ctx.breathe(); ctx.add(two); await ctx.breathe();
     town.square(ctx); await ctx.breathe();
     const front = ctx.geo(62); town.arch(ctx, front); await ctx.breathe(); // arch and yard are one mesh
     const peaks = (await town.far(ctx)).peaks; await ctx.breathe();

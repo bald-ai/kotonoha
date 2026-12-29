@@ -15,6 +15,7 @@ import { Path } from '../core/nav';
 import { beside, tallOf, wideOf } from '../core/sight';
 import { Performer } from '../chars';
 import { fx } from '../fx';
+import type { V3 } from '../kit/geo';
 import { stageOf, whereTo } from './stage';
 import { Vector3 } from 'three';
 
@@ -44,8 +45,10 @@ export function installGreetings(app: App): void {
     if (/^frog/.test(k)) { audio.sfx('ribbit', { ...o, gain: 0.6 }); return; }
     const w = VOICE[k] ?? [app.ctx?.id.startsWith('a2') ? 'river' : app.ctx?.id.startsWith('a3') ? 'lantern' : 'stone', h > 2.4 ? -9 : h < 0.7 ? 5 : 0]; if (w[0]) audio.sfx('say', { ...o, who: w[0], pitch: w[1] + (again % 3) * 2 });
   };
+  /** What he has said here last, once more. */
+  const word = (a: Actor): { spot: V3 | null } | null => { const s = stageOf(app.ctx); return s?.voices.find((x) => 'pos' in x.def.at && (x.def.at.pos === a.pos || Math.hypot(whereTo(x.def.at, v).x - a.pos.x, v.z - a.pos.z) < 0.5))?.again() ?? null; };
   /** The other one's turn. */
-  const answer = (a: Actor, words: boolean): void => {
+  const answer = (a: Actor, words: boolean, told = false): void => {
     const her = app.player, p = a instanceof Performer ? (a as unknown as Player) : null, busy = !p || p.act !== null || a.walking || a.gait > 0.05, acts = p ? p.acts as string[] : [];
     if (p && REST.has(p.base)) { // it sleeps: she must not wake it. A cat opens one eye
       if (acts.includes('one') && !busy) void p.play('one'); else a.hop(0.035); if (fx) fx.puff([a.pos.x, a.pos.y + tallOf(a) * 0.8, a.pos.z], { size: 0.16, n: 4, quiet: true }); audio.sfx('snore', { pan: pan(a), gain: 0.22, pitch: 5 }); return;
@@ -53,9 +56,8 @@ export function installGreetings(app: App): void {
     a.regard(her, 2.4);
     if (!busy && p) { const l = again && FREE.has(p.base) ? MORE.filter((x) => acts.includes(x)) : []; const act = l.length ? l[(again - 1) % l.length] : FIRST.find((x) => acts.includes(x)); if (act) void p.play(act, { seconds: 2.4 }); else a.hop(0.08); } else if (!p) a.hop(0.08);
     if (!words) { voice(a); return; }
-    // What he has said here last, once more.
-    const s = stageOf(app.ctx), mine = s?.voices.find((x) => 'pos' in x.def.at && (x.def.at.pos === a.pos || Math.hypot(whereTo(x.def.at, v).x - a.pos.x, v.z - a.pos.z) < 0.5)), said = mine?.again() ?? null;
-    if (!said) voice(a); else if (said.spot) { const k = said.spot; voice(a); a.regard({ pos: new Vector3(k[0], k[1], k[2]), eyeLevel: 0 }, 1.6); fx?.ring([k[0], k[1] + 0.03, k[2]], { size: 0.5, quiet: true }); }
+    if (told) { voice(a); return; }
+    const said = word(a); if (!said) voice(a); else if (said.spot) { const k = said.spot; voice(a); a.regard({ pos: new Vector3(k[0], k[1], k[2]), eyeLevel: 0 }, 1.6); fx?.ring([k[0], k[1] + 0.03, k[2]], { size: 0.5, quiet: true }); }
   };
 
   app.onSomeone = (a) => {
@@ -63,7 +65,7 @@ export function installGreetings(app: App): void {
     const live = (): boolean => me === n && !c.gone && app.ctx === c && !app.input.locked;
     again = a === seen && c.time - at < 14 ? again + 1 : 0; seen = a; at = c.time;
     app.ripple(a.pos.x, a.pos.y + tallOf(a) * 0.5, a.pos.z, Math.min(0.6, tallOf(a) * 0.4)); if (!(a instanceof Performer && REST.has((a as unknown as Player).base))) a.regard(p, 1.4); // at once: he has noticed
-    const near = 0.75 + wideOf(a), flat = Math.hypot(a.pos.x - p.pos.x, a.pos.z - p.pos.z);
+    const near = 0.75 + wideOf(a), flat = Math.hypot(a.pos.x - p.pos.x, a.pos.z - p.pos.z), told = !(a instanceof Performer && REST.has((a as unknown as Player).base)) && !!word(a); // his word comes at once: whoever clicks on somebody who calls wants to read it again, not to watch her walk
     void (async () => {
       if (flat > near + 0.35 && !app.rooted) {
         const there = !c.nav.empty && c.nav.find(p.pos, { x: a.pos.x, y: p.pos.y, z: a.pos.z }, way), e = (way.n - 1) * 3, reach = there && Math.hypot(way.pts[e] - a.pos.x, way.pts[e + 2] - a.pos.z) < near + 0.9 && Math.abs(way.pts[e + 1] - a.pos.y) < 1.6 && way.length() < 13;
@@ -78,7 +80,7 @@ export function installGreetings(app: App): void {
       }
       if (h.act === null) void h.play(h.base === 'stand' && !again ? 'bow' : 'nod'); // (her hands may be full)
       await c.wait(again ? 0.3 : 0.5); if (!live()) return;
-      answer(a, true);
+      answer(a, true, told);
     })();
     return true;
   };

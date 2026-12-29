@@ -72,7 +72,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a1s4 | `set:family` | goal.1-4.d | Give the three people their leaves. | she has 男, until the three places are right |
 | a1s4 | `stone` | goal.1-4.stone | Pull the loose stone out of the wall. | he holds the wall (`family`), until the water has come |
 | a1s4 | `ring:gap` | goal.1-4.e | Bring mother and child together. | the tub stops two metres short (`water`), until 女 and 子 are joined and the child has hugged everybody |
-| a1s4 | `on` | goal.1-4.f | Climb the wall. The road goes on up there. | everybody is hugged (`hugs`), until she leaves |
+| a1s4 | `on` | goal.1-4.f | Go up to the lamp. The road goes on there. | everybody is hugged (`hugs`), until she leaves |
 
 ## The forks (behind I-4, II-3, II-F, III-1, III-4, IV-2, as far as their detours are built)
 
@@ -87,7 +87,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a1d | `brook` | goal.1-d.take | Take the black line from the small stone. | from the first moment until she has taken the line off his knees |
 | a1d | `brook` | goal.1-d.a | Get across the brook. Use the line. | she has the line, until she has crossed the brook (`over`) |
 | a1d | `stairs` | goal.1-d.b | Make the stairs one step longer. | `over`, until she is in the workshop (`up`) |
-| a1d | `crow` | goal.1-d.c | Get the black dot from the crow. | `up`, until she has the dot (`got`) |
+| a1d | `crow` | goal.1-d.c | Get the dot from the crow. Crows like fields. | `up`, until she has the dot (`got`) |
 | a1d | `big` | goal.1-d.d | Find a place for the black dot. | `got`, until the dot is an ear and the block a dog (`dog`) |
 | a1d | `throw` | goal.1-d.e | Finish the big sign on the hill. | `dog`, until it has brought the line back for the first time (`fetched`) |
 | a1d | `stay` | goal.1-d.f | Stop the dog from fetching the line. | `fetched`, until it is a stone again over there and the line stays (`laid`) |
@@ -252,7 +252,9 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a3s2 | `lower` | goal.3-2.shops | Put each sign over its shop. | from the first moment until all four are right (`lower`), four small leaves |
 | a3s2 | `upper` | goal.3-2.parcels | Take each parcel to its shop. | from the cup of coffee (`cup`) until everybody upstairs has his thing (`upper`), one small leaf for each |
 | a3s2 | `hut` | goal.3-2.hut | The little house has lost a lamp. Find it. | until イ is in トイレ (`relief`) |
+| a3s2 | `hut` | goal.3-2.hut2 | Put the lamp into the sign of the little house. | instead of it while she holds イ |
 | a3s2 | `gate` | goal.3-2.gate | The gate has lost a lamp, too. Find it. | until ラ is in スライド (`la`) |
+| a3s2 | `gate` | goal.3-2.gate2 | Put the lamp into the sign over the gate. | instead of it while she holds ラ |
 | a3s2 | `out` | goal.3-2.out | Go through the gate. | `out`, until she leaves |
 
 ## III-3 · It Used to Know Everybody

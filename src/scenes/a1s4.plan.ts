@@ -51,6 +51,8 @@ export const AT = {
   mother: at3(her, Y.ledge), lookMother: at3(rim(124, POND.r + 0.56), Y.ledge + 0.03), tub: [9.35, Y.low, -7.6],
   scarecrow: [-11.6, 0, -4.4], secret: [-11.7, 0.02, 0.4], bath: [12.4, 0, 4.1],
   exit: [4.3, Y.ledge + 0.04, -19.85],
+  /** The lamp where the road goes on. */
+  lamp: [7.7, Y.ledge, -18.6],
   /** Where she puts herself to watch the water come: on the front bank, right. The fox beside her. */
   watch: [1.95, Y.bank, -1.80], foxWatch: [3.05, Y.bank, -1.86],
   /** On the ploughed bank, left of the crossing: here the child holds out its arms. The tub stops short of it, and then comes the rest of the way. */
@@ -115,6 +117,8 @@ export const SHOTS = {
   exit: { ...lens, yaw: -14, look: [8.2, 5.6, -15.6], pitch: 16, frame: [17.5, 9.8], tall: { frame: [13, 21] } },
   /** From the top of the stairs when everybody is hugged: past him, behind the wall, and off under the kite. */
   leave: { ...lens, yaw: -22, look: [8.6, 6.2, -14.6], pitch: 15, frame: [23, 12.9], tall: { frame: [14, 23] } },
+  /** Everybody is hugged: the stairs, the wall, and the lamp up there where the road goes on, all in one standing picture (a player would have closed the game here: he was up, and no road was ever in the picture). */
+  away: { ...lens, yaw: -16, look: [6.6, 3.3, -9.4], pitch: 22, frame: [31, 17.5], parallax: 0.6, near: false, tall: { look: [6.4, 5.4, -11.5], frame: [19, 31] } },
   /** Close enough to see what she has between her teeth. */
   mum: { ...lens, yaw: -17, look: [11.0, 5.35, -10.5], pitch: 13, frame: [11.6, 6.5], tall: { look: [10.6, 5.6, -10.5], frame: [7.4, 12.2] } },
   /** At the edge of the field, close enough to see a face. */

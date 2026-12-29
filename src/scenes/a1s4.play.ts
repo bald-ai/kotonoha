@@ -13,8 +13,8 @@ import { game, stage, type Stage } from '../game';
 import type { LookDef } from '../game/look';
 import type { TagSet } from '../game/hang';
 import { ink } from '../ink/app';
-import type { Face } from '../kit/arch';
-import { inPoly, len2, lerp, type V2, type V3 } from '../kit/geo';
+import { place, poleLantern, type Face } from '../kit/arch';
+import { CH_ALWAYS, inPoly, len2, lerp, type V2, type V3 } from '../kit/geo';
 import { FIELD } from './a1s4.land';
 import { AT, CLIMB, CROSS, FIT, HER, POND, SHOTS, Y, over, rim } from './a1s4.plan';
 import { harness } from './a1s4.plough';
@@ -120,6 +120,7 @@ export class Play {
     const p = this.ctx.player.pos;
     if (is.water && !is.dear) return p.y > 1.2 ? 'wall' : 'glide';
     if (this.near) return this.near.shot;
+    if (is.hugs && !ctxTall(this.ctx)) return 'away'; // (she, the stairs, and the lamp where the road goes on)
     // From his open hand to the last leaf of the family man, woman, child and plough are all in the picture, with their golden places: two testers held the child's leaf up at the wall, and nothing was there that wanted it.
     // (On an upright screen that is far away: there only while she really carries a leaf for one of them.)
     if (!is.family && this.owed()) return 'three';
@@ -227,6 +228,7 @@ export class Play {
   private warmth(dt: number): void { if (is.strong || is.family || is.lifted || (this.wisp -= dt) > 0) return; this.wisp = 2.2; const a = this.v.v.things.carved.at; fx.smoke([a[0], a[1] + 0.34, a[2] + 0.12], { n: 1, size: 0.30, color: '#d98a4a' }); }
   /** She lays her hand on it. Behind the stone somebody pushes, beside it somebody pushes back: like this. */
   private async touchWarm(): Promise<void> {
+    if (is.family && !is.water && !this.show) { this.use('stone'); return; } // (the loose stone sits right beside this sign, and the sign is the larger of the two: a player clicked it four times while the ribbon said pull)
     if (this.show || is.family) return; if (this.g.looking) { await this.g.looking.leave(); this.wantShot = ''; } /* (from the father's stone it is right in front of one's eyes: Petra) */ const { ctx, v } = this, her = this.her, a = v.v.things.carved.at, to = up(127, 0.66) as unknown as V3;
     if (her.pos.y < 4 || len2(her.pos.x - to[0], her.pos.z - to[2]) > 0.9) { if (!(await her.walkTo([to[0], to[1], to[2]] as unknown as V2)) || this.show) return; }
     await her.turnTo([a[0], a[2]]); void her.play('pat'); await ctx.wait(0.35); if (this.show) return; audio.sfx('thud', { gain: 0.35, pitch: -4 }); fx.rays([a[0], a[1], a[2] + 0.1], { size: 0.62, n: 11, color: '#e8863a', quiet: true }); v.plug.shake(); await ctx.wait(0.3); if (!this.show && !is.family) void this.cast.meetMother(true);
@@ -360,7 +362,7 @@ export class Play {
     const lay = this.family.tag('father').sheet; lay.lean = 0.95; lay.touch();
     looks.father.tag = this.family.tag('mother'); looks.mother.tag = this.family.tag('child'); looks.child.tag = this.family.tag('father');
     // The man has his word, and which leaf the other two are one sees only from the round stones: that is new here.
-    void ctx.until(() => is.family || (is.ploughed && !this.show && !g.looking && this.family.tag('father').current() !== null)).then(() => { if (!is.family) g.show('look', { to: 'look:father', after: 3, until: () => g.looking !== null || is.family }); });
+    void ctx.until(() => is.family || (is.ploughed && !this.show && !g.looking && g.has('女') && !this.family.tag('mother').given)).then(() => { if (!is.family) g.show('look', { to: 'look:father', after: 9, until: () => g.looking !== null || is.family || this.family.tag('mother').given }); }); // (only while the stone in the mud really shows a sign, and only for somebody who hesitates: it sent a player to a stone without one)
   }
 
   /** They look at each other for the first time in a long while. Then he goes up to her, ten minutes in three seconds, and takes the wall. From then on her hands are free. */
@@ -505,7 +507,13 @@ export class Play {
 
   private onward(): void {
     const { ctx, g, v } = this;
-    g.hint({ id: 'on', open: () => is.hugs, look: () => ({ at: v3(rim(168, POND.r + 0.6), Y.ledge + 0.4), thing: 'path under the kite' }), show: async () => { await this.her.walkTo([...AT.exit]); }, about: { verb: 'walk', needs: 'a way past somebody', funny: 'he breathes in' } });
+    // The lamp of the road. It is lit when everybody is hugged, and from then on it is the one thing that glows; a click on it, or anywhere on the wall, the stairs and the hill behind the pond, takes her all the way out.
+    const q = ctx.geo(233), made = place(poleLantern(q, { style: 'hook', height: 2.3, color: '#ffc52e', word: CH_ALWAYS }), [...AT.lamp], 0.25, 1.9), post = ctx.prop(q), hang = made.lights[0].at, open = (): boolean => is.hugs && !this.show;
+    const lit = (): void => { if (post.visible || !is.hugs) return; post.visible = true; ctx.light(hang, { r: 5.5, color: '#ffb52a' }).power = 1; ctx.every(2.4, () => { if (!this.show && !this.hugging) fx.rays([hang[0], hang[1], hang[2] + 0.4], { size: 1.7, n: 14, color: '#f0a818', quiet: true }); }); }; post.visible = false; lit(); ctx.every(0.4, lit);
+    const go = async (): Promise<void> => { if (g.looking) await g.looking.leave(); this.hugging = false; await this.her.walkTo([...AT.exit], { speed: 4.6 }); };
+    ctx.interact({ id: 'exit', at: hang, lift: -0.4, r: 1.5, remote: true, label: 'Go on', priority: 0.6, when: open, use: go });
+    for (const [k, at, r] of [['stairs', [10.4, 3.2, -6.4], 3.0], ['pond', [13.4, 7.2, -13.2], 5.0], ['hill', [5.6, 5.4, -19.0], 3.2]] as const) ctx.interact({ id: `exit:${k}`, at: [...at], lift: 0, r, remote: true, quiet: true, pointer: true, priority: -0.5, when: open, use: go });
+    g.hint({ id: 'on', open: () => is.hugs, look: () => ({ at: [...hang], thing: 'lamp up there' }), show: async () => { await this.her.walkTo([...AT.exit]); }, about: { verb: 'walk', needs: 'a way past somebody', funny: 'he breathes in' } });
     // he breathes in, she squeezes past
     ctx.zone([...[128, 140, 152, 164].map((d) => rim(d, POND.r + 1.6)), ...[164, 152, 140, 128].map((d) => rim(d, POND.r - 0.4))], { enter: () => { if (!is.hugs || this.ctx.player.pos.y < 4) return; audio.sfx('breathe', { pitch: -9 }); void v.father.play('breathIn'); } });
   }
