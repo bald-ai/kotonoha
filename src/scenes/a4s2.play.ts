@@ -601,7 +601,8 @@ export class Play {
   /** Where she was sent while the banks were still on their way: as soon as there is something to hop to, she goes on (Alena, 29 December: "he stops on my side; the second click worked"). */
   private sent: { x: number; y: number; z: number; t: number } | null = null;
   private goOn(): void {
-    const q = this.sent, s = this.s, a = this.ctx.app; this.sent = null; if (!q || this.ctx.time - q.t > 6 || this.film || this.shut || a.using || a.input.locked || s.at === 'top' || sizeOf(s) !== 'normal' || !apply(s, 'cross') || (q.x < riverX(q.z) ? 'west' : 'east') === s.at) return;
+    const q = this.sent, s = this.s, a = this.ctx.app, w = this.world, l = this.lamp; this.sent = null; if (!q || this.ctx.time - q.t > 6 || this.film || this.shut || a.using || a.input.locked || s.at === 'top' || sizeOf(s) === 'giant' || w.size.moving || !apply(s, 'cross')) return;
+    const x = (q.x - l.ox) / w.s - (s.at === 'east' ? l.shift[GROUP.west * 4] : 0), z = (q.z - l.oz) / w.s; if ((x < riverX(z) ? 'west' : 'east') === s.at) return; // (the world has several sizes)
     void this.ctx.player.walkTo([q.x, q.y, q.z]);
   }
   private edge = 0;
