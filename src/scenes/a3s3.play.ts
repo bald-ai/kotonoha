@@ -78,13 +78,17 @@ export class Play {
     for (const [id, s] of [['barrel', 'ゴロ'], ['wheel', 'グル'], ['ice', 'キラ']] as const) I({ id, at: src.at[id].mid, r: id === 'wheel' ? 0.9 : 0.75, stand: src.at[id].stand, when: () => this.free && !this.up && this.is('bark'), use: () => this.source(s) }); // (they sleep until the dog has been heard: one thing at a time)
     // a sound for somebody who has not asked for one: they do what it says, and give it back
     for (const [id, at, lift, r] of [['chika', this.p.chika, 0.75, 0.5], ['snow', pr.snow, 1.3, 0.8], ['tea', { pos: new Vector3(P.sled[0] + 0.1, 0.5, P.sled[2]) }, 0.1, 0.6]] as const) I({ id: `for:${id}`, at: at as never, lift, r, near: id === 'chika' ? 1.1 : 1.9, quiet: true, priority: 0.12, when: () => this.free && !this.heart && !this.up && !!so.held && so.held.s !== 'ドキ' && (id !== 'snow' || pr.snow.visible), use: () => this.nonsense(id) });
-    I({ id: 'hi:chika', at: this.p.chika as never, lift: 0.75, r: 0.5, near: 1.2, quiet: true, priority: -0.2, when: () => this.free && !so.held && !this.heart && !this.up, use: async () => { const c = this.p.chika; void c.turnTo(this.her); const w = P[{ bark: 'taro', heap: 'barrel', handle: 'heap', peg: 'crank', light: 'ice', turn: 'wheel', drawer: 'lift', hollow: 'robot', beat: 'robot', mend: 'robot' }[this.need] as 'taro']; await ctx.wait(0.6); await c.turnTo([w[0], w[2]] as unknown as V2); void c.play('point'); await ctx.wait(1.2); c.lookAt(this.her); } });
+    I({ id: 'hi:chika', at: this.p.chika as never, lift: 0.75, r: 0.5, remote: true, quiet: true, priority: -0.2, when: () => this.free && !so.held && !this.heart && !this.up, use: async () => { this.her.lookAt(this.p.chika); this.shows(); await ctx.wait(0.3); this.her.lookAt(null); } }); // (from wherever she stands, and every time: who is asked answers)
     // the board
     for (const s of SOCK) I({ id: `sock:${s}`, at: { pos: m.at[s] }, lift: 0, r: 0.34, stand: [P.step[0], P.step[2]], sign: s, when: () => this.free && !this.heart && !this.up && so.held?.s !== 'ドキ' && (this.is('bark') || so.plug[s] !== null || (s === '口' && so.held !== null)) && (so.held !== null || so.plug[s] !== null || !this.is('hollow')), use: () => this.socket(s) }); // (her own heartbeat fits one place only)
+    // Whoever carries a sound to the big mouth means the mouth, and need not find the small hole that belongs to it.
+    for (const [s, at, r] of [['口', m.at.mouth, 0.85], ['目', m.at.eye, 0.8], ['手', m.at.hand, 0.8]] as const) I({ id: `part:${s}`, at: { pos: at }, lift: 0, r, stand: [P.step[0], P.step[2]], quiet: true, priority: -0.1, when: () => this.free && !this.heart && !this.up && so.held !== null && so.held.s !== 'ドキ' && (this.is('bark') || s === '口'), use: () => this.socket(s) });
     I({ id: 'hollow', at: { pos: m.at.心 }, lift: 0, r: 0.48, stand: [P.step[0], P.step[2]], sign: '心', when: () => this.free && !this.up && (this.heart || this.is('hollow')), not: () => (this.up && this.heart ? 'not.3-3.down' : undefined), use: () => this.chest() });
     I({ id: 'foot', at: { pos: m.at.foot }, lift: 0, r: 0.45, stand: [P.step[0] - 0.9, P.step[2] + 0.2], sign: '足', quiet: true, priority: -0.1, when: () => this.free && !this.up && this.is('bark') && !this.is('hollow'), use: () => this.knee() });
     // anywhere else on it: she walks to its front, not to the ground behind it, and knocks
-    I({ id: 'body', at: [P.robot[0], 3.6, P.robot[2] + 1.4], r: 2.3, stand: [P.step[0], P.step[2]], quiet: true, priority: -0.4, when: () => !this.busy && !this.up && !this.is('name'), use: async () => { void this.her.play('knock'); await ctx.wait(0.35); audio.sfx('tok', { pitch: -12, gain: 0.8 }); audio.sfx('clank', { pitch: -9, gain: 0.25 }); await ctx.wait(0.5); } });
+    I({ id: 'body', at: [P.robot[0], 3.6, P.robot[2] + 1.4], r: 2.3, stand: [P.step[0], P.step[2]], quiet: true, priority: -0.4, when: () => !this.busy && !this.up && !this.is('name') && (this.is('bark') || so.held !== null), use: async () => { if (!this.is('bark')) { await this.knock('口'); return; } /* (with the bark in her arms: something in that mouth gives a jerk) */ void this.her.play('knock'); await ctx.wait(0.35); audio.sfx('tok', { pitch: -12, gain: 0.8 }); audio.sfx('clank', { pitch: -9, gain: 0.25 }); await ctx.wait(0.5); } });
+    // until the first bark it sleeps, and all of it answers in its sleep, at once, from wherever she clicks
+    for (const [id, at, r] of [['head', { pos: m.at.eye }, 1.75], ['body', [P.robot[0], 3.7, P.robot[2] + 1.4], 2.45], ['legs', [P.robot[0] - 0.1, 1.3, P.robot[2] + 2.3], 1.6]] as const) I({ id: `nap:${id}`, at: at as never, lift: 0, r, remote: true, quiet: true, priority: -0.5, when: () => this.free && !this.is('bark') && !so.held && !this.up, use: () => { this.doze(); } });
     // the heap, the crank, the lift, the drawers
     I({ id: 'heap', at: [P.heap[0] - 2.6, 0.9, P.heap[2] + 0.7], r: 0.9, stand: [P.heap[0] - 3.6, P.heap[2] + 2.1], quiet: true, when: () => this.free && !this.is('heap'), use: async () => { void this.her.play('reach'); await ctx.wait(0.5); audio.sfx('snowfall', { gain: 0.5 }); fx.puff([P.heap[0] - 2.5, 1.2, P.heap[2] + 1.3]); await ctx.wait(0.4); void this.her.play('shake'); } });
     I({ id: 'handle', at: { pos: pr.handleAt }, lift: 0, r: 0.45, near: 0.7, when: () => this.free && this.is('dug') && !this.is('handle'), use: () => this.takeHandle() });
@@ -98,6 +102,7 @@ export class Play {
     // what is written on the plan and on the machine
     for (const [c, x, y, size] of PLAN_MARKS) { const s = g.sign({ id: `plan.${c}`, text: c, at: onPlan(x, y, 0.09), size, yaw: P.planYaw, style: 'paint', color: c === '心' ? '#a58a5a' : '#4a1a0c' }); if (c === '心') s.opacity(0.34); this.marks.push(s); }
     for (const c of ['手', '目', '口', '心'] as const) { const q = m.at[c]; g.sign({ id: `board.${c}`, text: c, at: [q.x, q.y + (c === '心' ? 0 : 0.44 * P.robotS), q.z], size: 0.45, drawn: false, touch: false }); }
+    I({ id: 'plan', at: onPlan(0, 0.25, 0.1), r: 1.05, near: 1.4, stand: onF(P.plan, 0.1, 1.7), quiet: true, priority: -0.4, when: () => this.free && !this.up, use: async () => { void this.her.play('peek'); for (const s of this.marks.slice(0, 4)) { void s.write(0.45); audio.sfx('tok', { gain: 0.3, pitch: 7 }); await ctx.wait(0.22); } } }); // (she looks at the drawing from the front: its four signs write themselves again)
     // floors: the shed opens when the heap has gone; the platform is a floor below or above
     const R = (x: number, z: number): V2 => [P.robot[0] + x * P.robotS, P.robot[2] + z * P.robotS]; nav.block({ x: P.robot[0], z: P.robot[2], r: 1.55 * P.robotS }); nav.block([R(-1.15, 0), R(1.35, 0), R(1.35, 2.75), R(-1.05, 2.75)]); nav.block([[-1.2, -7.4], [6.6, -7.4], [6.6, -5.6], [3.6, -4.7], [0.2, -4.7], [-1.2, -5.6]]); /* behind it nobody can see her */ nav.block([R(1.8, -0.4), R(4.9, 1.6), R(4.7, 2.5), R(4.0, 2.6), R(1.6, 1.0)]);
     nav.block([onF(P.plan, -1.35, -0.3), onF(P.plan, 1.35, -0.3), onF(P.plan, 1.35, 0.35), onF(P.plan, -1.35, 0.35)]); nav.block([[P.barrel[0] - 1.9, P.barrel[2] - 0.6], [P.barrel[0] + 1.9, P.barrel[2] - 0.6], [P.barrel[0] + 1.9, P.barrel[2] + 0.62], [P.barrel[0] - 1.9, P.barrel[2] + 0.62]]); nav.block({ x: P.wheel[0], z: P.wheel[2], r: 0.6 }); nav.block({ x: P.ice[0], z: P.ice[2], r: 0.55 }); nav.block([[P.sled[0] - 1.2, P.sled[2] - 0.5], [P.sled[0] + 1.3, P.sled[2] - 0.6], [P.sled[0] + 1.3, P.sled[2] + 0.4], [P.sled[0] - 1.2, P.sled[2] + 0.5]]);
@@ -167,6 +172,32 @@ export class Play {
       if (!w.two) { if (stuck) { await this.twitch(); } else { this.aimFor(where, s, false); so.beat(where, s, 0); void ctx.wait(0.28).then(() => so.beat(where, s, 1)); await k.sound(where, s, true); this.p.so.push += 0.5; } if (so.plug[where] === w) { so.out(where); await so.catch(w); } if (!stuck) this.lonely(s); return; }
       this.mark(`sock.${where}`, s); if (stuck) { await this.twitch(); return; } this.aimFor(where, s, true); void k.sound(where, s); await this.ran(where, s);
     } finally { this.busy = false; }
+  }
+  /**
+   * It sleeps, and no hand wakes it. Whatever of it she clicks before the first bark answers in its sleep, at once: a snore, one eye, a sneeze that clears its hat. And
+   * each time everybody else shows her who could wake it: the boy points at the tin dog, and the tin dog hops. (A player clicked three times, got nothing, and thought that it was broken.)
+   */
+  private naps = 0; private napT = -9; private showT = -9;
+  private doze(): void {
+    const { ctx, k, m, F } = this.p, n = this.naps++ % 3, t = (this.napT = ctx.time), mine = (): boolean => this.napT === t && !this.is('bark'), breath = (size: number, up = 0.1): void => fx.smoke([m.at.mouth.x + 0.25, m.at.mouth.y + up, m.at.mouth.z + 0.45], { size, quiet: true }), heave = (y: number): void => F.shift(FG.robot, 0, y, 0);
+    k.squint = -1; heave(0); void (async () => {
+      if (n === 0) { // a snore: the jaw rattles, the snow on it goes up and comes down
+        audio.sfx('snore', { pitch: -10, gain: 0.9 }); k.rattle = 0.9; await ctx.tween(0.9, (q) => { if (mine()) heave(0.09 * q); }); if (mine()) { breath(0.5); audio.sfx('clank', { gain: 0.18, pitch: -7 }); } await ctx.tween(0.8, (q) => { if (mine()) heave(0.09 * (1 - q)); });
+      } else if (n === 1) { // one eye, as far as it goes today: it has seen her, and that was that
+        audio.sfx('creak', { gain: 0.5, pitch: -5 }); await ctx.tween(0.45, (q) => { if (mine()) k.squint = 0.8 - 0.52 * q; }); await ctx.wait(0.95); if (mine()) audio.sfx('clank', { gain: 0.3, pitch: -4 }); await ctx.tween(0.16, (q) => { if (mine()) k.squint = 0.28 + 0.6 * q; }, ease.linear); if (mine()) audio.sfx('snore', { pitch: -12, gain: 0.5 });
+      } else { // a sneeze
+        k.rattle = 0.5; await ctx.tween(0.4, (q) => { if (mine()) heave(0.12 * q); }); if (mine()) { audio.sfx('sneeze', { pitch: -13, gain: 0.8 }); k.rattle = 1; breath(0.8); fx.puff([m.at.eye.x - 0.5, m.at.eye.y + 1.3, m.at.eye.z + 0.3], { size: 1.1 }); fx.puff([m.at.eye.x + 0.7, m.at.eye.y + 1.2, m.at.eye.z + 0.4], { size: 0.9 }); audio.sfx('snowfall', { gain: 0.4 }); ctx.cam.shake(0.04, 0.25); } await ctx.tween(0.14, (q) => { if (mine()) heave(0.12 * (1 - q)); }, ease.linear); await ctx.wait(0.5);
+      }
+      if (this.napT !== t || ctx.gone) return; k.squint = -1; heave(0); if (!this.running) k.rattle = 0;
+    })();
+    this.shows(n === 1); void this.stay(4.5, 'bring', 1.2);
+  }
+  /** The boy shows what is needed now: every time he is asked, at once, with his own small voice, and with the word for it when it is a sound. */
+  private shows(word = true): void {
+    const { ctx, so, taro } = this.p, c = this.p.chika, n = this.need, own = { bark: 'ワン', heap: 'ゴロ', light: 'キラ', turn: 'グル' }[n as 'bark'], full = so.held?.two === true && so.held.s === own, w = P[full ? 'robot' : ({ bark: 'taro', heap: 'barrel', handle: 'heap', peg: 'crank', light: 'ice', turn: 'wheel', drawer: 'lift', hollow: 'robot', beat: 'robot', mend: 'robot' } as const)[n]], t = (this.showT = ctx.time);
+    if (word && own && !full) void this.chika.say({ text: own + own + '！' }, { now: true, hold: 1.4 }); else audio.sfx('say', { who: 'lantern', pitch: 5 });
+    if (n === 'bark' && !full) { taro.lookAt(c); void taro.play('jump'); audio.sfx('tok', { pitch: 12, gain: 0.35, delay: 0.55 }); }
+    if (c.walking) return; void (async () => { await c.turnTo([w[0], w[2]] as unknown as V2); if (this.showT !== t || c.walking || ctx.gone) return; void c.play('point'); await ctx.wait(1.7); if (this.showT === t && !c.walking) c.lookAt(this.her); })();
   }
   /** Empty hands, empty hole: she knocks, and something in there gives a jerk. It could, if it had something to do it with. */
   private async knock(where: Socket): Promise<void> {
