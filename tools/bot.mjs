@@ -101,7 +101,7 @@ export function driver(s) {
       const from = () => page.locator(`[data-k="bag:${leaf}"], [data-k="leaf:${leaf}"]`); if (!(await from().count())) { await b.dom('bag'); await page.waitForTimeout(700); }
       const f = await from().first().boundingBox(); if (!f) throw new Stuck(`no leaf ${leaf} to drag`);
       const p = await to(), x = f.x + f.width / 2, y = f.y + f.height / 2; if (touch) { await b.glide(x, y, p.x, p.y); return; }
-      await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move((x + p.x) / 2, (y + p.y) / 2, { steps: 4 }); await page.mouse.move(p.x, p.y, { steps: 4 }); await page.mouse.up();
+      await page.mouse.move(x, y); await page.mouse.down(); for (const [a, c] of [[2, -5], [4, -12], [6, -20]]) await page.mouse.move(x + a, y + c); /* (as a hand begins: with one jump the pointer has left the leaf before it is caught, and WebKit pulls nothing) */ await page.mouse.move((x + p.x) / 2, (y + p.y) / 2, { steps: 4 }); await page.mouse.move(p.x, p.y, { steps: 4 }); await page.mouse.up();
     },
     heap: async () => { const c = (b.cdp ??= await page.context().newCDPSession(page)); await c.send('HeapProfiler.enable'); await c.send('HeapProfiler.collectGarbage'); const h = await c.send('Runtime.getHeapUsage'), l = await page.evaluate(() => window.__k.app.pipe.lean.alive); return `heap ${(h.usedSize / 1e6).toFixed(0)} MB, arrays ${((h.backingStorageSize ?? 0) / 1e6).toFixed(0)} MB, ${l.geometries} shapes, ${l.textures} textures, ${l.programs} programs`; },
     doubles: () => page.evaluate(`(${doubles})({ app: __k.app, stage: __k.game?.stage, ink: __k.ink })`),
