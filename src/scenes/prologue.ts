@@ -55,8 +55,8 @@ const key = (t: number, s: Shot): Key => ({ t, eye: eyeOf(s), look: s.look, fov:
 const OVER = 0.13;
 const crane = (from: Shot): Key[] => [key(0, from), { t: OVER, eye: [0.06, 1.30, AT - 0.20], look: [0.02, 0.56, HOLD[2]], fov: 31 }, { t: 0.27, eye: [0.22, 1.98, AT + 0.95], look: [0, 0.74, AT - 0.75], fov: 32 }, { t: 0.47, eye: [0.30, 2.40, AT + 4.3], look: [0, 1.05, AT - 1.7], fov: 34 }, { t: 0.73, eye: [0.10, 3.60, 17.4], look: [0, 2.0, 0.3], fov: 32 }, key(1, SHOT)];
 const RISE = crane(COVER), AWAY = crane(HANDS), DOWN = AWAY.map((k) => ({ ...k, t: 1 - k.t })).reverse();
-/** Notes for thirteen lanterns, from her up to the summit: the scale of the prologue, as distances from the A of 'ding'. */
 /** How softly the letter sounds as long as nobody can read it. */ const LOW = 0.4;
+/** Notes for thirteen lanterns, from her up to the summit: the scale of the prologue, as distances from the A of 'ding'. */
 const UP = [-10, -8, -7, -3, -2, 2, 4, 5, 9, 10, 14, 16, 17];
 
 class Prologue {
