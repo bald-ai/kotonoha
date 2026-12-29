@@ -100,6 +100,7 @@ export class SceneCtx {
   readonly castStill = new Scene();
   readonly castLive = new Scene();
   /** A close view in front of which nothing else can be seen (hands before a painted wall): only these are drawn, in this order. Everything else, sky, shadows and weather included, costs nothing meanwhile. null = everything. */
+  /** This place composes all of its pictures itself: nothing that stands before her is torn open (app.ts, peek). */ whole = false;
   only: { readonly world: readonly Object3D[]; readonly fx: readonly Object3D[]; readonly letters: readonly Object3D[] } | null = null;
   readonly nav = new Nav();
   readonly reveal = new Reveal();

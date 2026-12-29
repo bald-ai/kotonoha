@@ -175,6 +175,6 @@ export default defineScene({
     stone: { look: [STONE[0] - 0.05, 0.40, STONE[2]], yaw: 2, pitch: 9, fov: 24, frame: [2.3, 1.29], parallax: 0.2 },
   },
   spawns: { path: { at: [4.6, 0, 0.55], yaw: -84 } },
-  async build(ctx) { const b = new Bend(ctx); await b.build(); live.set(ctx, b); },
+  async build(ctx) { ctx.whole = true; const b = new Bend(ctx); await b.build(); live.set(ctx, b); },
   async start(ctx) { await live.get(ctx)!.run(); },
 });

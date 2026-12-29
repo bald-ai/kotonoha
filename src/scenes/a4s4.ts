@@ -45,6 +45,6 @@ const live = new WeakMap<SceneCtx, LastEvening>();
 export default defineScene({
   id: 'a4s4', base: 'manual', words: ['火', '女', '橋', '葉'], shots: CAMS,
   spawns: { word: { at: [-1.95, 0, 2.55], yaw: -140 }, still: { at: HER, yaw: 90 } },
-  async build(ctx) { jump('a4s4'); const f = await eldersEnd(ctx), e = new LastEvening(ctx); await e.build(f); live.set(ctx, e); const l = store.get('a4s4.show'); if (typeof l === 'string') e.show(l); },
+  async build(ctx) { jump('a4s4'); ctx.whole = true; /* (the engine tore holes into the word in her hand and into the fox's head, because both stand before her) */ const f = await eldersEnd(ctx), e = new LastEvening(ctx); await e.build(f); live.set(ctx, e); const l = store.get('a4s4.show'); if (typeof l === 'string') e.show(l); },
   async start(ctx, spawn) { if (spawn === 'still') last.phase = 'still'; here(ctx, 'a4s4', 'word'); const e = live.get(ctx)!; if (last.phase !== 'word') joined(e.f); await ctx.opened; await e.run(); },
 });

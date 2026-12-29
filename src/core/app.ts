@@ -354,7 +354,7 @@ export class App {
    * asked of the real triangles (sight.ts), four times a second at most, and only when she or the picture has moved.
    */
   private peek(dt: number): void {
-    const h = this.hole, u = U.uPeek.value, p = this.player, c = this.cam, ctx = this.ctx, at = p.pos; if (!ctx || !p.visible || at.y <= -50 || ctx.only) { h[0] = h[1] = 0; h[6] = -1; u.w = 0; return; }
+    const h = this.hole, u = U.uPeek.value, p = this.player, c = this.cam, ctx = this.ctx, at = p.pos; if (!ctx || !p.visible || at.y <= -50 || ctx.only || ctx.whole) { h[0] = h[1] = 0; h[6] = -1; u.w = 0; return; }
     h[2] -= dt; if ((h[2] <= 0 && (h[6] !== c.version || h[3] !== at.x || h[4] !== at.y || h[5] !== at.z)) || h[6] < 0) { h[2] = 0.25; h[3] = at.x; h[4] = at.y; h[5] = at.z; h[6] = c.version; h[1] = hidden(ctx, at.x, at.y, at.z, p) > (h[1] ? 0.2 : 0.45) || this.leafy(at) ? 1 : 0; if (h[1]) h[7] = this.joints(ctx, at) ? 1 : -1; }
     h[0] = damp(h[0], h[1], 6, dt); if (h[1] === 0 && h[0] < 0.02) { h[0] = 0; u.w = 0; return; }
     if (!c.project(at.x, at.y + 0.6 * p.scale, at.z, this.spot)) { u.w = 0; return; } const k = U.uRes.value.w / this.cssH, e = c.cam.position, f = c.fwd;
