@@ -210,6 +210,8 @@ export class Story {
       const at = new Vector3(0, -9, 0), here = (): boolean => this.hands && !t.playing && t.rail.open && this.step >= 3 && this.step !== 5 && t.show.cuts.get(id)?.visible === true; ctx.onUpdate(() => { const c = t.show.cuts.get(id); if (c?.visible) at.set(c.x, 1.72 + c.y + c.def.h * 0.5, 0.2); });
       ctx.interact({ id: `puppet:${id}`, at: { pos: at }, lift: 0, r: 0.75, remote: true, quiet: true, priority: 0.12, when: here, use: () => { const c = t.show.cuts.get(id), v0 = TRAITS[id].voice; if (!c) return; c.bump(0.9); t.show.sfx(v0.s, { at: c, ...(v0.p !== undefined ? { pitch: v0.p } : {}), ...(v0.who ? { who: v0.who } : {}) }); t.rail.jolt(id); } });
     }
+    // In the dark the one who has eaten the moon glows, and the ribbon speaks of the moon: a finger there, and it hiccups light.
+    { const at = new Vector3(0, -9, 0); ctx.onUpdate(() => { const e = this.home ? t.show.eater : null; if (e) at.set(e.x, 2.45, 0.2); }); ctx.interact({ id: 'inside', at: { pos: at }, lift: 0, r: 0.85, remote: true, quiet: true, priority: 0.05, when: () => this.home && this.hands && !this.frogBusy && !!t.show.eater, use: () => { this.hiccup(); } }); }
     // the stand
     this.target('tag:stage/stand', () => t.cards.mid(STAND, v), t.cards.size(STAND), () => t.cards.char(STAND) || null, (s) => this.onStand(s), () => { t.cards.down(STAND); g.mark('stand', ''); }, () => { if (t.cards.char(STAND) !== '来' || this.step < 8) return false; void this.next(); return true; });
     t.moved = (row) => { g.mark('row', row.map((x) => x ?? '').join(',')); this.plays(); };
@@ -217,7 +219,8 @@ export class Story {
     // the little Hand is the stagehand
     t.pulling = (open) => { const h = this.c.hand; if (!h.visible) return; h.settle('open'); void h.play(open ? 'wave' : 'squeeze'); };
     // whoever fingers the words while a play is on: the whole front row turns round to her
-    t.rail.hush = () => { if (!t.playing) return null; for (const f of frogs) f.regard(ctx.player, 1.7); audio.sfx('ribbit', { gain: 0.3, pitch: -7 }); return true; };
+    // (in the dark the three hooks glow and wait for three frogs, not for her finger: then the frogs show their bellies once more)
+    t.rail.hush = (hook) => { if (this.home && hook !== undefined) { frogs.forEach((f, i) => { if (this.where[i] === null) void f.play('belly'); }); return { say: 'not.2-3.frogs', stay: true }; } if (!t.playing) return null; for (const f of frogs) f.regard(ctx.player, 1.7); audio.sfx('ribbit', { gain: 0.3, pitch: -7 }); return true; };
     // the front row, when it has something to say
     frogs.forEach((f, i) => { ctx.interact({ id: `asks:${i}`, at: { pos: f.pos }, lift: 0.45, r: 0.62, remote: true, priority: 0.4, sign: f.sign, when: () => this.encore !== null && !this.c.t.playing, use: () => { this.shout(); } }); }); // what did they say?
     frogs.forEach((f, i) => { ctx.interact({ id: `frog:${['ka', 'e', 'ru'][i]}`, at: { pos: f.pos }, lift: 0.45, r: 0.62, remote: true, priority: 0.5, sign: f.sign, when: () => this.home && this.hands, use: () => { void this.tapFrog(i); } }); });
@@ -532,11 +535,13 @@ private async foxWedding(): Promise<void> { if (this.c.t.playing) return; this.g
   private frogBusy = false;
   /** A frog hops up to the next free hook and says its sound. It belongs there: it stays. If not, the hook lets go, and whoever has the moon inside hiccups a flash of light. */
   private async tapFrog(i: number): Promise<void> {
-    if (this.frogBusy || this.where[i] !== null) return; const { frogs, t, glows } = this.c, { ctx } = this, f = frogs[i], free = this.hung.indexOf(null), right = i === free; if (free < 0) return; this.g.progress(); this.frogBusy = true;
+    if (this.frogBusy || this.where[i] !== null) return; const { frogs } = this.c, { ctx } = this, f = frogs[i], free = this.hung.indexOf(null), right = i === free; if (free < 0) return; this.g.progress(); this.frogBusy = true;
     void this.fr[i].say({ text: f.sign, romaji: ['ka', 'e', 'ru'][i] }, { now: true, hold: 0.6 }); audio.sfx('ribbit', { pitch: (i - 1) * 4, gain: 0.5 }); audio.beat(f.sign, 0.8, 0.2); await this.leap(f, [HOOK_X[free], this.hangY(f), 1.0]); f.settle('hangOn'); audio.sfx('hang', { pan: 0.3 });
     if (right) { this.hung[free] = i; this.where[i] = free; audio.yes(free + 1, 3, { pan: 0.25 }); fx?.gold([HOOK_X[free], 1.2, 1.3], { n: 8 }); this.frogBusy = false; if (!this.hung.includes(null)) { this.frogBusy = true; await ctx.wait(0.25); await this.moment(); this.frogBusy = false; } return; }
-    await ctx.wait(0.3); audio.sfx('no', { pan: 0.25 }); f.settle('sit'); void f.play('shake'); const e = t.show.eater ?? t.show.make('neko'); audio.sfx('hiccup'); e.bump(1); e.jaw = 0.9; void ctx.tween(0.5, (k) => { glows.set(this.catGlow, e.x, 1.72 + 0.8, 0.2, 2.3 + 5 * Math.sin(k * Math.PI), 0.55 + 0.9 * Math.sin(k * Math.PI)); }).then(() => { e.jaw = 0; }); await this.leap(f, AT.edge[i]); this.frogBusy = false; this.g.progress();
+    await ctx.wait(0.3); audio.sfx('no', { pan: 0.25 }); f.settle('sit'); void f.play('shake'); this.hiccup(); await this.leap(f, AT.edge[i]); this.frogBusy = false; this.g.progress();
   }
+  /** Whoever has the moon inside hiccups a flash of light. */
+  private hiccup(): void { const { t, glows } = this.c, e = t.show.eater ?? t.show.make('neko'); audio.sfx('hiccup'); e.bump(1); e.jaw = 0.9; void this.ctx.tween(0.5, (k) => { glows.set(this.catGlow, e.x, 1.72 + 0.8, 0.2, 2.3 + 5 * Math.sin(k * Math.PI), 0.55 + 0.9 * Math.sin(k * Math.PI)); }).then(() => { e.jaw = 0; }); }
   /** All three bellies at one height, so that they can be read like a word. */
   private hangY(f: Frog): number { return 0.95 - f.m.chest[1] * f.scale; }
   private async leap(f: Frog, to: V3): Promise<void> { const a = f.pos.clone(); audio.sfx('foxhop', { gain: 0.5, pitch: -5 }); await this.ctx.tween(0.55, (k) => { f.pos.set(a.x + (to[0] - a.x) * k, a.y + (to[1] - a.y) * k + 4 * 0.9 * k * (1 - k), a.z + (to[2] - a.z) * k); }, ease.linear); }

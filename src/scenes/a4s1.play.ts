@@ -89,6 +89,8 @@ export class Play {
   private run = 0;
   private readonly speed0: number;
   private readonly found = new Map<Sign, Sheet>();
+  /** Where this leaf hangs: the fox looks at the leaf, not at the tree below it. */
+  leafAt(w: Sign): V3 | null { const s = this.found.get(w); return s ? [s.pos.x, s.pos.y, s.pos.z] : null; }
   private opened = false;
   /** She has earned the first leaf but not got it yet. */
   owed = false;
@@ -129,6 +131,7 @@ export class Play {
     // ---- the pond: a crystal that wants to become a stroke
     { const c = new Geo(6); crystal(c); this.crystal = ctx.prop(c, { shadow: false }); this.crystal.visible = false; }
     ctx.interact({ id: 'crystal', at: { position: this.crystal.position }, r: 0.55, stand: [AT.tag[0] + 0.55, AT.tag[2] + 1.15], priority: 0.4, when: () => this.crystalAt === 'rest', use: () => this.freeze() });
+    ctx.interact({ id: 'crystal:tag', at: faces.tag.at, r: 0.42, stand: [AT.tag[0] + 0.55, AT.tag[2] + 1.15], quiet: true, priority: 0.2, when: () => this.crystalAt === 'rest', use: () => this.freeze() }); // (the sign it lies on: the fox looks there, and whoever clicks on the sign means the same)
 
     // ---- seed box and bed
     { const l = new SGeo(7); boxLid(l); this.lid = ctx.prop(l.bake(), { material: p.mats.solid.material, depth: p.mats.solid.depth, shadow: false }); const b = faces.lid, y = BOX.yaw; this.lid.position.set(b.at[0] - Math.sin(y) * (BOX.d / 2 + 0.02), b.at[1] + 0.01, b.at[2] - Math.cos(y) * (BOX.d / 2 + 0.02)); this.lid.rotation.y = y; this.lidTo(0); }
@@ -148,6 +151,9 @@ export class Play {
     this.leaf('夏', { at: P(B[0] + 0.02, by + 1.02, B[2] + 0.1), size: 0.46, when: (here) => planted(here === 0), after: 1.6, reach: 'A', stand: [B[0] - 0.4, B[2] + 1.7], near: 1.6 });
     this.leaf('秋', { at: P(B[0] + 0.05, by + 3.75, B[2] + 0.3), size: 0.50, tint: '#e2622b', when: (here) => planted(here === 1), after: 1.3, reach: 'A', stand: [B[0] + 0.1, B[2] + 1.75], near: 1.8, high: true });
 
+    // The tall tree in the round bed is what the ribbon speaks about, and its season hangs at the board to the right of it: a season let go on the tree itself is that board's (Alena, 29 December: "it flew back without a word")
+    { const spot = { x: 0, y: 0 }, cam = ctx.cam; g.catch = (sign, x, y, hit) => { if (hit || this.ended || !this.s.planted || !YEAR.includes(sign as Sign)) return null; const e = g.targets.find((t) => t.id === 'ring:E'); if (!e?.active()) return null; for (const h of [0.7, 1.7, 2.7, 3.7]) if (cam.project(B[0], by + h, B[2], spot) && Math.hypot(spot.x - x, spot.y - y) < Math.max(34, 0.8 * cam.pixelsPerMetre(B[0], by + h, B[2]))) return e; return null; }; }
+
     // ---- ways
     this.floors();
     this.iceNav = ctx.nav.area(pondFloor(), (x, z) => (shore(x, z) > 0.12 ? land(x, z) : isle(x, z) < 1.05 ? Math.max(WATER, land(x, z)) : WATER), { on: false });
@@ -156,7 +162,7 @@ export class Play {
     this.beyond = ctx.nav.area([[AT.screen[0] - 1.3, -9.7], [AT.screen[0] + 1.3, -9.7], [AT.screen[0] + 1.1, -12.4], [AT.screen[0] - 1.1, -12.4]], TOP, { on: false });
     this.vines = ctx.nav.link([AT.vines[0], LEDGE, AT.vines[2] + 0.75], [AT.vines[0], TOP, AT.vines[2] - 0.95], { kind: 'climb', seconds: 2.4, on: false });
     ctx.interact({ id: 'vines', at: [AT.vines[0], LEDGE + 1.5, AT.vines[2] + 0.3], r: 1.0, stand: [AT.vines[0], LEDGE, AT.vines[2] + 0.85], priority: -0.2, when: () => this.at_ === 'N', not: () => (this.s.t.N ? null : { say: 'not.4-1.vines', why: 'later' }), use: () => this.climb() });
-    ctx.interact({ id: 'screen', at: [AT.screen[0], TOP + 1.4, AT.screen[2] + 0.1], r: 1.7, stand: [AT.screen[0], AT.screen[2] + 0.62], priority: -0.3, when: () => this.at_ === 'T' && solved(this.s), not: () => (solved(this.s) ? null : { say: 'not.4-1.screen', why: 'later' }), use: () => this.leave() });
+    ctx.interact({ id: 'screen', at: [AT.screen[0], TOP + 1.4, AT.screen[2] + 0.1], r: 1.7, stand: [AT.screen[0], TOP, AT.screen[2] + 0.75], priority: -0.3, when: () => solved(this.s) && (this.at_ === 'T' || this.vines.on), not: () => (solved(this.s) ? null : { say: 'not.4-1.screen', why: 'later' }), use: () => (this.at_ === 'T' ? this.leave() : undefined) }); // (from down there, too: the ribbon says "climb up to the screen and go through it", and one click on the screen does both)
     ctx.onUpdate((dt) => this.update(dt));
     ctx.on('scene:enter', () => this.storey()); ctx.on('leaf:near', (e) => { this.nearLeaf = e.id; });
     ctx.own({ dispose: () => { this.wayOut?.(); ctx.player.speed = this.speed0; ctx.player.surface = 'ground'; } });
@@ -366,7 +372,8 @@ export class Play {
     if (old) { game.bag.lay(old, null); void g.home(g.sheets.add({ at: [at[0] + 0.2, at[1] + 0.3, at[2] + 0.06], glyph: old, size: 0.5 })); }
     game.bag.lay(w, `ring:${q}`);
     void this.plates.dress(q, w as Sign);
-    const f = foot(q); this.move({ do: 'hang', on: q, leaf: w as Sign }, [f[0], f[1] + 1.4, f[2]], 0.42);
+    const f = foot(q), before = need({ ...this.s, at: this.place() }); this.move({ do: 'hang', on: q, leaf: w as Sign }, [f[0], f[1] + 1.4, f[2]], 0.42);
+    if (need({ ...this.s, at: this.place() }) !== before) audio.yes(0, 0, { pan: clamp(f[0] / 16, -0.7, 0.7) }); // (this season has brought her one step further)
     await this.ctx.wait(0.7);
   }
   private async unhang(q: Quarter): Promise<void> {

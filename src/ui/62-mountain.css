@@ -17,4 +17,4 @@
 .calm .mt-over .mt,.calm .mt-card,.calm .mt-me{transition:none}
 /* seven slips over a narrow book: short names, and on a phone two rows of them */
 .narrow .nb-tab{padding-inline:.42em!important;font-size:max(1em,16px)!important}
-@media (max-width:560px){.narrow .nb-tabs{flex-wrap:wrap-reverse;justify-content:flex-start;gap:.15em .4em} .narrow .nb-tab{padding-inline:.9em!important} .narrow .nb-book{height:min(60em,100vh - 12.2rem)!important;margin-top:6.6rem!important}}
+@media (max-width:560px){.narrow .nb-tabs{flex-wrap:wrap-reverse;justify-content:flex-start;gap:.15em .4em} .narrow .nb-tab{padding-inline:.9em!important} .narrow .nb-book{height:min(60em,100dvh - 12.2rem)!important;margin-top:6.6rem!important}}

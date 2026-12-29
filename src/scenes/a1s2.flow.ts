@@ -148,9 +148,9 @@ export class Shrine {
   /** What is new here is said once: every sign is a small picture (at the four), two signs side by side. (Taking and putting she knows from the first place, unless she comes out of an old climb: then these two show themselves here.) */
   rules(): void {
     const { g } = this, s = this.step;
-    if (s === 'sun') { if (!g.has('日')) g.show('take', { to: 'leaf:日' }); else g.show('put', { leaf: '日', to: 'ring:sky' }); } else if (s === 'two') { const [a, b] = g.rings[1].slots; g.show('two', { after: 1.2, until: () => !!a.current() && !!b.current() }); }      // (the rule, and no hand that does it for her)
+    if (s === 'sun') { if (!g.has('日')) g.show('take', { to: 'leaf:日' }); else g.show('put', { leaf: '日', to: 'ring:sky' }); } else if (s === 'two') { const [a, b] = g.rings[1].slots; g.show('two', { after: 10, /* first she may find it out by herself (Filip: "tips spoil the ideas") */ until: () => !!a.current() && !!b.current() }); }      // (the rule, and no hand that does it for her)
     // the first real riddle of the game: the rule stands on the ribbon, the answer stands nowhere
-    else if (s === 'four') { const set = g.sets[0]; g.show('picture', { after: 0.4, until: () => set.tags.some((t) => t.fits) }); }
+    else if (s === 'four') { const set = g.sets[0]; g.show('picture', { after: 4, until: () => set.tags.some((t) => t.fits) }); }
   }
   /** 日 and 月 on the two doors: they are there when it is about the door. */
   private plates(v: number): void { for (const id of ['door.left', 'door.right']) this.g.signs.entry(`sign:${id}`)?.opacity(v); }

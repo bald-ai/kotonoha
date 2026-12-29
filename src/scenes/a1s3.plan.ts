@@ -34,7 +34,7 @@ export const SHOTS = {
   /** The ride up: close to her, trunks rushing down past the lens. The camera rises 0.8 of her height, so this one looks low on paper. */
   ride: { fov: 30, yaw: 9, look: [0.2, 2.2, -2.4], pitch: 7, frame: [14, 7.9], follow: 1, dead: [1, 1] },
   /** In front of the old milestone. */
-  echo: { fov: 22, yaw: -4, look: [7.72, 9.62, -16.1], pitch: 5, frame: [5.5, 3.1] },
+  echo: { fov: 22, yaw: -4, look: [7.72, 9.36, -16.1], pitch: 5, frame: [5.5, 3.1] }, // (low enough that the wooden disc at its foot stays above the row of leaves: Filip clicked it, and his water leaf came up over it)
   /** After the wood has come: down among the trunks again. */
   deep: { fov: 40, yaw: 0, look: [0, 3.9, -2.2], pitch: 9, frame: [21, 11.8], parallax: 0.7 },
   /** On the cliff. (She is 8.4 m up; the camera adds 0.8 x follow of that by itself.) */

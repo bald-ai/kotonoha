@@ -23,6 +23,7 @@ export default fork({
     g.beam([-40, Y + 0.54, Z], [16, Y - 4.5, Z], 0.9, 1.9, { color: '#7d7a98', kind: 'stone', line: 'thin' });
     g.group(() => { g.box(2.1, 0.9, 1.0, { color: '#b5452c', kind: 'wood' }).move(0, 0.55, 0); g.box(0.9, 1.5, 1.1, { color: '#8f3324', kind: 'wood' }).move(0.75, 0.55, 0); g.cyl(0.2, 0.26, 0.8, { sides: 10, color: '#2c2a3a', kind: 'metal' }).move(-0.65, 1.4, 0); for (const x of [-0.6, 0.1, 0.8]) g.cyl(0.34, 0.34, 0.2, { sides: 12, color: '#2c2a3a', kind: 'metal' }).rotX(Math.PI / 2).move(x, 0.34, 0.6); g.sphere(0.24, { seg: 10, color: '#ffe2a0', kind: 'emissive' }).move(-1.2, 1.0, 0.1); }).rotZ(-0.09).move(ENGINE[0], ENGINE[1] - 0.75, Z + 0.2);
     ctx.light([ENGINE[0] - 1.6, ENGINE[1] + 0.2, Z + 1], { r: 3.2, color: '#ffdf9a' });
+    ctx.light([15, -5.4, -31], { r: 20, color: '#ff9e52' }); ctx.light([3.5, -6.2, -34], { r: 14, color: '#ffb469' }); // (the market shines up from below: warm air behind the edge of the snow)
     // the garden gate on the road, and firs that have not been shaken yet
     const gate = st.put(gardenGate, { width: 2.3, height: 2.75, cover: 'bark', snow: 0.3 }, [6.6, -1.4], -0.55, { block: false }); void gate;
     n.fir([-8.4, -4.4], { h: 5.6, seed: 2 }); n.fir([-10.6, -2.6], { h: 4.2, seed: 5 }); n.fir([-3.0, -7.0], { h: 3.6, seed: 6 }); n.fir([10.8, -1.2], { h: 4.6, seed: 8 }); n.fir([-10.4, 3.4], { h: 3.2, seed: 9 });

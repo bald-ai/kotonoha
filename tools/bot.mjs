@@ -65,6 +65,13 @@ export function driver(s) {
       const c = (b.cdp ??= await page.context().newCDPSession(page)), at = (i) => [{ x: l[i], y: l[i + 1] }];
       await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: at(0) }); for (let i = 2; i < l.length; i += 2) { await c.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(i) }); await wait(); } for (let i = 0; i < 6; i++) await wait(); await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     },
+    /** A finger that pulls something, at a finger's pace. (Four jumps in no time never told us that the browser took the pull for scrolling and the leaf fell back: 29 December.) */
+    glide: async (x, y, x1, y1, n = 16) => {
+      const c = (b.cdp ??= await page.context().newCDPSession(page)), send = (type, l) => c.send('Input.dispatchTouchEvent', { type, touchPoints: l });
+      await send('touchStart', [{ x, y }]); await page.waitForTimeout(50); await b.step(0.05);
+      for (let i = 1; i <= n; i++) { await send('touchMove', [{ x: x + ((x1 - x) * i) / n, y: y + ((y1 - y) * i) / n }]); await page.waitForTimeout(16); await b.step(1 / 30); }
+      await send('touchEnd', []); await page.waitForTimeout(30);
+    },
     key: async (k, how) => { const n = k.length === 1 ? k : { Space: 'Space', Escape: 'Escape' }[k] ?? k; if (how) await page.keyboard[how](n); else await page.keyboard.press(n); },
     top: (x, y) => page.evaluate(([x2, y2, t]) => { const a = window.__k.app, e = document.elementFromPoint(x2, y2); return { id: a.ctx.items.pick(x2, y2, a.cam, t)?.id ?? null, dom: e === a.canvas ? null : ((e?.dataset?.k ?? e?.className) || e?.tagName || 'nothing') }; }, [x, y, touch]),
     /** Waits until the button lies still (its paper flies in on the real clock) and nothing is in front of it. */
@@ -93,7 +100,7 @@ export function driver(s) {
     drag: async (leaf, to) => {
       const from = () => page.locator(`[data-k="bag:${leaf}"], [data-k="leaf:${leaf}"]`); if (!(await from().count())) { await b.dom('bag'); await page.waitForTimeout(700); }
       const f = await from().first().boundingBox(); if (!f) throw new Stuck(`no leaf ${leaf} to drag`);
-      const p = await to(), x = f.x + f.width / 2, y = f.y + f.height / 2; if (touch) { await b.trace([x, y, x + 6, y - 9, (x + p.x) / 2, (y + p.y) / 2, p.x, p.y]); return; }
+      const p = await to(), x = f.x + f.width / 2, y = f.y + f.height / 2; if (touch) { await b.glide(x, y, p.x, p.y); return; }
       await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move((x + p.x) / 2, (y + p.y) / 2, { steps: 4 }); await page.mouse.move(p.x, p.y, { steps: 4 }); await page.mouse.up();
     },
     heap: async () => { const c = (b.cdp ??= await page.context().newCDPSession(page)); await c.send('HeapProfiler.enable'); await c.send('HeapProfiler.collectGarbage'); const h = await c.send('Runtime.getHeapUsage'), l = await page.evaluate(() => window.__k.app.pipe.lean.alive); return `heap ${(h.usedSize / 1e6).toFixed(0)} MB, arrays ${((h.backingStorageSize ?? 0) / 1e6).toFixed(0)} MB, ${l.geometries} shapes, ${l.textures} textures, ${l.programs} programs`; },

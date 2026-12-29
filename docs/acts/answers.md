@@ -44,6 +44,7 @@ not.2-1.board2 | Round signs. They look as if they had been left out in the rain
 not.2-1.up | The river comes from up there. It cannot take you along yet.
 not.2-1.down | Everything goes down there sooner or later. You are going up.
 not.2-3.hook | An empty hook. It takes words, not fingers.   # II-3
+not.2-3.frogs | Three empty hooks, and three frogs below them. Somebody has counted.   # in the dark, when the hooks glow and wait for the frogs
 not.2-3.shape | This word has another shape. It would fall down at once.
 not.2-3.stays | This one belongs to the play. It has a contract.
 not.2-3.road | The road is on the right. The play is not over yet.
@@ -88,6 +89,7 @@ not.4-1.board | The slate is empty. It is thinking.
 not.4-1.vines | Bare strings. In another season they might be more than that.
 not.4-1.bed | There is something in there already. It is thinking about the weather.
 not.4-2.on | The path goes on from here, as soon as there is one.   # IV-2, the edge of the summit
+not.4-2.far | That stone stands on the other side of the river. You do not.   # a stone on the bank she cannot get to now
 not.4-3.back | Three backs. Nobody up here has noticed you yet.   # IV-3, before they turn round
 not.4-3.rack1 | The stand holds up whatever you put into it. So far that is air.   # the stand for words, with empty hands
 not.4-3.rack2 | Still air.

@@ -20,8 +20,14 @@ The interface is cut from the same paper as the world. Three voices, and no four
   notebook only appear with the first leaf and the first word. Something new in one of them: a small golden leaf has landed on it.
 - The mouse pointer is cut from the same paper (`--cur-default`), and vermilion over something she can use (`--cur-pointer`). The canvas uses the same two.
 - Lines break between sentences first (`verse()`, `sentences()` in `dom.ts`), and the paper is as wide as the longest line.
-- **It learns with her** (`learn.ts`): once she knows 休 the rest mark carries it, 閉 closes the notebook, 上 下 turn its pages, 小 中 大 are the sizes of the text, 見 読 書 開 聞 stand beside what a click will do.
+- **It learns with her** (`learn.ts`): once she knows 休 the rest mark carries it as a small red seal on its rim (the two bars always stay), 閉 closes the notebook, 上 下 turn its pages, 小 中 大 are the sizes of the text, 見 読 書 開 聞 stand beside what a click will do.
 - Everything scales like a print: `1rem` = 16 px at 1280 x 720, 24 px at 1080p, 48 px at 4K. Text is never under 16 px, targets never under 44 px. "Bigger text" multiplies `--t1 --t2 --t3`.
+
+## 1c. HOW FAR IS IT (`src/ui/road.ts`, `44-road.css`)
+
+He asked how long the game is. So the road of lamps from the first evening comes back as a small drawing: one lamp for each of the eighteen places of the road, those she has reached are lit, the one where she is has a red rim.
+On the white (or black) paper between two places one lamp more goes on, with its note from the first evening, and "Place 4 of 18" stands under it. It fades in while the paper closes and goes with it: it never costs a moment.
+The pause page has the same drawing and the same words. A long way round has no lamp of its own, and whoever walks back to a place sees none of it (`Game.way()`, `test/game-way.test.mjs`).
 
 ## 1b. WHAT TO DO: the ribbon (`src/ui/todo.ts`, `25-todo.css`)
 
@@ -55,7 +61,13 @@ The words are in `docs/acts/rules.md` (one plain sentence each, at most twelve w
 - **Take**: press and drag, or click and click again. A leaf in her hand follows the mouse; the golden places light up, the rest of the picture steps back. Over a place it snaps in, and letting go beside it counts (1.6 times its size, 2.1 times with a finger).
 - **One click, one deed**: with a leaf in her hand a click on a place puts it there at once, wherever she stands. With nothing in her hand: see SYSTEMS.md §2.1.
 - **The question** (several leaves could be meant): the row comes up and asks, no window over the picture. The bag answers the same question (`widen`).
-- **The card** of a right answer (`label()` in `tell.ts`): sign, sound and meaning, large, about two seconds beside the thing, never on it; then it flies into the notebook's button.
+- **The card** of a right answer (`label()` in `tell.ts`) is the moment of learning, and nothing covers it:
+  - *after the world*: while colour runs or the camera goes it waits, two seconds at most ("I looked at the world");
+  - *one at a time, never queued* (`turns.ts`): when words come faster than one can read, the newest may wait 3.2 s; what would come later is only in the notebook, whose golden mark says so. A title or a page over the picture: whoever had not read it gets it once more;
+  - *it stands still* (`pins.ts`, `stays`): beside its thing, or, when there is no room, on the nearest free place with a thin red thread to the thing. The picture may pan, a film may begin: the card stays. It gives way only to her, a leaf, a golden place and other paper. Never on the ribbon, the two buttons, notebook and bag, speech, the narrator;
+  - *long enough to read it aloud once*: 0.8 s for the eyes, 2.2 English words and 3 Japanese beats in a second, never less than 3 s (山 4.0 s, 大 4.6 s, かに 3 s), half a second more when nobody waits. Only calm seconds count, at the pace of a reader, also when she hurries a film on. The narrator's lines are measured the same way (`tell.ts`, `narrate`): no film gets longer, only the paper stays; The pointer on it holds it (at most 8 s), a click pins it with a needle until the next click;
+  - then it flies into the notebook's button, and the notebook opens at this very word (`news.ts`), with a small golden leaf: new. The same for a picture that has flown in, new sounds, the name on the envelope: always the newest thing.
+  Proof: `node tools/labels.mjs --cards` (all places of the dry climb), `test/ui-room.test.mjs`.
 - The row costs no draw call (HTML), and nothing is laid out while nothing changes (`lay()` runs only when the game says so).
 
 ## 2. For scene builders
@@ -241,18 +253,23 @@ cover.sound | Better with sound. It works without.
 cover.home.en | Welcome home.
 book.quiet | Nobody has said it out loud yet.
 card.alone | alone
-card.company | in company
+card.company | with others
 card.things | for things
 card.money | as money
 book.alone | Alone:
-book.company | In company:
-book.both | Alone and in company:
+book.company | With others:
+book.both | Alone and with others:
 book.things | For things:
 book.money | As money:
 book.kun | kun'yomi, the Japanese word
 book.on | on'yomi, the sound that came from China
-book.rule | Alone a sign mostly says its Japanese word, in company the sound that came from China. That is a rule of thumb, and it has exceptions. Where it says ou or oo, say one long o.
+book.same | {sign}, the {what}, says *{sound}*, too. Same sound, different sign.
+book.same2 | {sign}, the {what}, and {sign2}, the {what2}, say *{sound}*, too. Same sound, different signs.
+book.count | Numbers count with the sound from China: *ichi, ni, san*.
+book.count4 | Numbers count with the sound from China: *ichi, ni, san*. But four is *yon*: *shi* sounds like an unlucky word.
+book.rule | Alone, a sign says its Japanese word. With other signs, it says the sound that came from China. Mostly. Numbers often do it the other way round. Where you read ou or oo, say one long o.
 book.met | You have met it here:
+book.new | new
 book.write | See it written
 book.next | Next page
 book.prev | Previous page

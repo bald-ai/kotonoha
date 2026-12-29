@@ -14,11 +14,12 @@ audio.mix({ winter: 1, spring: 0.25 }); // the same with a loudness 0..1 for eac
 audio.folk(3);                         // Act I: three of the eight stone people have their word back; each brings one note of the stone tune
 audio.cue('word');                     // a piece in the key of the place; the theme steps back or stops for it. CUES says what happens at which second
 audio.cue('reply', { by: 'river', delay: 1 }); // the same with somebody else's players (here: whoever answers her letter), asked for a second early so that it cannot come late. cue(null): the piece that is playing fades away in a third of a second
-audio.yes(2, 3, { pan });              // a leaf has found its place, the second of three: tok, and two notes one step higher every time; the last one stays open and leads into the finale. A single leaf: audio.yes(). See "The language of yes and no"
+audio.yes(2, 3, { pan });              // a leaf has found its place, the second of three: tok, and two notes, one step higher with every right leaf of the place, whichever puzzle it belongs to; the last one stays open and leads into the finale. A single leaf: audio.yes(). See "The language of yes and no"
 audio.sfx('no', { pan });              // it has not: a wobble, a shrug, and the leaf is back in the hand
 audio.beat('か', gain, pan, delay);     // the note of one kana, for the whole game the same one. A word is a small tune, te-ga-mi is D A B
 audio.tune('アナタへ', 'all');           // a word or a name as music: 'box' = music box, 'all' = everybody, about 0.6 s per sound
-audio.read(i);                         // word i (0..68) of the letter. The letter is one melody, one note per word, at her speed. 'dai' 'suki' 'from' are extra
+audio.read(i);                         // word i (0..68) of the letter. The letter is one melody, one note per word, at her speed. 'dai' 'suki' 'from' 'over' are extra; read(i, who, gain): the third number for a note that only hangs in the air (prologue: 0.4)
+audio.star(false); audio.star();       // the prologue: everything holds its breath for 0.9 s, and out of the silence comes the star, the chord of her first click
 audio.sfx('step', { on: 'snow', pan }); // one sound; pan = -1..1 across the screen, pitch in semitones, gain 0..1, delay in s, take = a certain variant
 audio.sfx('say', { who: 'river' });    // little voices without words
 audio.sfx('bell', { far: 0.7, pan: -1, to: 1 }); // far = 0 beside her … 1 at the horizon (duller, softer, more room); to = it moves from pan to there
@@ -55,7 +56,7 @@ No call ever throws or needs a check first; without sound they do nothing. Hidde
 
 | place (`scene`) | moods | layers |
 |---|---|---|
-| `title` `prologue` | | prologue: play it with everything, then `cue('gather')` when the lanterns go out and `cue('wind')` when it hits, together with `layers(0)` |
+| `title` `prologue` | | prologue: play it with everything, then `cue('wind')` when the star goes out: lamps 0 s, page 2.0, storm 4.0, white 7.2. Whoever has clicked her way up to the storm gets `cue('wave')` with it: the storm itself is never hurried. The letter before it: see "The first minute" |
 | `trailhead` `grove` `terraces` `gate` | | words, plus `folk(n)` |
 | `shrine` | `day` (flute) · `night` (koto) · `both` (the two are one tune) | words, plus `folk(n)` |
 | `ferry` `pools` `theatre` `garden` | | words |
@@ -98,18 +99,22 @@ Every leaf she hangs is answered at once, everywhere, several hundred times in t
 
 | call | what one hears | how loud (LUFS, 0.4 s) |
 |---|---|---|
-| `sfx('take', { pan })` · `sfx('caught')` | the stalk lets go, and air · it lies in the hand: called when it is there | −33 · −36 |
-| `sfx('lift')` · `sfx('near')` | she takes one out of the hand · it snaps into the empty place as a preview: once, when it snaps in | −37 · −38 |
-| `yes(n, of, { pan })` | a go stone on a board of kaya wood (`lock`, six of them), then two notes of a string plucked with the finger, a third or a fourth upwards (every second puzzle a fifth or a sixth), with the light of the act on top: ringing stone, jar of water, music box, celesta. Right answer number `n` begins on step `n` of the ladder of the act. The last one is three notes over the dominant and does not come to rest: the finale walks in | −24, the last one −22.5 |
-| `yes()` | a puzzle of one leaf: it climbs with the words of the place instead | |
+| `sfx('take', { pan })` · `sfx('caught')` | the stalk lets go, and air · it lies in the hand: called when it is there | −31.5 · −36 |
+| `sfx('lift')` · `sfx('near')` | she takes one out of the hand · it snaps into the empty place as a preview: once, when it snaps in, a small knock on the very note with which the yes would begin, an octave higher | −34 · −33.5 |
+| `yes(n, of, { pan })` | a go stone on a board of kaya wood (`lock`, six of them), then two notes of a string plucked with the finger, a third or a fourth upwards, with the light of the act on top: ringing stone, jar of water, music box, celesta. **One stair for the whole place:** every right leaf begins one step higher on the ladder of the act than the one before it, eight steps, then to and fro on the two highest. `n` and `of` only say which one closes a puzzle: that is three notes over the dominant and does not come to rest, the finale walks in, and the next puzzle begins two steps lower than this one ended. A place that is opened again begins as high as it has words, at most on step 4 | −24, the last one −22.5 |
+| `yes()` | a leaf that has a puzzle to itself: the next step of the same stair | |
 | `sfx('no', { pan })` | four small jokes along the film of the leaf (it shakes its head, flies home from 0.55 s, lies in the hand at 1.17 s = `caught`, which the game plays): a whistle climbs, hangs and falls all the way home · a hollow wooden head says no, no · a ruler over the edge of a table · somebody has stepped on it, meep, and it fills up again as a question. In all of them the leaf has the last word, at 1.5 s, very small | −28 |
 | `sfx('card')` · `sfx('keep', { pan, to })` | the large card: a breath of paper and one low string (the string is left out while a cue is playing) · it flies into the notebook | −35, string −28 · −35 |
 | `sfx('strike')` · `sfx('line')` | the strip ticks off what is done, short and long · the next line writes itself | −35 · −46 |
-| `sfx('glow', { pan, delay: i * 0.1 })` | a place that waits for the leaf in her hand: one glint from where it stands, D E A B in this order | −37 |
+| `sfx('glow', { pan, delay: i * 0.1 })` | a place that waits for the leaf in her hand: one glint from where it stands, D E A B in this order | −35 |
 
 In a place where no word is back yet, music and wind hold their breath for the first yes: the stone falls into silence, and the reward waits a little longer (0.75 s).
 
-The order in time is kept by the engine, whoever calls first: 0 s the stone, 0.1 and 0.24 s the notes, from 0.35 s the colour (`flood`) and what the thing itself answers (a flame, a splash), from 0.64 s the reward (`cue('word')`, `'colour'`, `'solved'`; after the last answer from 1 s), the card and the stroke of the strip. The orchestra lifts its bows for a yes and a no (−7.5 and −5 dB for 0.7 s). `yes` replaces `hang`, `right` and `windtest`, `no` replaces `wrong`; a leaf that hangs without yes or no (the first half of a pair) keeps `hang`.
+The order in time is kept by the engine, whoever calls first: 0 s the stone, 0.1 and 0.24 s the notes, from 0.35 s the colour (`flood`) and what the thing itself answers (a flame, a splash), from 0.64 s the reward (`cue('word')`, `'colour'`, `'solved'`; after the last answer from 1 s), the card and the stroke of the strip. The orchestra lifts its bows for a yes and a no (−7.5 and −5 dB for 0.7 s). `yes` replaces `hang`, `right` (which with a `pitch` is one single note, as it rises from people who sing) and `windtest`, `no` replaces `wrong`; a leaf that hangs without yes or no (the first half of a pair) keeps `hang`.
+
+## The first minute
+
+Until the star there is no music, only the first line of the letter, one note for every word she looks at: `read(i, undefined, 0.4)` when the flap opens, while the page unfolds, and then one after another for as long as it lies open. Nobody can read it yet, and at the end of the game she plays the same notes herself. Upside down the notes stand on their heads, too (`read('over')`, the line as it sounds when the sheet is turned by 180°). A breath, a far bell from the village, thirteen lanterns up a stair, each a little louder and sooner than the last. Before the last lantern `star(false)`: half a second of real silence, and out of it the star. Measured at the loudspeaker (rms per 0.1 s, rendered, not heard): letter open 0.02 to 0.07, on average 0.04; silence 0.002 to 0.008; star 0.10 to 0.18; the music after it 0.04 to 0.08.
 
 ## Who lives around her
 

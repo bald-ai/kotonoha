@@ -32,8 +32,7 @@ export const GOALS: Readonly<Record<string, readonly Goal[]>> = {
     ['goal.1-1.c', ['leaf:川']],
     ['goal.1-1.d', ['look:B', 'set:river']],
     ['goal.1-1.e', ['leaf:木']],
-    ['goal.1-1.j', ['line', 'look:C']],
-    ['goal.1-1.f', ['set:tree']],
+    ['goal.1-1.j', ['line', 'look:C', 'set:tree']],
     ['goal.1-1.g', ['leaf:人']],
     ['goal.1-1.h', ['set:me']],
     ['goal.1-1.i', null, 'whole'],
@@ -90,7 +89,7 @@ export const GOALS: Readonly<Record<string, readonly Goal[]>> = {
   ],
   a2d: [
     ['goal.2-d.a', ['kasa']],
-    ['goal.2-d.b', ['ring:wood'], 'n1'],
+    ['goal.2-d.b', ['ring:wood'], 'met'],
     ['goal.2-d.c', ['note2'], 'bow'],
     ['goal.2-d.d', ['names'], 'n2'],
     ['goal.2-d.m', ['twin'], 'stone'],
@@ -223,7 +222,7 @@ export const GOALS: Readonly<Record<string, readonly Goal[]>> = {
     ['goal.4-3.a', ['hello']],
     ['goal.4-3.b', ['fire'], 'met'],
     ['goal.4-3.c', ['labels'], 'fire'],
-    ['goal.4-3.f', ['plank'], 'kin'],
+    ['goal.4-3.f', ['plank']], // (no flag: the line comes with the board, not four seconds before it)
     ['goal.4-3.h', ['tea'], 'bridge'],
     ['goal.4-3.j', ['words'], 'tea'],
     ['goal.4-3.k', ['drops'], 'words'],

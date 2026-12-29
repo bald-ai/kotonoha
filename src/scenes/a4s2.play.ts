@@ -89,7 +89,8 @@ export class Play {
   day = false;
   constructor(readonly ctx: SceneCtx, readonly g: Stage, readonly lamp: Lamp, readonly world: World, readonly stones: StoneSet, readonly ways: Ways, readonly kid: Small, readonly gust: Gust, readonly t: Things) {
     this.s = save().s; this.shown = this.s; this.here = reach(this.s);
-    ctx.on('use:start', (e) => { if (e.id.startsWith('stone:')) this.open(e.id.slice(6, 7) as Stone); else if (e.id.startsWith('word:')) this.open(stoneAt(e.id.slice(5))); });
+    ctx.on('walk:click', (e) => { this.sent = { x: e.x, y: e.y, z: e.z, t: ctx.time }; });
+    ctx.on('use:start', (e) => { this.sent = null; if (e.id.startsWith('stone:')) this.open(e.id.slice(6, 7) as Stone); else if (e.id.startsWith('word:')) this.open(stoneAt(e.id.slice(5))); });
     const key = (e: KeyboardEvent) => { if (e.key !== 'Tab') this.lastKey = ctx.time; }, point = () => { this.lastKey = -99; }; window.addEventListener('keydown', key); window.addEventListener('pointerdown', point);
     ctx.own({ dispose: () => { window.removeEventListener('keydown', key); window.removeEventListener('pointerdown', point); game.ui.strip(null); game.ui.caption(null); } });
     kid.boom = () => { if (!this.her.air) this.her.hop(0.13); const f = this.g.fox; if (f.here) f.body.hop(0.16); this.splash(); };
@@ -137,6 +138,8 @@ export class Play {
   // ───────────────────────────────────────── the strip
 
   /** Stones she could change now, or after a step over the water. */
+  /** This stone stands on the bank where she is not, and there is no way over now. */
+  across(st: Stone): boolean { return !this.film && !this.shut && this.s.at !== 'top' && st !== 'C' && (st === 'A' ? 'west' : 'east') !== this.s.at; }
   can(st: Stone): boolean { if (this.shut || (st === 'A' && this.stones.asleep)) return false; if (this.canFor !== this.s) { this.canFor = this.s; const over = apply(this.s, 'cross'), l = [...reach(this.s), ...(over ? reach(over) : [])]; this.cans.clear(); for (const k of l) this.cans.add(stoneOf(k)); } return this.cans.has(st); }
   private canFor: State | null = null; private readonly cans = new Set<Stone>();
   /** While the world puts on a show the sentence stays rolled up (until then, scene time): it would lie over the picture. A click on a stone unrolls it at once. */
@@ -234,10 +237,10 @@ export class Play {
   /** Does it, if it can be done. Every way of playing ends here: clicks, keys, the fox. */
   do(op: string): boolean {
     if (this.shut || (this.hopping && op !== 'cross')) return false;
-    const was = this.s, now = apply(was, op); if (!now) { audio.sfx('leaf'); return false; }
+    const was = this.s, now = apply(was, op); if (!now) { audio.sfx('leaf'); return false; } const right = isWord(op) && op[1] === '+' && advice(was) === op; // (the step the fox would take next)
     this.s = now; this.here = reach(now); this.asking = -1; this.changes++; this.keep(); this.g.progress(); const slot = op[0] as Slot; if (isWord(op) && was[slot]) this.means(String(was[slot]));
     // the word itself
-    if (isWord(op)) { if (op[1] === '-') { audio.sfx('pop', { pitch: -4 }); audio.sfx('tok', { gain: 0.9 }); } else { audio.sfx('tok', { pitch: -3 }); audio.sfx('stamp', { delay: 0.05 }); } void this.move(slot, !!was[slot], !!now[slot]); }
+    if (isWord(op)) { if (op[1] === '-') { audio.sfx('pop', { pitch: -4 }); audio.sfx('tok', { gain: 0.9 }); } else { audio.sfx('tok', { pitch: -3 }); audio.sfx('stamp', { delay: 0.05 }); if (right) audio.yes(); } void this.move(slot, !!was[slot], !!now[slot]); }
     else if (op === 'roll') { audio.sfx('creak', { pitch: -5 }); audio.sfx('stamp', { delay: 0.62 }); void this.stones.roll(() => this.stones.show(this.s)).then(() => this.stones.show(this.s)); }
     else if (op === 'bell') for (const x of ['A', 'B', 'C', 'W', 'M', 'N', 'L', 'T'] as const) if (was[x] !== now[x]) void this.move(x, !!was[x], !!now[x]);
     if (now.k === 1 && was.k === 0) this.coming.add('高'); if (now.k === 2 && was.k === 1) this.coming.add('中'); if (now.fir !== was.fir) this.coming.add('木');
@@ -595,6 +598,12 @@ export class Play {
   /** She stands on the other bank now. */
   private side(): void { if (this.s.at === 'top' || this.hopping || this.hold) return; const l = this.local(), at = l[0] < riverX(l[1]) ? 'west' : 'east'; if (at !== this.s.at && apply(this.s, 'cross')) this.do('cross'); }
   private other(_was: State): void { const s = this.s; this.world.anchorWest = s.at === 'west'; if (small(s)) { this.foxFor(1.6); if (s.at === 'east' && this.see('over')) { void this.her.play('look').catch(quiet); } } }
+  /** Where she was sent while the banks were still on their way: as soon as there is something to hop to, she goes on (Alena, 29 December: "he stops on my side; the second click worked"). */
+  private sent: { x: number; y: number; z: number; t: number } | null = null;
+  private goOn(): void {
+    const q = this.sent, s = this.s, a = this.ctx.app; this.sent = null; if (!q || this.ctx.time - q.t > 6 || this.film || this.shut || a.using || a.input.locked || s.at === 'top' || sizeOf(s) !== 'normal' || !apply(s, 'cross') || (q.x < riverX(q.z) ? 'west' : 'east') === s.at) return;
+    void this.ctx.player.walkTo([q.x, q.y, q.z]);
+  }
   private edge = 0;
   /** With the keys: walking against the edge of the bank for a moment is a hop. */
   private keys(dt: number): void {
@@ -647,7 +656,7 @@ export class Play {
   update(dt: number): void {
     this.world.blank = !this.seen('night');
     const w = this.world, p = this.ctx.player, st = this.stones, still = w.width.moving; w.update(dt); const S = w.s;
-    if (still && !w.width.moving) this.ways.set(this.s, true);
+    if (still && !w.width.moving) { this.ways.set(this.s, true); this.goOn(); }
     // she stays where she stands; the world does the rest
     const h = this.hold;
     if (h) {

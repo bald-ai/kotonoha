@@ -1,0 +1,9 @@
+/* ── how far is it: the road of lamps, on the white between two places and on the pause page (road.ts) ── */
+.rd{display:block;overflow:visible} .rd-hill,.rd-way{fill:none;stroke:var(--sumi);stroke-linecap:round;stroke-linejoin:round} .rd-hill{stroke-width:3.4} .rd-way{stroke-width:1.1;stroke-dasharray:.1 4.2;opacity:.55} .rd-star{fill:var(--kin);stroke:var(--sumi);stroke-width:.9;stroke-linejoin:round}
+.rd-off{fill:var(--washi);stroke:var(--sumi-3);stroke-width:1.1} .rd-lamp{fill:#f5b83a;stroke:var(--sumi);stroke-width:1.2} .rd-halo{fill:#ffcb5c;opacity:.34} .rd-here .rd-lamp{stroke:var(--shu);stroke-width:2}
+.road{position:absolute;left:50%;top:47%;width:21rem;margin:-8.2rem 0 0 -10.5rem;display:grid;justify-items:center;gap:.7rem;pointer-events:none;opacity:0;transition:opacity .42s} .road .rd{width:100%} .road.on{opacity:1} .road.off{opacity:0;transition:opacity .42s .22s}
+.rd-text{font-size:var(--t3);color:var(--sumi);line-height:1.2}
+.road .rd-new{opacity:0;transform:scale(.2);transition:opacity .16s,transform .62s var(--back)} .road.go .rd-new{opacity:1;transform:none}
+.road.dark .rd-hill,.road.dark .rd-way{stroke:#cfc5ae} .road.dark .rd-off{fill:#2a2530;stroke:#8d8379} .road.dark .rd-lamp{stroke:#fff1cf} .road.dark .rd-star{stroke:#cfc5ae} .road.dark .rd-text{color:#e9dfc8} .road.dark .rd-halo{opacity:.4}
+.menu-far{display:flex;align-items:flex-end;gap:.75rem;margin:-.5rem -.6rem 0 -.2rem} .menu-far .rd{width:6.9rem;height:4.37rem;flex:none} .menu-far .rd-text{font-size:var(--t2);color:var(--sumi-2);margin-bottom:.25rem} .menu-far.on-way .rd-text{white-space:nowrap}
+@media (max-height:480px){.menu-far .rd{display:none}}

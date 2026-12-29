@@ -15,7 +15,7 @@
  * that they are one word, so a leaf or a slip with 山 never shows a sound, and yama never shows a meaning, until both faces are known. Then they become one page.
  * (The large card and the notebook tell both voices of a kanji from the start, for the eye: src/ui/voices.ts. No riddle asks for them.)
  */
-import { kanji, toRomaji } from '../lang';
+import { COUNT_SIGNS, isKanji, kanji, toRomaji } from '../lang';
 import type { SceneId } from '../lang/types';
 import type { Store } from '../core/store';
 import { entry, entryOf, hasEntry, meaningOfSign, sameSpelling, scriptOf, scriptOfText, SECRET, signsIn, soundOfSign, twinOf, wordsIn, type Entry } from './dict';
@@ -271,7 +271,7 @@ export class Lexicon {
     }
     for (const c in d.signs) if (kanji(c) && d.signs[c].at.length) { const e = entryOf(c); if (!e || !((d.words[e.id]?.f ?? 0) & KANJI_FACE)) rows.push({ n: d.signs[c].n, place: placeOf(d.signs[c].at[0]), w: this.signPage(c) }); }
     rows.sort((a, b) => a.n - b.n);
-    return list.map((p) => ({ place: p.place, title: p.title, act: p.act, words: rows.filter((r) => r.place === p.place).map((r) => r.w) })).filter((p) => p.words.length > 0);
+    return list.map((p) => ({ place: p.place, title: p.title, act: p.act, words: numbersInOrder(rows.filter((r) => r.place === p.place).map((r) => r.w)) })).filter((p) => p.words.length > 0);
   }
   // ───────────────────────────────────────── the ledger (docs/GATE.md §5)
 
@@ -289,5 +289,12 @@ export class Lexicon {
 }
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
 const places = (r: Rec | undefined): SceneId[] => { const out: SceneId[] = []; for (const x of [...(r?.at ?? []), ...(r?.u ?? [])]) { const p = placeOf(x); if (!out.includes(p)) out.push(p); } return out; };
+/** Which number a page is about: 一 and 一つ 0, 二 1 … Everything else, also 一人 or 一枚, is -1. */
+const numberOf = (w: BookWord): number => { const l = [...(w.kanji ?? '')].filter(isKanji); return l.length === 1 ? COUNT_SIGNS.indexOf(l[0]) : -1; };
+/** She meets 二 before 一. In the notebook the numbers of a place stand side by side in their order, where the first of them stood. */
+export function numbersInOrder(words: readonly BookWord[]): BookWord[] {
+  const at = words.findIndex((w) => numberOf(w) >= 0), rest = words.filter((w) => numberOf(w) < 0); if (at < 0) return [...words];
+  return [...rest.slice(0, at), ...words.filter((w) => numberOf(w) >= 0).sort((a, b) => numberOf(a) - numberOf(b)), ...rest.slice(at)];
+}
 /** 山 → yama; 休 (yasumu, 休む) → only its own part: yasu. */
 const kanjiSound = (char: string, e: Entry): string => { const k = kanji(char)?.readings[0]; return e.kanji === char || !k ? e.romaji : toRomaji(k.kana); };
