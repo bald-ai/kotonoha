@@ -91,7 +91,7 @@ class Engine {
     const go = (): void => { if (!this.ctx) this.build(); const c = this.ctx; if (!c) return; if (c.state !== 'running' && !this.hidden) void c.resume().then(() => { if (c.state === 'running') off(); }, () => {}); else off(); };
     const ev = ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click'], add = (): void => { for (const e of ev) window.addEventListener(e, go, { capture: true, passive: true }); }, off = (): void => { for (const e of ev) window.removeEventListener(e, go, { capture: true }); };
     add(); this.relisten = add;
-    document.addEventListener('visibilitychange', () => { this.hidden = document.hidden; const c = this.ctx; if (!c) return; if (this.hidden) { this.level(); setTimeout(() => { if (this.hidden) void c.suspend().catch(() => {}); }, 140); } else void c.resume().then(() => this.level(), () => {}); });
+    document.addEventListener('visibilitychange', () => { this.hidden = document.hidden; const c = this.ctx; if (!c) return; if (this.hidden) { this.level(); setTimeout(() => { if (this.hidden) void c.suspend().catch(() => {}); }, 140); } else { this.level(); this.relisten(); void c.resume().catch(() => {}); } /* (an iPad may refuse to go on by itself after a call or a locked screen: then her next touch wakes the sound, and it is not at zero) */ });
   }
   private relisten: () => void = () => {};
 
