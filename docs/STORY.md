@@ -463,7 +463,7 @@ goal.1-4.c | Pull the plough through the field.
 goal.1-4.d | Give the three people their leaves.
 goal.1-4.stone | Pull the loose stone out of the wall.
 goal.1-4.e | Bring mother and child together.
-goal.1-4.f | Climb the wall. The road goes on up there.
+goal.1-4.f | Go up to the lamp. The road goes on there.
 goal.1-4.man | Make a leaf for the man out of two others.
 goal.1-4.wear | Make yourself strong.
 # I-5

@@ -72,7 +72,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a1s4 | `set:family` | goal.1-4.d | Give the three people their leaves. | she has 男, until the three places are right |
 | a1s4 | `stone` | goal.1-4.stone | Pull the loose stone out of the wall. | he holds the wall (`family`), until the water has come |
 | a1s4 | `ring:gap` | goal.1-4.e | Bring mother and child together. | the tub stops two metres short (`water`), until 女 and 子 are joined and the child has hugged everybody |
-| a1s4 | `on` | goal.1-4.f | Climb the wall. The road goes on up there. | everybody is hugged (`hugs`), until she leaves |
+| a1s4 | `on` | goal.1-4.f | Go up to the lamp. The road goes on there. | everybody is hugged (`hugs`), until she leaves |
 
 ## The forks (behind I-4, II-3, II-F, III-1, III-4, IV-2, as far as their detours are built)
 

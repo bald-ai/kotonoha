@@ -180,6 +180,7 @@ export class Play {
     // the big one is only a dark water until its time has come: one slow bubble
     const big = (): boolean => free() && (this.is('kami') || this.is('hand')), breath = (): boolean => { if (big() || this.busyAnywhere) return false; const w = this.moon.o.water; w.ring(w.at[0] + 0.4, w.at[2] + 1, 0.9); audio.sfx('bubble', { pitch: -13, gain: 0.5 }); return true; };
     c.interact({ id: 'moon', at: [POOL.x - 3.2, WATER, POOL.z + 2], r: 3.0, remote: true, when: big, not: breath, use: () => { void this.visit(this.moon); }, given: with_(this.moon) });
+    c.interact({ id: 'moon:mid', at: [POOL.x + 0.2, WATER, POOL.z + 1.6], r: 3.4, remote: true, quiet: true, pointer: true, priority: -0.1, when: big, not: false, use: () => { void this.visit(this.moon); }, given: with_(this.moon) }); // (the gold ring in the middle lay between the two: a player clicked it three times and was told that it is not its turn)
     c.interact({ id: 'moon2', at: [POOL.x + 3.4, WATER, POOL.z + 2], r: 2.6, remote: true, when: big, not: breath, use: () => { void this.visit(this.moon); }, given: with_(this.moon) });
     for (const p of [this.cup, this.moon]) { p.before = (r, a) => this.answer(p, r, a.leaf); p.arrived = (l, r) => this.comment(p, l, r); p.opened = async () => { if (p === this.moon && !this.is('hand') && !this.called) await this.callIt(); await this.twoDrops(p); if (this.wish(p)?.text === 'おりがみ') this.g.show('drops', { keys: ['spell:か', 'option:rain'], until: () => this.is('heavier') || !p.open, after: 1.0 }); }; }
   }

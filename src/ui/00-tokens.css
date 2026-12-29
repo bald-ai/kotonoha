@@ -19,7 +19,11 @@ html{font-size:clamp(16px,min(2.222vh,1.25vw),72px);-webkit-text-size-adjust:100
 #ui *{box-sizing:border-box}
 #ui button,#ui input,#ui textarea,#ui select{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;border-radius:0;letter-spacing:inherit}
 html{cursor:var(--cur-default,default)}
-#ui button{cursor:var(--cur-pointer,pointer);-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+/* A finger may push a long sheet up and down, and that is all: nothing grows under two fingers or a double tap (Safari on glass does not listen to the head of the page there). What she pulls,
+   a leaf or a tile, belongs to her finger alone: with anything else than `none` the browser takes the pull for scrolling after a centimetre, and the leaf falls back into the row. */
+html,:where(#ui *){touch-action:pan-x pan-y}
+#ui button{cursor:var(--cur-pointer,pointer);-webkit-tap-highlight-color:transparent;touch-action:pan-x pan-y}
+#ui .fan-leaf,#ui .strip-slot.tile{touch-action:none}
 #ui button,#ui input,#ui textarea,#ui a,#ui [tabindex]{pointer-events:auto}
 #ui :focus{outline:none}
 #ui [hidden]{display:none!important}
