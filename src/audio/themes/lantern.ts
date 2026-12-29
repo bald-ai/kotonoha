@@ -78,7 +78,7 @@ export const cablecar: Theme = { ...lantern, gain: -0.7, bpm: 116, swing: 0, hum
 // The robot: ro-bo-(t)-to is said in four beats and the third one is silent, so everything here goes two notes, a hole, one note. In the white state there is no
 // sound at all. Then a heart starts, do-ki do-ki, and it is the drum of the piece; the machine plays exactly on the beat, the people do not, and it learns to sing
 const HEART = 'x.o.x.o.x.o.x.o.';
-export const robot: Theme = { ...lantern, bpm: 76, swing: 0, human: 0.12, space: 'room', form: 'R1 R2 R1 R3 R2', void: 'VR', wind: { ...wind, void: 0, full: 0.08 }, sec: { ...sec,
+export const robot: Theme = { ...lantern, gain: 2.5, bpm: 76, swing: 0, human: 0.12, space: 'room', form: 'R1 R2 R1 R3 R2', void: 'VR', wind: { ...wind, void: 0, full: 0.08 }, sec: { ...sec,
   R1: { ch: 'A | A | D | D | Bm | E | A | A |', rit: 0, p: { heart: HEART,
     wood: "mf C#5' E5' - A5' | -:4 | D5' F#5' - A5' | -:4 | B4' D5' - F#5' | E5' G#5' - B5' | A5' E5' - C#5' | A4' -:3 |", box: "mp -:4 | C#6':.5 C#6':.5 - E6' - | -:4 | D6':.5 D6':.5 - F#6' - | -:3 B5' | -:3 E6' | -:3 A5' | - C#6':.5 E6':.5 A6' - |",
     shami: '@bot', bass: '@b_bot', pad: '@pad p', block: 'x.......x...x... / ..x...x...x.x...', tin: "=mp - E6' - - | - - E6' - | - F#6' - - | - - F#6' - | - D6' - - | - B5' - - | - E6' - - | A5' -:3 |", brush: '..o...o...o...o.', kane: 'x...x.......x...' } },
