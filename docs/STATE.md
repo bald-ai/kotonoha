@@ -238,3 +238,16 @@ wave 3, launched 07:21 (scene builders; each owns src/scenes/<id>*.ts, worktree 
 - Words: "with others" instead of "in company" (two players read it as a firm); signs with the same sound say so (日 火 灯; 橋 箸); numbers side by side; two early tips wait ten seconds; the fox talks about the place when she has the leaf already; whoever is clicked says his last word at once.
 - One card at a time, never late, never over what she needs; Notebook and Bag go faint while she stands behind them. Loudness of the places within 2 dB. Light: ends of Act I and II, III-3's shed, III-4's dark hour, IV-1's morning.
 - Other browsers for the first time: Firefox and WebKit (Safari's engine) play the first places without a message; real touches in Chrome at four sizes: a finger could not pull a leaf in rc12 (touch-action), now it can; the file opened as a preview without scripts says that it wants a browser.
+- 02:33 to 03:18: Lucie (from the cover: FUN 9, BEAUTY 10, KNOWING 8), Karel (I-4, I-D: 8, 9, 5; he found the hole) and Hana (the ending: 8, 10, 7, "wet eyes and a big smile") on the state of 02:11 to 02:24. After them: a second word no longer loses its card, the red gate is shown when the ribbon names it, the golden place in the sky waits for the sky, the first click on the envelope counts, "Deliver the letter." stays until it is delivered.
+- 02:56 rc13 (sha 64c62e82..., commit cee48cbd), the reserve.
+- **03:16 rc14 = THE FILE, approved 03:27 (GATE-LOG 21), delivered 03:49:** /home/claude/releases/kotonoha-gift-rc14.html = Kotonoha-giver.html, 7,246,082 bytes, sha256 **91ba09746b061904f706a8c4281250737aed92f0364e9e939d7be64311d4cd6b**, commit 9d27c8eb. The same artifact as before (slug 171ca049-902c-4f82-9939-ab50eeef3ee8, private).
+- Proofs: release check green; dry climb with all long ways round 30 of 30 (on cee48cbd); all 25 places alone; unit tests 409 pass, 0 fail (fe689f57), the 13 of the cards again after their last change; the judge's climb in Chrome (rc13, two pieces, 0 errors), IV-4 by hand on this commit; saves of rc12: /home/claude/gift/after13.txt; the reader signed cee48cbd, 9d27c8eb has no new Japanese; the giver's way (tools/giftcheck.mjs) on rc14.
+- Cost beside rc12 (tools/paint.mjs, 03:32, limit 1.25): I-5 -4 to -2 %, II-F +12 to +13 %, III-3 -6 to +1 %, III-4 +2 to +4 %, IV-1 +1 to +2 %, I-4 +5 to +6 %.
+
+### Open points after rc14, none blocks (for whoever goes on)
+- IV-4: the card "letter" lies about three seconds on the first corrected line of the diary; the fox's head comes apart for a second and a half while the writing rises (src/core/look.ts:127 lifts the paper, nose and eyes stay; there since 23 December).
+- A click on a word card pins it: whoever means the thing under it needs three clicks. In I-1 one click on the upper beam of the red gate led beside it.
+- IV-4: the friends' lines after the letter say the sentence before the name; no last word after the credits.
+- The lamps between two places ("Place 4 of 18") were seen in Chrome only on a busy machine; nobody has listened to the new opening (Open, letter, click, thirteen lamps, a moment of nothing, star).
+- Not proven, as ever: a human who plays it to the end, ears, Windows, Safari itself, an iPad or a phone, a real graphics card, a native speaker.
+- **Nothing goes to him after rc14 without a new verdict. If he writes, his words come first.**
