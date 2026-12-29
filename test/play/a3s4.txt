@@ -17,8 +17,7 @@ use mix:4 &
 use mix:1
 use mix:6 &
 use mix:4
-use mix:11 &
-use mix:6
+# two signs are hers, the other lamps hop home by themselves
 else
 use board:スキー &
 use stall:0
@@ -30,7 +29,7 @@ use board:トマト &
 use stall:3
 end
 until stalls
-# three tables
+# two tables, and the cook serves the third one himself
 use stand &
 use take:cocoaS &
 use take:cocoaS &
@@ -42,11 +41,6 @@ use take:toast &
 use take:toast &
 use take:toast &
 use table:C
-use stand &
-use take:coffeeM &
-use take:coffeeM &
-use take:cake &
-use table:A
 until orders
 # the old man's sign, and a child with a blank paper: she holds it over the fire herself
 use stone:火

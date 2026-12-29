@@ -1,7 +1,8 @@
 /**
  * III-4, the little stalls for whoever comes from the lamp street: she has given these words to these pictures twice already. This time the signs hang, but the
  * lamplighter with the bad memory has hung them, and one letter of every word sits in another one: バナト, トマブ, ナーツ … Click a lamp, click another one, and
- * the two change places. No walking, no carrying: spelling. (Without the lamp street there are boards in the snow: a3s4.stalls.ts.)
+ * the two change places. No walking, no carrying: spelling. Two signs are hers; then the other lamps have understood how it goes, and hop home by themselves.
+ * (Without the lamp street there are boards in the snow: a3s4.stalls.ts.)
  */
 import { audio } from '../audio/index.ts';
 import { store } from '../core/store';
@@ -31,6 +32,10 @@ export class Mixed {
   private fits(t: Slot): boolean { return this.lamp(t).char === this.want(t); }
   private right(s: number): boolean { return this.signs[s].lamps.map((l) => l.char).join('') === this.signs[s].word; }
   get solved(): boolean { return this.signs.every((_, s) => this.right(s)); }
+  /** Two signs say what they should: she has shown how it goes, the rest is no riddle any more. */
+  private get shown(): boolean { return this.signs.filter((_, s) => this.right(s)).length >= Math.min(2, this.signs.length); }
+  /** An old climb may stand behind that point: as soon as the place is open the others go home. */
+  resume(): void { if (this.open && !this.busy && this.shown) void this.others(); }
   get open(): boolean { return this.m.is('arch') && !this.m.is('stalls'); }
 
   private build(): void {
@@ -40,7 +45,7 @@ export class Mixed {
     ctx.onUpdate((dt) => { if (this.near && (m.her.walking || !this.open) && !ctx.app.input.locked) { this.near = false; if (this.open) void ctx.cam.play('walk', 1.5); } const h = this.held; if (!h) return; this.t += dt; const l = this.lamp(h); l.pos.set(h.at[0], h.at[1] + 0.20 + 0.025 * Math.sin(this.t * 4), h.at[2] + 0.16); l.roll = 0.16 * Math.sin(this.t * 5); l.touch(); });
     const wrong = (): Slot | null => this.slots.find((t) => !this.fits(t)) ?? null, home = (t: Slot): Slot | null => this.slots.find((x) => !this.fits(x) && this.want(x) === this.lamp(t).char) ?? null;
     g.hint({ id: 'stalls', about: { verb: 'spell', needs: 'the words of the lamp street and the pictures in the windows; every sign has one letter of another one', kanji: '売 on every counter: for sale', funny: 'the robot is proud of バナト and トマブ, and reads them out loud' }, open: () => this.open, goal: () => 'goal.3-4.k',
-      look: () => { const t = wrong(); return t ? { at: t.at, thing: 'sign over the small stall' } : null; }, think: () => { const t = wrong(), h = t && home(t); if (!t || !h) return null; for (const x of [t, h]) void this.sway(x); return { a: t.at, aName: 'crooked lamp', b: h.at, bName: 'other crooked lamp' }; }, show: async () => { if (this.held) { const h = this.held; this.held = null; this.seat(h); } const t = wrong(), h = t && home(t); if (t && h) await this.swap(t, h); } });
+      look: () => { const t = wrong(); return t ? { at: t.at, thing: 'sign over the small stall' } : null; }, think: () => { const t = wrong(), h = t && home(t); if (!t || !h) return null; for (const x of [t, h]) void this.sway(x); return { a: t.at, aName: 'crooked lamp', b: h.at, bName: 'other crooked lamp' }; }, show: async () => { if (this.busy) return; if (this.held) { const h = this.held; this.held = null; this.seat(h); } const t = wrong(), h = t && home(t); if (t && h) await this.swap(t, h); } });
   }
   private t = -0; /** The camera is at the row. */ private near = false; private told = false; private swapped = false;
   /** The picture goes to the row, and the first time two lamps show what one can do with them. */
@@ -59,7 +64,26 @@ export class Mixed {
       const s = 0.55 + Math.min(0.5, far * 0.04); await Promise.all([x.fly({ at: b.at, yaw: b.yaw, size: b.size }, s, 0.55 + far * 0.05), y.fly({ at: a.at, yaw: a.yaw, size: a.size }, s, 0.25)]); this.seat(a); this.seat(b); audio.sfx('screw', { gain: 0.6 });
     } finally { this.busy = false; }
     const said = Promise.all([...new Set([a.s, b.s])].map((k) => this.read(k))); // (both signs say themselves while she takes the next lamp)
-    if (this.solved && this.open) { this.busy = true; await said; await this.onDone?.(); this.busy = false; }
+    if (this.shown && this.open) { this.busy = true; await said; await this.others(); }
+  }
+  /**
+   * The idea was hers, and now they have it, too: the lamps that still hang wrong begin to wriggle, look round for each other, jump at the same moment, bump into each other in the
+   * air, bow, and each lands where it belongs. Whoever hung them is amazed. Nobody's hands are tied meanwhile.
+   */
+  private async others(): Promise<void> {
+    const { m } = this, { ctx } = m, from = this.slots.filter((t) => !this.fits(t)), free = from.slice(), to = from.map((t) => { const c = this.lamp(t).char, k = free.findIndex((x) => this.want(x) === c); return free.splice(k, 1)[0]; }), l = from.map((t) => this.lamp(t)), n = l.length; this.busy = true; if (this.held) { const h = this.held; this.held = null; this.seat(h); }
+    try {
+      if (n) {
+        this.look(); const roll = l.map((x) => x.roll); await ctx.wait(0.25); audio.sfx('screw', { gain: 0.5, pitch: 3 }); audio.sfx('tok', { gain: 0.4, pitch: 6, delay: 0.3 });
+        await ctx.tween(0.75, (k) => { l.forEach((x, i) => { x.roll = roll[i] + Math.sin(k * 30 + i * 2) * 0.32 * k; x.pos.y = from[i].at[1] + 0.05 * Math.abs(Math.sin(k * 19 + i)); x.touch(); }); }, (k) => k);
+        const save = from.map((t) => this.save[this.slots.indexOf(t)]); to.forEach((x, i) => { this.save[this.slots.indexOf(x)] = save[i]; this.signs[x.s].lamps[x.i] = l[i]; }); store.touch(); for (const x of l) void m.glow(x, 1, 0.15);
+        const mid = (from.reduce((a, t) => a + t.at[0], 0)) / n, y = Math.max(...from.map((t) => t.at[1])) + 1.15, z = from[0].at[2] + 0.55; audio.sfx('whoosh', { gain: 0.45, pitch: 4 }); if (m.giant) m.giant.k.lookAt([mid, y, z]);
+        await Promise.all(l.map((x, i) => x.fly({ at: [mid + (i - (n - 1) / 2) * 0.62, y, z], yaw: 0, size: from[i].size * 1.15 }, 0.55, 0.35))); audio.sfx('boing', { pitch: 5 }); fx.sparkle([mid, y + 0.1, z + 0.1], { size: 1.0, quiet: true }); void m.say('chika', 'アレ？', { act: 'surprise', hold: 0.7 });
+        await ctx.tween(0.34, (k) => { l.forEach((x, i) => { x.roll = (i % 2 ? 1 : -1) * 0.5 * Math.sin(k * Math.PI); x.pos.y = y + 0.22 * Math.sin(k * Math.PI); x.touch(); }); });
+        await Promise.all(l.map(async (x, i) => { await ctx.wait(i * 0.09); await x.fly({ at: to[i].at, yaw: to[i].yaw, size: to[i].size }, 0.6, 0.5); audio.sfx('screw', { gain: 0.6, pitch: i }); this.seat(to[i]); })); await Promise.all([...new Set(to.map((x) => x.s))].map((s) => this.read(s)));
+      }
+      if (this.solved && this.open) await this.onDone?.();
+    } finally { this.busy = false; }
   }
   private reads = 0;
   /** A changed sign says itself. In order: it stays lit a little, the picture is glad. Not in order: whoever hung it reads it out, not at all ashamed. */
