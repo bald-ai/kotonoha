@@ -454,7 +454,7 @@ export class Play {
 }
 const WAKES = { 'heard.taro': [C.plan], two: [C.scrap], bark: [C.scrap], heap: [C.heap], lit: [C.shed, C.lift] } as const;
 /** Where a word lies that has been pushed out of its hand; the signs that are light. */
-const KEPT: V3 = [P.robot[0] + 2.7, 0, P.robot[2] + 4.5], BRIGHT: readonly string[] = ['光', '火', '日', '明', '月'], spot = { x: 0, y: 0 };
+const KEPT: V3 = [P.robot[0] + 2.7, 0, P.robot[2] + 4.5], BRIGHT: readonly string[] = ['光', '明', '日'], spot = { x: 0, y: 0 };
 const w3 = new Vector3(), LP: [number, number, number] = [0, 0, 0], LQ: [number, number, number, number] = [0, 0, 0, 1];
 export const LABEL = { note: 'ノート', coat: 'コート', heart: 'ハート' } as const;
 const crankAt: V3 = (() => { const c = Math.cos(-P.robotYaw), s = Math.sin(-P.robotYaw), x = P.crank[0] - P.robot[0], z = P.crank[2] + 0.35 - P.robot[2]; return [(x * c + z * s) / P.robotS, P.crank[1] / P.robotS + 1.8, (-x * s + z * c) / P.robotS]; })();
