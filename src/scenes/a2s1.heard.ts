@@ -162,7 +162,7 @@ export class Board {
   get lightSize(): number { return this.def.size * (this.def.light ?? 0.74); }
 }
 export class Word {
-  readonly lights: Light[] = []; readonly signs: string[]; readonly sounds: string[]; readonly pos = new Vector3(); board: Board | null = null; there = false; pulse = -0; set: HeardSet | null = null;
+  readonly lights: Light[] = []; readonly signs: string[]; readonly sounds: string[]; readonly pos = new Vector3(); /** Where each of its lights is. */ readonly marks: Vector3[] = []; board: Board | null = null; there = false; pulse = -0; set: HeardSet | null = null;
   constructor(readonly def: WordDef) { this.signs = beats(def.text); this.sounds = toBeatRomaji(def.text).split('-'); }
 }
 const none = (): Record<string, SetSave> => ({}); // (out here: the store remembers it, and with it everything it can see)
@@ -303,6 +303,8 @@ export class Heard {
     for (const s of w.sounds) { const l = this.light(); l.tile = this.tile(s); l.sizeTo = 0; w.lights.push(l); }
     for (let i = 0; i + 1 < w.lights.length; i++) w.lights[i].next = w.lights[i + 1];
     this.ctx.interact({ id: `word:${d.id}`, at: { pos: w.pos }, lift: 0, r: d.r ?? 0.95, remote: true, priority: 0.25, when: () => !w.board && this.setOf(w)?.open === true && this.here(w), use: () => this.tapWord(w) });
+    // Every light can be taken by itself: whoever pulls a string pulls the light under her pointer, and that hangs in the air beside the one who said it (a player pulled three times, and nothing happened).
+    w.lights.forEach((_, i) => { const pos = new Vector3(); w.marks.push(pos); this.ctx.interact({ id: `word:${d.id}:${i}`, at: { pos }, lift: 0, r: (d.size ?? 0.68) * 0.66, remote: true, pointer: true, quiet: true, touch: 'paper', priority: 0.3, not: false, when: () => this.held !== w && !w.board && this.setOf(w)?.open === true && this.here(w), use: () => this.tapWord(w) }); });
     return w;
   }
   set(d: HeardSetDef): HeardSet { const s = new HeardSet(this, d); this.sets.push(s); for (const w of d.words) { const b = s.boardOf(w), W = this.words.get(w)!; W.set = s; if (b) { const B = this.boards.get(b); if (B) { W.board = B; B.word = W; } } } return s; }
@@ -511,7 +513,7 @@ export class Heard {
         if (this.drag && !inp.down) { this.drag = false; if (Math.hypot(inp.x - this.dragX, inp.y - this.dragY) > 14) { const i = this.ctx.items.pick(inp.x, inp.y, cam, inp.touch); const b = this.boardOf(i?.id); if (b && this.setOf(w)!.def.boards.includes(b.def.id)) { this.hang(w, b); continue; } if (b) this.twin(w, b); this.release(); held = false; } }
       }
       for (let i = 0; i < n; i++) {
-        const l = w.lights[i]; l.sizeTo = on ? size * (held ? 1.12 : 1) : 0; l.hueTo = held ? -1 : -0.55; if (!held) l.litTo = 0.62 + 0.38 * w.pulse; l.knock = 0;
+        const l = w.lights[i]; w.marks[i].set(l.x, l.y, l.z); l.sizeTo = on ? size * (held ? 1.12 : 1) : 0; l.hueTo = held ? -1 : -0.55; if (!held) l.litTo = 0.62 + 0.38 * w.pulse; l.knock = 0;
         if (target) { const o = target.slots[Math.min(i, target.slots.length - 1)]; this.under(l, o, target.lightSize, (i - Math.min(i, target.slots.length - 1)) * target.lightSize * 0.5); l.sizeTo = target.lightSize * 0.94; l.link = 0; continue; }
         l.cord = 0; l.hook = null; l.link = i + 1 < n ? 1 : 0;
         l.to(x + (i - (n - 1) / 2) * gap, y + Math.sin(t * 1.25 + i * 1.1 + w.def.id.length) * 0.05, z);
