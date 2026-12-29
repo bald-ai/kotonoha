@@ -135,7 +135,8 @@ class Reading {
   /** Two hands, an envelope, and this time there is a name on it. */
   private async envelope(): Promise<void> {
     const { ctx } = this, { page, hands, cover } = this.s, r = this.r, half = ENVELOPE_W / 2, y0 = -0.012 * K; r.cards = false;
-    await ctx.wait(1.5); void this.over.narrate(str(last.d.again ? 're.envelope' : 'let.may')); await this.anyTouch();
+    const touched = this.anyTouch(); let early = false; void touched.then(() => { early = true; }); await ctx.wait(0.7);      // a click counts from the first moment; the sentence stays until it is opened
+    this.over.caption(str(last.d.again ? 're.envelope' : 'let.may')); await ctx.wait(early ? 1.8 : 1.0); await touched; this.over.caption(null);
     // it turns over: now it is the very first picture
     audio.sfx('page', { gain: 0.5 }); void ctx.tween(0.95, (k) => { const o = Math.sin(k * Math.PI); hands.away = 0.75 * o; hands.thumb(0, o); hands.thumb(1, o); }, ease.linear); await ctx.tween(0.95, (k) => { cover.turn = k; }, ease.inOut); cover.turn = 1; await ctx.wait(0.45);
     audio.sfx('open'); await ctx.tween(0.7, (k) => { cover.lift = k; }, ease.back); cover.lift = 1;
@@ -169,19 +170,19 @@ class Reading {
       r.next = row[0]; r.row = row; this.shine(this.around(row)); this.approach(row[0]); seen = 0; if (this.told < 2) this.asks('goal.4-4.d');
       await this.wanted(); r.next = null; r.row = []; if (this.over.captionText) this.over.caption(null); if (++this.told >= 2) this.asks(null);
       // it reads itself, sign by sign, with the voice of the people who gave her the words. Another touch only makes it go faster
-      this.hurry = 0; r.telling = true; r.onTouch = () => { this.hurry = Math.min(3, this.hurry + 1); return true; };
+      this.hurry = 0; r.telling = true; const here_ = this.around(row); r.onTouch = (x) => { this.hurry = Math.min(3, this.hurry + 1); if (x !== null && (x < here_.x0 - 0.4 || x > here_.x1 + 0.4)) this.onward = true; return true; };      // (a click on another line, too: and then the next one begins by itself)
       for (const w of row) {
         this.shine(w, 0.2); this.approach(w); last.words = ++i; this.leaf(w, this.t); this.gather(w); audio.read(w.i, w.giver); game.lex.use(w.text, 'a4.tree:letter');
         const small = little(w), l = page_(this.s, w); if (!small && l.id !== 'l10') r.show(w, true); else if (l.id === 'l10') r.hide();      // (the line nobody has to explain any more: no slip lies over it)
         await Promise.all([this.word_(w), this.breath((small ? 0.36 : 0.74 + 0.07 * w.signs.length) * (l.fold ? 1.3 : 1))]);
       }
-      r.telling = false; r.onTouch = null; r.early = 99; this.dark(); r.quiet(true); await this.line(row[0].line); r.quiet(false);
+      r.telling = false; r.onTouch = null; r.early = 99; this.dark(); r.quiet(true); await this.line(row[0].line); if (!page_(this.s, row[0]).fold) r.quiet(false);      // (inside the fold no slip comes from where the mouse happens to rest)
     }
     off(); r.other = null; this.asks(null);
   }
-  /** Lines she has touched on this visit; how often she has touched the one that is reading itself. */ private told = 0; private hurry = 0;
+  /** She has asked for the next line while this one was still being read. */ private onward = false; /** Lines she has touched on this visit; how often she has touched the one that is reading itself. */ private told = 0; private hurry = 0;
   /** Her touch. One that came while the sentence was still happening counts, too: then the next line only waits until the English has been read. */
-  private async wanted(): Promise<void> { const { r } = this; if (r.early < 1.8) { await this.ctx.wait(Math.max(0, 0.9 + 0.035 * this.over.captionText.length - (this.t - this.said))); return; } await r.touched(); }
+  private async wanted(): Promise<void> { const { r } = this; if (this.onward || r.early < 60) { this.onward = false; await this.ctx.wait(Math.max(0, 0.9 + 0.035 * this.over.captionText.length - (this.t - this.said))); return; } await r.touched(); }
   /** When the English of the last line came. */ private said = 0;
   /** So long a word has the picture to itself. */
   private breath(s: number): Promise<void> { return new Promise((d) => { let t = 0; const off = this.ctx.onUpdate((dt) => { t += dt * (1 + 1.7 * this.hurry); if (t >= s) { off(); d(); } }); }); }
@@ -264,7 +265,7 @@ class Reading {
   private base: Wide = 'main'; private near: readonly [number, number] | null = null;
   /** On a small window the lens comes to the word that is waiting, so that a sign is never smaller than a finger can find. For everything that happens in the sky it goes back. */
   private approach(w: Word): void {
-    const { ctx } = this, { page } = this.s, W = ctx.app.width, H = ctx.app.height, b = this.wide(this.base), f = typeof b === 'string' ? FRAME[this.base] : b.frame!, least = ctx.app.input.touch ? 26 : 23, now = Math.min(W / f[0], H / f[1]) * SCALE; if (now >= least * 0.92) return;
+    const { ctx } = this, { page } = this.s, W = ctx.app.width, H = ctx.app.height, b = this.wide(this.base), f = typeof b === 'string' ? FRAME[this.base] : b.frame!, least = ctx.app.input.touch ? 26 : 19 /* (a mouse finds a whole line easily: at 1280 x 720 the lens stays where the moon and both cups are whole) */, now = Math.min(W / f[0], H / f[1]) * SCALE; if (now >= least * 0.92) return;
     const q = least / SCALE, fw = W / q, fh = H / q, fx = page.halfWidth * SCALE + 0.5 - fw / 2, fy = page.layout.h * SCALE * 0.5 + 0.4 - fh / 2, in_ = (v: number, r: number): number => Math.min(r, Math.max(-r, v)); page.point((w.x0 + w.x1) / 2, (w.y0 + w.y1) / 2, this.v);
     let x = 0, y = REST[1] + Math.max(0, -fy) * (W < H ? 0.74 : 0.36); const old = this.near;
     if (fx > 0) x = old && Math.abs(this.v.x - old[0]) < fw * 0.30 ? old[0] : in_(this.v.x - fw * 0.20, fx); if (fy > 0) y = old && Math.abs(this.v.y - old[1]) < fh * 0.32 ? old[1] : REST[1] + in_(this.v.y - fh * 0.12 - REST[1], fy);
@@ -274,7 +275,7 @@ class Reading {
   // ───────────────────────────────────────── the fold
   private async fold(): Promise<void> {
     const { ctx, r } = this, { page, night, hands } = this.s, L = page.layout, seam: Box = { x0: L.at - 0.25, x1: L.at + 0.25, y0: 2, y1: L.h - 2 };
-    await ctx.wait(1.5);
+    r.quiet(true); await ctx.wait(1.5);
     let done = false, told = false, pull = 0, t = 0; const ear = (dt: number): void => {
       if (done) return; t += dt; const beat = t % 3.4; if (!this.calm) page.tremble = pull * 0.6 + 0.16 * Math.max(0, 1 - Math.abs(beat - 0.5) / 0.5) + (told ? 0.05 : 0);
     };
