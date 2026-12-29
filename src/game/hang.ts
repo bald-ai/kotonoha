@@ -204,9 +204,9 @@ export class TagSet implements Puzzle {
   /** It belongs here: it stays, gold runs once round its edge, its word comes back. */
   private lock(t: Tag): void {
     t.busy = false; void t.sheet.gild(); joy(this.stage, v3(t.pos), { size: t.size, color: game.tint(t.right[0]) }); { const of = this.tags.length, n = this.tags.filter((x) => x.fits).length, pan = this.stage.pan(v3(t.pos)); if (of > 1) audio.yes(n, of, { pan }); else audio.yes(0, 0, { pan }); } this.stage.fox.cheer();
+    if (!this.set.complete && !this.def.confirms) game.lex.confirm([t.right[0]], this.situation); // before the place answers: its s.give() shows the card, and a card needs the meaning (I-4: 女 and 男 never got one)
     const own = this.def.yes; if (own) void safely(`${this.id} yes`, () => own(t.def.id, this));
     if (this.set.complete) { void this.finale(); return; }
-    if (!this.def.confirms) game.lex.confirm([t.right[0]], this.situation);
     store.save();
     const view = this.stage.looking; if (view?.tag === t) this.stage.ctx.after(2.8, () => { if (this.stage.looking === view && !this.busy && !game.held()) void view.leave(); }); // she has seen it: back to the picture, and to what is next
     if (!t.given) void this.give(t.def.id);
