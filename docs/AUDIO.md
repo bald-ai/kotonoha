@@ -56,7 +56,7 @@ No call ever throws or needs a check first; without sound they do nothing. Hidde
 
 | place (`scene`) | moods | layers |
 |---|---|---|
-| `title` `prologue` | | prologue: play it with everything, then `cue('gather')` when the lanterns go out and `cue('wind')` when it hits, together with `layers(0)`. The letter before it: see "The first minute" |
+| `title` `prologue` | | prologue: play it with everything, then `cue('wind')` when the star goes out: lamps 0 s, page 2.0, storm 4.0, white 7.2. Whoever has clicked her way up to the storm gets `cue('wave')` with it: the storm itself is never hurried. The letter before it: see "The first minute" |
 | `trailhead` `grove` `terraces` `gate` | | words, plus `folk(n)` |
 | `shrine` | `day` (flute) · `night` (koto) · `both` (the two are one tune) | words, plus `folk(n)` |
 | `ferry` `pools` `theatre` `garden` | | words |

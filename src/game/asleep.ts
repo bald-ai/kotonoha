@@ -91,7 +91,7 @@ export function installAsleep(app: App, game: Game): Asleep {
     p.regard(to, 2.2); if (fox?.here && fox.mode !== 'sleep') fox.body.regard(to, 2.6);
     if (not === true) return true; // (it makes its own sound)
     audio.sfx('answer', { why: w?.why ?? 'no', pan: app.cam.project(to.pos.x, to.pos.y, to.pos.z, spot) ? Math.max(-1, Math.min(1, (spot.x / app.width) * 2 - 1)) * 0.7 : 0 });
-    if (w) remark(w); else if (times === 2) remark(PATIENCE); // (the third click: is it broken?)
+    if (w) remark(w); else if (times === 2) { const g = game.stage; if (g?.ctx === c && (g.means(to.pos) || g.means(i.pos))) g.speaks(); else remark(PATIENCE); } // (the third click: is it broken? Never said about the one thing the ribbon names: then the fox speaks)
     if (app.rooted || c.only) return true;
     void (async () => {
       const live = (): boolean => me === n && !c.gone && app.ctx === c && !app.using;

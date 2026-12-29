@@ -95,7 +95,7 @@ function model(): Geo {
   const hc: V3 = [0, 0.292, 0.100], H = 0.50, at = (x: number, y: number, z: number): V3 => [x * H, hc[1] + 0.030 + y * H, hc[2] + 0.012 + z * H];
   const nose = at(0, -0.078, 0.335), stop = at(0, 0.045, 0.165), fore = at(0, 0.150, 0.085), crown = at(0, 0.175, -0.050), e1 = at(0.045, 0.168, 0.030), e2 = at(0.205, 0.070, -0.005), e3 = at(0.105, 0.115, -0.110), ck = at(0.262, -0.055, 0), mz = at(0.078, -0.052, 0.170), chin = at(0, -0.118, 0.150), jaw = at(0, -0.120, -0.020), back = at(0, 0.030, -0.180);
   const hd = part(j.head, at(0, 0, 0.02));
-  hd.ff(nose, mz, stop); hd.ff(stop, mz, ck); hd.ff(stop, ck, e2); hd.ff(stop, e2, e1); hd.ff(stop, e1, fore); hd.ff(fore, e1, crown); hd.ff(jaw, back, ck); hd.ff(ck, back, e2); hd.ff(e2, back, e3); hd.ff(e3, back, crown); hd.ff(e1, e3, crown); hd.ff(mz, at(0, -0.062, 0.12), ck); hd.ff(ck, at(0, -0.062, 0.12), jaw);
+  hd.ff(nose, mz, stop); hd.ff(stop, mz, ck); hd.ff(stop, ck, e2); hd.ff(stop, e2, e1); hd.ff(stop, e1, fore); hd.ff(fore, e1, crown); hd.ff(jaw, back, ck); hd.ff(ck, back, e2); hd.ff(e2, back, e3); hd.ff(e3, back, crown); hd.ff(e1, e3, crown); hd.ff(e1, e2, e3); /* (under the ear: when it turns back to listen one saw through its head) */ hd.ff(mz, at(0, -0.062, 0.12), ck); hd.ff(ck, at(0, -0.062, 0.12), jaw);
   part(j.head, at(0, 0.2, 0.2), { color: INNER }).f(nose, mz, at(0, -0.062, 0.12), at(-0.078, -0.052, 0.170));
   // cheek fluff: a second sheet, folded back
   part(j.head, at(0, 0, 0), { double: true }).ff(at(0.165, 0.020, 0.060), at(0.290, -0.030, -0.030), at(0.245, -0.098, -0.020)).ff(at(0.165, 0.020, 0.060), at(0.245, -0.098, -0.020), at(0.180, -0.070, 0.035));

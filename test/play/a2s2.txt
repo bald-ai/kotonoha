@@ -16,7 +16,7 @@ until hand
 until note              # Kachi reads the note
 spell はし
 until sticks
-walk 12.6,1.0
+use over:2                # one click on the chopsticks: all the way across
 until crossed
 use moon2
 spell あめ+雨

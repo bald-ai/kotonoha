@@ -45,7 +45,7 @@ export class Band {
   update(dt: number): void {
     if (!this.play) return; this.t += dt; const s = Math.floor((this.t + 0.030) / EIGHTH); if (s <= this.step) return; this.step = s; // a little ahead, so that every sound can be put exactly where it belongs
     const late = Math.max(0, s * EIGHTH - this.t), e = s % 8, bar = (this.bar = Math.floor(s / 8)), n = this.count; if (!n) return;
-    const together = n > 3 && bar % 4 === 3, thin = 1 / Math.sqrt(Math.max(1, n * 0.42));
+    const together = n > 3 && bar % 4 === 3, thin = Math.max(1, n * 0.42) ** -0.3; // (every belly more makes the feast a little louder)
     if (together) {
       const c = WORD[e], big = c === 'B'; if (c !== '.') { let heard = 0; for (let i = 0; i < PARTS.length; i++) { if (!this.here[i]) continue; if (big) { this.paw(i, 0, 1); this.paw(i, 1, 1); } else this.paw(i, c === 'l' ? 0 : 1, 0.7); if (heard < 9) { heard++; this.sound(i, (big ? 0.62 : 0.34) * PARTS[i][2] * 2.2 * this.loud / Math.sqrt(Math.min(9, n) * 0.6), late); } } if (big) { this.wood.beat(Math.min(1.9, 0.5 + n * 0.08)); this.sky.beat(Math.min(1.6, n * 0.09)); } }
     } else {
@@ -53,7 +53,7 @@ export class Band {
       if (e === 0 || (e === 4 && n > 4)) { this.wood.beat(Math.min(1.5, 0.25 + n * 0.07)); this.sky.beat(Math.min(1, n * 0.06)); }
     }
     // the stems knock against each other, and it is a tune
-    if (n > 5 && bar > 3) { const c = TUNE[bar % 16][e], q = NOTE[c]; if (q !== undefined) { const o = this.stem; o.pitch = q; o.gain = 0.62 * this.loud; o.pan = -0.45 + 0.05 * q; o.delay = 0.003 + late; audio.sfx('xylo', o); if (n > 13) { o.pitch = q - 12; o.gain = 0.34 * this.loud; o.pan = -o.pan!; o.delay += 0.006; audio.sfx('xylo', o); } } }
+    if (n > 5 && bar > 3) { const c = TUNE[bar % 16][e], q = NOTE[c]; if (q !== undefined) { const o = this.stem; o.pitch = q; o.gain = 0.8 * this.loud; o.pan = -0.45 + 0.05 * q; o.delay = 0.003 + late; audio.sfx('xylo', o); if (n > 13) { o.pitch = q - 12; o.gain = 0.44 * this.loud; o.pan = -o.pan!; o.delay += 0.006; audio.sfx('xylo', o); } } }
     this.tick(e, bar);
   }
 }

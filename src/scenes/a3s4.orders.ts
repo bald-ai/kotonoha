@@ -174,14 +174,14 @@ export class Orders {
     if (this.shown && !this.done) void this.moka();
   }
   /** An old climb may stand behind that point: as soon as the place is open he serves the last table. */
-  resume(): void { if (this.m.is('arch') && this.shown && !this.done) void this.moka(); }
+  resume(): void { const { ctx } = this.m; if (this.m.is('arch') && this.shown && !this.done) void ctx.wait(1.6).then(() => { if (!ctx.gone) void this.moka(); }); }
   /**
    * Moka has watched her twice, and now he knows how it goes. He serves the last table himself, from his counter, through the air: the first cup is of the wrong size (the guests look
    * at it), it goes back, and then all of it comes, as it is written. Her hands are free meanwhile.
    */
   private serving = false;
   private async moka(): Promise<void> {
-    const m = this.m, { ctx } = m, t = THREE.find((x) => !this.ok(x)), mo = m.cast.moka; if (this.serving) return; if (!t) { this.finish(); return; } this.serving = true;
+    const m = this.m, { ctx } = m, t = THREE.find((x) => !this.ok(x)), mo = m.cast.moka; if (this.serving || this.done) return; if (!t) { this.finish(); return; } this.serving = true;
     const want = ROWS.find((r) => r.table === t)!.want, all = Object.entries(want).flatMap(([k, n]) => Array.from({ length: n }, () => ({ kind: k.replace(/[大中小]/, '') as Good, size: /[大中小]/.exec(k)?.[0] as Size | undefined }))), who = WHO[t].map((w) => m.cast[w]), hand = (i = 0): V3 => onMoka([-0.15 + (i % 3) * 0.15, 1.55, 0.35]), first = all[0];
     await ctx.wait(1.1); if (ctx.gone) return; { const w = Math.abs(P[t][0] - P.moka[0]) + 8.5; void m.stay(4.6, { look: [(P[t][0] + P.moka[0]) / 2 + 0.3, 1.75, (P[t][2] + P.moka[2]) / 2 - 0.4], frame: [w, (w * 9) / 16], yaw: 5, pitch: 13, fov: 20, follow: 0 }, 1.1); } mo.settle('peer'); mo.shut = 0; mo.lookAt([P[t][0], 1, P[t][2]]); this.link(t); void m.say('moka', PLAIN[first.kind] ?? '', { act: 'reach', hold: 0.8, words: [] });
     { const odd = this.goods.add(first.kind, hand(), { size: SCALE[first.size === '大' ? '小' : '大'], word: C.stand }), p = this.spot(t, 0, 1); audio.sfx('whoosh', { gain: 0.35, pitch: 3, pan: m.pan(p[0]) }); await odd.hop([p[0], p[1] + 0.12, p[2] + 0.1], 0.6, 1.5); audio.sfx('tray', { pan: m.pan(p[0]) }); for (const w of who) { w.lookAt([p[0], 1, p[2]]); void w.play('huh'); } await ctx.wait(0.75); void mo.play('huh'); audio.sfx('boing', { gain: 0.6, pitch: 3 }); await odd.hop(hand(), 0.5, 1.3); this.goods.free(odd); }

@@ -9,10 +9,9 @@ use sock:手
 until heap
 use handle
 use crank
-use ice &
+# (from the third sound on one click is enough)
 use ice &
 use sock:目
-use wheel &
 use wheel &
 use sock:手
 use lift &

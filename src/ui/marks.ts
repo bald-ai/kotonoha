@@ -12,6 +12,7 @@ import type { Desk } from './desk';
 import { button, el, rem, svg } from './dom';
 import { fresh, ready } from './print/prints';
 import { knows } from './learn';
+import { compare } from './news';
 import { settings } from './settings';
 
 const BAG = '<path class="bg-strap" d="M20 34C24 8 60 2 78 30"/><path class="bg-back" d="M12 36c20-8 58-8 78-1l4 46c-22 9-64 9-86 0z"/><path class="bg-peek" d="M34 40C30 22 40 12 52 8c4 12 2 24-6 34z"/><path class="bg-flap" d="M10 35c22-8 60-8 82-1l-3 26c-20 9-56 10-76 1z"/><path class="bg-line" d="M12 36c20-8 58-8 78-1l4 46c-22 9-64 9-86 0zM10 35l3 26c20 9 56 8 76-1l3-26M20 34C24 8 60 2 78 30"/><path class="bg-knot" d="M46 58c2-5 11-5 12 0s-1 11-6 11-8-6-6-11z"/>';
@@ -45,6 +46,7 @@ export class Marks {
   private had = false; private readonly told = new Set<string>();
   /** The two bars always stay: somebody who looks for his pause must find it at a glance. As soon as she knows 休, that word sits on the rim as a small red seal (docs/LANGUAGE.md §4: the interface learns with her). */
   refresh(): void {
+    compare(this.game);
     const rest = knows(this.game, '休'), s = this.menu.querySelector('.mn-sign')!, want = rest ? '休' : '||';
     if (s.getAttribute('data-now') !== want) { s.setAttribute('data-now', want); s.replaceChildren(svg('0 0 40 40', '<path d="M13 8c2-1 4 0 4 2l-1 21c0 2-4 2-4 0zM24 8c2-1 4 0 4 2l-1 21c0 2-4 2-4 0z"/>'), ...(rest ? [el('span', 'mn-seal', inkGlyph('休', rem() * 1.18, { weight: 1.3, color: '#fdf3e2' }))] : [])); }
     const leaves = this.game.leaves(); this.bag.classList.toggle('empty', !leaves.length);
@@ -55,6 +57,16 @@ export class Marks {
   }
   /** In a close view the way out stands beside the rest mark, and notebook and bag are gone. */
   wayOut(on: boolean): void { this.out.classList.toggle('none', !on); this.out.disabled = !on; this.desk.play.classList.toggle('close', on); this.desk.pins.close = on; }
+  /**
+   * "My person is hidden": in some pictures she stands exactly behind the notebook and the bag. While her body lies there the two are nearly transparent, and at once themselves again when the pointer
+   * is on them (30-hand.css: thru). her: left, top, right, bottom on the page, or null.
+   */
+  behind(her: readonly number[] | null, dt: number): void {
+    this.since += dt; if (this.since > 0.5 || !this.low) { this.since = 0; const q = this.root.querySelector('.marks-low')?.getBoundingClientRect(); if (q?.width) this.low = [q.left, q.top, q.right, q.bottom]; }
+    const m = this.low; let k = 0; if (her && m) { const w = Math.min(her[2], m[2]) - Math.max(her[0], m[0]), h = Math.min(her[3], m[3]) - Math.max(her[1], m[1]); if (w > 0 && h > 0) k = (w * h) / Math.max(1, (her[2] - her[0]) * (her[3] - her[1])); }
+    const on = k > (this.thru ? 0.05 : 0.12); if (on !== this.thru) { this.thru = on; this.root.classList.toggle('thru', on); }
+  }
+  private since = 9; private low: readonly number[] | null = null; private thru = false;
   show(on: boolean): void { this.root.classList.toggle('on', on); this.desk.pins.marks = on; if (on) this.printed(); }
   /** A sheet has come from the printer (src/ui/print): the notebook stirs, once for each. Never in a scene, least of all in the last one: it waits until the marks are back. */
   private printed(): void {

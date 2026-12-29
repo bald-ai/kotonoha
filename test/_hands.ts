@@ -8,6 +8,7 @@ import type { Game } from '../src/game/game';
 import type { Anchor, BookWord, Card, ChooseAsk, FanAnswer, FanAsk, GoalMore, HoverCard, LeafView, Nudge, ReadCard, Said, SayLine, SignView, SpellAnswer, SpellAsk, Strip, UiPort, WordLabel } from '../src/game/ports';
 import { heardBeats } from '../src/lang';
 import { Papers } from './_papers';
+import { carded, pagesOf } from '../src/ui/news';
 
 type Buttons = Record<string, () => void>;
 const reading = (t: string): number => 1.6 + t.length * 0.062;
@@ -78,7 +79,7 @@ export class Hands implements UiPort {
   /** The ribbon "what to do", second line: how. */ private how: Nudge | null = null;
   nudge(n: Nudge | null): void { if (n === this.how) return; this.how = n; this.papers?.nudge(n); if (n) { this.note('how', n.text); n.shown?.(); } }
   hover(c: HoverCard | null): void { this.hovered = c; this.papers?.hover(c); for (const s of c?.signs ?? []) this.fair(s, 'the card'); }
-  label(l: WordLabel): void { this.papers?.label(l); const w = l.kanji ?? l.kana ?? ''; this.note('label', `${w}  ${l.kana && l.kanji ? `${l.kana}  ` : ''}${l.meaning}`); if (w && !this.game.lex.knows(w)) this.problems.push(`a label says ${w} = "${l.meaning}" before she knows it`); void this.watch(l, w); }
+  label(l: WordLabel): void { this.papers?.label(l); carded(l); const w = l.kanji ?? l.kana ?? ''; if (!pagesOf([w], this.game.book()).length) this.note('no page', w); /* (whoever opens the notebook after this card does not find it there) */ this.note('label', `${w}  ${l.kana && l.kanji ? `${l.kana}  ` : ''}${l.meaning}`); if (w && !this.game.lex.knows(w)) this.problems.push(`a label says ${w} = "${l.meaning}" before she knows it`); void this.watch(l, w); }
   /** A slip that lies outside the picture has not been read by anybody (II-1, the crocodiles: found by a beginner). The same border as in src/ui/tell.ts; `dry.mjs --read` prints the line "unseen". */
   private async watch(l: WordLabel, w: string): Promise<void> {
     const a = l.at as { pos?: { x: number; y: number; z: number }; lift?: number } | readonly [number, number, number], out = { x: 0, y: 0 }, m = 36, long = (l.seconds ?? 4) + 0.6, app = this.app; let seen = 0;

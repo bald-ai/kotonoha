@@ -56,7 +56,8 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a1s3 | `set:hill`, `ring:r1`, `ring:r2`, `ring:r3` | goal.1-3.b | Give the smoking hill its two leaves. | the guard sleeps, until 火山 hangs on the hill |
 | a1s3 | `ring:hill`, `ring:r1`, `ring:r2`, `ring:r3` | goal.1-3.c | Make the volcano fall asleep. | the hill has its name, until 休 lies in its ring |
 | a1s3 | `ring:r1`, `ring:r2`, `ring:r3`, then `ring:crown` | goal.1-3.d | Get up to the two lanterns on the cliff. | the hill sleeps, until the third tree stands |
-| a1s3 | `onward` | goal.1-3.e | Walk over the treetops to the lanterns. | the forest is up (`mori`), until she leaves |
+| a1s3 | `onward` | goal.1-3.e | Walk over the treetops to the lanterns. | the forest is up (`mori`), until she is on the cliff |
+| a1s3 | `onward` | goal.1-3.f | Go on between the two lanterns. | she is on the cliff, until she leaves |
 
 ## I-4 · Somebody Has to Hold the Wall
 
@@ -85,7 +86,9 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 |---|---|---|---|---|
 | a1d | `brook` | goal.1-d.take | Take the black line from the small stone. | from the first moment until she has taken the line off his knees |
 | a1d | `brook` | goal.1-d.a | Get across the brook. Use the line. | she has the line, until she has crossed the brook (`over`) |
+| a1d | `brook` | goal.1-d.over | Cross the brook on the two stones. | the line lies in the first sign and the two stones are there, until she is over |
 | a1d | `stairs` | goal.1-d.b | Make the stairs one step longer. | `over`, until she is in the workshop (`up`) |
+| a1d | `stairs` | goal.1-d.up | Three steps. Go up the stairs. | the line lies under 二, until she is up |
 | a1d | `crow` | goal.1-d.c | Get the dot from the crow. Crows like fields. | `up`, until she has the dot (`got`) |
 | a1d | `big` | goal.1-d.d | Find a place for the black dot. | `got`, until the dot is an ear and the block a dog (`dog`) |
 | a1d | `throw` | goal.1-d.e | Finish the big sign on the hill. | `dog`, until it has brought the line back for the first time (`fetched`) |
@@ -128,7 +131,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 |---|---|---|---|---|
 | a2s2 | `two wishes` | goal.2-2.a | The frog calls “a-me”. Ask the pool for it. | from the first moment until the first sweet has come (`ame`) |
 | a2s2 | `two wishes` | goal.2-2.rain | One frog wants rain. Ask the pool for it. | `ame`, until it rains on the one frog (`rain1`) |
-| a2s2 | `three presents` | goal.2-2.b | Get paper for the man’s empty drawer. | until the drawer is full of paper (`kami`) |
+| a2s2 | `three presents` | goal.2-2.b | Get paper for the empty drawer. | until the drawer is full of paper (`kami`) |
 | a2s2 | `wake it` | goal.2-2.c | Wake the big pool. Ask it for a hand. | until the big hand has come up (`hand`) |
 | a2s2 | `ha-shi` | goal.2-2.d | Ask the big pool for a bridge. | until the chopsticks lie across (`sticks`) |
 | a2s2 | `big rain` | goal.2-2.e | Cross the pool on the chopsticks. | until she has been on the other side (`crossed`) |
@@ -136,9 +139,9 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a2s2 | `umbrella` | goal.2-2.g | Ask the pool for an umbrella. | while she is wet, until the hand has given her an umbrella (`kasa`) |
 | a2s2 | `leaf:喬` | goal.2-2.half | Take the leaf from the far rock. | she has an umbrella (`kasa`), until she has 喬 |
 | a2s2 | `ring:bridge` | goal.2-2.h | Put the two halves of the sign together. | until 木 and 喬 are 橋 |
-| a2s2 | `ha-shi with a sign` | goal.2-2.i | Ask the big pool for a real bridge. | she has 橋, until the bridge stands (`bridge`) |
-| a2s2 | `this ha-shi` | goal.2-2.j | Get past the woman on the bridge. | until she has walked down the middle (`passed`) |
-| a2s2 | `this ha-shi`, - | goal.2-2.k | Go to the theatre, where the light is. | from then until she leaves; also instead of j for whoever stood on that side already when the woman came |
+| a2s2 | `ha-shi with a sign`, `this ha-shi` | goal.2-2.i | Ask the big pool for a real bridge. | she has 橋, until the bridge stands and the woman comes with her board (`sign`) |
+| a2s2 | `this ha-shi` | goal.2-2.j | Get past the woman on the bridge. | the woman is there (`sign`), until she has walked down the middle (`passed`) |
+| a2s2 | `this ha-shi`, - | goal.2-2.k | Go on to the theatre, on the right. | from then until she leaves; also instead of j for whoever stood on that side already when the woman came |
 
 ## II-3 · The Cat Loves the Fish
 
@@ -187,7 +190,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a2e | `hook`, `tail` | goal.2-e.e | Give the small thunder its tail. | `cat`, until 雷 has its tail (`tail`) |
 | a2e | `plug` | goal.2-e.i | Plug the tail into the post. | `tail`, until it sits in the socket (`plug`) |
 | a2e | `sign` | goal.2-e.f | Make the roof say what the post says. | `plug`, until it says でんき (`on`) |
-| a2e | `valley0`, `way`, `valley`, `enough` | goal.2-e.g | Look into the glass valley, or go on. | from the light on (`on`) |
+| a2e | `valley0`, `way`, `valley`, `enough` | goal.2-e.g | Look into the glass dome in the room, or go on. | from the light on (`on`) |
 
 ## II-4 · Where to Breathe
 
@@ -197,7 +200,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a2s4 | `enter` | goal.2-4.f | The gate is open. Go in. | `dressed`, until she goes in (`gate`) |
 | a2s4 | `ribbon` | goal.2-4.b | Give his sentence four gaps to breathe. | `gate`, until all four knots hold. Four small leaves, one for every knot that is right |
 | a2s4 | `two` | goal.2-4.c | Show him which “niwa” means two birds. | the four hold, until 二 and 羽 lie on it. Two small leaves |
-| a2s4 | `way` | goal.2-4.e | Cross the water on the stones. | he has sung (`sung`), until she leaves |
+| a2s4 | `way` | goal.2-4.e | Cross the water on his sentence. | he has sung (`sung`), until she leaves |
 
 ## II-F · Loud, Then Quiet
 
@@ -206,7 +209,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a2f | `tube` | goal.2-f.a | Write “fire flower” on the big tube. | from the first moment until 花 and 火 are in the tube. Two small leaves. (Fire first, as in English, are sparks) |
 | a2f | `sounds` | goal.2-f.b | Spell the word with the floating lights. | `pictures`, until は な ひ sit in the round holes. Three small leaves |
 | a2f | `drops` | goal.2-f.e | Make “hi” a little heavier: “bi”. | the paper flower hangs its head (`wilted`), until the two drops have fallen |
-| a2f | `fuse` | goal.2-f.f | Light the fuse. | `sounds`, until she has lit it |
+| a2f | `fuse` | goal.2-f.f | Light the big tube. | `sounds`, until she has lit it |
 | a2f | `own` | goal.2-f.d | Write your own words on the sky. | the first great flower (`fired`), and as long as she likes |
 | a2f | `spark` | goal.2-f.g | One spark is still up there. Catch it. | the two have said their sentences (`quiet`), until she has it, or it lands on a nose |
 | a2f | `lights` | goal.2-f.h | Follow the lights up the mountain. | the lamps are on (`lamps`), until she leaves |
@@ -312,6 +315,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a3d | `lever` | goal.3-d.c | The engine cannot be in front. Move it. | until the lever says 下 (`low`) |
 | a3d | `plug` | goal.3-d.d | Find a car that fits before the engine. | until a wrong pair has met down there (`seen`) |
 | a3d | `plug` | goal.3-d.e | Find a loose lamp for the pudding car. | until プリン is プリンス (`prince`) |
+| a3d | `plug` | goal.3-d.e2 | Put the lamp behind the pudding. | instead of d or e while she holds ス |
 | a3d | `start` | goal.3-d.b | Add the next car. Look at the last lamp. | the pudding fits now (`prince`): instead of f until it hangs on |
 | a3d | `start` | goal.3-d.f | Add the last car. | until everybody is coupled (`all`) |
 | a3d | `go` | goal.3-d.go | Pull the green lever. The train is ready. | until it goes (`riding`) |
@@ -384,9 +388,11 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 |---|---|---|---|---|
 | a4s3 | `hello` | goal.4-3.a | Say hello to the three people. | from the first moment until they have turned away again (`met`) |
 | a4s3 | `fire` | goal.4-3.b | Light the fire. One word, three ways. | until 火 ひ ヒ stand on the stand (`fire`): three small leaves |
-| a4s3 | `labels` | goal.4-3.c | The old lady is cold. Help her. | until め has come off the old lady (`me`) |
-| a4s3 | `labels` | goal.4-3.d | The other box needs a sign with corners. | until メ has come off her, too (`me2`) |
-| a4s3 | `labels` | goal.4-3.e | Each box has lost a sign. Put them back. | until both tins are open (`kin`): two small leaves |
+| a4s3 | `labels` | goal.4-3.c | Carry the old lady to the warm water. | until め has come off the old lady (`me`). From here on two small leaves: the two boxes |
+| a4s3 | `labels` | goal.4-3.d | Carry her to the man with the hammer. | until メ has come off her, too (`me2`) |
+| a4s3 | `labels` | goal.4-3.bath | One more box. Carry her to the warm water. | instead of c when the big box is open already (`merry`) |
+| a4s3 | `labels` | goal.4-3.tap | One more box. Carry her to the hammer. | instead of d when the small box is open already (`ame`) |
+| a4s3 | `labels` | goal.4-3.e | Each box has lost a sign. Put them back. | both signs have come off her, until both tins are open (`kin`) |
 | a4s3 | `plank` | goal.4-3.f | Put a stone under each end of the board. | until both stones lie in their hollows: two small leaves |
 | a4s3 | `plank` | goal.4-3.g | Lay the board across the water. | until the board lies on both (`bridge`) |
 | a4s3 | `tea` | goal.4-3.h | The kettle sings. Make tea. | until the cups are there (`cups`) |
@@ -398,4 +404,12 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 
 ## IV-4 · A Letter
 
-None. Everything there happens by itself or is only a gesture, and the title of the place is a secret until it appears.
+Alena played it by hand: KNOWING WHAT TO DO 4 of 10. So there is one line wherever her hand is wanted, and none where something happens by itself.
+
+| scene | moment | id | line | until |
+|---|---|---|---|---|
+| a4s4 | `hand` | goal.4-4.a | Hold out your hand. The fox is shy. | until its forehead lies in her hand |
+| a4s4 | `ask` | goal.4-4.b | Put the word on the fox. | until it hangs there |
+| a4s4 | `deliver1` | goal.4-4.c | Deliver the letter. | until she has touched it |
+| a4s4-letter | `read` | goal.4-4.d | Click a line. It reads itself to you. | until two lines are read; again after nine idle seconds |
+| a4s4-letter | `fold` | goal.4-4.e | There is still the fold. Open it. | until it is open |

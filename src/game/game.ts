@@ -370,6 +370,11 @@ export class Game implements GamePort {
   }
   back(): boolean { if (this.hand) { this.hold(null); return true; } const f = this.outs[this.outs.length - 1]; if (!f) return false; f(); return true; }
   out(): void { this.outs[this.outs.length - 1]?.(); }
+  /** Where on the road she is (ui/road.ts). A long way round, a fork, a visit: the place of the road it belongs to. */
+  way(to?: string): { at: number; of: number; fresh: boolean } {
+    const h = this.here, road = climbOf(this.have).filter((p) => p.act > 0), id = to ?? this.app.ctx?.id ?? h.scene, on = roadOf(id.startsWith('a4s4') || id === this.morning ? 'a4s4' : id), at = road.findIndex((p) => p.id === on) + 1;
+    return { at, of: road.length, fresh: to !== undefined && at > 0 && on === to && !h.been.includes(to) && !h.back && !h.before };
+  }
   climb(): 'new' | 'going' | 'done' { return this.here.done ? 'done' : this.here.been.length ? 'going' : 'new'; }
   places() { return this.visited.map(({ id, title, act }) => ({ id, title, act })); }
   /** The place where her climb is now: the last checkpoint, or the very first page. A climb that stopped in a detour or at a fork which is not in this file goes on with the next place of the road. */

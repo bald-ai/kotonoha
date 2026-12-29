@@ -161,7 +161,8 @@ export class LetterInk {
   readonly cw: number; readonly ch: number;
   readonly uniforms: Record<string, IUniform>;
   private painted = false;
-  constructor(readonly layout: Layout) {
+  /** seen: only these signs are written (default: all of them). */
+  constructor(readonly layout: Layout, private readonly seen: (s: Sign) => boolean = () => true) {
     const L = layout, w = Math.min(4096, Math.ceil(L.w * K)), h = Math.ceil(L.h * K);
     this.target = ink.painter.gpu.target(w, h, { mips: true });
     this.cw = Math.ceil(L.w * CELL); this.ch = Math.ceil(L.h * CELL);
@@ -194,7 +195,7 @@ export class LetterInk {
   }
   async paint(breathe: () => Promise<void>): Promise<void> {
     ink.painter.clear(this.target);
-    for (let i = 0; i < this.layout.signs.length; i++) { this.sign(this.layout.signs[i]); if (i % 8 === 7) await breathe(); }
+    for (let i = 0; i < this.layout.signs.length; i++) { if (this.seen(this.layout.signs[i])) this.sign(this.layout.signs[i]); if (i % 8 === 7) await breathe(); }
     ink.painter.gpu.mips(this.target); this.painted = true;
   }
   dispose(): void { ink.app.canvas.removeEventListener('webglcontextrestored', this.again); ink.painter.gpu.free(this.target); this.cells.dispose(); }
