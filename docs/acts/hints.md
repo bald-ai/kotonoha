@@ -281,7 +281,7 @@ hint2.a2e.way | Click the road.
 hint1.a2f.drops | The paper flower hangs its head. ひ is too light for it. There is a bucket of water.
 hint2.a2f.drops | Click the bucket. Two drops make ひ heavier: び.
 hint1.a2f.fuse | The big tube has its word. Now it only needs a flame.
-hint2.a2f.fuse | Click the fuse of the big tube. The others have stepped back already.
+hint2.a2f.fuse | Click the big tube. The others have stepped back already.
 hint1.a2f.spark | The smoke is gone. One spark has stayed up there.
 hint2.a2f.spark | Click the last spark in the sky.
 hint1.a2f.lights | On the mountain the lamps are coming on, one after the other.

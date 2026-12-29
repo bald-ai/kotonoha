@@ -35,7 +35,7 @@ export class Cast {
     // they walk where the story says: the floor plan is hers alone, and it is closed while it pours
     for (const a of [this.ka, this.e, this.ru, this.kachi, this.nagi, ...this.dry]) a.nav = null;
     const near = () => this.pool, voice = (id: string, name: string, a: Actor, lift: number, pitch: number) => g.speaker({ id, name, folk: 'river', at: { pos: a.pos, lift }, pitch, beat: (n, sign) => { this.land(n, sign, near()); } });
-    this.says = { ka: voice('ka', 'the flat frog', this.ka, 0.75, -2), e: voice('e', 'the round frog', this.e, 0.95, 0), ru: voice('ru', 'the long frog', this.ru, 1.15, 4), kachi: voice('kachi', 'the theatre man', this.kachi, 1.75, -4), nagi: voice('nagi', 'Nagi', this.nagi, 1.95, -6), dry: voice('dry', 'the dry frogs', this.dry[0], 0.8, 7) };
+    this.says = { ka: voice('ka', 'the flat frog', this.ka, 0.75, -2), e: voice('e', 'the round frog', this.e, 0.95, 0), ru: voice('ru', 'the long frog', this.ru, 1.15, 4), kachi: voice('kachi', 'the theatre man', this.kachi, 1.75, -4), nagi: voice('nagi', 'Nagi', this.nagi, 1.95, -6), dry: voice('dry', 'the dry frogs', this.dry[1] /* the one in the open: the first sits behind the big stone */, 0.8, 7) };
     [this.ka, this.e, this.ru, this.kachi, this.nagi, ...this.dry].forEach((a, i) => { this.easy(a, i); });
     this.settle();
   }

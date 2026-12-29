@@ -135,7 +135,7 @@ goal.2-e.d | Cook a thunder as small as a cat.
 goal.2-e.e | Give the small thunder its tail.
 goal.2-e.i | Plug the tail into the post.
 goal.2-e.f | Make the roof say what the post says.
-goal.2-e.g | Look into the glass valley, or go on.
+goal.2-e.g | Look into the glass dome in the room, or go on.
 pic.d5cloud.a | It purrs.
 pic.d5line.a | A hundred lamps, and the last one is a star.
 ```

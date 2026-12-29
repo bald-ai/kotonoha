@@ -131,7 +131,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 |---|---|---|---|---|
 | a2s2 | `two wishes` | goal.2-2.a | The frog calls “a-me”. Ask the pool for it. | from the first moment until the first sweet has come (`ame`) |
 | a2s2 | `two wishes` | goal.2-2.rain | One frog wants rain. Ask the pool for it. | `ame`, until it rains on the one frog (`rain1`) |
-| a2s2 | `three presents` | goal.2-2.b | Get paper for the man’s empty drawer. | until the drawer is full of paper (`kami`) |
+| a2s2 | `three presents` | goal.2-2.b | Get paper for the empty drawer. | until the drawer is full of paper (`kami`) |
 | a2s2 | `wake it` | goal.2-2.c | Wake the big pool. Ask it for a hand. | until the big hand has come up (`hand`) |
 | a2s2 | `ha-shi` | goal.2-2.d | Ask the big pool for a bridge. | until the chopsticks lie across (`sticks`) |
 | a2s2 | `big rain` | goal.2-2.e | Cross the pool on the chopsticks. | until she has been on the other side (`crossed`) |
@@ -139,9 +139,9 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a2s2 | `umbrella` | goal.2-2.g | Ask the pool for an umbrella. | while she is wet, until the hand has given her an umbrella (`kasa`) |
 | a2s2 | `leaf:喬` | goal.2-2.half | Take the leaf from the far rock. | she has an umbrella (`kasa`), until she has 喬 |
 | a2s2 | `ring:bridge` | goal.2-2.h | Put the two halves of the sign together. | until 木 and 喬 are 橋 |
-| a2s2 | `ha-shi with a sign` | goal.2-2.i | Ask the big pool for a real bridge. | she has 橋, until the bridge stands (`bridge`) |
-| a2s2 | `this ha-shi` | goal.2-2.j | Get past the woman on the bridge. | until she has walked down the middle (`passed`) |
-| a2s2 | `this ha-shi`, - | goal.2-2.k | Go to the theatre, where the light is. | from then until she leaves; also instead of j for whoever stood on that side already when the woman came |
+| a2s2 | `ha-shi with a sign`, `this ha-shi` | goal.2-2.i | Ask the big pool for a real bridge. | she has 橋, until the bridge stands and the woman comes with her board (`sign`) |
+| a2s2 | `this ha-shi` | goal.2-2.j | Get past the woman on the bridge. | the woman is there (`sign`), until she has walked down the middle (`passed`) |
+| a2s2 | `this ha-shi`, - | goal.2-2.k | Go on to the theatre, on the right. | from then until she leaves; also instead of j for whoever stood on that side already when the woman came |
 
 ## II-3 · The Cat Loves the Fish
 
@@ -190,7 +190,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a2e | `hook`, `tail` | goal.2-e.e | Give the small thunder its tail. | `cat`, until 雷 has its tail (`tail`) |
 | a2e | `plug` | goal.2-e.i | Plug the tail into the post. | `tail`, until it sits in the socket (`plug`) |
 | a2e | `sign` | goal.2-e.f | Make the roof say what the post says. | `plug`, until it says でんき (`on`) |
-| a2e | `valley0`, `way`, `valley`, `enough` | goal.2-e.g | Look into the glass valley, or go on. | from the light on (`on`) |
+| a2e | `valley0`, `way`, `valley`, `enough` | goal.2-e.g | Look into the glass dome in the room, or go on. | from the light on (`on`) |
 
 ## II-4 · Where to Breathe
 
@@ -200,7 +200,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a2s4 | `enter` | goal.2-4.f | The gate is open. Go in. | `dressed`, until she goes in (`gate`) |
 | a2s4 | `ribbon` | goal.2-4.b | Give his sentence four gaps to breathe. | `gate`, until all four knots hold. Four small leaves, one for every knot that is right |
 | a2s4 | `two` | goal.2-4.c | Show him which “niwa” means two birds. | the four hold, until 二 and 羽 lie on it. Two small leaves |
-| a2s4 | `way` | goal.2-4.e | Cross the water on the stones. | he has sung (`sung`), until she leaves |
+| a2s4 | `way` | goal.2-4.e | Cross the water on his sentence. | he has sung (`sung`), until she leaves |
 
 ## II-F · Loud, Then Quiet
 
@@ -209,7 +209,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a2f | `tube` | goal.2-f.a | Write “fire flower” on the big tube. | from the first moment until 花 and 火 are in the tube. Two small leaves. (Fire first, as in English, are sparks) |
 | a2f | `sounds` | goal.2-f.b | Spell the word with the floating lights. | `pictures`, until は な ひ sit in the round holes. Three small leaves |
 | a2f | `drops` | goal.2-f.e | Make “hi” a little heavier: “bi”. | the paper flower hangs its head (`wilted`), until the two drops have fallen |
-| a2f | `fuse` | goal.2-f.f | Light the fuse. | `sounds`, until she has lit it |
+| a2f | `fuse` | goal.2-f.f | Light the big tube. | `sounds`, until she has lit it |
 | a2f | `own` | goal.2-f.d | Write your own words on the sky. | the first great flower (`fired`), and as long as she likes |
 | a2f | `spark` | goal.2-f.g | One spark is still up there. Catch it. | the two have said their sentences (`quiet`), until she has it, or it lands on a nose |
 | a2f | `lights` | goal.2-f.h | Follow the lights up the mountain. | the lamps are on (`lamps`), until she leaves |
