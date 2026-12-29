@@ -1003,6 +1003,8 @@ pause.book | Notebook
 pause.settings | Settings
 pause.cover | Back to the cover
 pause.saved | The mountain remembers where you were.
+way.at | Place {n} of {of}   # on the white between two places, under the road of lamps, and on the pause page
+way.start | {of} places, up to the star   # the pause page on the first evening
 set.music | Music
 set.sound | Sounds
 set.brush | Brush

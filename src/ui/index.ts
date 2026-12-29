@@ -17,6 +17,7 @@ import { loadFonts, loadPrint } from './fonts';
 import { Giver } from './giver';
 import { Hand } from './hand';
 import { Marks } from './marks';
+import { Road } from './road';
 import { applyQuality, Menu } from './menu';
 import { beforeHer, OldPage } from './old';
 import { makePaper } from './paper';
@@ -70,6 +71,7 @@ export class Ui implements UiPort {
     this.how = new HowTo(this.desk, game); bus.on('how:open', (e) => this.openHow(e.rule));
     this.book = new Book(this.desk, game); installSnaps(app); installTracks(app);
     this.menu = new Menu(this.desk, game, { how: () => this.openHow(), book: () => this.openBook(), cover: () => { void this.toCover(); }, old: () => { void this.climbed(); }, postcard: () => postcardLine(app), quality: (q) => applyQuality(app, q) });
+    new Road(this.desk, game, () => this.app.mood.num('night') > 0.5);
     this.marks = new Marks(this.desk, game, { book: () => this.openBook(), bag: () => this.hand.toggleBag(), menu: () => { this.hand.dismiss(); this.menu.show(); }, how: () => this.openHow(), out: () => { this.hand.dismiss(); game.out(); } });
     bus.on('print', ({ id, src }) => { if (game.pictures().some((x) => x.id === id)) void this.marks.print(src); });
     this.giver = new Giver(this.desk, game);

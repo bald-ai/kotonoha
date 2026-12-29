@@ -657,6 +657,8 @@ export const STRINGS = {
   "pause.settings": "Settings",
   "pause.cover": "Back to the cover",
   "pause.saved": "The mountain remembers where you were.",
+  "way.at": "Place {n} of {of}",
+  "way.start": "{of} places, up to the star",
   "set.music": "Music",
   "set.sound": "Sounds",
   "set.brush": "Brush",
