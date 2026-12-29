@@ -140,7 +140,7 @@ hint1.a1d.brook | The sign at the brook is one line, 一. The small stone holds 
 hint2.a1d.brook | Take his line and put it under 一. Then look at the brook.
 hint1.a1d.stairs | The stairs are one step short. So is their sign.
 hint2.a1d.stairs | Take the line out of the first sign and put it under 二.
-hint1.a1d.crow | The crow sits on something round and black. Change the sign under the big wheel.
+hint1.a1d.crow | The crow has something round and black in its beak. Change the sign under the big wheel.
 hint2.a1d.crow | Put the line upright into 日. That is a field, 田, and crows like fields.
 hint1.a1d.big | The sign at the big rocks is 大, big. It has room for your dot.
 hint2.a1d.big | Put the dot at the shoulder, on the right: 犬. It is a dog then.
@@ -162,7 +162,7 @@ hint1.a1d.stairs.long-hollow-under-the-two-lines | The sign at the stairs says t
 hint2.a1d.stairs.long-hollow-under-the-two-lines | Click the gap under 二. Two lines and one line is three.
 hint1.a1d.stairs.third-step | There are three steps now. That is enough.
 hint2.a1d.stairs.third-step | Click the top of the stairs.
-hint1.a1d.crow.black-line | The crow sits on something round and black. With your line you can make it curious.
+hint1.a1d.crow.black-line | The crow has something round and black in its beak. With your line you can make it curious.
 hint2.a1d.crow.black-line | Take the line with you: out of the last sign. The step goes, too.
 hint1.a1d.crow.standing-hollow-in-the-sign-under-the-sun | Under the big wheel stands the sign 日. One line more, and it is something else.
 hint2.a1d.crow.standing-hollow-in-the-sign-under-the-sun | Upright it makes a field, 田. Crows like fields.
