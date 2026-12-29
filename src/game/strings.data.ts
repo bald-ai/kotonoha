@@ -866,6 +866,7 @@ export const STRINGS = {
   "book.count4": "Numbers count with the sound from China: *ichi, ni, san*. But four is *yon*: *shi* sounds like an unlucky word.",
   "book.rule": "Alone, a sign says its Japanese word. With other signs, it says the sound that came from China. Mostly. Numbers often do it the other way round. Where you read ou or oo, say one long o.",
   "book.met": "You have met it here:",
+  "book.new": "new",
   "book.write": "See it written",
   "book.next": "Next page",
   "book.prev": "Previous page",

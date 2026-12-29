@@ -61,7 +61,13 @@ The words are in `docs/acts/rules.md` (one plain sentence each, at most twelve w
 - **Take**: press and drag, or click and click again. A leaf in her hand follows the mouse; the golden places light up, the rest of the picture steps back. Over a place it snaps in, and letting go beside it counts (1.6 times its size, 2.1 times with a finger).
 - **One click, one deed**: with a leaf in her hand a click on a place puts it there at once, wherever she stands. With nothing in her hand: see SYSTEMS.md §2.1.
 - **The question** (several leaves could be meant): the row comes up and asks, no window over the picture. The bag answers the same question (`widen`).
-- **The card** of a right answer (`label()` in `tell.ts`): sign, sound and meaning, large, about two seconds beside the thing, never on it; then it flies into the notebook's button.
+- **The card** of a right answer (`label()` in `tell.ts`) is the moment of learning, and nothing covers it:
+  - *after the world*: while colour runs or the camera goes it waits, two seconds at most ("I looked at the world");
+  - *one at a time, never queued* (`turns.ts`): when words come faster than one can read, the newest may wait 3.2 s; what would come later is only in the notebook, whose golden mark says so. A title or a page over the picture: whoever had not read it gets it once more;
+  - *it stands still* (`pins.ts`, `stays`): beside its thing, or, when there is no room, on the nearest free place with a thin red thread to the thing. The picture may pan, a film may begin: the card stays. It gives way only to her, a leaf, a golden place and other paper. Never on the ribbon, the two buttons, notebook and bag, speech, the narrator;
+  - *long enough to read it aloud once*: 0.8 s for the eyes, 2.2 English words and 3 Japanese beats in a second, never less than 3 s (山 4.0 s, 大 4.6 s, かに 3 s), half a second more when nobody waits. Only calm seconds count, at the pace of a reader, also when she hurries a film on. The narrator's lines are measured the same way (`tell.ts`, `narrate`): no film gets longer, only the paper stays; The pointer on it holds it (at most 8 s), a click pins it with a needle until the next click;
+  - then it flies into the notebook's button, and the notebook opens at this very word (`news.ts`), with a small golden leaf: new. The same for a picture that has flown in, new sounds, the name on the envelope: always the newest thing.
+  Proof: `node tools/labels.mjs --cards` (all places of the dry climb), `test/ui-room.test.mjs`.
 - The row costs no draw call (HTML), and nothing is laid out while nothing changes (`lay()` runs only when the game says so).
 
 ## 2. For scene builders
@@ -263,6 +269,7 @@ book.count | Numbers count with the sound from China: *ichi, ni, san*.
 book.count4 | Numbers count with the sound from China: *ichi, ni, san*. But four is *yon*: *shi* sounds like an unlucky word.
 book.rule | Alone, a sign says its Japanese word. With other signs, it says the sound that came from China. Mostly. Numbers often do it the other way round. Where you read ou or oo, say one long o.
 book.met | You have met it here:
+book.new | new
 book.write | See it written
 book.next | Next page
 book.prev | Previous page

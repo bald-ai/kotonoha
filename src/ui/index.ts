@@ -25,13 +25,14 @@ import { Speech } from './say';
 import { settings } from './settings';
 import { Ghost } from './show';
 import { HowTo } from './howto';
+import { pictured } from './news';
 import { installSnaps } from './snaps';
 import { installTracks } from './tracks';
 import { StripView } from './strip';
 import { Teller } from './tell';
 import { Todo } from './todo';
 
-import { onScreen, standsNear } from '../game/onscreen';
+import { changing, herBox, onScreen, standsNear } from '../game/onscreen';
 import { game } from '../game/game';
 import { ink } from '../ink/app';
 export { settings } from './settings';
@@ -65,7 +66,7 @@ export class Ui implements UiPort {
     // Somebody who opens it for the first time sees two words on a picture: no paper, no pencil. Those are made while she reads them.
     const paper = () => makePaper(() => app.breathe()), all = () => Promise.all([loadFonts(), paper()]).then(() => undefined);
     if (app.params.scene || app.params.manual || game.climb() !== 'new' || beforeHer(game).length) this.ready = all(); else { this.ready = loadPrint(); app.behind(() => loadFonts()); app.behind(paper); }
-    this.desk = new Desk(app, game); { const p = this.desk.pins, q = { x: 0, y: 0 }; p.eyes = (to) => onScreen(app, to); p.stands = (t, at) => p.where(at, q) && standsNear(app, t, q.x, q.y, app.height * 0.2); } app.ui.append(el('div', 'tiny', el('span', '', words(str('sys.small')))));
+    this.desk = new Desk(app, game); { const p = this.desk.pins, q = { x: 0, y: 0 }; p.eyes = (to) => { onScreen(app, to); if (app.input.holds('write')) { const q = ink.pad.place, k = q.size * 0.6; if (q.size > 1) to.add(q.x - k, q.y - k, q.x + k, q.y + k, 4); } }; /* (nothing on the leaf she writes on) */ p.stands = (t, at) => p.where(at, q) && standsNear(app, t, q.x, q.y, app.height * 0.2); } this.desk.moving = () => changing(app); this.desk.doing = () => !!game.held?.() || app.input.holds('write'); /* (not the spelling board: at the pools it stays open while the water answers) */ app.ui.append(el('div', 'tiny', el('span', '', words(str('sys.small')))));
     this.speech = new Speech(this.desk); this.teller = new Teller(this.desk); this.hand = new Hand(this.desk, game); this.sentence = new StripView(this.desk); this.todo = new Todo(this.desk, (how) => game.seek(how), (id) => bus.emit('how:open', { rule: id }));
     this.ghost = new Ghost(this.desk, game, () => !this.shown || this.busy || this.sentence.open, () => ink.pad.asks());
     this.how = new HowTo(this.desk, game); bus.on('how:open', (e) => this.openHow(e.rule));
@@ -73,7 +74,7 @@ export class Ui implements UiPort {
     this.menu = new Menu(this.desk, game, { how: () => this.openHow(), book: () => this.openBook(), cover: () => { void this.toCover(); }, old: () => { void this.climbed(); }, postcard: () => postcardLine(app), quality: (q) => applyQuality(app, q) });
     new Road(this.desk, game, () => this.app.mood.num('night') > 0.5);
     this.marks = new Marks(this.desk, game, { book: () => this.openBook(), bag: () => this.hand.toggleBag(), menu: () => { this.hand.dismiss(); this.menu.show(); }, how: () => this.openHow(), out: () => { this.hand.dismiss(); game.out(); } });
-    bus.on('print', ({ id, src }) => { if (game.pictures().some((x) => x.id === id)) void this.marks.print(src); });
+    bus.on('print', ({ id, src }) => { if (game.pictures().some((x) => x.id === id)) { pictured(id); void this.marks.print(src); } });
     this.giver = new Giver(this.desk, game);
     this.front = new Cover(this.desk, game, () => this.menu.show(undefined, { fromCover: true }), () => { void this.giver.show(); });
     if (settings.get().picture !== 'auto') applyQuality(app, settings.get().picture);
@@ -84,10 +85,11 @@ export class Ui implements UiPort {
     window.addEventListener('focusout', () => { setTimeout(() => { if ((window.scrollX || window.scrollY) && !/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName ?? '')) window.scrollTo(0, 0); }, 120); });
     bus.on('action', (e) => { if (this.busy) return; if (e.name === 'menu') { if (this.hand.open) this.hand.dismiss(); else if (!this.game.back()) this.menu.show(); } else if (e.name === 'book') this.openBook(); else if (e.name === 'how') this.openHow(); });
     bus.on('scene:enter', () => { this.playing = true; this.marks.place++; this.refresh(); });
-    bus.on('scene:leave', () => { this.speech.closeAll(); this.teller.hush(); this.playing = false; this.refresh(); });
+    bus.on('scene:leave', () => { this.speech.closeAll(); this.teller.hush(); this.teller.left(); this.playing = false; this.refresh(); });
     // Paper goes warm at night; the marks step back while the game holds the picture (cutscenes, the writing leaf).
     app.late.push(() => { const n = app.mood.num('night') > 0.5; if (n !== this.night) { this.night = n; app.ui.classList.toggle('night', n); } this.watch(); });
     app.late.push((dt) => { this.todo.update(dt, (this.shown || (this.playing && ((this.todo.helping && app.input.holds('write')) || app.input.holds('asked') /* the last evening: her hands are tied, and yet one thing is asked of her */) && !this.desk.full.childElementCount)) && settings.get().todo !== 'pause', Math.min(this.teller.told, app.script.time - this.named), !this.shown); this.quietly(dt); });
+    { const her = [0, 0, 0, 0]; app.late.push((dt) => { if (this.shown) this.marks.behind(herBox(app, her) ? her : null, dt); }); }
     // A page holds the world the moment before it appears, and then no frame comes any more: so look again when a page comes or goes.
     new MutationObserver(() => this.watch()).observe(this.desk.full, { childList: true });
     app.report('ui', () => ({ open: this.busy ? 'page' : this.hand.open ? 'question' : this.sentence.open ? 'strip' : null, marks: this.shown, todo: this.todo.report(), ghost: this.ghost.now }));
@@ -147,7 +149,7 @@ export class Ui implements UiPort {
 
   // ───────────────────────────────────────── for main.ts
   /** Shows the cover over whatever scene is on stage and resolves with what she chose. */
-  async cover(o?: { extras?: boolean; going?: boolean }): Promise<CoverChoice> { await this.ready; this.playing = false; this.refresh(); const c = this.front.show(o); if (this.app.params.has('giver') && !this.asked) { this.asked = true; void this.giver.show(); } const r = await c; if ('go' in r && r.go === 'begin') { this.playing = true; this.refresh(); } return r; }
+  async cover(o?: { extras?: boolean; going?: boolean }): Promise<CoverChoice> { await this.ready; this.playing = false; this.teller.read(); this.refresh(); const c = this.front.show(o); if (this.app.params.has('giver') && !this.asked) { this.asked = true; void this.giver.show(); } const r = await c; if ('go' in r && r.go === 'begin') { this.playing = true; this.refresh(); } return r; }
   private asked = false;
   /** A climb from an older copy of the game: over the cover it is one of its choices, anywhere else she goes there at once. */
   private async climbed(): Promise<void> { if (this.front.old) return this.front.old(); const c = await new OldPage(this.desk, this.game).show(); if (c) await this.game.load(c); }
@@ -155,7 +157,7 @@ export class Ui implements UiPort {
   /** The page with every rule she has met. Not in a film, and not over another page. */
   openHow(rule?: Parameters<HowTo['show']>[0]): void { if (this.front.open ? this.menu.open || this.how.open || this.book.open : this.busy || !this.playing) return; this.hand.dismiss(); this.how.show(rule); }
   /** Opens the notebook: where she left it, where something new has been written, or at a tab or word. */
-  openBook(where?: Parameters<Book['show']>[0]): void { if (this.busy) return; this.hand.dismiss(); this.marks.read(); this.book.show(where); }
+  openBook(where?: Parameters<Book['show']>[0]): void { if (this.busy) return; this.hand.dismiss(); this.marks.read(); this.teller.read(); this.book.show(where); }
 }
 declare module '../core/events' {
   interface Events {
