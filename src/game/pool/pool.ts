@@ -102,6 +102,7 @@ export class EchoPool {
     this.g = stage(ctx); const w = o.water, k = o.size;
     this.stones = new PoolStones(ctx, { at: w.at, r: w.r, lift: w.r > 3 ? 0.072 : 0.036, back: w.r > 3 ? 0.40 : 0 });
     this.stones.onPlip = (x, z, n) => { w.ring(x, z, 0.8); audio.sfx('plip', { pitch: n * 2 - (k > 2 ? 9 : 0) }); tools.drops.splash(x, w.at[1], z, 0.10 * w.r, 7); };
+    ctx.own({ dispose: () => { if (this.open) ctx.app.rooted = false; } });
     this.hand = ctx.actor(new Hand(o.hand), [w.at[0] + o.handAt[0], w.at[1], w.at[2] + o.handAt[1]]); this.hand.nav = null; this.hand.level = w.at[1]; this.hand.scale = o.handSize; this.hand.fx.uHandFx.value.z = 1; this.hand.pos.y = w.at[1] - 3 * o.handSize;
     this.bank = new Bank(ctx, { ...o.bank, water: w, drops: tools.drops, size: k, tapped: (l) => { void this.tapped(l); } });
     ctx.onUpdate((dt) => this.update(dt));
@@ -139,7 +140,7 @@ export class EchoPool {
   /** She leans over the water. Resolves when she has straightened up again. */
   async visit(): Promise<void> {
     if (this.open) return; this.open = true; this.leaving = false; const c = this.ctx, w = this.o.water;
-    game.ui.dismiss(); this.over = game.closeUp(() => this.leave()); const p = c.player, s = this.o.stand(); void p.walkTo(s, { face: w.at }); this.hand.lookAt(null);
+    game.ui.dismiss(); this.over = game.closeUp(() => this.leave()); const p = c.player, s = this.o.stand(); void p.walkTo(s, { face: w.at }); this.hand.lookAt(null); c.app.rooted = true; // (while she spells she stays there: a click beside the bowl sent her to stand in front of the water)
     void c.cam.play(this.o.shot, this.o.size > 2 ? 1.6 : 1.2); audio.sfx('pool'); w.stir = 0.35;
     await c.wait(this.o.size > 2 ? 1.1 : 0.75); await this.opened?.();
     const x0 = { x: 0, z: 0 }; let next: Asked | null = null;
@@ -154,7 +155,7 @@ export class EchoPool {
   /** Ends the visit from outside, after the present answer. */
   leave(): void { this.leaving = true; if (this.asking) game.ui.dismiss(); }
   private over: (() => void) | null = null;
-  private close(): void { const w = this.o.water; this.open = false; this.over?.(); this.over = null; this.text = ''; this.stones.clear(); this.stones.rings(0); this.wide = false; this.dropLeaf(); w.stir = 0; w.glow = 0; this.bub = 0; if (this.hand.up > 0.01 && !this.busy && !this.playing) void this.hand.sink(); const h = this.o.home; void this.ctx.cam.play(typeof h === 'function' ? h() : (h ?? 'main'), 1.4); audio.sfx('close', { gain: 0.5 }); this.closed?.(); this.g.progress(); }
+  private close(): void { const w = this.o.water; this.open = false; this.ctx.app.rooted = false; this.over?.(); this.over = null; this.text = ''; this.stones.clear(); this.stones.rings(0); this.wide = false; this.dropLeaf(); w.stir = 0; w.glow = 0; this.bub = 0; if (this.hand.up > 0.01 && !this.busy && !this.playing) void this.hand.sink(); const h = this.o.home; void this.ctx.cam.play(typeof h === 'function' ? h() : (h ?? 'main'), 1.4); audio.sfx('close', { gain: 0.5 }); this.closed?.(); this.g.progress(); }
 
   /** Every one of them says how it sounds: here she spells, she does not guess. */
   private signs(): SignView[] {

@@ -106,7 +106,7 @@ hint1.a1s4.stone | He holds the wall now. One stone in it shakes and drips.
 hint2.a1s4.stone | Click the loose stone beside the man. It is wet behind it.
 hint1.a1s4.ring-gap | Mother and child cannot reach each other. Two of your leaves can.
 hint2.a1s4.ring-gap | Put 女 and 子 side by side. The child has been saying that word all day.
-hint1.a1s4.on | The road goes on up there, behind the wall, where the kite hangs.
+hint1.a1s4.on | The road goes on up there, behind the wall, where the lamp is lit.
 hint2.a1s4.on | Go up the stairs and past the man. He breathes in for you.
 
 hint1.a1s5.leaf.shouting-stone | The stone on the left is shouting. There is a leaf in its mouth.
@@ -117,10 +117,10 @@ hint1.a1s5.leaf.tall-stones-with-five-ends | The big stone hand on the left is h
 hint2.a1s5.leaf.tall-stones-with-five-ends | Click the leaf in the hand. Then put it into the ring on the gate.
 hint1.a1s5.knock | The gate is asleep. What does one do at a closed gate?
 hint2.a1s5.knock | Click the gate. Couriers knock.
-hint1.a1s5.ask | There is a ring where its mouth should be. The stone on the left has a very large mouth.
-hint2.a1s5.ask | Take 口 out of the shouting stone. Put it into the ring.
-hint1.a1s5.hear | It asks and asks, and cannot hear the answer. The stone on the right has big ears.
-hint2.a1s5.hear | Take 耳 from the stone with the big ears. Put it into the ring.
+hint1.a1s5.ask | There is a ring on the gate, where its mouth should be. And you have a mouth in your bag.
+hint2.a1s5.ask | Put 口 into the ring on the gate. It means mouth.
+hint1.a1s5.hear | It asks and asks, and cannot hear the answer. You have an ear in your bag.
+hint2.a1s5.hear | Put 耳, the ear, into the ring on the gate itself.
 hint1.a1s5.who | It has asked: 人？ Now it can hear you. Your answer goes to the golden place under the gate.
 hint2.a1s5.who | Who is standing there? A person. Put 人 on the golden place.
 hint1.a1s5.light | It hears water behind it. Look at the thin line of light between its doors.
@@ -131,8 +131,8 @@ hint1.a1s5.hear2 | You have seen what is behind it. But at the moment it has no 
 hint2.a1s5.hear2 | Put 耳 back into the ring. Then you can tell it.
 hint1.a1s5.what | It asks: 水？ You have seen three lines behind it. Which leaf has three lines?
 hint2.a1s5.what | Put 川 on the golden place under the gate. It is a river.
-hint1.a1s5.open | A heavy bar holds the gate shut. It could lift it, if it had hands.
-hint2.a1s5.open | Take 手 from the big stone hand. Put it into the ring.
+hint1.a1s5.open | A heavy bar holds the gate shut. It could lift it, if it had a hand. You have one in your bag.
+hint2.a1s5.open | Put 手, the hand, into the ring on the gate.
 hint1.a1s5.through | The gate has turned round. The way goes right through the middle.
 hint2.a1s5.through | Walk through the gate. The fox has felt the rain and gets into your bag.
 
@@ -206,7 +206,7 @@ hint1.a2d.kasa | The umbrella is shut. Its word has one sign too many: か た �
 hint2.a2d.kasa | Click た. It falls out, and かさ is left. That is an umbrella.
 hint1.a2d.leaf.leaf-in-the-grass | He has lost something on the way into the bamboo. It lies in the grass.
 hint2.a2d.leaf.leaf-in-the-grass | Click the leaf. It is 竹: bamboo.
-hint1.a2d.ring-wood | He has run into the bamboo. There is a golden place between the stems, and a leaf on the ground.
+hint1.a2d.ring-wood | He has run into the bamboo. Between the stems there is a golden place, and it wants the word for them.
 hint2.a2d.ring-wood | Put 竹 on the golden place. It means bamboo.
 hint1.a2d.note2 | His name is ta-nuki: without た. He writes like that, too, only the other way round.
 hint2.a2d.note2 | Click た in his note, both times. Then it says はしの うえ: on the bridge.
@@ -283,24 +283,38 @@ hint2.a2f.lights | Click the lamps on the mountain. That is the way on.
 
 hint1.a2s1.ki | Somebody up in the tree has said “ki”. The word hangs in the air as a light.
 hint2.a2s1.ki | Click the light, then the board with the one sign. One sound, one sign.
+hint1.a2s1.ki.board-under-the-tree-stone | You hold “ki”. One sound, one sign: under the board at the tree a golden light is waiting for it.
+hint2.a2s1.ki.board-under-the-tree-stone | Click the golden light under the board.
 hint1.a2s1.kawa | “ka wa” are two sounds, so there are two lights. Which board has two signs?
 hint2.a2s1.kawa | Click the lights, then the board beside the old stone 川, the river.
+hint1.a2s1.kawa.board-at-the-river-stone | You hold “ka wa”: two sounds. They want a board with two signs.
+hint2.a2s1.kawa.board-at-the-river-stone | Click the board beside the old stone 川, the river.
 hint1.a2s1.crank | The boat does not move. Its rope goes to the stone with the crank.
 hint2.a2s1.crank | Click the crank. The anchor comes up, and something else with it.
 hint1.a2s1.four | One passenger calls out where he lives. His lights belong to the board with that word.
 hint2.a2s1.four | Compare the sounds with the signs you know. A wrong board does no harm: the lights come back.
 hint1.a2s1.four.wet-frog-with-the-cupboard | He says “ka sa”, an umbrella, and he looks as if he needed one. Which board begins with か?
 hint2.a2s1.four.wet-frog-with-the-cupboard | か is the first sign of かわ, the river. Click his lights, then the board かさ.
+hint1.a2s1.four.lights-ka-sa-in-your-hand | You hold “ka sa”, an umbrella. か is the first sign of かわ, the river. Which board begins with it?
+hint2.a2s1.four.lights-ka-sa-in-your-hand | Click the board かさ. A wrong board does no harm.
 hint1.a2s1.four.crab-with-nobody | It says “ka ni”, a crab. Two boards begin with か. Around one of them sit seven crabs.
 hint2.a2s1.four.crab-with-nobody | Click its lights, then the board of the seven crabs: かに.
+hint1.a2s1.four.lights-ka-ni-in-your-hand | You hold “ka ni”, a crab. Two boards begin with か. Around one of them sit seven crabs.
+hint2.a2s1.four.lights-ka-ni-in-your-hand | Click the board of the seven crabs: かに.
 hint1.a2s1.four.fat-frog-with-the-watering-can | He says “ni wa”. You know both signs by now: に from the crab and わ from the river.
 hint2.a2s1.four.fat-frog-with-the-watering-can | Click his lights, then the board にわ. That is his garden, with the red gate.
+hint1.a2s1.four.lights-ni-wa-in-your-hand | You hold “ni wa”. You know both signs: に from the crab and わ from the river.
+hint2.a2s1.four.lights-ni-wa-in-your-hand | Click the board にわ. That is his garden, with the red gate.
 hint1.a2s1.four.three-frogs | They say “tsu ki” and look up to where a moon should be. You know き, from the tree.
 hint2.a2s1.four.three-frogs | Click their lights, then the board つき. It ends with き.
+hint1.a2s1.four.lights-tsu-ki-in-your-hand | You hold “tsu ki”. You know き, from the tree. Which board ends with it?
+hint2.a2s1.four.lights-tsu-ki-in-your-hand | Click the board つき. The three of them are looking there already.
 hint1.a2s1.wani | The new board has two signs, わ and に. You can read both of them.
 hint2.a2s1.wani | Click the board, and you read it out loud. Then look at the logs.
 hint1.a2s1.kame | “ka me” floats over the white island. The board on it has two signs, and you know the first.
 hint2.a2s1.kame | Click the lights, then the board かめ. The island has waited for that word for a long time.
+hint1.a2s1.kame.board-on-the-island | You hold “ka me”. The board on the white island has two signs, and you know the first.
+hint2.a2s1.kame.board-on-the-island | Click the board かめ. The island has waited for that word for a long time.
 hint1.a2s1.way | Two old stones stand in the water. One shows the way up the river, one the way down.
 hint2.a2s1.way | You want to go up, to the mountain. Click 川上.
 
@@ -310,6 +324,8 @@ hint1.a2s2.two-wishes.flat-frog-with-a-leaf | This one calls “a-me”, too, an
 hint2.a2s2.two-wishes.flat-frog-with-a-leaf | Spell あめ once more and add the leaf 雨: rain.
 hint1.a2s2.three-presents | The man shows you his empty drawer and says “ka-mi”. There is a leaf for it beside the pool.
 hint2.a2s2.three-presents | Spell かみ and add the leaf 紙, paper. Without the leaf you get other things. Funny ones.
+hint1.a2s2.three-presents.drawer-that-is-still-empty | His drawer is still empty. But now you have the leaf that says which “ka-mi” he means.
+hint2.a2s2.three-presents.drawer-that-is-still-empty | Spell かみ in the small pool and add your leaf 紙: paper.
 hint1.a2s2.wake-it | The big pool has the same spiral on its edge as the small one. It takes words, too.
 hint2.a2s2.wake-it | Spell て in the big pool. The stone beside it says it, too: 手.
 hint1.a2s2.ha-shi | There is no way across. On the post hangs an old note: はしを ください.
@@ -320,8 +336,8 @@ hint1.a2s2.leaf.rock-on-the-other-side | A leaf lies on the rock on the other si
 hint2.a2s2.leaf.rock-on-the-other-side | Walk over the chopsticks and click it.
 hint1.a2s2.umbrella | It rains, and your bag is full of paper. The theatre man stands under something useful.
 hint2.a2s2.umbrella | Spell かさ in the big pool. You have seen that word on the river.
-hint1.a2s2.ring-bridge | The sign on the rock is only half a sign. The other half lies on the far side.
-hint2.a2s2.ring-bridge | Take 喬 from the far rock and put it beside 木. Together they are 橋, a bridge.
+hint1.a2s2.ring-bridge | The sign on the rock is only half a sign: 木, a tree. You have the other half in your bag.
+hint2.a2s2.ring-bridge | Put 喬 beside 木 on the rock. Together they are 橋, a bridge.
 hint1.a2s2.ha-shi-with-a-sign | はし gave you chopsticks. Now you have a leaf that says which はし you mean.
 hint2.a2s2.ha-shi-with-a-sign | Spell はし in the big pool and add the leaf 橋.
 hint1.a2s2.this-ha-shi | Wherever you walk, she stands there first. The board says: not on this はし.
@@ -360,6 +376,10 @@ hint1.a2s4.ribbon | He says everything in one breath. Give him a gap wherever a 
 hint2.a2s4.ribbon | It begins with にわ, the garden, and it ends with いる. The chicken in between is にわとり.
 hint1.a2s4.two | The second “niwa” is not the garden, it means two birds. Two leaves from the stones belong on it.
 hint2.a2s4.two | Click the two nests and the tall stone. Put 二 on the に and 羽 on the わ of the ribbon.
+hint1.a2s4.two.first-sign-of-the-second-niwa | You have 二, two. It belongs on the ribbon, on the second “niwa”: that one means two birds.
+hint2.a2s4.two.first-sign-of-the-second-niwa | Put 二 on the に of the second “niwa”.
+hint1.a2s4.two.second-sign-of-the-second-niwa | You have 羽. It counts birds, and the second “niwa” means two of them.
+hint2.a2s4.two.second-sign-of-the-second-niwa | Put 羽 on the わ of the second “niwa”.
 hint1.a2s4.way | The water is back, and flat stones float on it.
 hint2.a2s4.way | Click the stones. They carry you across.
 
@@ -384,38 +404,59 @@ hint1.a3s1.car | One word on the board in the car glows. Read it out loud. You h
 hint2.a3s1.car | do-a is a door, be-ru is a bell, rai-to is a light. Click the word that glows.
 hint1.a3s1.soup | The man in the ice says ス… ス… スー… One button on the machine begins like that.
 hint2.a3s1.soup | スープ is soup. If it comes out frozen, turn the lever to 火 first. Then take it to him.
+hint1.a3s1.soup.switch-that-stands-on-water | The soup has come out frozen. The switch on the machine stands on 水, water.
+hint2.a3s1.soup.switch-that-stands-on-water | Turn the switch to 火, fire. Then press スープ once more.
+hint1.a3s1.soup.man-in-the-ice | You hold hot soup. The man in the ice still says ス… ス… スー…
+hint2.a3s1.soup.man-in-the-ice | Click the man in the ice, and he has his soup.
 hint1.a3s1.car2 | The girl has her mouth full, and nothing glows this time. You know the words.
 hint2.a3s1.car2 | First the door, then the light, then スタート.
 
 hint1.a3s2.lower | Four signs lie in the snow. The pictures in the windows show what each shop sells.
-hint2.a3s2.lower | Read a sign out loud: カメラ is ka-me-ra. The window with three legs is the one.
+hint1.a3s2.lower.sign-in-your-hands | Say out loud what stands on the sign in your hands. One of the four windows sells exactly that.
+s32.window | Read {word} out loud: {sound}. The {window} is the one.   # step 2 of `lower`, for the sign in her hands, else for the next one in the snow
 hint1.a3s2.upper | Each parcel has a picture on it. The shops up here have signs that you can read.
-hint2.a3s2.upper | Read a sign out loud, slowly. You know the word. Then find its picture on a parcel.
+hint1.a3s2.upper.parcel-in-your-hands | Say out loud what is in the parcel in your hands. One of the signs up here says the same.
+s32.parcel0 | Read a sign out loud, slowly. You know the word. Then find its picture on a parcel.   # step 2 of `upper`, with empty hands
+s32.parcel | {word} is {sound}. Look for the sign that begins with {first}.   # … with a parcel in her hands
 hint1.a3s2.gate | The sign over the gate has a hole. At the foot of the stairs one lamp in カメラ flickers.
 hint2.a3s2.gate | That lamp is ラ, and it is loose. Take it out and bring it up here.
+hint1.a3s2.gate.hole-in-the-big-sign | You have the lamp ラ. The sign over the gate has a hole, right behind the ス.
+hint2.a3s2.gate.hole-in-the-big-sign | Go up to the gate and click the hole. Then it says スライド.
 hint1.a3s2.hut | The man at the gate hops from one foot to the other. The sign of the little house has lost a lamp.
 hint2.a3s2.hut | It should say トイレ. The lamp イ sits in the old sign beside it. Click it, then click the hole.
+hint1.a3s2.hut.hole-in-the-small-sign | You have the lamp イ. The sign of the little house says ト and レ, with a hole between them.
+hint2.a3s2.hut.hole-in-the-small-sign | Click the hole. Then it says トイレ, and the man is very fast.
 hint1.a3s2.out | The big gate stands open. Nobody checks your ticket.
 hint2.a3s2.out | Click the gate.
 
-hint1.a3s3.bark | You carry the bark of the dog in your arms. The robot has a hole for it: 口, a mouth.
-hint2.a3s3.bark | Click the dog, and it barks for you. Then click the hole 口 in the robot’s chest.
+hint1.a3s3.bark | The dog barks twice: “wan, wan”. In this yard one can carry a sound away.
+hint2.a3s3.bark | Click the dog. Its bark falls into your arms.
+hint1.a3s3.bark.hole-for-a-mouth | You carry the bark of the dog in your arms. The robot has a hole for it: 口, a mouth.
+hint2.a3s3.bark.hole-for-a-mouth | Click the hole 口 in the robot’s chest.
 hint1.a3s3.heap | Snow blocks the shed. At the other end of the yard a barrel can roll. Rolling has a sound.
 hint2.a3s3.heap | Roll the barrel twice and take the sound. It goes into the hole 手, the hand.
+hint1.a3s3.heap.hole-for-a-hand | You carry the rolling sound. Beside the heap of snow lies an arm of the robot, and it does nothing.
+hint2.a3s3.heap.hole-for-a-hand | Click the hole 手, the hand, in the robot’s chest.
 hint1.a3s3.handle | The dog has dug something out of the snow, and it is proud of it.
 hint2.a3s3.handle | Click the thing in front of the dog.
 hint1.a3s3.peg | The handle has a square hole. On the wall of the shed something square is sticking out.
 hint2.a3s3.peg | Click the square peg on the shed.
 hint1.a3s3.light | The shed is black inside. The lamp in the ice sparkles, and sparkling has a sound here.
 hint2.a3s3.light | Click the ice twice and take the word. It goes into the hole 目, the eye.
+hint1.a3s3.light.hole-for-an-eye | You carry the sparkling sound. Something in the robot could shine with it, right into the shed.
+hint2.a3s3.light.hole-for-an-eye | Click the hole 目, the eye, in the robot’s chest.
 hint1.a3s3.turn | The lift has a handle now, and nobody to turn it. The wind wheel knows how turning sounds.
 hint2.a3s3.turn | Turn the wheel twice and take the sound. It goes into the hole 手, the hand.
+hint1.a3s3.turn.hole-for-a-hand | You carry the turning sound. The handle of the lift waits for a hand that turns it.
+hint2.a3s3.turn.hole-for-a-hand | Click the hole 手, the hand, in the robot’s chest.
 hint1.a3s3.drawer | Three drawers, high up in the shed. Read them out loud. One of them has a pulse.
 hint2.a3s3.drawer | Ride up with the lift. ノート is a notebook, コート a coat, ハート a heart.
 hint1.a3s3.hollow | The robot has a hole in its chest. It has the shape of what you are carrying.
 hint2.a3s3.hollow | Click the hole in its chest.
 hint1.a3s3.beat | The heart beats once and stops. There is another one very near, and it is not quiet at all.
 hint2.a3s3.beat | Click yourself: that is your heart. Then click the heart of the robot.
+hint1.a3s3.beat.heart-of-the-robot | You carry your own heartbeat. The robot has one beat already, and it waits for a second.
+hint2.a3s3.beat.heart-of-the-robot | Click the heart in the robot’s chest.
 hint1.a3s3.ring-brow | The robot walks into things. Over its eye there is a golden place.
 hint2.a3s3.ring-brow | Put 目, the eye, on its forehead.
 hint1.a3s3.blind | The robot works again. It lights a teapot, a snowman and the tail of the dog. It cannot see a thing.
@@ -435,8 +476,14 @@ hint1.a3s4.orders | The long board says what each table wants: the thing, how la
 hint2.a3s4.orders | 大 is large, 中 is medium, 小 is small. Count the lines: 二つ is two, 三つ is three.
 hint1.a3s4.words | The old man's sign is only half a sign: 売. His breath in the cold looks like the other half.
 hint2.a3s4.words | Put 言 beside 売: 読, to read. Then hold a blank paper over the fire.
+hint1.a3s4.words.fire-in-the-basket | You have blank papers that smell of oranges, and here is a fire. Some ink only shows when it is warm.
+hint2.a3s4.words.fire-in-the-basket | Click the fire. Then move the paper slowly over it until the words are there.
 hint1.a3s4.star | The word on the red box is not finished. Say it out loud, and you hear what is missing.
 hint2.a3s4.star | スタート. The lamp ト is in the sign of the toilet. Nobody needs it tonight.
+hint1.a3s4.star.fat-red-button | The red box at the tree has one large button. It is waiting for somebody who can read.
+hint2.a3s4.star.fat-red-button | Click the red button.
+hint1.a3s4.star.empty-place-for-a-lamp | You have the lamp. The word on the red box still ends in a hole.
+hint2.a3s4.star.empty-place-for-a-lamp | Click the hole at the end of the word. With ト it says スタート.
 hint1.a3s4.gifts | Every present has a name on it. The name is the word before へ. へ means: for.
 hint2.a3s4.gifts | タロ is the dog, チカ the girl with the cap, ノエル the smallest lamp. The last one has paper ears.
 hint1.a3s4.ring-badge | Look at the badge of the girl, then at yours. Yours has only the upper half of the sign.
@@ -465,7 +512,7 @@ hint2.a3c.aloft | Click the rabbit and hold on.
 hint1.a3c.one | Everything has been counted. Only the man who counts has never counted himself.
 hint2.a3c.one | Put 人 on the man.
 hint1.a3c.two | One person, it says now. But somebody is standing right beside him.
-hint2.a3c.two | Take 二 and put it on the man.
+hint2.a3c.two | Put 二, two, on the man.
 hint1.a3c.leaf.calendar-on-the-post | The calendar on the post shows a number, and you can take it.
 hint2.a3c.leaf.calendar-on-the-post | Click 二: two.
 hint1.a3c.cat | One is still missing on his list. It has been flat, long, liquid and staff today.
@@ -483,6 +530,8 @@ hint1.a3d.lever | The engine ends with ン, and no word begins with ン. It cann
 hint2.a3d.lever | Pull the lever. Then the engine waits at the end of the train.
 hint1.a3d.plug | The pudding says プリン, and nothing begins with ン. It has room for one more lamp.
 hint2.a3d.plug | Take ス out of the signal ストップ and put it behind the pudding: プリンス, a prince.
+hint1.a3d.plug.place-for-one-more-lamp | You have the lamp ス. The pudding says プリン, and behind it there is room for one more lamp.
+hint2.a3d.plug.place-for-one-more-lamp | Click the empty lamp behind the pudding. Then it is プリンス, a prince.
 hint1.a3d.start | Two cars are left. The pudding is a prince now, and one car goes between him and the engine.
 hint2.a3d.start | Click プリンス, then スタート. It begins with ス and ends with ト.
 hint1.a3d.go | The train is complete. The green lever on the last car waits for somebody who can read.
@@ -506,6 +555,10 @@ hint1.a4s1.islet | One pink flower in all that snow, on the small island. There 
 hint2.a4s1.islet | Walk over the ice and take it. It is 春: spring.
 hint1.a4s1.sow | The box beside the round bed has a seed in it. No seed goes into frozen ground.
 hint2.a4s1.sow | Put 春, spring, on the tree beside the box. Then click the bed.
+hint1.a4s1.sow.soft-ground | You hold the seed. It is spring in the round bed, and the ground is soft.
+hint2.a4s1.sow.soft-ground | Click the round bed.
+hint1.a4s1.sow.hard-ground | You hold the seed, but the round bed is frozen. The tree beside the box decides what season it is there.
+hint2.a4s1.sow.hard-ground | Put 春, spring, on the tree beside the box. Then click the bed.
 hint1.a4s1.grow | The small tree only grows when the season changes. The tree beside the box says which one it is.
 hint2.a4s1.grow | First 夏, summer, then 秋, autumn. Each of them grows on the small tree itself.
 hint1.a4s1.grow.third-leaf | The sprout has three leaves. The third one is a sign.
@@ -554,12 +607,22 @@ hint1.a4s3.fire | All three shout the same word, each of them in his own signs. 
 hint2.a4s3.fire | Put 火 from the stone, ひ from the wood and ヒ from the lamp on the stand.
 hint1.a4s3.labels | Each box has lost one sign. The old lady, 女, can make both of them, if somebody carries her.
 hint2.a4s3.labels | In the warm water 女 becomes round: め. Under the hammer it becomes sharp: メ.
+hint1.a4s3.labels.warm-water | The old lady, 女, is on your back, and she leans to one side. That is where the warm water is.
+hint2.a4s3.labels.warm-water | Click the warm water. In there 女 becomes round: め.
+hint1.a4s3.labels.man-with-the-hammer | The old lady is still on your back. Now she looks at the man with the hammer.
+hint2.a4s3.labels.man-with-the-hammer | Click him. Under his hammer 女 becomes sharp: メ.
 hint1.a4s3.labels.wet-piece-of-wood-in-the-snow | め lies in the snow, still wet. One of the boxes needs it.
 hint2.a4s3.labels.wet-piece-of-wood-in-the-snow | Put め on the box of the woman from the boat: あめ, sweets.
+hint1.a4s3.labels.gap-on-the-small-box | You hold め. The woman from the boat has a box of sweets, and its name has a gap.
+hint2.a4s3.labels.gap-on-the-small-box | Put め on her box: あめ, sweets.
 hint1.a4s3.labels.small-lamp-in-the-snow | メ lies in the snow and glows. The other box needs it.
 hint2.a4s3.labels.small-lamp-in-the-snow | Put メ on the box of the man with the watch: メリークリスマス.
+hint1.a4s3.labels.gap-on-the-big-box | You hold メ. The man with the watch has a box, and its name begins with a gap.
+hint2.a4s3.labels.gap-on-the-big-box | Put メ on his box: メリークリスマス.
 hint1.a4s3.plank | The long board says はし. It would reach across, but its ends lie on nothing.
 hint2.a4s3.plank | Put his stone 箸 under one end and hers, 橋, under the other. Both are はし.
+hint1.a4s3.plank.golden-places-in-the-snow | You hold one of the two stones. The long board needs one under each end.
+hint2.a4s3.plank.golden-places-in-the-snow | Click one of the golden places beside the water.
 hint1.a4s3.plank.empty-hole-beside-the-water | One end has its stone. The other hole beside the water is still empty.
 hint2.a4s3.plank.empty-hole-beside-the-water | Put the second stone into the empty hole. Then click the board.
 hint1.a4s3.tea | The kettle is singing, and nobody wants to be the first to speak.
@@ -568,6 +631,8 @@ hint1.a4s3.tea.empty-cup | Their cups are still empty. Nobody pours tea for hims
 hint2.a4s3.tea.empty-cup | Click the cups of the other three. Yours comes by itself.
 hint1.a4s3.words | The stone 言 has stopped talking. In your cup there is a leaf.
 hint2.a4s3.words | Put the leaf 葉 beside 言. Together they are 言葉: words.
+hint1.a4s3.words.empty-place-beside-the-stone | You hold the leaf from your cup. Beside the stone 言 there is an empty place.
+hint2.a4s3.words.empty-place-beside-the-stone | Put 葉 beside 言. Together they are 言葉: words.
 hint1.a4s3.drops | The word sounds wrong at the end: ことは. Look up at the icicle.
 hint2.a4s3.drops | Click the icicle. Two drops, and は is ば: ことば.
 

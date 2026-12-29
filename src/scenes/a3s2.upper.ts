@@ -9,6 +9,8 @@ import { store } from '../core/store';
 import { fx } from '../fx';
 import { newSet, WordSet } from '../game/sets';
 import { rng, type V2, type V3 } from '../kit/geo';
+import { toBeatRomaji } from '../lang';
+import { str } from '../game/strings';
 import type { Asked, Town } from './a3s2.crew';
 import { markOf } from './a3s2.cuts';
 import type { Parcel } from './a3s2.goods';
@@ -48,13 +50,14 @@ export class Upper {
     this.signs.forEach((_, k) => { const i = 4 + k, p = SHOPS[i]; ctx.interact({ id: `shop:${w[this.order[k]].id}`, at: onShop(i, p.win.x * 0.4, p.cart ? 1.0 : 1.4, 0.2), r: p.cart ? 0.8 : 0.95, stand: this.stand(i), when: () => !t.busy && t.hand?.kind !== 'lamp' && !this.trying.has(i) && (this.solved ? t.is('out') && t.hand?.kind !== 'parcel' : this.open && t.hand?.kind !== 'board'), not: () => (this.solved || this.set.isRight(String(i)) ? (this.greet(i), true) : null), use: () => (this.solved ? this.toy(i) : this.at(i)) }); });
     ctx.interact({ id: 'switch2', at: [P.switch2[0], UP + 1.2, P.switch2[2] + 0.15], r: 0.5, stand: [P.switch2[0] + 0.5, P.switch2[2] + 0.8], when: () => false, use: () => { /* by itself, like the one below */ } }); this.low.toy = (i) => this.toy(i);
     t.g.hint({ id: 'upper', about: { verb: 'give a thing to its word', needs: 'two signs she can read completely; a trade mark on each; a picture on each parcel; the little advertisements of the cable car', funny: 'somebody wears his tomatoes' }, open: () => this.open && !t.busy, count: () => ({ of: this.n, done: this.signs.filter((_, k) => this.set.isRight(String(4 + k))).length }),
-      look: () => { const b = this.missing(); return b ? { at: { pos: b.p.pos, lift: 0.3 }, thing: 'parcel with a picture' } : null; },
-      think: () => { const b = this.missing(); if (!b) return null; const i = this.shopOf(b.word); return { a: { pos: b.p.pos, lift: 0.3 }, aName: 'parcel', b: onShop(i, 0, 1.4, 0.4), bName: 'empty window' }; },
+      look: () => { const h = this.inHand(), b = h ?? this.missing(); return b ? { at: { pos: b.p.pos, lift: 0.3 }, thing: h ? 'parcel in your hands' : 'parcel with a picture' } : null; },
+      think: () => { const h = this.inHand(), b = h ?? this.missing(); if (!b) return null; const i = this.shopOf(b.word); return { a: { pos: b.p.pos, lift: 0.3 }, aName: 'parcel', b: onShop(i, 0, 1.4, 0.4), bName: 'empty window', line: h ? str('s32.parcel', { word: h.word, sound: toBeatRomaji(h.word), first: [...h.word][0] }) : str('s32.parcel0') }; },
       show: async () => { const b = this.missing(); if (!b) return; const i = this.shopOf(b.word); if (t.hand?.id !== b.word) { if (t.hand) t.back(); await this.lift(b); } await t.goTo(this.stand(i)); await this.at(i); } });
   }
   /** What is on the parcel in her hands, else on the next one. That word stands over a shop. */
-  asked(): Asked | null { const h = this.t.hand, b = this.solved ? null : (h?.kind === 'parcel' ? this.boxes.find((x) => x.word === h.id) : null) ?? this.missing(), p = b?.p.pos; return b && p ? { word: b.word, at: [p.x, p.y + 0.3, p.z] } : null; }
+  asked(): Asked | null { const b = this.solved ? null : this.inHand() ?? this.missing(), p = b?.p.pos; return b && p ? { word: b.word, at: [p.x, p.y + 0.3, p.z] } : null; }
   private shopOf(word: string): number { return 4 + this.signs.findIndex((x) => x.word === word); }
+  /** The parcel she holds. */ private inHand(): (typeof this.boxes)[number] | null { const h = this.t.hand; return (h?.kind === 'parcel' ? this.boxes.find((x) => x.word === h.id) : undefined) ?? null; }
   private missing(): (typeof this.boxes)[number] | null { for (let k = 0; k < this.n; k++) if (!this.set.isRight(String(4 + k))) return this.boxes.find((b) => b.word === this.signs[k].word) ?? null; return null; }
 
   // ───────────────────────────────────────── a parcel for every door

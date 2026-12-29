@@ -19,6 +19,8 @@ import type { NavPiece } from '../core/nav';
 import { AT, Y } from './a1s3.plan';
 import { Grove, NEST } from './a1s3.world';
 import { Life } from './a1s3.life';
+/** An upright screen: there the whole picture is too far away, and the camera goes with her. */
+const ctxTall = (c: SceneCtx): boolean => c.app.width < c.app.height * 0.85;
 
 const TREES = ['r1', 'r2', 'r3'] as const, DONE = ['t1', 't2', 't3'] as const, WORDS = ['one', 'two', 'three'] as const;
 const PLACE = [AT.r1, AT.r2, AT.r3] as const, CROWN = new Float32Array(8);
@@ -144,6 +146,7 @@ export class Play {
   private where(): string {
     const p = this.ctx.player.pos, { g } = this;
     if (is.mori) { if (!this.up) return p.y > 1.4 ? 'deep' : 'walk'; return p.z < -9.5 ? 'top' : 'canopy'; }
+    if (this.ctx.named('休火山') && !ctxTall(this.ctx)) return 'trees';
     if (this.wide > 0) return 'main';
     if (p.y > 1.4) return this.ctx.named('休火山') && len2(p.x - AT.lift[0], p.z - AT.lift[2]) < 0.9 ? 'main' : 'hill';
     return !is.rest && p.x > -2.6 && p.x < 6.6 && p.z < 5.9 ? 'guard' : 'walk';      // further out the picture of the two would cut her off

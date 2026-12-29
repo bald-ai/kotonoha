@@ -405,6 +405,8 @@ s43.drops1 | The woman from the boat points at the two drops. The fox hides behi
 s43.drops2 | The two drops are loose. Without them the sound is lighter.
 s43.half1 | The woman from the boat points at your hand. The fox looks at something else.
 s43.half2 | Two short words are left. You have known both for a long time.
+s43.place1 | The woman from the boat points at the stand. The fox looks at something else.   # one of the two words is in her hands
+s43.place2 | Put it on the stand. There is room for two words.
 s43.paper1 | The woman from the boat needs some paper. The fox makes itself small.   # 手 stands, 紙 is missing
 s43.paper2 | One short word is left. You have known it for a long time.
 s43.help3 | She does it for you. The fox looks at something else.
@@ -461,7 +463,7 @@ goal.1-4.c | Pull the plough through the field.
 goal.1-4.d | Give the three people their leaves.
 goal.1-4.stone | Pull the loose stone out of the wall.
 goal.1-4.e | Bring mother and child together.
-goal.1-4.f | Climb the wall. The road goes on up there.
+goal.1-4.f | Go up to the lamp. The road goes on there.
 goal.1-4.man | Make a leaf for the man out of two others.
 goal.1-4.wear | Make yourself strong.
 # I-5
@@ -537,7 +539,9 @@ goal.3-1.again | Get this one going, too. You can read it.
 goal.3-2.shops | Put each sign over its shop.   # four small leaves; every sign is answered at once
 goal.3-2.parcels | Take each parcel to its shop.
 goal.3-2.hut | The little house has lost a lamp. Find it.   # ト_レ, and イ hangs beside it: the first lamp she moves
+goal.3-2.hut2 | Put the lamp into the sign of the little house.   # イ is in her hand
 goal.3-2.gate | The gate has lost a lamp, too. Find it.   # ス_イド; ラ sits loose in カメラ
+goal.3-2.gate2 | Put the lamp into the sign over the gate.   # ラ is in her hand
 goal.3-2.out | Go through the gate.
 # III-3
 goal.3-3.a | Wake the robot. Make the dog bark.
