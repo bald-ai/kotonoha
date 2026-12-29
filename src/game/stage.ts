@@ -693,10 +693,10 @@ export class Stage {
   private get spoken(): Where | null { const n = this.lineId ? this.lineAt[this.lineId] : undefined, w = typeof n === 'function' ? (n as () => Where | null)() : n ?? null; return w ?? this.goalAt ?? this.current()?.look()?.at ?? null; }
   private fresh: { for: number; till: number } | null = null; /** for the tests: which lines the picture had to go and look for. */ readonly shown: string[] = [];
   private showIt(dt: number): void {
-    const f = this.fresh; if (!f) return; const { cam, app, player, time } = this.ctx, p = this.current(), at = this.spoken; if (time > f.till) { this.fresh = null; return; }
-    if (!p || !at || app.input.locked || cam.moving || player.walking || player.gait > 0.05 || this.looking || this.flying || app.using || cam.shot.eye) { f.for = 0; return; }
+    const f = this.fresh; if (!f) return; const { cam, app, player, time } = this.ctx, p = this.current(), at = this.spoken; if (app.input.locked) { f.till += dt; f.for = 0; return; } /* (a line that comes at the beginning of a film is read after it: 9 s of HER picture) */ if (time > f.till) { this.fresh = null; return; }
+    if (!at || cam.moving || player.walking || player.gait > 0.05 || this.looking || this.flying || app.using || cam.shot.eye) { f.for = 0; return; }
     if ((f.for += dt) < 0.8) return; this.fresh = null; const v = whereTo(at, new Vector3()), q = { x: 0, y: 0 }; if (cam.project(v.x, v.y, v.z, q) && q.x > app.width * 0.02 && q.x < app.width * 0.98 && q.y > app.height * 0.03 && q.y < app.height * 0.97) return;
-    this.shown.push(`${this.line ?? ''} > ${p.look()?.thing ?? ''}`); void this.glance([at], 3.2).then(() => { if (this.ctx.gone) return; whereTo(at, v); const k = Math.max(0.5, 46 / cam.pixelsPerMetre(v.x, v.y, v.z)); this.ctx.after(1.3, () => { app.ripple(v.x, v.y, v.z, k); fx?.sparkle(v3(v), { size: k * 1.3, quiet: true }); }); });
+    this.shown.push(`${this.line ?? ''} > ${p?.look()?.thing ?? 'what the scene names'}`); void this.glance([at], 3.2).then(() => { if (this.ctx.gone) return; whereTo(at, v); const k = Math.max(0.5, 46 / cam.pixelsPerMetre(v.x, v.y, v.z)); this.ctx.after(1.3, () => { app.ripple(v.x, v.y, v.z, k); fx?.sparkle(v3(v), { size: k * 1.3, quiet: true }); }); });
   }
   /** How many of the things this line is about are done? row: the puzzles of this line; the first one that has something to count, best one that is open. */
   private counted(row: readonly string[]): { of: number; done: number } | null {

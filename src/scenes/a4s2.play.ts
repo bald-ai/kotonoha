@@ -103,7 +103,7 @@ export class Play {
     return moonOnTop(s) && (s.at === 'top' || (this.seen('along') && !this.done)) ? 'i' : s.at === 'top' ? 'm' : 'h';
   }
   private aimed: Aim | '' = '';
-  private aim(): void { const k = this.want(); if (k === 'k' && this.s.at === 'top') void this.calls(); if (k === this.aimed) return; this.aimed = k; this.g.goal(LINE[k]); this.teach(k); }
+  private aim(): void { const k = this.want(); if (k === 'k' && this.s.at === 'top') void this.calls(); if (k === this.aimed || (k === 'l' && !this.way)) return; /* (the way over the clouds: the line comes with its stones) */ this.aimed = k; this.g.goal(LINE[k]); this.teach(k); }
   /** The two rules of this place, each when it is needed for the first time, and shown once (docs/acts/rules.md): what the stone says is true, and a thing without a word is itself again. */
   private teach(k: Aim): void {
     if (k === 'a') this.g.show('true', { to: 'word:C1', until: () => this.changes > 0 || !fresh(this.s), after: 2.4 });
@@ -390,7 +390,7 @@ export class Play {
     const ctx = this.ctx; save().done = true; store.touch(); this.turn(null);
     for (let i = 0; i < 4; i++) audio.sfx('row', { gain: 0.35, pan: 0.75, delay: 0.6 + i * 1.1 }); void this.hail('かわ！', 'kawa!');
     const left = this.cueEnd - ctx.time; if (left > 0) await ctx.wait(left); if (ctx.gone) return; // the mountain has its last bars, somebody far below has his river, and then it is solved
-    this.g.mark('open'); audio.cue('solved'); void this.g.fox.do('proud'); await ctx.wait(1.0); game.ui.caption([sentence(this.s, 'M'), sentence(this.s, 'C')]); this.path?.(true); this.way = true;
+    this.g.mark('open'); audio.cue('solved'); void this.g.fox.do('proud'); await ctx.wait(1.0); game.ui.caption([sentence(this.s, 'M'), sentence(this.s, 'C')]); this.path?.(true); this.way = true; this.aim();
     await ctx.wait(9); game.ui.caption(null);
   }
   /** Shows the way on. Set by the scene. */

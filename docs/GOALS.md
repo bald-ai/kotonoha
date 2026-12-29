@@ -220,7 +220,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a3s1 | `ring:chika` | goal.3-1.lamp | Wake the girl with the cap. | until 火 burns in her (`lit`) |
 | a3s1 | `car` | goal.3-1.car | Read the word that glows, then click it. | she has the badge (`badge`), until the car starts: ドア, ベル, ライト, スタート, four small leaves |
 | a3s1 | `calls` | goal.3-1.look | She calls three things. Click them outside. | `go`, until カワ, ツキ and ヤマ are found (`yama`) |
-| a3s1 | `car` | goal.3-1.car | Read the word that glows, then click it. | at the upper station: ストップ, ドア, two small leaves, until she stands outside (`out`) |
+| a3s1 | `car` | goal.3-1.car | Read the word that glows, then click it. | at the upper station, from the moment ストップ glows: ストップ, ドア, two small leaves, until she stands outside (`out`) |
 | a3s1 | `soup` | goal.3-1.soup | Give the frozen man what he asks for. | until he has his soup (`soup`) |
 | a3s1 | `soup` | goal.3-1.hot | The soup is frozen. Make the machine hot. | something frozen has come out (`cold`), as long as the lever stands on 水 |
 | a3s1 | - | goal.3-1.next | Get into the next cable car. | `round2`, until she is in the second car |
@@ -358,7 +358,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a4s2 | `p5` | goal.4-2.m | Too dark to read. Give the moon a place. | on top, and no moon in the sky |
 | a4s2 | `p6` | goal.4-2.j | Make the sun rise. | the last stone can be read, until the sun is up |
 | a4s2 | `p7` | goal.4-2.k | Make the river in the valley big again. | until the river is big again |
-| a4s2 | - | goal.4-2.l | Go on over the clouds. | from then until she leaves |
+| a4s2 | - | goal.4-2.l | Go on over the clouds. | from the moment its stones come up out of the clouds until she leaves |
 
 ## IV-D · Already Here (detour)
 
