@@ -48,6 +48,9 @@ export class Chute {
     // the small umbrella
     const u = ctx.geo(322); u.paint({ word: 63, kind: 'cloth' }); u.lathe([[0.42, 0], [0.38, 0.09], [0.26, 0.17], [0.10, 0.22], [0, 0.235]], { sides: 16, color: Q.vermilion, double: true, crease: 80 } as never).tint((x, _y, z) => (Math.floor(((Math.atan2(x, z) + Math.PI) / (Math.PI * 2)) * 8 + 0.01) % 2 ? '#fbf3e2' : undefined)); u.rod([0, -0.42, 0], [0, 0.28, 0], 0.012, { color: Q.wood, sides: 5 }); const geo = u.bake(); for (let i = 0; i < 3; i++) { const m = ctx.prop(geo, { shadow: false }); m.visible = false; this.brollies.push(m); }
     ALL.forEach((sign, i) => ctx.interact({ id: `stamp:${sign}`, at: { pos: this.where(i) }, lift: 0.17, r: 0.2, remote: true, sign, priority: 0.2, not: false, when: () => this.on && !this.busy && this.have.includes(sign) && !!this.now, use: () => this.stamp(i) }));
+    // The board says 一 and has a hollow, like every tag in this house. A leaf let go there means the stamp with the same sign; a finger alone, and the stamps rise one after the other: one of us, please.
+    const leaf = (item: string): boolean => { const i = ALL.indexOf(game.bag.glyph(item) as Stamp); if (i < 0 || !this.have.includes(ALL[i])) return false; game.hold(null); void this.stamp(i); return true; };
+    ctx.interact({ id: 'board', at: [TAG[0], TAG[1], TAG[2]], lift: 0, r: 0.62, remote: true, quiet: true, not: false, when: () => this.on && !this.busy && !!this.now, given: leaf, use: () => { this.idle = 15; audio.sfx('tok', { gain: 0.35, pitch: 5 }); } });
     ctx.interact({ id: 'flap', at: [P.flap[0], P.flap[1] - 0.2, P.flap[2]], r: 0.6, remote: true, not: () => (this.on && !this.done ? 'd3c.n.flap' : false), when: () => this.on && !this.busy && this.done, use: () => this.again() });
   }
   private readonly spots = ALL.map(() => new Vector3());

@@ -68,12 +68,14 @@ export default defineScene({
     // ── what she can use
     const V = () => ctx.player.pos.clone();
     for (const id of Object.keys(STONES) as StoneId[]) {
-      const st1 = id[0] as Stone, pos = V(), stand: [number, number] = [0, 0], def = { id: `stone:${id}`, at: { pos }, lift: 0, r: 0.6, stand, priority: 0.4, when: () => play.can(st1) && (id !== 'C1' || play.s.at === 'west') && (id !== 'C2' || play.s.at === 'east'), use: () => { play.focus(); } };
+      const st1 = id[0] as Stone, pos = V(), stand: [number, number] = [0, 0], def = { id: `stone:${id}`, at: { pos }, lift: 0, r: 0.6, stand, priority: 0.4, when: () => play.can(st1) && (id !== 'C1' || play.s.at === 'west') && (id !== 'C2' || play.s.at === 'east'), not: () => (play.across(st1) ? ('not.4-2.far' as const) : null), use: () => { play.focus(); } };
       play.spots.push({ id, st: st1, pos, stand, def, near: 2.4 }); ctx.interact(def);
     }
+    // the river's word stands on both banks, and both recesses glow when it is out: a click on the stone over there means the word, and she goes to the one on her side
+    for (const [there, mine, bank] of [['C2', 'C1', 'west'], ['C1', 'C2', 'east']] as const) { const q = play.spots.find((x) => x.id === there)!; ctx.interact({ id: `stone:${there}:far`, at: { pos: q.pos }, lift: 0, get r() { return q.def.r; } /* (the world has several sizes) */, stand: play.spots.find((x) => x.id === mine)!.stand, quiet: true, priority: 0.35, when: () => play.s.at === bank && play.can('C'), not: false, use: () => { play.focus(); } }); }
     // every pale word can be taken where it is, and every empty recess can be clicked (the sentence at the lower edge does the same)
     for (const t of WORDS) {
-      const st = stoneAt(t), pos = V(), spot = play.spots.find((x) => x.id === (st === 'C' ? t : st))!, def = { id: `word:${t}`, at: { pos }, lift: 0, r: 0.3, stand: spot.stand, priority: 0.55, quiet: true, touch: 'stone' as const, when: () => play.can(st) && (t !== 'C1' || play.s.at === 'west') && (t !== 'C2' || play.s.at === 'east'), not: false as const, use: () => { play.pluck(t); } };
+      const st = stoneAt(t), pos = V(), spot = play.spots.find((x) => x.id === (st === 'C' ? t : st))!, def = { id: `word:${t}`, at: { pos }, lift: 0, r: 0.3, stand: spot.stand, priority: 0.75 /* the whole word and the whole recess, not only its middle: its last letter belonged to the stone */, quiet: true, touch: 'stone' as const, when: () => play.can(st) && (t !== 'C1' || play.s.at === 'west') && (t !== 'C2' || play.s.at === 'east'), not: false as const, use: () => { play.pluck(t); } };
       play.words.set(t, { pos, def }); ctx.interact(def);
     }
     ctx.on('hover', (e) => { play.over = e.id?.startsWith('word:') ? e.id.slice(5) : null; });

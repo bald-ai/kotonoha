@@ -814,6 +814,8 @@ export class Stage {
     game.diary.spend(id, dt);
     for (const p of this.puzzles) { if (p.id.startsWith('leaf:')) continue; if (p.open()) this.wasOpen.add(p.id); else if (this.wasOpen.delete(p.id)) game.diary.solved(`${this.ctx.id}/${p.id}`); }
   }
+  /** Whenever this one is open it comes before all others: the fox and the ribbon speak about the same thing (I-4: she has a leaf, and its place is waiting). */
+  first(p: Puzzle): void { const l = this.puzzles, i = l.indexOf(p); if (i > 0) { l.splice(i, 1); l.unshift(p); } }
   /** The one she should be working on. */
   current(): Puzzle | null { for (const p of this.puzzles) if (p.open()) return p; return null; }
   /** She has clicked the ribbon: the picture shows her what it is about, when it does not already, and the thing answers. */
@@ -823,6 +825,13 @@ export class Stage {
     const p = whereTo(at, new Vector3());
     void this.glance([at]).then(() => { if (c.gone) return; whereTo(at, p); const k = Math.max(0.5, 46 / c.cam.pixelsPerMetre(p.x, p.y, p.z)); c.app.ripple(p.x, p.y, p.z, k); fx?.sparkle(v3(p), { size: k * 1.3, quiet: true }); c.after(0.35, () => c.app.ripple(p.x, p.y, p.z, k * 1.25)); for (const t of this.targets) if (t.active() && !t.current() && t.pos.distanceTo(p) < 0.7) t.flutter?.(); });
   }
+  /** Is it this thing that the ribbon and the fox speak about right now? Then nobody says that it is not its turn (asleep.ts), but the fox says what it knows about it. */
+  means(at: Vector3): boolean {
+    const c = this.ctx.cam; if (!c.project(at.x, at.y, at.z, spot)) return false; const x = spot.x, y = spot.y;
+    for (const w of [this.spoken, this.current()?.look()?.at]) if (w) { const q = whereTo(w, t1); if (c.project(q.x, q.y, q.z, spot) && Math.hypot(spot.x - x, spot.y - y) < 70) return true; }
+    return false;
+  }
+  speaks(): void { if (!this.ctx.app.input.locked) void this.help(this.ladder.ask(), true); }
   askHelp(): void { if (this.ctx.app.input.locked) return; this.asks++; store.set('fox.asked'); learnRule('fox', true); void this.help(this.ladder.ask(), true); }
   /** What has been said about a puzzle so far: how far up, between which two things, how often she has asked, and whether the fox has offered to do it. */
   private readonly told = new Map<string, { step: number; about: string; asked: number; offered: boolean }>();

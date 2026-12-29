@@ -102,6 +102,12 @@ hint1.a1s4.man | Look at the kite: his sign is two signs, one above the other.
 hint2.a1s4.man | A field above, strength below. Put 力 on 田.
 hint1.a1s4.set-family | Three people, three leaves. Each of them was holding the leaf of somebody else.
 hint2.a1s4.set-family | Arms spread wide: 女. A big head and open arms: 子. Field and strength: 男.
+hint1.a1s4.set-family.empty-place-at-the-wall | You hold a leaf for one of the three. Somebody holds a wall with both arms, and beside her hangs a golden place.
+hint2.a1s4.set-family.empty-place-at-the-wall | Put 女 on the golden place at the wall.
+hint1.a1s4.set-family.empty-place-at-the-child | You hold a leaf for one of the three. The smallest of them has a golden place beside it.
+hint2.a1s4.set-family.empty-place-at-the-child | Put 子 on the golden place beside the child.
+hint1.a1s4.set-family.empty-place-in-the-field | Your leaf has two parts: a field above, strength below. Who works in a field with all his strength?
+hint2.a1s4.set-family.empty-place-in-the-field | Put 男 on the golden place beside the man.
 hint1.a1s4.stone | He holds the wall now. One stone in it shakes and drips.
 hint2.a1s4.stone | Click the loose stone beside the man. It is wet behind it.
 hint1.a1s4.ring-gap | Mother and child cannot reach each other. Two of your leaves can.
@@ -451,6 +457,8 @@ hint1.a3s3.turn.hole-for-a-hand | You carry the turning sound. The handle of the
 hint2.a3s3.turn.hole-for-a-hand | Click the hole 手, the hand, in the robot’s chest.
 hint1.a3s3.drawer | Three drawers, high up in the shed. Read them out loud. One of them has a pulse.
 hint2.a3s3.drawer | Ride up with the lift. ノート is a notebook, コート a coat, ハート a heart.
+hint1.a3s3.drawer.last-drawer | You are up there: three drawers. Read them out loud. One of them has a pulse.
+hint2.a3s3.drawer.last-drawer | ノート is a notebook, コート a coat, ハート a heart. Click ハート.
 hint1.a3s3.hollow | The robot has a hole in its chest. It has the shape of what you are carrying.
 hint2.a3s3.hollow | Click the hole in its chest.
 hint1.a3s3.beat | The heart beats once and stops. There is another one very near, and it is not quiet at all.
@@ -555,6 +563,8 @@ hint1.a4s1.islet | One pink flower in all that snow, on the small island. There 
 hint2.a4s1.islet | Walk over the ice and take it. It is 春: spring.
 hint1.a4s1.sow | The box beside the round bed has a seed in it. No seed goes into frozen ground.
 hint2.a4s1.sow | Put 春, spring, on the tree beside the box. Then click the bed.
+hint1.a4s1.sow.box-with-a-seed-in-it | It is spring in the round bed, and the ground is soft. In the box beside it lies a seed.
+hint2.a4s1.sow.box-with-a-seed-in-it | Click the box, then the round bed.
 hint1.a4s1.sow.soft-ground | You hold the seed. It is spring in the round bed, and the ground is soft.
 hint2.a4s1.sow.soft-ground | Click the round bed.
 hint1.a4s1.sow.hard-ground | You hold the seed, but the round bed is frozen. The tree beside the box decides what season it is there.
@@ -625,6 +635,8 @@ hint1.a4s3.plank.golden-places-in-the-snow | You hold one of the two stones. The
 hint2.a4s3.plank.golden-places-in-the-snow | Click one of the golden places beside the water.
 hint1.a4s3.plank.empty-hole-beside-the-water | One end has its stone. The other hole beside the water is still empty.
 hint2.a4s3.plank.empty-hole-beside-the-water | Put the second stone into the empty hole. Then click the board.
+hint1.a4s3.plank.board-with-a-stone-for-each-end | Both stones are in their places. The long board has something to lie on now.
+hint2.a4s3.plank.board-with-a-stone-for-each-end | Click the long board.
 hint1.a4s3.tea | The kettle is singing, and nobody wants to be the first to speak.
 hint2.a4s3.tea | Click the kettle.
 hint1.a4s3.tea.empty-cup | Their cups are still empty. Nobody pours tea for himself up here.

@@ -217,7 +217,8 @@ export class Story {
     // the little Hand is the stagehand
     t.pulling = (open) => { const h = this.c.hand; if (!h.visible) return; h.settle('open'); void h.play(open ? 'wave' : 'squeeze'); };
     // whoever fingers the words while a play is on: the whole front row turns round to her
-    t.rail.hush = () => { if (!t.playing) return null; for (const f of frogs) f.regard(ctx.player, 1.7); audio.sfx('ribbit', { gain: 0.3, pitch: -7 }); return true; };
+    // (in the dark the three hooks glow and wait for three frogs, not for her finger: then the frogs show their bellies once more)
+    t.rail.hush = (hook) => { if (this.home && hook !== undefined) { frogs.forEach((f, i) => { if (this.where[i] === null) void f.play('belly'); }); return { say: 'not.2-3.frogs', stay: true }; } if (!t.playing) return null; for (const f of frogs) f.regard(ctx.player, 1.7); audio.sfx('ribbit', { gain: 0.3, pitch: -7 }); return true; };
     // the front row, when it has something to say
     frogs.forEach((f, i) => { ctx.interact({ id: `asks:${i}`, at: { pos: f.pos }, lift: 0.45, r: 0.62, remote: true, priority: 0.4, sign: f.sign, when: () => this.encore !== null && !this.c.t.playing, use: () => { this.shout(); } }); }); // what did they say?
     frogs.forEach((f, i) => { ctx.interact({ id: `frog:${['ka', 'e', 'ru'][i]}`, at: { pos: f.pos }, lift: 0.45, r: 0.62, remote: true, priority: 0.5, sign: f.sign, when: () => this.home && this.hands, use: () => { void this.tapFrog(i); } }); });

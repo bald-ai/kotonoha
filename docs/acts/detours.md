@@ -73,6 +73,7 @@ goal.3-d.b | Add the next car. Look at the last lamp.
 goal.3-d.c | The engine cannot be in front. Move it.
 goal.3-d.d | Find a car that fits before the engine.
 goal.3-d.e | Find a loose lamp for the pudding car.
+goal.3-d.e2 | Put the lamp behind the pudding.   # ス is in her hand
 goal.3-d.f | Add the last car.
 goal.3-d.go | Pull the green lever. The train is ready.
 goal.3-d.ride | Click the cars. Each one can do something.   # on the way up, under the stars

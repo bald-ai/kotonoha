@@ -2,7 +2,7 @@
 // GOLD IS WHERE IT GOES (she learns that in Act I). Is that true everywhere? No browser.
 //   node tools/gold.mjs [a2s1 a3s2 …] [--all-lines] [--touch] [--size 1536x730]        (no name: every place that has a play file)
 // Plays the play file of a place. Before every click and after every step it looks at every golden waiting place in the picture (the dashed outline of a missing leaf: tags, rings, hollows,
-// hooks, slips, labels; the empty lights of II-1; the gold in the hollow of a tag in III-C; the hole of a sign in III-2) and asks, without clicking: who gets a click on ITS MIDDLE, and who a
+// hooks, slips, labels; the empty lights of II-1; the rings on the water of II-2; the gold in the hollow of a tag in III-C; the hole of a sign in III-2; the empty recesses of IV-2) and asks, without clicking: who gets a click on ITS MIDDLE, and who a
 // leaf that is let go there?
 //   NOBODY   the ground, the sky, the fox, she herself, somebody, or a thing that is asleep
 //   OTHER    a place that belongs to a tag or a ring, and something else gets the click (what the next step uses is right, too: one knocks at the gate, wherever one clicks on it)
@@ -30,7 +30,10 @@ export function install({ app, game }) {
     if (!c || !g || g.ctx !== c) return out;
     const per = (p) => app.cam.pixelsPerMetre(p.x, p.y, p.z), m = app.player.pos.clone();
     for (const s of g.sheets.all) { if (s.shape !== EMPTY || s.grow < 0.3) continue; g.sheets.middle(s, m); const t = g.targets.find((q) => q.sheet === s); add(`sheet ${s.index}`, m.clone(), Math.max(g.sheets.minPx, s.size * per(m)), { want: t?.id ?? null, lit: s.lit > 0.5, w: 0.30, h: 0.42 }); }
+    // the empty recesses of the stones in IV-2: dashes of gold as long as the word is out (stones.tileOut: 1 = out, 1.5 = the whole stone sleeps and shows neither)
+    const st = globalThis.__steles; if (c.id === 'a4s2' && st?.play) for (const [t, w] of st.play.words) { const out = st.stones.tileOut(t); if (!t.startsWith('roll') && out > 0.5 && out < 1.25) { m.copy(w.pos); add(`recess ${t}`, m.clone(), (w.def.r ?? 0.3) * 2 * per(m), { w: 0.16, h: 0.38 }); /* (the words stand upright: narrow and high) */ } }
     c.scene.traverseVisible((o) => {
+      if (o.name === 'gold' && o.isInstancedMesh) { const A = o.instanceMatrix.array; o.geometry.boundingSphere ?? o.geometry.computeBoundingSphere(); for (let i = 0; i < o.count; i++) { m.set(A[i * 16 + 12], A[i * 16 + 13], A[i * 16 + 14]); const k = Math.hypot(A[i * 16], A[i * 16 + 1], A[i * 16 + 2]); if (m.y < -50 || k < 0.02) continue; add(`water ${i}`, m.clone(), 2 * k * 0.185 * per(m), { w: 0.42, h: 0.25 }); } return; } // the rings on the water of II-2
       if (o.name === 'gold') { o.getWorldPosition(m); o.geometry.boundingSphere ?? o.geometry.computeBoundingSphere(); const r = o.geometry.boundingSphere.radius * o.scale.x * per(m); add(`mesh ${Math.round(m.x * 50)},${Math.round(m.y * 50)}`, m.clone(), r * 2, { w: 0.42, h: 0.42 }); }
       if (o.name === 'lights' && o.geometry?.attributes.iLit) { const L = o.geometry.attributes.iLit.array, A = o.instanceMatrix.array; for (let i = 0; i < o.count; i++) if (L[i * 4] === -2 && L[i * 4 + 3] > 0.3) { m.set(A[i * 16 + 12], A[i * 16 + 13], A[i * 16 + 14]); add(`light ${i}`, m.clone(), L[i * 4 + 3] * per(m), { w: 0.45, h: 0.45 }); } }
     });

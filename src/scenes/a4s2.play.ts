@@ -137,6 +137,8 @@ export class Play {
   // ───────────────────────────────────────── the strip
 
   /** Stones she could change now, or after a step over the water. */
+  /** This stone stands on the bank where she is not, and there is no way over now. */
+  across(st: Stone): boolean { return !this.film && !this.shut && this.s.at !== 'top' && st !== 'C' && (st === 'A' ? 'west' : 'east') !== this.s.at; }
   can(st: Stone): boolean { if (this.shut || (st === 'A' && this.stones.asleep)) return false; if (this.canFor !== this.s) { this.canFor = this.s; const over = apply(this.s, 'cross'), l = [...reach(this.s), ...(over ? reach(over) : [])]; this.cans.clear(); for (const k of l) this.cans.add(stoneOf(k)); } return this.cans.has(st); }
   private canFor: State | null = null; private readonly cans = new Set<Stone>();
   /** While the world puts on a show the sentence stays rolled up (until then, scene time): it would lie over the picture. A click on a stone unrolls it at once. */
