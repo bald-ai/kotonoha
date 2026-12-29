@@ -90,7 +90,7 @@ export const GOALS: Readonly<Record<string, readonly Goal[]>> = {
   ],
   a2d: [
     ['goal.2-d.a', ['kasa']],
-    ['goal.2-d.b', ['ring:wood'], 'n1'],
+    ['goal.2-d.b', ['ring:wood'], 'met'],
     ['goal.2-d.c', ['note2'], 'bow'],
     ['goal.2-d.d', ['names'], 'n2'],
     ['goal.2-d.m', ['twin'], 'stone'],

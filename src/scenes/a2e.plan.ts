@@ -22,8 +22,8 @@ export const SHOTS = {
   house: { look: [0.4, 3.35, 0], yaw: 0, pitch: 4.5, fov: 24, frame: [16.6, 9.34], parallax: 0.45, near: false, tall: { look: [0.95, 6.4, 0], frame: [17.4, 26.4] } },
   /** The pot, large: the lid that says 雨, the empty place under it, the scroll, the leaf. */
   yard: { look: [-3.95, 2.15, 1.5], yaw: 0, pitch: 7, fov: 24, frame: [10.4, 5.85], parallax: 0.4, near: false, tall: { look: [-3.8, 3.0, 1.5], frame: [6.8, 10.4] } },
-  /** What the roof says and what the post says, and nothing else has to be compared. */
-  sign: { look: [2.9, 3.62, 0.4], yaw: 0, pitch: 4, fov: 24, frame: [16.2, 9.11], parallax: 0.4, near: false, tall: { look: [3.9, 5.0, 0.4], frame: [9.8, 15] } },
+  /** What the roof says and what the post says, and nothing else has to be compared. (The first sign on the roof stands clear of the ribbon.) */
+  sign: { look: [1.9, 3.86, 0.4], yaw: 0, pitch: 4, fov: 24, frame: [16.2, 9.11], parallax: 0.4, near: false, tall: { look: [3.9, 5.0, 0.4], frame: [9.8, 15] } },
   room: { look: [2.05, 4.55, -0.8], yaw: 0, pitch: 5, fov: 24, frame: [8.7, 4.9], parallax: 0.4, tall: { look: [2.6, 4.9, -0.8], frame: [6.2, 9.4] } },
   bed: { look: [3.6, 4.38, -0.8], yaw: 0, pitch: 5, fov: 24, frame: [5.4, 3.04], parallax: 0.3, tall: { look: [3.5, 4.4, -0.8], frame: [3.8, 5.6] } },
   roof: { look: [1.9, 6.9, 0.6], yaw: 0, pitch: 3, fov: 24, frame: [9.6, 5.4], parallax: 0.4, tall: { look: [1.9, 7.2, 0.6], frame: [6.6, 10] } },
