@@ -106,7 +106,7 @@ hint1.a1s4.stone | He holds the wall now. One stone in it shakes and drips.
 hint2.a1s4.stone | Click the loose stone beside the man. It is wet behind it.
 hint1.a1s4.ring-gap | Mother and child cannot reach each other. Two of your leaves can.
 hint2.a1s4.ring-gap | Put 女 and 子 side by side. The child has been saying that word all day.
-hint1.a1s4.on | The road goes on up there, behind the wall, where the kite hangs.
+hint1.a1s4.on | The road goes on up there, behind the wall, where the lamp is lit.
 hint2.a1s4.on | Go up the stairs and past the man. He breathes in for you.
 
 hint1.a1s5.leaf.shouting-stone | The stone on the left is shouting. There is a leaf in its mouth.

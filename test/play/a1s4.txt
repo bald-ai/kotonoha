@@ -41,8 +41,6 @@ put 女 gap/0                  # over the water between them
 put 子 gap/1
 until hugs
 expect known:好
-walk 10.7,-3.0
-walk 13.3,-8.8
-walk 9.6,-16.0
-walk 4.3,-19.8
+wait 2
+use exit                      # the lamp up there: one click, and she goes all the way out, past the man who breathes in
 wait 3
