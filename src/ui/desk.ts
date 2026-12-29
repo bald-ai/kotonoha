@@ -60,7 +60,7 @@ export class Desk {
   reserve(name: 'fan' | 'strip' | 'spell', rem: number): void { if (rem) this.feet.set(name, rem); else this.feet.delete(name); this.edges(); }
   /** The world is changing in a big way now (index.ts): colour runs, the camera goes. Nobody reads then. */
   moving: () => boolean = () => false;
-  /** She is in the middle of something (index.ts): a leaf in her hand, a question, the brush. */
+  /** She is in the middle of something (index.ts): a leaf in her hand, the brush. */
   doing: () => boolean = () => false;
   /** A card has flown into the notebook (tell.ts, label): the mark stirs (marks.ts). */
   kept: (() => void) | null = null;

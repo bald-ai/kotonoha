@@ -1,7 +1,7 @@
 /**
  * ONE CARD AT A TIME, AND AFTER THE WORLD. A word that has come back is told by a large card (tell.ts), the moment in which she learns. First the world answers: while the colour runs and the camera
- * goes, the card waits ("I looked at the world, I read mountain and yama, not the rest", tereza). When the picture is calm it comes, and its time is counted, not felt: as long as a beginner needs
- * to read it aloud once, and only calm seconds count. It is never queued behind the action: when words come faster than anybody can read (one, two, three, big in three seconds), the newest one may
+ * goes, the card waits, two seconds at most ("I looked at the world, I read mountain and yama, not the rest", tereza). Then it comes, and it stays until she has had time for it: as long as a
+ * beginner needs to read it aloud once, counted, not felt, and only seconds in which the picture is calm count. It is never queued behind the action: when words come faster than anybody can read (one, two, three, big in three seconds), the newest one may
  * wait a moment; what would come too late is not shown at all. It stands in the notebook, whose golden mark says so. Whoever looks at a card may keep it: the pointer on it holds its time, a click
  * pins it to the picture until the next click. No page and no camera in here: the dry climb asks the same questions (test/_papers.ts).
  */
@@ -15,9 +15,9 @@ export const WORDS = 2.2, BEATS = 3, EYES = 0.8;
 const LEAST = 3, MOST = 7;
 /** Nobody waits and nothing hurries: a breath longer. */ const BREATH = 0.5;
 /** Its flight into the notebook, before the next one comes. */ const FLIGHT = 0.5;
-/** So long the world gets to begin its answer; so long the picture must have been calm; and a film that never rests: after so many seconds the word is no news any more. */
-const BEGIN = 0.3, CALM = 0.2, FILM = 11;
-/** She does something else already, or another card is being read: so long a card may wait, then it is too late for it. */ export const LATE = 2.6;
+/** So long the world gets to begin its answer; so long the picture must have been calm; and when it goes on and on: after so many seconds the card comes all the same. */
+const BEGIN = 0.3, CALM = 0.2, FIRST = 2.2;
+/** She does something else already, or another card is being read: so long a card may wait, then it is too late for it. */ export const LATE = 3.2;
 /** The picture may never come to rest under a card: so much longer than its reading time it stays at most. */ const RESTLESS = 8;
 /** The pointer rests on it: it may stay so much longer, no more (a hand that lies still is no wish). */ const HOVER = 8;
 /** Pinned by a click: until the next click, but not for ever; and when the next word has come back, she has gone on. */ const PINNED = 90, NEXT = 2;
@@ -33,7 +33,7 @@ export interface Turn {
   /** Which word: the same one is not told twice in a row. */ readonly key: string; readonly seconds: number;
   /** Puts it on the picture. What comes back takes it away again: into the notebook, or (quick) at once. */ show(): (quick: boolean) => void;
 }
-/** How the picture is: a page or a title covers it; the world is changing (colour, camera); she is in the middle of something (a leaf in her hand, a question, the brush). */
+/** How the picture is: a page or a title covers it; the world is changing (colour, camera); she is in the middle of something (a leaf in her hand, the brush). */
 export interface Look { readonly covered?: boolean; readonly moving?: boolean; readonly busy?: boolean }
 interface Now { readonly turn: Turn; readonly away: (quick: boolean) => void; /** calm seconds */ t: number; all: number; over: boolean; pinned: boolean; kept: number; /** she has left its place */ left: boolean }
 interface Next { readonly turn: Turn; all: number; calm: number; late: number }
@@ -49,13 +49,13 @@ export class Turns {
     const n = this.now, w = this.wait; this.rest -= dt;
     if (o.covered) { if (n) { const again = !n.left && !w && n.t < n.turn.seconds * 0.7; this.end(true); if (again) { this.told = ''; this.wait = { turn: n.turn, all: 0, calm: 0, late: 0 }; } } if (w) w.late += dt * 0.5; this.rest = 0.6; return; } // (whoever has not read it yet gets it once more after that)
     if (w) {
-      w.all += dt; w.calm = o.moving ? 0 : w.calm + dt; const free = !n && this.rest <= 0 && !o.busy; if (!o.moving && !free) w.late += dt;
-      if (w.late > LATE || w.all > FILM) { this.lost(w.turn.key); this.wait = null; } else if (free && w.all > BEGIN && w.calm > CALM) { this.wait = null; this.told = w.turn.key; this.now = { turn: w.turn, away: w.turn.show(), t: 0, all: 0, over: false, pinned: false, kept: 0, left: false }; return; }
+      w.all += dt; w.calm = o.moving ? 0 : w.calm + dt; const free = !n && this.rest <= 0 && !o.busy; if (!free) w.late += dt;
+      if (w.late > LATE) { this.lost(w.turn.key); this.wait = null; } else if (free && w.all > BEGIN && (w.calm > CALM || w.all > FIRST)) { this.wait = null; this.told = w.turn.key; this.now = { turn: w.turn, away: w.turn.show(), t: 0, all: 0, over: false, pinned: false, kept: 0, left: false }; return; }
     }
     if (!n) return; if (!o.moving) n.t += dt; n.all += dt;
     if (n.pinned) { n.kept += dt; if (this.wait && n.kept > NEXT && n.t > n.turn.seconds + NEXT) n.pinned = false; else if (n.kept < PINNED) return; n.pinned = false; }
     if (n.over && n.kept < HOVER) { n.kept += dt; if (n.t > n.turn.seconds) return; }
-    if (n.t >= n.turn.seconds + (this.wait ? 0 : BREATH) || n.all > n.turn.seconds + RESTLESS) this.end(false);
+    if (n.t >= n.turn.seconds + (this.wait ? 0 : BREATH) || n.all > n.turn.seconds + (this.wait ? 0 : RESTLESS)) this.end(false); // (a film that tells one word after the other: each has its time, calm or not)
   }
   /** The pointer has come onto the card, or has left it. */
   over(on: boolean): void { const n = this.now; if (!n) return; n.over = on; if (!on && n.t > n.turn.seconds - 0.8) n.t = n.turn.seconds - 0.8; }
