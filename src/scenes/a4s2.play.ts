@@ -234,10 +234,10 @@ export class Play {
   /** Does it, if it can be done. Every way of playing ends here: clicks, keys, the fox. */
   do(op: string): boolean {
     if (this.shut || (this.hopping && op !== 'cross')) return false;
-    const was = this.s, now = apply(was, op); if (!now) { audio.sfx('leaf'); return false; }
+    const was = this.s, now = apply(was, op); if (!now) { audio.sfx('leaf'); return false; } const right = isWord(op) && op[1] === '+' && advice(was) === op; // (the step the fox would take next)
     this.s = now; this.here = reach(now); this.asking = -1; this.changes++; this.keep(); this.g.progress(); const slot = op[0] as Slot; if (isWord(op) && was[slot]) this.means(String(was[slot]));
     // the word itself
-    if (isWord(op)) { if (op[1] === '-') { audio.sfx('pop', { pitch: -4 }); audio.sfx('tok', { gain: 0.9 }); } else { audio.sfx('tok', { pitch: -3 }); audio.sfx('stamp', { delay: 0.05 }); } void this.move(slot, !!was[slot], !!now[slot]); }
+    if (isWord(op)) { if (op[1] === '-') { audio.sfx('pop', { pitch: -4 }); audio.sfx('tok', { gain: 0.9 }); } else { audio.sfx('tok', { pitch: -3 }); audio.sfx('stamp', { delay: 0.05 }); if (right) audio.yes(); } void this.move(slot, !!was[slot], !!now[slot]); }
     else if (op === 'roll') { audio.sfx('creak', { pitch: -5 }); audio.sfx('stamp', { delay: 0.62 }); void this.stones.roll(() => this.stones.show(this.s)).then(() => this.stones.show(this.s)); }
     else if (op === 'bell') for (const x of ['A', 'B', 'C', 'W', 'M', 'N', 'L', 'T'] as const) if (was[x] !== now[x]) void this.move(x, !!was[x], !!now[x]);
     if (now.k === 1 && was.k === 0) this.coming.add('高'); if (now.k === 2 && was.k === 1) this.coming.add('中'); if (now.fir !== was.fir) this.coming.add('木');

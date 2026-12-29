@@ -26,6 +26,8 @@ const BAND: Record<Act, Band> = {
   summit: { scale: 'D E F# A B', ladder: ['A4', 'B4', 'D5', 'E5', 'F#5', 'A5', 'B5', 'D6'], home: 'A2 E3 A3 D4', top: 'A5 D6 E6', act: [60, 'A4 E5:3 | D5:1.5 E5:.5 B4:2 |'], colour: 'D4 F#4 A4 B4 E5', lead: 'flute', ring: 'cel' },
   home: { scale: 'D E F# A B', ladder: ['F#4', 'A4', 'B4', 'D5', 'E5', 'F#5', 'A5', 'B5'], home: 'D2 A2 F#3 D4', top: 'A5 D6 F#6', act: [66, 'D5 A5 B5:2 | F#5:2 E5:2 |'], colour: 'D4 F#4 A4 B4 E5', lead: 'box', ring: 'cel' },
 };
+/** The notes on which the right leaves of an act climb. */
+export const ladderOf = (act: Act): readonly string[] => BAND[act].ladder;
 /** Long sounds are made in small steps, so that the music can be served in between. */
 export type Work<T> = Generator<void, T, void>;
 /** At the default 60 beats a minute, beats can be read as seconds. */
