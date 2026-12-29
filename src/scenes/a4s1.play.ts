@@ -79,7 +79,7 @@ export class Play {
   private crystalAt: 'none' | 'falling' | 'rest' | 'melting' = 'none';
   private readonly lid: Mesh;
   private readonly seed: Mesh;
-  private carrying = false;
+  private carrying = false; /** She has the seed in her arms. */ get hasSeed(): boolean { return this.carrying; }
   private bedBusy = false;
   readonly iceNav: NavPiece;
   private readonly tunnel: NavLink;
