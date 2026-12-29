@@ -389,7 +389,13 @@ export class Play {
   /** He says it with both arms, and cuts it into the ledge. */
   private async big_(): Promise<void> { await this.voice.say('大', { now: true }); }
   private async talk(): Promise<void> { const s = this.small; s.lookAt(this.her); audio.sfx('say', { who: 'stone' }); await s.play(this.is.lit ? 'proud' : this.region() === 'west' ? '人' : '大', { seconds: 1.8 }); }
-  private async teaseCrow(): Promise<void> { this.ctx.app.lens.wide(4); /* the eye that stares, the crow and she belong in one picture */ audio.sfx('crow', { gain: 0.6 }); const c = this.crow; if (this.dot === 'crow') { c.hop(0.4); const s = c.pos.x > this.home_[0] ? -1.15 : 0.95; const x0 = c.pos.x; await this.ctx.tween(0.3, (k) => { c.pos.x = lerp(x0, this.home_[0] + s, k); }); } else await c.play('tilt'); }
+  private async teaseCrow(): Promise<void> { this.ctx.app.lens.wide(4); /* the eye that stares, the crow and she belong in one picture */ audio.sfx('crow', { gain: 0.6 }); const c = this.crow; if (this.dot === 'crow') { c.hop(0.4); const s = c.pos.x > this.home_[0] ? -1.15 : 0.95; const x0 = c.pos.x; await this.ctx.tween(0.3, (k) => { c.pos.x = lerp(x0, this.home_[0] + s, k); }); await this.hungry(); } else await c.play('tilt'); }
+  /** What it wants stands on the ribbon, and it looks there itself: the sign under the sun has room for a line, and a field is what a crow dreams of. */
+  private async hungry(): Promise<void> {
+    const { ctx, L, crow: c } = this, h = L.hollow('up'); if (!h || this.line === 'up' || this.show || this.dreaming) return; this.dreaming = true; const p = h.lie.at, yaw = c.yaw;
+    await ctx.wait(0.25); c.yaw = Math.atan2(p[0] - c.pos.x, p[2] - c.pos.z); await c.play('tilt'); if (this.line !== 'up' && !this.show) { fx.sparkle([p[0], p[1], p[2] + 0.25], { size: 1.3 }); audio.sfx('chime', { gain: 0.4 }); void c.play('bow'); } await ctx.wait(1.6); if (this.dot === 'crow' && this.line !== 'up') c.yaw = yaw; this.dreaming = false;
+  }
+  private dreaming = false;
   /** One ear, or a sigh, or it dreams of running. */
   private async pet(): Promise<void> {
     const { ctx, hill } = this, n = this.petted++ % 3; if (n === 0) { audio.sfx('ear', { pitch: -9 }); await ctx.tween(1.0, (k) => { hill.ears = 0.45 + 0.4 * Math.sin(k * 12) * (1 - k); }); hill.ears = 0.45; } else if (n === 1) { audio.sfx('breathe', { pitch: -12 }); fx.leaves([6, 7, -12], { n: 40, size: 1.4 }); await ctx.tween(2.2, (k) => { hill.heave = Math.sin(k * Math.PI); }); hill.heave = 0; } else { audio.sfx('leaves'); await ctx.tween(1.8, (k) => { hill.wag = Math.sin(k * Math.PI) * 0.9; }); hill.wag = 0; }

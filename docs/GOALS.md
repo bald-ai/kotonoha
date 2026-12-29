@@ -87,7 +87,7 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a1d | `brook` | goal.1-d.take | Take the black line from the small stone. | from the first moment until she has taken the line off his knees |
 | a1d | `brook` | goal.1-d.a | Get across the brook. Use the line. | she has the line, until she has crossed the brook (`over`) |
 | a1d | `stairs` | goal.1-d.b | Make the stairs one step longer. | `over`, until she is in the workshop (`up`) |
-| a1d | `crow` | goal.1-d.c | Get the black dot from the crow. | `up`, until she has the dot (`got`) |
+| a1d | `crow` | goal.1-d.c | Get the dot from the crow. Crows like fields. | `up`, until she has the dot (`got`) |
 | a1d | `big` | goal.1-d.d | Find a place for the black dot. | `got`, until the dot is an ear and the block a dog (`dog`) |
 | a1d | `throw` | goal.1-d.e | Finish the big sign on the hill. | `dog`, until it has brought the line back for the first time (`fetched`) |
 | a1d | `stay` | goal.1-d.f | Stop the dog from fetching the line. | `fetched`, until it is a stone again over there and the line stays (`laid`) |

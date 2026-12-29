@@ -1236,7 +1236,7 @@ export const STRINGS = {
   "d1.book": "It is full of very big things. The last page has been read most.",
   "goal.1-d.a": "Get across the brook. Use the line.",
   "goal.1-d.b": "Make the stairs one step longer.",
-  "goal.1-d.c": "Get the black dot from the crow.",
+  "goal.1-d.c": "Get the dot from the crow. Crows like fields.",
   "goal.1-d.d": "Find a place for the black dot.",
   "goal.1-d.e": "Finish the big sign on the hill.",
   "goal.1-d.f": "Stop the dog from fetching the line.",
