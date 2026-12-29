@@ -2,7 +2,7 @@
  * IV-4, the missing scene. docs/STORY.md §1.5 beats 10 and 11, docs/acts/act4.md §4.3.
  *
  * The first meeting of the game, seen from the other side: that night the page came down here, at the first bend. It lay there. It heard her coming.
- * Then four small prints, a second each: every accident of the whole climb, once more. A click goes on to the next picture; nothing here can be missed twice.
+ * Then four small prints, long enough to be recognised: every accident of the whole climb, once more. A click goes on to the next picture. And then the fox again, on its stone, and one sentence.
  * Five little sets stand in a row, 40 metres apart, and the camera cuts between them.
  */
 import { Euler, Quaternion, type Mesh } from 'three';
@@ -121,8 +121,12 @@ class Bend {
     const { ctx } = this; ctx.app.input.lock('cutscene'); this.touch = new Touch(ctx); const over = new Overlay(ctx); await ctx.opened;
     await this.missing(); await this.four();
     // it was never an accident
-    this.now = 'why'; ctx.mood.set({ ...NIGHT, light: '#05070f', shade: '#030510', fog: '#05070f', skyLow: '#05070f', skyHigh: '#03040c', margin: 9 }); ctx.cam.cut('dark'); audio.loop('rain', 0, 0.2); await ctx.wait(0.5); await Promise.race([over.narrate(str('rev.why'), 2.5), this.touch.anywhere()]); await ctx.wait(0.3);
+    this.now = 'why'; this.why(); audio.loop('rain', 0, 0.2); await Promise.race([over.narrate(str('rev.why'), 2.5), this.touch.anywhere()]); this.touch.off(); await ctx.wait(0.3);
     this.her.dark = false; this.her.wearing(store.is('a3s4.named') ? 'back' : 'hat'); last.phase = 'ask'; await ctx.app.go('a4s4', 'word', { cut: true });
+  }
+  /** The night of the first page once more: it sits on its stone in the falling snow and looks at whoever holds this game. (It was a black picture, and it looked like a crash.) */
+  private why(): void {
+    const { ctx, fox } = this; ctx.mood.set(NIGHT); ctx.cam.cut('stone'); this.snow.amount = 1; fox.visible = true; fox.stop(); fox.place([STONE[0], ground(STONE[0], STONE[2]) + 0.16, STONE[2]], 14 * D); fox.settle('sit'); fox.cutNow = true; fox.lookAt([STONE[0] + 0.2, 0.75, 4]); fox.wag = 0.35;
   }
   /** Runs until it is over or she clicks: then everything jumps to its end. */
   private async missing(): Promise<void> {
@@ -149,10 +153,10 @@ class Bend {
 
   /** Four accidents, a little faster each. */
   private async four(): Promise<void> {
-    const { ctx, touch, foxes, drops, branch } = this; this.snow.amount = 0; const M: Partial<MoodSpec>[] = [{ ...MOODS.autumnDay, leaves: 0, disc: 0 }, { ...MOODS.rain }, { ...MOODS.lanternNight, disc: 0 }, { ...MOODS.snowDay, disc: 0, snow: 0 }], T = [1.5, 1.25, 1.1, 1.0], X = (i: number): number => AT[i];
+    const { ctx, touch, foxes, drops, branch } = this; this.snow.amount = 0; const M: Partial<MoodSpec>[] = [{ ...MOODS.autumnDay, leaves: 0, disc: 0 }, { ...MOODS.rain }, { ...MOODS.lanternNight, disc: 0 }, { ...MOODS.snowDay, disc: 0, snow: 0 }], T = [2.6, 2.4, 2.4, 2.3], X = (i: number): number => AT[i];
     for (const f of [this.fox, ...foxes]) f.visible = false; this.page.visible = this.sheet.visible = false; this.lit = 0; this.her.settle('stand'); this.her.place([0, -30, 0], 0);
     const shows: (() => void)[] = [
-      () => { const f = foxes[0], l = this.leaf, x0 = l.position.x; void f.play('push'); void ctx.tween(0.42, (k) => { l.position.x = x0 + 0.46 * k; l.position.z = 0.34 + 0.26 * k; l.rotation.z = 0.1 + 0.5 * k; }, ease.out); audio.sfx('leaf'); ctx.after(0.62, () => { f.settle('stand'); void f.walkTo([X(0) - 3.4, 0, 0.1], { speed: 5.2 }); }); },
+      () => { const f = foxes[0], l = this.leaf, x0 = l.position.x; void f.play('push'); void ctx.tween(0.42, (k) => { l.position.x = x0 + 0.46 * k; l.position.z = 0.34 + 0.26 * k; l.rotation.z = 0.1 + 0.5 * k; }, ease.out); audio.sfx('leaf'); ctx.after(1.9, () => { if (!f.visible) return; f.settle('stand'); void f.walkTo([X(0) - 3.4, 0, 0.1], { speed: 5.2 }); }); },
       () => { const f = foxes[1]; void f.play('leap'); f.hop(0.75); ctx.after(0.16, () => { audio.sfx('leaves', { gain: 0.6 }); void ctx.tween(0.5, (k) => { branch.rotation.z = 0.16 * Math.sin(k * 22) * (1 - k); }, ease.linear); drops.forEach((d, i) => { d.visible = true; const x = X(1) + 0.55 + i * 0.12, y1 = 0.93 - i * 0.02; void ctx.tween(0.34 + i * 0.05, (k) => d.position.set(x, lerp(1.44, y1, k * k), -0.18), ease.linear).then(() => { d.visible = false; audio.sfx('plip', { pitch: i * 3 }); if (i) this.signs.setChar(this.ka, 'が'); }); }); }); },
       () => { const f = foxes[2]; f.scale = 0.95; f.settle('sit'); f.lookAt([X(2) + 1, 1.2, 3]); audio.sfx('page', { gain: 0.5 }); ctx.after(0.34, () => { f.hop(0.34); audio.sfx('foxhop', { gain: 0.5 }); const y0 = f.pos.y, z0 = f.pos.z; void ctx.tween(0.38, (k) => { f.pos.y = lerp(y0, 0.67, k); f.pos.z = lerp(z0, 0.06, k); f.scale = lerp(0.95, 1.2, k); }, ease.linear).then(() => { void f.play('innocent' as never); }); }); },
       () => { const f = foxes[3]; f.settle('stand'); f.hop(0.16); void ctx.tween(0.26, (k) => { f.pos.x = lerp(X(3) - 0.55, X(3) + 0.42, k); f.pos.y = lerp(0.31, 0.37, k); }, ease.linear).then(() => { f.settle('sit'); void f.play('innocent' as never); audio.sfx('tok', { gain: 0.6 }); }); },
@@ -168,7 +172,7 @@ export default defineScene({
     main: { look: [0.36, 0.60, 0.06], yaw: -4, pitch: 12, fov: 26, frame: [4.3, 2.42], parallax: 0.3 },
     p1: { look: [AT[0] - 0.05, 0.36, 0], yaw: 0, pitch: 16, fov: 24, frame: [3.5, 1.97], parallax: 0 }, p2: { look: [AT[1] + 0.55, 0.80, 0], yaw: 0, pitch: 7, fov: 24, frame: [3.7, 2.08], parallax: 0 },
     p3: { look: [AT[2] + 0.15, 0.85, -0.1], yaw: 0, pitch: 9, fov: 24, frame: [3.1, 1.74], parallax: 0 }, p4: { look: [AT[3] + 0.05, 0.50, 0], yaw: 0, pitch: 24, fov: 24, frame: [3.6, 2.03], parallax: 0 },
-    dark: { look: [0, 90, 0], yaw: 0, pitch: -30, fov: 24, frame: [4, 2.25], parallax: 0 },
+    stone: { look: [STONE[0] - 0.05, 0.40, STONE[2]], yaw: 2, pitch: 9, fov: 24, frame: [2.3, 1.29], parallax: 0.2 },
   },
   spawns: { path: { at: [4.6, 0, 0.55], yaw: -84 } },
   async build(ctx) { const b = new Bend(ctx); await b.build(); live.set(ctx, b); },
