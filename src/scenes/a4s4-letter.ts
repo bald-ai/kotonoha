@@ -135,7 +135,8 @@ class Reading {
   /** Two hands, an envelope, and this time there is a name on it. */
   private async envelope(): Promise<void> {
     const { ctx } = this, { page, hands, cover } = this.s, r = this.r, half = ENVELOPE_W / 2, y0 = -0.012 * K; r.cards = false;
-    await ctx.wait(1.5); void this.over.narrate(str(last.d.again ? 're.envelope' : 'let.may')); await this.anyTouch();
+    const touched = this.anyTouch(); let early = false; void touched.then(() => { early = true; }); await ctx.wait(0.7);      // a click counts from the first moment; the sentence stays until it is opened
+    this.over.caption(str(last.d.again ? 're.envelope' : 'let.may')); await ctx.wait(early ? 1.8 : 1.0); await touched; this.over.caption(null);
     // it turns over: now it is the very first picture
     audio.sfx('page', { gain: 0.5 }); void ctx.tween(0.95, (k) => { const o = Math.sin(k * Math.PI); hands.away = 0.75 * o; hands.thumb(0, o); hands.thumb(1, o); }, ease.linear); await ctx.tween(0.95, (k) => { cover.turn = k; }, ease.inOut); cover.turn = 1; await ctx.wait(0.45);
     audio.sfx('open'); await ctx.tween(0.7, (k) => { cover.lift = k; }, ease.back); cover.lift = 1;
