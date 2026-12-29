@@ -20,8 +20,14 @@ The interface is cut from the same paper as the world. Three voices, and no four
   notebook only appear with the first leaf and the first word. Something new in one of them: a small golden leaf has landed on it.
 - The mouse pointer is cut from the same paper (`--cur-default`), and vermilion over something she can use (`--cur-pointer`). The canvas uses the same two.
 - Lines break between sentences first (`verse()`, `sentences()` in `dom.ts`), and the paper is as wide as the longest line.
-- **It learns with her** (`learn.ts`): once she knows 休 the rest mark carries it, 閉 closes the notebook, 上 下 turn its pages, 小 中 大 are the sizes of the text, 見 読 書 開 聞 stand beside what a click will do.
+- **It learns with her** (`learn.ts`): once she knows 休 the rest mark carries it as a small red seal on its rim (the two bars always stay), 閉 closes the notebook, 上 下 turn its pages, 小 中 大 are the sizes of the text, 見 読 書 開 聞 stand beside what a click will do.
 - Everything scales like a print: `1rem` = 16 px at 1280 x 720, 24 px at 1080p, 48 px at 4K. Text is never under 16 px, targets never under 44 px. "Bigger text" multiplies `--t1 --t2 --t3`.
+
+## 1c. HOW FAR IS IT (`src/ui/road.ts`, `44-road.css`)
+
+He asked how long the game is. So the road of lamps from the first evening comes back as a small drawing: one lamp for each of the eighteen places of the road, those she has reached are lit, the one where she is has a red rim.
+On the white (or black) paper between two places one lamp more goes on, with its note from the first evening, and "Place 4 of 18" stands under it. It fades in while the paper closes and goes with it: it never costs a moment.
+The pause page has the same drawing and the same words. A long way round has no lamp of its own, and whoever walks back to a place sees none of it (`Game.way()`, `test/game-way.test.mjs`).
 
 ## 1b. WHAT TO DO: the ribbon (`src/ui/todo.ts`, `25-todo.css`)
 

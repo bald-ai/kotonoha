@@ -37,12 +37,12 @@ export class Road {
   private cross(at: number, of: number): void {
     const d = this.desk, e = el('div', this.night() ? 'road dark' : 'road', roadDraw(at, of, { fresh: true }), words(roadText(at, of), 'rd-text')); e.setAttribute('aria-hidden', 'true');
     this.e?.remove(); this.e = e; this.at = performance.now(); d.full.append(e);
-    setTimeout(() => { if (this.e === e) e.classList.add('on'); }, 330); setTimeout(() => { if (this.e === e) this.light(e, at, of); }, 800);
+    setTimeout(() => { if (this.e === e) e.classList.add('on'); }, 520); setTimeout(() => { if (this.e === e) this.light(e, at, of); }, 900);
   }
   private light(e: HTMLElement, at: number, of: number): void { if (e.classList.contains('go')) return; e.classList.add('go'); this.desk.sfx('ding', { pitch: NOTE[Math.round(((at - 1) / Math.max(1, of - 1)) * (NOTE.length - 1))], gain: 0.42 }); }
-  /** The next picture opens: gone, at once. */
+  /** The next picture opens (it takes a second and a quarter for that): the drawing goes with the paper. */
   private away(): void {
-    const e = this.e; if (!e) return; this.e = null; if (performance.now() - this.at < 800) e.classList.add('on', 'go');
-    e.classList.add('off'); setTimeout(() => e.remove(), 700);
+    const e = this.e; if (!e) return; this.e = null; if (performance.now() - this.at < 900) e.classList.add('on', 'go');
+    e.classList.add('off'); setTimeout(() => e.remove(), 900);
   }
 }
