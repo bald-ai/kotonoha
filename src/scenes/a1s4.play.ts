@@ -19,7 +19,7 @@ import { FIELD } from './a1s4.land';
 import { AT, CLIMB, CROSS, FIT, HER, POND, SHOTS, Y, over, rim } from './a1s4.plan';
 import { harness } from './a1s4.plough';
 import { Water } from './a1s4.water';
-import { EVENING, FACE, GOLD, NEAR, OPEN, Terraces } from './a1s4.world';
+import { DAY, EVENING, FACE, GOLD, NEAR, OPEN, Terraces } from './a1s4.world';
 import { Cast } from './a1s4.cast';
 import { FACTS, is, type Fact } from './a1s4.facts';
 import { giant } from './a1s4.giant';
@@ -325,7 +325,7 @@ export class Play {
         void ctx.cam.play('field', 1.2); await ctx.wait(0.6); void this.cast.offered(); await f.play('boot', { speed: 1.25 }); audio.sfx('laugh', { gain: 0.4 });
         // all this is his: four squares
         void f.play('田'); audio.cue('colour'); audio.sfx('flood'); void ctx.cam.play('main', 3.2);
-        g.confirm('田', 'field', { at: [CROSS[0], 2.7, CROSS[1]] }); g.take('田', [CROSS[0], 1.2, CROSS[1]]); void ctx.name('田', [CROSS[0], 0.3, CROSS[1]], { seconds: 4.6, reach: 74 }); await ctx.wait(1.3); // (the colour runs on over the terraces, and she may walk in it)
+        g.confirm('田', 'field', { at: [CROSS[0], 2.7, CROSS[1]] }); g.take('田', [CROSS[0], 1.2, CROSS[1]]); void ctx.name('田', [CROSS[0], 0.3, CROSS[1]], { seconds: 4.6, reach: 74 }); void ctx.mood.to(DAY, 3.6); await ctx.wait(1.3); // (the colour runs on over the terraces, and she may walk in it)
       } finally { lock2(); }
       this.fact('ploughed');
     } finally { unlock(); this.brushing = false; her.nav = nav; harness(her, false, { x: 0, z: 0 }); her.settle('stand'); this.show--; this.cast.quiet(false); }
