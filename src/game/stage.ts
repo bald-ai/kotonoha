@@ -10,7 +10,7 @@
  *
  * docs/SYSTEMS.md has the whole list with examples. Everything here saves itself: a reload brings back leaves, tags, rings, stamps and progress.
  */
-import { Vector3 } from 'three';
+import { Matrix4, Vector3 } from 'three';
 import { audio } from '../audio/index.ts';
 import type { Ground } from '../audio/names';
 import type { Actor, Spot } from '../core/actor';
@@ -696,13 +696,18 @@ export class Stage {
   names(o: Partial<Record<StrId, Where | (() => Where | null)>>): void { Object.assign(this.lineAt, o); }
   private readonly lineAt: Partial<Record<string, Where | (() => Where | null)>> = {}; private lineId: string | null = null;
   private get spoken(): Where | null { const n = this.lineId ? this.lineAt[this.lineId] : undefined, w = typeof n === 'function' ? (n as () => Where | null)() : n ?? null; return w ?? this.goalAt ?? this.current()?.look()?.at ?? null; }
-  private fresh: { for: number; till: number } | null = null; /** for the tests: which lines the picture had to go and look for. */ readonly shown: string[] = [];
+  private fresh: { for: number; till: number; x?: number; y?: number; aim?: number } | null = null; /** for the tests: which lines the picture had to go and look for. */ readonly shown: string[] = [];
   private showIt(dt: number): void {
     const f = this.fresh; if (!f) return; const { cam, app, player, time } = this.ctx, p = this.current(), at = this.spoken; if (time > f.till) { this.fresh = null; return; }
     if (!p || !at || app.input.locked || cam.moving || player.walking || player.gait > 0.05 || this.looking || this.flying || app.using || cam.shot.eye) { f.for = 0; return; }
-    if ((f.for += dt) < 0.8) return; this.fresh = null; const v = whereTo(at, new Vector3()), q = { x: 0, y: 0 }; if (cam.project(v.x, v.y, v.z, q) && q.x > app.width * 0.02 && q.x < app.width * 0.98 && q.y > app.height * 0.03 && q.y < app.height * 0.97) return;
+    const i = app.input; if (Math.hypot(i.x - (f.x ?? i.x), i.y - (f.y ?? i.y)) > 6 && (f.aim ?? 0) < 3) f.for = 0; f.x = i.x; f.y = i.y; f.aim = (f.aim ?? 0) + dt; // (a hand that is aiming keeps its picture, for three seconds at most)
+    if ((f.for += dt) < 0.8) return; this.fresh = null; if (/\bFind\b/.test(this.line ?? '') && !(this.lineId && this.lineAt[this.lineId])) return; /* (what she has to find she is not shown: names() says what the line is about, or nobody does) */ const v = whereTo(at, new Vector3()), q = { x: 0, y: 0 }; if (cam.project(v.x, v.y, v.z, q) && q.x > app.width * 0.02 && q.x < app.width * 0.98 && q.y > app.height * 0.03 && q.y < app.height * 0.97) return; if (this.lately(v)) return;
     this.shown.push(`${this.line ?? ''} > ${p.look()?.thing ?? ''}`); void this.glance([at], 3.2).then(() => { if (this.ctx.gone) return; whereTo(at, v); const k = Math.max(0.5, 46 / cam.pixelsPerMetre(v.x, v.y, v.z)); this.ctx.after(1.3, () => { app.ripple(v.x, v.y, v.z, k); fx?.sparkle(v3(v), { size: k * 1.3, quiet: true }); }); });
   }
+  /** The pictures of the last ten seconds that stood still. Whatever was in them for four seconds she has seen: nobody takes her there again. */
+  private readonly past = Array.from({ length: 25 }, () => ({ t: -99, m: new Matrix4() })); private pastN = 0; private readonly pastV = new Vector3();
+  private still(): void { const { cam, time } = this.ctx; if (cam.moving) return; const q = this.past[this.pastN++ % this.past.length]; q.t = time; q.m.multiplyMatrices(cam.cam.projectionMatrix, cam.cam.matrixWorldInverse); }
+  private lately(v: Vector3): boolean { let n = 0; for (const q of this.past) { if (this.ctx.time - q.t > 10) continue; const p = this.pastV.copy(v).applyMatrix4(q.m); if (p.z < 1 && Math.abs(p.x) < 0.94 && Math.abs(p.y) < 0.92) n++; } return n >= 10; }
   /** How many of the things this line is about are done? row: the puzzles of this line; the first one that has something to count, best one that is open. */
   private counted(row: readonly string[]): { of: number; done: number } | null {
     if (this.many) return { of: this.many.of, done: this.many.done() }; let p: Puzzle | null = null; for (const q of this.puzzles) if (row.includes(q.id) && this.countOf(q)) { p = q; if (q.open()) break; } return p && this.countOf(p);
@@ -935,7 +940,7 @@ export class Stage {
     if (!a.input.locked && !a.input.axis.x && !a.input.axis.y && c.time > 2) { const s = this.ladder.tick(dt, a.input.presses); if (s === 'stuck') this.stuck(); else if (s) void this.help(s); }
     if (this.looking) this.looking.update(dt); else if (a.input.over && !a.input.touch && game.held()) this.prick(a.input.x, a.input.y);
     this.seeT -= dt;
-    if (this.seeT <= 0) { const t = 0.4 - this.seeT; this.note(t); this.seeT = 0.4; this.written?.watch(); const h = this.hows[this.hows.length - 1]; if (h?.left !== undefined && !a.input.locked) h.left -= t; this.aim(); }
+    if (this.seeT <= 0) { const t = 0.4 - this.seeT; this.note(t); this.still(); this.seeT = 0.4; this.written?.watch(); const h = this.hows[this.hows.length - 1]; if (h?.left !== undefined && !a.input.locked) h.left -= t; this.aim(); }
     this.showIt(dt);
   }
   /** Called once when the place opens. */
