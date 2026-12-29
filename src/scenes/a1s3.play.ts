@@ -126,9 +126,10 @@ export class Play {
       if (is.t1 && is.t2 && is.t3 && !is.mori) void this.forest();
     })();
   }
+  private top = false;
   private goals(): void {
     const { g, ctx } = this;
-    g.goal(is.mori ? 'goal.1-3.e' : !is.rest ? 'goal.1-3.a' : ctx.named('休火山') ? 'goal.1-3.d' : ctx.named('火山') ? 'goal.1-3.c' : 'goal.1-3.b', is.rest && !ctx.named('火山') ? { count: 'set:hill' } : {});
+    g.goal(is.mori && this.top ? 'goal.1-3.f' : is.mori ? 'goal.1-3.e' : !is.rest ? 'goal.1-3.a' : ctx.named('休火山') ? 'goal.1-3.d' : ctx.named('火山') ? 'goal.1-3.c' : 'goal.1-3.b', is.rest && !ctx.named('火山') ? { count: 'set:hill' } : {});
   }
   /** The first word brings the light back: violet shade, warm sun on white paper. Every further one lets a little more colour into it. */
   private get daylight(): number { const { g, ctx } = this; return [0.05, 0.08, 0.11, 0.15, 0.20][[ctx.named('火山'), ctx.named('休火山'), is.t1 || is.t2 || is.t3, is.hayashi].filter(Boolean).length]; }
@@ -158,7 +159,7 @@ export class Play {
 
   private every(dt: number): void {
     const { ctx, g } = this, p = ctx.player.pos, soft = this.up && p.y > 7 && p.z > -12.7 ? 'leaves' : this.ground; if (ctx.player.surface !== soft) ctx.player.surface = soft;
-    this.beams(dt);
+    this.beams(dt); const top = is.mori && p.y > 7 && p.z < -12.7; if (top !== this.top) { this.top = top; this.goals(); } // (she stands between the lanterns: the line about them is done)
     if (this.wide > 0) { this.wide -= dt; if (len2(p.x - this.wx, p.z - this.wz) > 2.2 && this.wide < 5) this.wide = 0; }
     if (!this.show && !g.looking && this.open) { const w = this.where(); if (w !== this.wantShot) { this.wantShot = w; void ctx.cam.play(w, 1.7); } }
     if (!is.rest) this.inTheWay();
@@ -250,7 +251,7 @@ export class Play {
     });
     const shine = (what: 'sun' | 'moon') => v.sprouts.flower(what, [C[0], 0.1, C[2] + 0.05], what === 'sun' ? 2.2 : 3.2, () => { audio.sfx(what === 'sun' ? 'chime' : 'bell', { gain: 0.5 }); });
     // (his ring of stones is empty: here her leaf makes the thing, and that is new. The finger shows the place, and never which leaf)
-    void ctx.until(() => is.rest || (is.woke && !this.show)).then(() => { if (!is.rest) g.show('ring', { to: 'ring:guard', how: 'press', after: 3.5, until: () => is.rest || g.rings[0].slots[0].current() !== null }); });
+    void ctx.until(() => is.rest || (is.woke && !this.show)).then(() => { if (!is.rest) g.show('ring', { to: 'ring:guard', how: 'press', after: 6, until: () => is.rest || g.rings[0].slots[0].current() !== null }); });
     g.ring({
       id: 'guard', at: [AT.ringG[0], 0.95, AT.ringG[2] + 0.1], foot: { at: [AT.ringG[0], 0.12, AT.ringG[2] + 0.2], r: 0.95 }, drawn: false, r: 0.46, stand: [5.35, 4.35], thing: 'empty ring of stones', clue: { at: [...p3(v.place.bench.faces.back)], name: 'bench' },
       when: () => !is.rest && !this.show, wants: ['木'],
@@ -369,7 +370,7 @@ export class Play {
         h.settle('proud'); this.score(); this.goals();
       },
     });
-    void ctx.until(() => is.rest && !this.show && rope.tags.every((t) => t.active())).then(() => { g.show('order', { to: ['hill/left', 'hill/right'], after: 3, until: () => rope.done || rope.tags.some((t) => t.current()) }); });
+    void ctx.until(() => is.rest && !this.show && rope.tags.every((t) => t.active())).then(() => { g.show('order', { to: ['hill/left', 'hill/right'], after: 10, until: () => rope.done || rope.tags.some((t) => t.current()) }); });
   }
   /** One great noise. Soot all over her face. Behind them somebody waves the smoke away without waking up. */
   private hrrumpf(): void {

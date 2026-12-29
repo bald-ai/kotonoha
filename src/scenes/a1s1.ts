@@ -119,15 +119,15 @@ export default defineScene({
 /** Back in a place she knows she comes in from the edge again, and the edge is no place to stand. */
 function walkIn(ctx: SceneCtx): void { const p = ctx.player.pos; if (p.x < -15.6 && Math.hypot(p.x - AT.spawn[0], p.z - AT.spawn[2]) < 1) void ctx.player.walkTo([-13.6, 8.7]); }
 
-/** 一, 二, 三: one pebble, two, three. She counts them: every touch lets one of them hop, a little higher each time, and when all have had their turn the stone nods and says what it is. */
+/** 一, 二, 三: one pebble, two, three. A click lets them hop one after the other, a little higher each time, and when all have had their turn the stone says what it is. */
 function miles(ctx: SceneCtx, g: Stage, stones: Mesh[][], calm: () => boolean): void {
   const at = [AT.mile1, AT.mile2, AT.mile3], sign = ['一', '二', '三'], top = (i: number): V3 => [at[i][0], ground(at[i][0], at[i][2]) + 1.5, at[i][2]];
-  const told = [0, 0, 0], one = async (i: number, k: number): Promise<void> => { const m = stones[i][k]; if (!m) return; audio.sfx('pebble', { pitch: k * 4 }); const y = m.position.y; await ctx.tween(0.26, (t) => { m.position.y = y + Math.sin(t * Math.PI) * 0.16; m.rotation.y = t * 2.4 + k; }, (t) => t); m.position.y = y; };
+  const one = async (i: number, k: number): Promise<void> => { const m = stones[i][k]; if (!m) return; audio.sfx('pebble', { pitch: k * 4 }); const y = m.position.y; await ctx.tween(0.26, (t) => { m.position.y = y + Math.sin(t * Math.PI) * 0.16; m.rotation.y = t * 2.4 + k; }, (t) => t); m.position.y = y; };
   const hop = async (i: number): Promise<void> => { for (let k = 0; k < stones[i].length; k++) await one(i, k); };
   const know = async (list: number[]): Promise<void> => {
     for (const i of list) { if (g.is(`mile${i + 1}`)) continue; g.mark(`mile${i + 1}`); void hop(i); g.confirm(sign[i], 'mile', { at: top(i) }); await ctx.wait(1.3); }
   };
-  at.forEach((p, i) => ctx.interact({ id: `mile${i + 1}`, at: [p[0], ground(p[0], p[2]) + 0.6, p[2]], r: 0.55, near: 1.35, label: 'A milestone', priority: -0.3, when: () => ctx.named('山') && calm() && !(i === 2 && g.is('whole')), use: async () => { if (g.is(`mile${i + 1}`) || !ctx.named('山')) { await hop(i); return; } await one(i, told[i]++); if (told[i] < stones[i].length) return; told[i] = 0; await ctx.wait(0.35); void know([i]); } }));
+  at.forEach((p, i) => ctx.interact({ id: `mile${i + 1}`, at: [p[0], ground(p[0], p[2]) + 0.6, p[2]], r: 0.55, near: 1.35, label: 'A milestone', priority: -0.3, when: () => ctx.named('山') && calm() && !(i === 2 && g.is('whole')), /* beside it, not behind it: there it became see-through for her (Tereza) */ stand: [p[0] + 0.85, p[2] + 0.5], use: async () => { const news = !g.is(`mile${i + 1}`); await hop(i); if (!news) return; await ctx.wait(0.3); void know([i]); } }));   // (one click, and it counts itself and says what it is: one hop per click was "nothing, no word")
   const near = (x: number, z: number, r: number): V2[] => [[x - r, z - r], [x + r, z - r], [x + r, z + r], [x - r, z + r]];
   // Who walks past hears them: tok, tok. To somebody who stops beside them and only looks they say what they are after a while. To count by herself first is half of the fun.
   const stay = (i: number, r: number, list: number[]) => ctx.zone(near(at[i][0], at[i][2], r), { enter: async () => {

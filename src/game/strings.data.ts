@@ -168,6 +168,7 @@ export const STRINGS = {
   "goal.1-3.c": "Make the volcano fall asleep.",
   "goal.1-3.d": "Get up to the two lanterns on the cliff.",
   "goal.1-3.e": "Walk over the treetops to the lanterns.",
+  "goal.1-3.f": "Go on between the two lanterns.",
   "goal.1-4.a": "See what the man in the mud is holding.",
   "goal.1-4.put": "Put the leaf where it belongs.",
   "goal.1-4.b": "Find out who is strong here.",

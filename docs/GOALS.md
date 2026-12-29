@@ -56,7 +56,8 @@ The column “puzzle” has the ids of the code (`-` = nothing to solve).
 | a1s3 | `set:hill`, `ring:r1`, `ring:r2`, `ring:r3` | goal.1-3.b | Give the smoking hill its two leaves. | the guard sleeps, until 火山 hangs on the hill |
 | a1s3 | `ring:hill`, `ring:r1`, `ring:r2`, `ring:r3` | goal.1-3.c | Make the volcano fall asleep. | the hill has its name, until 休 lies in its ring |
 | a1s3 | `ring:r1`, `ring:r2`, `ring:r3`, then `ring:crown` | goal.1-3.d | Get up to the two lanterns on the cliff. | the hill sleeps, until the third tree stands |
-| a1s3 | `onward` | goal.1-3.e | Walk over the treetops to the lanterns. | the forest is up (`mori`), until she leaves |
+| a1s3 | `onward` | goal.1-3.e | Walk over the treetops to the lanterns. | the forest is up (`mori`), until she is on the cliff |
+| a1s3 | `onward` | goal.1-3.f | Go on between the two lanterns. | she is on the cliff, until she leaves |
 
 ## I-4 · Somebody Has to Hold the Wall
 
