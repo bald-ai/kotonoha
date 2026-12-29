@@ -46,6 +46,7 @@ export class Words {
       const glyph = this.glyphs.add(half, { position: home, rotation: rot, size: 0.34, style: 'paint', color: gold }); this.stones.push({ half, item, home: [item.pos.x, item.pos.y, item.pos.z], glyph }); this.put(i);
       ctx.interact({ id: `stone:${half}`, at: { pos: item.pos }, lift: -0.22, r: 0.24, stand: this.stand, sign: half, when: () => m.is('arch') && !m.is('read') && !this.busy, use: () => this.lay(i) });
     });
+    g.names({ 'goal.3-4.d': onWords([fx - h / 2, fy, fz + 0.1]) }); // "Half of the big sign is missing": the hole in it, not the old man's mouth
     ctx.interact({ id: 'frame', at: onWords([fx - h / 2, fy, fz + 0.1]), r: 0.4, stand: this.stand, sign: '売', priority: -0.1, when: () => m.is('arch') && !m.is('read') && !this.busy, use: async () => { audio.sfx('hover'); void m.cast.seller.play('huh'); await ctx.wait(0.6); } });
     ctx.interact({ id: 'seller', at: onWords([WORDSTALL.keeper[0], 1.6, 0.2]), r: 0.55, stand: this.stand, when: () => m.is('arch') && !this.busy, use: () => this.offer() });
     const q = (x: number, z: number): V2 => { const p = onWords([x, 0, z]); return [p[0], p[2]]; };

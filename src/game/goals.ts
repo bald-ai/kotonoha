@@ -134,7 +134,7 @@ export const GOALS: Readonly<Record<string, readonly Goal[]>> = {
     ['goal.3-1.lamp', ['ring:chika']],
     ['goal.3-1.car', ['car'], 'badge'],
     ['goal.3-1.look', ['calls'], 'go'],
-    ['goal.3-1.car', ['car'], 'yama'],
+    ['goal.3-1.car', ['car'], 'stop'], // (between the mountain and the word that glows she looks at the mountain: the line comes with the word, by the open puzzle)
     ['goal.3-1.soup', ['soup'], 'out'],
     ['goal.3-1.next', null, 'round2'],
     ['goal.3-1.again', ['car2']],

@@ -15,7 +15,7 @@ import { Band, BAR, VERBS, WORD, type VerbId } from './a4d.band';
 import type { Guests } from './a4d.guests';
 import type { Kettle } from './a4d.kettle';
 import type { Place } from './a4d.place';
-import { BACK, C, DECK, EXIT, GAP, GUIDE, HER, HOUSE, KETTLE, LEDGE, PARASOL, SECOND, SHOTS, SPRING, stair, STEM_SHOT, TABLE, TILL, type ShotId, type StemId } from './a4d.plan';
+import { BACK, C, DECK, EXIT, GAP, GUIDE, HER, HOUSE, KETTLE, LEDGE, PARASOL, SECOND, SHOTS, SPRING, stair, STEM_SHOT, STONES, TABLE, TILL, type ShotId, type StemId } from './a4d.plan';
 import { advice, begin, bridge, FACTS, stems, tails, turn, type Fact, type How, type State } from './a4d.rules';
 import type { Sky } from './a4d.sky';
 import type { Steam } from './a4d.steam';
@@ -236,6 +236,7 @@ export class Play {
   private hints(): void {
     const { g, s } = this, show = async (): Promise<void> => { const a = advice(s); if (!a) return; if (a === 'cross') { const i = this.ctx.items.get('water'); if (i) void this.ctx.app.use(i); return; } if (this.busy) await this.ctx.until(() => !this.busy); await this.till.show(a.stem, a.tail); await this.till.pull(); };
     const h = (id: string, open: () => boolean, at: () => readonly [number, number, number], what: string | (() => string), about: { verb: string; needs: string; kanji: string; funny: string }, does = show, goal?: () => StrId): void => { const thing = (): string => (typeof what === 'string' ? what : what()); g.hint({ id, open, look: () => ({ at: [...at()], thing: thing() }), think: () => ({ a: [...at()], aName: thing(), b: this.till.spot(), bName: 'wheels' }), show: does, about, ...(goal ? { goal } : {}) }); };
+    g.names({ 'goal.4-d.a': { pos: this.till.spots.crank }, 'goal.4-d.b': { pos: this.till.spots.tail }, 'goal.4-d.c': [STONES.top[0], STONES.top[1] + 0.6, STONES.top[2] + 1.2] }); // (crank, right wheel, and the stones on the cliff: the picture at the till does not hold them)
     h('open', () => !s.open, () => [-5, 1.6, 0.8], 'shutters', { verb: 'turn a verb', needs: 'the same word with another tail', kanji: '開 from the gate', funny: 'the kettle lifts them by the width of a hand and sits down' }, show, () => (s.how.ake === 'rest' ? 'goal.4-d.a' : 'goal.4-d.b'));
     h('over', () => !s.over, () => (bridge(s) ? [SPRING[0], SPRING[1] + 0.6, SPRING[2]] : [9, 2, 0]), () => (bridge(s) ? 'spring on the other side' : s.how.ochi === 'now' || s.how.ochi === 'both' ? 'falling stones' : 'stones up there'), { verb: 'stop something while it happens', needs: 'let them fall first, then the tail with the crossed arms', kanji: '-', funny: 'a hare runs in the air' }, show, () => (bridge(s) ? 'goal.4-d.e' : s.how.ochi === 'now' || s.how.ochi === 'both' ? 'goal.4-d.d' : 'goal.4-d.c'));
     h('boil', () => s.open && s.over && !s.boiled, () => [KETTLE.fire[0], 1, KETTLE.fire[2]], 'kettle', { verb: 'not wait', needs: 'nothing boils while one looks', kanji: '-', funny: 'it stops when she looks' });

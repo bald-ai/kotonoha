@@ -91,16 +91,17 @@ export class Cast {
   // ─────────────────────────────────────────── the father
   /** His hand is out, and there is a leaf in it. */
   offering = false;
-  /** He holds it out until somebody takes it. */
+  /** He holds it out until somebody takes it. Whoever clicks him again and again while his hand is still closed gets it all the same: his second click used to take the turn away, and the hand never opened (Karel: "six clicks. He holds nothing"). */
+  private handing: (() => boolean) | null = null;
   offered(): void {
     const { g, v, ctx } = this, f = v.father; if (!is.fist || g.has('女') || is.family) { this.offering = false; if (!is.family && f.base === 'holdOut') f.settle(is.ploughed ? 'stand' : 'stuck'); return; }
-    if (this.offering) return; const mine = this.take('father'); f.lookAt(this.her);
+    if (this.handing?.()) return; const mine = this.take('father'); this.handing = mine; f.lookAt(this.her);
     void (async () => {
       try {
         while (mine() && !g.has('女')) {
           if (is.ploughed) { f.settle('holdOut'); await ctx.wait(0.35); this.offering = true; await ctx.until(() => !mine() || g.has('女')); f.settle('stand'); } else { const first = !this.offering, p = f.play('fist', { speed: first ? 0.8 : 0.42 }); /* (his hand is open at 1.1 s of it) */ if (first) { await ctx.wait(1.4); if (!mine()) break; audio.sfx('page', { gain: 0.4 }); this.offering = true; this.p.goals(); } await ctx.wait(first ? 2.9 : 4.2); if (g.has('女')) break; void p; }
         }
-      } finally { this.offering = false; this.done('father', mine); }
+      } finally { if (this.handing === mine) { this.offering = false; this.handing = null; } this.done('father', mine); }
     })();
   }
   gave(k: 'father' | 'mother'): void {
@@ -123,7 +124,7 @@ export class Cast {
     const { v, g, ctx } = this, f = v.father;
     if (!is.family) this.p.closer('dad', [this.her.pos.x, this.her.pos.z], 9);
     if (is.family) { f.lookAt(this.her); if (this.talks.father++ % 2) { audio.sfx('say', { who: 'stone', pitch: -6 }); v.plug.shake(); await f.play('wavesUp'); } else { audio.sfx('breathe', { gain: 0.5, pitch: -9 }); await f.play('breathIn'); } f.lookAt(null); return; }
-    if (!is.fist && !g.has('女')) { this.p.fact('fist'); this.p.goals(); audio.sfx('say', { who: 'stone', pitch: -6 }); this.offered(); return; }
+    if (!g.has('女')) { if (!is.fist) { this.p.fact('fist'); this.p.goals(); audio.sfx('say', { who: 'stone', pitch: -6 }); } this.offered(); return; }
     if (this.offering) return; const mine = this.take('father'); f.lookAt(this.her);
     // she pulls at his arms. He gets longer. He gets short again
     try {

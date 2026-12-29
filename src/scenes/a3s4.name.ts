@@ -65,6 +65,7 @@ export class Name {
     const q = new Geo(173); q.plate([[0, 0], [-0.055, 0], [-0.03, 0.03], [-0.012, 0.045], [0, 0.07]], 0.010, { color: '#5a3416', kind: 'paper', word: 63, line: 'thin' }); this.edge = ctx.prop(q, { shadow: false }); this.paper.add(this.edge); this.edge.position.set(0.106, -0.151, 0.001); this.edge.scale.setScalar(0.001);
     // ── snow that has come down over the way to the summit
     const w = new Geo(174); w.paint({ word: C.stairs, kind: 'snow', color: '#f7f8f4' }); w.ico(1.9, 3, { line: 'normal' }).noise(0.35, 0.9, 4).scale(1.05, 0.92, 0.62).move(0.1, 0.55, 0.35); w.ico(1.2, 3).noise(0.25, 1.1, 7).scale(1, 0.75, 0.7).move(-1.0, 0.2, 0.9); w.ico(1.0, 2).noise(0.2, 1.2, 9).scale(1.1, 0.7, 0.8).move(1.25, 0.15, 0.95); this.curtain = ctx.prop(w, { shadow: false }); this.curtain.position.set(...P.stairs); this.curtain.rotation.y = -0.2;
+    m.g.names({ 'goal.3-4.j': toWorld(P.stairs, -0.2, [0.3, 1.2, -0.6]) });
     ctx.interact({ id: 'stairs', at: toWorld(P.stairs, -0.2, [0.3, 1.2, -0.6]), r: 1.3, stand: [P.stairs[0] - 0.1, P.stairs[2] + 1.35], label: 'Up the stairs', when: () => m.is('stairs') && !this.busy, use: () => this.leave() });
     this.mark(); this.warmth();
   }
