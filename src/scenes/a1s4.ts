@@ -7,14 +7,14 @@ import { defineScene } from '../core/scene';
 import { flame } from './a1s4.flame';
 import { AT, SHOTS } from './a1s4.plan';
 import { Play } from './a1s4.play';
-import { DAY, Terraces } from './a1s4.world';
+import { MORNING, Terraces } from './a1s4.world';
 
 let play: Play | null = null;
 
 export default defineScene({
   id: 'a1s4', title: 'Somebody Has to Hold the Wall',
   words: ['力', '田', '男', '女', '子', '好'],
-  mood: DAY,
+  mood: MORNING,
   shots: SHOTS,
   spawns: { path: { at: [...AT.spawn], yaw: 120 } },
   next: ['a1s5'],
