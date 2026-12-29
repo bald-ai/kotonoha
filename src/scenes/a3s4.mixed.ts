@@ -36,7 +36,7 @@ export class Mixed {
   /** Two signs say what they should: she has shown how it goes, the rest is no riddle any more. */
   private get shown(): boolean { return this.signs.filter((_, s) => this.right(s)).length >= Math.min(2, this.signs.length); }
   /** An old climb may stand behind that point: as soon as the place is open the others go home. */
-  resume(): void { const { ctx } = this.m; if (this.open && this.shown) void ctx.wait(2.6).then(() => { if (!ctx.gone && this.open && !this.busy && this.shown) void this.others(); }); }
+  resume(): void { const { ctx } = this.m; if (this.open && this.shown) void ctx.wait(2.6).then(async () => { if (this.m.her.pos.x < -12.5) await this.m.goTo([-8.4, 0, 3.3], undefined, 4.2); /* (left before the arch: first she comes in, then the picture goes to the stalls) */ if (!ctx.gone && this.open && !this.busy && this.shown) void this.others(); }); }
   get open(): boolean { return this.m.is('arch') && !this.m.is('stalls'); }
 
   private build(): void {
@@ -69,7 +69,7 @@ export class Mixed {
       const s = 0.55 + Math.min(0.5, far * 0.04); await Promise.all([x.fly({ at: b.at, yaw: b.yaw, size: b.size }, s, 0.55 + far * 0.05), y.fly({ at: a.at, yaw: a.yaw, size: a.size }, s, 0.25)]); this.seat(a); this.seat(b); audio.sfx('screw', { gain: 0.6 });
     } finally { this.busy = false; }
     const said = Promise.all([...new Set([a.s, b.s])].map((k) => this.read(k))); // (both signs say themselves while she takes the next lamp)
-    if (this.shown && this.open) { this.busy = true; await said; await this.others(); }
+    if (this.shown && this.open) { this.busy = true; void said.then(() => this.others()); } // (not waited for: she walks on while the lamps do the rest)
   }
   /**
    * The idea was hers, and now they have it, too: the lamps that still hang wrong begin to wriggle, look round for each other, jump at the same moment, bump into each other in the
