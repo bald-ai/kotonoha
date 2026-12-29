@@ -35,7 +35,7 @@ export class Mixed {
   /** Two signs say what they should: she has shown how it goes, the rest is no riddle any more. */
   private get shown(): boolean { return this.signs.filter((_, s) => this.right(s)).length >= Math.min(2, this.signs.length); }
   /** An old climb may stand behind that point: as soon as the place is open the others go home. */
-  resume(): void { if (this.open && !this.busy && this.shown) void this.others(); }
+  resume(): void { const { ctx } = this.m; if (this.open && this.shown) void ctx.wait(2.6).then(() => { if (!ctx.gone && this.open && !this.busy && this.shown) void this.others(); }); }
   get open(): boolean { return this.m.is('arch') && !this.m.is('stalls'); }
 
   private build(): void {
