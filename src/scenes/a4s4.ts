@@ -32,7 +32,7 @@ export const CAMS = {
   bow: { look: [-0.72, 0.62, Z], yaw: 0, pitch: 8, fov: 24, frame: [3.9, 2.19], parallax: 0.2 },
   open: { look: [SPOT[0] - 0.26, 0.29, Z], yaw: 0, pitch: 18, fov: 22, frame: [2.45, 1.38], parallax: 0.15 },
   /** What it was all the time. */
-  page: { look: [SPOT[0] + 0.02, 0.04, Z + 0.10], yaw: 0, pitch: 40, fov: 20, frame: [1.22, 0.69], parallax: 0.1 },
+  page: { look: [SPOT[0] + 0.02, 0.04, Z + 0.05], yaw: 0, pitch: 42, fov: 20, frame: [0.90, 0.506], parallax: 0.1 },
   doubt: { look: [SPOT[0] + 0.72, 0.0, Z - 0.05], yaw: -8, pitch: 33, fov: 22, frame: [2.9, 1.63], parallax: 0.1 },
   doubt2: { look: [SPOT[0] + 0.52, 0.0, Z - 0.03], yaw: -8, pitch: 33, fov: 22, frame: [2.55, 1.43], parallax: 0.1 },
   give: { look: [HER[0] + 0.45, 0.66, Z - 0.1], yaw: 0, pitch: 7, fov: 24, frame: [4.0, 2.25], parallax: 0.3 },
