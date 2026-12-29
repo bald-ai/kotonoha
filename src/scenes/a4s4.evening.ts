@@ -189,7 +189,7 @@ export class LastEvening {
   private async holdStill(): Promise<void> {
     const { ctx, fox, her, touch, heart } = this, z = HER[2] + SIDE, X = (d: number): number => HER[0] + REACH + d, N = NEARER.length - 1; this.now = 'hand'; this.quiet = 0;
     audio.sfx('flutter', { gain: 0.25 }); void her.play('mitten').then(() => { her.bare = true; her.settle('palm'); }); fox.settle('wary'); touch.cursor = 'open'; heart.put(HER[0] + 0.28, land(HER[0], HER[2]), HER[2] + 0.05); this.asks('goal.4-4.a');
-    let step = 0, beat = 0, think = THINKS + 0.5, asked = false, on = true, legs = 0; const hear = (): void => { void touch.anywhere().then(() => { if (!on) return; asked = true; heart.beat(0.9); audio.sfx('heart', { gain: 0.6 }); ctx.after(0, hear); }); }; hear();
+    let step = 0, beat = 0, think = THINKS + 0.5, asked = false, on = true, legs = 0; const hear = (): void => { if (on) void touch.anywhere().then(() => { if (!on) return; asked = true; heart.beat(0.9); audio.sfx('heart', { gain: 0.6 }); ctx.after(0, hear); }); }; hear();
     await new Promise<void>((done) => {
       const off = ctx.onUpdate((dt) => {
         beat += dt * RATE; if (beat >= 2) { beat -= 2; heart.beat(0.34); audio.sfx('heart', { gain: 0.30 + 0.2 * this.quiet }); }
