@@ -102,11 +102,11 @@ hint1.a1s4.man | Look at the kite: his sign is two signs, one above the other.
 hint2.a1s4.man | A field above, strength below. Put 力 on 田.
 hint1.a1s4.set-family | Three people, three leaves. Each of them was holding the leaf of somebody else.
 hint2.a1s4.set-family | Arms spread wide: 女. A big head and open arms: 子. Field and strength: 男.
-hint1.a1s4.set-family.empty-place-at-the-wall | You have 女, a woman. The woman at the wall holds it with both arms, and beside her hangs a golden place.
+hint1.a1s4.set-family.empty-place-at-the-wall | You hold a leaf for one of the three. Somebody holds a wall with both arms, and beside her hangs a golden place.
 hint2.a1s4.set-family.empty-place-at-the-wall | Put 女 on the golden place at the wall.
-hint1.a1s4.set-family.empty-place-at-the-child | You have 子, a child. Beside the child a golden place is waiting.
+hint1.a1s4.set-family.empty-place-at-the-child | You hold a leaf for one of the three. The smallest of them has a golden place beside it.
 hint2.a1s4.set-family.empty-place-at-the-child | Put 子 on the golden place beside the child.
-hint1.a1s4.set-family.empty-place-in-the-field | You have 男: a field above, strength below. That is the man in the mud.
+hint1.a1s4.set-family.empty-place-in-the-field | Your leaf has two parts: a field above, strength below. Who works in a field with all his strength?
 hint2.a1s4.set-family.empty-place-in-the-field | Put 男 on the golden place beside the man.
 hint1.a1s4.stone | He holds the wall now. One stone in it shakes and drips.
 hint2.a1s4.stone | Click the loose stone beside the man. It is wet behind it.

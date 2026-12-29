@@ -89,6 +89,7 @@ not.4-1.board | The slate is empty. It is thinking.
 not.4-1.vines | Bare strings. In another season they might be more than that.
 not.4-1.bed | There is something in there already. It is thinking about the weather.
 not.4-2.on | The path goes on from here, as soon as there is one.   # IV-2, the edge of the summit
+not.4-2.far | That stone stands on the other side of the river. You do not.   # a stone on the bank she cannot get to now
 not.4-3.back | Three backs. Nobody up here has noticed you yet.   # IV-3, before they turn round
 not.4-3.rack1 | The stand holds up whatever you put into it. So far that is air.   # the stand for words, with empty hands
 not.4-3.rack2 | Still air.

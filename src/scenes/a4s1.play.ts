@@ -89,6 +89,8 @@ export class Play {
   private run = 0;
   private readonly speed0: number;
   private readonly found = new Map<Sign, Sheet>();
+  /** Where this leaf hangs: the fox looks at the leaf, not at the tree below it. */
+  leafAt(w: Sign): V3 | null { const s = this.found.get(w); return s ? [s.pos.x, s.pos.y, s.pos.z] : null; }
   private opened = false;
   /** She has earned the first leaf but not got it yet. */
   owed = false;
