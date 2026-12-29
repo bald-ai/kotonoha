@@ -612,8 +612,8 @@ Navy sky, white paper market, grey guests. Arch: magenta on snow, the ground get
 ### 6.4 Flow
 
 > **As it is since stage 6 (28 December).** Everybody goes on dancing, but SHE walks through it: every film lets go of her hands as soon as the reveal has happened (`Market.film`, `Market.stay`).
-> - **M1** the arch: she runs in under the screens while they roll up; the picture goes to the row of small stalls, and two lamps show that they can change places (rule `swap`).
-> - **M2, M3** whoever points at a table (or goes there with empty hands) sees its row stand out on the board; a table answers at once (lamp, row on the board, small leaf); the string to the tree lights up by itself while she is already on her way.
+> - **M1** the arch: she runs in under the screens while they roll up; the picture goes to the row of small stalls, and two lamps show that they can change places (rule `swap`). Two signs are hers. Then the other lamps have understood it: they wriggle, jump, bump into each other in the air, and land where they belong (stage 7, `Mixed.others`).
+> - **M2, M3** whoever points at a table (or goes there with empty hands) sees its row stand out on the board; a table answers at once (lamp, row on the board, small leaf); the string to the tree lights up by itself while she is already on her way. Two tables are hers (the children and the enormous man stand first on the board); then Moka has seen how it goes and serves the third one himself, through the air, at first with a cup of the wrong size (stage 7, `Orders.moka`).
 > - **String 2** is one deed now: 言 makes 読, the boy buys the girl a paper, it is blank, she holds it up beside the fire. *She* holds it over the flame and moves the warmth herself: スキ comes out, and the boy reads it from the wrong side. (The seller's own slip for her, ラッキー, is only for climbs that were left with it in the hand.)
 > - **M4** the star, politely nothing, ト from another sign (it sits loosely and flickers).
 > - **M5** the boxes open, and what somebody does with his present goes on while she fetches the next one.
