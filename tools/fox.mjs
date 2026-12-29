@@ -6,7 +6,9 @@
 // the stone with the big ears once more).
 //   SAME     she has just taken something, the puzzle is still the same one, and the fox says exactly what it said before
 //   FINDS    the next step puts something she has, and the fox still talks about finding or fetching it
-// With --all-lines the whole conversation, in the order of play: to be read by somebody.
+//   ASLEEP   a click with empty hands on the thing of the open puzzle (where the fox looks, where the ribbon points) gets one of the sleeping lines or the usual shrug: "It is just not its turn." must never
+//            be the answer to the one thing whose turn it is
+// With --all-lines the whole conversation, in the order of play: to be read by somebody. --where: who gets that click at every step.
 import path from 'node:path';
 import fs from 'node:fs';
 import { spawnSync } from 'node:child_process';
@@ -17,11 +19,15 @@ const me = fileURLToPath(import.meta.url), here = path.dirname(me);
 
 /** Inside the game (tools/dry.mjs, probe). */
 export function install({ app, game }) {
+  const v = { x: 0, y: 0 }, p = app.player.pos.clone(), put = (w) => { if (!w) return null; if (Array.isArray(w)) p.set(w[0], w[1], w[2]); else { const q = w.pos ?? w.position; if (!q) return null; p.copy(q); p.y += w.lift ?? 0; if (w.offset) { p.x += w.offset[0]; p.y += w.offset[1]; p.z += w.offset[2]; } } return p; };
+  /** Who gets a click there (the order of App.press), and what does somebody who sleeps say? */
+  const click = (x, y) => { const c = app.ctx, i = c.items.pick(x, y, app.cam, app.input.touch); if (i) return { who: i.id === 'fox' ? 'the fox' : i.id }; const a = game.asleep?.answer(x, y); if (a) return { who: a.id, asleep: a.kind, say: a.say ?? null }; const w = app.someone(x, y); return { who: w ? `somebody: ${w.name}` : 'the ground' }; };
+  const there = (w) => { if (!put(w) || !app.cam.project(p.x, p.y, p.z, v)) return null; const x = v.x, y = v.y; if (x < 0 || y < 0 || x > app.cssW || y > app.cssH) return { x: Math.round(x), y: Math.round(y), off: true }; const l = [[0, 0], [14, 0], [-14, 0], [0, 14], [0, -14]].map(([a, b]) => click(x + a, y + b)); return { x: Math.round(x), y: Math.round(y), ...l[0], bad: l.filter((q) => q.asleep && q.asleep !== 'own').length }; };
   return {
     says: () => {
       const g = game.stage, p = g?.current?.() ?? null; if (!g || g.ctx !== app.ctx) return null; const goal = game.goal?.() ?? null; if (!p) return { id: null, goal, bag: game.leaves().map((l) => l.id) };
       const l = p.look?.() ?? null, th = p.think?.() ?? null, thing = l?.thing ?? '', own = (s) => p.lines?.[s - 1] ?? g.written_for(p, s, thing);
-      return { id: p.id, thing, own: [own(1), own(2)], th: th ? [th.aName, th.bName, th.line ?? null] : null, goal, hand: game.held(), bag: game.leaves().map((x) => x.id), locked: app.input.locked };
+      return { id: p.id, thing, own: [own(1), own(2)], th: th ? [th.aName, th.bName, th.line ?? null] : null, goal, hand: game.held(), bag: game.leaves().map((x) => x.id), locked: app.input.locked, looking: !!g.looking, at: app.input.locked ? null : there(l?.at), aim: app.input.locked || !g.goalAt ? null : there(g.goalAt) };
     },
   };
 }
@@ -42,6 +48,8 @@ if (isMainThread && process.argv[1] && path.resolve(process.argv[1]) === me) {
       const s = await b.st(); if (s.scene !== id) return; const r = await b.probe('says'); if (!r) return; const hand = hands(s), more = r.bag.filter((x) => !bag.includes(x)), took = more.length ? `leaf ${more.join(' ')}` : hand !== had && hand ? hand : '', l = r.id ? said(r) : [];
       const now = JSON.stringify([r.id, r.thing, l, r.goal]), next = steps.slice(n).find((x) => !/^(wait|until|expect|look|leave|walk|write|point|\?)/.test(x)) ?? '', [verb, leaf] = next.replace(/\s*&$/, '').split(/\s+/), puts = (/^(put|hang|give|drag|wear)$/.test(verb) && r.bag.includes(leaf)) || (verb === 'use' && !!hand);
       if (took && last && r.id && last.id === r.id && last.l.join() === l.join()) bad.push(['SAME', n, line, took, r, l]); else if (puts && r.id && !r.id.startsWith('leaf:') && l.some((x) => FIND.test(x))) bad.push(['FINDS', n, line, hand || `leaf ${leaf}`, r, l]);
+      for (const [what, z] of [['the thing', r.at], ['the ribbon', r.aim]]) if (z && z.bad && !r.looking) bad.push(['ASLEEP', n, line, `${what} at ${z.x},${z.y}: ${z.who} ${z.asleep ?? ''} ${z.say ? `“${text[z.say] ?? z.say}”` : ''} (${z.bad} of 5 points)`, r, l]);
+      if (o.where && r.at) console.log(`     ${n} ${line}: ${r.id} (${r.thing}) ${r.at.off ? 'not in the picture' : `${r.at.x},${r.at.y} -> ${r.at.who}${r.at.asleep ? ` asleep ${r.at.asleep} ${r.at.say ?? ''}` : ''}`}`);
       if (!last || last.now !== now || took) lines.push(`  ${String(n).padStart(3)} ${line.padEnd(24)}${took ? `  + ${took}` : hand ? `  [${hand}]` : ''}\n        ribbon: ${r.goal ?? '-'}${r.id ? `\n        ${r.id} (${r.thing})\n          1 ${l[0]}\n          2 ${l[1]}${r.th ? `   <the fox walks: ${r.th[0]} -> ${r.th[1]}>` : ''}` : '\n        (nothing open)'}`);
       last = { now, id: r.id, l }; had = hand; bag = r.bag;
     };
@@ -49,7 +57,7 @@ if (isMainThread && process.argv[1] && path.resolve(process.argv[1]) === me) {
     try { await b.settle(); await look('(the place opens)'); await play(b, id, {}); } catch (e) { stuck = e.message.split('\n')[0]; }
     await b.close().catch(() => {}); faults += bad.length;
     console.log(`\n${id}: ${n} steps${stuck ? ` (stuck: ${stuck.slice(0, 160)})` : ''}, ${bad.length ? `${bad.length} TO READ` : 'the fox talks about the place as soon as she has what goes there'}`);
-    for (const [kind, k, line, took, r, l] of bad) console.log(`  ${kind}  step ${k} "${line}"  she has: ${took}  |  ${r.id} (${r.thing})\n         1 ${l[0]}\n         2 ${l[1]}${r.th ? `   <${r.th[0]} -> ${r.th[1]}>` : ''}\n         ribbon: ${r.goal ?? '-'}`);
+    for (const [kind, k, line, took, r, l] of bad) console.log(`  ${kind}  step ${k} "${line}"  ${kind === 'ASLEEP' ? '' : 'she has: '}${took}  |  ${r.id} (${r.thing})\n         1 ${l[0]}\n         2 ${l[1]}${r.th ? `   <${r.th[0]} -> ${r.th[1]}>` : ''}\n         ribbon: ${r.goal ?? '-'}`);
     if (o['all-lines']) console.log(lines.join('\n'));
   }
   console.log(`\n${faults} to read`); process.exit(0);

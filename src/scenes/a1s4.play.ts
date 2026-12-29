@@ -77,7 +77,7 @@ export class Play {
     // ── what she can do, in the order of play
     const looks = this.threeLooks(); await ctx.breathe();
     this.tooHeavy(); this.strength(); this.ploughing(); await ctx.breathe();
-    this.tags(looks); g.first(this.family); this.lastStone(); this.gap(); this.onward(); this.secret(); this.touches(); await ctx.breathe();
+    this.tags(looks); this.lastStone(); this.gap(); this.onward(); this.secret(); this.touches(); await ctx.breathe();
     // whatever she wants to do somewhere else: first she steps off the flat stone
     ctx.on('use:start', (e) => { const i = ctx.items.get(e.id); if (g.looking && i && !i.def.remote && !e.id.startsWith('look:')) { void g.looking.leave(); this.wantShot = ''; } });
     ctx.onUpdate((dt) => this.every(dt));
