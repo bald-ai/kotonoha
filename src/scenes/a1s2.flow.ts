@@ -619,7 +619,7 @@ export class Shrine {
       // each puts it down in front of the other, and then both bow, too deep
       this.put(place.cup, GIFT.cup); this.put(place.bowl, GIFT.bowl); day.settle('stand'); night.settle('stand'); await ctx.wait(0.25);
       void day.play('bow'); void night.play('bow'); await ctx.wait(0.46);
-      audio.sfx('rap'); ctx.cam.shake(0.18, 0.25); day.hop(0.05); night.hop(0.05); void this.person(); this.g.keep('meet'); await ctx.wait(1.3);
+      audio.sfx('rap'); ctx.cam.shake(0.18, 0.25); day.hop(0.05); night.hop(0.05); void this.person(); this.g.keep('meet'); await ctx.wait(2.2); // (long enough to see it by herself: two who lean on each other are the sign for person. Tereza: "nobody explained it, I SAW it. I would love to look at it longer")
       void day.play('laugh'); void night.play('laugh'); await ctx.wait(0.8); this.opening = true; this.mark('met');
       void this.both();
     });
@@ -643,7 +643,7 @@ export class Shrine {
   /** 人. No question mark: two backs that lean on each other. For a moment the brush draws it right over them. */
   private async person(): Promise<void> {
     const { ctx } = this, s = this.over, i = s.add('人', { position: [0.05, TERRACE + 1.55, BACK + 3.9], size: 3.5, style: 'paint', color: [1, 0.93, 0.72], progress: 0, opacity: 0.94 });
-    audio.sfx('stamp'); await ctx.tween(0.7, (k) => s.setProgress(i, k), ease.out); await ctx.wait(0.9); await ctx.tween(0.9, (k) => s.setOpacity(i, 0.94 * (1 - k))); s.setOpacity(i, 0);
+    audio.sfx('stamp'); await ctx.tween(0.7, (k) => s.setProgress(i, k), ease.out); await ctx.wait(1.7); await ctx.tween(0.9, (k) => s.setOpacity(i, 0.94 * (1 - k))); s.setOpacity(i, 0);
   }
   private put(thing: Place['cup'], at: V3): void { this.place.doors[0].parent!.add(thing); thing.position.set(at[0], at[1], at[2]); thing.rotation.set(0, 0, 0); thing.scale.setScalar(thing === this.place.cup ? 0.7 : 0.8); }
   /** The door swings in and light falls out. */
