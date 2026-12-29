@@ -288,6 +288,8 @@ export interface UiPort {
   hint(text: string, step: 1 | 2 | 3, at?: readonly Anchor[], /** what she is here for, as a small line above it */ aim?: string): void;
   /** What she is to do now: the ribbon at the upper left, always there, and the pause page. null = nothing. Told again whenever a number changes. */
   goal(text: string | null, o?: GoalMore): void;
+  /** What the line asks for is done although its puzzle goes on by itself: ticked now, and the ribbon goes. */
+  ticked?(): void;
   /** Show, replace or roll up (null) the sentence strip. Called again after every change. */
   strip(s: Strip | null): void;
   /** Resolves when it has left; for 'end' with the id of the option. */
