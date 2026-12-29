@@ -64,6 +64,8 @@ export class Todo {
     if (!text) { this.clear(); } // (she has left the place: nothing has been solved)
   }
   how(n: Nudge | null): void { this.wantHow = n; }
+  /** What it asks for is done, and what follows happens by itself (the leaf goes in, the brush comes): it is ticked at once and goes; the next line comes when there is one. */
+  strike(): void { if (!this.now || this.phase !== 'rest' || this.want?.text !== this.now.text) return; this.want = null; this.fill(this.now.of); this.ticked(); }
   /** An instruction stands there or waits: then the ribbon stays while she writes. */
   get helping(): boolean { return this.wantHow !== null; }
   /** Something new is being written, or is about to be: the narrator holds his tongue. */

@@ -139,6 +139,7 @@ export class Ui implements UiPort {
   wordConfirmed(_w: BookWord): void { this.marks.confirmed(); }
   hint(text: string, _step: 1 | 2 | 3, at?: readonly Anchor[], aim?: string): void { this.teller.hint(text, at, settings.get().todo === 'pause' ? aim : undefined); }
   goal(text: string | null, o?: GoalMore): void { this.todo.goal(text, o); }
+  ticked(): void { this.todo.strike(); }
   strip(s: Strip | null): void { this.sentence.set(s); }
   /** The name of the place comes first, and alone; what to do follows when it has been read (todo.ts: told), and then the narrator. */
   card(c: Card): Promise<string | void> { if (c.kind === 'scene') this.named = this.app.script.time; return card(this.desk, c, (p) => this.menu.show(p)); }

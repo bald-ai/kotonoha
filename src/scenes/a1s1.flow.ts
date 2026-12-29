@@ -293,7 +293,7 @@ export class Trailhead {
     this.steps = 0; g.nudge('nud.side', { draw: 'drag', until: () => this.lined || g.looking !== l, after: 0.5 }); const by = ctx.onUpdate((dt) => { t += dt; if (g.looking !== l) return; if (this.steps > 0) { this.steps--; const d = -off() / SLIDE; cam.sway += Math.sign(d) * Math.min(Math.abs(d) + 0.04, 0.24); } if (t > 6 || this.help) cam.sway -= clamp(off() * 0.9, -0.6, 0.6) * dt * (this.help ? 2 : 1 + Math.max(0, t - 6) * 0.4); });
     await ctx.until(() => { const now = off(), hit = Math.abs(now) < 0.12 || now * was < 0; was = now; return hit || g.looking !== l; }); by();
     if (g.looking !== l) return;
-    this.lined = true; this.idle(); cam.sway = 0; const s = this.shotC; s.eye = [...EYE_C] as V3; s.look = [...LOOK.C.look] as V3; delete s.slide;
+    this.lined = true; this.idle(); game.ui.ticked?.(); cam.sway = 0; const s = this.shotC; s.eye = [...EYE_C] as V3; s.look = [...LOOK.C.look] as V3; delete s.slide;
     audio.sfx('tok'); audio.sfx('near', { pitch: 5 }); void cam.play({ ...LOOK.C, slide: undefined, follow: 0, parallax: 0 }, 0.45); cam.breathe(0.6);
     void this.p.hush.to(1, 0.9); await ctx.wait(0.5);
   }
