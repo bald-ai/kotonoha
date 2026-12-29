@@ -265,7 +265,7 @@ class Reading {
   private base: Wide = 'main'; private near: readonly [number, number] | null = null;
   /** On a small window the lens comes to the word that is waiting, so that a sign is never smaller than a finger can find. For everything that happens in the sky it goes back. */
   private approach(w: Word): void {
-    const { ctx } = this, { page } = this.s, W = ctx.app.width, H = ctx.app.height, b = this.wide(this.base), f = typeof b === 'string' ? FRAME[this.base] : b.frame!, least = ctx.app.input.touch ? 26 : 23, now = Math.min(W / f[0], H / f[1]) * SCALE; if (now >= least * 0.92) return;
+    const { ctx } = this, { page } = this.s, W = ctx.app.width, H = ctx.app.height, b = this.wide(this.base), f = typeof b === 'string' ? FRAME[this.base] : b.frame!, least = ctx.app.input.touch ? 26 : 19 /* (a mouse finds a whole line easily: at 1280 x 720 the lens stays where the moon and both cups are whole) */, now = Math.min(W / f[0], H / f[1]) * SCALE; if (now >= least * 0.92) return;
     const q = least / SCALE, fw = W / q, fh = H / q, fx = page.halfWidth * SCALE + 0.5 - fw / 2, fy = page.layout.h * SCALE * 0.5 + 0.4 - fh / 2, in_ = (v: number, r: number): number => Math.min(r, Math.max(-r, v)); page.point((w.x0 + w.x1) / 2, (w.y0 + w.y1) / 2, this.v);
     let x = 0, y = REST[1] + Math.max(0, -fy) * (W < H ? 0.74 : 0.36); const old = this.near;
     if (fx > 0) x = old && Math.abs(this.v.x - old[0]) < fw * 0.30 ? old[0] : in_(this.v.x - fw * 0.20, fx); if (fy > 0) y = old && Math.abs(this.v.y - old[1]) < fh * 0.32 ? old[1] : REST[1] + in_(this.v.y - fh * 0.12 - REST[1], fy);
