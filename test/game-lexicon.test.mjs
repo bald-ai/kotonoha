@@ -131,3 +131,11 @@ test('survives export and import', () => {
   store.reset();
   assert.equal(lex.lookup('川'), null, 'a reset save is empty at once');
 });
+
+test('numbers met in any order stand side by side in the notebook, in their order, where the first of them stood', () => {
+  const { lex } = make(), met = [...'山二川人木一三大']; for (const c of met) { lex.see(c, 'a1.trailhead:x'); lex.confirm([c], 'a1.trailhead:x'); }
+  const shown = () => lex.book(PLACES)[0].words.map((w) => w.glyph).join('');
+  assert.equal(shown(), '山一二三川人木大', 'as Tereza met them, 29 December');
+  lex.see('一人', 'a1.trailhead:x'); lex.confirm(['一人'], 'a1.trailhead:x'); assert.equal(shown(), '山一二三川人木大一人', '一人 is a person, not a number');
+  lex.see('四', 'a2.ferry:x'); lex.confirm(['四'], 'a2.ferry:x'); assert.equal(shown(), '山一二三川人木大一人', 'every place keeps its own'); assert.equal(lex.book(PLACES)[1].words.map((w) => w.glyph).join(''), '四');
+});

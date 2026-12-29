@@ -26,6 +26,8 @@ const BAND: Record<Act, Band> = {
   summit: { scale: 'D E F# A B', ladder: ['A4', 'B4', 'D5', 'E5', 'F#5', 'A5', 'B5', 'D6'], home: 'A2 E3 A3 D4', top: 'A5 D6 E6', act: [60, 'A4 E5:3 | D5:1.5 E5:.5 B4:2 |'], colour: 'D4 F#4 A4 B4 E5', lead: 'flute', ring: 'cel' },
   home: { scale: 'D E F# A B', ladder: ['F#4', 'A4', 'B4', 'D5', 'E5', 'F#5', 'A5', 'B5'], home: 'D2 A2 F#3 D4', top: 'A5 D6 F#6', act: [66, 'D5 A5 B5:2 | F#5:2 E5:2 |'], colour: 'D4 F#4 A4 B4 E5', lead: 'box', ring: 'cel' },
 };
+/** The notes on which the right leaves of an act climb. */
+export const ladderOf = (act: Act): readonly string[] => BAND[act].ladder;
 /** Long sounds are made in small steps, so that the music can be served in between. */
 export type Work<T> = Generator<void, T, void>;
 /** At the default 60 beats a minute, beats can be read as seconds. */
@@ -259,14 +261,15 @@ function* wave(sr: number, go: Go): Work<Float32Array<ArrayBuffer>[]> {
  * and then the paper is white. The last two seconds are silence on purpose.
  */
 function* wind(sr: number, go: Go): Work<Float32Array<ArrayBuffer>[]> {
-  const T = 14, top = 9.6;
+  // In beats of 0.8 s: two and a half for the lamps, two and a half for the page, four for the wave (scenes/prologue.ts has the same seconds: 2.0, 4.0, 7.2).
+  const T = 11.6, top = 7.2;
   const s = yield* go(T, {
-    box: 'mp D5 A5 B5 - | D5:.6 A5:.6 B5:.8 D5:.5 A5:.5 B5:1 | D5:.4 A5:.4 B5:.4 D6:.35 A6:.35 B6:.35 D6:.25 A6:.25 B6:.25 D6:.2 A6:.2 B6:.6 |', koto: 'mp -:4 | -:2 {B4..D4}:.8 -:.2 {F#5..B4}:.6 -:.4 | {D6..D4}:.6 {B5..F#4}:.5 {F#6..D5}:.5 {A5..D4}:.4 {D6..F#4}:.4 {B4..B6}:.8 {D4..D7}:.8 |',
-    low: 'mf B2:4 | G2:4 | E2:2 F#2:2 |', taiko: '........,....... / o.....o...o.o.o. / x.x.xxxxXxXXXXXX', bow: 'mp [B3 D4 F#4]:4 | [B3 D4 G4]:4 | [B3 C#4 F#4 B4]:4 |', bell: 'mf -:4 | -:4 | -:4 |', flute: 'mf -:4 | -:4 | (F#4:.6 B4:.6 D5:.6 F#5%:1.8) -:.4 |',
+    box: 'mp D5:.8 A5:.8 B5:.9 D5:.5 A5:.5 B5:.5 | D5:.3 A5:.3 B5:.4 D5:.4 A5:.4 B5:.4 D6:.35 A6:.35 B6:.35 D6:.25 A6:.25 B6:.25 | D6:.2 A6:.2 B6:.6 -:3 |', koto: 'mp -:2.5 {B4..D4}:.7 -:.4 {F#5..B4}:.4 | -:1 {D6..D4}:.6 {B5..F#4}:.5 {F#6..D5}:.5 {A5..D4}:.4 {D6..F#4}:.4 {B4..B6}:.6 | {B4..B6}:.2 {D4..D7}:.8 -:3 |',
+    low: 'mf B2:2.5 G2:1.5 | G2:1 E2:2 F#2:1 | F#2:1 -:3 |', taiko: '.....,....o...o. / o.oox.x.xxxxXxXX / XXXX............', bow: 'mp [B3 D4 F#4]:2.5 [B3 D4 G4]:1.5 | [B3 D4 G4]:1 [B3 C#4 F#4 B4]:3 | [B3 C#4 F#4 B4]:1 -:3 |', bell: 'mf -:4 | -:4 | -:4 |', flute: 'mf -:4 | -:1 (F#4:.6 B4:.6 D5:.6 F#5%:1.2 | F#5%:.6) -:3.4 |',
   }, 75, 0.8), w = new Studio(sr, T, 4242, true), r = new Rng(8), g = (t: number): number => 0.12 + 0.88 * smooth(t / top) ** 1.6;
-  for (const p of [-0.7, 0.7]) { w.noise(0, T, 'bp', (t) => 240 + 1250 * g(t) + 70 * Math.sin(t * 3.1 + p), 1.5, 0.5, (t) => g(t) * (0.8 + 0.2 * Math.sin(t * 2.3 + p)), p); yield; w.noise(0, T, 'bp', (t) => 700 + 4200 * g(t), 0.6, 0.22, (t) => g(t) ** 1.6, -p); yield; w.noise(0, T, 'lp', (t) => 90 + 130 * g(t), 0.8, 0.5, g, p); yield; w.noise(0, T, 'bp', (t) => mtof(66) * (1 + 0.5 * smooth((t - 4) / 6)), 24, 0.16, (t) => g(t) ** 2, p); yield; }
+  for (const p of [-0.7, 0.7]) { w.noise(0, T, 'bp', (t) => 240 + 1250 * g(t) + 70 * Math.sin(t * 3.1 + p), 1.5, 0.5, (t) => g(t) * (0.8 + 0.2 * Math.sin(t * 2.3 + p)), p); yield; w.noise(0, T, 'bp', (t) => 700 + 4200 * g(t), 0.6, 0.22, (t) => g(t) ** 1.6, -p); yield; w.noise(0, T, 'lp', (t) => 90 + 130 * g(t), 0.8, 0.5, g, p); yield; w.noise(0, T, 'bp', (t) => mtof(66) * (1 + 0.5 * smooth((t - 2.6) / 4.6)), 24, 0.16, (t) => g(t) ** 2, p); yield; }
   // everything written flies past: tags, papers, shop signs
-  w.grains(2.4, 7.4, (t) => 3 + 34 * smooth(t / 7) ** 2, (t) => { const p = r.r(-1, 1); w.noise(t, r.r(0.1, 0.32), 'bp', (u) => r.r(1500, 2400) + 5200 * u, 0.9, 0.16 * g(t), [0.05, 0.05, 0.1], p); if (r.chance(0.3)) w.modes(t, r.r(500, 1500), [[1, 0, 0.09], [1.7, -5, 0.05]], 0.05, p, 0.6); });
+  w.grains(1.6, 5.8, (t) => 3 + 34 * smooth(t / 5.4) ** 2, (t) => { const p = r.r(-1, 1); w.noise(t, r.r(0.1, 0.32), 'bp', (u) => r.r(1500, 2400) + 5200 * u, 0.9, 0.16 * g(t), [0.05, 0.05, 0.1], p); if (r.chance(0.3)) w.modes(t, r.r(500, 1500), [[1, 0, 0.09], [1.7, -5, 0.05]], 0.05, p, 0.6); });
   const cut = (t: number): number => (t < top ? 1 : 1 - smooth((t - top) / 0.5)); s.shape((t) => (t < top - 0.1 ? 1 : 1 - smooth((t - top + 0.1) / 0.28))); w.shape((t) => (t < top ? 1 : 0.9 * cut(t) + 0.1 * (1 - smooth((t - top) / 2.4))));
   for (let i = 0; i < s.n; i++) { s.l[i] = s.l[i] * 0.9 + w.l[i] * 0.55; s.r[i] = s.r[i] * 0.9 + w.r[i] * 0.55; } s.level(-19, false); return [s.l, s.r];
 }

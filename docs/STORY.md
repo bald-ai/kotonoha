@@ -331,7 +331,6 @@ s11.arrive | A very small stone. It has waited a long time for visitors.
 s11.bow | Old things wake up here. It is better to be polite.   # she bows, the stone opens one eye
 s11.big | It has one favourite word. It needs both arms for it.
 s11.rule | Everything here has lost its word. Give it back.   # on the ribbon, once, after the first flood: the whole game in one sentence
-s11.look | Every sign is a small picture. Find the thing it shows.   # on the ribbon, once, when the wood has become the sign and two things could take the leaf
 s12.arrive | Two stones live here. One of them is always asleep.
 s12.miss | They have never met.
 s12.meet | They have a lot to say. They do not say it.
@@ -414,7 +413,7 @@ rev.why | It was never an accident.
 del.1 | Delivered.
 let.may | This one you may open.
 let.open | Take your time. The letter did.
-let.fold | There is still the fold.   # only if she has not touched it after ten seconds
+let.fold | There is still the fold.   # not said any more: it stands on the ribbon (goal.4-4.e)
 end.1 | One of these is yours.
 end.2 | The other one is mine.   # three seconds after end.1. The only "mine" in the game
 ```
@@ -434,7 +433,6 @@ goal.1-1.c | Take the leaf at the end of the bridge.
 goal.1-1.d | Put the leaf on the river.
 goal.1-1.e | Take the next leaf.
 goal.1-1.j | Walk until the wood becomes the sign.
-goal.1-1.f | Put the leaf where it belongs.   # two things could take it: the wood that is the sign, and a very small stone
 goal.1-1.g | One leaf is left. It is stuck to your back.
 goal.1-1.h | Whose word is this? Put it there.
 goal.1-1.i | Cross the river to the red gate.
@@ -628,6 +626,12 @@ goal.4-3.j | There is a leaf in your cup. Find its place.
 goal.4-3.k | One sign is still missing its two drops.
 goal.4-3.l | Find out how to write the fox’s name.
 goal.4-3.m | Find the two stones for this word.   # 手 紙
+# IV-4
+goal.4-4.a | Hold out your hand. The fox is shy.   # it comes by itself; a click makes it come one step at once
+goal.4-4.b | Put the word on the fox.   # 手紙, the leaf it once ate
+goal.4-4.c | Deliver the letter.   # one click: she does all of it
+goal.4-4.d | Click a line. It reads itself to you.   # until two lines are read, and again when she waits
+goal.4-4.e | There is still the fold. Open it.
 ```
 
 ### The fox
@@ -1009,6 +1013,8 @@ pause.book | Notebook
 pause.settings | Settings
 pause.cover | Back to the cover
 pause.saved | The mountain remembers where you were.
+way.at | Place {n} of {of}   # on the white between two places, under the road of lamps, and on the pause page
+way.start | {of} places, up to the star   # the pause page on the first evening
 set.music | Music
 set.sound | Sounds
 set.brush | Brush

@@ -15,7 +15,9 @@ import { card } from '../cards';
 import { settings } from '../settings';
 import { mockGame } from './mock';
 import { Hand } from '../hand';
+import { bus } from '../../core/events';
 import { Marks } from '../marks';
+import { Road } from '../road';
 import { StripView } from '../strip';
 import { Menu } from '../menu';
 import { OldPage } from '../old';
@@ -99,7 +101,8 @@ const pages: Record<string, () => void | Promise<void>> = {
   voice: () => { const g = q.get('sign') ?? '山'; marks.show(true); tell.label({ at: P(+(q.get('x') ?? 0.6), +(q.get('y') ?? 0.35)), kanji: g, ...(q.has('kana') ? { kana: q.get('kana')! } : {}), meaning: q.get('mean') ?? kanji(g)?.meanings[0] ?? WORDS.find((x) => x.kanji === g)?.meaning ?? '', seconds: 60 }); },
   cover: () => { game.climb = () => (q.get('climb') as 'new') ?? 'new'; void new Cover(desk, game, () => menu.show(undefined, { fromCover: true }), () => { void new Giver(desk, game).show(); }).show().then((c) => console.log(JSON.stringify(c))); },
   old: () => { void new OldPage(desk, game).show().then((c) => console.log('climb', c?.title ?? 'none')); },
-  menu: () => { menu.show(); },
+  menu: () => { const at = q.get('at'); if (at) Object.assign(game, { way: () => ({ at: Number(at), of: 18, fresh: false }) }); menu.show(); },
+  road: () => { document.body.style.background = q.get('dark') ? '#17131c' : '#f6f1e4'; Object.assign(game, { way: () => ({ at: Number(q.get('at') ?? 4), of: 18, fresh: true }) }); new Road(desk, game, () => !!q.get('dark')); bus.emit('scene:leave', { id: 'a1s3', to: 'a1s4' }); },
   settings: () => { menu.show('settings'); },
   save: () => { menu.show('save'); },
   letterset: () => { menu.show('letter'); },

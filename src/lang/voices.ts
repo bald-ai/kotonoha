@@ -1,11 +1,12 @@
 /**
- * The two voices of a kanji: what it says ALONE (mostly kun'yomi, the Japanese word: 山 yama) and what it says IN COMPANY (mostly on'yomi, the sound that came from China: 富士山 Fuji-san),
+ * The two voices of a kanji: what it says ALONE (mostly kun'yomi, the Japanese word: 山 yama) and what it says WITH OTHERS (mostly on'yomi, the sound that came from China: 富士山 Fuji-san; `company` in the code),
  * each with an everyday word in which it says exactly that. For the eye only: the large card and the notebook. NO PUZZLE READS THIS FILE. THE sound of a sign is and stays readings[0] in kanji.ts.
  *
  * Which readings: the ones of the joyo table that a Japanese child learns first and a beginner needs. A sign that in practice has one has one here: 川 (sen lives in 河川 and hardly anywhere
  * else), 耳, 傘, the signs made in Japan, the trees. Every row has been read by a second person (28 December). Nothing here may say or explain 手紙 or 大好き (docs/LANGUAGE.md §3; test/lang-voices.test.mjs).
  */
 import { KANJI, kanji } from './kanji';
+import { toHira } from './kana';
 import { toRomaji } from './romaji';
 
 export interface VoiceWord {
@@ -19,7 +20,7 @@ export interface VoiceWord {
   readonly note?: string;
 }
 export interface Voice {
-  /** both = alone and in company (茶). things = a number with its tail: 一つ, one thing. money = 金, which alone is gold, kin. */
+  /** company = with other signs. both = alone and with others (茶). things = a number with its tail: 一つ, one thing. money = 金, which alone is gold, kin. */
   readonly where: 'alone' | 'company' | 'both' | 'things' | 'money';
   readonly kind: 'kun' | 'on';
   /** As dictionaries print it: hiragana for the Japanese word, katakana for the sound that came from China. Without its tail. */
@@ -36,7 +37,7 @@ export interface Voice {
  * game before she knows that one (木曜日 shows 日). So nearly every row ends in a plain everyday word without a sign of the game, which may always stand there: src/ui/voices.ts, mayShow().
  */
 type W = readonly [word: string, kana: string, romaji: string, meaning: string, note?: string];
-/** Hiragana = kun, katakana = on, a point before the tail (やす.む). The same twice = alone and in company. '' = it has none that a beginner meets. */
+/** Hiragana = kun, katakana = on, a point before the tail (やす.む). The same twice = alone and with others. '' = it has none that a beginner meets. */
 type Row = readonly [char: string, alone: string, company: string, words?: readonly W[], alone_means?: string, second?: readonly [where: Voice['where'], reading: string, words: readonly W[]]];
 
 /* prettier-ignore */
@@ -191,7 +192,13 @@ const BY_SIGN: ReadonlyMap<string, readonly Voice[]> = new Map(ROWS.map(([char, 
   return [char, out] as const;
 }));
 
-/** What this sign says, alone and in company: one or two voices, in that order (四 has three). Nothing for a sign that is not in the game. */
+/** What this sign says, alone and with others: one or two voices, in that order (四 has three). Nothing for a sign that is not in the game. */
 export function voicesOf(char: string): readonly Voice[] { return BY_SIGN.get(char) ?? []; }
+/** The word it says when it stands alone: ひ for 日. '' = it never does (電). */
+const aloneOf = (char: string): string => { const v = voicesOf(char).find((x) => x.where === 'alone' || x.where === 'both'); return v ? toHira(v.kana) + v.tail : ''; };
+/** Other signs that say the same word alone: 日 火 灯 are all hi, 橋 箸 are both hashi. Those are all there are; a test names them, so that a new pair is looked at before anybody reads it. */
+export function soundsLike(char: string): readonly string[] { const own = aloneOf(char); return own ? KANJI.filter((k) => k.char !== char && aloneOf(k.char) === own).map((k) => k.char) : []; }
+/** The signs one counts with, in their order. */
+export const COUNT_SIGNS: readonly string[] = ['一', '二', '三', '四', '十'];
 /** Every word that explains a voice, for the ledger and the fonts. */
 export const VOICE_WORDS: readonly (VoiceWord & { readonly sign: string })[] = KANJI.flatMap((k) => voicesOf(k.char).flatMap((v) => v.words.filter((w) => w.word !== '' && w.word !== k.char + v.tail).map((w) => ({ ...w, sign: k.char }))));

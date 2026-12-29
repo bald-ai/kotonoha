@@ -26,10 +26,10 @@ type Recipe = [takes: number, sec: number, lufs: number, make: (s: Studio, take:
 
 export const leafSounds = (k: Kit): Record<'take' | 'lift' | 'near' | 'lock' | 'no' | 'card' | 'keep' | 'strike' | 'line' | 'glow' | 'fill' | 'stick' | 'caught', Recipe> => ({
   // the stalk lets go, and the air carries it. (That it lies in the hand is 'caught', at the end of the list: only the picture knows when)
-  take: [4, 0.46, -33, (s, i) => { k.snap(s, 0, 0.75, 3300 + 200 * i); s.modes(0.001, 1180 + 60 * i, WOOD, 0.16, 0, 0.4); s.noise(0.02, 0.27, 'bp', (t) => 900 + 9200 * t, 1.1, 0.5, (t) => smooth(t / 0.17) * (1 - smooth((t - 0.18) / 0.09))); k.crackle(s, 0.03, 0.24, 700, (t) => 2400 + 7000 * t, 0.9, 0.45, [0.1, 0.05, 0.08]); }, { send: 0.12, vary: 0.8 }],
-  lift: [4, 0.2, -37, (s, i) => { k.rustle(s, 0, 0.11, 0.7, 2300 + 150 * i, 4700); k.snap(s, 0.052, 0.5, 3500); }, { send: 0.08, vary: 1 }],
-  // felt rather than heard: a small lid that finds its box
-  near: [4, 0.1, -38, (s, i) => { k.snap(s, 0, 0.34, 3700 + 250 * i); s.modes(0.003, [1175, 1319, 1175, 988][i], [[1, 0, 0.05], [1.72, -7, 0.03]], 0.5, 0, 0.6); s.modes(0.004, 420, WOOD, 0.2, 0, 1.2); }, { send: 0.06, vary: 0.5, gap: 90 }],
+  take: [4, 0.46, -31.5, (s, i) => { k.snap(s, 0, 0.75, 3300 + 200 * i); s.modes(0.001, 1180 + 60 * i, WOOD, 0.16, 0, 0.4); s.noise(0.02, 0.27, 'bp', (t) => 900 + 9200 * t, 1.1, 0.5, (t) => smooth(t / 0.17) * (1 - smooth((t - 0.18) / 0.09))); k.crackle(s, 0.03, 0.24, 700, (t) => 2400 + 7000 * t, 0.9, 0.45, [0.1, 0.05, 0.08]); }, { send: 0.12, vary: 0.8 }],
+  lift: [4, 0.2, -34, (s, i) => { k.rustle(s, 0, 0.11, 0.7, 2300 + 150 * i, 4700); k.snap(s, 0.052, 0.5, 3500); }, { send: 0.08, vary: 1 }],
+  // a small lid that finds its box. It asks with a note, and that is the first of the two notes the yes would have, an octave higher (index.ts tunes it: D6 is its zero)
+  near: [4, 0.16, -33.5, (s, i) => { k.snap(s, 0, 0.34, 3700 + 250 * i); s.modes(0.003, 1174.7, [[1, 0, 0.09], [1.72, -9, 0.03]], 0.55, 0, 0.6); s.modes(0.004, 420, WOOD, 0.2, 0, 1.2); }, { send: 0.06, vary: 0.06, gap: 90 }],
   // a go stone on kaya: the click of the stone, the short dry voice of the board, and its belly
   lock: [6, 0.32, -27, (s, i) => { const f = [602, 624, 588, 640, 611, 596][i]; s.noise(0, 0.012, 'bp', 2900, 0.8, 0.5, [0.0004, 0.008]); s.modes(0, f, [[1, 0, 0.075], [1.61, -4, 0.05], [2.73, -9, 0.03], [4.1, -15, 0.016]], 0.75, 0, 0.45); s.modes(0.0012, 214 + 3 * i, [[1, 0, 0.13], [1.58, -6, 0.08]], 0.62, 0, 1.5); s.tone(0, 0.12, (t) => 118 * (1 + 0.5 * Math.exp(-t / 0.01)), 0.42, [0.0015, 0.075]); }, { send: 0.14, vary: 0.25, gap: 60 }],
   // Four small jokes, all built the same way and laid along the film of the leaf: it shakes its head (to 0.55 s): somebody believes in it; it flies home (to 1.17 s): it goes wrong; it lies in the hand (that is 'caught', the game plays it);
@@ -60,7 +60,7 @@ export const leafSounds = (k: Kit): Record<'take' | 'lift' | 'near' | 'lock' | '
   // somebody writes in the next room
   line: [4, 0.72, -46, (s) => { let t = 0; for (let j = 0; j < 4; j++) { const d = s.rng.r(0.07, 0.15), f = s.rng.r(2100, 3100); s.noise(t, d + 0.02, 'bp', (u) => f + 2600 * u, 0.8, 0.5, [0.012, d * 0.5, d * 0.45]); k.crackle(s, t, d, 1500, f * 1.2, 0.8, 0.7, [0.01, d * 0.5, d * 0.45]); t += d + s.rng.r(0.02, 0.06); } }, { send: 0.05, vary: 0.8 }],
   // light on glass, from where the place is: D, E, A, B, which are in every key of the game; they come in this order
-  glow: [5, 1.5, -37, (s, i) => { const f = mtof([93, 95, 98, 100, 105][i]), e = (t: number): number => smooth(t / 0.16) * Math.exp(-Math.max(0, t - 0.16) / 0.3); s.tone(0, 1.45, f, 0.3, (t) => e(t) * (0.8 + 0.2 * Math.sin(t * 39 + i)), 0, [-19]).tone(0, 1.45, f * 1.003, 0.17, (t) => e(t) * (0.8 + 0.2 * Math.sin(t * 31)), 0); s.tone(0.03, 1.4, f / 2, 0.12, (t) => e(t)); s.noise(0, 0.9, 'bp', 7600, 1.2, 0.05, (t) => e(t) * (0.5 + 0.5 * Math.sin(t * 47) ** 2)); }, { send: 0.5, vary: 0, gap: 0 }],
+  glow: [5, 1.5, -35, (s, i) => { const f = mtof([93, 95, 98, 100, 105][i]), e = (t: number): number => smooth(t / 0.16) * Math.exp(-Math.max(0, t - 0.16) / 0.3); s.tone(0, 1.45, f, 0.3, (t) => e(t) * (0.8 + 0.2 * Math.sin(t * 39 + i)), 0, [-19]).tone(0, 1.45, f * 1.003, 0.17, (t) => e(t) * (0.8 + 0.2 * Math.sin(t * 31)), 0); s.tone(0.03, 1.4, f / 2, 0.12, (t) => e(t)); s.noise(0, 0.9, 'bp', 7600, 1.2, 0.05, (t) => e(t) * (0.5 + 0.5 * Math.sin(t * 47) ** 2)); }, { send: 0.5, vary: 0, gap: 0 }],
 
   // ---- the first valley ----
   // a bottle that fills up, and he is the cork: the note climbs, the bubbles hurry, and at the end his cheeks tremble
@@ -81,18 +81,20 @@ const LIGHT: Record<string, ['ishi' | 'jar' | 'box' | 'celesta' | 'rin', number,
 const OPEN: Record<string, [string, [string, string, string], [string, string, string]]> = {
   stone: ['D3', ['A4', 'D5', 'A5'], ['D5', 'A5', 'D6']], river: ['B2', ['B4', 'E5', 'B5'], ['E5', 'B5', 'D6']], lantern: ['E3', ['B4', 'E5', 'B5'], ['E5', 'B5', 'E6']], summit: ['A2', ['A4', 'E5', 'A5'], ['E5', 'A5', 'B5']], home: ['A2', ['A4', 'E5', 'A5'], ['E5', 'A5', 'B5']],
 };
-/** How many steps the ladder of an act has room for. */
-export const STEPS = 6;
+/** How many steps the stair of the right leaves has (index.ts: every right leaf of a place is one step higher than the one before it). */
+export const STEPS = 8;
+/** Note number i of the ladder of an act; above its last note it goes on in the next octave. */
+export const rungOf = (ladder: readonly string[], i: number): number => (i < ladder.length ? pitch(ladder[i])[0] : pitch(ladder[ladder.length - 5 + (i - ladder.length)])[0] + 12);
 /**
- * The two notes of a yes. `step` = 0…5: from this step of the ladder of the act to the next but one: a third or a fourth; '0w'…'5w' one further: a fifth or a sixth (a puzzle takes the one or the other). Always upwards. 'a', 'b' = the last one of a puzzle (b: of a long one).
+ * The two notes of a yes. `step` = 0…7: from this step of the ladder of the act to the next but one, a third or a fourth, always upwards; so both notes are higher than those of the leaf before. 'a', 'b' = the last one of a puzzle (b: high up on the stair).
  * A string plucked with the finger, the second note a little later than one expects and a little longer; the higher it climbs, the more light lies on it.
  */
 export function yesSound(sr: number, act: string, step: string, ladder: readonly string[]): Studio {
   const [bell, oct, much] = LIGHT[act] ?? LIGHT.home, n = (x: string): number => pitch(x)[0], last = step === 'a' || step === 'b';
   if (!last) {
-    const k = Math.max(0, Math.min(STEPS - 1, parseInt(step) || 0)), a = n(ladder[k]), b = n(ladder[Math.min(ladder.length - 1, k + (step.endsWith('w') ? 3 : 2))]), d = 0.135, s = new Studio(sr, 1.75, 7001 + k * 37 + act.length * 911), r = new Rng(17 + k);
+    const k = Math.max(0, Math.min(STEPS - 1, parseInt(step) || 0)), a = rungOf(ladder, k), b = rungOf(ladder, k + 2), d = 0.135, s = new Studio(sr, 1.75, 7001 + k * 37 + act.length * 911), r = new Rng(17 + k);
     s.pluck(0, 'finger', a, 0.52 + 0.015 * k, {}).pluck(d, 'finger', b, 0.68 + 0.015 * k, {}).pluck(d + 0.006, 'finger', b - 12, 0.3, {}, 0, 0.7);
-    s.bell(0.002, bell, a + oct, much * 0.72 * r.r(0.95, 1.05)).bell(d + 0.002, bell, b + oct, much); if (k > 0) s.bell(d + 0.012, 'rin', b + (b < 80 ? 12 : 0), 0.1 + 0.035 * k, 0, 1.6);
+    const up = b + oct > 96 ? 0 : oct; /* (light, but never a needle) */ s.bell(0.002, bell, a + up, much * 0.72 * r.r(0.95, 1.05)).bell(d + 0.002, bell, b + up, much); if (k > 0) s.bell(d + 0.012, 'rin', b + (b < 80 ? 12 : 0), 0.1 + 0.035 * k, 0, 1.6);
     s.tone(0, 0.8, mtof(a - 12), 0.035, [0.03, 0.6], 0, [-14]).tone(d, 1.4, mtof(b - 12), 0.055, [0.05, 1.1], 0, [-13, -22]); return s.shape((t) => 1 - smooth((t - 0.85) / 0.85)).level(-24);
   }
   const [low, one, two] = OPEN[act] ?? OPEN.home, [x, y, z] = (step === 'a' ? one : two).map(n), s = new Studio(sr, 2.9, 7331 + act.length * 911, true), at = [0, 0.115, 0.25];

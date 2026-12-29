@@ -154,7 +154,7 @@ void main() { if (vA < 0.) { float g = 1. - length(vP); if (g <= 0. || hiddenAt(
   private brow(c: string | null): void { const { m } = this.p; if (!c) { m.show(m.id.eye, 0); return; } m.char(m.id.eye, c); m.show(m.id.eye, 1); }
   /** 見. The eye opens, narrows, widens. The first thing it sees is you. */
   private async see(): Promise<void> {
-    const { ctx, k, m, chika } = this.p, pl = this.play; pl.busy = true; ctx.reveal.set(C.litEye, 1); audio.yes(1, 1);
+    const { ctx, k, m, chika } = this.p, pl = this.play; pl.busy = true; ctx.reveal.set(C.litEye, 1); /* (the ring has said yes already) */
     await ctx.cutscene(async () => {
       m.show(m.id.legs, 0); this.brow('見'); void ctx.cam.play('seen', 1.4); audio.hush(0.4, 0.5); k.squint = 0.95; k.lookAt(pl.her); await ctx.wait(0.6); audio.sfx('screw', { pitch: 5 }); await ctx.tween(1.0, (t) => { k.blind = 1 - t; k.squint = 0.95 - 0.55 * t; this.eyeLight.set(0.9 * t); }); audio.sfx('light', { pitch: -4 }); await ctx.wait(0.35);
       await ctx.tween(0.3, (t) => { k.squint = 0.40 + 0.28 * t; }); await ctx.wait(0.4); void ctx.name('見', [m.at.eye.x, m.at.eye.y, m.at.eye.z], { seconds: 1.4, reach: 8 }); await ctx.tween(0.22, (t) => { k.squint = 0.68 * (1 - t); this.eyeLight.set(0.9 + 0.4 * t); }, ease.back); audio.cue('word'); audio.hush(1, 1.2); void pl.her.play('wave'); await ctx.wait(0.9);

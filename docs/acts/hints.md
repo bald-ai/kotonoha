@@ -119,7 +119,7 @@ hint1.a1s5.knock | The gate is asleep. What does one do at a closed gate?
 hint2.a1s5.knock | Click the gate. Couriers knock.
 hint1.a1s5.ask | There is a ring on the gate, where its mouth should be. And you have a mouth in your bag.
 hint2.a1s5.ask | Put 口 into the ring on the gate. It means mouth.
-hint1.a1s5.hear | It asks and asks, and cannot hear the answer. You have an ear in your bag.
+hint1.a1s5.hear | It asks and asks, and cannot hear the answer. The ring on the gate needs the thing you hear with.
 hint2.a1s5.hear | Put 耳, the ear, into the ring on the gate itself.
 hint1.a1s5.who | It has asked: 人？ Now it can hear you. Your answer goes to the golden place under the gate.
 hint2.a1s5.who | Who is standing there? A person. Put 人 on the golden place.
@@ -131,7 +131,7 @@ hint1.a1s5.hear2 | You have seen what is behind it. But at the moment it has no 
 hint2.a1s5.hear2 | Put 耳 back into the ring. Then you can tell it.
 hint1.a1s5.what | It asks: 水？ You have seen three lines behind it. Which leaf has three lines?
 hint2.a1s5.what | Put 川 on the golden place under the gate. It is a river.
-hint1.a1s5.open | A heavy bar holds the gate shut. It could lift it, if it had a hand. You have one in your bag.
+hint1.a1s5.open | A heavy bar holds the gate shut. The ring on the gate needs the thing you lift with.
 hint2.a1s5.open | Put 手, the hand, into the ring on the gate.
 hint1.a1s5.through | The gate has turned round. The way goes right through the middle.
 hint2.a1s5.through | Walk through the gate. The fox has felt the rain and gets into your bag.
@@ -376,7 +376,7 @@ hint1.a2s4.ribbon | He says everything in one breath. Give him a gap wherever a 
 hint2.a2s4.ribbon | It begins with にわ, the garden, and it ends with いる. The chicken in between is にわとり.
 hint1.a2s4.two | The second “niwa” is not the garden, it means two birds. Two leaves from the stones belong on it.
 hint2.a2s4.two | Click the two nests and the tall stone. Put 二 on the に and 羽 on the わ of the ribbon.
-hint1.a2s4.two.first-sign-of-the-second-niwa | You have 二, two. It belongs on the ribbon, on the second “niwa”: that one means two birds.
+hint1.a2s4.two.first-sign-of-the-second-niwa | You have 二, two. The ribbon says “niwa” twice: once it means his garden, and once it means two birds.
 hint2.a2s4.two.first-sign-of-the-second-niwa | Put 二 on the に of the second “niwa”.
 hint1.a2s4.two.second-sign-of-the-second-niwa | You have 羽. It counts birds, and the second “niwa” means two of them.
 hint2.a2s4.two.second-sign-of-the-second-niwa | Put 羽 on the わ of the second “niwa”.
@@ -431,7 +431,7 @@ hint2.a3s2.out | Click the gate.
 
 hint1.a3s3.bark | The dog barks twice: “wan, wan”. In this yard one can carry a sound away.
 hint2.a3s3.bark | Click the dog. Its bark falls into your arms.
-hint1.a3s3.bark.hole-for-a-mouth | You carry the bark of the dog in your arms. The robot has a hole for it: 口, a mouth.
+hint1.a3s3.bark.hole-for-a-mouth | You carry the bark of the dog. Each hole in the robot’s chest has a sign: which one do you bark with?
 hint2.a3s3.bark.hole-for-a-mouth | Click the hole 口 in the robot’s chest.
 hint1.a3s3.heap | Snow blocks the shed. At the other end of the yard a barrel can roll. Rolling has a sound.
 hint2.a3s3.heap | Roll the barrel twice and take the sound. It goes into the hole 手, the hand.
@@ -447,7 +447,7 @@ hint1.a3s3.light.hole-for-an-eye | You carry the sparkling sound. Something in t
 hint2.a3s3.light.hole-for-an-eye | Click the hole 目, the eye, in the robot’s chest.
 hint1.a3s3.turn | The lift has a handle now, and nobody to turn it. The wind wheel knows how turning sounds.
 hint2.a3s3.turn | Turn the wheel and take the sound. It goes into the hole 手, the hand.
-hint1.a3s3.turn.hole-for-a-hand | You carry the turning sound. The handle of the lift waits for a hand that turns it.
+hint1.a3s3.turn.hole-for-a-hand | You carry the turning sound. The handle of the lift waits for somebody who can turn it.
 hint2.a3s3.turn.hole-for-a-hand | Click the hole 手, the hand, in the robot’s chest.
 hint1.a3s3.drawer | Three drawers, high up in the shed. Read them out loud. One of them has a pulse.
 hint2.a3s3.drawer | Ride up with the lift. ノート is a notebook, コート a coat, ハート a heart.

@@ -42,7 +42,7 @@ export class Cabin {
 
   constructor(readonly m: Crew, readonly land: Partial<Land>) {
     const { ctx } = m; this.ride = new Ride(m, m.car, DOCK.low, DOCK.high, RIDE.seconds, land, true);
-    this.board = new Board(m, m.car, 'car', { press: (k) => this.press(k), when: () => !m.busy && this.inside, awake: (k) => this.need === k || this.warm(k), dull: (k) => { void this.dull(k); } }); this.board.warm = (k) => this.warm(k);
+    this.board = new Board(m, m.car, 'car', { press: (k) => this.press(k), when: () => this.inside && (!m.busy || m.is('badge')), awake: (k) => this.need === k || this.warm(k), dull: (k) => { void this.dull(k); } }); this.board.warm = (k) => this.warm(k);
     this.litCar = ctx.light(m.car.to3([1.26, 2.5, 0.1]), { r: 2.6, color: '#ffc676', word: C.litCar }); this.litChika = ctx.light(m.car.to3([CHIKA[0], 0.95, 0.15]), { r: 1.35, color: '#ffb455', word: C.litChika });
   }
 
@@ -129,13 +129,23 @@ export class Cabin {
   /** A grey sign was pressed. Before she burns: nobody at home, a dull knock, and the snow on her cap slides. Later: not this one, and she says once more which. */
   private dulls = 0;
   private async dull(k: Knob): Promise<void> {
-    const { m } = this, { ctx, chika } = m; if (m.busy) return; void m.her.play('reach'); this.board.move(k); audio.sfx('knock', { pitch: -4, gain: 0.7 });
+    const { m } = this, { ctx, chika } = m; void m.her.play('reach'); this.board.move(k); audio.sfx('knock', { pitch: -4, gain: 0.7 }); if (m.busy || this.still) { void this.keep(k); return; }
     if (m.is('lit')) { void chika.play('shake'); await ctx.wait(0.5); if (!this.still) { this.calling = 0; void this.wants(); } return; }
     if (++this.dulls > 1) m.g.remark(...(this.dulls > 3 ? (['not.3-1.smoke', 'not.3-1.dull'] as const) : (['not.3-1.dull'] as const)));
     void chika.play('nod'); await ctx.tween(0.55, (q) => { this.cap.rotation.z = Math.sin(q * Math.PI * 2) * 0.14 * (1 - q); this.dip = 0.02 * Math.sin(q * Math.PI); });
   }
+  /**
+   * A click that comes while she still talks, or while the door still swings, is not lost: it is done as soon as it can be, and the last one counts.
+   * (Pavel read ドア on the glowing lamps, clicked them twice, then the bell twice, while she was speaking. Nothing. "I never found the rule.")
+   */
+  private kept: Key | null = null;
+  private async keep(k: Key): Promise<void> {
+    const { m } = this, { ctx } = m; if (this.kept) { this.kept = k; return; } this.kept = k; const t0 = ctx.time;
+    const ok = (): boolean => { const n: Knob = this.kept === 'open' || this.kept === 'shut' ? 'door' : this.kept!; return !m.busy && m.is('lit') && this.inside && (this.need === n || this.warm(n)); };
+    await ctx.until(() => ctx.gone || ctx.time - t0 > 5 || ok()); const go = !ctx.gone && ok(), now = this.kept; this.kept = null; if (go) void this.press(now);
+  }
   async press(k: Key): Promise<void> {
-    const { m } = this; if (m.busy || !m.is('lit')) return; this.calling = 0;
+    const { m } = this; if (m.busy || !m.is('lit')) { if (m.is('badge')) void this.keep(k); return; } this.calling = 0;
     const knob: Knob = k === 'open' || k === 'shut' ? 'door' : k; m.g.saw(LABEL[knob], 'car'); void this.board.say(knob); if (knob !== k) m.g.saw(k === 'open' ? '開' : '閉', 'car');
     this.still = true; void m.ctx.wait(1.4).then(() => { this.still = false; }); // (one thing at a time, but the bell always rings)
     const first = !this.warm(knob) && this.need === knob;
