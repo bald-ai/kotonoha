@@ -113,7 +113,7 @@ export class Flow {
     this.ring = g.ring({
       id: 'gate', at: it(this.ringAt), fixed: ['門'], keep: true, drawn: false, r: 1.5, foot: { at: [-0.7, 4.3, HOME.gate[2] + 1.1], r: 3.2 }, /* wherever she lets go on the golden sign; the question at the right post keeps its own place */ only: ['口', '耳', '手', '日', '月', '人', '木', '山', '水', '一'], label: { pos: this.boardAt, offset: [0, 4.6, 0] }, stand: [0, -3.6], thing: 'gold ring', when: free, slow: (c) => this.slipOf(c, 3.2), mute: true,
       about: { verb: 'put', needs: 'it can ask or listen, never both; light shows what is behind it', kanji: '門 with something inside: 問 聞 間 開', funny: '山 gets stuck, 水 is a floodgate, 木 is peace and quiet' },
-      put: (c) => { this.run++; this.still(); this.ctx.app.lens.wide(8); /* its whole face answers */ this.laid = this.comes(c) ? c : ''; if (this.laid) this.melt(true); /* the leaf goes into the gold */ else if (c === '水') this.melt(false); }, out: () => { this.run++; this.still(); this.crown = false; if (this.awake) this.g.goal(this.goal()); if (this.laid) { this.laid = ''; this.spent = true; } if (this.awake && !this.turned && !this.hold) this.rest(); },
+      put: (c) => { this.run++; this.still(); this.ctx.app.lens.wide(8); /* its whole face answers */ this.laid = this.comes(c) ? c : ''; if (this.laid) { audio.yes(0, 0, { pan: g.pan(it(this.ringAt)) }); this.melt(true); } /* the leaf goes into the gold */ else if (c === '水') this.melt(false); }, out: () => { this.run++; this.still(); this.crown = false; if (this.awake) this.g.goal(this.goal()); if (this.laid) { this.laid = ''; this.spent = true; } if (this.awake && !this.turned && !this.hold) this.rest(); },
       ready: (c) => c !== '手' || this.told, early: async () => { await this.rouse(); await this.tugOfWar(); },
       makes: { 問: this.first(this.ask), 聞: this.first(this.listen), 間: this.first(this.crack), 閃: this.first(this.flash), 閑: this.first(this.quiet), 閊: this.first(this.stuck), 閂: this.first(this.bolted) },
       signs: { 手: this.first(this.lift), 水: this.first(this.floodgate) },
@@ -538,7 +538,7 @@ export class Flow {
     const { gate, slabs } = this.p, c = this.ctx, h = c.player.pos, g = this.g, her = c.player as Courier;
     gate.feel('wide', { ears: 1, ring: 0 }); audio.hush(0.25, 0.4); audio.sfx('breathe'); void c.cam.play('face', 1.6);
     gate.lookAt(h.x, 14, h.z); await c.wait(0.7); await c.tween(1.3, (k) => gate.lookAt(h.x, lerp(12, 0.5, k), h.z + 1), ease.inOut); gate.blink(); await c.wait(0.5);
-    her.scarf.mood = 'up'; void slabs.shut(1); void slabs.shut(2); await slabs.say(0, '人。'); this.voice(2, 0.6);
+    her.scarf.mood = 'up'; void slabs.shut(1); void slabs.shut(2); audio.yes(); await slabs.say(0, '人。'); this.voice(2, 0.6);
     her.scarf.mood = 'free'; void her.play('wave'); gate.feel('happy', { ears: 1, ring: 0 }); audio.hush(1, 1.5); audio.cue('found');
     await c.wait(1.5); void this.home();
     if (!CUT.hearing) {
@@ -611,7 +611,7 @@ export class Flow {
   private async river(): Promise<void> {
     const { gate, slabs, hands, bar, dust } = this.p, c = this.ctx, g = this.g;
     audio.hush(0.15, 0.8); gate.feel('hush', { ears: 1, ring: 0 }); await c.wait(1.1); await slabs.say(SLAB.what, '川。', { quiet: true }); this.voice(2, 0.35); await c.wait(0.9);
-    this.slip.back(); g.mark('told'); void c.cam.play('face', 1.6); gate.feel('wide', { ears: 1, ring: 0 }); gate.lookAt(0, 30, 30); await c.wait(0.6); audio.hush(1, 1.2);
+    this.slip.back(); g.mark('told'); audio.yes(); void c.cam.play('face', 1.6); gate.feel('wide', { ears: 1, ring: 0 }); gate.lookAt(0, 30, 30); await c.wait(0.6); audio.hush(1, 1.2);
     const y = gate.yaw;
     for (let i = 0; i < 3; i++) { // it wants to turn round. The rock does not let go of the bar
       const d = i % 2 ? -1 : 1; audio.sfx('creak', { pitch: i * 2 }); gate.goal.lid = 0.55; await c.tween(0.34, (k) => { gate.yaw = y + d * 0.075 * k; bar.rotation.y = d * 0.02 * k; bar.position.z = HOME.bar[2] + 0.22 * k; }, ease.out); dust.puff(d * 9.6, M.bar, -6.4); audio.sfx('thud'); gate.shock(0.5); c.cam.shake(0.14, 0.3);
