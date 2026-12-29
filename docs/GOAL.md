@@ -54,3 +54,9 @@ Done on 28 December at 05:28 with rc9.
 > Perfect, add it as well as the task above. GL !
 
 "It" = both readings of a kanji (kun and on), on the card in the moment of learning and in the notebook. The timer stays: 23:32. No new places from here on.
+
+## 29 December, 00:49 (his words, complete, as the lead sent them to me)
+
+> Keep going, keep improving it. 3 more hours
+
+**Timer: 29 December, 00:49 to 03:49.** Same rules: nothing goes to him without the judge's yes, and nobody stops before the timer. No new places and no new length ("its already long enough as it is"); polish, fun, and the feeling of knowing what is going on. He has had rc12 since 23:20 on the 28th and has not said yet that he has played it.

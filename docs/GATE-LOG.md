@@ -18,7 +18,9 @@ Newest entry at the bottom. Verdicts are APPROVED or REJECTED, always with sha25
 | Stage 5, A.html, a new opening for him (sha256 3278d9cd…, 65821482) | **REJECTED** 2026-12-28, entry 19 |
 | Stage 5, rc10, the same with the cures, **for him to try, not for her** (sha256 ab977aa1…, fd612339) | **APPROVED** 2026-12-28, entry 19 |
 | Stage 6, rc11 (sha256 bbae6d13…, 27bcf64c) | **APPROVED** 2026-12-28, entry 20 |
-| Stage 6, rc12, **the file for her** (sha256 9a9e3ae3…, 837c6bba) | **APPROVED** 2026-12-28, entry 20 |
+| Stage 6, rc12, the file for her until rc14 (sha256 9a9e3ae3…, 837c6bba) | **APPROVED** 2026-12-28, entry 20; it had a trap in I-4, entry 21 |
+| Stage 7, rc13 (sha256 64c62e82…, cee48cbd) | nothing against it, held in reserve for rc14, 2026-12-29, entry 21 |
+| Stage 7, rc14, **the file for her** (sha256 91ba0974…, 9d27c8eb) | **APPROVED** 2026-12-29, entry 21 |
 | Final | none requested; impossible before Wed 2026-12-23 18:14 Prague |
 
 ---
@@ -640,3 +642,51 @@ rc11's difference to rc10 (fd612339): 239 files. I read the list, the new lines 
 **A riddle solved:** the drag in I-3 at which the bot always stopped (entry 17: "the reason is unknown"). With the bag open the bot grabs the leaf in the row underneath it. The tester, not the game (found by joy).
 
 **The message:** `/home/claude/gate/gift/message11.approved.md`, 147 words.
+
+---
+
+## 2026-12-29 03:26 · Entry 21 · Stage 7, three more hours: candidate 13 (rc13) held in reserve · candidate 14 (rc14) **APPROVED** 03:26
+
+His words of 00:49: "Keep going, keep improving it. 3 more hours." Timer to 03:49.
+
+| File | |
+|---|---|
+| rc13, `kotonoha-gift-rc13.html`, 7,245,667 bytes, sha256 64c62e82a46cc6754e906f4da34c49a34cc8b5fd760fe061e117e07eb6cca69b, cee48cbd | nothing against it; kept as the fallback |
+| rc14, `kotonoha-gift-rc14.html`, 7,246,082 bytes, sha256 91ba09746b061904f706a8c4281250737aed92f0364e9e939d7be64311d4cd6b, 9d27c8eb | rc13 plus 23 lines in IV-4 and one in I-2 (read by me); two of them in the engine, asleep unless a place asks for them, and only IV-4 asks |
+
+**What I did:** I played on as he plays (reads nothing, clicks at once) and sent every point the moment I had it.
+
+| Point | What, and by whom |
+|---|---|
+| **The climb** | Me, rc13, in Chrome with all five long ways round, in TWO pieces: cover to II-2 (02:55 to 03:03), then II-2 to the window with a save from its door (from 03:06). It stopped once, and not because of the game: a card, which stands still since tonight, lay over the spot in the pool that the bot insisted on; the golden ring beside it was free. At the window at 03:25, 26 places and forks, 0 errors; a card lay over the next thing twice in the second piece, and the bot waited as a person would. 115 of its 1024 pictures looked at as small sheets: nothing blank or torn. (IV-D is not on this way; it was played without a browser) |
+| **The ending by hand** | Me, IV-4 on the commit of rc14, first picture to the window, 6:44 of play, 0 errors. The bow half a second after the click; "This one you may open." stays; no slip on the hidden lines; the letter reads itself line by line. The best thing in this game |
+| By hand | On rc13: my own rc12 climb goes on from the river to I-2; `giver` on the title up to the form; pause says "Place 2 of 18". On builds of tonight: I-4 to the plough with quick clicks, III-2 to the second street, III-3 to the snow |
+| I-2 on rc14 | The bot in Chrome, 28 steps; without a browser with a fresh game after every step |
+| Release check | Lead: rc13 green, rc14 green, 33 of 33 scenes. On rc14 also the whole way of the giver: form, "Make the gift", her copy opens, from IV-4 to the last picture, 0 errors; pictures seen by the lead and by me |
+| Dry | Lead: all 25 places on cee48cbd, and the climb in one piece with all long ways round: 0 stuck. IV-4 of rc14: 119 steps with a fresh game after each |
+| Old climbs of rc12, the file he has | Lead and builders: II-1 8, II-2 22, IV-3 44, III-1 29, III-2 8, I-D 23, I-5 8, I-4 12, and 8 inside IV-4: all go on. rc10 and rc11: hardly tried |
+| Japanese | The second reader (an AI) signed everything new since rc12 at 03:01 |
+| Unit tests | Lead: 409 pass on fe689f57; what came after was tested where it was touched |
+| Pace against rc12 | Me: prologue 60.7 s instead of 74.6, longest time with her hands tied 4.7 s instead of 14.6; I-1 84.6 instead of 97.1; I-4 146.7 instead of 154.2; III-4 297 instead of 305 (so: not shorter) |
+| Loudness | Me, first eight places: within 1.1 dB of rc11 |
+| Cost | Not measured |
+
+**A TRAP IN THE FILE HE HAD (rc12), found by the tester Karel at 02:22:** in I-4, whoever clicks the man in the mud again while his hand is still opening never gets the leaf, and the ribbon goes on asking what he is holding. I had approved that file; I had played the place by hand and never clicked twice. Cured by the lead, seen by me in Chrome with three quick clicks. The lead told him the way out at 02:33 (close, open again, click once); I tested that on the code of rc12 afterwards: true.
+**A second one, found by the helper `prover`:** III-4, whoever closed the game within one second of the last swapped lamp could never go on. Cured.
+
+**My NOs tonight, all cured:** the golden ring on the big pool took no click (II-2) · one click on the way out did not leave I-4 · the new rule of the ribbon gave answers away · two of three clicks on the drawn plough missed.
+
+**The new rule of the ribbon** (what it names and is not in the picture is shown once for three seconds; the testers' worst point): I measured it in 24 places, 3 seconds of rest after every step (not IV-4; of the prologue only the first steps, II-F not to its end). It fired 20 times in all, once in Act I. In III-2 "Find it" went to the very lamp she was to find. Now a line with "Find" shows only what the scene names; what stood in a still picture for four of the last ten seconds is not shown again; a hand that is aiming keeps its picture.
+
+**Patches of mine in it:** the ribbon of I-4 and the cards of 女 and 男, which had never appeared there (the place gave the word before the lexicon had confirmed it) · the rule above · III-2, second street: the boy says what is in the parcel, and the shop sign takes it · the whole plough can be clicked.
+
+**My mistakes tonight**
+- My list of 01:00 began with "she walks too slowly, eleven minutes of the game". Wrong: the tool does not see that she runs after a real click (4 to 5.6 metres a second). Taken back within three minutes. "II-2 feels most like work" was wrong, too: by hand it is the funniest place.
+- On the 28th I let "Pull the plough" pass although the picture stood at the wall. Filip got lost exactly there tonight.
+- At 02:59 I nearly raised a false alarm about the lead's line to him, because my test counted a taken leaf as a missing one. Measured again before I wrote.
+
+**Small, for another day:** the card "手紙 letter" lies on the first corrected line of the diary for about three seconds, in the best moment of the story · the fox's head comes apart for a second and a half while the writing rises (since 23 December, needs a change in the engine) · a click on a card pins it, so a click meant for what lies under it takes three clicks · a click on the upper beam of the red gate in I-1 leads beside it, the second one through it · the drawing of the lamps between two places was not seen with a real clock.
+
+**Not proven:** no human has played it to the end · nobody has heard it · no native speaker · Windows, Safari itself, an iPad, a phone, a real graphics card. Tried and fine: Firefox and WebKitGTK in I-1 and I-2, real touches in Chrome in I-1.
+
+**The message:** `/home/claude/gate/gift/message12.approved.md`.
