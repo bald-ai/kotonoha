@@ -569,14 +569,19 @@ export class Stage {
   /** Leaves on their way right now. */
   flying = 0;
   /** The leaf flies from her hand to the target. sent: it is on its way over the page already and arrives in so many seconds; 0 = it has been let go right there. */
-  async bring(t: Target, item: string, sent?: number): Promise<void> { this.flying++; this.leave(item, 1); try { await this.carry(t, item, sent); } finally { this.flying--; this.leave(item, -1); } }
-  private async carry(t: Target, item: string, sent?: number): Promise<void> {
+  async bring(t: Target, item: string, sent?: number, from?: { at: V3; size: number }): Promise<void> { this.flying++; this.leave(item, 1); try { await this.carry(t, item, sent, from); } finally { this.flying--; this.leave(item, -1); } }
+  /** Where on the page she holds this leaf, as a place in the world: at the pointer, or in the row. Else null. For a leaf that goes where it belongs by itself. */
+  heldAt(item: string): { at: V3; size: number } | null {
+    const c = this.ctx, cam = c.cam, q = c.app.input, mine = game.held() === item && !q.touch && q.over, l = mine ? { x: q.x, y: q.y, size: c.app.height * 0.1 } : game.ui.lies?.(item) ?? null; if (!l) return null;
+    const o = new Vector3(), d = new Vector3(); cam.ray(l.x, l.y, o, d); o.addScaledVector(d, Math.max(2, cam.dist * 0.4)); const size = l.size / Math.max(1, cam.pixelsPerMetre(o.x, o.y, o.z)); return { at: [o.x, o.y + size * 0.44, o.z], size };
+  }
+  private async carry(t: Target, item: string, sent?: number, from?: { at: V3; size: number }): Promise<void> {
     if (!t.active() && !t.soon?.()) return;
     this.approach(t); this.ladder.busy();
     game.quiet(t.id); game.bag.look(item);
     if (this.looking?.tag === t) this.looking.dwell(game.bag.glyph(item));
     if (sent) await this.ctx.wait(sent);
-    const s = this.sheets.add({ at: this.hand(), glyph: game.bag.glyph(item), size: 0.16 }), k = this.front(t.knot()), d = Math.hypot(k[0] - s.pos.x, k[1] - s.pos.y, k[2] - s.pos.z);
+    const s = this.sheets.add({ at: from?.at ?? this.hand(), glyph: game.bag.glyph(item), size: from?.size ?? 0.16 }), k = this.front(t.knot()), d = Math.hypot(k[0] - s.pos.x, k[1] - s.pos.y, k[2] - s.pos.z);
     if (sent === undefined) { audio.sfx('flutter'); fx?.trail(s, { kind: this.ctx.reveal.strength(0) > 0.5 ? 'leaf' : 'ink', every: Math.max(0.2, d / 14) }); await s.fly(k, Math.min(0.9, 0.4 + d * 0.04), { size: t.size, cord: t.cord }); } else s.set({ at: k, size: t.size, cord: t.cord });
     while (!t.active() && t.soon?.() && !this.ctx.gone) await this.ctx.wait(0.2);
     if (!t.active()) { await this.home(s); return; }
