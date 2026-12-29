@@ -41,7 +41,7 @@ export async function openOther(kind, { file, hash = '', w = 1280, h = 720, manu
   await call('POST', `${S}/timeouts`, { script: 600000, pageLoad: 600000, implicit: 0 });
   const evaluate = async (fn, arg) => {
     const code = typeof fn === 'string' ? `(${fn.trim().replace(/;$/, '')})` : `(${fn})(a)`;
-    const r = await call('POST', `${S}/execute/async`, { script: `const cb=arguments[arguments.length-1],a=arguments[0]===null?undefined:JSON.parse(arguments[0]);const end=(o)=>{o.p=(window.__problems||[]).splice(0);cb(JSON.stringify(o))};(async()=>${code})().then((v)=>end({v}),(e)=>end({e:String((e&&e.message)||e)+'\\n'+((e&&e.stack)||'')}))`, args: [arg === undefined ? null : JSON.stringify(arg)] });
+    const r = await call('POST', `${S}/execute/async`, { script: `const cb=arguments[arguments.length-1],a=arguments[0]===null?undefined:JSON.parse(arguments[0]);const end=(o)=>{o.p=(window.__problems||[]).splice(0);let t;try{t=JSON.stringify(o)}catch(e){t=JSON.stringify({e:'the answer cannot be written down: '+e,p:o.p})}cb(t)};(async()=>${code})().then((v)=>end({v}),(e)=>end({e:String((e&&e.message)||e)+'\\n'+((e&&e.stack)||'')}))`, args: [arg === undefined ? null : JSON.stringify(arg)] });
     const o = JSON.parse(r); for (const p of o.p ?? []) if (!/swiftshader|software WebGL|GPU stall|WebGL warning: .*(slow|performance)/i.test(p)) page.problems.push(p); if (o.e) throw new Error(o.e); return o.v;
   };
   const visible = '(e)=>{const r=e.getBoundingClientRect();return r.width>1&&r.height>1&&getComputedStyle(e).visibility!=="hidden"}';
@@ -57,7 +57,7 @@ export async function openOther(kind, { file, hash = '', w = 1280, h = 720, manu
     problems: [], kind, evaluate, mouse,
     keyboard: { press: (k) => act('keys', 'key', [{ type: 'keyDown', value: key(k) }, { type: 'keyUp', value: key(k) }]), down: (k) => act('keys', 'key', [{ type: 'keyDown', value: key(k) }]), up: (k) => act('keys', 'key', [{ type: 'keyUp', value: key(k) }]) },
     goto: (url) => call('POST', `${S}/url`, { url }), reload: () => call('POST', `${S}/refresh`, {}), waitForTimeout: sleep, addInitScript: () => { throw new Error('other browsers get their scripts from open({ init })'); },
-    waitForFunction: (fn, arg, { timeout = 30000 } = {}) => until(() => evaluate(fn, arg ?? undefined).then((v) => v === true || (v !== null && v !== undefined && v !== false)).catch(() => false), timeout, String(fn).slice(0, 80)),
+    waitForFunction: (fn, arg, { timeout = 30000 } = {}) => until(() => evaluate(`(async () => !!(await ${typeof fn === 'string' ? `(${fn.trim().replace(/;$/, '')})` : `(${fn})(a)`}))()`, arg ?? undefined).catch(() => false), timeout, String(fn).slice(0, 80)), // (only yes or no: `() => window.__k` would send the whole game through JSON, and never come back)
     waitForSelector: (sel, { timeout = 30000 } = {}) => until(async () => (await one(sel, 0).count()) && one(sel, 0), timeout, sel), click: async (sel) => { await page.waitForSelector(sel); await one(sel, 0).click(); },
     locator: (sel) => ({ ...one(sel, 0), first: () => one(sel, 0), nth: (i) => one(sel, i), count: () => evaluate(`${list(sel)}.length`) }),
     screenshot: async ({ path: f } = {}) => { const b = Buffer.from(await call('GET', `${S}/screenshot`), 'base64'); if (f) fs.writeFileSync(f, b); return b; },

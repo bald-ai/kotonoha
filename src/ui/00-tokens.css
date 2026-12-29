@@ -12,7 +12,7 @@
   --cur-pointer:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='36'%3E%3Cg stroke-linejoin='round'%3E%3Cpath d='M4 3 24.4 18 15.6 19.500 20.800 28.200 16.200 30.800 11.200 21.900 4.800 28.200z' fill='none' stroke='%23241f26' stroke-width='5.4'/%3E%3Cpath d='M4 3 24.4 18 15.6 19.500 20.800 28.200 16.200 30.800 11.200 21.900 4.800 28.200z' fill='%23c1301f' stroke='%23fdfaf1' stroke-width='2.4'/%3E%3C/g%3E%3C/svg%3E") 4 3,pointer;
   --out:cubic-bezier(.2,.8,.25,1); --in:cubic-bezier(.5,0,.8,.4); --back:cubic-bezier(.3,1.5,.5,1);
 }
-html{font-size:clamp(16px,min(2.222vh,1.25vw),72px);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html{font-size:clamp(16px,min(2.222dvh,1.25vw),72px);-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* Under lamplight paper is never white. */
 #ui.night{--washi:#e8dcc3; --washi-old:#d6c8a9; --fibre:#f6ecd6; --shade:10 8 22}
 #ui{font-family:var(--print);font-size:var(--t2);line-height:1.36;color:var(--sumi);font-kerning:normal;font-variant-ligatures:common-ligatures;font-synthesis:none;-webkit-user-select:none;user-select:none;z-index:5}

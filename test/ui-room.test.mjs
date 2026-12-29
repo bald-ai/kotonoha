@@ -40,7 +40,7 @@ test('a new place: the card she is reading stays until it is read; a page or a t
 });
 test('reading time: counted for a beginner who reads the card aloud once', () => {
   const near = (l, s) => assert.ok(Math.abs(cardSeconds(l) - s) < 0.02, `${l.kanji ?? l.kana}: ${cardSeconds(l).toFixed(2)} s, not ${s}`);
-  near({ kanji: '山', meaning: 'mountain' }, EYES + 4 / WORDS + 4 / BEATS); /* mountain, alone, in, company · ya-ma, sa-n */ near({ kanji: '大', meaning: 'big' }, EYES + 4 / WORDS + 6 / BEATS); /* o-o-ki-i, da-i */ near({ kanji: '峠', meaning: 'mountain pass' }, EYES + 3 / WORDS + 3 / BEATS);
+  near({ kanji: '山', meaning: 'mountain' }, EYES + 4 / WORDS + 4 / BEATS); /* mountain, alone, with, others · ya-ma, sa-n */ near({ kanji: '大', meaning: 'big' }, EYES + 4 / WORDS + 6 / BEATS); /* o-o-ki-i, da-i */ near({ kanji: '峠', meaning: 'mountain pass' }, 3); /* one voice, no "alone": short, but never under three seconds */
   near({ kana: 'かに', meaning: 'crab' }, 3); assert.ok(cardSeconds({ kanji: '四', meaning: 'four' }) > 5, 'three voices'); for (const l of [{ kana: 'は', meaning: 'as for' }, { kana: 'いる', meaning: 'be there (living things)' }]) assert.ok(cardSeconds(l) >= 3 && cardSeconds(l) <= 7);
 });
 
