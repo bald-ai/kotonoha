@@ -539,7 +539,7 @@ export class Flow {
   private twitch(): void { this.turtle.lid = 0.12; audio.sfx('thud', { gain: 0.5 }); this.ctx.after(0.35, () => { if (this.state === 7) this.turtle.lid = 0; }); }
   /** She writes it on the boulder. It is an eye. */
   private async eye(): Promise<void> {
-    const { ctx, g, turtle, nagi } = this; this.busy = true; this.lightK = this.meK = 0; audio.hush(0, 0.5); nagi.lookAt(null); this.frame('eye', 1.7); await ctx.wait(1.5); if (nagi.base !== 'ride') nagi.settle('ride'); turtle.eye(v); const at: V3 = [v.x, v.y, v.z];
+    const { ctx, g, turtle, nagi } = this; this.busy = true; this.lightK = this.meK = 0; audio.hush(0, 0.5, 0.8); /* (the tune stops, the water goes on) */ nagi.lookAt(null); this.frame('eye', 1.7); await ctx.wait(1.5); if (nagi.base !== 'ride') nagi.settle('ride'); turtle.eye(v); const at: V3 = [v.x, v.y, v.z];
     await g.brush('め', { at: { pos: new Vector3(...at) } as never, size: 0.62 }); g.confirm('め', 'boulder', { quiet: true }); g.mark('eye'); await this.run(8);
   }
 
